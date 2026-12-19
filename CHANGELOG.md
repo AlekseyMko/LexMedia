@@ -8,6 +8,13 @@
 
 - Notifications sit centered at the bottom of the screen at every text length. Short messages no longer drift to the left.
 
+- Movie and episode deletion follows Kodi's file deletion setting. The confirmation also handles Windows paths.
+- Use Settings > General > Scan local music folders to allow direct reads of the listed folders. Turn it off to stop scanning. Indexed music remains available without this permission.
+- Playlist edits ask for confirmation and check the saved file before reporting success.
+- Custom colours stay in your profile. Editing them does not change the installed skin.
+- Changes to fullscreen shortcuts ask before updating the profile keymap. Reset leaves other keymaps intact.
+- Missing language packs open Kodi's language settings. If Pillow is unavailable, the helper skips background processing.
+
 - Install LexMedia through the LexMedia Repository to receive published updates through Kodi. Existing ZIP users can switch both add-ons to the repository once.
 
 - The interface uses independent LexMedia translations in 24 languages. Code and catalogs use GPL-2.0-only. Settings overrides use the English label keys in the new catalog.

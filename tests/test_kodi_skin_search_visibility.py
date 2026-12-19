@@ -25,14 +25,15 @@ def area(monkeypatch):
                  "file": "/fixtures/Video/TV Shows/Cat/S1E1.mkv", "art": {}}]
     stations = [{"channelid": 5, "label": "Cat FM"}]
     data = {"VideoLibrary.GetMovies": ("movies", movies), "VideoLibrary.GetTVShows": ("tvshows", shows),
-            "VideoLibrary.GetEpisodes": ("episodes", episodes), "PVR.GetChannels": ("channels", stations)}
+            "VideoLibrary.GetEpisodes": ("episodes", episodes), "PVR.GetChannels": ("channels", stations),
+            "Settings.GetSettingValue": ("value", False)}
 
     def call(method, params):
         calls.append(method)
         key, value = data[method]
         return {key: value}
 
-    def music_files(query, roots):
+    def music_files(query, roots, access):
         assert roots == ("/media/music/",)
         calls.append("music")
         return [{"title": "Cat album", "folder": "/fixtures/Music/Cat"}], [{"title": "Cat song", "artist": "", "folder": "", "file": "/fixtures/Music/Cat/song.mp3"}]
@@ -46,7 +47,10 @@ def area(monkeypatch):
     monkeypatch.setattr(module.search, "music_files", music_files)
     from lexmedia import area_music
     monkeypatch.setattr(area_music, "music_roots", lambda: ("/media/music/",))
-    monkeypatch.setattr(module.music, "contents", lambda folder: ([], []))
+    monkeypatch.setattr(area_music, "local_music_access", lambda *args: module.music.LocalAccess(("/media/music/",), lambda: True))
+    monkeypatch.setattr(area_music, "local_music_scan_key", lambda: "fixture-access")
+    monkeypatch.setattr(area_music, "tagged_songs", lambda options: [])
+    monkeypatch.setattr(module.music, "contents", lambda *args: ([], []))
     monkeypatch.setattr(module.music, "cover", lambda *args: "")
     monkeypatch.setattr(module.music, "embedded", lambda *args: "")
     monkeypatch.setattr(module.wrap, "faces", lambda: {"Regular": module.wrap.Face({})})
@@ -72,6 +76,19 @@ def test_hide_cartoons_does_not_hide_movies(area):
     found = area.module.found_for("cat")
     assert [item["movieid"] for item in found["movies"]] == [1]
     assert "Cat Cartoon" not in [item["name"] for item in found["people"]]
+
+
+def test_search_without_consent_uses_indexed_metadata(area, monkeypatch):
+    module = area.module
+    from lexmedia import area_music
+    monkeypatch.setattr(area_music, "local_music_access", lambda *args: module.music.NO_ACCESS)
+    monkeypatch.setattr(area_music, "local_music_scan_key", lambda: "")
+    monkeypatch.setattr(module.search, "music_files", lambda *args: pytest.fail("direct scan without consent"))
+    monkeypatch.setattr(area_music, "tagged_songs", lambda options: [{"albumid": 7, "album": "Cat album", "title": "Cat song", "artist": ["Artist"], "file": "smb://nas/music/track.mp3"}])
+    found = module.found_for("cat")
+    assert found["albums"][0]["title"] == "Cat album"
+    assert found["albums"][0]["path"].startswith(area_music.tag_music.SONGS)
+    assert found["songs"][0]["file"] == "smb://nas/music/track.mp3"
 
 
 def test_search_episode_keeps_the_id_and_uses_details_preference(area, monkeypatch):

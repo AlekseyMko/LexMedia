@@ -12,6 +12,8 @@ import xbmc
 import xbmcgui
 import xbmcvfs
 
+from .profile_files import replace_contents
+
 from . import area_library, kodi, music, playback, queue, startup, tag_music, video_sleep, wrap
 
 PLAYER = 0
@@ -81,7 +83,8 @@ def tags(file):
 
 class Albums:
     """What the tags say of each folder, kept with the folder's time so that only a changed one is read again."""
-    def __init__(self):
+    def __init__(self, access=None):
+        self.access = access if access is not None else local_music_access()
         self.file = Path(xbmcvfs.translatePath(DATA)) / "albums.json"
         try:
             self.known = json.loads(self.file.read_text(encoding="utf-8"))
@@ -93,9 +96,11 @@ class Albums:
         if not files:
             return "", ""
         folder = os.path.dirname(files[0])
-        stamp = os.stat(folder).st_mtime
+        if not self.access.allowed(folder) or not all(self.access.allowed(file) for file in files):
+            return "", ""
+        stamp = music.file_stamp(folder, self.access)
         if self.known.get(folder, [None])[0] != stamp:
-            self.known[folder], self.changed = [stamp, *music.album(files, tags)], True
+            self.known[folder], self.changed = [stamp, *music.album(files, lambda file: tags(file) if self.access.allowed(file) else ("", False))], True
         return self.known[folder][1:]
 
     def artist(self, files):
@@ -105,7 +110,7 @@ class Albums:
         return self.entry(files)[1]
 
     def save(self):
-        if self.changed:
+        if self.changed and self.access.active():
             self.file.parent.mkdir(parents=True, exist_ok=True)
             self.file.write_text(json.dumps(self.known, ensure_ascii=False), encoding="utf-8")
 
@@ -132,16 +137,68 @@ def music_roots():
     return music.source_roots(chosen, sources)
 
 
+def configured_local_music_roots():
+    return music.local_roots(music_roots())
+
+
+def local_music_grant():
+    grant = read_json("local-music-scan.json")
+    if not grant:
+        return {}
+    roots = configured_local_music_roots()
+    if not isinstance(grant, dict) or grant.get("roots") != list(roots) or not roots or not grant.get("token"):
+        disable_local_music_scan()
+        return {}
+    return grant
+
+
+def local_music_scan_enabled():
+    return bool(local_music_grant())
+
+
+def enable_local_music_scan(roots):
+    if not roots or tuple(roots) != configured_local_music_roots():
+        return False
+    file = data_file("local-music-scan.json")
+    grant = json.dumps({"roots": list(roots), "token": uuid.uuid4().hex}).encode("utf-8")
+    return replace_contents(file, grant, verify=lambda: tuple(roots) == configured_local_music_roots())
+
+
+def disable_local_music_scan():
+    data_file("local-music-scan.json").unlink(missing_ok=True)
+
+
+def local_music_scan_key():
+    return local_music_grant().get("token", "")
+
+
+def local_music_access(cancelled=lambda: False):
+    grant = local_music_grant()
+    if not grant:
+        return music.NO_ACCESS
+    roots = tuple(grant["roots"])
+    monitor = xbmc.Monitor()
+    last_verified = time.monotonic()
+
+    def active(force=False):
+        nonlocal last_verified
+        if cancelled() or monitor.abortRequested() or read_json("local-music-scan.json") != grant:
+            return False
+        now = time.monotonic()
+        if force or now - last_verified >= 0.25:
+            if configured_local_music_roots() != roots:
+                if read_json("local-music-scan.json") == grant:
+                    disable_local_music_scan()
+                return False
+            last_verified = now
+        return True
+
+    return music.LocalAccess(roots, active, lambda: active(force=True))
+
+
 def station_roots():
     chosen = label("Skin.String(station_songs)")
     return music.roots_of(chosen, () if chosen else music_roots())
-
-
-def file_stamp(file):
-    try:
-        return os.stat(file).st_mtime
-    except OSError:
-        return 0
 
 
 def local_covers(tiles):
@@ -150,21 +207,25 @@ def local_covers(tiles):
 
 def drop_replaced_textures(covers):
     """Kodi keeps a picture by its path, so a folder.jpg that was replaced would show the old one until the cache forgets it. The record keeps the time each picture had when it was listed."""
+    access = local_music_access()
+    stamps = {file: music.file_stamp(file, access) for file in covers if access.allowed(file)}
+    if not stamps or not access.verify():
+        return False
     known = read_json("covers.json")
-    replaced = music.changed_covers(known, covers, file_stamp)
+    replaced = music.changed_covers(known, stamps, stamps.get)
     for file in replaced:
         for texture in kodi.call("Textures.GetTextures", {"filter": {"field": "url", "operator": "is", "value": file}}).get("textures", []):
             kodi.call("Textures.RemoveTexture", {"textureid": texture["textureid"]})
-    stamps = {file: file_stamp(file) for file in covers}
     if any(known.get(file) != stamp for file, stamp in stamps.items()):
         write_json("covers.json", known | stamps)
     return bool(replaced)
 
 
 def albums_tiles(folder, albums):
+    access = albums.access
     if folder:
-        return music.nested_tiles(folder, say(), albums)
-    return music.root_tiles(say(), albums, music_roots())
+        return music.nested_tiles(folder, say(), albums, access)
+    return music.root_tiles(say(), albums, music_roots(), access)
 
 
 def album_card(tile, order, heading, density, face):
@@ -185,7 +246,7 @@ def albums_page(options):
     if options.get("group") in tag_music.GROUPS:
         return tagged_grid(options)
     folder, albums = options.get("path", ""), Albums()
-    if folder and not music.inside(folder, music_roots()):
+    if folder and not albums.access.allowed(folder):
         return []
     tiles = albums_tiles(folder, albums)
     albums.save()
@@ -274,7 +335,14 @@ def tagged_tracks(options):
 def newest(count):
     """The cards of the row on home."""
     albums = Albums()
-    tiles = music.arranged(music.root_tiles(say(), albums, music_roots()), *music.sort_of("date,desc"))[:count]
+    if not albums.access.active():
+        songs = tagged_songs({"group": "albums"})
+        entries = tag_music.entries(songs, "albums")
+        entries.sort(key=lambda row: max(song.get("dateadded", "") for song in row[2]), reverse=True)
+        return [{"label": name, "subtitle": ", ".join(tracks[0].get("albumartist", [])),
+                 "thumb": next((song["thumbnail"] for song in tracks if song.get("thumbnail")), ""),
+                 "path": tag_music.address("tracks", albums=key, title=name)} for key, name, tracks in entries[:count]]
+    tiles = music.arranged(music.root_tiles(say(), albums, music_roots(), albums.access), *music.sort_of("date,desc"))[:count]
     albums.save()
     return [{"label": tile["label"], "subtitle": tile["subtitle"], "thumb": tile["cover"], "path": tile["path"]} for tile in tiles]
 
@@ -310,23 +378,35 @@ def page(value=""):
     entry = channel(station) if station else {}
     tell(**{f"left_{'radio' if station else 'music'}": path})
     folder = xbmcvfs.translatePath(path)
-    tracks, folders = ([], []) if path.startswith("plugin://") else music.contents(folder)
-    albums, files = Albums(), [os.path.join(folder, name) for name in tracks]
-    artist = "" if station else albums.artist(files)
+    albums = Albums()
+    direct = albums.access.allowed(folder)
+    tracks, folders = music.contents(folder, albums.access) if direct else ([], [])
+    files = [os.path.join(folder, name) for name in tracks]
+    native_page = not direct and not path.startswith("plugin://")
+    if native_page:
+        wait_for(lambda: label("Container.FolderPath") != path or label(f"Container({ROWS}).NumItems") not in ("", "0"))
+        if label("Container.FolderPath") != path:
+            return
+    native = listed_songs() if native_page else []
+    native_folders = native_page and any(xbmc.getCondVisibility(f"Container({ROWS}).ListItemAbsolute({row}).IsFolder")
+                                         and label(f"Container({ROWS}).ListItemAbsolute({row}).Label") != ".."
+                                         for row in range(int(label(f"Container({ROWS}).NumItems") or 0)))
+    artists = {song["artist"] for song in native}
+    artist = "" if station else (albums.artist(files) if direct else (artists.pop() if len(artists) == 1 else ""))
     collection = bool(tracks and not station and not artist)
     tell(page_path=path, page_title=station or music.path_title(path), page_station=station, page_facts="", page_artist=artist,
          page_collection="1" if collection else "",
-         page_songs="1" if station and music.has_songs(tracks, folders) else "",
+         page_songs="1" if station and (music.has_songs(tracks, folders) or native or native_folders) else "",
          page_text=entry.get("broadcastnow", {}).get("plot", "") if station else "",
-         page_cover=entry.get("thumbnail") or music.cover(folder, tracks, folders, albums.picture))
+         page_cover=entry.get("thumbnail") or (music.cover(folder, tracks, folders, albums.picture, albums.access) if direct else next((song["cover"] for song in native if song["cover"]), "")))
     albums.save()
-    if station and not music.has_songs(tracks, folders):
+    if station and not music.has_songs(tracks, folders) and not native and not native_folders:
         give_focus(LISTEN)
         return
     wait_for(lambda: label("Container.FolderPath") != path or not tracks or label(f"Container({ROWS}).NumItems") not in ("", "0"))
     if label("Container.FolderPath") != path:
         return
-    tell(page_facts=music.facts("" if station or collection else label(f"Container({ROWS}).ListItemAbsolute(0).Year"), len(tracks), label("Container.TotalTime"), words))
+    tell(page_facts=music.facts("" if station or collection else label(f"Container({ROWS}).ListItemAbsolute(0).Year"), len(tracks) if direct else len(native), label("Container.TotalTime"), words))
 
 
 def restore(owner=""):
@@ -409,8 +489,10 @@ def play(how=""):
     if path.startswith(tag_music.SONGS):
         tagged_selection(shuffled=True)
         return
-    tracks = [] if path.startswith("plugin://") else music.contents(xbmcvfs.translatePath(path))[0]
-    files = listed() or [os.path.join(xbmcvfs.translatePath(path), name) for name in tracks]
+    files = listed()
+    if not files and not path.startswith("plugin://"):
+        tracks = music.contents(xbmcvfs.translatePath(path), local_music_access())[0]
+        files = [os.path.join(xbmcvfs.translatePath(path), name) for name in tracks]
     if files:
         queue_up(files, shuffled=True)
         return
@@ -442,11 +524,14 @@ def play_all(value=""):
     """Every song in the current grouping in a random order."""
     path = label("Container.FolderPath")
     options = tag_music.options(path)
-    if options.get("group") in tag_music.GROUPS:
-        songs = tagged_songs(options)
-        queue_up([song["file"] for song in songs], shuffled=True, source=say()["music"], song_ids=[song["songid"] for song in songs])
-    else:
-        queue_up(music.own_songs(music_roots()), shuffled=True, source=say()["music"])
+    if options.get("group") not in tag_music.GROUPS:
+        access = local_music_access()
+        if access.active():
+            queue_up(music.own_songs(music_roots(), access), shuffled=True, source=say()["music"])
+            return
+        options = {"group": "tracks"}
+    songs = tagged_songs(options)
+    queue_up([song["file"] for song in songs], shuffled=True, source=say()["music"], song_ids=[song["songid"] for song in songs])
 
 
 def play_folder(how, slot):
@@ -460,7 +545,12 @@ def play_folder(how, slot):
         return
     folder = music.folder_of(path)
     if folder:
-        queue_up(music.folder_songs(folder), shuffled=how == "shuffled", source=title)
+        access = local_music_access()
+        if access.allowed(folder):
+            queue_up(music.folder_songs(folder, access), shuffled=how == "shuffled", source=title)
+        else:
+            remember_source(title)
+            kodi.call("Player.Open", {"item": {"directory": folder, "recursive": True, "media": "music"}, "options": {"shuffled": how == "shuffled"}})
 
 
 def shuffle(value=""):
@@ -499,9 +589,18 @@ def station_overrides():
     return read_json("stations.json")
 
 
+def native_music_files(folder):
+    result = kodi.call("Files.GetDirectory", {"directory": folder, "media": "music"})
+    return result.get("files", [])
+
+
+def station_page(name):
+    return music.station_page(name, station_overrides(), station_roots(), local_music_access(), native_music_files)
+
+
 def open_station(name):
     """The marker tells the page that this folder is opened as the station's, not as one of the music library's."""
-    folder = music.station_page(name, station_overrides(), station_roots())
+    folder = station_page(name)
     tell(station_open=folder)
     xbmc.executebuiltin(f'ActivateWindow(Music,"{folder}",return)')
 
@@ -512,7 +611,7 @@ def browse(title, current=""):
 
 def choose_station_folder(name):
     overrides = station_overrides()
-    chosen = browse(f"{say()['songs_folder']}: {name}", overrides.get(name) or music.songs_folder(name, overrides, station_roots()))
+    chosen = browse(f"{say()['songs_folder']}: {name}", overrides.get(name) or music.songs_folder(name, overrides, station_roots(), local_music_access(), native_music_files))
     if chosen and music.slash(chosen) != music.slash(overrides.get(name, "")):
         write_json("stations.json", overrides | {name: music.slash(chosen)})
         reopen_station(name)
@@ -526,7 +625,7 @@ def forget_station_folder(name):
 
 
 def reopen_station(name):
-    folder = music.station_page(name, station_overrides(), station_roots())
+    folder = station_page(name)
     tell(station_open=folder)
     xbmc.executebuiltin(f'ReplaceWindow(Music,"{folder}",return)')
 
@@ -679,7 +778,14 @@ def menu_songs():
     if kind == "page":
         return list(PAGE_SONGS)
     if kind == "folder":
-        return [{"file": file} | file_tags(file) for file in music.folder_songs(home.getProperty("lm.menu.file"))]
+        folder = home.getProperty("lm.menu.file")
+        access = local_music_access()
+        if access.allowed(folder):
+            songs = [{"file": file} | file_tags(file, access) for file in music.folder_songs(folder, access)]
+            return songs if access.active() else []
+        return [song | {"artist": ", ".join(song.get("artist", [])), "cover": song.get("thumbnail", "")}
+                for song in tagged_songs({"group": "tracks"}) if (relative := tag_music.source_relative(song["file"], folder))
+                and not any(part.startswith(".") for part in relative)]
     if kind == "tagged":
         options = tag_music.options(home.getProperty("lm.menu.file"))
         return [song | {"artist": ", ".join(song.get("artist", [])), "cover": song.get("thumbnail", "")} for song in tag_music.sorted_tracks(tagged_songs(options), "", "albums" in options)]
@@ -687,8 +793,10 @@ def menu_songs():
              "album": home.getProperty("lm.menu.album"), "cover": home.getProperty("lm.menu.cover")}]
 
 
-def file_tags(file):
+def file_tags(file, access=music.NO_ACCESS):
     """What the file's own tags say; without mutagen or a readable tag the song enters the queue untagged."""
+    if not access.allowed(file):
+        return {}
     try:
         import mutagen
     except ImportError:
@@ -1139,7 +1247,7 @@ def now(value=""):
     path, folder, name = label("Player.FilenameAndPath"), playing_folder(), current_station()
     picture = label("Player.Art(thumb)") or label("Player.Icon")
     if not picture.startswith(("image://", "/")):
-        picture = music.cover(folder) if folder else ""
+        picture = music.cover(folder, access=local_music_access()) if folder else ""
     named = name or kept_source(path) or music.path_title(folder)
     tell(now_path=path, now_source=say()["from"].format(named) if name or folder else "", now_blur=blur(picture) if picture else "")
 

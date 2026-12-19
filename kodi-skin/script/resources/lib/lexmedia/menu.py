@@ -13,7 +13,7 @@ def texts(language):
     return languages.said(TEXT, language)
 
 
-def entries(item, kind, place=""):
+def entries(item, kind, place="", allow_delete=True):
     """`place` is `page` for the three dots of a page, whose other buttons already do some of it, or `home` for a card of Continue Watching."""
     started = bool(item.get("resume", {}).get("position"))
     out = []
@@ -48,7 +48,7 @@ def entries(item, kind, place=""):
         out.append("edit")
     if kind in ("movie", "tvshow"):
         out += ["quicktag", "match"]
-    if kind in ("movie", "episode"):
+    if allow_delete and kind in ("movie", "episode"):
         out.append("delete")
     return out
 

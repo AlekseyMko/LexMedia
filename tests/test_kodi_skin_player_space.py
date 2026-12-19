@@ -53,7 +53,7 @@ def test_root_tracks_toolbar_stays_above_the_scrolling_list(skin_built, canvas):
     assert strip.findtext("onclick") == "noop"
     assert strip.findtext("ondown") == "51"
     for texture in ("texturefocus", "texturenofocus"):
-        assert strip.find(texture).get("colordiffuse") == "lm_background"
+        assert strip.find(texture).get("colordiffuse") == "$VAR[LM_Profile_background]"
     assert list_group.find("include[@content='LM_MusicPageSlide']") is not None
     assert includes.findtext("expression[@name='lm_tracks_root']") == "String.IsEqual(Container.FolderPath,plugin://script.lexmedia/tagtracks?group=tracks)"
     assert "$EXP[lm_tracks_root]" in includes.findtext("expression[@name='lm_tag_root']")

@@ -26,6 +26,32 @@
   "zh-Hant": "繁體中文"
  },
  "OWN": {
+  "local_music_scan": {
+   "en": "Scan local music folders",
+   "ru": "Сканировать локальные папки с музыкой",
+   "az": "Yerli musiqi qovluqlarını skan et",
+   "bg": "Сканиране на локалните музикални папки",
+   "cs": "Skenovat místní složky s hudbou",
+   "da": "Scan lokale musikmapper",
+   "de": "Lokale Musikordner durchsuchen",
+   "es": "Escanear carpetas locales de música",
+   "fr": "Analyser les dossiers de musique locaux",
+   "hu": "Helyi zenemappák vizsgálata",
+   "it": "Scansiona le cartelle musicali locali",
+   "ja": "ローカルの音楽フォルダーをスキャン",
+   "kk": "Жергілікті музыка қалталарын сканерлеу",
+   "ko": "로컬 음악 폴더 검색",
+   "nb": "Skann lokale musikkmapper",
+   "nl": "Lokale muziekmappen scannen",
+   "pl": "Skanuj lokalne foldery z muzyką",
+   "pt": "Verificar pastas locais de música",
+   "pt-PT": "Analisar pastas locais de música",
+   "sv": "Skanna lokala musikmappar",
+   "tr": "Yerel müzik klasörlerini tara",
+   "uz": "Mahalliy musiqa jildlarini skanerlash",
+   "zh": "扫描本地音乐文件夹",
+   "zh-Hant": "掃描本機音樂資料夾"
+  },
   "cache_art": {
    "en": "Cache images after a library scan",
    "ru": "Кэшировать изображения после сканирования медиатеки",

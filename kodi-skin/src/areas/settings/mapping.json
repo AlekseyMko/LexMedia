@@ -144,7 +144,7 @@
    "kind": "bool",
    "name": "no_player_arrows",
    "invert": true,
-   "then": "LexMedia(keys_changed)",
+   "click": "LexMedia(keys_changed,no_player_arrows)",
    "status": "works",
    "owner": "settings",
    "effect": "off: Up and Down change the volume instead of opening the panel"
@@ -522,7 +522,7 @@
    "how": "skin",
    "kind": "bool",
    "name": "click_pauses",
-   "then": "LexMedia(keys_changed)",
+   "click": "LexMedia(keys_changed,click_pauses)",
    "status": "works",
    "owner": "settings",
    "effect": "a click on the film, and on the empty part of the panel, plays or pauses"

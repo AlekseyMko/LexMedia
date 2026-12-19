@@ -1,4 +1,30 @@
 {
+ "local_music_scan": {
+  "en": {"ask":"Allow LexMedia to read music files and cover art in these folders and their subfolders? Turn this off in General at any time.","empty":"Add a local music source in Kodi first.","changed":"Music sources changed. Check the folders and try again."},
+  "ru": {"ask":"Разрешить LexMedia читать музыкальные файлы и обложки в этих папках и вложенных папках? Это можно отключить в любое время в разделе \"Общие\".","empty":"Сначала добавьте локальный источник музыки в Kodi.","changed":"Источники музыки изменились. Проверьте папки и попробуйте снова."},
+  "az": {"ask":"LexMedia-ya bu qovluqlardakı və alt qovluqlardakı musiqi fayllarını və üz qabıqlarını oxumağa icazə verilsinmi? Bunu Ümumi ayarlarda istənilən vaxt söndürə bilərsiniz.","empty":"Əvvəlcə Kodi-də yerli musiqi mənbəyi əlavə edin.","changed":"Musiqi mənbələri dəyişib. Qovluqları yoxlayıb yenidən cəhd edin."},
+  "bg": {"ask":"Да се разреши ли на LexMedia да чете музикални файлове и обложки в тези папки и подпапките им? Можете да изключите това по всяко време в общите настройки.","empty":"Първо добавете локален музикален източник в Kodi.","changed":"Музикалните източници са променени. Проверете папките и опитайте отново."},
+  "cs": {"ask":"Povolit LexMedia čtení hudebních souborů a obalů v těchto složkách a jejich podsložkách? Tuto volbu můžete kdykoli vypnout v obecných nastaveních.","empty":"Nejprve přidejte místní zdroj hudby v Kodi.","changed":"Zdroje hudby se změnily. Zkontrolujte složky a zkuste to znovu."},
+  "da": {"ask":"Tillad LexMedia at læse musikfiler og omslagsbilleder i disse mapper og deres undermapper? Du kan til enhver tid slå det fra under Generelt.","empty":"Tilføj først en lokal musikkilde i Kodi.","changed":"Musikkilderne er ændret. Kontrollér mapperne, og prøv igen."},
+  "de": {"ask":"Darf LexMedia Musikdateien und Coverbilder in diesen Ordnern und deren Unterordnern lesen? Du kannst dies jederzeit unter Allgemein deaktivieren.","empty":"Füge zuerst eine lokale Musikquelle in Kodi hinzu.","changed":"Die Musikquellen wurden geändert. Prüfe die Ordner und versuche es erneut."},
+  "es": {"ask":"¿Permitir que LexMedia lea archivos de música y carátulas en estas carpetas y sus subcarpetas? Puedes desactivarlo en cualquier momento en General.","empty":"Añade primero una fuente de música local en Kodi.","changed":"Las fuentes de música han cambiado. Comprueba las carpetas y vuelve a intentarlo."},
+  "fr": {"ask":"Autoriser LexMedia à lire les fichiers musicaux et les pochettes dans ces dossiers et leurs sous-dossiers ? Vous pouvez désactiver cette option à tout moment dans les réglages généraux.","empty":"Ajoutez d'abord une source musicale locale dans Kodi.","changed":"Les sources musicales ont changé. Vérifiez les dossiers et réessayez."},
+  "hu": {"ask":"Engedélyezed, hogy a LexMedia zenei fájlokat és borítóképeket olvasson ezekben a mappákban és almappáikban? Az Általános beállításoknál bármikor kikapcsolhatod.","empty":"Először adj hozzá egy helyi zeneforrást a Kodiban.","changed":"A zeneforrások megváltoztak. Ellenőrizd a mappákat, és próbálkozz újra."},
+  "it": {"ask":"Consentire a LexMedia di leggere i file musicali e le copertine in queste cartelle e nelle relative sottocartelle? Puoi disattivare questa opzione in qualsiasi momento in Generale.","empty":"Aggiungi prima una sorgente musicale locale in Kodi.","changed":"Le sorgenti musicali sono cambiate. Controlla le cartelle e riprova."},
+  "ja": {"ask":"LexMedia がこれらのフォルダーとそのサブフォルダー内の音楽ファイルとカバーアートを読み取ることを許可しますか？この機能は一般設定でいつでも無効にできます。","empty":"先に Kodi でローカルの音楽ソースを追加してください。","changed":"音楽ソースが変更されました。フォルダーを確認してからもう一度お試しください。"},
+  "kk": {"ask":"LexMedia қолданбасына осы қалталар мен олардың ішкі қалталарындағы музыка файлдары мен мұқабаларды оқуға рұқсат бересіз бе? Мұны жалпы параметрлерден кез келген уақытта өшіруге болады.","empty":"Алдымен Kodi жүйесінде жергілікті музыка көзін қосыңыз.","changed":"Музыка көздері өзгерді. Қалталарды тексеріп, қайталап көріңіз."},
+  "ko": {"ask":"LexMedia가 이 폴더와 하위 폴더의 음악 파일 및 커버 아트를 읽도록 허용하시겠습니까? 일반 설정에서 언제든지 끌 수 있습니다.","empty":"먼저 Kodi에 로컬 음악 소스를 추가하세요.","changed":"음악 소스가 변경되었습니다. 폴더를 확인하고 다시 시도하세요."},
+  "nb": {"ask":"Tillat LexMedia å lese musikkfiler og omslagsbilder i disse mappene og undermappene deres? Du kan når som helst slå av dette under Generelt.","empty":"Legg først til en lokal musikkilde i Kodi.","changed":"Musikkildene er endret. Kontroller mappene og prøv igjen."},
+  "nl": {"ask":"Mag LexMedia muziekbestanden en hoesafbeeldingen in deze mappen en hun submappen lezen? Je kunt dit op elk moment uitschakelen onder Algemeen.","empty":"Voeg eerst een lokale muziekbron toe in Kodi.","changed":"De muziekbronnen zijn gewijzigd. Controleer de mappen en probeer het opnieuw."},
+  "pl": {"ask":"Zezwolić LexMedia na odczyt plików muzycznych i okładek w tych folderach oraz ich podfolderach? Możesz to wyłączyć w dowolnym momencie w ustawieniach ogólnych.","empty":"Najpierw dodaj lokalne źródło muzyki w Kodi.","changed":"Źródła muzyki uległy zmianie. Sprawdź foldery i spróbuj ponownie."},
+  "pt": {"ask":"Permitir que o LexMedia leia arquivos de música e capas nestas pastas e subpastas? Você pode desativar isso a qualquer momento em Geral.","empty":"Adicione primeiro uma fonte de música local no Kodi.","changed":"As fontes de música mudaram. Confira as pastas e tente novamente."},
+  "pt-PT": {"ask":"Permitir que o LexMedia leia ficheiros de música e capas nestas pastas e subpastas? Pode desativar esta opção a qualquer momento em Geral.","empty":"Adicione primeiro uma fonte de música local no Kodi.","changed":"As fontes de música foram alteradas. Verifique as pastas e tente novamente."},
+  "sv": {"ask":"Tillåta LexMedia att läsa musikfiler och omslagsbilder i dessa mappar och deras undermappar? Du kan när som helst stänga av detta under Allmänt.","empty":"Lägg först till en lokal musikkälla i Kodi.","changed":"Musikkällorna har ändrats. Kontrollera mapparna och försök igen."},
+  "tr": {"ask":"LexMedia'nın bu klasörlerdeki ve alt klasörlerindeki müzik dosyalarını ve kapak resimlerini okumasına izin verilsin mi? Bunu Genel ayarlardan istediğiniz zaman kapatabilirsiniz.","empty":"Önce Kodi'de yerel bir müzik kaynağı ekleyin.","changed":"Müzik kaynakları değişti. Klasörleri kontrol edip tekrar deneyin."},
+  "uz": {"ask":"LexMedia'ga ushbu jildlar va ularning ichki jildlaridagi musiqa fayllari hamda muqovalarni o‘qishga ruxsat berilsinmi? Buni Umumiy sozlamalarda istalgan vaqtda o‘chirib qo‘yish mumkin.","empty":"Avval Kodi'ga mahalliy musiqa manbasini qo‘shing.","changed":"Musiqa manbalari o‘zgardi. Jildlarni tekshirib, qayta urinib ko‘ring."},
+  "zh": {"ask":"允许 LexMedia 读取这些文件夹及其子文件夹中的音乐文件和封面图片吗？你可以随时在常规设置中关闭此功能。","empty":"请先在 Kodi 中添加本地音乐源。","changed":"音乐源已更改。请检查文件夹后重试。"},
+  "zh-Hant": {"ask":"允許 LexMedia 讀取這些資料夾及其子資料夾中的音樂檔案和封面圖片嗎？你可以隨時在一般設定中關閉此功能。","empty":"請先在 Kodi 中新增本機音樂來源。","changed":"音樂來源已變更。請檢查資料夾後再試一次。"}
+ },
  "artwork": {
   "TEXT": {
    "en": {
@@ -316,6 +342,32 @@
   }
  },
  "shortcuts": {
+  "PROMPTS": {
+   "en": {"consent":"Allow LexMedia to check Kodi's profile keymaps and change or remove keymaps/zz-lexmedia-choices.xml? These shortcuts affect fullscreen video in all skins. Reset removes the LexMedia file.","conflict":"Other user keymaps exist. These changes could override some of their fullscreen video shortcuts. Continue?","foreign":"The LexMedia keymap differs from your saved choices. Move it out of the keymaps folder yourself before continuing.","duplicate":"This key is assigned to another shortcut. Choose another key.","failed":"Could not update the keymap."},
+   "ru": {"consent":"Разрешить LexMedia проверить раскладки профилей Kodi и изменить или удалить keymaps/zz-lexmedia-choices.xml? Эти клавиши действуют при полноэкранном видео во всех скинах. Сброс удаляет файл LexMedia.","conflict":"Есть другие пользовательские раскладки. Изменения могут переопределить часть их клавиш в полноэкранном видео. Продолжить?","foreign":"Раскладка LexMedia отличается от сохранённых настроек. Переместите её из папки keymaps вручную перед продолжением.","duplicate":"Эта клавиша уже назначена другому действию. Выберите другую клавишу.","failed":"Не удалось обновить раскладку клавиш."},
+   "az": {"consent":"LexMedia Kodi profilinin düymə xəritələrini yoxlaya və keymaps/zz-lexmedia-choices.xml faylını dəyişdirə və ya silə bilər? Bu düymələr bütün üzlüklərdə tam ekran videoya təsir edir. Sıfırlama LexMedia faylını silir.","conflict":"Başqa istifadəçi düymə xəritələri var. Bu dəyişikliklər onların bəzi tam ekran video düymələrini əvəz edə bilər. Davam edilsin?","foreign":"LexMedia düymə xəritəsi saxlanmış seçimlərdən fərqlənir. Davam etməzdən əvvəl onu keymaps qovluğundan özünüz çıxarın.","duplicate":"Bu düymə başqa əmələ təyin edilib. Başqa düymə seçin.","failed":"Düymə xəritəsini yeniləmək mümkün olmadı."},
+   "bg": {"consent":"Да се разреши ли на LexMedia да провери клавишните карти на профилите на Kodi и да промени или премахне keymaps/zz-lexmedia-choices.xml? Тези клавиши действат при видео на цял екран във всички облици. Нулирането премахва файла на LexMedia.","conflict":"Има други потребителски клавишни карти. Промените могат да заменят някои от клавишите им при видео на цял екран. Продължаване?","foreign":"Клавишната карта на LexMedia се различава от запазените настройки. Преместете я от папката keymaps, преди да продължите.","duplicate":"Този клавиш е зададен за друго действие. Изберете друг клавиш.","failed":"Клавишната карта не може да бъде обновена."},
+   "cs": {"consent":"Povolit LexMedia kontrolu mapování kláves profilů Kodi a změnu nebo odstranění keymaps/zz-lexmedia-choices.xml? Tyto zkratky platí při videu na celé obrazovce ve všech vzhledech. Obnovení odstraní soubor LexMedia.","conflict":"Existují další uživatelská mapování kláves. Tyto změny mohou přepsat některé jejich zkratky při videu na celé obrazovce. Pokračovat?","foreign":"Mapování LexMedia se liší od uložených nastavení. Před pokračováním ho ručně přesuňte ze složky keymaps.","duplicate":"Tato klávesa je přiřazena jiné akci. Zvolte jinou klávesu.","failed":"Mapování kláves se nepodařilo aktualizovat."},
+   "da": {"consent":"Tillad LexMedia at kontrollere Kodis profiltastetildelinger og ændre eller fjerne keymaps/zz-lexmedia-choices.xml? Genvejene gælder for fuldskærmsvideo i alle skins. Nulstilling fjerner LexMedia-filen.","conflict":"Der findes andre brugertilpassede tastetildelinger. Ændringerne kan tilsidesætte nogle af deres genveje i fuldskærmsvideo. Fortsæt?","foreign":"LexMedias tastetildeling afviger fra de gemte valg. Flyt den selv ud af keymaps-mappen, før du fortsætter.","duplicate":"Denne tast er tildelt en anden genvej. Vælg en anden tast.","failed":"Tastetildelingen kunne ikke opdateres."},
+   "de": {"consent":"Darf LexMedia die Tastenbelegungen der Kodi-Profile prüfen und keymaps/zz-lexmedia-choices.xml ändern oder entfernen? Diese Tastenkürzel gelten bei Vollbildvideos in allen Skins. Zurücksetzen entfernt die LexMedia-Datei.","conflict":"Es gibt weitere benutzerdefinierte Tastenbelegungen. Diese Änderungen können einige ihrer Kürzel bei Vollbildvideos überschreiben. Fortfahren?","foreign":"Die LexMedia-Tastenbelegung unterscheidet sich von den gespeicherten Einstellungen. Verschiebe sie vor dem Fortfahren selbst aus dem Ordner keymaps.","duplicate":"Diese Taste ist bereits einer anderen Funktion zugeordnet. Wähle eine andere Taste.","failed":"Die Tastenbelegung konnte nicht aktualisiert werden."},
+   "es": {"consent":"¿Permitir que LexMedia compruebe los mapas de teclas de los perfiles de Kodi y modifique o elimine keymaps/zz-lexmedia-choices.xml? Estos atajos afectan al vídeo a pantalla completa con todas las interfaces. Restablecer elimina el archivo de LexMedia.","conflict":"Hay otros mapas de teclas personalizados. Estos cambios podrían sobrescribir algunos de sus atajos de vídeo a pantalla completa. ¿Continuar?","foreign":"El mapa de LexMedia difiere de los ajustes guardados. Sácalo manualmente de la carpeta keymaps antes de continuar.","duplicate":"Esta tecla está asignada a otro atajo. Elige otra tecla.","failed":"No se pudo actualizar el mapa de teclas."},
+   "fr": {"consent":"Autoriser LexMedia à consulter les mappages des touches des profils Kodi et à modifier ou supprimer keymaps/zz-lexmedia-choices.xml ? Ces raccourcis s'appliquent aux vidéos plein écran dans tous les habillages. La réinitialisation supprime le fichier LexMedia.","conflict":"D'autres mappages personnalisés existent. Ces changements pourraient remplacer certains de leurs raccourcis lors des vidéos plein écran. Continuer ?","foreign":"Le mappage LexMedia diffère des réglages enregistrés. Déplacez-le vous-même hors du dossier keymaps avant de continuer.","duplicate":"Cette touche est déjà attribuée à un autre raccourci. Choisissez une autre touche.","failed":"Impossible de mettre à jour le mappage des touches."},
+   "hu": {"consent":"Engedélyezed, hogy a LexMedia ellenőrizze a Kodi-profilok billentyűkiosztását és módosítsa vagy eltávolítsa a keymaps/zz-lexmedia-choices.xml fájlt? Ezek a gyorsbillentyűk minden felületen érvényesek teljes képernyős videónál. A visszaállítás eltávolítja a LexMedia fájlját.","conflict":"Más egyéni billentyűkiosztások is léteznek. A módosítások felülírhatják néhány gyorsbillentyűjüket teljes képernyős videónál. Folytatod?","foreign":"A LexMedia billentyűkiosztása eltér a mentett beállításoktól. Folytatás előtt helyezd át a keymaps mappából.","duplicate":"Ez a billentyű már másik művelethez tartozik. Válassz másikat.","failed":"Nem sikerült frissíteni a billentyűkiosztást."},
+   "it": {"consent":"Consentire a LexMedia di controllare le mappe dei tasti dei profili Kodi e modificare o rimuovere keymaps/zz-lexmedia-choices.xml? Questi tasti agiscono sui video a schermo intero con tutte le skin. Il ripristino rimuove il file di LexMedia.","conflict":"Sono presenti altre mappe dei tasti personalizzate. Queste modifiche potrebbero sovrascrivere alcune scorciatoie nei video a schermo intero. Continuare?","foreign":"La mappa dei tasti di LexMedia differisce dalle impostazioni salvate. Spostala dalla cartella keymaps prima di continuare.","duplicate":"Questo tasto è assegnato a un'altra azione. Scegli un altro tasto.","failed":"Impossibile aggiornare la mappa dei tasti."},
+   "ja": {"consent":"LexMedia が Kodi のプロファイルのキーマップを確認し、keymaps/zz-lexmedia-choices.xml を変更または削除することを許可しますか？これらのショートカットはすべてのスキンの全画面動画に適用されます。リセットすると LexMedia のファイルが削除されます。","conflict":"ほかのユーザーキーマップがあります。変更によって全画面動画のショートカットの一部が上書きされる可能性があります。続行しますか？","foreign":"LexMedia のキーマップが保存済みの設定と異なります。続行する前に keymaps フォルダーから手動で移動してください。","duplicate":"このキーは別のショートカットに割り当てられています。別のキーを選んでください。","failed":"キーマップを更新できませんでした。"},
+   "kk": {"consent":"LexMedia қолданбасына Kodi профильдерінің перне карталарын тексеруге және keymaps/zz-lexmedia-choices.xml файлын өзгертуге немесе жоюға рұқсат бересіз бе? Бұл пернелер барлық мұқабалардағы толық экранды бейнеге әсер етеді. Қалпына келтіру LexMedia файлын жояды.","conflict":"Басқа пайдаланушы перне карталары бар. Бұл өзгерістер олардың толық экранды бейнедегі кейбір пернелерін алмастыруы мүмкін. Жалғастырылсын ба?","foreign":"LexMedia перне картасы сақталған параметрлерден өзгеше. Жалғастырмас бұрын оны keymaps қалтасынан қолмен жылжытыңыз.","duplicate":"Бұл перне басқа әрекетке тағайындалған. Басқа пернені таңдаңыз.","failed":"Перне картасын жаңарту мүмкін болмады."},
+   "ko": {"consent":"LexMedia가 Kodi 프로필의 키맵을 확인하고 keymaps/zz-lexmedia-choices.xml 파일을 변경하거나 삭제하도록 허용하시겠습니까? 이 단축키는 모든 스킨의 전체 화면 동영상에 적용됩니다. 초기화하면 LexMedia 파일이 삭제됩니다.","conflict":"다른 사용자 키맵이 있습니다. 이 변경 사항이 전체 화면 동영상의 일부 단축키를 덮어쓸 수 있습니다. 계속하시겠습니까?","foreign":"LexMedia 키맵이 저장된 설정과 다릅니다. 계속하기 전에 keymaps 폴더에서 직접 이동하세요.","duplicate":"이 키는 다른 단축키에 할당되어 있습니다. 다른 키를 선택하세요.","failed":"키맵을 업데이트하지 못했습니다."},
+   "nb": {"consent":"Tillat LexMedia å undersøke Kodis profil-tastetilordninger og endre eller fjerne keymaps/zz-lexmedia-choices.xml? Disse snarveiene gjelder fullskjermsvideo i alle skall. Tilbakestilling fjerner LexMedia-filen.","conflict":"Det finnes andre brukertilpassede tastetilordninger. Endringene kan overstyre noen av snarveiene ved fullskjermsvideo. Fortsette?","foreign":"LexMedias tastetilordning er forskjellig fra lagrede valg. Flytt den selv ut av keymaps-mappen før du fortsetter.","duplicate":"Denne tasten er tilordnet en annen snarvei. Velg en annen tast.","failed":"Kunne ikke oppdatere tastetilordningen."},
+   "nl": {"consent":"Mag LexMedia de toetsindelingen van Kodi-profielen controleren en keymaps/zz-lexmedia-choices.xml wijzigen of verwijderen? Deze sneltoetsen gelden bij schermvullende video in alle skins. Herstellen verwijdert het LexMedia-bestand.","conflict":"Er zijn andere aangepaste toetsindelingen. Deze wijzigingen kunnen sommige van hun sneltoetsen voor schermvullende video overschrijven. Doorgaan?","foreign":"De LexMedia-toetsindeling wijkt af van de opgeslagen instellingen. Verplaats deze zelf uit de map keymaps voordat je doorgaat.","duplicate":"Deze toets is al toegewezen aan een andere sneltoets. Kies een andere toets.","failed":"De toetsindeling kon niet worden bijgewerkt."},
+   "pl": {"consent":"Zezwolić LexMedia na sprawdzenie map klawiszy profili Kodi i zmianę lub usunięcie keymaps/zz-lexmedia-choices.xml? Te skróty działają podczas odtwarzania pełnoekranowego we wszystkich skórkach. Resetowanie usuwa plik LexMedia.","conflict":"Istnieją inne mapy klawiszy użytkownika. Zmiany mogą zastąpić niektóre ich skróty podczas odtwarzania pełnoekranowego. Kontynuować?","foreign":"Mapa klawiszy LexMedia różni się od zapisanych ustawień. Przed kontynuacją przenieś ją samodzielnie z folderu keymaps.","duplicate":"Ten klawisz jest przypisany do innego skrótu. Wybierz inny klawisz.","failed":"Nie udało się zaktualizować mapy klawiszy."},
+   "pt": {"consent":"Permitir que o LexMedia confira os mapas de teclas dos perfis do Kodi e altere ou remova keymaps/zz-lexmedia-choices.xml? Esses atalhos afetam o vídeo em tela cheia em todas as interfaces. Redefinir remove o arquivo do LexMedia.","conflict":"Existem outros mapas de teclas personalizados. Essas alterações podem substituir alguns de seus atalhos de vídeo em tela cheia. Continuar?","foreign":"O mapa de teclas do LexMedia difere das configurações salvas. Mova-o manualmente para fora da pasta keymaps antes de continuar.","duplicate":"Essa tecla está atribuída a outro atalho. Escolha outra tecla.","failed":"Não foi possível atualizar o mapa de teclas."},
+   "pt-PT": {"consent":"Permitir que o LexMedia verifique os mapas de teclas dos perfis do Kodi e altere ou remova keymaps/zz-lexmedia-choices.xml? Estes atalhos afetam o vídeo em ecrã inteiro em todas as interfaces. Repor remove o ficheiro do LexMedia.","conflict":"Existem outros mapas de teclas personalizados. Estas alterações podem substituir alguns dos seus atalhos de vídeo em ecrã inteiro. Continuar?","foreign":"O mapa de teclas do LexMedia difere das definições guardadas. Mova-o manualmente para fora da pasta keymaps antes de continuar.","duplicate":"Esta tecla está atribuída a outro atalho. Escolha outra tecla.","failed":"Não foi possível atualizar o mapa de teclas."},
+   "sv": {"consent":"Tillåta LexMedia att kontrollera Kodis profiltangentmappningar och ändra eller ta bort keymaps/zz-lexmedia-choices.xml? Dessa genvägar gäller för helskärmsvideo i alla skal. Återställning tar bort LexMedia-filen.","conflict":"Det finns andra anpassade tangentmappningar. Ändringarna kan åsidosätta några av deras genvägar vid helskärmsvideo. Fortsätta?","foreign":"LexMedias tangentmappning skiljer sig från sparade inställningar. Flytta den själv från mappen keymaps innan du fortsätter.","duplicate":"Tangenten är tilldelad en annan genväg. Välj en annan tangent.","failed":"Det gick inte att uppdatera tangentmappningen."},
+   "tr": {"consent":"LexMedia'nın Kodi profil tuş eşlemelerini kontrol etmesine ve keymaps/zz-lexmedia-choices.xml dosyasını değiştirmesine veya kaldırmasına izin verilsin mi? Bu kısayollar tüm görünümlerde tam ekran videoyu etkiler. Sıfırlama LexMedia dosyasını kaldırır.","conflict":"Başka kullanıcı tuş eşlemeleri var. Değişiklikler bunların bazı tam ekran video kısayollarını geçersiz kılabilir. Devam edilsin mi?","foreign":"LexMedia tuş eşlemesi kaydedilmiş ayarlardan farklı. Devam etmeden önce dosyayı keymaps klasörünün dışına taşıyın.","duplicate":"Bu tuş başka bir kısayola atanmış. Başka bir tuş seçin.","failed":"Tuş eşlemesi güncellenemedi."},
+   "uz": {"consent":"LexMedia'ga Kodi profillarining tugma xaritalarini tekshirish hamda keymaps/zz-lexmedia-choices.xml faylini o‘zgartirish yoki o‘chirishga ruxsat berilsinmi? Bu tugmalar barcha qobiqlarda to‘liq ekranli videoga ta’sir qiladi. Tiklash LexMedia faylini o‘chiradi.","conflict":"Boshqa foydalanuvchi tugma xaritalari mavjud. O‘zgarishlar ularning to‘liq ekranli videodagi ayrim tugmalarini almashtirishi mumkin. Davom etilsinmi?","foreign":"LexMedia tugma xaritasi saqlangan sozlamalardan farq qiladi. Davom etishdan avval uni keymaps jildidan qo‘lda ko‘chiring.","duplicate":"Bu tugma boshqa amal uchun tayinlangan. Boshqa tugmani tanlang.","failed":"Tugma xaritasini yangilab bo‘lmadi."},
+   "zh": {"consent":"允许 LexMedia 检查 Kodi 配置文件的按键映射并修改或移除 keymaps/zz-lexmedia-choices.xml 吗？这些快捷键会影响所有皮肤的全屏视频。重置会移除 LexMedia 文件。","conflict":"存在其他自定义按键映射。这些更改可能覆盖其中部分全屏视频快捷键。是否继续？","foreign":"LexMedia 的按键映射与已保存的设置不同。请先手动将其移出 keymaps 文件夹，再继续。","duplicate":"该按键已分配给其他快捷键。请选择其他按键。","failed":"无法更新按键映射。"},
+   "zh-Hant": {"consent":"允許 LexMedia 檢查 Kodi 設定檔的按鍵對應並修改或移除 keymaps/zz-lexmedia-choices.xml 嗎？這些快捷鍵會影響所有佈景主題的全螢幕影片。重設會移除 LexMedia 檔案。","conflict":"存在其他自訂按鍵對應。這些變更可能覆蓋其中部分全螢幕影片快捷鍵。是否繼續？","foreign":"LexMedia 按鍵對應與已儲存的設定不同。請先手動將它移出 keymaps 資料夾，再繼續。","duplicate":"此按鍵已指派給其他快捷鍵。請選擇其他按鍵。","failed":"無法更新按鍵對應。"}
+  },
   "KEY_NAMES": {
    "en": {
     "Up": "Up",
@@ -695,7 +747,8 @@
     "confirm": "Delete this playlist?",
     "message": "Delete the playlist \"{}\"?",
     "deleted": "Playlist deleted",
-    "removed": "Removed from playlist"
+    "removed": "Removed from playlist",
+    "changed": "Playlist changed. Check the refreshed list."
    },
    "ru": {
     "items": [
@@ -712,7 +765,8 @@
     "confirm": "Удалить этот плейлист?",
     "message": "Удалить плейлист «{}»?",
     "deleted": "Плейлист удалён",
-    "removed": "Удалено из плейлиста"
+    "removed": "Удалено из плейлиста",
+    "changed": "Плейлист изменился. Проверьте обновлённый список."
    },
    "az": {
     "items": [
@@ -728,7 +782,8 @@
     "confirm": "Bu çalma siyahısı silinsin?",
     "message": "\"{}\" çalma siyahısı silinsin?",
     "deleted": "Çalma siyahısı silindi",
-    "removed": "Çalma siyahısından çıxarıldı"
+    "removed": "Çalma siyahısından çıxarıldı",
+    "changed": "Çalma siyahısı dəyişib. Yenilənmiş siyahını yoxlayın."
    },
    "bg": {
     "items": [
@@ -744,7 +799,8 @@
     "confirm": "Да се изтрие ли този плейлист?",
     "message": "Да се изтрие ли плейлистът „{}“?",
     "deleted": "Плейлистът е изтрит",
-    "removed": "Премахнато от плейлиста"
+    "removed": "Премахнато от плейлиста",
+    "changed": "Плейлистът е променен. Проверете обновения списък."
    },
    "cs": {
     "items": [
@@ -761,7 +817,8 @@
     "confirm": "Odstranit tento playlist?",
     "message": "Odstranit playlist „{}“?",
     "deleted": "Playlist odstraněn",
-    "removed": "Odstraněno z playlistu"
+    "removed": "Odstraněno z playlistu",
+    "changed": "Playlist se změnil. Zkontrolujte aktualizovaný seznam."
    },
    "da": {
     "items": [
@@ -777,7 +834,8 @@
     "confirm": "Slet denne afspilningsliste?",
     "message": "Slet afspilningslisten \"{}\"?",
     "deleted": "Afspilningsliste slettet",
-    "removed": "Fjernet fra afspilningslisten"
+    "removed": "Fjernet fra afspilningslisten",
+    "changed": "Afspilningslisten er ændret. Tjek den opdaterede liste."
    },
    "de": {
     "items": [
@@ -793,7 +851,8 @@
     "confirm": "Diese Wiedergabeliste löschen?",
     "message": "Wiedergabeliste „{}“ löschen?",
     "deleted": "Wiedergabeliste gelöscht",
-    "removed": "Aus Wiedergabeliste entfernt"
+    "removed": "Aus Wiedergabeliste entfernt",
+    "changed": "Die Wiedergabeliste wurde geändert. Prüfen Sie die aktualisierte Liste."
    },
    "es": {
     "items": [
@@ -809,7 +868,8 @@
     "confirm": "¿Eliminar esta lista de reproducción?",
     "message": "¿Eliminar la lista de reproducción «{}»?",
     "deleted": "Lista de reproducción eliminada",
-    "removed": "Quitado de la lista de reproducción"
+    "removed": "Quitado de la lista de reproducción",
+    "changed": "La lista de reproducción ha cambiado. Revisa la lista actualizada."
    },
    "fr": {
     "items": [
@@ -825,7 +885,8 @@
     "confirm": "Supprimer cette liste de lecture ?",
     "message": "Supprimer la liste de lecture « {} » ?",
     "deleted": "Liste de lecture supprimée",
-    "removed": "Retiré de la liste de lecture"
+    "removed": "Retiré de la liste de lecture",
+    "changed": "La liste de lecture a changé. Vérifiez la liste actualisée."
    },
    "hu": {
     "items": [
@@ -841,7 +902,8 @@
     "confirm": "Törlöd ezt a lejátszási listát?",
     "message": "Törlöd a(z) „{}” lejátszási listát?",
     "deleted": "Lejátszási lista törölve",
-    "removed": "Eltávolítva a lejátszási listáról"
+    "removed": "Eltávolítva a lejátszási listáról",
+    "changed": "A lejátszási lista megváltozott. Ellenőrizze a frissített listát."
    },
    "it": {
     "items": [
@@ -857,7 +919,8 @@
     "confirm": "Eliminare questa playlist?",
     "message": "Eliminare la playlist «{}»?",
     "deleted": "Playlist eliminata",
-    "removed": "Rimosso dalla playlist"
+    "removed": "Rimosso dalla playlist",
+    "changed": "La playlist è cambiata. Controlla l'elenco aggiornato."
    },
    "ja": {
     "items": [
@@ -872,7 +935,8 @@
     "confirm": "このプレイリストを削除しますか？",
     "message": "プレイリスト「{}」を削除しますか？",
     "deleted": "プレイリストを削除しました",
-    "removed": "プレイリストから削除しました"
+    "removed": "プレイリストから削除しました",
+    "changed": "プレイリストが変更されました。更新されたリストを確認してください。"
    },
    "kk": {
     "items": [
@@ -888,7 +952,8 @@
     "confirm": "Осы ойнату тізімі жойылсын ба?",
     "message": "\"{}\" ойнату тізімі жойылсын ба?",
     "deleted": "Ойнату тізімі жойылды",
-    "removed": "Ойнату тізімінен жойылды"
+    "removed": "Ойнату тізімінен жойылды",
+    "changed": "Ойнату тізімі өзгерді. Жаңартылған тізімді тексеріңіз."
    },
    "ko": {
     "items": [
@@ -903,7 +968,8 @@
     "confirm": "이 재생목록을 삭제할까요?",
     "message": "재생목록 \"{}\"을(를) 삭제할까요?",
     "deleted": "재생목록 삭제됨",
-    "removed": "재생목록에서 제거됨"
+    "removed": "재생목록에서 제거됨",
+    "changed": "재생목록이 변경되었습니다. 새로 고친 목록을 확인하세요."
    },
    "nb": {
     "items": [
@@ -919,7 +985,8 @@
     "confirm": "Slette denne spillelisten?",
     "message": "Slette spillelisten «{}»?",
     "deleted": "Spilleliste slettet",
-    "removed": "Fjernet fra spillelisten"
+    "removed": "Fjernet fra spillelisten",
+    "changed": "Spillelisten er endret. Sjekk den oppdaterte listen."
    },
    "nl": {
     "items": [
@@ -935,7 +1002,8 @@
     "confirm": "Deze afspeellijst verwijderen?",
     "message": "Afspeellijst ‘{}’ verwijderen?",
     "deleted": "Afspeellijst verwijderd",
-    "removed": "Uit afspeellijst verwijderd"
+    "removed": "Uit afspeellijst verwijderd",
+    "changed": "De afspeellijst is gewijzigd. Controleer de vernieuwde lijst."
    },
    "pl": {
     "items": [
@@ -952,7 +1020,8 @@
     "confirm": "Usunąć tę playlistę?",
     "message": "Usunąć playlistę „{}”?",
     "deleted": "Usunięto playlistę",
-    "removed": "Usunięto z playlisty"
+    "removed": "Usunięto z playlisty",
+    "changed": "Playlista została zmieniona. Sprawdź odświeżoną listę."
    },
    "pt": {
     "items": [
@@ -968,7 +1037,8 @@
     "confirm": "Excluir esta playlist?",
     "message": "Excluir a playlist “{}”?",
     "deleted": "Playlist excluída",
-    "removed": "Removido da playlist"
+    "removed": "Removido da playlist",
+    "changed": "A playlist foi alterada. Confira a lista atualizada."
    },
    "pt-PT": {
     "items": [
@@ -984,7 +1054,8 @@
     "confirm": "Eliminar esta lista de reprodução?",
     "message": "Eliminar a lista de reprodução «{}»?",
     "deleted": "Lista de reprodução eliminada",
-    "removed": "Removido da lista de reprodução"
+    "removed": "Removido da lista de reprodução",
+    "changed": "A lista de reprodução foi alterada. Verifique a lista atualizada."
    },
    "sv": {
     "items": [
@@ -1000,7 +1071,8 @@
     "confirm": "Ta bort den här spellistan?",
     "message": "Ta bort spellistan ”{}”?",
     "deleted": "Spellistan togs bort",
-    "removed": "Borttagen från spellistan"
+    "removed": "Borttagen från spellistan",
+    "changed": "Spellistan har ändrats. Kontrollera den uppdaterade listan."
    },
    "tr": {
     "items": [
@@ -1016,7 +1088,8 @@
     "confirm": "Bu çalma listesi silinsin mi?",
     "message": "\"{}\" çalma listesi silinsin mi?",
     "deleted": "Çalma listesi silindi",
-    "removed": "Çalma listesinden kaldırıldı"
+    "removed": "Çalma listesinden kaldırıldı",
+    "changed": "Çalma listesi değişti. Güncellenen listeyi kontrol edin."
    },
    "uz": {
     "items": [
@@ -1032,7 +1105,8 @@
     "confirm": "Bu pleylist o‘chirilsinmi?",
     "message": "\"{}\" pleylisti o‘chirilsinmi?",
     "deleted": "Pleylist o‘chirildi",
-    "removed": "Pleylistdan olib tashlandi"
+    "removed": "Pleylistdan olib tashlandi",
+    "changed": "Pleylist o‘zgardi. Yangilangan ro‘yxatni tekshiring."
    },
    "zh": {
     "items": [
@@ -1047,7 +1121,8 @@
     "confirm": "删除此播放列表？",
     "message": "删除播放列表“{}”？",
     "deleted": "已删除播放列表",
-    "removed": "已从播放列表移除"
+    "removed": "已从播放列表移除",
+    "changed": "播放列表已更改。请检查刷新后的列表。"
    },
    "zh-Hant": {
     "items": [
@@ -1062,7 +1137,8 @@
     "confirm": "刪除此播放清單？",
     "message": "刪除播放清單「{}」？",
     "deleted": "已刪除播放清單",
-    "removed": "已從播放清單移除"
+    "removed": "已從播放清單移除",
+    "changed": "播放清單已變更。請檢查重新整理後的清單。"
    }
   }
  },

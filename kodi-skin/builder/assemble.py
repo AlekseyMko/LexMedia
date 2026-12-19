@@ -13,7 +13,7 @@ from .template import SCALE, fill
 from .tokens import ROOT, tokens
 
 sys.path.insert(0, str(ROOT / "script/resources/lib"))
-from lexmedia import languages, translations  # noqa: E402
+from lexmedia import languages, palette, translations  # noqa: E402
 
 ADDON = "skin.lexmedia"
 MODIFICATION = "Modified for LexMedia on 2026-12-19."
@@ -139,6 +139,25 @@ def colour_file(stock, palette):
     return f"<!-- {MODIFICATION} -->\n<colors>\n" + "".join(f'\t<color name="{name}">{value}</color>\n' for name, value in given.items()) + "</colors>\n"
 
 
+def profile_colours(target, defaults):
+    roles = {name: name.removeprefix("lm_") for name in colours(defaults) if name.startswith("lm_")} | STOCK_COLOURS
+    names = "|".join(roles)
+    token = re.compile(rf'(<(?:\w*color|colordiffuse|value|param)\b[^<>]*>|colordiffuse=")({names})(?=<|")')
+    variables = "".join(
+        f'<variable name="LM_Profile_{role}">\n'
+        f'\t<value condition="String.IsEqual(Skin.CurrentColourTheme,custom) + !String.IsEmpty(Skin.String(custom_{role}))">'
+        f'$INFO[Skin.String(custom_{role})]</value>\n\t<value>lm_{role}</value>\n</variable>\n'
+        for role in sorted(set(roles.values())))
+    for canvas in CANVASES:
+        for file in (target / canvas).glob("*.xml"):
+            text = file.read_text()
+            updated = token.sub(lambda m: f"{m[1]}$VAR[LM_Profile_{roles[m[2]]}]", text)
+            if file.name == include_file("shared"):
+                updated = insert(updated, "</includes>", variables)
+            if updated != text:
+                file.write_text(updated)
+
+
 def font_entries():
     roles = {role[0]: role for role in tokens()["type"]["roles"]}
     out = []
@@ -207,8 +226,8 @@ def patch(target):
 
 def addon_xml(stock):
     text = re.sub(r'<addon id="skin.estuary"[^>]*>',
-                  f'<addon id="{ADDON}" version="0.1.0" name="LexMedia" provider-name="Alex (Oleksii Mykhailenko)">', stock, count=1)
-    text = insert(text, "\t</requires>", '\t\t<import addon="script.lexmedia" version="0.2.0"/>\n')
+                  f'<addon id="{ADDON}" version="0.1.1" name="LexMedia" provider-name="Alex (Oleksii Mykhailenko)">', stock, count=1)
+    text = insert(text, "\t</requires>", '\t\t<import addon="script.lexmedia" version="0.2.1"/>\n')
     text = insert(text, '\t\t<res width="1920" height="1440"',
                   '\t\t<res width="3840" height="2160" aspect="16:9" default="false" folder="uhd" />\n')
     head, _ = text.split('<extension point="xbmc.addon.metadata">')
@@ -287,6 +306,7 @@ def build(out):
             text = calls.written(fill(file.read_text(), names(canvas), canvas))
             (target / canvas / name).write_text(stand_in(text) if name.startswith("Custom") and canvas != DEFAULT else text)
 
+    profile_colours(target, palettes["oled"])
     mark_modified_xml(target / "addon.xml")
     for canvas in CANVASES:
         for file in (target / canvas).glob("*.xml"):
@@ -309,5 +329,6 @@ def build(out):
     (script / "resources/lib/lexmedia/widths.json").write_text(json.dumps(widths(), ensure_ascii=False))
     finished = dict(re.findall(r'<color name="([^"]+)">([^<]+)</color>', (target / "colors/defaults.xml").read_text()))
     six = {theme: {role: palettes[theme][role] for role in SIX} for theme in THEMES}
-    (script / "resources/lib/lexmedia/colours.json").write_text(json.dumps({"stock": finished, "roles": STOCK_COLOURS, "themes": six}))
+    (target / "colors/custom.xml").write_text(palette.file(finished, six["oled"], STOCK_COLOURS))
+    (script / "resources/lib/lexmedia/colours.json").write_text(json.dumps({"themes": six}))
     return target

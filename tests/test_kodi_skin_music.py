@@ -13,6 +13,10 @@ from lexmedia import music  # noqa: E402
 EN, RU = music.texts("en"), music.texts("ru")
 
 
+def access(roots):
+    return music.LocalAccess(roots, lambda: True)
+
+
 @pytest.fixture
 def library(tmp_path):
     root = tmp_path / "Music"
@@ -25,12 +29,12 @@ def library(tmp_path):
 
 
 def test_folders_and_recordings_are_sorted_by_name_with_loose_music_accessible(library):
-    tiles = music.root_tiles(EN, root=str(library))
+    tiles = music.root_tiles(EN, root=str(library), access=access(str(library)))
     assert [tile["label"] for tile in tiles] == ["Album (2001)", "Box", "Jazz", "Liked Music", "Music", "Recording: Groove Salad"]
 
 
 def test_a_folder_of_tracks_is_kodis_own_listing_and_a_folder_of_folders_a_grid(library):
-    tiles = {tile["label"]: tile for tile in music.root_tiles(EN, root=str(library))}
+    tiles = {tile["label"]: tile for tile in music.root_tiles(EN, root=str(library), access=access(str(library)))}
     assert tiles["Jazz"]["path"] == f"{library}/Jazz/"
     assert tiles["Box"]["path"].startswith(music.ALBUMS + "?path=")
     assert tiles["Box"]["subtitle"] == "2 folders"
@@ -44,18 +48,18 @@ class Tagged:
 
 
 def test_cover_is_the_folders_picture_else_the_one_in_a_track(library):
-    tiles = {tile["label"]: tile for tile in music.root_tiles(EN, Tagged, root=str(library))}
+    tiles = {tile["label"]: tile for tile in music.root_tiles(EN, Tagged, root=str(library), access=access(str(library)))}
     assert tiles["Album (2001)"]["cover"] == f"{library}/Album (2001)/folder.jpg"
     assert tiles["Jazz"]["cover"].startswith("image://music@%2F") and tiles["Jazz"]["cover"].endswith("a.mp3/")
     assert tiles["Box"]["cover"].endswith("CD1%2F1.mp3/")
-    assert {tile["label"]: tile for tile in music.root_tiles(EN, root=str(library))}["Jazz"]["cover"] == ""
+    assert {tile["label"]: tile for tile in music.root_tiles(EN, root=str(library), access=access(str(library)))}["Jazz"]["cover"] == ""
 
 
 def test_an_album_names_its_artist_and_a_collection_counts_its_tracks(library):
     class Mixed(Tagged):
         artist = staticmethod(lambda files: "" if len(files) > 1 else "Frank Sinatra")
 
-    tiles = {tile["label"]: tile for tile in music.root_tiles(EN, Mixed, root=str(library))}
+    tiles = {tile["label"]: tile for tile in music.root_tiles(EN, Mixed, root=str(library), access=access(str(library)))}
     assert tiles["Album (2001)"]["subtitle"] == "Frank Sinatra"
     assert tiles["Liked Music"]["subtitle"] == "2 tracks"
 
@@ -106,11 +110,11 @@ def test_the_stations_folder_is_looked_for_in_both_places_the_recorder_cuts_into
     (cuts / "BAGeL Radio/x.m4a").write_bytes(b"")
     (cuts / "Drone Zone").mkdir(parents=True)
     roots = (f"{music_radio}/", f"{cuts}/")
-    assert music.station_page("Groove Salad", {}, roots) == f"{music_radio}/Groove Salad/"
-    assert music.station_page("BAGeL Radio", {}, roots) == f"{cuts}/BAGeL Radio/"
-    assert music.station_page("Drone Zone", {}, roots).startswith(music.STATION)
-    assert music.station_page("Nothing", {}, roots).startswith(music.STATION)
-    assert music.station_page("Groove Salad", {"Groove Salad": str(cuts / "BAGeL Radio")}, roots) == f"{cuts}/BAGeL Radio/"
+    assert music.station_page("Groove Salad", {}, roots, access(roots)) == f"{music_radio}/Groove Salad/"
+    assert music.station_page("BAGeL Radio", {}, roots, access(roots)) == f"{cuts}/BAGeL Radio/"
+    assert music.station_page("Drone Zone", {}, roots, access(roots)).startswith(music.STATION)
+    assert music.station_page("Nothing", {}, roots, access(roots)).startswith(music.STATION)
+    assert music.station_page("Groove Salad", {"Groove Salad": str(cuts / "BAGeL Radio")}, roots, access(roots)) == f"{cuts}/BAGeL Radio/"
     assert music.roots_of("", (str(music_radio.parent),)) == (f"{music_radio}/",)
     assert music.roots_of("/a/b") == ("/a/b/",)
 
@@ -119,7 +123,7 @@ def test_a_station_page_is_the_real_songs_folder(tmp_path):
     cuts = tmp_path / "Radio"
     (cuts / "BAGeL Radio").mkdir(parents=True)
     (cuts / "BAGeL Radio/x.m4a").write_bytes(b"")
-    page = music.station_page("BAGeL Radio", {}, (f"{cuts}/",))
+    page = music.station_page("BAGeL Radio", {}, (f"{cuts}/",), access(str(cuts)))
     assert page == f"{cuts}/BAGeL Radio/"
     assert music.station_of(page, {}, (f"{cuts}/",)) == "BAGeL Radio"
 
@@ -138,15 +142,16 @@ def test_a_stations_sheet_offers_automatic_only_with_a_chosen_folder():
 
 def test_shuffle_of_everything_leaves_the_radio_out_and_takes_a_song_once(library):
     (library / "Jazz/B.mp3").write_bytes(b"")
-    songs = music.own_songs(str(library))
+    songs = music.own_songs(str(library), access(str(library)))
     assert not [song for song in songs if "/Radio/" in song]
     assert len([song for song in songs if Path(song).stem.lower() == "b"]) == 1
 
 
 def test_list_address_cannot_lead_out_of_the_music(library):
-    assert music.inside(f"{library}/Box", str(library))
-    assert not music.inside(f"{library}/../x", str(library))
-    assert not music.inside("/etc", str(library))
+    allowed = access(str(library)).allowed
+    assert allowed(f"{library}/Box")
+    assert not allowed(f"{library}/../x")
+    assert not allowed("/etc")
 
 
 def test_sheets_mark_what_is_chosen():
