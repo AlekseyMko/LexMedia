@@ -64,6 +64,6 @@ jobs:
             echo "::error::Release tag already exists"
             exit 1
           fi
-          gh release create "v$VERSION" --target "$GITHUB_SHA" --draft --prerelease \
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --draft \
             --title "LexMedia $VERSION for Kodi 21" --notes-file ../RELEASE_NOTES.md \
             script.lexmedia-*.zip skin.lexmedia-*.zip lexmedia.xml SHA256SUMS

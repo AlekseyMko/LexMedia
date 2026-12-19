@@ -1,0 +1,17 @@
+<addon id="repository.lexmedia" name="LexMedia Repository" version="1.0.0" provider-name="Alex (Oleksii Mykhailenko)">
+  <extension point="xbmc.addon.repository">
+    <dir minversion="21.0.0">
+      <info>addons.xml</info>
+      <checksum verify="sha256">addons.xml.sha256</checksum>
+      <datadir/>
+      <hashes>sha256</hashes>
+    </dir>
+  </extension>
+  <extension point="xbmc.addon.metadata">
+    <summary lang="en_GB">LexMedia skin and helper updates for Kodi 21</summary>
+    <description lang="en_GB">Install LexMedia and receive published releases through Kodi's add-on manager.</description>
+    <platform>all</platform>
+    <license>GPL-2.0-only</license>
+    <source>https://github.com/AlekseyMko/LexMedia</source>
+  </extension>
+</addon>

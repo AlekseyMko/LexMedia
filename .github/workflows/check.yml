@@ -17,3 +17,4 @@ jobs:
       - run: uv run --locked pytest -ra
       - run: uv run --locked python package.py
       - run: cd dist && sha256sum --check SHA256SUMS
+      - run: uv run --locked python repository.py dist dist/kodi "v$(uv version --short)"
