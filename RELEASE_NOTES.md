@@ -1,16 +1,23 @@
-Try LexMedia in a separate Kodi 21 profile. The preview has been tested on Linux with Kodi 21.3. It uses your own library and includes no media or subscriptions.
+LexMedia is a beta for Kodi 21, tested on Linux with Kodi 21.3. Try it in a separate profile with your own media.
 
-## Install
+## Install with automatic updates
 
-For automatic updates, follow the [repository installation guide](https://alekseymko.github.io/LexMedia/#install). This beta uses Kodi's own update settings. The optional keymap is managed separately.
+1. Download [repository.lexmedia.zip](https://alekseymko.github.io/LexMedia/kodi/repository.lexmedia.zip) and leave it zipped.
+2. In Kodi, open **Add-ons > Install from zip file** and select that file. If prompted, enable **Unknown sources** under **Settings > System > Add-ons** for this step, then restore the previous setting.
 
-For manual installation only:
+**First installation**
 
-1. Download both add-on ZIPs under Assets. Leave them zipped. The source archives are for developers.
-2. In Kodi, choose **Add-ons > Install from zip file**. Install **script.lexmedia** first and **skin.lexmedia** second. Restore the previous Unknown sources setting.
-3. Switch to LexMedia and confirm the change. To go back, select Estuary under **Settings > Interface > Skin**.
+Choose **Install from repository > LexMedia Repository > Look and feel > Skin > LexMedia**. Select **Install**, accept the helper and confirm the skin switch. Select **Yes** again to keep it.
 
-The optional `lexmedia.xml` adds shortcuts across skins for keyboards and remotes that send keyboard events. Back up your keymaps before installing it. Use `SHA256SUMS` to check the files. See the [installation guide](https://github.com/AlekseyMko/LexMedia#try-it-in-kodi) for details.
+**Already installed the two ZIPs?**
+
+In **Add-ons > My add-ons**, open **Services > LexMedia helper > Versions** and choose **LexMedia Repository**, even if the version number matches. Repeat for **Look and feel > Skin > LexMedia > Versions**.
+
+Leave automatic updates enabled in Kodi to receive new releases of the skin and helper.
+
+The optional `lexmedia.xml` keyboard shortcuts are managed separately. See the [setup guide](https://github.com/AlekseyMko/LexMedia#optional-keyboard-shortcuts) before installing them.
+
+For [manual installation](https://github.com/AlekseyMko/LexMedia#manual-installation), use the two add-on ZIPs under Assets. To switch back, choose Estuary under **Settings > Interface > Skin**.
 
 ## What to try
 

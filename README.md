@@ -6,11 +6,11 @@
 
 ![LexMedia Home in Kodi with Blender films and independent music](docs/images/showcase/home.png)
 
-> **Preview build.** Tested in an isolated Kodi 21.3 session on Linux. Public distribution is pending a [licensing review](NOTICE.md).
+> **Beta for Kodi 21.** Tested on Linux with Kodi 21.3. [Download the repository ZIP](https://alekseymko.github.io/LexMedia/kodi/repository.lexmedia.zip) for automatic updates.
 
 ## What you can do
 
-- **Movies and TV.** Choose Grid or List separately for movies and TV shows. The Folders view shows a directory tree. Open the three-dot menu on an episode to mark just that episode as watched. On keyboards that send repeated Select actions to Kodi, holding Enter opens the same menu.
+- **Movies and TV.** Choose Grid or List separately for movies and TV shows. The Folders view shows a directory tree. Open the three-dot menu on an episode to mark just that episode as watched. With the optional keyboard shortcuts, hold Enter to open the same menu.
 - **Music.** Browse scanned tracks by artist, album or genre. Play or shuffle a local folder. On Home, use the mini player to pause or resume music without opening Now Playing.
 - **Radio.** Switch to List to see details beside the selected station. Descriptions, artwork and program information depend on your Kodi PVR provider.
 - **Appearance.** Pick a palette and change card density in Appearance. Reorder libraries in Manage Libraries. Advanced settings use Kodi's own categories.
@@ -19,14 +19,34 @@
 
 Use a separate test profile and back up your keymaps first. LexMedia uses your Kodi library. No movies, music, radio streams or server accounts are included.
 
-1. [Build the preview](CONTRIBUTING.md#build-and-test) and find **script.lexmedia** and **skin.lexmedia** in `dist/`. If you download from [Releases](https://github.com/AlekseyMko/LexMedia/releases), get both add-on ZIPs from the same release under **Assets**. Leave them zipped. GitHub's source archives cannot be installed in Kodi.
-2. In Kodi, open **Add-ons > Install from zip file**. If prompted, enable **Unknown sources** under **Settings > System > Add-ons** only for packages you trust. Install **script.lexmedia** first, then **skin.lexmedia**.
-3. Accept the switch to LexMedia and select **Yes** again to keep it. If the prompt times out, select **Settings > Interface > Skin > Skin > LexMedia** and confirm. Restore your previous **Unknown sources** setting.
-4. For optional shortcuts on keyboards and remotes that send keyboard events, copy `lexmedia.xml` to the active profile's `keymaps/` directory and restart Kodi. This file affects other skins too. Check for conflicting mappings first.
+1. Download [repository.lexmedia.zip](https://alekseymko.github.io/LexMedia/kodi/repository.lexmedia.zip) and leave it zipped.
+2. In Kodi, open **Add-ons > Install from zip file** and select that file. If prompted, enable **Unknown sources** under **Settings > System > Add-ons** for this step, then restore the previous setting.
 
-The build also produces `lexmedia.xml` and a `SHA256SUMS` file for checking the downloads. To update, install the new helper and skin in the same order. Keep the previous pair for rollback.
+**First installation**
+
+Choose **Install from repository > LexMedia Repository > Look and feel > Skin > LexMedia**. Select **Install**, accept the helper and confirm the skin switch. Select **Yes** again to keep it.
+
+**Already installed the two ZIPs?**
+
+In **Add-ons > My add-ons**, open **Services > LexMedia helper > Versions** and choose **LexMedia Repository**, even if the version number matches. Repeat for **Look and feel > Skin > LexMedia > Versions**.
+
+Leave automatic updates enabled in Kodi to receive new releases of the skin and helper.
+
+If the switch times out, go to **Settings > Interface > Skin > Skin > LexMedia** and confirm.
+
+### Optional keyboard shortcuts
+
+For keyboards and remotes that send keyboard events, download `lexmedia.xml` from [Releases](https://github.com/AlekseyMko/LexMedia/releases/latest). Back up your keymaps, check for conflicts and copy the file to the active profile's `keymaps/` directory. Restart Kodi. These shortcuts affect other skins too. Kodi does not update this file.
+
+### Manual installation
+
+For manual updates, download both add-on ZIPs from the same [release](https://github.com/AlekseyMko/LexMedia/releases/latest). Use `SHA256SUMS` to verify them. In **Install from zip file**, install **script.lexmedia** first and **skin.lexmedia** second. Repeat for each update. Keep the previous pair for rollback. GitHub's source archives cannot be installed in Kodi.
+
+### Uninstall LexMedia
 
 To undo, switch back to Estuary, remove only the LexMedia keymap you installed, restore your previous mappings and restart. In **Add-ons > My add-ons**, uninstall **LexMedia** under **Look and feel > Skin** first, then **LexMedia helper** under **Services**. When Kodi asks about related data, select **No** to keep your settings.
+
+If you also want to remove the update source, go to **My add-ons > Add-on repository > LexMedia Repository > Uninstall**.
 
 ### Set up your library
 

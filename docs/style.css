@@ -45,7 +45,8 @@ article p{max-width:47ch;margin-bottom:0}
 ol{margin:0;padding-left:1.5rem}
 li{padding:.62rem 0 .62rem .6rem}
 li::marker,strong{font-weight:650;color:#fff4ec}
-li a{color:#ffa486;text-decoration:underline;text-underline-offset:.2em}
+#install summary{cursor:pointer;color:#ffa486;padding:.7rem 0}
+#install .actions{margin-top:.7rem}
 footer{border-top:1px solid #ffffff1f;flex-wrap:wrap;font-size:.83rem}
 @media(max-width:980px){
 .hero{display:flex;flex-direction:column;text-align:center;gap:2.4rem;padding:3rem 0 4rem}
