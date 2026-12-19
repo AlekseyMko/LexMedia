@@ -87,6 +87,7 @@
 				<param name="up">SetFocus($VAR[LM_HomeAbove_[[id]]])</param>
 				<param name="down">SetFocus($VAR[LM_HomeBelow_[[id]]])</param>
 				<param name="flag">[[row_shown(id)]]</param>
+				<param name="shown">[[ALBUMS_READY if id == 104 else "false"]]</param>
 				<param name="before">[["SetProperty(lm.from,home,home)" if id in (104, 105) else "noop"]]</param>
 				<param name="window">[[window]]</param>
 				<param name="provider">[[provider]]</param>
@@ -112,7 +113,7 @@
 			<top>{{240}}</top>
 			<width>{{1144}}</width>
 			<height>{{80}}</height>
-			<visible>String.IsEmpty(Window(home).Property(lm.continue)) + [[" + ".join(f"!Integer.IsGreater(Container({row}).NumItems,0) + !Container({row}).IsUpdating" for row in (102, 103, 104, 105, 106))]]</visible>
+			<visible>String.IsEmpty(Window(home).Property(lm.continue)) + ![ [[part_is_there(104)]] ] + [[" + ".join(f"!Integer.IsGreater(Container({row}).NumItems,0) + !Container({row}).IsUpdating" for row in (102, 103, 105, 106))]]</visible>
 			<animation effect="fade" start="0" end="100" time="200" delay="600">Visible</animation>
 			<control type="label">
 				<width>{{1144}}</width>

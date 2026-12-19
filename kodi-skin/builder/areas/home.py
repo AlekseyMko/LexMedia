@@ -35,6 +35,7 @@ def chip_chain(digits):
 CHIP_FLAGS = {111: "hide_cartoons", 112: "hide_movies", 113: "hide_music", 114: "hide_radio", 115: "hide_series"}
 ROW_FLAGS = {102: "hide_cartoons", 103: "hide_movies", 104: "hide_music", 105: "hide_radio", 106: "hide_series"}
 PARTS = (101, 110, 102, 103, 104, 105, 106)
+ALBUMS_READY = "!String.IsEmpty(Window(home).Property(lm.albums))"
 
 
 def part_is_there(part):
@@ -42,7 +43,9 @@ def part_is_there(part):
         return "!String.IsEmpty(Window(home).Property(lm.continue))"
     if part == 110:
         return "true"
-    return f"[Integer.IsGreater(Container({part}).NumItems,0) | Container({part}).IsUpdating] + !Skin.HasSetting({ROW_FLAGS[part]})"
+    if part == 104:
+        return f"{ALBUMS_READY} + {row_shown(part)}"
+    return f"[Integer.IsGreater(Container({part}).NumItems,0) | Container({part}).IsUpdating] + {row_shown(part)}"
 
 
 def home_ways():
@@ -71,7 +74,7 @@ def row_shown(part):
     return f"!Skin.HasSetting({flag})" if flag else "true"
 
 
-NAMES = {"shelf_height": shelf_height, "chip_chain": chip_chain, "home_ways": home_ways, "chip_ways": chip_ways, "HOME_WAYS": home_ways(), "CHIP_FLAGS": CHIP_FLAGS, "row_shown": row_shown, "part_is_there": part_is_there, "PARTS": PARTS,
+NAMES = {"shelf_height": shelf_height, "chip_chain": chip_chain, "home_ways": home_ways, "chip_ways": chip_ways, "HOME_WAYS": home_ways(), "CHIP_FLAGS": CHIP_FLAGS, "row_shown": row_shown, "part_is_there": part_is_there, "PARTS": PARTS, "ALBUMS_READY": ALBUMS_READY,
          "HOME_FOOTER": HOME_FOOTER, "HOME_PLAYER_OFFSET": HOME_PLAYER_OFFSET}
 
 
