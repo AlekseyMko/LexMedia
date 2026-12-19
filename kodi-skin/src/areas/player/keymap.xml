@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<keymap>
+  <FullscreenVideo>
+    <mouse>
+      <wheelup>VolumeUp</wheelup>
+      <wheeldown>VolumeDown</wheeldown>
+      <rightclick>noop</rightclick>
+      <middleclick>noop</middleclick>
+    </mouse>
+    <keyboard>
+      <backspace>Stop</backspace>
+      <browser_back>Stop</browser_back>
+      <browser_back mod="longpress">Stop</browser_back>
+      <escape>Stop</escape>
+      <escape mod="longpress">Stop</escape>
+      <return>PlayPause</return>
+      <enter>PlayPause</enter>
+      <up>OSD</up>
+      <down>OSD</down>
+    </keyboard>
+  </FullscreenVideo>
+  <VideoOSD>
+    <mouse>
+      <wheelup>VolumeUp</wheelup>
+      <wheeldown>VolumeDown</wheeldown>
+      <rightclick>noop</rightclick>
+      <middleclick>noop</middleclick>
+    </mouse>
+    <keyboard>
+      <browser_back>SetFocus(9990)</browser_back>
+      <browser_back mod="longpress">Close</browser_back>
+      <escape>SetFocus(9990)</escape>
+      <escape mod="longpress">Close</escape>
+      <backspace>SetFocus(9990)</backspace>
+    </keyboard>
+  </VideoOSD>
+  <FullscreenGame>
+    <keyboard>
+      <browser_back>OSD</browser_back>
+      <browser_back mod="longpress">Stop</browser_back>
+      <escape>OSD</escape>
+      <escape mod="longpress">Stop</escape>
+    </keyboard>
+  </FullscreenGame>
+  <VideoMenu>
+    <keyboard>
+      <browser_back>Back</browser_back>
+      <escape>Back</escape>
+    </keyboard>
+  </VideoMenu>
+</keymap>

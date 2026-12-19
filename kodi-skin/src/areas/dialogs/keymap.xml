@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<keymap>
+  <virtualkeyboard>
+    <keyboard>
+      <browser_back>Close</browser_back>
+      <browser_back mod="longpress">Close</browser_back>
+      <escape>Close</escape>
+      <escape mod="longpress">Close</escape>
+      <backspace>Backspace</backspace>
+    </keyboard>
+  </virtualkeyboard>
+</keymap>

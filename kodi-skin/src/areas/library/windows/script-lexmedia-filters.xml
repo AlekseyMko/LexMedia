@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window type="dialog">
+	<defaultcontrol always="true">690</defaultcontrol>
+	<controls>
+		<include content="LM_SheetFrame">
+			<param name="back">50</param>
+		</include>
+		<control type="group">
+			<left>{{800}}</left>
+			<include>LM_SheetMotion</include>
+			<control type="label">
+				<top>{{33}}</top>
+				<width>{{432}}</width>
+				<height>{{28}}</height>
+				<aligny>center</aligny>
+				<font>lm_section</font>
+				<textcolor>lm_text</textcolor>
+				<label>$INFO[Window.Property(title)]</label>
+				<visible>String.IsEmpty(Window.Property(page))</visible>
+			</control>
+			<control type="group">
+				<visible>!String.IsEmpty(Window.Property(page))</visible>
+				<control type="button" id="51">
+					<top>{{32}}</top>
+					<width>{{48}}</width>
+					<height>{{48}}</height>
+					<texturefocus colordiffuse="$VAR[LM_FocusFill]">lexmedia/circle.png</texturefocus>
+					<texturenofocus/>
+					<label/>
+					<onup>noop</onup>
+					<ondown>SetFocus(50,0,absolute)</ondown>
+					<onleft>noop</onleft>
+					<onright>noop</onright>
+				</control>
+				<repeat c,ink="('!','lm_text'),('','$VAR[LM_FocusInk]')">
+				<control type="image">
+					<left>{{14}}</left>
+					<top>{{46}}</top>
+					<width>{{20}}</width>
+					<height>{{20}}</height>
+					<texture colordiffuse="[[ink]]">lexmedia/icons/ArrowBack.png</texture>
+					<visible>[[c]]Control.HasFocus(51)</visible>
+				</control>
+				</repeat>
+				<control type="label">
+					<left>{{48}}</left>
+					<top>{{32}}</top>
+					<width>{{380}}</width>
+					<height>{{48}}</height>
+					<aligny>center</aligny>
+					<font>lm_section</font>
+					<textcolor>lm_text</textcolor>
+					<label>$INFO[Window.Property(title)]</label>
+				</control>
+			</control>
+			<control type="list" id="50">
+				<animation effect="slide" end="0,{{20}}" time="0" condition="!String.IsEmpty(Window.Property(page))">Conditional</animation>
+				<top>{{88}}</top>
+				<width>{{432}}</width>
+				<height>{{600}}</height>
+				<orientation>vertical</orientation>
+				<onup condition="!String.IsEmpty(Window.Property(page))">51</onup>
+				<onup condition="String.IsEmpty(Window.Property(page))">noop</onup>
+				<ondown>noop</ondown>
+				<onleft>noop</onleft>
+				<onright>noop</onright>
+				<scrolltime tween="cubic" easing="out">200</scrolltime>
+				<repeat look,ink,muted="('item','lm_text','lm_textMuted'),('focused','$VAR[LM_FilterInk]','$VAR[LM_FilterMuted]')">
+				<[[look]]layout width="{{432}}" height="{{48}}">
+					<repeat f="(1,) if look == 'focused' else ()">
+					<control type="image">
+						<width>{{432}}</width>
+						<height>{{48}}</height>
+						<texture border="{{12}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/box12.png</texture>
+						<visible>Control.HasFocus(50)</visible>
+					</control>
+					</repeat>
+					<repeat kind,icon="('clear','ClearAll'),('search','Search')">
+					<control type="image">
+						<left>{{16}}</left>
+						<top>{{14}}</top>
+						<width>{{20}}</width>
+						<height>{{20}}</height>
+						<texture colordiffuse="[[ink]]">lexmedia/icons/[[icon]].png</texture>
+						<visible>String.IsEqual(ListItem.Property(kind),[[kind]])</visible>
+					</control>
+					</repeat>
+					<repeat x,c="(52,''),(16,'!')">
+					<control type="label">
+						<left>{{x}}</left>
+						<width>{{360 - x}}</width>
+						<height>{{48}}</height>
+						<aligny>center</aligny>
+						<font>lm_body</font>
+						<textcolor>[[ink]]</textcolor>
+						<label>$INFO[ListItem.Label]</label>
+						<visible>[[c]][String.IsEqual(ListItem.Property(kind),clear) | String.IsEqual(ListItem.Property(kind),search)]</visible>
+					</control>
+					</repeat>
+					<repeat x,c="(390,''),(416,'!')">
+					<control type="label">
+						<left>{{x - 200}}</left>
+						<width>{{200}}</width>
+						<height>{{48}}</height>
+						<align>right</align>
+						<aligny>center</aligny>
+						<font>lm_plain</font>
+						<textcolor>[[muted]]</textcolor>
+						<label>$INFO[ListItem.Label2]</label>
+						<visible>[[c]]String.IsEqual(ListItem.Property(kind),page)</visible>
+					</control>
+					</repeat>
+					<repeat icon,seen="('ChevronRight','String.IsEqual(ListItem.Property(kind),page)'),('Check','!String.IsEmpty(ListItem.Property(checked))')">
+					<control type="image">
+						<left>{{394}}</left>
+						<top>{{12}}</top>
+						<width>{{24}}</width>
+						<height>{{24}}</height>
+						<texture colordiffuse="[[ink]]">lexmedia/icons/[[icon]].png</texture>
+						<visible>[[seen]]</visible>
+					</control>
+					</repeat>
+				</[[look]]layout>
+				</repeat>
+			</control>
+		</control>
+	</controls>
+</window>

@@ -1,0 +1,205 @@
+{
+ "pictures": {
+  "dialog-confirm": {
+   "plezy": "dialog-01-logout.jpg",
+   "checks": [
+    {
+     "name": "title",
+     "box": [
+      792,
+      30,
+      1100,
+      72
+     ]
+    },
+    {
+     "name": "text",
+     "box": [
+      792,
+      76,
+      1230,
+      106
+     ]
+    },
+    {
+     "name": "cancel pill",
+     "box": [
+      1030,
+      100,
+      1150,
+      180
+     ],
+     "level": 200
+    }
+   ],
+   "masked": [
+    [
+     0,
+     0,
+     768,
+     720
+    ],
+    [
+     792,
+     28,
+     1240,
+     110
+    ]
+   ]
+  },
+  "dialog-choice": {
+   "plezy": "appearance-09-view.jpg",
+   "checks": [
+    {
+     "name": "title",
+     "box": [
+      792,
+      30,
+      1100,
+      72
+     ]
+    },
+    {
+     "name": "focused row",
+     "box": [
+      792,
+      86,
+      1240,
+      146
+     ],
+     "level": 200
+    },
+    {
+     "name": "check",
+     "box": [
+      1190,
+      104,
+      1226,
+      132
+     ],
+     "level": 60
+    }
+   ],
+   "masked": [
+    [
+     0,
+     0,
+     768,
+     720
+    ],
+    [
+     792,
+     28,
+     1240,
+     72
+    ],
+    [
+     800,
+     92,
+     1232,
+     140
+    ]
+   ]
+  },
+  "dialog-checklist": {
+   "plezy": "playback-12-checklist.jpg",
+   "checks": [
+    {
+     "name": "title",
+     "box": [
+      792,
+      30,
+      1100,
+      72
+     ]
+    },
+    {
+     "name": "focused row",
+     "box": [
+      792,
+      80,
+      1240,
+      146
+     ],
+     "level": 200
+    }
+   ],
+   "masked": [
+    [
+     0,
+     0,
+     768,
+     720
+    ],
+    [
+     792,
+     28,
+     1240,
+     72
+    ]
+   ]
+  },
+  "dialog-toast": {
+   "plezy": "menu-09-back-again.jpg",
+   "checks": [
+    {
+     "name": "toast text",
+     "box": [
+      520,
+      590,
+      780,
+      630
+     ],
+     "level": 120
+    }
+   ],
+   "masked": [
+    [
+     0,
+     0,
+     1280,
+     720
+    ]
+   ]
+  },
+  "dialog-settings": {
+   "plezy": "sheet-01-settings.jpg",
+   "checks": [
+    {
+     "name": "title",
+     "box": [
+      792,
+      30,
+      1240,
+      72
+     ]
+    },
+    {
+     "name": "focused row",
+     "box": [
+      792,
+      86,
+      1240,
+      146
+     ],
+     "level": 200
+    }
+   ],
+   "masked": [
+    [
+     0,
+     0,
+     768,
+     720
+    ],
+    [
+     792,
+     28,
+     1240,
+     72
+    ]
+   ]
+  }
+ },
+ "motion": {}
+}

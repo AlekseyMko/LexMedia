@@ -1,0 +1,92 @@
+{
+ "pictures": {
+  "player-panel": {
+   "plezy": "player-03-paused.jpg",
+   "checks": [
+    {"name": "back arrow", "box": [44, 34, 80, 70]},
+    {"name": "title", "box": [90, 34, 400, 70]},
+    {"name": "time", "box": [44, 602, 81, 630]},
+    {"name": "time left and clock", "box": [1060, 602, 1240, 630], "sides": ["top", "bottom"]},
+    {"name": "thumb", "box": [84, 608, 102, 624], "level": 200, "sides": ["top", "bottom", "left"]},
+    {"name": "timeline", "box": [300, 610, 330, 622], "level": 40, "sides": ["top", "bottom"]},
+    {"name": "play button", "box": [190, 630, 270, 700], "level": 150},
+    {"name": "previous chapter", "box": [100, 646, 134, 682]},
+    {"name": "10 s back", "box": [156, 646, 190, 682]},
+    {"name": "10 s forward", "box": [278, 646, 310, 682]},
+    {"name": "next chapter", "box": [332, 646, 368, 682]},
+    {"name": "previous film", "box": [44, 646, 80, 682], "level": 60},
+    {"name": "next film", "box": [388, 646, 424, 682], "level": 60},
+    {"name": "settings", "box": [1032, 646, 1068, 682]},
+    {"name": "audio", "box": [1088, 646, 1124, 682]},
+    {"name": "subtitles", "box": [1144, 646, 1180, 682]},
+    {"name": "fit", "box": [1200, 646, 1238, 682]}
+   ],
+   "masked": [
+    [440, 120, 840, 596],
+    [44, 34, 400, 72],
+    [44, 600, 1240, 632],
+    [30, 632, 1240, 696]
+   ]
+  },
+  "player-chapters": {
+   "plezy": "player-05-chapters-second.jpg",
+   "checks": [
+    {"name": "title", "box": [796, 34, 1000, 66]},
+    {"name": "row 3 title", "box": [920, 258, 1060, 280]},
+    {"name": "row 3 time", "box": [920, 281, 1060, 298], "sides": ["left", "top", "bottom"]},
+    {"name": "panel edge", "box": [700, 690, 900, 700], "level": 12, "sides": ["left"]},
+    {"name": "panel colour", "flat": [1240, 20, 1270, 700]},
+    {"name": "focused row", "box": [790, 160, 1250, 246], "level": 240}
+   ],
+   "masked": [
+    [300, 120, 768, 596],
+    [768, 30, 1280, 720],
+    [30, 34, 400, 72],
+    [30, 600, 768, 696]
+   ]
+  },
+  "player-audio": {
+   "plezy": "sheet-20-audio.jpg",
+   "checks": [
+    {"name": "title", "box": [796, 34, 1000, 66]},
+    {"name": "focused row", "box": [790, 86, 1250, 160], "level": 240},
+    {"name": "row 2 title", "box": [800, 163, 1000, 184]},
+    {"name": "row 2 detail", "box": [800, 184, 1000, 202]}
+   ],
+   "masked": [
+    [0, 0, 768, 720],
+    [768, 30, 1280, 720]
+   ]
+  },
+  "seek-badge": {
+   "plezy": "player-20-seek-forward.jpg",
+   "checks": [
+    {"name": "icon and text", "box": [1153, 350, 1219, 370], "level": 235}
+   ]
+  },
+  "seek-badge-sum": {
+   "plezy": "player-21-seek-forward-sum.jpg",
+   "checks": [
+    {"name": "icon and text", "box": [1153, 350, 1219, 370], "level": 235}
+   ]
+  },
+  "seek-badge-back": {
+   "plezy": "player-22-seek-back.jpg",
+   "checks": [
+    {"name": "icon and text", "box": [60, 350, 126, 370], "level": 235}
+   ]
+  },
+  "pause-sign": {
+   "plezy": "player-03-paused.jpg",
+   "sign": {
+    "rest": "pause-rest",
+    "centre": [640, 360],
+    "height": 40,
+    "shade": 0.6
+   }
+  }
+ },
+ "motion": {
+  "panel-show": {"plezy": "panel-show.tsv", "box": [0, 640, 1280, 720]}
+ }
+}

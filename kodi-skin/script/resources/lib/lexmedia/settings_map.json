@@ -1,0 +1,527 @@
+{
+ "entries": {
+  "audio_channel_limit": {
+   "default": "ORIGINAL",
+   "how": "kodi",
+   "id": "audio_channel_limit",
+   "kind": "choice",
+   "setting": "audiooutput.channels",
+   "values": {
+    "ORIGINAL": "10",
+    "STEREO": "1",
+    "SURROUND_51": "8"
+   }
+  },
+  "audio_downmix_normalize": {
+   "default": true,
+   "how": "kodi",
+   "id": "audio_downmix_normalize",
+   "kind": "bool",
+   "setting": "audiooutput.maintainoriginalvolume"
+  },
+  "audio_passthrough": {
+   "default": "on in TV form, off elsewhere",
+   "how": "kodi",
+   "id": "audio_passthrough",
+   "kind": "bool",
+   "setting": "audiooutput.passthrough"
+  },
+  "auto_hide_playback_info": {
+   "default": true,
+   "how": "skin",
+   "id": "auto_hide_playback_info",
+   "invert": true,
+   "kind": "bool",
+   "name": "playback_info_stays"
+  },
+  "auto_play_next_episode": {
+   "default": true,
+   "how": "kodi",
+   "id": "auto_play_next_episode",
+   "kind": "bool",
+   "off": "",
+   "on": "1,2",
+   "setting": "videoplayer.autoplaynextitem"
+  },
+  "auto_skip_delay": {
+   "default": 5,
+   "how": "skin",
+   "id": "auto_skip_delay",
+   "kind": "number",
+   "max": 30,
+   "min": 1,
+   "name": "skip_delay",
+   "unit": "s"
+  },
+  "click_video_toggles_playback": {
+   "default": false,
+   "how": "skin",
+   "id": "click_video_toggles_playback",
+   "kind": "bool",
+   "name": "click_pauses"
+  },
+  "continue_watching_action": {
+   "default": "PLAY",
+   "how": "skin",
+   "id": "continue_watching_action",
+   "kind": "choice",
+   "name": "continue_details",
+   "values": {
+    "DETAILS": "details",
+    "PLAY": ""
+   }
+  },
+  "credits_pattern": {
+   "default": "(?:^|\\b)(?:outro|credits?|ending)(?:\\b|$)|^ed(?:\\s?\\d+)?$",
+   "how": "skin",
+   "id": "credits_pattern",
+   "kind": "text",
+   "name": "credits_pattern"
+  },
+  "display_switch_delay": {
+   "conv": "tenths",
+   "default": 0,
+   "how": "kodi",
+   "id": "display_switch_delay",
+   "kind": "number",
+   "max": 2,
+   "min": 0,
+   "setting": "videoscreen.delayrefreshchange",
+   "unit": "с"
+  },
+  "episode_action": {
+   "default": "PLAY",
+   "how": "skin",
+   "id": "episode_action",
+   "kind": "choice",
+   "name": "episode_details",
+   "values": {
+    "DETAILS": "details",
+    "PLAY": ""
+   }
+  },
+  "episode_poster_mode": {
+   "default": "EPISODE_THUMBNAIL",
+   "how": "skin",
+   "id": "episode_poster_mode",
+   "kind": "choice",
+   "name": "episode_poster",
+   "values": {
+    "EPISODE_THUMBNAIL": "",
+    "SEASON_POSTER": "season",
+    "SERIES_POSTER": "series"
+   }
+  },
+  "grid_spacing": {
+   "default": "NORMAL on a TV, TIGHT elsewhere",
+   "how": "skin",
+   "id": "grid_spacing",
+   "kind": "choice",
+   "name": "grid_spacing",
+   "values": {
+    "NORMAL": "",
+    "SPACIOUS": "spacious",
+    "TIGHT": "tight"
+   }
+  },
+  "hardware_decoding": {
+   "default": true,
+   "how": "kodi",
+   "id": "hardware_decoding",
+   "kind": "bool",
+   "setting": "videoplayer.usevaapi"
+  },
+  "hide_spoilers": {
+   "default": false,
+   "how": "skin",
+   "id": "hide_spoilers",
+   "kind": "bool",
+   "name": "hide_spoilers"
+  },
+  "intro_pattern": {
+   "default": "(?:^|\\b)(?:intro(?:duction)?|opening)(?:\\b|$)|^op(?:\\s?\\d+)?$",
+   "how": "skin",
+   "id": "intro_pattern",
+   "kind": "text",
+   "name": "intro_pattern"
+  },
+  "language": {
+   "default": "system",
+   "how": "kodi",
+   "id": "language",
+   "kind": "choice",
+   "setting": "locale.language",
+   "values": {
+    "az": "resource.language.az_az",
+    "bg": "resource.language.bg_bg",
+    "cs": "resource.language.cs_cz",
+    "da": "resource.language.da_dk",
+    "de": "resource.language.de_de",
+    "en": "resource.language.en_gb",
+    "es": "resource.language.es_es",
+    "fr": "resource.language.fr_fr",
+    "hu": "resource.language.hu_hu",
+    "it": "resource.language.it_it",
+    "ja": "resource.language.ja_jp",
+    "ko": "resource.language.ko_kr",
+    "nb": "resource.language.nb_no",
+    "nl": "resource.language.nl_nl",
+    "pl": "resource.language.pl_pl",
+    "pt": "resource.language.pt_br",
+    "pt_pt": "resource.language.pt_pt",
+    "ru": "resource.language.ru_ru",
+    "sv": "resource.language.sv_se",
+    "tr": "resource.language.tr_tr",
+    "uz": "resource.language.uz_uz",
+    "zh": "resource.language.zh_cn",
+    "zh_hant": "resource.language.zh_tw"
+   }
+  },
+  "library_density": {
+   "default": 3,
+   "how": "skin",
+   "id": "library_density",
+   "kind": "slider",
+   "max": 5,
+   "min": 1,
+   "name": "density",
+   "reload": true
+  },
+  "live_tv_default_favorites": {
+   "default": false,
+   "how": "skin",
+   "id": "live_tv_default_favorites",
+   "kind": "bool",
+   "name": "radio_favourites"
+  },
+  "match_content_resolution": {
+   "conv": "whitelist",
+   "default": false,
+   "how": "kodi",
+   "id": "match_content_resolution",
+   "kind": "bool",
+   "setting": "videoscreen.whitelist"
+  },
+  "match_refresh_rate": {
+   "default": false,
+   "how": "kodi",
+   "id": "match_refresh_rate",
+   "kind": "bool",
+   "off": "0",
+   "on": "1",
+   "setting": "videoplayer.adjustrefreshrate"
+  },
+  "play_next_countdown": {
+   "default": 5,
+   "how": "skin",
+   "id": "play_next_countdown",
+   "kind": "number",
+   "max": 30,
+   "min": 0,
+   "name": "next_countdown",
+   "unit": "s"
+  },
+  "require_profile_selection_on_open": {
+   "default": false,
+   "how": "skin",
+   "id": "require_profile_selection_on_open",
+   "kind": "bool",
+   "name": "ask_profile"
+  },
+  "resume_music_on_launch": {
+   "default": true,
+   "how": "skin",
+   "id": "resume_music_on_launch",
+   "kind": "bool",
+   "name": "resume_music"
+  },
+  "rewind_on_resume": {
+   "default": 0,
+   "how": "skin",
+   "id": "rewind_on_resume",
+   "kind": "number",
+   "max": 10,
+   "min": 0,
+   "name": "resume_rewind",
+   "unit": "s"
+  },
+  "seek_time_large": {
+   "default": 30,
+   "how": "kodi",
+   "id": "seek_time_large",
+   "kind": "number",
+   "max": 120,
+   "min": 1,
+   "setting": "videoplayer.seeksteps",
+   "unit": "s"
+  },
+  "seek_time_small": {
+   "default": 10,
+   "how": "kodi",
+   "id": "seek_time_small",
+   "kind": "number",
+   "max": 120,
+   "min": 1,
+   "setting": "videoplayer.seeksteps",
+   "unit": "s"
+  },
+  "show_chapter_markers_on_timeline": {
+   "default": true,
+   "how": "skin",
+   "id": "show_chapter_markers_on_timeline",
+   "invert": true,
+   "kind": "bool",
+   "name": "hide_chapter_marks"
+  },
+  "show_episode_number_on_cards": {
+   "default": true,
+   "how": "skin",
+   "id": "show_episode_number_on_cards",
+   "invert": true,
+   "kind": "bool",
+   "name": "hide_episode_number"
+  },
+  "show_playback_info": {
+   "default": false,
+   "how": "skin",
+   "id": "show_playback_info",
+   "kind": "bool",
+   "name": "playback_info"
+  },
+  "show_server_name_on_hubs": {
+   "default": false,
+   "how": "skin",
+   "id": "show_server_name_on_hubs",
+   "kind": "bool",
+   "name": "hub_server"
+  },
+  "show_unwatched_count": {
+   "default": true,
+   "how": "skin",
+   "id": "show_unwatched_count",
+   "invert": true,
+   "kind": "bool",
+   "name": "hide_unwatched_count"
+  },
+  "show_watched_indicators": {
+   "default": true,
+   "how": "skin",
+   "id": "show_watched_indicators",
+   "invert": true,
+   "kind": "bool",
+   "name": "hide_watched_marks"
+  },
+  "shuffle_starts_from_beginning": {
+   "default": false,
+   "how": "skin",
+   "id": "shuffle_starts_from_beginning",
+   "kind": "bool",
+   "name": "shuffle_from_start"
+  },
+  "skip_credits_mode": {
+   "default": "BUTTON",
+   "how": "skin",
+   "id": "skip_credits_mode",
+   "kind": "choice",
+   "name": "skip_credits",
+   "values": {
+    "AUTO": "auto",
+    "BUTTON": "",
+    "OFF": "off"
+   }
+  },
+  "skip_intro_mode": {
+   "default": "BUTTON",
+   "how": "skin",
+   "id": "skip_intro_mode",
+   "kind": "choice",
+   "name": "skip_intro",
+   "values": {
+    "AUTO": "auto",
+    "BUTTON": "",
+    "OFF": "off"
+   }
+  },
+  "sleep_timer_duration": {
+   "default": 30,
+   "how": "skin",
+   "id": "sleep_timer_duration",
+   "kind": "number",
+   "max": 240,
+   "min": 5,
+   "name": "sleep_minutes",
+   "unit": "min"
+  },
+  "specials_ordering": {
+   "default": "RESPECT_SERVER",
+   "how": "skin",
+   "id": "specials_ordering",
+   "kind": "choice",
+   "name": "specials",
+   "values": {
+    "AIR_DATE": "air",
+    "RESPECT_SERVER": "",
+    "SPECIALS_LAST": "last"
+   }
+  },
+  "startup_section": {
+   "default": "DISCOVER",
+   "how": "kodi",
+   "id": "startup_section",
+   "kind": "choice",
+   "setting": "lookandfeel.startupwindow",
+   "values": {
+    "DISCOVER": "10000",
+    "LIBRARIES": "10025",
+    "LIVE_TV": "10705"
+   }
+  },
+  "sub_ass_override": {
+   "default": "NO",
+   "how": "kodi",
+   "id": "sub_ass_override",
+   "kind": "choice",
+   "setting": "subtitles.overridestyles",
+   "values": {
+    "FORCE": "3",
+    "NO": "0",
+    "SCALE": "1",
+    "STRIP": "2"
+   }
+  },
+  "subtitle_background_color": {
+   "default": "#000000",
+   "how": "kodi",
+   "id": "subtitle_background_color",
+   "kind": "colour",
+   "setting": "subtitles.bgcolorpick"
+  },
+  "subtitle_background_opacity": {
+   "conv": "background",
+   "default": 0,
+   "how": "kodi",
+   "id": "subtitle_background_opacity",
+   "kind": "number",
+   "max": 100,
+   "min": 0,
+   "setting": "subtitles.bgopacity",
+   "unit": "%"
+  },
+  "subtitle_bold": {
+   "bit": 1,
+   "default": false,
+   "how": "kodi",
+   "id": "subtitle_bold",
+   "kind": "bool",
+   "setting": "subtitles.style"
+  },
+  "subtitle_border_color": {
+   "default": "#000000",
+   "how": "kodi",
+   "id": "subtitle_border_color",
+   "kind": "colour",
+   "setting": "subtitles.bordercolorpick"
+  },
+  "subtitle_border_size": {
+   "conv": "border",
+   "default": 3,
+   "how": "kodi",
+   "id": "subtitle_border_size",
+   "kind": "number",
+   "max": 5,
+   "min": 0,
+   "setting": "subtitles.bordersize"
+  },
+  "subtitle_font_size": {
+   "default": 38,
+   "how": "kodi",
+   "id": "subtitle_font_size",
+   "kind": "number",
+   "max": 74,
+   "min": 12,
+   "setting": "subtitles.fontsize"
+  },
+  "subtitle_italic": {
+   "bit": 2,
+   "default": false,
+   "how": "kodi",
+   "id": "subtitle_italic",
+   "kind": "bool",
+   "setting": "subtitles.style"
+  },
+  "subtitle_position": {
+   "conv": "margin",
+   "default": 100,
+   "how": "kodi",
+   "id": "subtitle_position",
+   "kind": "number",
+   "max": 100,
+   "min": 0,
+   "setting": "subtitles.marginvertical",
+   "unit": "%"
+  },
+  "subtitle_text_color": {
+   "default": "#FFFFFF",
+   "how": "kodi",
+   "id": "subtitle_text_color",
+   "kind": "colour",
+   "setting": "subtitles.colorpick"
+  },
+  "subtitle_use_margins": {
+   "default": true,
+   "how": "kodi",
+   "id": "subtitle_use_margins",
+   "kind": "bool",
+   "off": "1",
+   "on": "2",
+   "setting": "subtitles.align"
+  },
+  "tv_full_card_layout": {
+   "default": false,
+   "how": "skin",
+   "id": "tv_full_card_layout",
+   "kind": "bool",
+   "name": "full_cards"
+  },
+  "use_global_hubs": {
+   "default": true,
+   "how": "skin",
+   "id": "use_global_hubs",
+   "invert": true,
+   "kind": "bool",
+   "name": "home_per_library"
+  },
+  "video_player_navigation": {
+   "default": "on in TV form, off elsewhere",
+   "how": "skin",
+   "id": "video_player_navigation",
+   "invert": true,
+   "kind": "bool",
+   "name": "no_player_arrows"
+  },
+  "view_mode": {
+   "as_bool": true,
+   "default": "GRID",
+   "how": "skin",
+   "id": "view_mode",
+   "kind": "choice",
+   "name": "library_list",
+   "values": {
+    "GRID": "",
+    "LIST": "1"
+   }
+  },
+  "visual_effects": {
+   "default": "AUTO",
+   "how": "skin",
+   "id": "visual_effects",
+   "kind": "choice",
+   "name": "effects",
+   "values": {
+    "AUTO": "",
+    "FULL": "full",
+    "REDUCED": "reduced"
+   }
+  }
+ }
+}

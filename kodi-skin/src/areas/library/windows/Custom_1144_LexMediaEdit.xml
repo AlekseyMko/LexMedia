@@ -1,0 +1,270 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window type="window" id="1144">
+	<defaultcontrol always="true">1420</defaultcontrol>
+	<backgroundcolor>lm_background</backgroundcolor>
+	<onload condition="!String.IsEmpty(Window(home).Property(lm.ed.failed))">SetFocus(9980)</onload>
+	<onunload>ClearProperty(lm.menu,home)</onunload>
+	<onunload>LexMedia(edit_closed)</onunload>
+	<animation effect="fade" start="0" end="100" time="220" condition="!$EXP[lm_reduced]">WindowOpen</animation>
+	<animation effect="fade" start="100" end="0" time="180" condition="!$EXP[lm_reduced]">WindowClose</animation>
+	<controls>
+		<control type="group" id="5000">
+
+			<include content="LM_BackButton">
+				<param name="left">{{106}}</param>
+				<param name="top">{{24}}</param>
+			</include>
+			<control type="button" id="9980">
+				<left>{{106}}</left>
+				<top>{{24}}</top>
+				<width>{{40}}</width>
+				<height>{{40}}</height>
+				<texturefocus/>
+				<texturenofocus/>
+				<label/>
+				<onfocus>ClearProperty(lm.menu,home)</onfocus>
+				<onup>noop</onup>
+				<ondown condition="!String.IsEmpty(Window(home).Property(lm.ed.1420.label))">1420</ondown>
+				<include content="LM_DownToMiniPlayer"/>
+				<ondown>noop</ondown>
+				<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
+				<onleft>9000</onleft>
+				<onright condition="Control.IsEnabled(1401)">1401</onright>
+				<onright>noop</onright>
+				<onclick>SetFocus(9990)</onclick>
+			</control>
+			<control type="label" id="1410">
+				<left>{{158}}</left>
+				<top>{{24}}</top>
+				<width>{{960}}</width>
+				<height>{{40}}</height>
+				<aligny>center</aligny>
+				<font>lm_section</font>
+				<textcolor>lm_text</textcolor>
+				<label>$LOCALIZE[31287]</label>
+			</control>
+			<control type="group">
+				<left>{{1132.67}}</left>
+				<top>{{24}}</top>
+				<width>{{40}}</width>
+				<height>{{40}}</height>
+				<visible>String.IsEmpty(Window(home).Property(lm.ed.saving))</visible>
+				<animation effect="fade" start="100" end="38" time="0" condition="!Control.IsEnabled(1401)">Conditional</animation>
+				<control type="image">
+					<width>{{40}}</width>
+					<height>{{40}}</height>
+					<texture colordiffuse="lm_surfaceHigh">lexmedia/circle.png</texture>
+					<visible>!Control.HasFocus(1401)</visible>
+				</control>
+				<control type="image">
+					<width>{{40}}</width>
+					<height>{{40}}</height>
+					<texture colordiffuse="$VAR[LM_FocusFill]">lexmedia/circle.png</texture>
+					<visible>Control.HasFocus(1401)</visible>
+				</control>
+				<control type="image">
+					<left>{{8}}</left>
+					<top>{{8}}</top>
+					<width>{{24}}</width>
+					<height>{{24}}</height>
+					<texture colordiffuse="$VAR[LM_FocusInk]">lexmedia/icons/Check.png</texture>
+					<visible>Control.HasFocus(1401)</visible>
+				</control>
+				<control type="image">
+					<left>{{8}}</left>
+					<top>{{8}}</top>
+					<width>{{24}}</width>
+					<height>{{24}}</height>
+					<texture colordiffuse="lm_text">lexmedia/icons/Check.png</texture>
+					<visible>!Control.HasFocus(1401)</visible>
+				</control>
+			</control>
+			<control type="button" id="1401">
+				<left>{{1132.67}}</left>
+				<top>{{24}}</top>
+				<width>{{40}}</width>
+				<height>{{40}}</height>
+				<texturefocus/>
+				<texturenofocus/>
+				<label/>
+				<enable>!String.IsEmpty(Window(home).Property(lm.ed.dirty)) + String.IsEmpty(Window(home).Property(lm.ed.saving))</enable>
+				<onfocus>ClearProperty(lm.menu,home)</onfocus>
+				<onup>noop</onup>
+				<ondown condition="!String.IsEmpty(Window(home).Property(lm.ed.1420.label))">1420</ondown>
+				<include content="LM_DownToMiniPlayer"/>
+				<ondown>noop</ondown>
+				<onleft>9980</onleft>
+				<onright>noop</onright>
+				<onclick>LexMedia(edit_save)</onclick>
+			</control>
+			<control type="image" id="1402">
+				<left>{{1140.67}}</left>
+				<top>{{32}}</top>
+				<width>{{24}}</width>
+				<height>{{24}}</height>
+				<texture colordiffuse="lm_text">lexmedia/spinner.png</texture>
+				<animation effect="rotate" start="0" end="-360" center="auto" time="1300" loop="true" condition="true">Conditional</animation>
+				<visible>!String.IsEmpty(Window(home).Property(lm.ed.saving))</visible>
+			</control>
+			<control type="grouplist" id="1400">
+				<include content="LM_PlayerScroll"><param name="when">Integer.IsGreater(Container(1400).Position,7)</param><param name="offset">{{-42}}</param></include>
+				<left>{{106}}</left>
+				<top>{{96}}</top>
+				<width>{{1066.67}}</width>
+				<height>{{600}}</height>
+				<orientation>vertical</orientation>
+				<itemgap>{{2}}</itemgap>
+				<scrolltime tween="cubic" easing="out">200</scrolltime>
+				<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
+				<onleft>9000</onleft>
+				<onright>noop</onright>
+				<set name="ids" value="(1420, 1421, 1422, 1423, 1424, 1425, 1426, 1427, 1430, 1431, 1432, 1433, 1434, 1435, 1436, 1440, 1441, 1442)"/>
+				<repeat id,above,below="(lambda ids: [(ids[n], ids[:n][::-1], ids[n+1:]) for n in (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)])(ids)">
+				<set name="rowh" value="80 if id == 1440 else 65 if id == 1441 else 62"/>
+				<repeat head="(1411,) if id == 1420 else (1412,) if id == 1430 else (1413,) if id == 1440 else ()">
+				<control type="label" id="[[head]]">
+					<width>{{1066.67}}</width>
+					<height>{{56}}</height>
+					<textoffsetx>{{16}}</textoffsetx>
+					<aligny>center</aligny>
+					<font>lm_title</font>
+					<textcolor>lm_text</textcolor>
+					<label>[[ '$LOCALIZE[31288]' if head == 1411 else '$LOCALIZE[31297]' if head == 1412 else '$LOCALIZE[31301]' ]]</label>
+					<visible>!String.IsEmpty(Window(home).Property(lm.ed.[[id]].label))</visible>
+				</control>
+				</repeat>
+				<control type="group">
+					<width>{{1066.67}}</width>
+					<height>{{rowh}}</height>
+					<visible>!String.IsEmpty(Window(home).Property(lm.ed.[[id]].label))</visible>
+					<control type="image">
+						<width>{{1066.67}}</width>
+						<height>{{rowh}}</height>
+						<texture border="{{20}}" colordiffuse="lm_surface">$VAR[LM_EdShape_[[id]]]</texture>
+						<visible>!Control.HasFocus([[id]])</visible>
+					</control>
+					<control type="image">
+						<width>{{1066.67}}</width>
+						<height>{{rowh}}</height>
+						<texture border="{{20}}" colordiffuse="$VAR[LM_FocusFill]">$VAR[LM_EdShape_[[id]]]</texture>
+						<visible>Control.HasFocus([[id]])</visible>
+					</control>
+					<control type="button" id="[[id]]">
+						<width>{{1066.67}}</width>
+						<height>{{rowh}}</height>
+						<texturefocus/>
+						<texturenofocus/>
+						<label/>
+						<visible>!String.IsEmpty(Window(home).Property(lm.ed.[[id]].label))</visible>
+						<onfocus>ClearProperty(lm.menu,home)</onfocus>
+						<repeat p="above">
+						<onup condition="!String.IsEmpty(Window(home).Property(lm.ed.[[p]].label))">[[p]]</onup>
+						</repeat>
+						<onup condition="Control.IsEnabled(1401)">1401</onup>
+						<onup>9980</onup>
+						<repeat p="below">
+						<ondown condition="!String.IsEmpty(Window(home).Property(lm.ed.[[p]].label))">[[p]]</ondown>
+						</repeat>
+					<include content="LM_DownToMiniPlayer"/>
+					<ondown>noop</ondown>
+						<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
+						<onleft>9000</onleft>
+						<onright>noop</onright>
+						<onclick>LexMedia(edit_field,[[id]])</onclick>
+					</control>
+					<repeat plain="(1,) if id < 1440 else ()">
+					<control type="label">
+						<left>{{16}}</left>
+						<top>{{9}}</top>
+						<width>{{960}}</width>
+						<height>{{22}}</height>
+						<aligny>center</aligny>
+						<font>lm_body</font>
+						<textcolor>$VAR[LM_EdInk_[[id]]]</textcolor>
+						<label>$INFO[Window(home).Property(lm.ed.[[id]].label)]</label>
+					</control>
+					<control type="label">
+						<left>{{16}}</left>
+						<top>{{34}}</top>
+						<width>{{960}}</width>
+						<height>{{20}}</height>
+						<aligny>center</aligny>
+						<font>lm_caption</font>
+						<textcolor>$VAR[LM_EdValue_[[id]]]</textcolor>
+						<label>$INFO[Window(home).Property(lm.ed.[[id]].value)]</label>
+					</control>
+					</repeat>
+					<repeat shape,pw,ph,keep="() if id < 1440 else (('tall', 40, 60, 0), ('wide', 80, 45, 0)) if id == 1440 else (('wide', 80, 45, 0),) if id == 1441 else (('logo', 80, 32, 1),)">
+					<control type="group">
+						<visible>String.IsEqual(Window(home).Property(lm.ed.[[id]].shape),[[shape]])</visible>
+						<control type="image">
+							<left>{{16}}</left>
+							<top>{{(rowh - ph) / 2}}</top>
+							<width>{{pw}}</width>
+							<height>{{ph}}</height>
+							<texture diffuse="lexmedia/[[canvas]]/mask_ed_[[shape]].png" colordiffuse="lm_surfaceHigh">lexmedia/white.png</texture>
+						</control>
+						<control type="image">
+							<left>{{16}}</left>
+							<top>{{(rowh - ph) / 2}}</top>
+							<width>{{pw}}</width>
+							<height>{{ph}}</height>
+							<aspectratio scalediffuse="false">[[ 'keep' if keep else 'scale' ]]</aspectratio>
+							<texture background="true" diffuse="lexmedia/[[canvas]]/mask_ed_[[shape]].png">$INFO[Window(home).Property(lm.ed.[[id]].thumb)]</texture>
+						</control>
+						<control type="label">
+							<left>{{16 + pw + 16}}</left>
+							<top>0</top>
+							<width>{{960 - pw}}</width>
+							<height>{{rowh}}</height>
+							<aligny>center</aligny>
+							<font>lm_body</font>
+							<textcolor>$VAR[LM_EdInk_[[id]]]</textcolor>
+							<label>$INFO[Window(home).Property(lm.ed.[[id]].label)]</label>
+						</control>
+					</control>
+					</repeat>
+					<control type="image">
+						<left>{{1066.67 - 40}}</left>
+						<top>{{17 if id < 1440 else (rowh - 22) / 2}}</top>
+						<width>{{22}}</width>
+						<height>{{22}}</height>
+						<texture colordiffuse="$VAR[LM_EdInk_[[id]]]">lexmedia/icons/ChevronRight.png</texture>
+					</control>
+				</control>
+				</repeat>
+			</control>
+			<control type="label" id="1490">
+				<left>{{106}}</left>
+				<top>{{300}}</top>
+				<width>{{1066.67}}</width>
+				<height>{{40}}</height>
+				<align>center</align>
+				<aligny>center</aligny>
+				<font>lm_body</font>
+				<textcolor>lm_textMuted</textcolor>
+				<label>$LOCALIZE[31289]</label>
+				<visible>!String.IsEmpty(Window(home).Property(lm.ed.failed))</visible>
+			</control>
+		</control>
+		<control type="button" id="9990">
+			<description>Back comes here by the keymap: nothing while a save runs, else out of the editor.</description>
+			<left>{{-1300}}</left>
+			<width>1</width>
+			<height>1</height>
+			<texturefocus/>
+			<texturenofocus/>
+			<label/>
+			<onup>noop</onup>
+			<ondown>noop</ondown>
+			<onleft>noop</onleft>
+			<onright>noop</onright>
+			<onfocus condition="!String.IsEmpty(Window(home).Property(lm.ed.saving))">SetFocus(1420)</onfocus>
+			<onfocus condition="String.IsEmpty(Window(home).Property(lm.ed.saving)) + String.IsEqual(Window(home).Property(lm.menu),open)">ActivateWindow(Home)</onfocus>
+			<onfocus condition="String.IsEmpty(Window(home).Property(lm.ed.saving)) + !String.IsEqual(Window(home).Property(lm.menu),open)">Action(Back)</onfocus>
+		</control>
+		<include content="LM_SideMenu">
+			<param name="content">1400</param>
+		</include>
+	</controls>
+</window>

@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window type="dialog" id="1131">
+	<defaultcontrol always="true">50</defaultcontrol>
+	<depth>DepthOSD</depth>
+	<onunload>ClearProperty(lm.panel,home)</onunload>
+	<controls>
+		<control type="image">
+			<width>{{1280}}</width>
+			<height>{{720}}</height>
+			<texture colordiffuse="99000000">lexmedia/white.png</texture>
+			<animation effect="fade" start="0" end="100" time="200">WindowOpen</animation>
+			<animation effect="fade" start="100" end="0" time="200">WindowClose</animation>
+		</control>
+		<control type="button" id="690">
+			<onup>50</onup>
+			<ondown>50</ondown>
+			<onleft>50</onleft>
+			<onright>50</onright>
+			<width>{{768}}</width>
+			<height>{{720}}</height>
+			<texturefocus/>
+			<texturenofocus/>
+			<label/>
+			<onclick>Action(close)</onclick>
+		</control>
+		<control type="group">
+			<left>{{768}}</left>
+			<animation type="WindowOpen" reversible="false">
+				<effect type="slide" start="{{512}},0" end="0,0" time="240" tween="cubic" easing="out"/>
+				<effect type="fade" start="0" end="100" time="240"/>
+			</animation>
+			<animation type="WindowClose" reversible="false">
+				<effect type="slide" start="0,0" end="{{512}},0" time="200" tween="cubic" easing="in"/>
+				<effect type="fade" start="100" end="0" time="200"/>
+			</animation>
+			<control type="image">
+				<width>{{512}}</width>
+				<height>{{720}}</height>
+				<texture colordiffuse="FF0F0F0F">lexmedia/white.png</texture>
+			</control>
+			<control type="label">
+				<left>{{32}}</left>
+				<top>{{33}}</top>
+				<width>{{432}}</width>
+				<height>{{32}}</height>
+				<aligny>center</aligny>
+				<font>lm_header</font>
+				<textcolor>FFFFFFFF</textcolor>
+				<label>$VAR[LM_PanelTitle]</label>
+				<visible>![$EXP[lm_panel_back]]</visible>
+			</control>
+			<control type="label">
+				<left>{{84}}</left>
+				<top>{{33}}</top>
+				<width>{{380}}</width>
+				<height>{{32}}</height>
+				<aligny>center</aligny>
+				<font>lm_header</font>
+				<textcolor>FFFFFFFF</textcolor>
+				<label>$VAR[LM_PanelTitle]</label>
+				<visible>$EXP[lm_panel_back]</visible>
+			</control>
+			<control type="group">
+				<left>{{32}}</left>
+				<top>{{29}}</top>
+				<visible>$EXP[lm_panel_back]</visible>
+				<animation effect="zoom" start="100" end="105" time="120" tween="cubic" easing="out" center="auto" condition="Control.HasFocus(1190)">Conditional</animation>
+				<control type="button" id="1190">
+					<width>{{40}}</width>
+					<height>{{40}}</height>
+					<texturefocus colordiffuse="$VAR[LM_RowFill]">lexmedia/circle.png</texturefocus>
+					<texturenofocus/>
+					<label/>
+					<onup>noop</onup>
+					<onleft>noop</onleft>
+					<onright>noop</onright>
+					<ondown>50</ondown>
+					<onclick>LexMedia(panel,settings)</onclick>
+				</control>
+				<control type="image">
+					<left>{{8}}</left>
+					<top>{{8}}</top>
+					<width>{{24}}</width>
+					<height>{{24}}</height>
+					<texture colordiffuse="$VAR[LM_RowInk]">lexmedia/icons/ArrowBack.png</texture>
+					<visible>Control.HasFocus(1190)</visible>
+				</control>
+				<control type="image">
+					<left>{{8}}</left>
+					<top>{{8}}</top>
+					<width>{{24}}</width>
+					<height>{{24}}</height>
+					<texture colordiffuse="FFFFFFFF">lexmedia/icons/ArrowBack.png</texture>
+					<visible>!Control.HasFocus(1190)</visible>
+				</control>
+			</control>
+			<control type="list" id="50">
+				<left>{{32}}</left>
+				<top>{{92}}</top>
+				<width>{{432}}</width>
+				<height>{{600}}</height>
+				<orientation>vertical</orientation>
+				<onup condition="$EXP[lm_panel_back]">SetFocus(1190)</onup>
+				<onup>noop</onup>
+				<ondown>noop</ondown>
+				<onleft>noop</onleft>
+				<onright>noop</onright>
+				<scrolltime tween="cubic" easing="out">200</scrolltime>
+				<onclick>LexMedia(choose,$INFO[ListItem.Property(choice)])</onclick>
+				<repeat look,ink,muted="('item','FFFFFFFF','B3FFFFFF'),('focused','$VAR[LM_RowInk]','$VAR[LM_RowMuted]')">
+				<[[look]]layout width="{{432}}" height="{{60}}">
+					<repeat f="(1,) if look == 'focused' else ()">
+					<control type="image">
+						<width>{{432}}</width>
+						<height>{{60}}</height>
+						<texture border="{{12}}" colordiffuse="$VAR[LM_RowFill]">lexmedia/[[canvas]]/box12.png</texture>
+					</control>
+					</repeat>
+					<control type="label">
+						<left>{{16}}</left>
+						<top>{{10}}</top>
+						<width>{{364}}</width>
+						<height>{{24}}</height>
+						<aligny>center</aligny>
+						<font>lm_body</font>
+						<textcolor>[[ink]]</textcolor>
+						<label>$INFO[ListItem.Label]</label>
+						<visible>!String.IsEmpty(ListItem.Label2)</visible>
+					</control>
+					<control type="label">
+						<left>{{16}}</left>
+						<top>{{34}}</top>
+						<width>{{364}}</width>
+						<height>{{16}}</height>
+						<aligny>center</aligny>
+						<font>lm_detail</font>
+						<textcolor>[[muted]]</textcolor>
+						<label>$INFO[ListItem.Label2]</label>
+					</control>
+					<control type="label">
+						<left>{{16}}</left>
+						<width>{{364}}</width>
+						<height>{{60}}</height>
+						<aligny>center</aligny>
+						<font>lm_body</font>
+						<textcolor>[[ink]]</textcolor>
+						<label>$INFO[ListItem.Label]</label>
+						<visible>String.IsEmpty(ListItem.Label2)</visible>
+					</control>
+					<control type="image">
+						<left>{{396}}</left>
+						<top>{{20}}</top>
+						<width>{{20}}</width>
+						<height>{{20}}</height>
+						<texture colordiffuse="[[ink]]">lexmedia/icons/Check.png</texture>
+						<visible>String.IsEqual(ListItem.Property(chosen),true)</visible>
+					</control>
+				</[[look]]layout>
+				</repeat>
+				[[sheet_rows('panel', 60)]]
+			</control>
+		</control>
+	</controls>
+</window>

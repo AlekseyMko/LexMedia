@@ -1,0 +1,8 @@
+<repeat state="('on','off')">
+<textureradio[[state]]focus colordiffuse="[[row_focus_ink]]">lexmedia/[[canvas]]/dialogs/switch_[[state]].png</textureradio[[state]]focus>
+<textureradio[[state]]nofocus colordiffuse="[[row_ink]]">lexmedia/[[canvas]]/dialogs/switch_[[state]].png</textureradio[[state]]nofocus>
+<textureradio[[state]]disabled colordiffuse="[[row_faint]]">lexmedia/[[canvas]]/dialogs/switch_[[state]].png</textureradio[[state]]disabled>
+</repeat>
+<radiowidth>{{52}}</radiowidth>
+<radioheight>{{32}}</radioheight>
+<radioposx>{{w-64}}</radioposx>

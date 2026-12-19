@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+	<defaultcontrol always="true">999</defaultcontrol>
+	<depth>DepthOSD</depth>
+	<animation effect="fade" start="0" end="100" time="200">WindowOpen</animation>
+	<animation effect="fade" start="100" end="0" time="200">WindowClose</animation>
+	<controls>
+		<control type="button" id="999">
+			<width>{{1280}}</width>
+			<height>{{720}}</height>
+			<texturefocus/>
+			<texturenofocus/>
+			<label/>
+			<onright>StepForward</onright>
+			<onleft>StepBack</onleft>
+			<onup>ChapterOrBigStepForward</onup>
+			<ondown>ChapterOrBigStepBack</ondown>
+			<onclick>OSD</onclick>
+		</control>
+		<control type="image">
+			<width>{{1280}}</width>
+			<height>{{76/0.3}}</height>
+			<texture>lexmedia/scrim_top.png</texture>
+		</control>
+		<control type="label">
+			<left>{{48}}</left>
+			<top>{{38}}</top>
+			<width>{{1184}}</width>
+			<height>{{28}}</height>
+			<aligny>center</aligny>
+			<font>lm_section</font>
+			<textcolor>FFFFFFFF</textcolor>
+			<label>$VAR[LM_VideoTitle]</label>
+			<animation effect="slide" end="0,{{-10}}" time="0" condition="!String.IsEmpty(VideoPlayer.TVShowTitle) | VideoPlayer.Content(livetv)">Conditional</animation>
+		</control>
+		<control type="label">
+			<left>{{48}}</left>
+			<top>{{56}}</top>
+			<width>{{1184}}</width>
+			<height>{{20}}</height>
+			<aligny>center</aligny>
+			<font>lm_title</font>
+			<textcolor>99FFFFFF</textcolor>
+			<label>$VAR[LM_VideoSubtitle]</label>
+		</control>
+		<control type="textbox">
+			<left>{{48}}</left>
+			<top>{{88}}</top>
+			<width>{{720}}</width>
+			<height>{{100}}</height>
+			<font>lm_text</font>
+			<textcolor>B3FFFFFF</textcolor>
+			<label>$INFO[VideoPlayer.Plot]</label>
+		</control>
+	</controls>
+</window>

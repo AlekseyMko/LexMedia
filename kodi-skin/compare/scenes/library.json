@@ -1,0 +1,946 @@
+{
+ "pictures": {
+  "library-rest": {
+   "plezy": "library-01-movies.jpg",
+   "checks": [
+    {
+     "name": "library name",
+     "box": [
+      119,
+      12,
+      176,
+      44
+     ]
+    },
+    {
+     "name": "focused tab",
+     "box": [
+      204,
+      4,
+      312,
+      52
+     ],
+     "level": 200
+    },
+    {
+     "name": "filters",
+     "box": [
+      344.5,
+      12,
+      420,
+      44
+     ]
+    },
+    {
+     "name": "sort field",
+     "box": [
+      484,
+      12,
+      564,
+      44
+     ]
+    },
+    {
+     "name": "grouping",
+     "box": [
+      629,
+      12,
+      698,
+      44
+     ]
+    },
+    {
+     "name": "shuffle button",
+     "box": [
+      1140,
+      4,
+      1188,
+      52
+     ],
+     "level": 22
+    },
+    {
+     "name": "three dots",
+     "box": [
+      1188,
+      4,
+      1240,
+      52
+     ],
+     "level": 22
+    },
+    {
+     "name": "first title",
+     "box": [
+      84,
+      334,
+      170,
+      354
+     ]
+    },
+    {
+     "name": "first year",
+     "box": [
+      84,
+      354,
+      170,
+      371
+     ]
+    },
+    {
+     "name": "two line title",
+     "box": [
+      270,
+      334,
+      440,
+      374
+     ]
+    },
+    {
+     "name": "year under two lines",
+     "box": [
+      270,
+      374,
+      400,
+      391
+     ]
+    },
+    {
+     "name": "letter A",
+     "box": [
+      1211,
+      103,
+      1229,
+      124
+     ]
+    },
+    {
+     "name": "letter Z",
+     "box": [
+      1211,
+      668,
+      1229,
+      690
+     ]
+    },
+    {
+     "name": "letter bar",
+     "box": [
+      1200,
+      70,
+      1240,
+      700
+     ],
+     "level": 22
+    },
+    {
+     "name": "current item colour",
+     "flat": [
+      18,
+      272,
+      21,
+      280
+     ],
+     "shift": [
+      0,
+      28
+     ]
+    }
+   ],
+   "masked": [
+    [
+     80,
+     60,
+     1200,
+     720
+    ],
+    [
+     0,
+     190,
+     80,
+     720
+    ]
+   ]
+  },
+  "library-first": {
+   "plezy": "library-20-grid-first.jpg",
+   "checks": [
+    {
+     "name": "focused poster",
+     "box": [
+      76,
+      54,
+      270,
+      336
+     ],
+     "level": 225
+    }
+   ]
+  },
+  "library-third": {
+   "plezy": "library-23-grid-third-row.jpg",
+   "checks": [
+    {
+     "name": "focused poster",
+     "box": [
+      447,
+      370,
+      647,
+      667
+     ],
+     "level": 225
+    }
+   ]
+  },
+  "library-tabs": {
+   "plezy": "library-04-tab-sheet.jpg",
+   "checks": [
+    {
+     "name": "heading",
+     "box": [
+      796,
+      30,
+      1240,
+      70
+     ],
+     "sides": [
+      "left",
+      "top",
+      "bottom"
+     ]
+    },
+    {
+     "name": "chosen row",
+     "box": [
+      790,
+      138,
+      1240,
+      198
+     ],
+     "level": 200
+    },
+    {
+     "name": "first row text",
+     "box": [
+      810,
+      100,
+      1000,
+      136
+     ]
+    },
+    {
+     "name": "panel colour",
+     "flat": [
+      1000,
+      600,
+      1100,
+      700
+     ]
+    },
+    {
+     "name": "shade on the page",
+     "flat": [
+      720,
+      4,
+      760,
+      8
+     ]
+    }
+   ]
+  },
+  "library-picker": {
+   "plezy": "library-03-library-sheet.jpg",
+   "checks": [
+    {
+     "name": "heading",
+     "box": [
+      796,
+      30,
+      1240,
+      70
+     ],
+     "sides": [
+      "left",
+      "top",
+      "bottom"
+     ]
+    },
+    {
+     "name": "first row text",
+     "box": [
+      810,
+      84,
+      1000,
+      124
+     ]
+    }
+   ]
+  },
+  "library-sort": {
+   "plezy": "library-13-sort.jpg",
+   "checks": [
+    {
+     "name": "heading",
+     "box": [
+      796,
+      30,
+      1240,
+      70
+     ]
+    },
+    {
+     "name": "ascending",
+     "box": [
+      846,
+      98,
+      1100,
+      136
+     ]
+    },
+    {
+     "name": "sort by",
+     "box": [
+      810,
+      216,
+      1100,
+      242
+     ]
+    },
+    {
+     "name": "chosen field",
+     "box": [
+      790,
+      246,
+      1240,
+      304
+     ],
+     "level": 200
+    },
+    {
+     "name": "community rating",
+     "box": [
+      810,
+      308,
+      1100,
+      344
+     ],
+     "sides": [
+      "left",
+      "top",
+      "bottom"
+     ]
+    }
+   ]
+  },
+  "library-filters": {
+   "plezy": "library-05-filters.jpg",
+   "checks": [
+    {
+     "name": "heading",
+     "box": [
+      796,
+      28,
+      1240,
+      66
+     ],
+     "sides": [
+      "left",
+      "top",
+      "bottom"
+     ]
+    },
+    {
+     "name": "first row",
+     "box": [
+      790,
+      84,
+      1240,
+      140
+     ],
+     "level": 200
+    }
+   ]
+  },
+  "library-letter": {
+   "plezy": "library-27-letters-down.jpg",
+   "checks": [
+    {
+     "name": "clear chip text",
+     "box": [
+      119,
+      64,
+      350,
+      98
+     ]
+    },
+    {
+     "name": "chosen letter",
+     "box": [
+      1204,
+      168,
+      1236,
+      194
+     ],
+     "level": 200
+    },
+    {
+     "name": "first title",
+     "box": [
+      84,
+      382,
+      200,
+      402
+     ]
+    }
+   ]
+  },
+  "library-list": {
+   "plezy": "library-41-list-first.jpg",
+   "checks": [
+    {
+     "name": "focused row",
+     "box": [
+      80,
+      60,
+      1200,
+      196
+     ],
+     "level": 225
+    },
+    {
+     "name": "second title",
+     "box": [
+      172,
+      210,
+      420,
+      238
+     ],
+     "sides": [
+      "left",
+      "top",
+      "bottom"
+     ]
+    }
+   ]
+  },
+  "library-genres": {
+   "plezy": "library-36-genres.jpg",
+   "checks": [
+    {
+     "name": "first genre",
+     "box": [
+      100,
+      104,
+      250,
+      134
+     ],
+     "level": 200
+    }
+   ]
+  },
+  "library-recommended": {
+   "plezy": "library-30-recommended.jpg",
+   "checks": [
+    {
+     "name": "heading 1",
+     "box": [
+      84,
+      56,
+      480,
+      93.5
+     ],
+     "sides": [
+      "left",
+      "top"
+     ]
+    },
+    {
+     "name": "heading 2",
+     "box": [
+      84,
+      424,
+      480,
+      459
+     ],
+     "sides": [
+      "left",
+      "top"
+     ]
+    }
+   ]
+  },
+  "film-top": {
+   "plezy": "film-01-top.jpg",
+   "checks": [
+    {
+     "name": "facts",
+     "box": [
+      84,
+      238,
+      600,
+      262
+     ],
+     "sides": [
+      "left",
+      "top",
+      "bottom"
+     ]
+    },
+    {
+     "name": "score",
+     "box": [
+      110,
+      274,
+      142,
+      300
+     ]
+    },
+    {
+     "name": "description",
+     "box": [
+      84,
+      308,
+      820,
+      372
+     ],
+     "level": 90,
+     "sides": [
+      "left",
+      "top",
+      "bottom"
+     ]
+    },
+    {
+     "name": "more",
+     "box": [
+      84,
+      377,
+      150,
+      396
+     ]
+    },
+    {
+     "name": "play",
+     "box": [
+      76,
+      412,
+      270,
+      476
+     ],
+     "level": 200,
+     "sides": [
+      "left",
+      "top",
+      "bottom"
+     ]
+    },
+    {
+     "name": "heading of the first row",
+     "box": [
+      84,
+      526,
+      300,
+      560
+     ],
+     "sides": [
+      "left",
+      "top",
+      "bottom"
+     ]
+    }
+   ]
+  },
+  "film-similar": {
+   "plezy": "film-10-similar.jpg",
+   "checks": [
+    {
+     "name": "film name",
+     "box": [
+      84,
+      20,
+      300,
+      46
+     ],
+     "sides": [
+      "left",
+      "top",
+      "bottom"
+     ]
+    },
+    {
+     "name": "heading",
+     "box": [
+      84,
+      56,
+      300,
+      90
+     ],
+     "sides": [
+      "left",
+      "top"
+     ]
+    },
+    {
+     "name": "focused poster",
+     "box": [
+      76,
+      80,
+      280,
+      372
+     ],
+     "level": 225,
+     "sides": [
+      "left",
+      "right",
+      "bottom"
+     ]
+    },
+    {
+     "name": "next heading",
+     "box": [
+      84,
+      446,
+      300,
+      478
+     ]
+    }
+   ]
+  },
+  "film-cast": {
+   "plezy": "film-12-cast.jpg",
+   "checks": [
+    {
+     "name": "film name",
+     "box": [
+      84,
+      20,
+      300,
+      46
+     ],
+     "sides": [
+      "left",
+      "top",
+      "bottom"
+     ]
+    },
+    {
+     "name": "heading",
+     "box": [
+      84,
+      56,
+      300,
+      100
+     ],
+     "sides": [
+      "left",
+      "top"
+     ]
+    }
+   ]
+  },
+  "series-top": {
+   "plezy": "series-01-top.jpg",
+   "checks": [
+    {
+     "name": "show name",
+     "box": [
+      84,
+      20,
+      300,
+      46
+     ],
+     "sides": [
+      "left",
+      "top",
+      "bottom"
+     ]
+    },
+    {
+     "name": "episode name",
+     "box": [
+      84,
+      118,
+      500,
+      146
+     ],
+     "sides": [
+      "left",
+      "top",
+      "bottom"
+     ]
+    },
+    {
+     "name": "episode text",
+     "box": [
+      84,
+      170,
+      820,
+      234
+     ],
+     "level": 90,
+     "sides": [
+      "left",
+      "top",
+      "bottom"
+     ]
+    },
+    {
+     "name": "focused episode",
+     "box": [
+      78,
+      238,
+      320,
+      380
+     ],
+     "level": 225
+    },
+    {
+     "name": "second episode number",
+     "box": [
+      324,
+      342,
+      342,
+      364
+     ],
+     "level": 170
+    }
+   ]
+  },
+  "series-seasons": {
+   "plezy": "series-02-seasons.jpg",
+   "checks": [
+    {
+     "name": "focused season",
+     "box": [
+      82,
+      56,
+      160,
+      104
+     ],
+     "level": 200,
+     "sides": [
+      "left",
+      "top",
+      "bottom"
+     ]
+    }
+   ]
+  },
+  "series-buttons": {
+   "plezy": "series-08-buttons.jpg",
+   "checks": [
+    {
+     "name": "facts",
+     "box": [
+      84,
+      238,
+      620,
+      264
+     ],
+     "sides": [
+      "left",
+      "top",
+      "bottom"
+     ]
+    },
+    {
+     "name": "play",
+     "box": [
+      76,
+      382,
+      212,
+      446
+     ],
+     "level": 200
+    }
+   ]
+  },
+  "person": {
+   "plezy": "person-10-many.jpg",
+   "checks": [
+    {
+     "name": "name",
+     "box": [
+      84,
+      10,
+      400,
+      42
+     ]
+    },
+    {
+     "name": "role",
+     "box": [
+      180,
+      84,
+      400,
+      106
+     ]
+    },
+    {
+     "name": "number of titles",
+     "box": [
+      180,
+      106,
+      400,
+      122
+     ]
+    }
+   ]
+  },
+  "search-empty": {
+   "plezy": "search-01-empty.jpg",
+   "checks": [
+    {
+     "name": "field",
+     "box": [
+      80,
+      4,
+      1200,
+      72
+     ],
+     "level": 200,
+     "sides": [
+      "left",
+      "top",
+      "right"
+     ]
+    },
+    {
+     "name": "magnifier",
+     "box": [
+      98,
+      22,
+      127,
+      50
+     ],
+     "sides": [
+      "left",
+      "right"
+     ]
+    },
+    {
+     "name": "heading",
+     "box": [
+      400,
+      394,
+      900,
+      424
+     ]
+    },
+    {
+     "name": "line under it",
+     "box": [
+      400,
+      434,
+      900,
+      462
+     ],
+     "sides": [
+      "top",
+      "bottom"
+     ]
+    }
+   ]
+  },
+  "search-result": {
+   "plezy": "search-05-result.jpg",
+   "checks": [
+    {
+     "name": "group heading",
+     "box": [
+      94,
+      126,
+      300,
+      158
+     ]
+    },
+    {
+     "name": "focused row",
+     "box": [
+      80,
+      156,
+      1240,
+      290
+     ],
+     "level": 225
+    },
+    {
+     "name": "second title",
+     "box": [
+      170,
+      296,
+      900,
+      322
+     ]
+    },
+    {
+     "name": "second facts",
+     "box": [
+      170,
+      320,
+      300,
+      336
+     ],
+     "sides": [
+      "left",
+      "top",
+      "bottom"
+     ]
+    }
+   ]
+  },
+  "search-field": {
+   "plezy": "search-02-results.jpg",
+   "checks": [
+    {
+     "name": "chosen chip",
+     "box": [
+      84,
+      68,
+      152,
+      116
+     ],
+     "level": 60
+    }
+   ]
+  }
+ },
+ "motion": {
+  "library-grid-right": {
+   "plezy": "library-grid-right.tsv",
+   "box": [
+    72,
+    52,
+    1200,
+    720
+   ]
+  },
+  "library-grid-down": {
+   "plezy": "library-grid-down.tsv",
+   "box": [
+    72,
+    52,
+    1200,
+    720
+   ]
+  },
+  "library-sheet-open": {
+   "plezy": "library-sheet-open.tsv",
+   "box": [
+    0,
+    0,
+    1280,
+    720
+   ]
+  },
+  "film-section-down": {
+   "plezy": "film-section-down.tsv",
+   "box": [
+    72,
+    0,
+    1280,
+    720
+   ]
+  }
+ }
+}

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+	<defaultcontrol always="true">996</defaultcontrol>
+	<depth>DepthContextMenu</depth>
+	<controls>
+		<include content="LM_SheetFrame">
+			<param name="back">996</param>
+		</include>
+		<control type="image" id="999">
+			<description>Kodi moves the menu to the item and only keeps this picture on the screen; one that is larger keeps the menu where it is.</description>
+			<width>{{1280}}</width>
+			<height>{{6000}}</height>
+			<texture/>
+		</control>
+		<control type="group">
+			<left>{{800}}</left>
+			<include>LM_SheetMotion</include>
+			<control type="label">
+				<top>{{33}}</top>
+				<width>{{432}}</width>
+				<height>{{32}}</height>
+				<aligny>center</aligny>
+				<font>lm_header</font>
+				<textcolor>lm_text</textcolor>
+				<label>$VAR[LM_MenuTitle]</label>
+				<scroll>false</scroll>
+			</control>
+			<control type="grouplist" id="996">
+				<top>{{80}}</top>
+				<width>{{432}}</width>
+				<height>{{620}}</height>
+				<orientation>vertical</orientation>
+				<itemgap>{{4}}</itemgap>
+				<scrolltime tween="cubic" easing="out">200</scrolltime>
+				<onup>996</onup>
+				<ondown>996</ondown>
+				<onleft>noop</onleft>
+				<onright>noop</onright>
+			</control>
+			<control type="button" id="1000">
+				<width>{{432}}</width>
+				<height>{{48}}</height>
+				<font>lm_body</font>
+				<textcolor>lm_text</textcolor>
+				<focusedcolor>$VAR[LM_FocusInk]</focusedcolor>
+				<textoffsetx>{{16}}</textoffsetx>
+				<aligny>center</aligny>
+				<texturefocus border="{{12}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/box12.png</texturefocus>
+				<texturenofocus/>
+				<onup>noop</onup>
+				<ondown>noop</ondown>
+				<onleft>noop</onleft>
+				<onright>noop</onright>
+			</control>
+		</control>
+	</controls>
+</window>

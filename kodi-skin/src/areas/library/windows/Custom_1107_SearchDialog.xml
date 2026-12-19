@@ -1,0 +1,340 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window type="window" id="1107">
+	<defaultcontrol>2</defaultcontrol>
+	<backgroundcolor>lm_background</backgroundcolor>
+	<onload condition="String.IsEmpty(Window(home).Property(lm.return))">SetFocus(2)</onload>
+	<onload>ClearProperty(lm.return,home)</onload>
+	<onload>LexMedia(find)</onload>
+	<onunload>ClearProperty(lm.menu,home)</onunload>
+	<animation effect="fade" start="0" end="100" time="220" condition="!$EXP[lm_reduced]">WindowOpen</animation>
+	<animation effect="fade" start="100" end="0" time="180" condition="!$EXP[lm_reduced]">WindowClose</animation>
+	<controls>
+		<control type="group" id="5000">
+
+			<defaultcontrol>2</defaultcontrol>
+			<control type="grouplist" id="5100">
+				<include content="LM_PlayerScroll"><param name="when">Integer.IsGreater(Container(5100).Position,3)</param></include>
+				<left>{{88}}</left>
+				<top>{{120}}</top>
+				<width>{{1192}}</width>
+				<height>{{600}}</height>
+				<orientation>vertical</orientation>
+				<itemgap>0</itemgap>
+				<scrolltime tween="cubic" easing="out">200</scrolltime>
+				<visible>!String.IsEmpty(Window(home).Property(lm.r.0.name)) + !String.IsEmpty(Control.GetLabel(2).index(1))</visible>
+				<repeat n="range(RESULTS)">
+				<set name="item" value="'Window(home).Property(lm.r.' + str(n) + '.'"/>
+				<repeat first,gap="(1,8),(0,24)">
+				<control type="group" id="[[7100 + 2*n + first]]">
+					<width>{{1192}}</width>
+					<height>{{gap + 34.67}}</height>
+					<visible>!String.IsEmpty([[item]]head)) + [["" if first else "!"]]String.IsEqual([[item]]first),1)</visible>
+					<control type="label">
+						<left>{{12}}</left>
+						<top>{{gap - 0.67}}</top>
+						<width>{{1100}}</width>
+						<height>{{32}}</height>
+						<aligny>center</aligny>
+						<font>lm_section</font>
+						<textcolor>lm_text</textcolor>
+						<label>$INFO[[[item]]head)]</label>
+					</control>
+				</control>
+				</repeat>
+				<control type="group" id="[[7300 + n]]">
+					<width>{{1192}}</width>
+					<height>{{120}}</height>
+					<visible>!String.IsEmpty([[item]]name))</visible>
+					<control type="button" id="[[1000 + n]]">
+						<width>{{1144}}</width>
+						<height>{{120}}</height>
+						<texturefocus border="{{12}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/box12.png</texturefocus>
+						<texturenofocus/>
+						<label/>
+						<repeat r="(1,) if not n else ()">
+						<onup condition="String.IsEmpty(Window(home).Property(lm.q.many))">2</onup>
+						</repeat>
+						<onup>[[999 + n if n else 320]]</onup>
+						<include content="LM_DownToMiniPlayer">
+							<param name="when">[["String.IsEmpty(Window(home).Property(lm.r." + str(n+1) + ".name))" if n < RESULTS - 1 else "true"]]</param>
+						</include>
+						<ondown>[[1001 + n if n < RESULTS - 1 else "noop"]]</ondown>
+						<repeat r="(1,) if n else ()">
+						<onback condition="!Skin.HasSetting(no_quick_jumps)">SetFocus(2)</onback>
+						</repeat>
+						<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
+						<onleft>9000</onleft>
+						<onright>noop</onright>
+						<onfocus>ClearProperty(lm.menu,home)</onfocus>
+						<onfocus>SetProperty(lm.row,result,home)</onfocus>
+						<onfocus>SetProperty(lm.result.at,[[n]],home)</onfocus>
+						<onclick>LexMedia(result,[[n]])</onclick>
+					</control>
+					<repeat shape,mask,y,h="('poster','mask_row',12,96),('round','mask_row_round',28,64),('square','mask_row_square',28,64)">
+					<control type="group">
+						<left>{{12}}</left>
+						<top>{{y}}</top>
+						<visible>String.IsEqual([[item]]shape),[[shape]])</visible>
+						<control type="image">
+							<width>{{64}}</width>
+							<height>{{h}}</height>
+							<texture colordiffuse="lm_surfaceHigh">lexmedia/uhd/[[mask]].png</texture>
+						</control>
+						<control type="image">
+							<left>{{20}}</left>
+							<top>{{h/2 - 12}}</top>
+							<width>{{24}}</width>
+							<height>{{24}}</height>
+							<texture colordiffuse="lm_textMuted">$INFO[[[item]]icon),lexmedia/icons/,.png]</texture>
+							<visible>String.IsEmpty([[item]]thumb))</visible>
+						</control>
+						<control type="image">
+							<width>{{64}}</width>
+							<height>{{h}}</height>
+							<aspectratio scalediffuse="false">scale</aspectratio>
+							<texture background="true" diffuse="lexmedia/uhd/[[mask]].png">$INFO[[[item]]thumb)]</texture>
+						</control>
+					</control>
+					</repeat>
+					<repeat digits="1..3">
+					<set name="bw" value="max(20, text('0'*digits, 12, 0.5) + 12)"/>
+					<control type="group">
+						<left>{{72 - bw}}</left>
+						<top>{{16}}</top>
+						<visible>String.IsEqual([[item]]digits),[[digits]])</visible>
+						<control type="image">
+							<width>{{bw}}</width>
+							<height>{{20}}</height>
+							<texture border="{{6}}" colordiffuse="lm_accent">lexmedia/[[canvas]]/box6.png</texture>
+						</control>
+						<control type="label">
+							<width>{{bw}}</width>
+							<height>{{20}}</height>
+							<align>center</align>
+							<aligny>center</aligny>
+							<font>lm_caption</font>
+							<textcolor>lm_onAccent</textcolor>
+							<label>$INFO[[[item]]count)]</label>
+						</control>
+					</control>
+					</repeat>
+					<repeat c,ink,muted="('!','lm_text','lm_textMuted'),('','$VAR[LM_FocusInk]','$VAR[LM_RowMuted]')">
+					<control type="group">
+						<left>{{88}}</left>
+						<visible>[[c]]Control.HasFocus([[1000 + n]])</visible>
+						<repeat full,top,facts,plot,where="('',15.33,37.33,55.33,89.33),('!',41,0,0,64)">
+						<control type="group">
+							<visible>[[full]]!String.IsEmpty([[item]]plot))</visible>
+							<control type="label">
+								<top>{{top}}</top>
+								<width>{{1040}}</width>
+								<height>{{20}}</height>
+								<aligny>center</aligny>
+								<font>lm_strong</font>
+								<textcolor>[[ink]]</textcolor>
+								<label>$INFO[[[item]]name)]</label>
+							</control>
+							<repeat f="(1,) if facts else ()">
+							<control type="label">
+								<top>{{facts}}</top>
+								<width>{{1040}}</width>
+								<height>{{16}}</height>
+								<aligny>center</aligny>
+								<font>lm_detail</font>
+								<textcolor>[[muted]]</textcolor>
+								<label>$INFO[[[item]]facts)]</label>
+							</control>
+							<control type="textbox">
+								<top>{{plot}}</top>
+								<width>{{1060}}</width>
+								<height>{{33}}</height>
+								<font>lm_small</font>
+								<textcolor>[[muted]]</textcolor>
+								<label>$INFO[[[item]]plot)]</label>
+							</control>
+							</repeat>
+							<control type="label">
+								<top>{{where}}</top>
+								<width>{{1040}}</width>
+								<height>{{16}}</height>
+								<aligny>center</aligny>
+								<font>lm_detail</font>
+								<textcolor>[[muted]]</textcolor>
+								<label>$INFO[[[item]]where)]</label>
+							</control>
+						</control>
+						</repeat>
+					</control>
+					</repeat>
+				</control>
+				</repeat>
+			</control>
+			<control type="image">
+				<left>{{72}}</left>
+				<width>{{1208}}</width>
+				<height>{{120}}</height>
+				<texture colordiffuse="lm_background">lexmedia/white.png</texture>
+			</control>
+			<control type="edit" id="2">
+				<left>{{88}}</left>
+				<top>{{8}}</top>
+				<width>{{1100}}</width>
+				<height>{{56}}</height>
+				<font>lm_body</font>
+				<textcolor>lm_text</textcolor>
+				<focusedcolor>lm_text</focusedcolor>
+				<textoffsetx>{{52}}</textoffsetx>
+				<aligny>center</aligny>
+				<texturefocus border="{{28}},0,{{28}},0" colordiffuse="lm_text">lexmedia/[[canvas]]/outline_focus.png</texturefocus>
+				<texturenofocus border="{{28}},0,{{28}},0" colordiffuse="lm_fieldBorder">lexmedia/[[canvas]]/outline.png</texturenofocus>
+				<label/>
+				<onup>noop</onup>
+				<include content="LM_DownToMiniPlayer"><param name="when">String.IsEmpty(Control.GetLabel(2).index(1)) | [String.IsEmpty(Window(home).Property(lm.r.0.name)) + String.IsEmpty(Window(home).Property(lm.q.many))]</param></include>
+				<ondown condition="String.IsEmpty(Window(home).Property(lm.q.many)) + !String.IsEmpty(Window(home).Property(lm.r.0.name))">1000</ondown>
+				<ondown>320</ondown>
+				<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
+				<onleft>9000</onleft>
+				<onright>3</onright>
+				<onback>9990</onback>
+			</control>
+			<control type="label">
+				<left>{{140}}</left>
+				<top>{{8}}</top>
+				<width>{{900}}</width>
+				<height>{{56}}</height>
+				<aligny>center</aligny>
+				<font>lm_body</font>
+				<textcolor>lm_textMuted</textcolor>
+				<label>$LOCALIZE[31250]</label>
+				<visible>String.IsEmpty(Control.GetLabel(2).index(1))</visible>
+			</control>
+			<control type="image">
+				<left>{{100}}</left>
+				<top>{{24}}</top>
+				<width>{{24}}</width>
+				<height>{{24}}</height>
+				<texture colordiffuse="lm_textMuted">lexmedia/icons/Search.png</texture>
+			</control>
+			<control type="image">
+				<left>{{1104}}</left>
+				<top>{{24}}</top>
+				<width>{{24}}</width>
+				<height>{{24}}</height>
+				<texture colordiffuse="lm_text">lexmedia/spinner.png</texture>
+				<animation effect="rotate" start="0" end="-360" center="auto" time="1300" loop="true" condition="true">Conditional</animation>
+				<visible>!String.IsEmpty(Control.GetLabel(2).index(1)) + !String.IsEqual(Control.GetLabel(2).index(1),Window(home).Property(lm.q.done))</visible>
+			</control>
+			<include content="LM_RoundButton">
+				<param name="id">3</param>
+				<param name="left">{{1136}}</param>
+				<param name="top">{{12}}</param>
+				<param name="size">{{48}}</param>
+				<param name="icon_size">{{24}}</param>
+				<param name="inset">{{12}}</param>
+				<param name="rest">00FFFFFF</param>
+				<param name="place">clear</param>
+				<param name="where">lm.row</param>
+				<param name="icon">lexmedia/icons/Close.png</param>
+				<param name="visible">!String.IsEmpty(Control.GetLabel(2).index(1))</param>
+				<param name="prev">2</param>
+				<param name="next">noop</param>
+				<param name="up">noop</param>
+				<param name="down">SetFocus($VAR[LM_Below_search])</param>
+				<param name="remember_bar">true</param>
+				<param name="click">LexMedia(clear)</param>
+			</include>
+			<control type="grouplist" id="320">
+				<left>{{88}}</left>
+				<top>{{72}}</top>
+				<width>{{1192}}</width>
+				<height>{{40}}</height>
+				<orientation>horizontal</orientation>
+				<itemgap>{{8}}</itemgap>
+				<scrolltime tween="cubic" easing="out">200</scrolltime>
+				<onup>2</onup>
+				<include content="LM_DownToMiniPlayer"><param name="when">String.IsEmpty(Window(home).Property(lm.r.0.name))</param></include>
+				<ondown>1000</ondown>
+				<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
+				<onleft>9000</onleft>
+				<onright>noop</onright>
+				<visible>!String.IsEmpty(Window(home).Property(lm.q.many)) + !String.IsEmpty(Control.GetLabel(2).index(1))</visible>
+				<repeat id,kind,name="(321,'',31255),(322,'movies',31224),(323,'shows',31225),(324,'episodes',31256),(326,'albums',31258),(327,'songs',31259),(328,'people',31264),(329,'stations',31265)">
+				<control type="button" id="[[id]]">
+					<width min="{{40}}" max="{{300}}">auto</width>
+					<height>{{40}}</height>
+					<font>lm_title</font>
+					<textcolor>lm_text</textcolor>
+					<focusedcolor>$VAR[LM_FocusInk]</focusedcolor>
+					<textoffsetx>{{18}}</textoffsetx>
+					<aligny>center</aligny>
+					<texturefocus border="{{20}},0,{{20}},0" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/chip_focus.png</texturefocus>
+					<texturenofocus border="{{20}},0,{{20}},0" colordiffuse="$VAR[LM_KindFill_[[id]]]">lexmedia/[[canvas]]/pill40.png</texturenofocus>
+					<label>$LOCALIZE[[[name]]]</label>
+					<visible>[["String.Contains(Window(home).Property(lm.q.kinds)," + kind + ")" if kind else "true"]]</visible>
+					<onup>2</onup>
+					<include content="LM_DownToMiniPlayer"><param name="when">String.IsEmpty(Window(home).Property(lm.r.0.name))</param></include>
+					<ondown>1000</ondown>
+					<onfocus>ClearProperty(lm.menu,home)</onfocus>
+					<onfocus>SetProperty(lm.row,chips,home)</onfocus>
+					<onclick>LexMedia(only,[[kind]])</onclick>
+				</control>
+				</repeat>
+			</control>
+			<repeat empty,icon,one,two="(1,'Search',31251,31252),(0,'SearchOff',31253,31254)">
+			<control type="group">
+				<visible>[["String.IsEmpty(Control.GetLabel(2).index(1))" if empty else "!String.IsEmpty(Control.GetLabel(2).index(1)) + String.IsEqual(Window(home).Property(lm.q.found),none)"]]</visible>
+				<control type="image">
+					<left>{{636}}</left>
+					<top>{{335}}</top>
+					<width>{{48}}</width>
+					<height>{{48}}</height>
+					<texture colordiffuse="lm_textFaint">lexmedia/icons/[[icon]].png</texture>
+				</control>
+				<control type="label">
+					<left>{{88}}</left>
+					<top>{{395.33}}</top>
+					<width>{{1144}}</width>
+					<height>{{28}}</height>
+					<align>center</align>
+					<aligny>center</aligny>
+					<font>lm_section</font>
+					<textcolor>lm_text</textcolor>
+					<label>$LOCALIZE[[[one]]]</label>
+				</control>
+				<control type="label">
+					<left>{{88}}</left>
+					<top>{{435.33}}</top>
+					<width>{{1144}}</width>
+					<height>{{24}}</height>
+					<align>center</align>
+					<aligny>center</aligny>
+					<font>lm_body</font>
+					<textcolor>lm_textMuted</textcolor>
+					<label>$LOCALIZE[[[two]]]</label>
+				</control>
+			</control>
+			</repeat>
+		</control>
+		<control type="button" id="9990">
+			<description>Back comes here by the keymap: the text goes first, then the side menu, then home.</description>
+			<left>{{-1300}}</left>
+			<width>1</width>
+			<height>1</height>
+			<texturefocus/>
+			<texturenofocus/>
+			<label/>
+			<onup>noop</onup>
+			<ondown>noop</ondown>
+			<onleft>noop</onleft>
+			<onright>noop</onright>
+			<onfocus condition="$EXP[lm_from_bar]">SetFocus($INFO[Window(home).Property(lm.before.bar)])</onfocus>
+			<onfocus condition="![$EXP[lm_from_bar]] + String.IsEqual(Window(home).Property(lm.menu),open)">ActivateWindow(Home)</onfocus>
+			<onfocus condition="![$EXP[lm_from_bar]] + !String.IsEqual(Window(home).Property(lm.menu),open) + String.IsEqual(Window(home).Property(lm.row),field) + !String.IsEmpty(Control.GetLabel(2).index(1))">LexMedia(clear)</onfocus>
+			<onfocus condition="![$EXP[lm_from_bar]] + $EXP[lm_quick_results]">SetFocus(2)</onfocus>
+			<onfocus condition="![$EXP[lm_from_bar]] + !String.IsEqual(Window(home).Property(lm.menu),open) + ![String.IsEqual(Window(home).Property(lm.row),field) + !String.IsEmpty(Control.GetLabel(2).index(1))] + ![$EXP[lm_quick_results]]">SetFocus(9000)</onfocus>
+		</control>
+		<include content="LM_SideMenu">
+			<param name="search">SetFocus(2)</param>
+		</include>
+	</controls>
+</window>

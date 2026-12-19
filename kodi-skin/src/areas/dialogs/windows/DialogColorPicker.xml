@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+	<defaultcontrol always="true">6</defaultcontrol>
+	<depth>DepthOSD</depth>
+	<controls>
+		<control type="label" id="1">
+			<left>-3000</left>
+			<width>10</width>
+			<height>10</height>
+		</control>
+		<control type="label" id="2">
+			<left>-3000</left>
+			<width>10</width>
+			<height>10</height>
+		</control>
+		<include content="LM_Sheet">
+			<param name="title">$INFO[Control.GetLabel(1)]</param>
+			<param name="list">6</param>
+			<control type="panel" id="6">
+				<left>{{32}}</left>
+				<top>{{92}}</top>
+				<width>{{432}}</width>
+				<height>{{500}}</height>
+				<orientation>vertical</orientation>
+				<onleft>noop</onleft>
+				<onright>noop</onright>
+				<onup>noop</onup>
+				<ondown>7</ondown>
+				<scrolltime tween="cubic" easing="out">200</scrolltime>
+				<repeat look="('item','focused')">
+				<[[look]]layout width="{{144}}" height="{{64}}">
+					<repeat f="(1,) if look == 'focused' else ()">
+					<control type="image">
+						<left>{{0}}</left>
+						<top>{{0}}</top>
+						<width>{{144}}</width>
+						<height>{{64}}</height>
+						<texture border="{{12}}" colordiffuse="$VAR[LM_SheetInk]">lexmedia/[[canvas]]/ring12.png</texture>
+						<visible>Control.HasFocus(6)</visible>
+					</control>
+					</repeat>
+					<control type="image">
+						<left>{{6}}</left>
+						<top>{{6}}</top>
+						<width>{{132}}</width>
+						<height>{{52}}</height>
+						<texture border="{{12}}" colordiffuse="$INFO[ListItem.Label2]">lexmedia/[[canvas]]/box12.png</texture>
+					</control>
+				</[[look]]layout>
+				</repeat>
+			</control>
+			<control type="label">
+				<left>{{32}}</left>
+				<top>{{604}}</top>
+				<width>{{432}}</width>
+				<height>{{32}}</height>
+				<aligny>center</aligny>
+				<font>lm_body</font>
+				<textcolor>$VAR[LM_SheetInk]</textcolor>
+				<label>$INFO[Container(6).ListItem.Label]$INFO[Container(6).ListItem.Label2, · #,]</label>
+			</control>
+			<control type="grouplist" id="9001">
+				<left>{{32}}</left>
+				<top>{{656}}</top>
+				<width>{{432}}</width>
+				<height>{{48}}</height>
+				<orientation>horizontal</orientation>
+				<align>right</align>
+				<onleft>noop</onleft>
+				<onright>noop</onright>
+				<onup>6</onup>
+				<ondown>noop</ondown>
+				<include content="LM_Pill">
+					<param name="id">7</param>
+					<param name="up">6</param>
+				</include>
+			</control>
+		</include>
+	</controls>
+</window>

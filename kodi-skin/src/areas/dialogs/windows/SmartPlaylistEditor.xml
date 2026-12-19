@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+	<defaultcontrol always="true">22</defaultcontrol>
+	<depth>DepthOSD</depth>
+	<controls>
+		<control type="label" id="2">
+			<left>-3000</left>
+			<width>10</width>
+			<height>10</height>
+		</control>
+		<include content="LM_Sheet">
+			<param name="title">$INFO[Control.GetLabel(2)]</param>
+			<param name="list">22</param>
+			<control type="grouplist" id="500">
+				<left>{{32}}</left>
+				<top>{{76}}</top>
+				<width>{{432}}</width>
+				<height>{{352}}</height>
+				<orientation>vertical</orientation>
+				<itemgap>0</itemgap>
+				<onleft>noop</onleft>
+				<onright>noop</onright>
+				<onup>9001</onup>
+				<ondown>10</ondown>
+				<repeat id,label="(22,'$LOCALIZE[467]'),(12,'$LOCALIZE[21433]'),(16,'$LOCALIZE[21424]'),(17,'$LOCALIZE[21427]'),(18,'$LOCALIZE[21429]'),(19,'$LOCALIZE[31032]'),(23,'$LOCALIZE[21458]')">
+				<control type="button" id="[[id]]">
+					<width>{{432}}</width>
+					[[piece("face", canvas, h=44, radius=12, rest="01000000")]]
+					<label>[[label]]</label>
+				</control>
+				</repeat>
+				<control type="radiobutton" id="24">
+					<width>{{432}}</width>
+					[[piece("face", canvas, h=44, radius=12, rest="01000000")]]
+					[[piece("switch", canvas, w=432)]]
+					<label>$LOCALIZE[467]: $LOCALIZE[21459]</label>
+				</control>
+			</control>
+			<control type="list" id="10">
+				<left>{{32}}</left>
+				<top>{{436}}</top>
+				<width>{{432}}</width>
+				<height>{{144}}</height>
+				<orientation>vertical</orientation>
+				<onleft>noop</onleft>
+				<onright>noop</onright>
+				<onup>500</onup>
+				<ondown>9500</ondown>
+				<scrolltime tween="cubic" easing="out">200</scrolltime>
+				<include content="LM_ChoiceRows">
+					<param name="list">10</param>
+				</include>
+			</control>
+			<control type="grouplist" id="9500">
+				<left>{{32}}</left>
+				<top>{{588}}</top>
+				<width>{{432}}</width>
+				<height>{{48}}</height>
+				<orientation>horizontal</orientation>
+				<itemgap>{{8}}</itemgap>
+				<onleft>noop</onleft>
+				<onright>noop</onright>
+				<onup>10</onup>
+				<ondown>9001</ondown>
+				<include content="LM_Pill">
+					<param name="id">13</param>
+					<param name="label">$LOCALIZE[21423]</param>
+					<param name="up">10</param>
+					<param name="down">9001</param>
+				</include>
+				<include content="LM_Pill">
+					<param name="id">14</param>
+					<param name="label">$LOCALIZE[1210]</param>
+					<param name="up">10</param>
+					<param name="down">9001</param>
+				</include>
+				<include content="LM_Pill">
+					<param name="id">15</param>
+					<param name="label">$LOCALIZE[21435]</param>
+					<param name="up">10</param>
+					<param name="down">9001</param>
+				</include>
+			</control>
+			<control type="grouplist" id="9001">
+				<left>{{32}}</left>
+				<top>{{656}}</top>
+				<width>{{432}}</width>
+				<height>{{48}}</height>
+				<orientation>horizontal</orientation>
+				<align>right</align>
+				<itemgap>{{8}}</itemgap>
+				<onleft>noop</onleft>
+				<onright>noop</onright>
+				<onup>9500</onup>
+				<ondown>500</ondown>
+				<include content="LM_Pill">
+					<param name="id">21</param>
+					<param name="label">$LOCALIZE[222]</param>
+					<param name="up">9500</param>
+					<param name="down">22</param>
+				</include>
+				<include content="LM_Pill">
+					<param name="id">20</param>
+					<param name="label">$LOCALIZE[186]</param>
+					<param name="rest">lm_primaryRest</param>
+					<param name="font">lm_strong</param>
+					<param name="up">9500</param>
+					<param name="down">22</param>
+				</include>
+			</control>
+		</include>
+	</controls>
+</window>

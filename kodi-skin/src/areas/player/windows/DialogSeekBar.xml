@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+	<visible>[$EXP[lm_video] + [Player.Caching | [!Window.IsActive(videoosd) + [!String.IsEmpty(Player.SeekStepSize) | Player.Paused | Skin.TimerIsRunning(lm_pause) | Skin.TimerIsRunning(lm_sign)]]]] | !String.IsEmpty(PVR.ChannelNumberInput) | !String.IsEmpty(Player.SeekNumeric) | $EXP[lm_info_card]</visible>
+	<depth>DepthOSD</depth>
+	<zorder>0</zorder>
+	<animation effect="fade" start="0" end="100" time="150">WindowOpen</animation>
+	<controls>
+		<control type="label" id="40000">
+			<width>1</width>
+			<height>1</height>
+			<label/>
+		</control>
+		<repeat side,condition,icon="('left','$EXP[lm_seek_back]','FastRewind'),('right','![$EXP[lm_seek_back]]','FastForward')">
+		<control type="group">
+			<visible>$EXP[lm_video] + !Window.IsActive(videoosd) + [[condition]] + !String.IsEmpty(Player.SeekStepSize)</visible>
+			<repeat form,sample,when="('short','00','$EXP[lm_seek_short]'),('long','+00:00','![$EXP[lm_seek_short]] + [String.EndsWith(Player.SeekStepSize(h),0)]'),('hours','+0:00:00','!String.EndsWith(Player.SeekStepSize(h),0)')">
+			<repeat lang,spoken="LANGUAGES if form == 'short' else (NO_WORDS,)">
+			<set name="w" value="text(sample + (said(31960, lang) if form == 'short' else ''), 16, 0.15, bold=True) + 64"/>
+			<control type="group">
+				<left>{{48 if side == 'left' else 1232 - w}}</left>
+				<top>{{340}}</top>
+				<visible>[[spoken]] + [[when]]</visible>
+				<control type="image">
+					<width>{{w}}</width>
+					<height>{{40}}</height>
+					<texture border="{{20}}" colordiffuse="99000000">lexmedia/[[canvas]]/pill40.png</texture>
+				</control>
+				<control type="image">
+					<left>{{18}}</left>
+					<top>{{10}}</top>
+					<width>{{20}}</width>
+					<height>{{20}}</height>
+					<texture>lexmedia/icons/[[icon]].png</texture>
+				</control>
+				<control type="label">
+					<left>{{46}}</left>
+					<width>{{w-46}}</width>
+					<height>{{40}}</height>
+					<aligny>center</aligny>
+					<font>lm_menu</font>
+					<textcolor>FFFFFFFF</textcolor>
+					<label>$VAR[LM_SeekStep]</label>
+				</control>
+			</control>
+			</repeat>
+			</repeat>
+			<set name="tw" value="text('0:00:00', 16, 0.15, bold=True) + 36"/>
+			<control type="group">
+				<left>{{48 if side == 'left' else 1232 - tw}}</left>
+				<top>{{388}}</top>
+				<visible>![$EXP[lm_seek_short]]</visible>
+				<control type="image">
+					<width>{{tw}}</width>
+					<height>{{40}}</height>
+					<texture border="{{20}}" colordiffuse="99000000">lexmedia/[[canvas]]/pill40.png</texture>
+				</control>
+				<control type="label">
+					<width>{{tw}}</width>
+					<height>{{40}}</height>
+					<align>center</align>
+					<aligny>center</aligny>
+					<font>lm_menu</font>
+					<textcolor>FFFFFFFF</textcolor>
+					<label>$VAR[LM_SeekTarget]</label>
+				</control>
+			</control>
+		</control>
+		</repeat>
+		<control type="label">
+			<left>{{440}}</left>
+			<top>{{48}}</top>
+			<width>{{400}}</width>
+			<height>{{40}}</height>
+			<align>center</align>
+			<aligny>center</aligny>
+			<font>lm_header</font>
+			<textcolor>FFFFFFFF</textcolor>
+			<label>$INFO[PVR.ChannelNumberInput]$INFO[Player.SeekNumeric]</label>
+		</control>
+		<repeat lang,spoken="LANGUAGES">
+		<repeat state,when,icon,text_id="('paused','$EXP[lm_sign_paused]','Pause',31973),('resumed','$EXP[lm_sign_resumed]','PlayArrow',31974)">
+		<set name="w" value="text(said(text_id, lang), 16, 0.15, bold=True) + 64"/>
+		<control type="group">
+			<left>{{(1280-w)/2}}</left>
+			<top>{{340}}</top>
+			<visible>[[spoken]] + [[when]] + $EXP[lm_video] + !Window.IsActive(videoosd)</visible>
+			<animation effect="fade" time="150">VisibleChange</animation>
+			<control type="image">
+				<width>{{w}}</width>
+				<height>{{40}}</height>
+				<texture border="{{20}}" colordiffuse="99000000">lexmedia/[[canvas]]/pill40.png</texture>
+			</control>
+			<control type="image">
+				<left>{{18}}</left>
+				<top>{{10}}</top>
+				<width>{{20}}</width>
+				<height>{{20}}</height>
+				<texture>lexmedia/icons/[[icon]].png</texture>
+			</control>
+			<control type="label">
+				<left>{{46}}</left>
+				<width>{{w-46}}</width>
+				<height>{{40}}</height>
+				<aligny>center</aligny>
+				<font>lm_menu</font>
+				<textcolor>FFFFFFFF</textcolor>
+				<label>$LOCALIZE[[[text_id]]]</label>
+			</control>
+		</control>
+		</repeat>
+		</repeat>
+		<control type="group">
+			<left>{{604}}</left>
+			<top>{{324}}</top>
+			<visible>Player.Caching + $EXP[lm_video]</visible>
+			<animation effect="fade" start="0" end="100" delay="500" time="150">Visible</animation>
+			<control type="image">
+				<width>{{72}}</width>
+				<height>{{72}}</height>
+				<texture>lexmedia/spinner.png</texture>
+				<animation effect="rotate" start="0" end="-360" center="auto" time="1100" loop="true" condition="true">Conditional</animation>
+			</control>
+		</control>
+		<repeat lang,spoken="LANGUAGES">
+		<control type="group">
+			<left>{{924}}</left>
+			<top>{{56}}</top>
+			<visible>[[spoken]] + $EXP[lm_info_card]</visible>
+			<animation effect="fade" time="200">VisibleChange</animation>
+			<control type="image">
+				<width>{{308}}</width>
+				<height>{{148}}</height>
+				<texture border="{{12}}" colordiffuse="B3000000">lexmedia/[[canvas]]/box12.png</texture>
+			</control>
+			<control type="label">
+				<left>{{16}}</left>
+				<top>{{10}}</top>
+				<width>{{276}}</width>
+				<height>{{28}}</height>
+				<aligny>center</aligny>
+				<font>lm_menu</font>
+				<textcolor>FFFFFFFF</textcolor>
+				<label>$LOCALIZE[31979]</label>
+			</control>
+			<control type="grouplist">
+				<left>{{16}}</left>
+				<top>{{42}}</top>
+				<width>{{276}}</width>
+				<height>{{100}}</height>
+				<orientation>vertical</orientation>
+				<itemgap>0</itemgap>
+				<repeat line="'$INFO[VideoPlayer.VideoCodec] $INFO[VideoPlayer.VideoResolution]p $INFO[VideoPlayer.HdrType]','$INFO[VideoPlayer.AudioCodec] $INFO[VideoPlayer.AudioChannels] $LOCALIZE[31789]','$INFO[Player.Process(videodecoder)]','$INFO[Player.Process(videofps)] $LOCALIZE[31788] $INFO[Player.Process(videobitrate)]'">
+				<control type="label">
+					<width>{{276}}</width>
+					<height>{{24}}</height>
+					<aligny>center</aligny>
+					<font>lm_detail</font>
+					<textcolor>B3FFFFFF</textcolor>
+					<label>[[line]]</label>
+				</control>
+				</repeat>
+			</control>
+		</control>
+		</repeat>
+	</controls>
+</window>

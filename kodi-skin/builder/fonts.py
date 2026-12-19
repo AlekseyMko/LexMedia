@@ -1,0 +1,178 @@
+"""LexMedia Sans: today's Noto Sans plus the Noto glyphs of every other script in the Basic Multilingual Plane, built into a cache."""
+import hashlib
+import io
+import json
+import os
+import urllib.request
+from pathlib import Path
+
+from fontTools import subset
+from fontTools.merge import Merger
+from fontTools.pens.cu2quPen import Cu2QuPen
+from fontTools.pens.ttGlyphPen import TTGlyphPen
+from fontTools.ttLib import TTFont, newTable
+from fontTools.ttLib.scaleUpem import scale_upem
+
+from .tokens import ROOT
+
+FAMILY = "LexMedia Sans"
+FACES = ("Regular", "Bold")
+CACHE = Path(os.environ.get("LEXMEDIA_CACHE") or ROOT / "build/.cache") / "fonts"
+SOURCES = json.loads((Path(__file__).with_name("fontsources.json")).read_text())
+UNITS = 1000
+CJK_FROM = 0x2E80  # Kodi draws no character above U+FFFF; below this the other sources are better
+CJK_CODECS = ("euc_jp", "gb2312", "big5", "euc_kr")  # the characters the Japanese, Chinese (simplified and traditional) and Korean standards encode
+CJK_EXTRA = (*range(0x3000, 0x3100), *range(0xFF00, 0xFFF0))
+VERTICAL = ("VORG", "vhea", "vmtx", "BASE")
+CJK_LAYOUT = ("GSUB", "GPOS", "GDEF")
+KEPT_FROM_BASE = ("hhea", "OS/2", "post")
+LAYOUT_LIMIT = 0xFFFF
+SEPARATOR = " | "
+
+
+def fetch(entry):
+    """The pinned file of an entry, downloaded once and checked against its sha256."""
+    target = CACHE / f"{entry['sha256'][:16]}-{entry['url'].rsplit('/', 1)[1]}"
+    if not target.exists():
+        CACHE.mkdir(parents=True, exist_ok=True)
+        with urllib.request.urlopen(entry["url"], timeout=120) as response:
+            data = response.read()
+        if hashlib.sha256(data).hexdigest() != entry["sha256"]:
+            raise ValueError(f"{entry['url']} is not the pinned file")
+        partial = target.with_suffix(".part")
+        partial.write_bytes(data)
+        partial.replace(target)
+    return target
+
+
+def source_for(source, face):
+    """The entry of a face; a script without a bold face is drawn with its regular one."""
+    return source.get(face) or source["Regular"]
+
+
+def flatten(font):
+    """CFF outlines of a font to TrueType ones, which is all Kodi's HarfBuzz and FreeType need and what the Noto Sans beside them has."""
+    glyph_set, order = font.getGlyphSet(), font.getGlyphOrder()
+    glyf = newTable("glyf")
+    glyf.glyphOrder, glyf.glyphs = order, {}
+    for name in order:
+        pen = TTGlyphPen(glyph_set)
+        glyph_set[name].draw(Cu2QuPen(pen, 1.0, reverse_direction=True))
+        glyf.glyphs[name] = pen.glyph()
+    del font["CFF "]
+    font["glyf"], font["loca"] = glyf, newTable("loca")
+    maxp = font["maxp"]
+    maxp.tableVersion = 0x00010000
+    for field in ("maxZones", "maxTwilightPoints", "maxStorage", "maxFunctionDefs", "maxInstructionDefs", "maxStackElements",
+                  "maxSizeOfInstructions", "maxComponentElements"):
+        setattr(maxp, field, 1 if field == "maxZones" else 0)
+    font["head"].glyphDataFormat = 0
+    font.sfntVersion = "\x00\x01\x00\x00"
+    for table in CJK_LAYOUT:
+        if table in font:
+            del font[table]
+
+
+def cjk_unicodes():
+    encoded = set()
+    for codec in CJK_CODECS:
+        for code in range(CJK_FROM, LAYOUT_LIMIT):
+            try:
+                chr(code).encode(codec)
+            except UnicodeEncodeError:
+                continue
+            encoded.add(code)
+    return encoded | {code for code in CJK_EXTRA if code >= CJK_FROM}
+
+
+def piece(font, unicodes, layout):
+    """The glyphs of `unicodes` of a font, with the layout rules they need, as a font file in memory."""
+    if font["head"].unitsPerEm != UNITS:
+        scale_upem(font, UNITS)
+    options = subset.Options()
+    options.hinting, options.layout_features, options.notdef_outline = False, layout, True
+    subsetter = subset.Subsetter(options)
+    subsetter.populate(unicodes=sorted(unicodes))
+    subsetter.subset(font)
+    if "CFF " in font:
+        flatten(font)
+    for table in VERTICAL:
+        if table in font:
+            del font[table]
+    out = io.BytesIO()
+    font.save(out)
+    out.seek(0)
+    return out
+
+
+def pieces(face):
+    """(font file in memory, copyright) of every source in the order that decides who owns a code point; the first one owns it."""
+    claimed = set(TTFont(ROOT / f"src/fonts/NotoSans-{face}.ttf").getBestCmap())
+    for source in SOURCES["sources"]:
+        font = TTFont(fetch(source_for(source, face)))
+        low, high = source.get("range", (0x80, LAYOUT_LIMIT))
+        ours = {code for code in font.getBestCmap() if low <= code <= high and not 0xD800 <= code < 0xF900} - claimed
+        claimed |= ours
+        yield piece(font, ours, ["*"]), font["name"].getDebugName(0)
+    font = TTFont(fetch(SOURCES["cjk"][face]), fontNumber=0)
+    ours = cjk_unicodes() - claimed
+    yield piece(font, ours, []), font["name"].getDebugName(0)
+
+
+def named(font, face, copyrights):
+    names = font["name"]
+    base = names.getDebugName(0)
+    for platform in ((3, 1, 0x409), (1, 0, 0)):
+        for number, text in {1: FAMILY if face in ("Regular", "Bold") else f"{FAMILY} {face}", 3: f"LexMedia Sans {face} 1.000",
+                             4: f"{FAMILY} {face}", 5: "Version 1.000", 6: f"LexMediaSans-{face}",
+                             0: SEPARATOR.join([base, *copyrights])}.items():
+            names.setName(text, number, *platform)
+        for number in (16, 17, 21, 22, 25):
+            names.removeNames(nameID=number)
+
+
+def build(face, target):
+    base = ROOT / f"src/fonts/NotoSans-{face}.ttf"
+    parts, copyrights = [], []
+    for data, copyright in pieces(face):
+        parts.append(data)
+        if copyright not in copyrights:
+            copyrights.append(copyright)
+    merged = Merger().merge([base, *parts])
+    original = TTFont(base)
+    for table in KEPT_FROM_BASE:
+        merged[table] = original[table]
+    merged["post"].formatType = 3.0
+    for field in ("xMin", "yMin", "xMax", "yMax", "created", "modified"):
+        setattr(merged["head"], field, getattr(original["head"], field))
+    named(merged, face, copyrights)
+    merged.recalcBBoxes = False
+    merged.recalcTimestamp = False
+    merged.save(target, reorderTables=False)
+
+
+def recipe():
+    """Everything the file depends on: the pinned sources, the Noto Sans beside them and this code."""
+    digest = hashlib.sha256((Path(__file__).with_name("fontsources.json")).read_bytes() + Path(__file__).read_bytes())
+    for face in FACES:
+        digest.update((ROOT / f"src/fonts/NotoSans-{face}.ttf").read_bytes())
+    return digest.hexdigest()
+
+
+def merged(face):
+    """Path of LexMediaSans-<face>.ttf in the cache, built when the recipe changed."""
+    target, stamp = CACHE / f"LexMediaSans-{face}.ttf", CACHE / f"LexMediaSans-{face}.recipe"
+    if not (target.exists() and stamp.exists() and stamp.read_text() == recipe()):
+        CACHE.mkdir(parents=True, exist_ok=True)
+        build(face, target)
+        stamp.write_text(recipe())
+    return target
+
+
+def notice():
+    """The text that ships beside the font: what it is made of and under which licence."""
+    copyrights = TTFont(merged("Regular"))["name"].getDebugName(0).split(SEPARATOR)
+    return (f"{FAMILY} is a derivative of Noto Sans and of the Noto fonts of other scripts: the glyphs are merged into one file.\n"
+            f"It is licensed under the SIL Open Font License, Version 1.1, like every font it is made of (the text is in\n"
+            f"noto-sans-ofl-1.1.txt and noto-sans-cjk-ofl-1.1.txt). It has a name of its own and does not use any Reserved Font Name.\n\n"
+            "Copyright notices of the fonts it is made of:\n\n" + "\n".join(f"- {line}" for line in copyrights) + "\n")

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+	<description>Kodi's full-screen picture for sound gives way to the screen of what plays</description>
+	<defaultcontrol>1</defaultcontrol>
+	<backgroundcolor>lm_background</backgroundcolor>
+	<onload>ReplaceWindow(MusicPlaylist)</onload>
+	<controls>
+		<control type="button" id="1">
+			<width>1</width>
+			<height>1</height>
+			<texturefocus/>
+			<texturenofocus/>
+			<label/>
+			<onup>noop</onup>
+			<ondown>noop</ondown>
+			<onleft>noop</onleft>
+			<onright>noop</onright>
+		</control>
+	</controls>
+</window>

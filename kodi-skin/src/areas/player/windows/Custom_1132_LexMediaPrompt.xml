@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window type="dialog" id="1132">
+	<defaultcontrol always="true">620</defaultcontrol>
+	<depth>DepthOSD</depth>
+	<onunload condition="!String.IsEmpty(Window(home).Property(lm.prompt.open))">SetProperty(lm.prompt.stop,1,home)</onunload>
+	<animation effect="fade" start="0" end="100" time="150">WindowOpen</animation>
+	<animation effect="fade" start="100" end="0" time="150">WindowClose</animation>
+	<controls>
+		<control type="button" id="690">
+			<width>{{1280}}</width>
+			<height>{{720}}</height>
+			<onup>620</onup>
+			<ondown>620</ondown>
+			<onleft>620</onleft>
+			<onright>620</onright>
+			<texturefocus/>
+			<texturenofocus/>
+			<label/>
+			<onclick>Dialog.Close(1132,true)</onclick>
+			<onclick>ActivateWindow(videoosd)</onclick>
+		</control>
+		<include content="LM_Prompt">
+			<param name="group">5620</param>
+			<param name="id">620</param>
+			<param name="top">{{624}}</param>
+			<repeat key,step="('left','StepBack'),('right','StepForward')">
+			<on[[key]]>SetProperty(lm.prompt.stop,1,home)</on[[key]]>
+			<on[[key]]>[[step]]</on[[key]]>
+			</repeat>
+			<repeat key="'up','down'">
+			<on[[key]]>Dialog.Close(1132,true)</on[[key]]>
+			<on[[key]]>ActivateWindow(videoosd)</on[[key]]>
+			</repeat>
+		</include>
+	</controls>
+</window>

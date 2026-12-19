@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+	<defaultcontrol always="true">8</defaultcontrol>
+	<onload condition="$EXP[lm_in_library] + String.IsEmpty(Window(home).Property(lm.fixing))">LexMedia(info,$INFO[ListItem.DBTYPE],$INFO[ListItem.DBID])</onload>
+	<controls>
+		<control type="group">
+			<visible>!$EXP[lm_in_library] + String.IsEmpty(Window(home).Property(lm.fixing))</visible>
+			<control type="image">
+				<width>{{1280}}</width>
+				<height>{{720}}</height>
+				<texture colordiffuse="lm_background">lexmedia/white.png</texture>
+			</control>
+			<control type="image">
+				<width>{{1280}}</width>
+				<height>{{720}}</height>
+				<aspectratio scalediffuse="false">scale</aspectratio>
+				<texture background="true">$INFO[ListItem.Art(fanart)]</texture>
+			</control>
+			<repeat scrim="('page_left','page_bottom')">
+			<control type="image">
+				<width>{{1280}}</width>
+				<height>{{720}}</height>
+				<texture colordiffuse="lm_background">lexmedia/[[scrim]].png</texture>
+			</control>
+			</repeat>
+			<control type="textbox">
+				<left>{{88}}</left>
+				<top>{{88}}</top>
+				<width>{{720}}</width>
+				<height>{{81}}</height>
+				<font>lm_display</font>
+				<textcolor>lm_text</textcolor>
+				<label>$INFO[ListItem.Title]</label>
+			</control>
+			<control type="label">
+				<left>{{88}}</left>
+				<top>{{184}}</top>
+				<width>{{720}}</width>
+				<height>{{24}}</height>
+				<aligny>center</aligny>
+				<font>lm_body</font>
+				<textcolor>lm_textMuted</textcolor>
+				<label>$INFO[ListItem.TVShowTitle,, · ]$INFO[ListItem.Year]$INFO[ListItem.Duration, · ]$INFO[ListItem.Genre, · ]</label>
+			</control>
+			<control type="textbox" id="400">
+				<left>{{88}}</left>
+				<top>{{224}}</top>
+				<width>{{720}}</width>
+				<height>{{201}}</height>
+				<font>lm_text</font>
+				<textcolor>lm_textMuted</textcolor>
+				<label>$INFO[ListItem.Plot]</label>
+				<autoscroll delay="8000" time="3000" repeat="8000">true</autoscroll>
+			</control>
+			<repeat id,x,icon,prev,next="(8,88,'PlayArrow',9999,11),(11,146,'Trailer',8,6),(6,204,'Refresh',11,9999)">
+			<include content="LM_RoundButton">
+				<param name="id">[[id]]</param>
+				<param name="group">[[7000 + id]]</param>
+				<param name="left">{{x}}</param>
+				<param name="top">{{448}}</param>
+				<param name="size">{{48}}</param>
+				<param name="icon_size">{{24}}</param>
+				<param name="inset">{{12}}</param>
+				<param name="grown">105</param>
+				<param name="rest">D91F1F1F</param>
+				<param name="icon">lexmedia/icons/[[icon]].png</param>
+				<param name="prev">[[prev if prev != 9999 else "noop"]]</param>
+				<param name="next">[[next if next != 9999 else "noop"]]</param>
+				<param name="up">noop</param>
+				<param name="down">noop</param>
+				<param name="click">noop</param>
+			</include>
+			</repeat>
+		</control>
+	</controls>
+</window>

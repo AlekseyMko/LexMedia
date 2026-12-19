@@ -1,0 +1,4 @@
+<include content="LM_InfoLine"><param name="label">$INFO[System.ScreenResolution,[COLOR 99FFFFFF]$LOCALIZE[31607]:[/COLOR] ]</param></include>
+<include content="LM_InfoLine"><param name="label">$INFO[System.FPS,[COLOR 99FFFFFF]$LOCALIZE[31608]:[/COLOR] , $LOCALIZE[31788]]</param></include>
+<include content="LM_InfoLine"><param name="label">$INFO[System.Memory(used.percent),[COLOR 99FFFFFF]$LOCALIZE[31030]:[/COLOR] ]</param></include>
+<include content="LM_InfoLine"><param name="label">$INFO[System.CpuUsage,[COLOR 99FFFFFF]$LOCALIZE[31609]:[/COLOR] ]</param><param name="visible">System.SupportsCPUUsage</param></include>

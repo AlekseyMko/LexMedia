@@ -1,0 +1,93 @@
+<timers>
+	<timer>
+		<name>lm_page</name>
+		<description>A folder's page opened: its head is written once and Play gets the focus</description>
+		<start>Window.IsActive(music) + !String.StartsWith(Container.FolderPath,plugin://script.lexmedia/albums) + !String.IsEmpty(Container.FolderPath) + !String.IsEqual(Container.FolderPath,Window(home).Property(lm.page.path))</start>
+		<stop>!Window.IsActive(music) | String.StartsWith(Container.FolderPath,plugin://script.lexmedia/albums) | String.IsEqual(Container.FolderPath,Window(home).Property(lm.page.path))</stop>
+		<onstart condition="String.IsEqual(Container.FolderPath,plugin://script.lexmedia/tagtracks?group=tracks)">SetFocus(512)</onstart>
+		<onstart condition="!String.IsEqual(Container.FolderPath,plugin://script.lexmedia/tagtracks?group=tracks) + ![[!String.IsEmpty(Window(home).Property(lm.station.open)) + String.IsEqual(Window(home).Property(lm.station.open),Container.FolderPath)] | String.StartsWith(Container.FolderPath,plugin://script.lexmedia/station)]">SetFocus(601)</onstart>
+		<onstart condition="[!String.IsEmpty(Window(home).Property(lm.station.open)) + String.IsEqual(Window(home).Property(lm.station.open),Container.FolderPath)] | String.StartsWith(Container.FolderPath,plugin://script.lexmedia/station)">SetFocus(604)</onstart>
+		<onstart>LexMedia(music_page)</onstart>
+	</timer>
+	<timer>
+		<name>lm_albums</name>
+		<description>The first focus goes to the chip of the tab; back from a folder, to the card it was opened from</description>
+		<start>Window.IsActive(music) + String.StartsWith(Container.FolderPath,plugin://script.lexmedia/albums)</start>
+		<stop>!Window.IsActive(music) | !String.StartsWith(Container.FolderPath,plugin://script.lexmedia/albums)</stop>
+		<onstart condition="String.IsEmpty(Window(home).Property(lm.albums.seen))">SetFocus(512)</onstart>
+		<onstart condition="!String.IsEmpty(Window(home).Property(lm.albums.seen)) + !String.IsEmpty(Window(home).Property(lm.page.path))">SetFocus(50)</onstart>
+		<onstart>SetProperty(lm.albums.seen,1,home)</onstart>
+		<onstart>ClearProperty(lm.page.path,home)</onstart>
+		<onstart>ClearProperty(lm.station.open,home)</onstart>
+		<onstart>ClearProperty(lm.left.music,home)</onstart>
+	</timer>
+	<timer>
+		<name>lm_music_first_focus</name>
+		<description>Another section was opened: the album grid takes its first focus on the tab next time; the folder or the station page kept for Music and Radio stays</description>
+		<start>Window.IsActive(home) | Window.IsActive(videos) | Window.IsActive(radiochannels)</start>
+		<stop>![Window.IsActive(home) | Window.IsActive(videos) | Window.IsActive(radiochannels)]</stop>
+		<onstart>ClearProperty(lm.albums.seen,home)</onstart>
+		<onstart>ClearProperty(lm.page.path,home)</onstart>
+	</timer>
+	<timer>
+		<name>lm_radio_root</name>
+		<description>The station list is shown: no station page is kept for Radio</description>
+		<start>Window.IsActive(radiochannels)</start>
+		<stop>!Window.IsActive(radiochannels)</stop>
+		<onstart>ClearProperty(lm.left.radio,home)</onstart>
+		<onstart>ClearProperty(lm.station.open,home)</onstart>
+	</timer>
+	<timer>
+		<name>lm_music_focus</name>
+		<description>Focus never stays on a bar that has gone, nor on the head of a page that has gone</description>
+		<start>[[Window.IsActive(music) | Window.IsActive(radiochannels)] + !Player.HasAudio + ControlGroup(8100).HasFocus] | [Window.IsActive(music) + String.StartsWith(Container.FolderPath,plugin://script.lexmedia/albums) + ControlGroup(5300).HasFocus]</start>
+		<stop>![[[Window.IsActive(music) | Window.IsActive(radiochannels)] + !Player.HasAudio + ControlGroup(8100).HasFocus] | [Window.IsActive(music) + String.StartsWith(Container.FolderPath,plugin://script.lexmedia/albums) + ControlGroup(5300).HasFocus]]</stop>
+		<onstart condition="Window.IsActive(radiochannels)">SetFocus($VAR[LM_RadioBelow])</onstart>
+		<onstart condition="Window.IsActive(music) + String.StartsWith(Container.FolderPath,plugin://script.lexmedia/albums)">SetFocus(50)</onstart>
+		<onstart condition="![Window.IsActive(radiochannels) | String.StartsWith(Container.FolderPath,plugin://script.lexmedia/albums)]">SetFocus(51)</onstart>
+	</timer>
+	<timer>
+		<name>lm_radio_preview</name>
+		<start>Window.IsActive(radiochannels) + Control.IsVisible(51) + !String.IsEqual(Skin.String(effects),reduced) + !String.IsEmpty(Container(51).ListItem.ChannelName) + !String.IsEqual(Container(51).ListItem.ChannelName,Window(home).Property(lm.radio.station))</start>
+		<stop>!Window.IsActive(radiochannels) | !Control.IsVisible(51) | String.IsEqual(Container(51).ListItem.ChannelName,Window(home).Property(lm.radio.station)) | Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(lm_radio_preview),1)</stop>
+		<onstart>LexMedia(radio_preview)</onstart>
+	</timer>
+	<timer>
+		<name>lm_now</name>
+		<description>Once per track while its screen or the queue is open: the blurred cover and where it plays from</description>
+		<start>Window.IsActive(musicplaylist) + Player.HasAudio + !String.IsEqual(Player.FilenameAndPath,Window(home).Property(lm.now.path))</start>
+		<stop>!Window.IsActive(musicplaylist) | !Player.HasAudio | String.IsEqual(Player.FilenameAndPath,Window(home).Property(lm.now.path))</stop>
+		<onstart>LexMedia(music_now)</onstart>
+	</timer>
+	<timer>
+		<name>lm_session</name>
+		<description>Keep the track, queue and playhead when changed, or five seconds into playback</description>
+		<start>Player.HasAudio + !PVR.IsPlayingRadio + [![String.IsEqual(Player.FilenameAndPath,Window(home).Property(lm.session)) + String.IsEqual(Playlist.Length(music),Window(home).Property(lm.session.length)) + String.IsEqual(Playlist.Position(music),Window(home).Property(lm.session.position))] | Integer.IsGreaterOrEqual(Player.Time(secs),Window(home).Property(lm.session.next)) | Integer.IsLess(Player.Time(secs),Window(home).Property(lm.session.seconds)) | [Player.Paused + !String.IsEqual(Player.Time(secs),Window(home).Property(lm.session.seconds))]]</start>
+		<stop>!Player.HasAudio | PVR.IsPlayingRadio | Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(lm_session),1)</stop>
+		<onstart>LexMedia(music_keep)</onstart>
+	</timer>
+	<timer>
+		<name>lm_radio_on</name>
+		<description>A station started: the music queue waits and its place is kept</description>
+		<start>PVR.IsPlayingRadio</start>
+		<stop>!PVR.IsPlayingRadio</stop>
+		<onstart>LexMedia(music_wait)</onstart>
+		<onstop>ClearProperty(lm.queue.at,home)</onstop>
+	</timer>
+	<timer>
+		<name>lm_queue_tail</name>
+		<description>The last song of the queue is about to end with repeat off: when it has ended it is put back paused at its start</description>
+		<start>Player.HasAudio + !PVR.IsPlayingRadio + String.IsEqual(Playlist.Position(music),Playlist.Length(music)) + !Playlist.IsRepeat + !Playlist.IsRepeatOne + Integer.IsGreater(Player.Duration(secs),0) + !Integer.IsGreater(Player.TimeRemaining(secs),2)</start>
+		<stop>!Player.HasAudio | Integer.IsGreater(Player.TimeRemaining(secs),2)</stop>
+		<onstart>SetProperty(lm.queue.tail,1,home)</onstart>
+		<onstop condition="!Player.HasAudio + !String.IsEmpty(Window(home).Property(lm.queue.tail))">LexMedia(music_park)</onstop>
+		<onstop>ClearProperty(lm.queue.tail,home)</onstop>
+	</timer>
+	<timer>
+		<name>lm_now_gone</name>
+		<description>The screen of the playing track closes when the music has ended, not between two tracks</description>
+		<start>Window.IsActive(musicplaylist) + !Player.HasAudio + String.IsEmpty(Window(home).Property(lm.parking))</start>
+		<stop>!Window.IsActive(musicplaylist) | Player.HasAudio | Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(lm_now_gone),3)</stop>
+		<onstop condition="Window.IsActive(musicplaylist) + !Player.HasAudio">Action(Back)</onstop>
+	</timer>
+</timers>

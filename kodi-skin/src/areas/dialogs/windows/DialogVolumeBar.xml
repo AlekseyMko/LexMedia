@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+	<zorder>4</zorder>
+	<controls>
+		<control type="group">
+			<visible>!Window.IsActive(startup) + !Window.IsActive(GameVolume)</visible>
+			<left>{{552}}</left>
+			<width>{{176}}</width>
+			<top>{{28}}</top>
+			<animation effect="fade" start="0" end="100" time="150">WindowOpen</animation>
+			<animation effect="fade" start="100" end="0" time="300">WindowClose</animation>
+			<control type="progress" id="29999">
+				<left>-3000</left>
+				<width>1</width>
+				<height>1</height>
+				<info>Player.Volume</info>
+			</control>
+			<control type="image">
+				<width>{{176}}</width>
+				<height>{{40}}</height>
+				<texture border="{{20}}" colordiffuse="99000000">lexmedia/[[canvas]]/pill40.png</texture>
+			</control>
+			<control type="label">
+				<width>{{176}}</width>
+				<height>{{40}}</height>
+				<align>center</align>
+				<aligny>center</aligny>
+				<font>lm_menu</font>
+				<textcolor>FFFFFFFF</textcolor>
+				<label>$LOCALIZE[31780] $INFO[Control.GetLabel(29999)]%</label>
+				<visible>!Player.Muted</visible>
+			</control>
+			<control type="label">
+				<width>{{176}}</width>
+				<height>{{40}}</height>
+				<align>center</align>
+				<aligny>center</aligny>
+				<font>lm_menu</font>
+				<textcolor>FFFFFFFF</textcolor>
+				<label>$LOCALIZE[31781]</label>
+				<visible>Player.Muted</visible>
+			</control>
+		</control>
+	</controls>
+</window>

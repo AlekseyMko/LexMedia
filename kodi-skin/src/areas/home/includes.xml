@@ -1,0 +1,297 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<includes>
+	<variable name="LM_Backdrop">
+		<value condition="String.IsEmpty(Window(home).Property(lm.baked))"></value>
+		<value condition="String.IsEmpty(Window(home).Property(lm.row)) | String.IsEqual(Window(home).Property(lm.row),101)">special://profile/addon_data/script.lexmedia/backdrops/$INFO[Container(101).ListItem.Property(dbtype)]-$INFO[Container(101).ListItem.Property(dbid)].png</value>
+		<repeat row="(102,103,106)">
+		<value condition="String.IsEqual(Window(home).Property(lm.row),[[row]])">special://profile/addon_data/script.lexmedia/backdrops/$INFO[Container([[row]]).ListItem.DBTYPE]-$INFO[Container([[row]]).ListItem.DBID].png</value>
+		</repeat>
+	</variable>
+	<variable name="LM_BackdropArt">
+		<value condition="String.IsEqual(Window(home).Property(lm.row),104)">$INFO[Container(104).ListItem.Art(thumb)]</value>
+		<value condition="String.IsEqual(Window(home).Property(lm.row),105)">$INFO[Container(105).ListItem.Icon]</value>
+	</variable>
+	<variable name="LM_HomeBack">
+		<description>Where the focus goes when Home is picked in the side menu: the row it was left on once that row is there, the first one when it was never left; nothing while the row is still arriving.</description>
+		<repeat part="PARTS">
+		<value condition="String.IsEqual(Window(home).Property(lm.home.row),[[part]]) + [[part_is_there(part)]]">[[part]]</value>
+		</repeat>
+		<value condition="String.IsEmpty(Window(home).Property(lm.home.row)) + !String.IsEmpty(Window(home).Property(lm.continue))">101,0,absolute</value>
+		<value condition="String.IsEmpty(Window(home).Property(lm.home.row)) | String.IsEqual(Window(home).Property(lm.home.row),101)">110</value>
+	</variable>
+	<variable name="LM_HomeFirst">
+		<value condition="!String.IsEmpty(Window(home).Property(lm.continue))">101,0,absolute</value>
+		<value>110</value>
+	</variable>
+	<repeat way,own,steps="HOME_WAYS">
+	<variable name="LM_[[way]]">
+		<repeat id,when="steps">
+		<value condition="[[when]]">[[id]]</value>
+		</repeat>
+		<value>[[own]]</value>
+	</variable>
+	</repeat>
+
+	<repeat name,shape,filled="('continue','wide',21),('albums','square',21),('poster','poster',0),('square','square',0)">
+	<repeat d="1..5">
+	<set name="w" value="size(shape,d)[0]"/><set name="h" value="size(shape,d)[1]"/>
+	<include name="LM_Row_[[name]]_[[d]]">
+		<description>A row of the home screen. continue and albums are filled by the script through properties (area_home.py), the others hold an address of Kodi.</description>
+		<param name="then">noop</param>
+		<param name="click">noop</param>
+		<param name="call">noop</param>
+		<param name="titles">false</param>
+		<param name="all">ActivateWindow($PARAM[window],$PARAM[target],return)</param>
+		<param name="shown">false</param>
+		<param name="flag">true</param>
+		<param name="before">noop</param>
+		<definition>
+		<control type="group" id="$PARAM[group]">
+			<width>{{1280}}</width>
+			<height>{{shelf_height(h) + (12 if shape == 'wide' else 0)}}</height>
+			<visible>[Integer.IsGreater(Container($PARAM[id]).NumItems,0) | Container($PARAM[id]).IsUpdating | $PARAM[shown]] + $PARAM[flag]</visible>
+			<animation effect="fade" start="100" end="100" time="60">Hidden</animation>
+			<set name="y" value="24 if shape == 'wide' else 12"/>
+			<control type="label">
+				<left>{{88}}</left>
+				<top>{{y+2.7}}</top>
+				<width>{{1144}}</width>
+				<height>{{32}}</height>
+				<font>lm_section</font>
+				<textcolor>lm_text</textcolor>
+				<visible>!Skin.HasSetting(hub_server)</visible>
+				<label>$PARAM[title]</label>
+			</control>
+			<control type="label">
+				<left>{{88}}</left>
+				<top>{{y+2.7}}</top>
+				<width>{{1144}}</width>
+				<height>{{32}}</height>
+				<font>lm_section</font>
+				<textcolor>lm_text</textcolor>
+				<visible>Skin.HasSetting(hub_server)</visible>
+				<label>$PARAM[title] · $INFO[System.FriendlyName]</label>
+			</control>
+			<repeat n="range(6)">
+			<control type="image">
+				<left>{{72+16+n*(w+16)}}</left>
+				<top>{{y+38}}</top>
+				<width>{{w}}</width>
+				<height>{{h}}</height>
+				<texture colordiffuse="lm_surfaceHigh">lexmedia/[[canvas]]/mask_[[shape]]_[[d]].png</texture>
+				<visible>$PARAM[flag] + Container($PARAM[id]).IsUpdating + !Integer.IsGreater(Container($PARAM[id]).NumItems,0)</visible>
+			</control>
+			</repeat>
+			<control type="list" id="$PARAM[id]">
+				<visible>$PARAM[flag]</visible>
+				<left>{{72}}</left>
+				<top>{{y+38-16}}</top>
+				<width>{{1280-72}}</width>
+				<height>{{h+16+10+36+16}}</height>
+				<orientation>horizontal</orientation>
+				<onup>$PARAM[up]</onup>
+				<ondown>SetProperty(lm.before.bar,$PARAM[id],home)</ondown>
+				<ondown>$PARAM[down]</ondown>
+				<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
+				<onleft>9000</onleft>
+				<onright>noop</onright>
+				<onfocus>SetProperty(lm.row,$PARAM[id],home)</onfocus>
+				<onfocus>SetProperty(lm.home.row,$PARAM[id],home)</onfocus>
+				<onfocus>ClearProperty(lm.menu,home)</onfocus>
+				<scrolltime tween="cubic" easing="out">200</scrolltime>
+				<preloaditems>2</preloaditems>
+				<repeat look="'item','focused'">
+				<[[look]]layout width="{{w+16}}" height="{{h+16+10+36+16}}">
+					<control type="group">
+						<animation effect="zoom" start="100" end="[[round(100*(w+8)/w, 2)]]" time="0" center="{{16+w/2}},{{16+h/2}}" condition="String.IsEqual(Skin.String(grid_spacing),tight)">Conditional</animation>
+						<animation effect="zoom" start="100" end="[[round(100*(w-8)/w, 2)]]" time="0" center="{{16+w/2}},{{16+h/2}}" condition="String.IsEqual(Skin.String(grid_spacing),spacious)">Conditional</animation>
+						<repeat f="(1,) if look == 'focused' else ()">
+						<animation effect="zoom" start="100" end="[[growth(w,h)]]" time="120" tween="cubic" easing="out" center="{{16+w/2}},{{16+h/2}}">Focus</animation>
+						<animation effect="zoom" start="[[growth(w,h)]]" end="100" time="120" tween="cubic" easing="out" center="{{16+w/2}},{{16+h/2}}">Unfocus</animation>
+						<animation effect="zoom" start="100" end="[[round(10000/growth(w,h), 3)]]" time="120" center="{{16+w/2}},{{16+h/2}}" condition="Control.HasFocus($PARAM[id]) + $EXP[lm_pointer]">Conditional</animation>
+						</repeat>
+						<include>LM_Card_[[shape]]_[[d]]</include>
+						<repeat f="(1,) if look == 'focused' else ()">
+						<control type="image">
+							<left>{{16}}</left>
+							<top>{{16}}</top>
+							<width>{{w}}</width>
+							<height>{{h}}</height>
+							<texture border="{{13}}" infill="false" colordiffuse="lm_text">lexmedia/[[canvas]]/ring12.png</texture>
+							<animation effect="fade" start="0" end="100" time="120">Focus</animation>
+							<animation effect="fade" start="100" end="0" time="120">Unfocus</animation>
+							<visible>Control.HasFocus($PARAM[id]) + ![$EXP[lm_pointer]]</visible>
+						</control>
+						<control type="image">
+							<left>{{16}}</left>
+							<top>{{16}}</top>
+							<width>{{w}}</width>
+							<height>{{h}}</height>
+							<texture colordiffuse="14FFFFFF">lexmedia/[[canvas]]/mask_[[shape]]_[[d]].png</texture>
+							<visible>Control.HasFocus($PARAM[id]) + $EXP[lm_pointer]</visible>
+						</control>
+						</repeat>
+					</control>
+					<control type="label">
+						<left>{{16}}</left>
+						<top>{{16+h+10}}</top>
+						<width>{{w}}</width>
+						<height>{{20}}</height>
+						<aligny>center</aligny>
+						<font>lm_title</font>
+						<textcolor>lm_text</textcolor>
+						<label>$INFO[ListItem.Label]</label>
+						<scroll>[["Control.HasFocus($PARAM[id]) + !$EXP[lm_pointer]" if look == "focused" else "false"]]</scroll>
+						<visible>!String.IsEqual(ListItem.Property(node.type),target_folder) + !Skin.HasSetting(full_cards)</visible>
+					</control>
+					<control type="label">
+						<left>{{16}}</left>
+						<top>{{16+h+30}}</top>
+						<width>{{w}}</width>
+						<height>{{16}}</height>
+						<aligny>center</aligny>
+						<font>lm_caption</font>
+						<textcolor>lm_textMuted</textcolor>
+						<label>$VAR[LM_CardSubtitle]</label>
+						<visible>!Skin.HasSetting(full_cards)</visible>
+					</control>
+					<include content="LM_FullCardText">
+						<param name="left">{{16}}</param>
+						<param name="width">{{w}}</param>
+						<param name="scrim_top">{{16+h-64}}</param>
+						<param name="scrim_height">{{64}}</param>
+						<param name="text_left">{{16+10}}</param>
+						<param name="text_width">{{w-20}}</param>
+						<param name="title_top">{{16+h-40}}</param>
+						<param name="sub_top">{{16+h-22}}</param>
+						<param name="subtitle">$VAR[LM_CardSubtitle]</param>
+						<param name="when">!String.IsEqual(ListItem.Property(node.type),target_folder)</param>
+					</include>
+				</[[look]]layout>
+				</repeat>
+				<onclick condition="String.IsEqual(ListItem.Property(node.type),target_folder)">$PARAM[all]</onclick>
+				<onclick condition="!String.IsEqual(ListItem.Property(node.type),target_folder)">$PARAM[before]</onclick>
+				<onclick condition="!String.IsEqual(ListItem.Property(node.type),target_folder)">$PARAM[click]</onclick>
+				<onclick condition="!String.IsEqual(ListItem.Property(node.type),target_folder)">$PARAM[then]</onclick>
+				<include content="LM_Ok">
+					<param name="when">!String.IsEqual(ListItem.Property(node.type),target_folder) + $PARAM[titles]</param>
+					<param name="call">$PARAM[call]</param>
+				</include>
+				<repeat f="(1,) if filled else ()">
+				<content>
+					<repeat n="range(filled)">
+					<item>
+						<label>$INFO[Window(home).Property(lm.[[name]].[[n]].label)]</label>
+						<thumb>$INFO[Window(home).Property(lm.[[name]].[[n]].thumb)]</thumb>
+						<repeat field="'subtitle','dbtype','dbid','played','path','node.type'">
+						<property name="[[field]]">$INFO[Window(home).Property(lm.[[name]].[[n]].[[field]])]</property>
+						</repeat>
+						<visible>Integer.IsGreater(Window(home).Property(lm.[[name]]),[[n]])</visible>
+						<onclick>noop</onclick>
+					</item>
+					</repeat>
+				</content>
+				</repeat>
+				<repeat f="(1,) if not filled else ()">
+				<content target="$PARAM[provider]" sortby="$PARAM[sortby]" sortorder="$PARAM[order]" limit="20" browse="$PARAM[browse]">$PARAM[path]</content>
+				</repeat>
+			</control>
+		</control>
+		</definition>
+	</include>
+	</repeat>
+	</repeat>
+
+	<repeat digits="ORDERS">
+	<repeat id,left,right="chip_ways(digits)">
+	<variable name="LM_ChipLeft_[[digits]]_[[id]]">
+		<repeat chip,when="left">
+		<value condition="[[when]]">[[chip]]</value>
+		</repeat>
+		<value>9000</value>
+	</variable>
+	<variable name="LM_ChipRight_[[digits]]_[[id]]">
+		<repeat chip,when="right">
+		<value condition="[[when]]">[[chip]]</value>
+		</repeat>
+		<value>[[id]]</value>
+	</variable>
+	</repeat>
+	</repeat>
+
+	<repeat lang,spoken="LANGUAGES">
+	<repeat digits="ORDERS">
+	<include name="LM_Chips_[[lang]]_[[digits]]">
+		<repeat id,string,icon,click,gap,before,after="chip_chain(digits)">
+		<set name="w" value="text(said(string, lang), 14, 0.1) + 52"/>
+		<control type="group" id="[[id + 1000]]">
+			<width>{{w+gap}}</width>
+			<height>{{40}}</height>
+			<repeat f="(1,) if id in CHIP_FLAGS else ()">
+			<visible>!Skin.HasSetting([[CHIP_FLAGS.get(id)]])</visible>
+			<animation effect="fade" start="100" end="100" time="60">Hidden</animation>
+			</repeat>
+			<control type="image">
+				<left>{{gap}}</left>
+				<width>{{w}}</width>
+				<height>{{40}}</height>
+				<texture border="{{20}}" colordiffuse="lm_surfaceHigh">lexmedia/[[canvas]]/pill40.png</texture>
+			</control>
+			<control type="button" id="[[id]]">
+				<repeat f="(1,) if id in CHIP_FLAGS else ()">
+				<visible>!Skin.HasSetting([[CHIP_FLAGS.get(id)]])</visible>
+				</repeat>
+				<left>{{gap}}</left>
+				<width>{{w}}</width>
+				<height>{{40}}</height>
+				<texturefocus border="{{20}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/chip_focus.png</texturefocus>
+				<texturenofocus/>
+				<label/>
+				<onup>SetFocus($VAR[LM_HomeAbove_110])</onup>
+				<ondown>SetFocus($VAR[LM_HomeBelow_110])</ondown>
+				<onfocus>ClearProperty(lm.menu,home)</onfocus>
+				<onfocus>SetProperty(lm.home.row,110,home)</onfocus>
+				<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
+				<onleft>SetFocus($VAR[LM_ChipLeft_[[digits]]_[[id]]])</onleft>
+				<onright>SetFocus($VAR[LM_ChipRight_[[digits]]_[[id]]])</onright>
+				<onclick>[["ClearProperty(lm.from,home)" if id in (113, 114) else "noop"]]</onclick>
+				<onclick>[[click]]</onclick>
+				<onclick>[["ActivateWindow(1140)" if click.startswith("Skin") else "noop"]]</onclick>
+			</control>
+			<repeat c,colour="('','lm_text'),('!','$VAR[LM_FocusInk]')">
+			<control type="image">
+				<left>{{gap+32/3}}</left>
+				<top>{{11}}</top>
+				<width>{{18}}</width>
+				<height>{{18}}</height>
+				<texture colordiffuse="[[colour]]">lexmedia/icons/[[icon]].png</texture>
+				<visible>[["!" if c == "" else ""]]Control.HasFocus([[id]])[["" if id != 116 else " + !Library.IsScanningVideo"]]</visible>
+			</control>
+			<repeat f="(1,) if id == 116 else ()">
+			<control type="image">
+				<left>{{gap+32/3}}</left>
+				<top>{{11}}</top>
+				<width>{{18}}</width>
+				<height>{{18}}</height>
+				<texture colordiffuse="[[colour]]">lexmedia/spinner.png</texture>
+				<animation effect="rotate" start="0" end="-360" center="auto" time="1300" loop="true" condition="true">Conditional</animation>
+				<visible>[["!" if c == "" else ""]]Control.HasFocus([[id]]) + Library.IsScanningVideo</visible>
+			</control>
+			</repeat>
+			<control type="label">
+				<left>{{gap+34}}</left>
+				<width>{{w-34}}</width>
+				<height>{{40}}</height>
+				<aligny>center</aligny>
+				<font>lm_title</font>
+				<textcolor>[[colour]]</textcolor>
+				<label>$LOCALIZE[[[string]]]</label>
+				<visible>[["!" if c == "" else ""]]Control.HasFocus([[id]])</visible>
+			</control>
+			</repeat>
+		</control>
+		</repeat>
+	</include>
+	</repeat>
+	</repeat>
+</includes>

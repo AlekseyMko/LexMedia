@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+	<defaultcontrol/>
+	<controls>
+		<control type="group" id="0">
+			<repeat id,top="(10,10),(11,30),(12,50)">
+			<control type="label" id="[[id]]">
+				<left>{{30}}</left>
+				<top>{{top}}</top>
+				<width>{{1180}}</width>
+				<height>{{66}}</height>
+				<label/>
+				<font>lm_caption</font>
+				<textcolor>FFFFFFFF</textcolor>
+			</control>
+			</repeat>
+		</control>
+	</controls>
+</window>

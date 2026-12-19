@@ -1,0 +1,313 @@
+"""src + reference/tokens.json -> a Kodi skin add-on and the script add-on beside it."""
+import json
+import re
+import shutil
+import sys
+from functools import cache
+from pathlib import Path
+
+from . import areas, calls, fonts, shapes, stock as stock_style
+from .areas import AREAS, collected, merged
+from .fontmetrics import load
+from .template import SCALE, fill
+from .tokens import ROOT, tokens
+
+sys.path.insert(0, str(ROOT / "script/resources/lib"))
+from lexmedia import languages, translations  # noqa: E402
+
+ADDON = "skin.lexmedia"
+MODIFICATION = "Modified for LexMedia on 2026-12-19."
+CANVASES = tuple(SCALE)
+DEFAULT = "xml"
+STAND_IN = 8000  # Kodi registers a custom window from every canvas and refuses an id twice, then loads it by its file name from the nearest canvas
+FONT_FILES = {"Regular": "LexMediaSans-Regular.ttf", "Bold": "LexMediaSans-Bold.ttf"}
+NOTO_FILES = {"Regular": "NotoSans-Regular.ttf", "Bold": "NotoSans-Bold.ttf"}  # same advances as LexMedia Sans for Latin, Cyrillic and Greek, and small to read
+THEMES = {"oled": "defaults", "dark": "dark", "light": "light", "ember": "ember", "glacier": "glacier", "forest": "forest",
+          "plum": "plum", "paper": "paper"}
+STOCK_COLOURS = {"background": "background", "button_focus": "primaryRest", "dialog_tint": "surface", "primary_background": "surface",
+                 "white": "text", "grey": "textMuted", "selected": "accent"}
+SIX = ("background", "surface", "outline", "text", "textMuted", "accent")
+ICON_SIZE = 108
+LINE = 1.362  # height of a line of Noto Sans as a share of its size
+MEASURED = [*range(0x20, 0x7F), *range(0xA0, 0x250), *range(0x400, 0x530), *range(0x1E00, 0x1F00), *range(0x2010, 0x2027), 0x2116]
+WIDE_FROM = 0x2E80  # the characters of the Chinese, Japanese and Korean fonts, which Noto Sans does not have
+
+
+def when_spoken(code):
+    if code == "en":
+        return "![" + " | ".join(f"$EXP[{languages.expression_name(other)}]" for other in languages.CODES if other != "en") + "]"
+    return f"String.IsEqual(System.Language,{languages.KODI_NAMES[code]})"
+
+
+LANGUAGE_EXPRESSIONS = tuple((languages.expression_name(code), when_spoken(code)) for code in languages.CODES)
+LANGUAGES = tuple((number, f"$EXP[{languages.expression_name(code)}]") for number, code in enumerate(languages.CODES))  # (place in languages.CODES, when it is spoken)
+
+
+class BuildError(ValueError):
+    pass
+
+
+def text_width(text, size, spacing=0.0, bold=False):
+    face = "Bold" if bold else "Regular"
+    path = fonts.merged(face) if any(ord(char) >= WIDE_FROM for char in text) else ROOT / "src/fonts" / NOTO_FILES[face]
+    return load(path).width(text, size) + spacing * len(text)
+
+
+def said(number, language):
+    """A text of ours in a language of LANGUAGES, for boxes that are as wide as their text."""
+    return all_strings()[str(number)][languages.CODES[language]]
+
+
+def widest(number, size, spacing=0.0, bold=False):
+    return max(text_width(said(number, language), size, spacing, bold) for language, _ in LANGUAGES)
+
+
+def counted_values(info, forms):
+    """The values of a variable that writes a number and the word of its form: forms are the string numbers of the first, the second and the third form."""
+    first, second, third = forms
+    equal = f"String.IsEqual({info},%s)"
+
+    def ends(*tails):
+        return "[" + " | ".join(f"String.EndsWith({info},{tail})" for tail in tails) + "]"
+    rows = [(f"{equal % 1} | [$EXP[lm_rule_zero_one] + {equal % 0}]", first),
+            (f"$EXP[{languages.expression_name('ru')}] + {ends(11, 12, 13, 14)}", third),
+            (f"$EXP[{languages.expression_name('ru')}] + {ends(1)}", first),
+            (f"$EXP[{languages.expression_name('ru')}] + {ends(2, 3, 4)}", second),
+            (f"$EXP[{languages.expression_name('ru')}]", third),
+            (f"$EXP[{languages.expression_name('pl')}] + {ends(12, 13, 14)}", third),
+            (f"$EXP[{languages.expression_name('pl')}] + {ends(2, 3, 4)}", second),
+            (f"$EXP[{languages.expression_name('pl')}]", third),
+            (f"$EXP[{languages.expression_name('cs')}] + [{' | '.join(equal % few for few in (2, 3, 4))}]", second),
+            (f"$EXP[{languages.expression_name('cs')}]", third),
+            ("", second)]
+    return "\n".join(f'\t\t<value{f" condition={chr(34)}{condition}{chr(34)}" if condition else ""}>$INFO[{info}] $LOCALIZE[{form}]</value>' for condition, form in rows)
+
+
+def language_ids(*prefixes):
+    """The control numbers a prefix gets in every language: the prefix followed by the place of the language."""
+    return tuple(int(f"{prefix}{number}") for prefix in prefixes for number, _ in LANGUAGES)
+
+
+def names(canvas):
+    return collected("NAMES") | {"canvas": canvas, "text": text_width, "said": said, "widest": widest, "counted_values": counted_values, "language_ids": language_ids, "LANGUAGES": LANGUAGES, "NO_WORDS": (0, "true"),
+                                 "LANGUAGE_EXPRESSIONS": LANGUAGE_EXPRESSIONS}
+
+
+@cache
+def area_files(name):
+    """(area, text) of one file that every area has."""
+    return [(area, (ROOT / "src/areas" / area / name).read_text()) for area in AREAS]
+
+
+def area_json(kind, name):
+    return merged(kind, ((area, json.loads(text)) for area, text in area_files(name)))
+
+
+def icons():
+    return area_json("icon", "icons.json")
+
+
+def inside(text, tag):
+    """What stands between <tag> and </tag>."""
+    return text[text.index(f"<{tag}>") + len(tag) + 2:text.rindex(f"</{tag}>")].strip("\n") + "\n"
+
+
+def keymap():
+    """One keymap of the areas' sections. A window belongs to one area: Kodi would merge two sections of it without a word."""
+    sections = merged("keymap section", ((area, dict(re.findall(r"^  <(\w+)>\n(.*?)^  </\1>\n", text, re.S | re.M)))
+                                         for area, text in area_files("keymap.xml")))
+    head = area_files("keymap.xml")[0][1].split("<keymap>")[0]
+    return calls.written(head + "<keymap>\n" + "".join(f"  <{name}>\n{body}  </{name}>\n" for name, body in sections.items()) + "</keymap>\n")
+
+
+def textures():
+    made = areas.textures() | stock_style.textures()
+    for canvas, scale in SCALE.items():
+        def px(dp):
+            return int(dp * scale + 0.5)
+        made |= {f"{canvas}/{name}": alpha if alpha.ndim == 3 else shapes.tinted(alpha) for name, alpha in areas.canvas_textures(scale, px).items()}
+    return made | {f"icons/{name}": shapes.tinted(shapes.icon(path, ICON_SIZE)) for name, path in icons().items()}
+
+
+def colours(palette):
+    ours = {f"lm_{name}": value for name, value in palette.items() if isinstance(value, str) and re.fullmatch("[0-9A-F]{8}", value)}
+    return ours | {stock: palette[role] for stock, role in STOCK_COLOURS.items()}
+
+
+def colour_file(stock, palette):
+    given = dict(re.findall(r'<color name="([^"]+)">([^<]+)</color>', stock)) | colours(palette)
+    return f"<!-- {MODIFICATION} -->\n<colors>\n" + "".join(f'\t<color name="{name}">{value}</color>\n' for name, value in given.items()) + "</colors>\n"
+
+
+def font_entries():
+    roles = {role[0]: role for role in tokens()["type"]["roles"]}
+    out = []
+    for name, (role, stretch, *special) in collected("FONTS").items():
+        options = special[0] if special else {}
+        size, drawn = options.get("size", roles[role][1][2]), options.get("drawn", roles[role][4].split(";")[0])
+        line = f"\t\t\t<linespacing>{options['line'] / (round(size) * LINE):.4f}</linespacing>\n" if "line" in options else ""
+        out.append(f"\t\t<font>\n\t\t\t<name>{name}</name>\n\t\t\t<filename>{FONT_FILES[drawn]}</filename>\n"
+                   f"\t\t\t<size>{round(size)}</size>\n\t\t\t<aspect>{stretch}</aspect>\n{line}\t\t</font>\n")
+    return "".join(out)
+
+
+def widths():
+    """Advance widths of the skin's faces for the script, which has to know how many lines a text takes."""
+    out = {}
+    for face, name in NOTO_FILES.items():
+        font = load(ROOT / "src/fonts" / name)
+        out[face] = {chr(code): round(font.advance(chr(code)), 4) for code in MEASURED if code in font.glyphs}
+    return out
+
+
+def insert(text, before, piece, count=1):
+    if text.count(before) < 1:
+        raise BuildError(f"{before!r} is not in the stock file")
+    return text.replace(before, piece + before, count)
+
+
+def po_text(text):
+    return text.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
+
+
+@cache
+def all_strings():
+    """{number: {language code: text}} of the skin's own strings: the areas' strings.json and the settings texts."""
+    strings = area_json("string", "strings.json")
+    translations.merge(strings, json.loads((ROOT / "src/overrides.json").read_text(encoding="utf-8")))
+    for number, texts in areas.module("settings").strings().items():
+        if str(number) in strings:
+            raise BuildError(f"string {number} is in strings.json and in the settings")
+        strings[str(number)] = texts
+    return strings
+
+
+def english_filled(po):
+    """The stock English strings as the text of a language the stock skin has no file for: Kodi then shows English there, not nothing."""
+    return re.sub(r'(msgctxt "#\d+"\nmsgid "(.*)"\n)msgstr ""', lambda found: f'{found[1]}msgstr "{found[2]}"', po)
+
+
+def add_strings(po, code):
+    out = [f"# {MODIFICATION}", po.rstrip("\n"), "\n# LexMedia translations (GPL-2.0-only)\n# See licenses/lexmedia-notice.txt"]
+    for number, texts in all_strings().items():
+        if f'msgctxt "#{number}"' in po:
+            raise BuildError(f"string {number} is taken by the stock skin")
+        out.append(f'\nmsgctxt "#{number}"\nmsgid "{po_text(texts["en"])}"\nmsgstr "{po_text(texts[code]) if code != "en" else ""}"')
+    return "\n".join(out) + "\n"
+
+
+def patch(target):
+    for change in (change for _, text in area_files("patches.json") for change in json.loads(text)):
+        file = target / change["file"]
+        text = file.read_text()
+        if text.count(change["find"]) != 1:
+            raise BuildError(f"{change['file']}: the text to change is there {text.count(change['find'])} times")
+        file.write_text(text.replace(change["find"], change["put"]))
+
+
+def addon_xml(stock):
+    text = re.sub(r'<addon id="skin.estuary"[^>]*>',
+                  f'<addon id="{ADDON}" version="0.1.0" name="LexMedia" provider-name="Alex (Oleksii Mykhailenko)">', stock, count=1)
+    text = insert(text, "\t</requires>", '\t\t<import addon="script.lexmedia" version="0.2.0"/>\n')
+    text = insert(text, '\t\t<res width="1920" height="1440"',
+                  '\t\t<res width="3840" height="2160" aspect="16:9" default="false" folder="uhd" />\n')
+    head, _ = text.split('<extension point="xbmc.addon.metadata">')
+    return head + """<extension point="xbmc.addon.metadata">
+		<platform>all</platform>
+		<assets>
+			<icon>resources/icon.png</icon>
+			<fanart>resources/fanart.jpg</fanart>
+			<screenshot>resources/home.png</screenshot>
+			<screenshot>resources/movies.png</screenshot>
+			<screenshot>resources/records.png</screenshot>
+		</assets>
+		<license>GPL-2.0-only (code and LexMedia translations), CC BY-SA 4.0 (Estuary artwork)</license>
+		<summary lang="en_GB">A calm ten-foot interface for films, series, music and radio</summary>
+		<description lang="en_GB">Windows without a design of their own come from Estuary by phil65 and Ichabod Fletchman (Team Kodi). Icons: Material Icons by Google, Apache License 2.0. Font: LexMedia Sans, made from Noto Sans and the Noto fonts of other scripts (Google, Noto Project Authors, Adobe), SIL Open Font License 1.1. All licences are in the folder licenses.</description>
+	</extension>
+</addon>
+"""
+
+
+def stand_in(window):
+    return re.sub(r'(<window\b[^>]*\bid=")(\d+)"', lambda found: f'{found[1]}{int(found[2]) + STAND_IN}"', window, count=1)
+
+
+def include_file(area):
+    return f"Includes_LexMedia_{area.capitalize()}.xml"
+
+
+def mark_modified_xml(file):
+    text = file.read_text()
+    start = re.match(r"\ufeff?(?:<\?xml\s.*?\?>\n?)?", text, re.S).end()
+    file.write_text(text[:start] + f"<!-- {MODIFICATION} -->\n" + text[start:])
+
+
+def build(out):
+    target = Path(out) / ADDON
+    shutil.rmtree(target, ignore_errors=True)
+    shutil.copytree(ROOT / "src/estuary", target, ignore=shutil.ignore_patterns("addon.xml"))
+    (target / "addon.xml").write_text(addon_xml((ROOT / "src/estuary/addon.xml").read_text()))
+    for face, name in FONT_FILES.items():
+        shutil.copy(fonts.merged(face), target / "fonts" / name)
+    shutil.copytree(ROOT / "src/licenses", target / "licenses")
+    (target / "licenses/lexmedia-sans-notice.txt").write_text(fonts.notice())
+    patch(target)
+    stock_style.style(target / "xml")
+
+    palettes, stock = tokens()["themes"]["palettes"], (target / "colors/defaults.xml").read_text()
+    for file in (target / "colors").glob("*.xml"):
+        file.unlink()
+    for theme, file in THEMES.items():
+        (target / f"colors/{file}.xml").write_text(colour_file(stock, palettes[theme]))
+
+    english = (target / "language/resource.language.en_gb/strings.po").read_text()
+    for code, folder in languages.FOLDERS.items():
+        stock = target / f"language/resource.language.{folder}/strings.po"
+        if not stock.exists():
+            stock.parent.mkdir(parents=True)
+            stock.write_text(english_filled(english))
+        stock.write_text(add_strings(stock.read_text(), code))
+
+    xml = target / "xml"
+    (xml / "Includes.xml").write_text(insert((xml / "Includes.xml").read_text(), '\t<include file="Defaults.xml" />',
+                                             "".join(f'\t<include file="{include_file(area)}" />\n' for area in AREAS)))
+    stock_fonts = (xml / "Font.xml").read_text()
+    for face, name in NOTO_FILES.items():
+        stock_fonts = stock_fonts.replace(f"<filename>{name}</filename>", f"<filename>{FONT_FILES[face]}</filename>")
+    (xml / "Font.xml").write_text(insert(stock_fonts, "\t</fontset>", font_entries(), -1))
+    timers = (fill(text, names(DEFAULT), DEFAULT) if area == "shared" else text for area, text in area_files("timers.xml"))
+    (xml / "Timers.xml").write_text(insert((xml / "Timers.xml").read_text(), "</timers>", calls.written("".join(inside(text, "timers") for text in timers))))
+    windows = merged("window", ((area, {file.name: file for file in sorted((ROOT / f"src/areas/{area}/windows").glob("*.xml"))}) for area in AREAS))
+    for canvas in CANVASES:
+        (target / canvas).mkdir(exist_ok=True)
+        for area, text in area_files("includes.xml"):
+            (target / canvas / include_file(area)).write_text(calls.written(fill(text, names(canvas), canvas)))
+        for name, file in windows.items():
+            text = calls.written(fill(file.read_text(), names(canvas), canvas))
+            (target / canvas / name).write_text(stand_in(text) if name.startswith("Custom") and canvas != DEFAULT else text)
+
+    mark_modified_xml(target / "addon.xml")
+    for canvas in CANVASES:
+        for file in (target / canvas).glob("*.xml"):
+            original = ROOT / "src/estuary/xml" / file.name
+            if original.exists() and original.read_bytes() != file.read_bytes():
+                mark_modified_xml(file)
+    for name, pixels in textures().items():
+        file = target / f"media/lexmedia/{name}.png"
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_bytes(shapes.png(pixels))
+    (Path(out) / "lexmedia.xml").write_text(keymap())
+    script = Path(out) / "script.lexmedia"
+    shutil.rmtree(script, ignore_errors=True)
+    shutil.copytree(ROOT / "script", script, ignore=shutil.ignore_patterns("__pycache__"))
+    (script / "resources/i18n/choices.json").write_text(areas.module("settings").script_choices(), encoding="utf-8")
+    shutil.copytree(ROOT / "src/licenses", script / "licenses")
+    shutil.copyfile(script / "licenses/GPL-2.0.txt", script / "LICENSE.txt")
+    for addon in (target, script):
+        shutil.copytree(ROOT / "src/branding", addon / "resources", dirs_exist_ok=True)
+    (script / "resources/lib/lexmedia/widths.json").write_text(json.dumps(widths(), ensure_ascii=False))
+    finished = dict(re.findall(r'<color name="([^"]+)">([^<]+)</color>', (target / "colors/defaults.xml").read_text()))
+    six = {theme: {role: palettes[theme][role] for role in SIX} for theme in THEMES}
+    (script / "resources/lib/lexmedia/colours.json").write_text(json.dumps({"stock": finished, "roles": STOCK_COLOURS, "themes": six}))
+    return target

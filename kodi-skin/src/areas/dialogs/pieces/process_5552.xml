@@ -1,0 +1,7 @@
+<include content="LM_InfoLine"><param name="label">$INFO[VideoPlayer.VideoCodec,[COLOR 99FFFFFF]$LOCALIZE[31600]:[/COLOR] ]</param><param name="visible">Player.HasVideo</param></include>
+<include content="LM_InfoLine"><param name="label">$INFO[VideoPlayer.VideoResolution,[COLOR 99FFFFFF]$LOCALIZE[31601]:[/COLOR] ]</param><param name="visible">Player.HasVideo</param></include>
+<include content="LM_InfoLine"><param name="label">$INFO[VideoPlayer.VideoAspect,[COLOR 99FFFFFF]$LOCALIZE[31602]:[/COLOR] ]</param><param name="visible">Player.HasVideo</param></include>
+<include content="LM_InfoLine"><param name="label">$INFO[VideoPlayer.VideoBitrate,[COLOR 99FFFFFF]$LOCALIZE[31603]:[/COLOR] , $LOCALIZE[31785]]</param><param name="visible">Player.HasVideo</param></include>
+<include content="LM_InfoLine"><param name="label">$INFO[VideoPlayer.AudioCodec,[COLOR 99FFFFFF]$LOCALIZE[31604]:[/COLOR] ]</param><param name="visible">Player.HasVideo</param></include>
+<include content="LM_InfoLine"><param name="label">$INFO[VideoPlayer.AudioChannels,[COLOR 99FFFFFF]$LOCALIZE[31605]:[/COLOR] ]</param><param name="visible">Player.HasVideo</param></include>
+<include content="LM_InfoLine"><param name="label">$INFO[VideoPlayer.AudioBitrate,[COLOR 99FFFFFF]$LOCALIZE[31606]:[/COLOR] , $LOCALIZE[31785]]</param><param name="visible">Player.HasVideo</param></include>

@@ -1,0 +1,69 @@
+name: Prepare release draft
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: lexmedia-release-draft
+
+jobs:
+  package:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked
+      - run: uv run --locked pytest -ra
+      - run: uv run --locked python package.py
+      - id: version
+        working-directory: dist
+        run: |
+          sha256sum --check SHA256SUMS
+          version=$(uv version --short --project ..)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test -f "skin.lexmedia-$version.zip"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kodi-packages
+          retention-days: 7
+          path: |
+            dist/skin.lexmedia-*.zip
+            dist/script.lexmedia-*.zip
+            dist/lexmedia.xml
+            dist/SHA256SUMS
+            RELEASE_NOTES.md
+
+  draft:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: kodi-packages
+      - working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.package.outputs.version }}
+        run: |
+          sha256sum --check SHA256SUMS
+          refs=$(gh api "repos/$GH_REPO/git/matching-refs/tags/v$VERSION")
+          if jq -e --arg tag "refs/tags/v$VERSION" 'any(.[]; .ref == $tag)' <<< "$refs" >/dev/null; then
+            echo "::error::Release tag already exists"
+            exit 1
+          fi
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --draft --prerelease \
+            --title "LexMedia $VERSION for Kodi 21" --notes-file ../RELEASE_NOTES.md \
+            script.lexmedia-*.zip skin.lexmedia-*.zip lexmedia.xml SHA256SUMS

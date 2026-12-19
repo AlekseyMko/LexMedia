@@ -1,0 +1,38 @@
+<timers>
+	<set name="anchored" value="(50,51,55,60,70,75,76,101,102,103,104,105,106,910,920,1350,1400)"/>
+	<set name="anchored_focus" value="' | '.join('Control.HasFocus(%d)' % id for id in anchored)"/>
+	<set name="anchored_item_changed" value="' | '.join('[Control.HasFocus(%d) + !String.IsEqual(Window.Property(lm.player.item),Container(%d).CurrentItem)]' % (id,id) for id in anchored)"/>
+	<timer>
+		<name>lm_player_anchor</name>
+		<start>Player.HasAudio</start>
+		<stop>!Player.HasAudio</stop>
+		<onstart>ClearProperty(lm.player.anchor)</onstart>
+		<onstop>SetProperty(lm.player.item,$INFO[Container.CurrentItem])</onstop>
+		<repeat id="anchored">
+		<onstop condition="Control.HasFocus([[id]])">SetProperty(lm.player.item,$INFO[Container([[id]]).CurrentItem])</onstop>
+		</repeat>
+		<onstop>SetProperty(lm.player.anchor,$INFO[System.CurrentControlID])</onstop>
+	</timer>
+	<timer>
+		<name>lm_player_release</name>
+		<start>!String.IsEmpty(Window.Property(lm.player.anchor)) + [!String.IsEqual(Window.Property(lm.player.anchor),System.CurrentControlID) | [![[[anchored_focus]]] + !String.IsEqual(Window.Property(lm.player.item),Container.CurrentItem)] | [[anchored_item_changed]]]</start>
+		<stop>String.IsEmpty(Window.Property(lm.player.anchor))</stop>
+		<onstart>ClearProperty(lm.player.anchor)</onstart>
+		<onstart>ClearProperty(lm.player.item)</onstart>
+	</timer>
+	<timer>
+		<name>lm_bar_gone</name>
+		<description>Focus never stays on the bar of what plays once it has gone; it returns to where it came from</description>
+		<start>!Player.HasAudio + ControlGroup(8100).HasFocus + ![Window.IsActive(home) | Window.IsActive(music) | Window.IsActive(radiochannels)]</start>
+		<stop>![!Player.HasAudio + ControlGroup(8100).HasFocus + ![Window.IsActive(home) | Window.IsActive(music) | Window.IsActive(radiochannels)]]</stop>
+		<onstart condition="!String.IsEmpty(Window(home).Property(lm.before.bar))">SetFocus($INFO[Window(home).Property(lm.before.bar)])</onstart>
+		<onstart condition="String.IsEmpty(Window(home).Property(lm.before.bar))">Action(Up)</onstart>
+	</timer>
+	<timer>
+		<name>lm_bar_out</name>
+		<description>The focus has left the bar: Back no longer returns to the place before it</description>
+		<start>!String.IsEmpty(Window(home).Property(lm.bar.in)) + !ControlGroup(8100).HasFocus</start>
+		<stop>![!String.IsEmpty(Window(home).Property(lm.bar.in)) + !ControlGroup(8100).HasFocus]</stop>
+		<onstart>ClearProperty(lm.bar.in,home)</onstart>
+	</timer>
+</timers>

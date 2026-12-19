@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<keymap>
+  <RadioChannels>
+    <keyboard>
+      <browser_back>LexMedia(radio_back)</browser_back>
+      <browser_back mod="longpress">ActivateWindow(Home)</browser_back>
+      <escape>LexMedia(radio_back)</escape>
+      <escape mod="longpress">ActivateWindow(Home)</escape>
+      <return>LexMedia(keys,radio_select)</return>
+      <return mod="longpress">ContextMenu</return>
+      <enter>LexMedia(keys,radio_select)</enter>
+      <enter mod="longpress">ContextMenu</enter>
+    </keyboard>
+  </RadioChannels>
+  <Music>
+    <keyboard>
+      <browser_back>LexMedia(music_back)</browser_back>
+      <escape>LexMedia(music_back)</escape>
+      <menu>LexMedia(music_menu,row)</menu>
+      <c>LexMedia(music_menu,row)</c>
+      <return>LexMedia(music_ok)</return>
+      <enter>LexMedia(music_ok)</enter>
+    </keyboard>
+    <mouse>
+      <rightclick>LexMedia(music_menu,row)</rightclick>
+    </mouse>
+  </Music>
+  <MusicPlaylist>
+    <keyboard>
+      <menu>LexMedia(music_menu,queue)</menu>
+      <c>LexMedia(music_menu,queue)</c>
+      <return>LexMedia(queue_select)</return>
+      <enter>LexMedia(queue_select)</enter>
+    </keyboard>
+    <mouse>
+      <rightclick>LexMedia(music_menu,queue)</rightclick>
+    </mouse>
+  </MusicPlaylist>
+  <Visualisation>
+    <keyboard>
+      <backspace mod="longpress">ActivateWindow(Home)</backspace>
+      <browser_back>Fullscreen</browser_back>
+      <browser_back mod="longpress">ActivateWindow(Home)</browser_back>
+      <escape>Fullscreen</escape>
+      <escape mod="longpress">ActivateWindow(Home)</escape>
+    </keyboard>
+  </Visualisation>
+  <FullscreenRadio>
+    <keyboard>
+      <backspace mod="longpress">ActivateWindow(Home)</backspace>
+      <browser_back mod="longpress">ActivateWindow(Home)</browser_back>
+      <escape mod="longpress">ActivateWindow(Home)</escape>
+    </keyboard>
+  </FullscreenRadio>
+  <RadioGuide>
+    <keyboard>
+      <browser_back mod="longpress">Number0</browser_back>
+      <escape mod="longpress">Number0</escape>
+    </keyboard>
+  </RadioGuide>
+</keymap>

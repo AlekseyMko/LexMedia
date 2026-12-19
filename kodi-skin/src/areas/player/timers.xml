@@ -1,0 +1,79 @@
+<timers>
+	<timer>
+		<name>lm_chapter</name>
+		<description>Each chapter that is entered may be one to skip</description>
+		<start>Player.HasVideo + Window.IsActive(fullscreenvideo) + !String.IsEqual(Player.Chapter,Window(home).Property(lm.chapter))</start>
+		<stop>!Player.HasVideo | !Window.IsActive(fullscreenvideo) | String.IsEqual(Player.Chapter,Window(home).Property(lm.chapter))</stop>
+		<onstart>LexMedia(chapter)</onstart>
+	</timer>
+	<timer>
+		<name>lm_near_end</name>
+		<description>The next episode is offered in the last seconds, as many as its countdown has, 15 without one</description>
+		<start>Window.IsActive(fullscreenvideo) + [!String.IsEmpty(VideoPlayer.TVShowTitle) | Integer.IsGreater(Playlist.Length(video),Playlist.Position(video))] + Integer.IsGreater(Player.TimeRemaining(secs),0) + [[String.IsEmpty(Skin.String(next_countdown)) + Integer.IsLessOrEqual(Player.TimeRemaining(secs),5)] | [String.IsEqual(Skin.String(next_countdown),0) + Integer.IsLessOrEqual(Player.TimeRemaining(secs),1)] | [!String.IsEmpty(Skin.String(next_countdown)) + Integer.IsLessOrEqual(Player.TimeRemaining(secs),Skin.String(next_countdown))]]</start>
+		<stop>!Window.IsActive(fullscreenvideo) | Integer.IsGreater(Player.TimeRemaining(secs),60)</stop>
+		<onstart>LexMedia(near_end)</onstart>
+	</timer>
+	<timer>
+		<name>lm_prompt_gone</name>
+		<description>The button goes with its film</description>
+		<start>Player.HasVideo + !String.IsEmpty(Player.FilenameAndPath)</start>
+		<stop>!Player.HasVideo | [Skin.HasSetting(shuffle_from_start) + Playlist.IsRandom(video) + !String.IsEqual(Player.FilenameAndPath,Window(home).Property(lm.film.path))]</stop>
+		<onstart>SetProperty(lm.film.path,$INFO[Player.FilenameAndPath],home)</onstart>
+		<onstart>LexMedia(film_started)</onstart>
+		<onstop>ClearProperty(lm.chapter,home)</onstop>
+		<onstop>LexMedia(prompt_away)</onstop>
+	</timer>
+	<timer>
+		<name>lm_panel_hide</name>
+		<description>Hides the player panel 5 s after the last key</description>
+		<start>Window.IsActive(videoosd) + ![Window.IsActive(1131) | Window.IsActive(videobookmarks) | Window.IsActive(osdvideosettings) | Window.IsActive(osdaudiosettings) | Window.IsActive(osdsubtitlesettings) | Window.IsActive(osdcmssettings) | Window.IsActive(selectdialog) | Window.IsActive(fullscreeninfo) | Window.IsActive(playerprocessinfo)] + !Player.Paused</start>
+		<reset>!System.IdleTime(1)</reset>
+		<stop>!Window.IsActive(videoosd) | Window.IsActive(1131) | Window.IsActive(videobookmarks) | Window.IsActive(osdvideosettings) | Window.IsActive(osdaudiosettings) | Window.IsActive(osdsubtitlesettings) | Window.IsActive(osdcmssettings) | Window.IsActive(selectdialog) | Window.IsActive(fullscreeninfo) | Window.IsActive(playerprocessinfo) | Player.Paused | [Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(lm_panel_hide),5) + System.IdleTime(5)]</stop>
+		<onstop condition="Window.IsActive(videoosd) + ![Window.IsActive(1131) | Window.IsActive(videobookmarks) | Window.IsActive(osdvideosettings) | Window.IsActive(osdaudiosettings) | Window.IsActive(osdsubtitlesettings) | Window.IsActive(osdcmssettings) | Window.IsActive(selectdialog) | Window.IsActive(fullscreeninfo) | Window.IsActive(playerprocessinfo)] + System.IdleTime(5) + !Player.Paused">Dialog.Close(videoosd)</onstop>
+	</timer>
+	<timer>
+		<name>lm_pause_panel</name>
+		<description>When chosen, every pause opens the panel</description>
+		<start>Skin.HasSetting(panel_on_pause) + Window.IsActive(fullscreenvideo) + Player.Paused</start>
+		<stop>!Player.Paused</stop>
+		<onstart>ActivateWindow(videoosd)</onstart>
+	</timer>
+	<timer>
+		<name>lm_pause</name>
+		<description>Leaving a pause shows the sign once</description>
+		<start>Player.HasVideo + Player.Paused</start>
+		<stop>!Player.Paused</stop>
+		<onstop>SetProperty(lm.sign,resumed,home)</onstop>
+	</timer>
+	<timer>
+		<name>lm_sign</name>
+		<start>String.IsEqual(Window(home).Property(lm.sign),resumed)</start>
+		<stop>Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(lm_sign),2) | Player.Paused</stop>
+		<onstop>ClearProperty(lm.sign,home)</onstop>
+	</timer>
+	<timer>
+		<name>lm_chapters_focus</name>
+		<description>Kodi fills the chapter list after the first focus was given, so the list gets it here</description>
+		<start>Window.IsActive(videobookmarks) + Integer.IsGreater(Container(11).NumItems,0)</start>
+		<stop>!Window.IsActive(videobookmarks)</stop>
+		<onstart>SetFocus(11)</onstart>
+		<onstop condition="Window.IsActive(videoosd)">SetFocus(604)</onstop>
+	</timer>
+	<timer>
+		<name>lm_chapters_hide</name>
+		<description>The chapter list goes with the panel 10 s after the last key while the film plays</description>
+		<start>Window.IsActive(videobookmarks) + !Player.Paused</start>
+		<reset>!System.IdleTime(1)</reset>
+		<stop>!Window.IsActive(videobookmarks) | Player.Paused | [Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(lm_chapters_hide),10) + System.IdleTime(10)]</stop>
+		<onstop condition="Window.IsActive(videobookmarks) + System.IdleTime(10) + !Player.Paused">Dialog.Close(videobookmarks)</onstop>
+		<onstop condition="Window.IsActive(videobookmarks) + System.IdleTime(10) + !Player.Paused">Dialog.Close(videoosd)</onstop>
+	</timer>
+	<timer>
+		<name>lm_panel_back</name>
+		<description>Back from a Kodi page chosen in the sheet returns to the sheet</description>
+		<start>!String.IsEmpty(Window(home).Property(lm.panel.back)) + Player.HasVideo + ![Window.IsActive(osdvideosettings) | Window.IsActive(osdaudiosettings) | Window.IsActive(osdsubtitlesettings) | Window.IsActive(osdcmssettings) | Window.IsActive(playerprocessinfo) | Window.IsActive(sliderdialog)]</start>
+		<stop>String.IsEmpty(Window(home).Property(lm.panel.back))</stop>
+		<onstart>LexMedia(panel,$INFO[Window(home).Property(lm.panel.back)])</onstart>
+		<onstart>ClearProperty(lm.panel.back,home)</onstart>
+	</timer>
+</timers>

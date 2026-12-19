@@ -1,0 +1,38 @@
+<timers>
+	<timer>
+		<name>lm_watched</name>
+		<description>The list to continue changes when a film ends</description>
+		<start>Player.HasVideo</start>
+		<stop>!Player.HasVideo</stop>
+		<onstop>LexMedia(ended)</onstop>
+	</timer>
+	<timer>
+		<name>lm_library_scanned</name>
+		<description>New films and shows get their place and their backdrop on the home screen</description>
+		<start>Library.IsScanningVideo</start>
+		<stop>!Library.IsScanningVideo</stop>
+		<onstop>LexMedia(refresh,all)</onstop>
+	</timer>
+	<timer>
+		<name>lm_home_back</name>
+		<description>Home picked in the side menu shows the row it was left on, as soon as that row is there</description>
+		<start>Window.IsActive(home) + !String.IsEmpty(Window(home).Property(lm.home.pick)) + [String.IsEmpty(Window(home).Property(lm.home.row)) | String.IsEqual(Window(home).Property(lm.home.row),101) | String.IsEqual(Window(home).Property(lm.home.row),110) | [String.IsEqual(Window(home).Property(lm.home.row),102) + Integer.IsGreater(Container(102).NumItems,0) + !Skin.HasSetting(hide_cartoons)] | [String.IsEqual(Window(home).Property(lm.home.row),103) + Integer.IsGreater(Container(103).NumItems,0) + !Skin.HasSetting(hide_movies)] | [String.IsEqual(Window(home).Property(lm.home.row),104) + Integer.IsGreater(Container(104).NumItems,0) + !Skin.HasSetting(hide_music)] | [String.IsEqual(Window(home).Property(lm.home.row),105) + Integer.IsGreater(Container(105).NumItems,0) + !Skin.HasSetting(hide_radio)] | [String.IsEqual(Window(home).Property(lm.home.row),106) + Integer.IsGreater(Container(106).NumItems,0) + !Skin.HasSetting(hide_series)]]</start>
+		<stop>String.IsEmpty(Window(home).Property(lm.home.pick))</stop>
+		<onstart>SetFocus($VAR[LM_HomeBack])</onstart>
+		<onstart>ClearProperty(lm.home.pick,home)</onstart>
+	</timer>
+	<timer>
+		<name>lm_home_focus</name>
+		<description>Focus never stays on a row or a bar that has gone</description>
+		<start>Window.IsActive(home) + [[!Player.HasAudio + [Control.HasFocus(8000) | Control.HasFocus(8001) | Control.HasFocus(8002) | Control.HasFocus(8003)]] | [Control.HasFocus(101) + String.IsEmpty(Window(home).Property(lm.continue)) + !Integer.IsGreater(Container(101).NumItems,0) + !Container(101).IsUpdating]]</start>
+		<stop>!Window.IsActive(home) | ![[!Player.HasAudio + [Control.HasFocus(8000) | Control.HasFocus(8001) | Control.HasFocus(8002) | Control.HasFocus(8003)]] | [Control.HasFocus(101) + String.IsEmpty(Window(home).Property(lm.continue)) + !Integer.IsGreater(Container(101).NumItems,0) + !Container(101).IsUpdating]]</stop>
+		<onstart>SetFocus($VAR[LM_HomeBelow_110])</onstart>
+	</timer>
+	<timer>
+		<name>lm_first_focus</name>
+		<description>The first focus after a start goes to the first film to continue, which arrives later than the window</description>
+		<start>Window.IsActive(home) + String.IsEmpty(Window(home).Property(lm.row)) + Integer.IsGreater(Container(101).NumItems,0) + [[Control.HasFocus(111) + [String.IsEmpty(Skin.String(library_order)) | String.StartsWith(Skin.String(library_order),1)]] | [Control.HasFocus(115) + String.StartsWith(Skin.String(library_order),2)] | [Control.HasFocus(113) + String.StartsWith(Skin.String(library_order),3)] | [Control.HasFocus(114) + String.StartsWith(Skin.String(library_order),4)] | Control.HasFocus(101)]</start>
+		<stop>!String.IsEmpty(Window(home).Property(lm.row))</stop>
+		<onstart>SetFocus(101)</onstart>
+	</timer>
+</timers>

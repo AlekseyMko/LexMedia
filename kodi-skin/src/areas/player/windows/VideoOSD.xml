@@ -1,0 +1,260 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+	<defaultcontrol always="true">604</defaultcontrol>
+	<depth>DepthOSD</depth>
+	<animation effect="fade" start="0" end="100" time="200">WindowOpen</animation>
+	<animation effect="fade" start="100" end="0" time="200">WindowClose</animation>
+	<controls>
+		<control type="button" id="690">
+			<width>{{1280}}</width>
+			<height>{{720}}</height>
+			<onup>604</onup>
+			<ondown>604</ondown>
+			<onleft>604</onleft>
+			<onright>604</onright>
+			<texturefocus/>
+			<texturenofocus/>
+			<label/>
+			<onclick condition="!Skin.HasSetting(click_pauses)">Action(close)</onclick>
+			<onclick condition="Skin.HasSetting(click_pauses)">PlayerControl(Play)</onclick>
+		</control>
+		<control type="button" id="9990">
+			<width>1</width>
+			<height>1</height>
+			<onup>604</onup>
+			<ondown>604</ondown>
+			<onleft>604</onleft>
+			<onright>604</onright>
+			<texturefocus/>
+			<texturenofocus/>
+			<label/>
+			<onfocus condition="!String.IsEmpty(Window(home).Property(lm.prompt.end))">PlayerControl(Stop)</onfocus>
+			<onfocus condition="String.IsEmpty(Window(home).Property(lm.prompt.end)) + $EXP[lm_prompt]">LexMedia(prompt_dismiss)</onfocus>
+			<onfocus condition="String.IsEmpty(Window(home).Property(lm.prompt.end)) + $EXP[lm_prompt]">SetFocus(604)</onfocus>
+			<onfocus condition="String.IsEmpty(Window(home).Property(lm.prompt.end)) + !$EXP[lm_prompt]">Dialog.Close(videoosd)</onfocus>
+		</control>
+		<control type="image">
+			<width>{{1280}}</width>
+			<height>{{76/0.3}}</height>
+			<texture>lexmedia/scrim_top.png</texture>
+		</control>
+		<control type="image">
+			<top>{{576}}</top>
+			<width>{{1280}}</width>
+			<height>{{144}}</height>
+			<texture>lexmedia/scrim_bottom.png</texture>
+		</control>
+		<control type="group">
+			<left>{{38}}</left>
+			<top>{{28}}</top>
+			<control type="button" id="621">
+				<width>{{48}}</width>
+				<height>{{48}}</height>
+				<texturefocus colordiffuse="1FFFFFFF">lexmedia/circle.png</texturefocus>
+				<texturenofocus/>
+				<label/>
+				<onup>Action(close)</onup>
+				<ondown>700</ondown>
+				<onleft>700</onleft>
+				<onright>700</onright>
+				<onclick>PlayerControl(Stop)</onclick>
+			</control>
+			<control type="image">
+				<left>{{10}}</left>
+				<top>{{10}}</top>
+				<width>{{28}}</width>
+				<height>{{28}}</height>
+				<texture>lexmedia/icons/ArrowBack.png</texture>
+			</control>
+		</control>
+		<control type="label">
+			<left>{{94}}</left>
+			<top>{{38}}</top>
+			<width>{{1100}}</width>
+			<height>{{28}}</height>
+			<aligny>center</aligny>
+			<font>lm_section</font>
+			<textcolor>FFFFFFFF</textcolor>
+			<label>$VAR[LM_VideoTitle]</label>
+			<animation effect="slide" end="0,{{-10}}" time="0" condition="!String.IsEmpty(VideoPlayer.TVShowTitle) | VideoPlayer.Content(livetv)">Conditional</animation>
+		</control>
+		<control type="label">
+			<left>{{94}}</left>
+			<top>{{56}}</top>
+			<width>{{1100}}</width>
+			<height>{{20}}</height>
+			<aligny>center</aligny>
+			<font>lm_title</font>
+			<textcolor>99FFFFFF</textcolor>
+			<label>$VAR[LM_VideoSubtitle]</label>
+		</control>
+		<include content="LM_Prompt">
+			<param name="group">5620</param>
+			<param name="id">620</param>
+			<param name="top">{{540}}</param>
+			<onup>621</onup>
+			<ondown>700</ondown>
+			<onleft>noop</onleft>
+			<onright>noop</onright>
+		</include>
+
+		<control type="button" id="700">
+			<left>{{48}}</left>
+			<top>{{596}}</top>
+			<width>{{1184}}</width>
+			<height>{{40}}</height>
+			<texturefocus/>
+			<texturenofocus/>
+			<label/>
+			<onleft>StepBack</onleft>
+			<onright>StepForward</onright>
+			<onup condition="$EXP[lm_prompt]">SetFocus(620)</onup>
+			<onup condition="!$EXP[lm_prompt]">SetFocus(621)</onup>
+			<ondown>604</ondown>
+			<onclick>noop</onclick>
+		</control>
+		<control type="label">
+			<left>{{48}}</left>
+			<top>{{604}}</top>
+			<width>{{120}}</width>
+			<height>{{24}}</height>
+			<aligny>center</aligny>
+			<font>lm_menu</font>
+			<textcolor>FFFFFFFF</textcolor>
+			<label>$VAR[LM_Time]</label>
+			<visible>String.IsEmpty(Player.SeekStepSize)</visible>
+		</control>
+		<control type="label">
+			<left>{{48}}</left>
+			<top>{{604}}</top>
+			<width>{{120}}</width>
+			<height>{{24}}</height>
+			<aligny>center</aligny>
+			<font>lm_menu</font>
+			<textcolor>FFFFFFFF</textcolor>
+			<label>$VAR[LM_SeekTarget]</label>
+			<visible>!String.IsEmpty(Player.SeekStepSize)</visible>
+		</control>
+		<control type="label">
+			<right>{{48}}</right>
+			<top>{{604}}</top>
+			<width>{{200}}</width>
+			<height>{{24}}</height>
+			<align>right</align>
+			<aligny>center</aligny>
+			<font>lm_menu</font>
+			<textcolor>FFFFFFFF</textcolor>
+			<label>$VAR[LM_Left]</label>
+		</control>
+		<repeat a,left_text,left_when="(0,'0:00','$EXP[lm_time_minutes]'),(1,'00:00','$EXP[lm_time_short] + ![$EXP[lm_time_minutes]]'),(2,'0:00:00','![$EXP[lm_time_short]]')">
+		<repeat b,right_text,right_when="(0,'–0:00 · 00:00','$EXP[lm_left_minutes]'),(1,'–00:00 · 00:00','$EXP[lm_left_short] + ![$EXP[lm_left_minutes]]'),(2,'–0:00:00 · 00:00','![$EXP[lm_left_short]]')">
+		<set name="x" value="48 + text(left_text, 16, 0.15, bold=True) + 13.4"/>
+		<set name="w" value="1232 - text(right_text, 16, 0.15, bold=True) - 12 - x"/>
+		<control type="group">
+			<left>{{x}}</left>
+			<top>{{596}}</top>
+			<visible>[[left_when]] + [[right_when]]</visible>
+			<repeat bar,top,state="(4,18,'![$EXP[lm_timeline]]'),(6,17,'$EXP[lm_timeline] + $EXP[lm_pointer]'),(8,16,'$EXP[lm_timeline] + ![$EXP[lm_pointer]]')">
+			<control type="group">
+				<top>{{top}}</top>
+				<visible>[[state]]</visible>
+				<control type="progress">
+					<width>{{w}}</width>
+					<height>{{bar}}</height>
+					<texturebg border="{{bar/2}}" colordiffuse="3DFFFFFF">lexmedia/[[canvas]]/bar[[bar]].png</texturebg>
+					<lefttexture/>
+					<midtexture border="{{bar/2}}" colordiffuse="3DFFFFFF">lexmedia/[[canvas]]/bar[[bar]].png</midtexture>
+					<righttexture/>
+					<overlaytexture/>
+					<info>Player.ProgressCache</info>
+				</control>
+				<control type="progress">
+					<width>{{w}}</width>
+					<height>{{bar}}</height>
+					<texturebg colordiffuse="00FFFFFF">lexmedia/[[canvas]]/bar[[bar]].png</texturebg>
+					<lefttexture/>
+					<midtexture border="{{bar/2}}" colordiffuse="FFFFFFFF">lexmedia/[[canvas]]/bar[[bar]].png</midtexture>
+					<righttexture/>
+					<overlaytexture/>
+					<info>Player.SeekBar</info>
+				</control>
+				<control type="ranges">
+					<width>{{w}}</width>
+					<height>{{bar}}</height>
+					<texturebg colordiffuse="00FFFFFF">lexmedia/[[canvas]]/bar[[bar]].png</texturebg>
+					<lefttexture/>
+					<midtexture/>
+					<righttexture colordiffuse="B3000000">lexmedia/[[canvas]]/chapter[[bar]].png</righttexture>
+					<info>Player.Chapters</info>
+					<visible>Integer.IsGreater(Player.ChapterCount,0) + !Skin.HasSetting(hide_chapter_marks)</visible>
+				</control>
+			</control>
+			</repeat>
+			<repeat nib,state="('thumb12','![$EXP[lm_timeline]]'),('thumb16','$EXP[lm_timeline] + $EXP[lm_pointer]'),('thumb32','$EXP[lm_timeline] + ![$EXP[lm_pointer]]')">
+			<set name="s" value="int(nib[5:])"/>
+			<control type="slider">
+				<left>{{-s/2}}</left>
+				<top>{{20-s/2}}</top>
+				<width>{{w+s}}</width>
+				<height>{{s}}</height>
+				<texturesliderbar colordiffuse="00FFFFFF">lexmedia/[[canvas]]/[[nib]].png</texturesliderbar>
+				<textureslidernib>lexmedia/[[canvas]]/[[nib]].png</textureslidernib>
+				<textureslidernibfocus>lexmedia/[[canvas]]/[[nib]].png</textureslidernibfocus>
+				<info>Player.SeekBar</info>
+				<visible>[[state]]</visible>
+			</control>
+			</repeat>
+			<control type="slider" id="[[711 + 3 * a + b]]">
+				<left>{{-16}}</left>
+				<top>{{4}}</top>
+				<width>{{w+32}}</width>
+				<height>{{32}}</height>
+				<texturesliderbar colordiffuse="00FFFFFF">lexmedia/[[canvas]]/thumb32.png</texturesliderbar>
+				<textureslidernib colordiffuse="00FFFFFF">lexmedia/[[canvas]]/thumb32.png</textureslidernib>
+				<textureslidernibfocus colordiffuse="00FFFFFF">lexmedia/[[canvas]]/thumb32.png</textureslidernibfocus>
+				<info>Player.SeekBar</info>
+				<action>seek</action>
+				<onup condition="$EXP[lm_prompt]">SetFocus(620)</onup>
+				<onup condition="!$EXP[lm_prompt]">SetFocus(621)</onup>
+				<ondown>604</ondown>
+				<onleft>StepBack</onleft>
+				<onright>StepForward</onright>
+			</control>
+		</control>
+		</repeat>
+		</repeat>
+
+		<repeat id,x,icon,enabled,click,prev,next="(601,38,'SkipPrevious','Integer.IsGreater(Playlist.Position(video),1) | Integer.IsGreater(Player.Time(secs),3)','LexMedia(previous)',601,602),(602,94,'FirstPage','Integer.IsGreater(Player.ChapterCount,0)','Action(ChapterOrBigStepBack)',601,603),(603,150,'Replay10','Player.SeekEnabled','Seek(-10)',602,604),(605,270,'Forward10','Player.SeekEnabled','Seek(10)',604,606),(606,326,'LastPage','Integer.IsGreater(Player.ChapterCount,0)','Action(ChapterOrBigStepForward)',605,607),(607,382,'SkipNext','Integer.IsGreater(Playlist.Length(video),1) + !String.IsEqual(Playlist.Position(video),Playlist.Length(video))','PlayerControl(Next)',606,608),(608,1026,'Tune','true','LexMedia(panel,settings)',607,609),(609,1082,'Audiotrack','true','LexMedia(panel,audio)',608,610),(610,1138,'Subtitles','true','LexMedia(panel,subtitles)',609,611),(611,1194,'FitScreen','true','LexMedia(fit)',610,611)">
+		<include content="LM_PlayerButton">
+			<param name="id">[[id]]</param>
+			<param name="x">{{x}}</param>
+			<param name="y">{{640}}</param>
+			<param name="icon">[['$VAR[LM_FitIcon]' if icon == 'FitScreen' else 'lexmedia/icons/' + icon + '.png']]</param>
+			<param name="enabled">[[enabled]]</param>
+			<param name="click">[[click]]</param>
+			<param name="prev">[[prev]]</param>
+			<param name="next">[[next]]</param>
+		</include>
+		</repeat>
+		<control type="image">
+			<left>{{1062}}</left>
+			<top>{{640}}</top>
+			<width>{{8}}</width>
+			<height>{{8}}</height>
+			<texture colordiffuse="lm_accent">lexmedia/circle.png</texture>
+			<visible>$EXP[lm_settings_changed]</visible>
+		</control>
+		<include content="LM_PlayerButton">
+			<param name="id">604</param>
+			<param name="x">{{206}}</param>
+			<param name="y">{{636}}</param>
+			<param name="size">{{56}}</param>
+			<param name="inset">{{10}}</param>
+			<param name="icon_size">{{36}}</param>
+			<param name="icon">$VAR[LM_PlayIcon]</param>
+			<param name="click">PlayerControl(Play)</param>
+			<param name="prev">603</param>
+			<param name="next">605</param>
+		</include>
+	</controls>
+</window>

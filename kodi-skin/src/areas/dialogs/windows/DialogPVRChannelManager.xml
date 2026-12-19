@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+	<defaultcontrol always="true">4</defaultcontrol>
+	<depth>DepthOSD</depth>
+	<animation effect="fade" start="0" end="100" time="220" condition="![$EXP[lm_reduced]]">WindowOpen</animation>
+	<animation effect="fade" start="100" end="0" time="180" condition="![$EXP[lm_reduced]]">WindowClose</animation>
+	<controls>
+		<control type="image">
+			<width>{{1280}}</width>
+			<height>{{720}}</height>
+			<texture colordiffuse="lm_background">lexmedia/white.png</texture>
+		</control>
+		<control type="label" id="2">
+			<left>{{88}}</left>
+			<top>{{12}}</top>
+			<width>{{1000}}</width>
+			<height>{{48}}</height>
+			<aligny>center</aligny>
+			<font>lm_section</font>
+			<textcolor>$VAR[LM_SheetInk]</textcolor>
+			<label>$VAR[PVRChannelMgrHeader]$INFO[Container(20).NumItems, (,)]</label>
+			<scroll>true</scroll>
+		</control>
+		<control type="list" id="20">
+			<left>{{88}}</left>
+			<top>{{76}}</top>
+			<width>{{480}}</width>
+			<height>{{576}}</height>
+			<orientation>vertical</orientation>
+			<onup>noop</onup>
+			<ondown>noop</ondown>
+			<onleft>9000</onleft>
+			<onright condition="Integer.IsGreater(Container(20).NumItems,0)">9002</onright>
+			<onright>9000</onright>
+			<scrolltime tween="cubic" easing="out">200</scrolltime>
+			[[piece("rows", canvas, list=20, w=480, icon="$INFO[ListItem.Property(icon)]", text="$INFO[ListItem.Property(Number),, - ]$INFO[ListItem.Property(Name)]", changed="!String.IsEmpty(ListItem.Property(Changed))", dim="String.IsEmpty(ListItem.Property(ActiveChannel))", locked="!String.IsEmpty(ListItem.Property(ParentalLocked))")]]
+		</control>
+		<control type="grouplist" id="9002">
+			<left>{{592}}</left>
+			<top>{{76}}</top>
+			<width>{{348}}</width>
+			<height>{{400}}</height>
+			<orientation>vertical</orientation>
+			<itemgap>{{4}}</itemgap>
+			<onup>noop</onup>
+			<ondown>noop</ondown>
+			<onleft>20</onleft>
+			<onright>9000</onright>
+			<scrolltime tween="cubic" easing="out">200</scrolltime>
+			<control type="label" id="9001">
+				<width>{{348}}</width>
+				<height>{{36}}</height>
+				<textoffsetx>{{16}}</textoffsetx>
+				<aligny>center</aligny>
+				<font>lm_strong</font>
+				<textcolor>$VAR[LM_SheetMuted]</textcolor>
+				<label>$LOCALIZE[31097]</label>
+			</control>
+			<control type="radiobutton" id="7">
+				<description>Channel activated</description>
+				<width>{{348}}</width>
+				[[piece("face", canvas, h=48, radius=12, rest="01000000")]]
+				[[piece("switch", canvas, w=348)]]
+				<label>$LOCALIZE[19074]</label>
+			</control>
+			<control type="edit" id="8">
+				<description>Channel name</description>
+				<width>{{348}}</width>
+				[[piece("face", canvas, h=48, radius=12, rest="01000000")]]
+				<label>$LOCALIZE[19201]</label>
+			</control>
+			<control type="button" id="9">
+				<description>Channel logo</description>
+				<width>{{348}}</width>
+				[[piece("face", canvas, h=48, radius=12, rest="01000000")]]
+				<label>$LOCALIZE[19202]</label>
+			</control>
+			<control type="radiobutton" id="12">
+				<description>EPG activated</description>
+				<width>{{348}}</width>
+				[[piece("face", canvas, h=48, radius=12, rest="01000000")]]
+				[[piece("switch", canvas, w=348)]]
+				<label>$LOCALIZE[19206]</label>
+			</control>
+			<control type="spincontrolex" id="13">
+				<description>EPG source</description>
+				<width>{{348}}</width>
+				[[piece("face", canvas, h=48, radius=12, rest="01000000")]]
+				[[piece("spin", canvas)]]
+				<label>$LOCALIZE[19200]</label>
+			</control>
+			<control type="radiobutton" id="14">
+				<description>Parental locked</description>
+				<width>{{348}}</width>
+				[[piece("face", canvas, h=48, radius=12, rest="01000000")]]
+				[[piece("switch", canvas, w=348)]]
+				<label>$LOCALIZE[19267]</label>
+			</control>
+		</control>
+		<control type="label">
+			<left>{{88}}</left>
+			<top>{{660}}</top>
+			<width>{{480}}</width>
+			<height>{{24}}</height>
+			<aligny>center</aligny>
+			<font>lm_detail</font>
+			<textcolor>lm_textMuted</textcolor>
+			<label>$LOCALIZE[19210]: $INFO[Container(20).ListItem.Property(ClientName)]</label>
+			<visible>!String.IsEmpty(Container(20).ListItem.Property(ClientName))</visible>
+		</control>
+		<control type="grouplist" id="9000">
+			<left>{{968}}</left>
+			<top>{{76}}</top>
+			<width>{{224}}</width>
+			<height>{{576}}</height>
+			<orientation>vertical</orientation>
+			<itemgap>{{8}}</itemgap>
+			<onup>noop</onup>
+			<ondown>noop</ondown>
+			<onleft condition="Integer.IsGreater(Container(20).NumItems,0)">9002</onleft>
+			<onleft>20</onleft>
+			<onright>20</onright>
+			<include content="LM_Pill">
+				<param name="id">4</param>
+				<param name="label">$LOCALIZE[186]</param>
+				<param name="rest">lm_primaryRest</param>
+				<param name="font">lm_strong</param>
+				<param name="wmin">{{224}}</param>
+				<param name="wmax">{{224}}</param>
+				<param name="up">34</param>
+				<param name="down">5</param>
+			</include>
+			<include content="LM_Pill">
+				<param name="id">5</param>
+				<param name="label">$LOCALIZE[14070]</param>
+				<param name="wmin">{{224}}</param>
+				<param name="wmax">{{224}}</param>
+				<param name="up">4</param>
+				<param name="down">6</param>
+			</include>
+			<include content="LM_Pill">
+				<param name="id">6</param>
+				<param name="label">$LOCALIZE[222]</param>
+				<param name="wmin">{{224}}</param>
+				<param name="wmax">{{224}}</param>
+				<param name="up">5</param>
+				<param name="down">35</param>
+			</include>
+			<include content="LM_Pill">
+				<param name="id">35</param>
+				<param name="label">$LOCALIZE[19041]</param>
+				<param name="wmin">{{224}}</param>
+				<param name="wmax">{{224}}</param>
+				<param name="up">6</param>
+				<param name="down">31</param>
+			</include>
+			<include content="LM_Pill">
+				<param name="id">31</param>
+				<param name="label">$LOCALIZE[19204]</param>
+				<param name="wmin">{{224}}</param>
+				<param name="wmax">{{224}}</param>
+				<param name="up">35</param>
+				<param name="down">30</param>
+			</include>
+			<include content="LM_Pill">
+				<param name="id">30</param>
+				<param name="label">$LOCALIZE[19205]</param>
+				<param name="wmin">{{224}}</param>
+				<param name="wmax">{{224}}</param>
+				<param name="up">31</param>
+				<param name="down">34</param>
+			</include>
+			<include content="LM_Pill">
+				<param name="id">34</param>
+				<param name="label">$VAR[LM_ChannelSwitch]</param>
+				<param name="wmin">{{224}}</param>
+				<param name="wmax">{{224}}</param>
+				<param name="up">30</param>
+				<param name="down">4</param>
+			</include>
+		</control>
+	</controls>
+</window>

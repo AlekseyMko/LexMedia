@@ -1,0 +1,4 @@
+[
+ {"file": "xml/DialogButtonMenu.xml", "find": "<content>\n", "put": "<content>\n\t\t\t\t\t<item>\n\t\t\t\t\t\t<label>$LOCALIZE[13014]</label>\n\t\t\t\t\t\t<onclick>Dialog.Close(shutdownmenu)</onclick>\n\t\t\t\t\t\t<onclick>Minimize()</onclick>\n\t\t\t\t\t</item>\n", "why": "Minimise is the first entry"},
+ {"file": "xml/Includes_DialogSelect.xml", "find": "<font>font16</font>", "put": "<font>font14</font>", "why": "the stock skin names a font it does not have"}
+]

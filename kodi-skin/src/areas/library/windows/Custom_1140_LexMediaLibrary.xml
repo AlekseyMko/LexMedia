@@ -1,0 +1,475 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window type="window" id="1140">
+	<defaultcontrol>302</defaultcontrol>
+	<backgroundcolor>lm_background</backgroundcolor>
+	<onload condition="Skin.HasSetting(hide_movies) + !$EXP[lm_lib_shows] + !Skin.HasSetting(hide_series)">Skin.SetString(library,shows)</onload>
+	<onload condition="Skin.HasSetting(hide_series) + $EXP[lm_lib_shows] + !Skin.HasSetting(hide_movies)">Skin.Reset(library)</onload>
+	<onload condition="String.IsEmpty(Window(home).Property(lm.return))">SetFocus(302)</onload>
+	<onload condition="String.IsEmpty(Window(home).Property(lm.return))">ClearProperty(lm.lettered,home)</onload>
+	<onload condition="String.IsEmpty(Window(home).Property(lm.two.density)) | ![[[" | ".join("[$EXP[lm_density_%d] + String.IsEqual(Window(home).Property(lm.two.density),%d)]" % (d, d) for d in range(1, 6))]]]">LexMedia(lines)</onload>
+	<onload condition="$EXP[lm_folders]">LexMedia(tree,keep)</onload>
+	<onload>LexMedia(tab_sync)</onload>
+	<onload condition="String.IsEmpty(Window(home).Property(lm.filters.loaded))">LexMedia(filters_back)</onload>
+	<onload>ClearProperty(lm.return,home)</onload>
+	<onload>SetProperty(lm.from,library,home)</onload>
+	<onload condition="$EXP[lm_all_hidden]">SetFocus(991)</onload>
+	<onunload>ClearProperty(lm.menu,home)</onunload>
+	<animation effect="fade" start="0" end="100" time="220" condition="!$EXP[lm_reduced]">WindowOpen</animation>
+	<animation effect="fade" start="100" end="0" time="180" condition="!$EXP[lm_reduced]">WindowClose</animation>
+	<controls>
+		<control type="group" id="5000">
+
+			<control type="group" id="5050">
+				<include content="LM_PlayerScroll"><param name="when">[$EXP[lm_as_list] + Integer.IsGreater(Container(50).Row,3)] | [!$EXP[lm_as_list] + Container(50).Row(1)]</param></include>
+				<visible>[$EXP[lm_tab_browse] | $EXP[lm_tab_collections]] + !$EXP[lm_folders]</visible>
+				<animation effect="slide" end="0,{{LETTER_FILTER_HEIGHT}}" time="0" condition="$EXP[lm_lettered] + $EXP[lm_tab_browse]">Conditional</animation>
+				<repeat d="1..5">
+				<animation effect="slide" end="0,{{grid_slide(d,1)}}" time="450" tween="cubic" easing="out" condition="$EXP[lm_density_[[d]]] + !$EXP[lm_as_list] + $EXP[lm_rail] + Container(50).Row(1) + ![$EXP[lm_lettered] + $EXP[lm_tab_browse]]">Conditional</animation>
+				<animation effect="slide" end="0,{{grid_slide(d,1,lettered=True)}}" time="450" tween="cubic" easing="out" condition="$EXP[lm_density_[[d]]] + !$EXP[lm_as_list] + $EXP[lm_rail] + Container(50).Row(1) + $EXP[lm_lettered] + $EXP[lm_tab_browse]">Conditional</animation>
+				<animation effect="slide" end="0,{{grid_slide(d,0)}}" time="450" tween="cubic" easing="out" condition="$EXP[lm_density_[[d]]] + !$EXP[lm_as_list] + ![$EXP[lm_rail]] + Container(50).Row(1)">Conditional</animation>
+				</repeat>
+				<repeat row="5..9">
+				<animation effect="slide" end="0,{{720 - 52 - LIST_ROW_TOP - (row+1)*LIST_ROW_PITCH}}" time="450" tween="cubic" easing="out" condition="$EXP[lm_as_list] + Container(50).Row([[row]]) + ![$EXP[lm_lettered] + $EXP[lm_tab_browse]]">Conditional</animation>
+				</repeat>
+				<repeat row="4..9">
+				<animation effect="slide" end="0,{{720 - 52 - LETTER_FILTER_HEIGHT - LIST_ROW_TOP - (row+1)*LIST_ROW_PITCH}}" time="450" tween="cubic" easing="out" condition="$EXP[lm_as_list] + Container(50).Row([[row]]) + $EXP[lm_lettered] + $EXP[lm_tab_browse]">Conditional</animation>
+				</repeat>
+				<control type="panel" id="50">
+					<visible>!$EXP[lm_folders]</visible>
+					<left>{{72}}</left>
+					<top>{{52}}</top>
+					<repeat d="1..5">
+					<include content="LM_LibrarySize_[[d]]" condition="$EXP[lm_density_[[d]]]"/>
+					</repeat>
+					<orientation>vertical</orientation>
+					<onup condition="$EXP[lm_by_group]">305</onup>
+					<onup condition="$EXP[lm_lettered] + $EXP[lm_tab_browse]">308</onup>
+					<repeat cols,dens="(6,(1,)),(4,(2,3,4)),(3,(5,))">
+					<repeat col="range(cols)">
+					<onup condition="[[[dense(dens)]]] + $EXP[lm_tab_browse] + !$EXP[lm_lettered] + !$EXP[lm_as_list] + Container(50).Column([[col]])">[[ABOVE[cols, col] ]]</onup>
+					</repeat>
+					</repeat>
+					<onup condition="$EXP[lm_tab_browse] + !$EXP[lm_lettered] + $EXP[lm_as_list]">303</onup>
+					<onup condition="!$EXP[lm_tab_browse]">302</onup>
+					<include content="LM_DownToMiniPlayer"/>
+					<ondown>50</ondown>
+					<onback condition="!Skin.HasSetting(no_quick_jumps) + ![Container(50).Row(0)]">SetFocus(50,0,absolute)</onback>
+					<onback condition="!Skin.HasSetting(no_quick_jumps) + ![Container(50).Row(0)]">SetFocus(302)</onback>
+					<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
+					<onleft>9000</onleft>
+					<onright>60</onright>
+					<onfocus>ClearProperty(lm.menu,home)</onfocus>
+					<onfocus>SetProperty(lm.at,grid,home)</onfocus>
+					<scrolltime tween="cubic" easing="out">450</scrolltime>
+					<preloaditems>1</preloaditems>
+					<repeat d="1..5">
+					<repeat rail,when="(1,'$EXP[lm_rail]'),(0,'![$EXP[lm_rail]]')">
+					<include content="LM_ListLayout_[[d]]_[[rail]]" condition="$EXP[lm_density_[[d]]]">
+						<param name="id">50</param>
+						<param name="when">$EXP[lm_as_list] + ![$EXP[lm_episode_thumbnail]] + [[when]]</param>
+					</include>
+					<include content="LM_ListLayout_[[d]]_[[rail]]_wide" condition="$EXP[lm_density_[[d]]]">
+						<param name="id">50</param>
+						<param name="when">$EXP[lm_as_list] + $EXP[lm_episode_thumbnail] + [[when]]</param>
+					</include>
+					<include content="LM_GridLayout_[[d]]_[[rail]]" condition="$EXP[lm_density_[[d]]]">
+						<param name="id">50</param>
+						<param name="when">!$EXP[lm_as_list] + ![$EXP[lm_episode_thumbnail]] + [[when]][[' + ![$EXP[lm_lettered] + $EXP[lm_tab_browse]' + ']' if d == 5 and rail else '']]</param>
+					</include>
+					</repeat>
+					<include content="LM_GridLayout_5_1_lettered" condition="$EXP[lm_density_5]">
+						<param name="id">50</param>
+						<param name="when">!$EXP[lm_as_list] + ![$EXP[lm_episode_thumbnail]] + $EXP[lm_rail] + $EXP[lm_lettered] + $EXP[lm_tab_browse]</param>
+					</include>
+					<include content="LM_EpisodeGrid_[[d]]" condition="$EXP[lm_density_[[d]]]">
+						<param name="id">50</param>
+						<param name="when">!$EXP[lm_as_list] + $EXP[lm_episode_thumbnail]</param>
+					</include>
+					</repeat>
+					<include content="LM_Ok">
+						<param name="call">LexMedia(ok,$INFO[ListItem.DBTYPE],$INFO[ListItem.DBID],$VAR[LM_LibraryCardAction])</param>					</include>
+					<content sortby="$VAR[LM_SortBy]" sortorder="$VAR[LM_SortOrder]">$VAR[LM_LibraryPath]</content>
+				</control>
+			</control>
+			<control type="group">
+				<include content="LM_PlayerScroll"><param name="when">Container(55).Position(6)</param><param name="offset">{{-54}}</param></include>
+			<control type="list" id="55">
+				<left>{{72}}</left>
+				<top>{{68}}</top>
+				<width>{{1160}}</width>
+				<height>{{652}}</height>
+				<orientation>vertical</orientation>
+				<visible>$EXP[lm_folders]</visible>
+				<onup condition="Integer.IsEqual(Container(55).CurrentItem,1)">305</onup>
+				<include content="LM_DownToMiniPlayer"/>
+				<ondown>noop</ondown>
+				<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
+				<onleft>9000</onleft>
+				<repeat slot="0..6">
+				<onright condition="Integer.IsEqual(Container(55).Position,[[slot]]) + !String.IsEmpty(Container(55).ListItem.Property(folder))">[[5600+slot]]</onright>
+				</repeat>
+				<onright>noop</onright>
+				<onfocus>ClearProperty(lm.menu,home)</onfocus>
+				<onfocus>SetProperty(lm.at,tree,home)</onfocus>
+				<scrolltime tween="cubic" easing="out">200</scrolltime>
+				<include content="LM_TreeLayout"/>
+				<content>
+					<repeat n="0..299">
+					<item>
+						<label>$INFO[Window(home).Property(lm.tree.[[n]].name)]</label>
+						<thumb>$INFO[Window(home).Property(lm.tree.[[n]].thumb)]</thumb>
+						<property name="depth">$INFO[Window(home).Property(lm.tree.[[n]].depth)]</property>
+						<property name="folder">$INFO[Window(home).Property(lm.tree.[[n]].folder)]</property>
+						<property name="open">$INFO[Window(home).Property(lm.tree.[[n]].open)]</property>
+						<property name="loading">$INFO[Window(home).Property(lm.tree.[[n]].loading)]</property>
+						<property name="wide">$INFO[Window(home).Property(lm.tree.[[n]].wide)]</property>
+						<property name="second">$INFO[Window(home).Property(lm.tree.[[n]].second)]</property>
+						<property name="facts">$INFO[Window(home).Property(lm.tree.[[n]].facts)]</property>
+						<property name="watched">$INFO[Window(home).Property(lm.tree.[[n]].watched)]</property>
+						<visible>!String.IsEmpty(Window(home).Property(lm.tree.[[n]].name))</visible>
+						<onclick>LexMedia(tree_ok,[[n]])</onclick>
+					</item>
+					</repeat>
+				</content>
+			</control>
+			<repeat slot="0..6">
+			<repeat base,x,icon,action="(5600,1140,'PlayArrow','play'),(5610,1186,'Shuffle','shuffle')">
+			<include content="LM_RoundButton">
+				<param name="id">[[base+slot]]</param>
+				<param name="left">{{x}}</param>
+				<param name="top">{{92+92*slot}}</param>
+				<param name="icon">lexmedia/icons/[[icon]].png</param>
+				<param name="visible">$EXP[lm_folders] + !String.IsEmpty(Container(55).ListItemPosition([[slot]]).Property(folder))</param>
+				<param name="prev">[[55 if base == 5600 else 5600+slot]]</param>
+				<param name="next">[[5610+slot if base == 5600 else 'noop']]</param>
+				<param name="up">55</param>
+				<param name="down">55</param>
+				<param name="place">tree</param>
+				<param name="click">LexMedia(tree_play,[[slot]],[[action]])</param>
+			</include>
+			</repeat>
+			</repeat>
+			</control>
+			<control type="group">
+				<visible>$EXP[lm_tree_empty]</visible>
+				<control type="image">
+					<left>{{636}}</left>
+					<top>{{320}}</top>
+					<width>{{48}}</width>
+					<height>{{48}}</height>
+					<texture colordiffuse="lm_textFaint">lexmedia/icons/Folder.png</texture>
+				</control>
+				<control type="label" id="5580">
+					<left>{{88}}</left>
+					<top>{{384}}</top>
+					<width>{{1144}}</width>
+					<height>{{24}}</height>
+					<align>center</align>
+					<aligny>center</aligny>
+					<font>lm_body</font>
+					<textcolor>lm_textMuted</textcolor>
+					<label>$LOCALIZE[31226]</label>
+				</control>
+			</control>
+			<control type="panel" id="75">
+				<include content="LM_PlayerScroll"><param name="when">Container(75).Row(1)</param></include>
+				<left>{{72}}</left>
+				<top>{{52}}</top>
+				<repeat d="1..5">
+				<include content="LM_GridSize_[[d]]" condition="$EXP[lm_density_[[d]]]"/>
+				</repeat>
+				<orientation>vertical</orientation>
+				<visible>$EXP[lm_tab_playlists]</visible>
+				<onup>302</onup>
+				<include content="LM_DownToMiniPlayer"/>
+				<ondown>75</ondown>
+				<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
+				<onleft>9000</onleft>
+				<onright>noop</onright>
+				<onfocus>ClearProperty(lm.menu,home)</onfocus>
+				<onfocus>SetProperty(lm.at,playlists,home)</onfocus>
+				<scrolltime tween="cubic" easing="out">450</scrolltime>
+				<preloaditems>1</preloaditems>
+				<repeat d="1..5">
+				<include content="LM_GridLayout_[[d]]_0" condition="$EXP[lm_density_[[d]]]">
+					<param name="id">75</param>
+					<param name="when">true</param>
+				</include>
+				</repeat>
+				<content>
+					<repeat n="0..199">
+					<item>
+						<label>$INFO[Window(home).Property(lm.plist.[[n]].name)]</label>
+						<property name="subtitle">$INFO[Window(home).Property(lm.plist.[[n]].subtitle)]</property>
+						<property name="plist">yes</property>
+						<visible>!String.IsEmpty(Window(home).Property(lm.plist.[[n]].name))</visible>
+						<onclick>LexMedia(playlist_open,[[n]])</onclick>
+					</item>
+					</repeat>
+				</content>
+			</control>
+			<control type="group">
+				<visible>$EXP[lm_tab_playlists] + String.IsEqual(Window(home).Property(lm.plist.count),0)</visible>
+				<control type="image">
+					<left>{{636}}</left>
+					<top>{{320}}</top>
+					<width>{{48}}</width>
+					<height>{{48}}</height>
+					<texture colordiffuse="lm_textFaint">lexmedia/icons/PlaylistPlay.png</texture>
+				</control>
+				<control type="label" id="7590">
+					<left>{{88}}</left>
+					<top>{{384}}</top>
+					<width>{{1144}}</width>
+					<height>{{24}}</height>
+					<align>center</align>
+					<aligny>center</aligny>
+					<font>lm_body</font>
+					<textcolor>lm_textMuted</textcolor>
+					<label>$LOCALIZE[31267]</label>
+				</control>
+			</control>
+			<control type="panel" id="70">
+				<left>{{72}}</left>
+				<top>{{52}}</top>
+				<width>{{1168}}</width>
+				<height>{{668}}</height>
+				<orientation>vertical</orientation>
+				<visible>$EXP[lm_tab_genres]</visible>
+				<onup>302</onup>
+				<include content="LM_DownToMiniPlayer"/>
+				<ondown>70</ondown>
+				<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
+				<onleft>9000</onleft>
+				<onright>noop</onright>
+				<onfocus>ClearProperty(lm.menu,home)</onfocus>
+				<onfocus>SetProperty(lm.at,genres,home)</onfocus>
+				<scrolltime tween="cubic" easing="out">200</scrolltime>
+				<include content="LM_GenreLayout"/>
+				<content>
+					<repeat n="0..39">
+					<item>
+						<label>$INFO[Window(home).Property(lm.genre.[[n]].name)]</label>
+						<thumb>$INFO[Window(home).Property(lm.genre.[[n]].thumb)]</thumb>
+						<property name="colour">$INFO[Window(home).Property(lm.genre.[[n]].colour)]</property>
+						<visible>!String.IsEmpty(Window(home).Property(lm.genre.[[n]].name))</visible>
+						<onclick>LexMedia(genre,$ESCINFO[Window(home).Property(lm.genre.[[n]].name)])</onclick>
+					</item>
+					</repeat>
+				</content>
+			</control>
+			<control type="grouplist" id="5060">
+				<include content="LM_PlayerScroll"><param name="when">Container(5060).HasPrevious + !Container(5060).Position(0)</param></include>
+				<top>{{47.67}}</top>
+				<width>{{1280}}</width>
+				<height>{{672.33}}</height>
+				<orientation>vertical</orientation>
+				<itemgap>{{-4}}</itemgap>
+				<scrolltime tween="cubic" easing="out">200</scrolltime>
+				<visible>$EXP[lm_tab_recommended]</visible>
+				<control type="group" id="5061">
+					<width>{{1280}}</width>
+					<height>1</height>
+				</control>
+				<repeat lib,kind,op,node,heading,recent,up,down="('movies','movies','isnot','movies',31260,31954,310,0),('cartoons','movies','is','movies',31261,31953,310,0),('shows','tvshows','','tvshows',31262,31955,310,0)">
+				<set name="first" value="{'movies': 121, 'cartoons': 123, 'shows': 125}[lib]"/>
+				<set name="rule" value="'{&quot;field&quot;:&quot;tag&quot;,&quot;operator&quot;:&quot;' + op + '&quot;,&quot;value&quot;:[&quot;Cartoons&quot;]}' if op else '{&quot;field&quot;:&quot;title&quot;,&quot;operator&quot;:&quot;isnot&quot;,&quot;value&quot;:[&quot;-&quot;]}'"/>
+				<repeat id,title,more,by,other="(first,heading,'{&quot;field&quot;:&quot;inprogress&quot;,&quot;operator&quot;:&quot;true&quot;,&quot;value&quot;:[&quot;&quot;]}','lastplayed',first+1),(first+1,recent,'','dateadded',first)">
+				<set name="both" value="'[' + ','.join(one for one in (rule, more) if one) + ']'"/>
+				<repeat d="1..5">
+				<include content="LM_Row_poster_[[d]]" condition="$EXP[lm_density_[[d]]] + [$EXP[lm_lib_[[lib]]]]">
+					<param name="group">[[id + 5000]]</param>
+					<param name="id">[[id]]</param>
+					<param name="title">$LOCALIZE[[[title]]]</param>
+					<param name="up">[[310 if id == first else other]]</param>
+					<param name="down">[[other if id == first else "SetFocus($VAR[LM_RecommendedBottom_" + str(id) + "])"]]</param>
+					<param name="window">Videos</param>
+					<param name="provider">videos</param>
+					<param name="target"></param>
+					<param name="browse">never</param>
+					<param name="sortby">[[by]]</param>
+					<param name="order">descending</param>
+					<param name="path">videodb://[[node]]/titles/?xsp={"rules":{"and":[[both]]},"type":"[[kind]]"}</param>
+					<param name="titles">true</param>
+					<param name="call">LexMedia(ok,$INFO[ListItem.DBTYPE],$INFO[ListItem.DBID])</param>
+				</include>
+				</repeat>
+				</repeat>
+				</repeat>
+			</control>
+			<control type="image">
+				<width>{{1280}}</width>
+				<height>{{56}}</height>
+				<texture colordiffuse="lm_background">lexmedia/white.png</texture>
+			</control>
+			<control type="image">
+				<top>{{56}}</top>
+				<width>{{1280}}</width>
+				<height>{{12}}</height>
+				<texture colordiffuse="lm_background" flipy="false">lexmedia/page_band.png</texture>
+				<visible>[Container(50).HasPrevious | Container(50).Row(1)] + !$EXP[lm_folders]</visible>
+			</control>
+			<control type="group" id="5070">
+				<visible>$EXP[lm_lettered] + $EXP[lm_tab_browse] + !$EXP[lm_folders]</visible>
+				<control type="image">
+					<top>{{56}}</top>
+					<width>{{1200}}</width>
+					<height>{{48}}</height>
+					<texture colordiffuse="lm_background">lexmedia/white.png</texture>
+				</control>
+				<control type="grouplist" id="5071">
+					<left>{{88}}</left>
+					<top>{{60}}</top>
+					<width>{{600}}</width>
+					<height>{{40}}</height>
+					<orientation>horizontal</orientation>
+					<itemgap>{{-20}}</itemgap>
+					<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
+					<onleft>9000</onleft>
+					<onright>noop</onright>
+					<include content="LM_ClearChip"/>
+				</control>
+			</control>
+			<control type="image">
+				<left>{{1208}}</left>
+				<top>{{78+2/3}}</top>
+				<width>{{24}}</width>
+				<height>{{612}}</height>
+				<texture border="0,{{11}},0,{{11}}" colordiffuse="lm_surfaceHigh">lexmedia/[[canvas]]/pill24.png</texture>
+				<visible>$EXP[lm_rail]</visible>
+			</control>
+			<control type="list" id="60">
+				<include content="LM_PlayerScroll"><param name="when">Integer.IsGreater(Container(60).Position,24)</param><param name="offset">{{-37}}</param></include>
+				<left>{{1208}}</left>
+				<top>{{78+2/3}}</top>
+				<width>{{24}}</width>
+				<height>{{612}}</height>
+				<orientation>vertical</orientation>
+				<visible>$EXP[lm_rail]</visible>
+				<onup>noop</onup>
+				<include content="LM_DownToMiniPlayer"/>
+				<ondown>noop</ondown>
+				<onleft>LexMedia(rail_out)</onleft>
+				<onright>noop</onright>
+				<onfocus>ClearProperty(lm.menu,home)</onfocus>
+				<onfocus>SetProperty(lm.at,rail,home)</onfocus>
+				<repeat look="'item','focused'">
+				<[[look]]layout width="{{24}}" height="{{612/27}}">
+					<repeat f="(1,) if look == 'focused' else ()">
+					<control type="image">
+						<left>{{1}}</left>
+						<top>{{(612/27-22)/2}}</top>
+						<width>{{22}}</width>
+						<height>{{22}}</height>
+						<texture colordiffuse="lm_focusFill">lexmedia/circle.png</texture>
+						<visible>Control.HasFocus(60) | $EXP[lm_lettered]</visible>
+					</control>
+					<control type="label">
+						<width>{{24}}</width>
+						<height>{{612/27}}</height>
+						<align>center</align>
+						<aligny>center</aligny>
+						<font>lm_letter_strong</font>
+						<textcolor>lm_onFocusFill</textcolor>
+						<label>$INFO[ListItem.Label]</label>
+						<visible>Control.HasFocus(60) | $EXP[lm_lettered]</visible>
+					</control>
+					</repeat>
+					<control type="label">
+						<width>{{24}}</width>
+						<height>{{612/27}}</height>
+						<align>center</align>
+						<aligny>center</aligny>
+						<font>lm_letter</font>
+						<textcolor>lm_text</textcolor>
+						<label>$INFO[ListItem.Label]</label>
+						<visible>[["!Control.HasFocus(60) + !$EXP[lm_lettered]" if look == "focused" else "true"]]</visible>
+					</control>
+				</[[look]]layout>
+				</repeat>
+				<content>
+					<repeat letter="LETTERS">
+					<item>
+						<label>[[letter]]</label>
+						<onclick>SetProperty(lm.lettered,1,home)</onclick>
+					</item>
+					</repeat>
+				</content>
+			</control>
+			<control type="group">
+				<visible>[$EXP[lm_tab_browse] | $EXP[lm_tab_collections]] + !$EXP[lm_folders] + !Container(50).IsUpdating + !Integer.IsGreater(Container(50).NumItems,0) + !$EXP[lm_all_hidden]</visible>
+				<animation effect="fade" start="0" end="100" time="120" delay="300">Visible</animation>
+				<control type="image">
+					<left>{{636}}</left>
+					<top>{{320}}</top>
+					<width>{{48}}</width>
+					<height>{{48}}</height>
+					<texture colordiffuse="lm_textFaint">lexmedia/icons/FilterAlt.png</texture>
+				</control>
+				<control type="label">
+					<left>{{88}}</left>
+					<top>{{384}}</top>
+					<width>{{1144}}</width>
+					<height>{{24}}</height>
+					<align>center</align>
+					<aligny>center</aligny>
+					<font>lm_body</font>
+					<textcolor>lm_textMuted</textcolor>
+					<label>$VAR[LM_EmptyText]</label>
+				</control>
+			</control>
+			<control type="image">
+				<left>{{628}}</left>
+				<top>{{356}}</top>
+				<width>{{64}}</width>
+				<height>{{64}}</height>
+				<texture colordiffuse="lm_text">lexmedia/spinner.png</texture>
+				<animation effect="rotate" start="0" end="-360" center="auto" time="1300" loop="true" condition="true">Conditional</animation>
+				<visible>!$EXP[lm_folders] + Container(50).IsUpdating + !Integer.IsGreater(Container(50).NumItems,0) + [$EXP[lm_tab_browse] | $EXP[lm_tab_collections]]</visible>
+				<animation effect="fade" start="0" end="100" time="120" delay="400">Visible</animation>
+			</control>
+			<control type="group" id="5902">
+				<visible>$EXP[lm_all_hidden]</visible>
+				<control type="image">
+					<top>{{68}}</top>
+					<width>{{1280}}</width>
+					<height>{{652}}</height>
+					<texture colordiffuse="lm_background">lexmedia/white.png</texture>
+				</control>
+				<control type="image">
+					<left>{{636}}</left>
+					<top>{{300}}</top>
+					<width>{{48}}</width>
+					<height>{{48}}</height>
+					<texture colordiffuse="lm_textFaint">lexmedia/icons/VisibilityOff.png</texture>
+				</control>
+				<control type="label">
+					<left>{{88}}</left>
+					<top>{{364}}</top>
+					<width>{{1104}}</width>
+					<height>{{24}}</height>
+					<align>center</align>
+					<aligny>center</aligny>
+					<font>lm_body</font>
+					<textcolor>lm_textMuted</textcolor>
+					<label>$LOCALIZE[31281]</label>
+				</control>
+				<include content="LM_StatePill">
+					<param name="id">991</param>
+					<param name="top">{{404}}</param>
+					<param name="label">$LOCALIZE[31280]</param>
+					<param name="icon">lexmedia/icons/Edit.png</param>
+					<param name="click">LexMedia(manage_libraries)</param>
+					<param name="visible">true</param>
+				</include>
+			</control>
+			<include>LM_LibraryHead_video</include>
+		</control>
+		<include content="LM_BackStep">
+			<param name="menu">ActivateWindow(Home)</param>
+		</include>
+		<include content="LM_SideMenu">
+			<param name="libraries">SetFocus(5000)</param>
+		</include>
+	</controls>
+</window>

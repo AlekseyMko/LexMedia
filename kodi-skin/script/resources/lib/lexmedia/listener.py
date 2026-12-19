@@ -1,0 +1,114 @@
+"""The one interpreter of the skin: it sleeps until the skin calls, each call runs in a thread of its own.
+
+A script of its own for every call would bring Kodi 21.3 on Python 3.14 down: interpreters that start and end together crash it.
+"""
+import threading
+import time
+import traceback
+
+import xbmc
+
+from . import area_library, artcache, calls, kodi, main
+
+SKIN = "skin.lexmedia"
+STOP_WITHIN_S = 4
+HEARS_EVERY_S = 0.015
+LISTENING = "lm.listening"
+
+
+def guarded(arguments):
+    try:
+        main.run(arguments)
+    except Exception:  # one broken call must not end the others
+        xbmc.log(f"script.lexmedia: a call failed: {arguments[0]}\n{traceback.format_exc()}", xbmc.LOGERROR)
+
+
+class Listener(xbmc.Monitor):
+    def __init__(self):
+        super().__init__()
+        self.running = []
+        self.art = artcache.Schedule()
+        self.worker = None
+
+    def onScanFinished(self, library):
+        if library == "video":
+            area_library.invalidate_trees()
+            if art_enabled():
+                self.art.request(time.monotonic())
+        if library == "music" and xbmc.getSkinDir() == SKIN and kodi.home().getProperty("lm.music.refresh"):
+            self.start(["music_scanned"])
+
+    def onCleanFinished(self, library):
+        if library == "video":
+            area_library.invalidate_trees()
+
+    def onNotification(self, sender, method, data):
+        if method in ("VideoLibrary.OnUpdate", "VideoLibrary.OnRemove"):
+            area_library.invalidate_trees()
+        if xbmc.getSkinDir() == SKIN and method in ("Player.OnAVStart", "Player.OnSeek", "Player.OnPause"):
+            self.start(["music_keep"])
+        arguments = calls.arguments(sender, method)
+        if arguments is not None:
+            self.start(arguments)
+
+    def warm_art(self):
+        xbmc.log("script.lexmedia: checking artwork cache", xbmc.LOGINFO)
+
+        def stopped():
+            return self.abortRequested() or not art_enabled()
+
+        def wait(seconds):
+            return self.waitForAbort(seconds) or not art_enabled()
+
+        try:
+            result = artcache.cache(kodi.call, stopped, lambda: artcache.defer(wait, art_busy))
+        except RuntimeError:
+            xbmc.log("script.lexmedia: artwork library query failed", xbmc.LOGWARNING)
+            return
+        if result is None:
+            xbmc.log("script.lexmedia: artwork cache needs Kodi's local HTTP image service", xbmc.LOGWARNING)
+        else:
+            xbmc.log(f"script.lexmedia: artwork loaded {result[0]}, failed {result[1]}", xbmc.LOGINFO)
+
+    def start(self, arguments):
+        self.running = [thread for thread in self.running if thread.is_alive()]
+        thread = threading.Thread(target=guarded, args=(arguments,))
+        self.running.append(thread)
+        thread.start()
+
+
+def art_busy():
+    return xbmc.getCondVisibility("Player.HasMedia | Library.IsScanningVideo | !System.IdleTime(30)")
+
+
+def art_enabled():
+    return xbmc.getSkinDir() == SKIN and xbmc.getCondVisibility("Skin.HasSetting(cache_art)")
+
+
+def serve():
+    listener = Listener()
+    kodi.home().setProperty(LISTENING, "1")
+    if xbmc.getSkinDir() == SKIN:  # another skin may have a list of its own under the same number
+        listener.start(["refresh"])
+        listener.start(["start"])
+    check = 0
+    while not listener.waitForAbort(HEARS_EVERY_S):  # Kodi hands the calls over only between two waits, which are 100 ms long by themselves
+        now = time.monotonic()
+        if now < check:
+            continue
+        check = now + 1
+        if listener.art.due is None:
+            continue
+        enabled = art_enabled()
+        if enabled and art_busy():
+            continue
+        if listener.worker and listener.worker.is_alive():
+            continue
+        if listener.art.ready(now, enabled):
+            listener.worker = threading.Thread(target=listener.warm_art)
+            listener.worker.start()
+    kodi.home().clearProperty(LISTENING)
+    if listener.worker:
+        listener.worker.join(STOP_WITHIN_S)
+    for thread in listener.running:
+        thread.join(STOP_WITHIN_S / max(1, len(listener.running)))

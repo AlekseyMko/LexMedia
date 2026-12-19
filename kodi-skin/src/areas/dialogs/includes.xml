@@ -1,0 +1,332 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<includes>
+	<expression name="lm_select_multi">String.IsEqual(Control.GetLabel(5),$LOCALIZE[186])</expression>
+	<expression name="lm_num_blocks">String.Contains(Control.GetLabel(4),:) | String.Contains(Control.GetLabel(4),/) | String.Contains(Control.GetLabel(4),.)</expression>
+	<variable name="LM_PillRestMulti">
+		<value condition="$EXP[lm_select_multi]">lm_primaryRest</value>
+		<value>$VAR[LM_SheetHigh]</value>
+	</variable>
+
+	<include name="LM_Pill">
+		<description>A button of a dialog as a pill. Its label comes from Kodi when the id belongs to a C++ dialog. up and down: where the remote goes from it.</description>
+		<param name="label"></param>
+		<param name="font">lm_title</param>
+		<param name="rest">$VAR[LM_SheetHigh]</param>
+		<param name="ink">$VAR[LM_SheetInk]</param>
+		<param name="onclick"></param>
+		<param name="up">noop</param>
+		<param name="up_alt">noop</param>
+		<param name="up_alt_if">false</param>
+		<param name="up_alt2">noop</param>
+		<param name="up_alt2_if">false</param>
+		<param name="down">noop</param>
+		<param name="left"></param>
+		<param name="right"></param>
+		<param name="visible">true</param>
+		<param name="wmin">{{64}}</param>
+		<param name="wmax">{{416}}</param>
+		<definition>
+			<control type="button" id="$PARAM[id]">
+				<animation effect="zoom" start="100" end="105" time="120" tween="cubic" easing="out" center="auto" condition="Control.HasFocus($PARAM[id]) + ![$EXP[lm_pointer]]">Conditional</animation>
+				<width min="$PARAM[wmin]" max="$PARAM[wmax]">auto</width>
+				<height>{{48}}</height>
+				<align>center</align>
+				<aligny>center</aligny>
+				<textoffsetx>{{20}}</textoffsetx>
+				<font>$PARAM[font]</font>
+				<textcolor>$PARAM[ink]</textcolor>
+				<focusedcolor>$VAR[LM_SheetFillInk]</focusedcolor>
+				<disabledcolor>$VAR[LM_SheetFaint]</disabledcolor>
+				<texturefocus border="{{24}}" colordiffuse="$VAR[LM_SheetFill]">lexmedia/[[canvas]]/pill48.png</texturefocus>
+				<texturenofocus border="{{24}}" colordiffuse="$PARAM[rest]">lexmedia/[[canvas]]/pill48.png</texturenofocus>
+				<label>$PARAM[label]</label>
+				<onclick>$PARAM[onclick]</onclick>
+				<onup condition="$PARAM[up_alt_if]">$PARAM[up_alt]</onup>
+				<onup condition="$PARAM[up_alt2_if]">$PARAM[up_alt2]</onup>
+				<onup>$PARAM[up]</onup>
+				<ondown>$PARAM[down]</ondown>
+				<onleft>$PARAM[left]</onleft>
+				<onright>$PARAM[right]</onright>
+				<visible>$PARAM[visible]</visible>
+			</control>
+		</definition>
+	</include>
+
+	<include name="LM_InfoLine">
+		<description>One line of the process info card: a caption in a lighter tone, then the value.</description>
+		<param name="label"></param>
+		<param name="visible">true</param>
+		<definition>
+			<control type="label">
+				<width>{{276}}</width>
+				<height>{{24}}</height>
+				<aligny>center</aligny>
+				<font>lm_detail</font>
+				<textcolor>FFFFFFFF</textcolor>
+				<scroll>true</scroll>
+				<label>$PARAM[label]</label>
+				<visible>$PARAM[visible]</visible>
+			</control>
+		</definition>
+	</include>
+
+	<include name="LM_RowMarks">
+		<description>The mark at the right end of a row of a side panel: a check on the chosen row, a tick box when several can be chosen.</description>
+		<param name="height">{{48}}</param>
+		<param name="ink">$VAR[LM_SheetInk]</param>
+		<definition>
+			<control type="image">
+				<left>{{396}}</left>
+				<top>{{14}}</top>
+				<width>{{20}}</width>
+				<height>{{20}}</height>
+				<texture colordiffuse="$PARAM[ink]">lexmedia/icons/Check.png</texture>
+				<visible>ListItem.IsSelected + ![$EXP[lm_select_multi]]</visible>
+			</control>
+			<control type="image">
+				<left>{{392}}</left>
+				<top>{{12}}</top>
+				<width>{{24}}</width>
+				<height>{{24}}</height>
+				<texture colordiffuse="$PARAM[ink]">lexmedia/[[canvas]]/dialogs/tick_on.png</texture>
+				<visible>ListItem.IsSelected + $EXP[lm_select_multi]</visible>
+			</control>
+			<control type="image">
+				<left>{{392}}</left>
+				<top>{{12}}</top>
+				<width>{{24}}</width>
+				<height>{{24}}</height>
+				<texture colordiffuse="$PARAM[ink]">lexmedia/[[canvas]]/dialogs/tick_off.png</texture>
+				<visible>!ListItem.IsSelected + $EXP[lm_select_multi]</visible>
+			</control>
+		</definition>
+	</include>
+
+	<include name="LM_ChoiceRows">
+		<description>The two layouts of a list in a side panel: one line of text, a value at the right, a check or a tick box. list: the id of the list, whose focus fills the row.</description>
+		<definition>
+			<repeat look,ink,muted="('item','$VAR[LM_SheetInk]','$VAR[LM_SheetMuted]'),('focused','$VAR[LM_SheetFillInk]','$VAR[LM_SheetFillMuted]')">
+			<[[look]]layout width="{{432}}" height="{{48}}">
+				<repeat f="(1,) if look == 'focused' else ()">
+				<control type="image">
+					<width>{{432}}</width>
+					<height>{{48}}</height>
+					<texture border="{{12}}" colordiffuse="$VAR[LM_SheetFill]">lexmedia/[[canvas]]/box12.png</texture>
+					<visible>Control.HasFocus($PARAM[list])</visible>
+				</control>
+				</repeat>
+				<control type="label">
+					<left>{{16}}</left>
+					<width>{{372}}</width>
+					<height>{{48}}</height>
+					<aligny>center</aligny>
+					<font>lm_body</font>
+					<textcolor>[[ink]]</textcolor>
+					<selectedcolor>[[ink]]</selectedcolor>
+					<label>$INFO[ListItem.Label]</label>
+					<visible>String.IsEmpty(ListItem.Label2)</visible>
+				</control>
+				<control type="label">
+					<left>{{16}}</left>
+					<width>{{222}}</width>
+					<height>{{48}}</height>
+					<aligny>center</aligny>
+					<font>lm_body</font>
+					<textcolor>[[ink]]</textcolor>
+					<selectedcolor>[[ink]]</selectedcolor>
+					<label>$INFO[ListItem.Label]</label>
+					<visible>!String.IsEmpty(ListItem.Label2)</visible>
+				</control>
+				<control type="label">
+					<left>{{238}}</left>
+					<width>{{150}}</width>
+					<height>{{48}}</height>
+					<align>right</align>
+					<aligny>center</aligny>
+					<font>lm_text</font>
+					<textcolor>[[muted]]</textcolor>
+					<selectedcolor>[[muted]]</selectedcolor>
+					<label>$INFO[ListItem.Label2]</label>
+				</control>
+				<include content="LM_RowMarks">
+					<param name="ink">[[ink]]</param>
+				</include>
+			</[[look]]layout>
+			</repeat>
+		</definition>
+	</include>
+
+	<repeat id="[20, 21]">
+	<variable name="LM_FileInk_[[id]]">
+		<value condition="Control.HasFocus([[id]])">$VAR[LM_SheetFillInk]</value>
+		<value>lm_text</value>
+	</variable>
+	<variable name="LM_FileMuted_[[id]]">
+		<value condition="Control.HasFocus([[id]])">$VAR[LM_SheetFillMuted]</value>
+		<value>lm_textMuted</value>
+	</variable>
+	</repeat>
+
+	<variable name="LM_AddonVersion">
+		<value condition="ListItem.Property(addon.downloading)">$INFO[ListItem.Property(addon.status)]</value>
+		<value>$INFO[ListItem.AddonVersion]</value>
+	</variable>
+
+	<variable name="LM_ChannelSwitch">
+		<value condition="!String.IsEmpty(Window.Property(IsRadio))">$LOCALIZE[19023]</value>
+		<value>$LOCALIZE[19024]</value>
+	</variable>
+	<variable name="LM_GroupSwitch">
+		<value condition="!String.IsEmpty(Window.Property(IsRadio))">$LOCALIZE[19173]</value>
+		<value>$LOCALIZE[19174]</value>
+	</variable>
+
+	<repeat id="[11, 12, 13, 20, 50, 9000, 9500]">
+	<variable name="LM_RowInk_[[id]]">
+		<value condition="Control.HasFocus([[id]])">$VAR[LM_SheetFillInk]</value>
+		<value>lm_text</value>
+	</variable>
+	<variable name="LM_RowMuted_[[id]]">
+		<value condition="Control.HasFocus([[id]])">$VAR[LM_SheetFillMuted]</value>
+		<value>lm_textMuted</value>
+	</variable>
+	</repeat>
+
+	<include name="LM_FileRows">
+		<description>Rows of the two lists of the file manager, 530 dp wide: the picture, the name, the size or date at the right, a check on a marked item. list: the id of the list, whose focus fills the row.</description>
+		<definition>
+			<repeat look,ink,muted="('item','lm_text','lm_textMuted'),('focused','$VAR[LM_FileInk_$PARAM[list]]','$VAR[LM_FileMuted_$PARAM[list]]')">
+			<[[look]]layout width="{{530}}" height="{{48}}">
+				<repeat f="(1,) if look == 'focused' else ()">
+				<control type="image">
+					<width>{{530}}</width>
+					<height>{{48}}</height>
+					<texture border="{{12}}" colordiffuse="$VAR[LM_SheetFill]">lexmedia/[[canvas]]/box12.png</texture>
+					<visible>Control.HasFocus($PARAM[list])</visible>
+				</control>
+				</repeat>
+				<control type="image">
+					<left>{{14}}</left>
+					<top>{{10}}</top>
+					<width>{{28}}</width>
+					<height>{{28}}</height>
+					<aspectratio>keep</aspectratio>
+					<texture>$INFO[ListItem.Icon]</texture>
+				</control>
+				<control type="label">
+					<left>{{56}}</left>
+					<width>{{330}}</width>
+					<height>{{48}}</height>
+					<aligny>center</aligny>
+					<font>lm_body</font>
+					<textcolor>[[ink]]</textcolor>
+					<selectedcolor>[[ink]]</selectedcolor>
+					<label>$INFO[ListItem.Label]</label>
+				</control>
+				<control type="label">
+					<left>{{386}}</left>
+					<width>{{96}}</width>
+					<height>{{48}}</height>
+					<align>right</align>
+					<aligny>center</aligny>
+					<font>lm_text</font>
+					<textcolor>[[muted]]</textcolor>
+					<selectedcolor>[[muted]]</selectedcolor>
+					<label>$INFO[ListItem.Label2]</label>
+				</control>
+				<control type="image">
+					<left>{{494}}</left>
+					<top>{{14}}</top>
+					<width>{{20}}</width>
+					<height>{{20}}</height>
+					<texture colordiffuse="[[ink]]">lexmedia/icons/Check.png</texture>
+					<visible>ListItem.IsSelected</visible>
+				</control>
+			</[[look]]layout>
+			</repeat>
+		</definition>
+	</include>
+
+	<include name="LM_DetailRows">
+		<description>Rows of 72 dp with a second line and a picture where the item has one; the layouts of the detailed list of the select dialog.</description>
+		<definition>
+			<repeat look,ink,muted="('item','$VAR[LM_SheetInk]','$VAR[LM_SheetMuted]'),('focused','$VAR[LM_SheetFillInk]','$VAR[LM_SheetFillMuted]')">
+			<[[look]]layout width="{{432}}" height="{{72}}">
+				<repeat f="(1,) if look == 'focused' else ()">
+				<control type="image">
+					<width>{{432}}</width>
+					<height>{{72}}</height>
+					<texture border="{{12}}" colordiffuse="$VAR[LM_SheetFill]">lexmedia/[[canvas]]/box12.png</texture>
+					<visible>Control.HasFocus($PARAM[list])</visible>
+				</control>
+				</repeat>
+				<control type="image">
+					<left>{{12}}</left>
+					<top>{{12}}</top>
+					<width>{{48}}</width>
+					<height>{{48}}</height>
+					<aspectratio>keep</aspectratio>
+					<texture>$INFO[ListItem.Icon]</texture>
+					<visible>!String.IsEmpty(ListItem.Icon)</visible>
+				</control>
+				<repeat shift,seen="(16,'String.IsEmpty(ListItem.Icon)'),(72,'!String.IsEmpty(ListItem.Icon)')">
+				<control type="group">
+					<left>{{shift}}</left>
+					<visible>[[seen]]</visible>
+					<control type="label">
+						<top>{{10}}</top>
+						<width>{{388 - shift}}</width>
+						<height>{{24}}</height>
+						<aligny>center</aligny>
+						<font>lm_body</font>
+						<textcolor>[[ink]]</textcolor>
+					<selectedcolor>[[ink]]</selectedcolor>
+						<scroll>[[ "true" if look == "focused" else "false" ]]</scroll>
+						<label>$INFO[ListItem.Label]</label>
+						<visible>!String.IsEmpty(ListItem.Label2)</visible>
+					</control>
+					<control type="label">
+						<width>{{388 - shift}}</width>
+						<height>{{72}}</height>
+						<aligny>center</aligny>
+						<font>lm_body</font>
+						<textcolor>[[ink]]</textcolor>
+					<selectedcolor>[[ink]]</selectedcolor>
+						<label>$INFO[ListItem.Label]</label>
+						<visible>String.IsEmpty(ListItem.Label2)</visible>
+					</control>
+					<control type="textbox">
+						<top>{{36}}</top>
+						<width>{{388 - shift}}</width>
+						<height>{{32}}</height>
+						<font>lm_detail</font>
+						<textcolor>[[muted]]</textcolor>
+					<selectedcolor>[[muted]]</selectedcolor>
+						<label>$INFO[ListItem.Label2]</label>
+					</control>
+				</control>
+				</repeat>
+				<include content="LM_RowMarks">
+					<param name="ink">[[ink]]</param>
+				</include>
+			</[[look]]layout>
+			</repeat>
+		</definition>
+	</include>
+
+	<variable name="LM_MusicInfoName">
+		<value condition="String.IsEqual(ListItem.DBType,artist)">$INFO[ListItem.Artist]</value>
+		<value condition="String.IsEqual(ListItem.DBType,album)">$INFO[ListItem.Album]</value>
+		<value>$INFO[ListItem.Title]</value>
+	</variable>
+	<variable name="LM_MusicInfoSub">
+		<value condition="String.IsEqual(ListItem.DBType,artist)">$INFO[ListItem.Genre]</value>
+		<value condition="String.IsEqual(ListItem.DBType,album)">$INFO[ListItem.Artist]$INFO[ListItem.Year, · ]</value>
+		<value>$INFO[ListItem.Artist]$INFO[ListItem.Album, · ]$INFO[ListItem.Year, · ]</value>
+	</variable>
+	<variable name="LM_MusicInfoText">
+		<value condition="String.IsEqual(ListItem.DbType,song)">$INFO[ListItem.Comment]</value>
+		<value condition="String.IsEqual(ListItem.DbType,album)">$INFO[ListItem.Property(Album_Description)]</value>
+		<value condition="String.IsEqual(ListItem.DbType,artist)">$INFO[ListItem.Property(Artist_Description)]</value>
+	</variable>
+</includes>

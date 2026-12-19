@@ -1,0 +1,43 @@
+<control type="image">
+	<left>{{x - 4}}</left>
+	<top>{{y - 4}}</top>
+	<width>{{w + 8}}</width>
+	<height>{{w + 8}}</height>
+	<texture colordiffuse="lm_text">lexmedia/circle.png</texture>
+	<visible>[[ring]]</visible>
+</control>
+<control type="image">
+	<left>{{x - 2}}</left>
+	<top>{{y - 2}}</top>
+	<width>{{w + 4}}</width>
+	<height>{{w + 4}}</height>
+	<texture colordiffuse="lm_background">lexmedia/circle.png</texture>
+	<visible>[[ring]]</visible>
+</control>
+<control type="image">
+	<left>{{x}}</left>
+	<top>{{y}}</top>
+	<width>{{w}}</width>
+	<height>{{w}}</height>
+	<texture colordiffuse="lm_surfaceHigh">lexmedia/circle.png</texture>
+</control>
+<repeat icon,shown="('Add', add), ('Person', '![' + add + '] + String.IsEmpty(ListItem.Icon)')">
+<control type="image">
+	<left>{{x + w * 0.3}}</left>
+	<top>{{y + w * 0.3}}</top>
+	<width>{{w * 0.4}}</width>
+	<height>{{w * 0.4}}</height>
+	<aspectratio>keep</aspectratio>
+	<texture colordiffuse="lm_textMuted">lexmedia/dialogs/[[icon]].png</texture>
+	<visible>[[shown]]</visible>
+</control>
+</repeat>
+<control type="image">
+	<left>{{x}}</left>
+	<top>{{y}}</top>
+	<width>{{w}}</width>
+	<height>{{w}}</height>
+	<aspectratio scalediffuse="false">scale</aspectratio>
+	<texture background="true" diffuse="lexmedia/uhd/mask_photo.png">$INFO[ListItem.Icon]</texture>
+	<visible>[[ '!String.IsEmpty(ListItem.Icon) + ![' + add + ']' ]]</visible>
+</control>

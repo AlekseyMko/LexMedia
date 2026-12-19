@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+	<defaultcontrol always="true">3</defaultcontrol>
+	<depth>DepthOSD</depth>
+	<animation effect="fade" start="0" end="100" time="200">WindowOpen</animation>
+	<animation effect="fade" start="100" end="0" time="160">WindowClose</animation>
+	<controls>
+		<control type="image">
+			<width>{{1280}}</width>
+			<height>{{720}}</height>
+			<texture colordiffuse="99000000">lexmedia/white.png</texture>
+		</control>
+		<control type="button" id="690">
+			<width>{{1280}}</width>
+			<height>{{720}}</height>
+			<texturefocus/>
+			<texturenofocus/>
+			<label/>
+			<onclick>Action(close)</onclick>
+			<onup>3</onup>
+			<ondown>3</ondown>
+			<onleft>3</onleft>
+			<onright>3</onright>
+		</control>
+		<control type="group">
+			<left>{{76}}</left>
+			<top>{{50}}</top>
+			<animation effect="zoom" start="96" end="100" center="auto" time="200" tween="cubic" easing="out">WindowOpen</animation>
+			<control type="image">
+				<width>{{1128}}</width>
+				<height>{{620}}</height>
+				<texture border="{{12}}" colordiffuse="$VAR[LM_SheetBack]">lexmedia/[[canvas]]/box12.png</texture>
+			</control>
+			<control type="label" id="2">
+				<left>{{32}}</left>
+				<top>{{18}}</top>
+				<width>{{1064}}</width>
+				<height>{{40}}</height>
+				<aligny>center</aligny>
+				<font>lm_header</font>
+				<textcolor>$VAR[LM_SheetInk]</textcolor>
+				<scroll>true</scroll>
+			</control>
+			[[piece("page", canvas, cx=24, cw=260, sx=308, sw=796, top=76, height=440, buttons=True)]]
+		</control>
+	</controls>
+</window>

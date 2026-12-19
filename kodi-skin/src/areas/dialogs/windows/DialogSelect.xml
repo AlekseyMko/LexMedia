@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+	<defaultcontrol always="true">3</defaultcontrol>
+	<depth>DepthOSD</depth>
+	<controls>
+		<control type="label" id="1">
+			<left>-3000</left>
+			<width>10</width>
+			<height>10</height>
+		</control>
+		<control type="label" id="2">
+			<left>-3000</left>
+			<width>10</width>
+			<height>10</height>
+		</control>
+		<include content="LM_Sheet">
+			<param name="title">$INFO[Control.GetLabel(1)]</param>
+			<param name="list">3</param>
+			<repeat id,rows,detail="(3,'LM_ChoiceRows',False),(6,'LM_DetailRows',True)">
+			<control type="list" id="[[id]]">
+				<left>{{32}}</left>
+				<top>{{92}}</top>
+				<width>{{432}}</width>
+				<height>{{548}}</height>
+				<orientation>vertical</orientation>
+				<onleft>noop</onleft>
+				<onright>noop</onright>
+				<onup>noop</onup>
+				<ondown condition="Control.IsVisible(9001)">9001</ondown>
+				<ondown>noop</ondown>
+				<scrolltime tween="cubic" easing="out">200</scrolltime>
+				<include content="[[rows]]">
+					<param name="list">[[id]]</param>
+				</include>
+			</control>
+			</repeat>
+			<control type="grouplist" id="9001">
+				<left>{{32}}</left>
+				<top>{{656}}</top>
+				<width>{{432}}</width>
+				<height>{{48}}</height>
+				<orientation>horizontal</orientation>
+				<align>right</align>
+				<itemgap>{{8}}</itemgap>
+				<onleft>noop</onleft>
+				<onright>noop</onright>
+				<onup condition="Control.IsVisible(6)">6</onup>
+				<onup>3</onup>
+				<ondown>noop</ondown>
+				<include content="LM_Pill">
+					<param name="id">8</param>
+					<param name="up">3</param>
+					<param name="up_alt">6</param>
+					<param name="up_alt_if">Control.IsVisible(6)</param>
+				</include>
+				<include content="LM_Pill">
+					<param name="id">5</param>
+					<param name="up">3</param>
+					<param name="up_alt">6</param>
+					<param name="up_alt_if">Control.IsVisible(6)</param>
+					<param name="rest">$VAR[LM_PillRestMulti]</param>
+					<param name="font">lm_strong</param>
+				</include>
+				<include content="LM_Pill">
+					<param name="id">7</param>
+					<param name="up">3</param>
+					<param name="up_alt">6</param>
+					<param name="up_alt_if">Control.IsVisible(6)</param>
+					<param name="visible">Control.IsVisible(5) | Control.IsVisible(8) | Integer.IsEqual(Container(3).NumItems,0)</param>
+				</include>
+			</control>
+		</include>
+	</controls>
+</window>

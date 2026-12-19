@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+	<defaultcontrol always="true">11</defaultcontrol>
+	<depth>DepthOSD+</depth>
+	<controls>
+		<control type="label" id="10">
+			<left>-3000</left>
+			<width>10</width>
+			<height>10</height>
+		</control>
+		<include content="LM_Sheet">
+			<param name="title">$INFO[Control.GetLabel(10)]</param>
+			<param name="list">11</param>
+			<repeat id,icon,x="(13,'Remove',32),(14,'Add',416)">
+			<control type="button" id="[[id]]">
+				<left>{{x}}</left>
+				<top>{{108}}</top>
+				<width>{{48}}</width>
+				<height>{{48}}</height>
+				<texturefocus colordiffuse="$VAR[LM_SheetFill]">lexmedia/circle.png</texturefocus>
+				<texturenofocus colordiffuse="$VAR[LM_SheetHigh]">lexmedia/circle.png</texturenofocus>
+				<label></label>
+				<onclick>SetFocus(11)</onclick>
+				<onclick>[["Left" if id == 13 else "Right"]]</onclick>
+				<onclick>SetFocus([[id]])</onclick>
+				<onup>11</onup>
+				<ondown>11</ondown>
+				<onleft>[["noop" if id == 13 else "11"]]</onleft>
+				<onright>[["11" if id == 13 else "noop"]]</onright>
+			</control>
+			<repeat focus,ink="(0,'$VAR[LM_SheetInk]'),(1,'$VAR[LM_SheetFillInk]')">
+			<control type="image">
+				<left>{{x + 14}}</left>
+				<top>{{122}}</top>
+				<width>{{20}}</width>
+				<height>{{20}}</height>
+				<texture colordiffuse="[[ink]]">lexmedia/dialogs/[[icon]].png</texture>
+				<visible>[["" if focus else "!"]]Control.HasFocus([[id]])</visible>
+			</control>
+			</repeat>
+			</repeat>
+			<control type="label" id="12">
+				<left>{{88}}</left>
+				<top>{{108}}</top>
+				<width>{{320}}</width>
+				<height>{{48}}</height>
+				<align>center</align>
+				<aligny>center</aligny>
+				<font>lm_header</font>
+				<textcolor>$VAR[LM_SheetInk]</textcolor>
+			</control>
+			<control type="slider" id="11">
+				<left>{{32}}</left>
+				<top>{{188}}</top>
+				<width>{{432}}</width>
+				<height>{{20}}</height>
+				<orientation>horizontal</orientation>
+				<onup>11</onup>
+				<ondown>11</ondown>
+				<onleft>11</onleft>
+				<onright>11</onright>
+				[[piece("bar", canvas)]]
+			</control>
+		</include>
+	</controls>
+</window>

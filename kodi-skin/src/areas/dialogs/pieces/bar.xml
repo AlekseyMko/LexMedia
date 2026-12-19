@@ -1,0 +1,5 @@
+<texturesliderbar>lexmedia/dialogs/track.png</texturesliderbar>
+<texturesliderbardisabled colordiffuse="61FFFFFF">lexmedia/dialogs/track.png</texturesliderbardisabled>
+<textureslidernib>lexmedia/dialogs/knob.png</textureslidernib>
+<textureslidernibfocus>lexmedia/dialogs/knob.png</textureslidernibfocus>
+<textureslidernibdisabled colordiffuse="61FFFFFF">lexmedia/dialogs/knob.png</textureslidernibdisabled>

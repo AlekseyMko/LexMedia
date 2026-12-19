@@ -1,0 +1,11 @@
+<include content="LM_InfoLine"><param name="label">$INFO[PVR.ActStreamServiceName,[COLOR 99FFFFFF]$LOCALIZE[19099]:[/COLOR] ]</param></include>
+<include content="LM_InfoLine"><param name="label">$INFO[PVR.ActStreamProviderName,[COLOR 99FFFFFF]$LOCALIZE[19101]:[/COLOR] ]</param></include>
+<include content="LM_InfoLine"><param name="label">$INFO[PVR.ActStreamClient,[COLOR 99FFFFFF]$LOCALIZE[19012]:[/COLOR] ]</param></include>
+<include content="LM_InfoLine"><param name="label">$INFO[PVR.ActStreamDevice,[COLOR 99FFFFFF]$LOCALIZE[19006]:[/COLOR] ]</param></include>
+<include content="LM_InfoLine"><param name="label">$INFO[PVR.ActStreamStatus,[COLOR 99FFFFFF]$LOCALIZE[19007]:[/COLOR] ]</param></include>
+<include content="LM_InfoLine"><param name="label">$INFO[PVR.ActStreamEncryptionName,[COLOR 99FFFFFF]$LOCALIZE[19015]:[/COLOR] ]</param></include>
+<include content="LM_InfoLine"><param name="label">$INFO[PVR.ActStreamBer,[COLOR 99FFFFFF]$LOCALIZE[19010]:[/COLOR] ]</param></include>
+<include content="LM_InfoLine"><param name="label">$INFO[PVR.ActStreamUnc,[COLOR 99FFFFFF]$LOCALIZE[19011]:[/COLOR] ]</param></include>
+<include content="LM_InfoLine"><param name="label">$INFO[PVR.ActStreamMux,[COLOR 99FFFFFF]$LOCALIZE[19100]:[/COLOR] ]</param></include>
+<include content="LM_InfoLine"><param name="label">$INFO[PVR.ActStreamSignal,[COLOR 99FFFFFF]$LOCALIZE[19008]:[/COLOR] ]</param></include>
+<include content="LM_InfoLine"><param name="label">$INFO[PVR.ActStreamSNR,[COLOR 99FFFFFF]$LOCALIZE[19009]:[/COLOR] ]</param></include>

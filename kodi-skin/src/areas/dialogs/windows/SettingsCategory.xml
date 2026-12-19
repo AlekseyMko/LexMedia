@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+	<defaultcontrol>3</defaultcontrol>
+	<backgroundcolor>lm_background</backgroundcolor>
+	<controls>
+		<control type="group">
+
+			<control type="label" id="2">
+				<left>{{settings_pane_left}}</left>
+				<top>{{3}}</top>
+				<width>{{1000}}</width>
+				<height>{{48}}</height>
+				<aligny>center</aligny>
+				<font>lm_section</font>
+				<textcolor>lm_text</textcolor>
+				<scroll>true</scroll>
+			</control>
+			[[piece("page", canvas, cx=settings_pane_left, cw=settings_pane_width, sx=settings_left, sw=settings_width, top=settings_top, height=598-settings_top, buttons=False, native=True)]]
+		</control>
+		<include content="LM_SideMenu">
+			<param name="content">5</param>
+		</include>
+	</controls>
+</window>

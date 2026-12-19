@@ -1,0 +1,648 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window type="window" id="1141">
+	<defaultcontrol always="true">9991</defaultcontrol>
+	<backgroundcolor>lm_background</backgroundcolor>
+	<onunload>ClearProperty(lm.menu,home)</onunload>
+	<animation effect="fade" start="0" end="100" time="220" condition="!$EXP[lm_reduced]">WindowOpen</animation>
+	<animation effect="fade" start="100" end="0" time="180" condition="!$EXP[lm_reduced]">WindowClose</animation>
+	<controls>
+		<control type="button" id="9991">
+			<description>Holds the focus until the script gives it to the page's own first control.</description>
+			<left>{{-1300}}</left>
+			<width>1</width>
+			<height>1</height>
+			<texturefocus/>
+			<texturenofocus/>
+			<label/>
+			<onup>5000</onup>
+			<ondown>5000</ondown>
+			<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
+			<onleft>9000</onleft>
+			<onright>5000</onright>
+		</control>
+		<control type="group">
+			<visible>[$EXP[lm_page_title] | [String.IsEqual(Window(home).Property(lm.p.kind),set) + !String.IsEmpty(Window(home).Property(lm.p.fanart))]] + !$EXP[lm_page_failed]</visible>
+			<control type="image">
+				<width>{{1280}}</width>
+				<height>{{720}}</height>
+				<aspectratio scalediffuse="false">scale</aspectratio>
+				<fadetime>280</fadetime>
+				<texture background="true">$VAR[LM_PageBackdrop]</texture>
+			</control>
+			<control type="image">
+				<width>{{1280}}</width>
+				<height>{{720}}</height>
+				<texture colordiffuse="lm_background">lexmedia/page_left.png</texture>
+			</control>
+			<control type="image">
+				<width>{{1280}}</width>
+				<height>{{720}}</height>
+				<texture colordiffuse="lm_background">lexmedia/page_bottom.png</texture>
+			</control>
+			<control type="image">
+				<width>{{1280}}</width>
+				<height>{{720}}</height>
+				<texture colordiffuse="lm_background">lexmedia/white.png</texture>
+				<visible>!$EXP[lm_at_title]</visible>
+				<animation effect="fade" start="70" end="70" time="0" condition="true">Conditional</animation>
+				<animation effect="fade" start="0" end="100" time="240">Visible</animation>
+				<animation effect="fade" start="100" end="0" time="240">Hidden</animation>
+			</control>
+		</control>
+		<control type="group" id="5000">
+
+			<defaultcontrol>802</defaultcontrol>
+			<control type="group" id="5800">
+				<visible>$EXP[lm_page_title] + !$EXP[lm_page_failed]</visible>
+				<control type="grouplist" id="8300">
+					<left>{{80}}</left>
+					<top>{{130/1.5}}</top>
+					<width>{{1200}}</width>
+					<height>{{700}}</height>
+					<orientation>vertical</orientation>
+					<itemgap>0</itemgap>
+					<repeat slide,when="(130/1.5 + 36 + 68 + 24,''),(140,' + !String.IsEmpty(Window(home).Property(lm.p.logo))'),(40,' + String.IsEmpty(Window(home).Property(lm.p.logo)) + String.IsEqual(Window(home).Property(lm.p.name.count),1)'),(80,' + String.IsEmpty(Window(home).Property(lm.p.logo)) + String.IsEqual(Window(home).Property(lm.p.name.count),2)'),(120,' + String.IsEmpty(Window(home).Property(lm.p.logo)) + String.IsEqual(Window(home).Property(lm.p.name.count),3)'),(36,' + [!String.IsEmpty(Window(home).Property(lm.p.score)) | !String.IsEmpty(Window(home).Property(lm.p.critics))]'),(32,' + String.IsEqual(Window(home).Property(lm.p.plot.count),1)'),(52,' + String.IsEqual(Window(home).Property(lm.p.plot.count),2)'),(72,' + String.IsEqual(Window(home).Property(lm.p.plot.count),3)'),(30,' + !String.IsEmpty(Window(home).Property(lm.p.plot.cut))'),(30,' + !String.IsEmpty(Window(home).Property(lm.p.part))'),(12 + 20,' + !String.IsEmpty(Window(home).Property(lm.p.picture))')">
+					<animation effect="slide" end="0,{{-slide}}" time="240" tween="cubic" easing="inout" condition="!$EXP[lm_at_title][[when]]">Conditional</animation>
+					</repeat>
+					<animation effect="fade" start="100" end="0" time="240" tween="cubic" easing="inout" condition="!$EXP[lm_at_title]">Conditional</animation>
+					<control type="image" id="8310">
+						<left>{{8}}</left>
+						<width>{{480}}</width>
+						<height>{{140}}</height>
+						<aspectratio align="left" aligny="bottom">keep</aspectratio>
+						<texture background="true">$INFO[Window(home).Property(lm.p.logo)]</texture>
+						<visible>!String.IsEmpty(Window(home).Property(lm.p.logo))</visible>
+					</control>
+					<repeat n="1..3">
+					<control type="textbox" id="[[8310 + n]]">
+						<left>{{8}}</left>
+						<width>{{720}}</width>
+						<height>{{40*n}}</height>
+						<font>lm_display</font>
+						<textcolor>lm_text</textcolor>
+						<label>$INFO[Window(home).Property(lm.p.name.lines)]</label>
+						<visible>String.IsEmpty(Window(home).Property(lm.p.logo)) + String.IsEqual(Window(home).Property(lm.p.name.count),[[n]])</visible>
+					</control>
+					</repeat>
+					<control type="group" id="8315">
+						<left>{{8}}</left>
+						<width>{{720}}</width>
+						<height>{{30}}</height>
+						<visible>!String.IsEmpty(Window(home).Property(lm.p.part))</visible>
+						<control type="label">
+							<top>{{6}}</top>
+							<width>{{720}}</width>
+							<height>{{24}}</height>
+							<aligny>center</aligny>
+							<font>lm_menu</font>
+							<textcolor>lm_text</textcolor>
+							<label>$INFO[Window(home).Property(lm.p.part)]</label>
+						</control>
+					</control>
+					<control type="group" id="8320">
+						<left>{{8}}</left>
+						<width>{{720}}</width>
+						<height>{{36}}</height>
+						<control type="label">
+							<top>{{12}}</top>
+							<width>{{720}}</width>
+							<height>{{24}}</height>
+							<aligny>center</aligny>
+							<font>lm_body</font>
+							<textcolor>lm_textMuted</textcolor>
+							<label>$INFO[Window(home).Property(lm.p.info)]</label>
+						</control>
+					</control>
+					<control type="group" id="8330">
+						<left>{{8}}</left>
+						<width>{{720}}</width>
+						<height>{{36}}</height>
+						<visible>!String.IsEmpty(Window(home).Property(lm.p.score)) | !String.IsEmpty(Window(home).Property(lm.p.critics))</visible>
+						<repeat place,name,icon="(0,'score','ThumbUp'),(76,'critics','CheckCircle')">
+						<control type="group">
+							<left>{{place}}</left>
+							<visible>!String.IsEmpty(Window(home).Property(lm.p.[[name]]))</visible>
+							<control type="image">
+								<top>{{14}}</top>
+								<width>{{20}}</width>
+								<height>{{20}}</height>
+								<texture colordiffuse="lm_text">lexmedia/icons/[[icon]].png</texture>
+							</control>
+							<control type="label">
+								<left>{{26}}</left>
+								<top>{{12}}</top>
+								<width>{{60}}</width>
+								<height>{{24}}</height>
+								<aligny>center</aligny>
+								<font>lm_menu</font>
+								<textcolor>lm_text</textcolor>
+								<label>$INFO[Window(home).Property(lm.p.[[name]])]</label>
+							</control>
+						</control>
+						</repeat>
+					</control>
+					<repeat n="1..3">
+					<control type="group" id="[[8340 + n]]">
+						<left>{{8}}</left>
+						<width>{{720}}</width>
+						<height>{{12 + 20*n}}</height>
+						<visible>String.IsEqual(Window(home).Property(lm.p.plot.count),[[n]])</visible>
+						<control type="textbox">
+							<top>{{12}}</top>
+							<width>{{730}}</width>
+							<height>{{20*n + 1}}</height>
+							<font>lm_text</font>
+							<textcolor>lm_textMuted</textcolor>
+							<label>$INFO[Window(home).Property(lm.p.plot)]</label>
+						</control>
+					</control>
+					</repeat>
+					<control type="group" id="8350">
+						<left>{{8}}</left>
+						<width>{{200}}</width>
+						<height>{{30}}</height>
+						<visible>!String.IsEmpty(Window(home).Property(lm.p.plot.cut))</visible>
+						<include content="LM_MoreButton">
+							<param name="id">801</param>
+							<param name="down">802</param>
+							<param name="up">9980</param>
+						</include>
+					</control>
+					<control type="group" id="8360">
+						<left>{{8}}</left>
+						<width>{{1192}}</width>
+						<height>{{68}}</height>
+						<control type="grouplist" id="810">
+							<left>{{-8}}</left>
+							<top>{{12}}</top>
+							<width>{{900}}</width>
+							<height>{{64}}</height>
+							<orientation>horizontal</orientation>
+							<itemgap>{{-20}}</itemgap>
+							<onup>SetFocus($VAR[LM_Above_title])</onup>
+							<ondown>SetProperty(lm.before.bar,$INFO[System.CurrentControlID],home)</ondown>
+							<ondown>SetFocus($VAR[LM_Below_title])</ondown>
+							<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
+							<onleft>9000</onleft>
+							<onright>noop</onright>
+							<control type="group" id="8021">
+								<width>{{28}}</width>
+								<height>{{64}}</height>
+								<animation effect="zoom" start="100" end="105" time="120" tween="cubic" easing="out" center="{{78}},{{32}}" condition="Control.HasFocus(802) + !$EXP[lm_pointer]">Conditional</animation>
+								<repeat c,tint,ink="('!','lm_primaryRest','lm_text'),('','$VAR[LM_FocusFill]','$VAR[LM_FocusInk]')">
+								<control type="group">
+									<visible>[[c]]Control.HasFocus(802)</visible>
+									<control type="image">
+										<left>{{8}}</left>
+										<top>{{8}}</top>
+										<width>{{48}}</width>
+										<height>{{48}}</height>
+										<texture colordiffuse="[[tint]]">lexmedia/uhd/play_start.png</texture>
+									</control>
+									<repeat kind,x="('!',28),('',37)">
+									<control type="image">
+										<left>{{x}}</left>
+										<top>{{20}}</top>
+										<width>{{24}}</width>
+										<height>{{24}}</height>
+										<texture colordiffuse="[[ink]]">lexmedia/icons/PlayArrow.png</texture>
+										<visible>[[kind]]String.IsEqual(Window(home).Property(lm.p.kind),tvshow)</visible>
+									</control>
+									</repeat>
+								</control>
+								</repeat>
+							</control>
+							<control type="button" id="802">
+								<width min="{{150}}" max="{{500}}">auto</width>
+								<height>{{64}}</height>
+								<font>lm_strong</font>
+								<textcolor>lm_text</textcolor>
+								<focusedcolor>$VAR[LM_FocusInk]</focusedcolor>
+								<textoffsetx>{{50}}</textoffsetx>
+								<aligny>center</aligny>
+								<texturefocus border="{{48}},0,{{54}},0" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/play_end.png</texturefocus>
+								<texturenofocus border="{{48}},0,{{54}},0" colordiffuse="lm_primaryRest">lexmedia/[[canvas]]/play_end.png</texturenofocus>
+								<animation effect="zoom" start="100" end="105" time="120" tween="cubic" easing="out" center="{{70}},{{32}}" condition="Control.HasFocus(802) + !$EXP[lm_pointer]">Conditional</animation>
+								<label>$INFO[Window(home).Property(lm.p.play)]</label>
+								<onfocus>ClearProperty(lm.menu,home)</onfocus>
+								<onfocus>SetProperty(lm.row,title,home)</onfocus>
+								<onup>SetFocus($VAR[LM_Above_title])</onup>
+								<ondown>SetProperty(lm.before.bar,$INFO[System.CurrentControlID],home)</ondown>
+								<ondown>SetFocus($VAR[LM_Below_title])</ondown>
+								<include content="LM_Ok">
+									<param name="call">LexMedia(play_page)</param>
+								</include>
+							</control>
+							<repeat id,icon,shown,click="(803,'lexmedia/icons/Shuffle.png','String.IsEqual(Window(home).Property(lm.p.kind),tvshow)','LexMedia(shuffle,page)'),(804,'lexmedia/icons/Trailer.png','!String.IsEmpty(Window(home).Property(lm.p.trailer))','PlayMedia($ESCINFO[Window(home).Property(lm.p.trailer)])'),(805,'$VAR[LM_WatchedIcon]','true','LexMedia(watched,page)'),(806,'lexmedia/icons/MoreVert.png','true','LexMedia(menu,page)')">
+							<include content="LM_RoundButton">
+								<param name="id">[[id]]</param>
+								<param name="group">[[id]]0</param>
+								<param name="left">0</param>
+								<param name="top">0</param>
+								<param name="sink">{{8}}</param>
+								<param name="size">{{48}}</param>
+								<param name="icon_size">{{24}}</param>
+								<param name="inset">{{12}}</param>
+								<param name="width">{{78}}</param>
+								<param name="rest">[["$VAR[LM_WatchedRest]" if id == 805 else "D91F1F1F"]]</param>
+								<param name="grown">105</param>
+								<param name="place">title</param>
+								<param name="where">lm.row</param>
+								<param name="icon">[[icon]]</param>
+								<param name="visible">[[shown]]</param>
+								<param name="prev">[[id - 1]]</param>
+								<param name="next">[[id + 1 if id < 806 else "SetFocus($VAR[LM_HeaderMenuNext])"]]</param>
+								<param name="up">SetFocus($VAR[LM_Above_title])</param>
+								<param name="down">SetFocus($VAR[LM_Below_title])</param>
+								<param name="remember_bar">true</param>
+								<param name="click">[[click]]</param>
+							</include>
+							</repeat>
+						</control>
+					</control>
+					<control type="group" id="8370">
+						<left>{{8}}</left>
+						<width>{{1192}}</width>
+						<height>{{12 + 20}}</height>
+						<visible>!String.IsEmpty(Window(home).Property(lm.p.picture))</visible>
+						<control type="grouplist" id="8371">
+							<top>{{12}}</top>
+							<width>{{1100}}</width>
+							<height>{{20}}</height>
+							<orientation>horizontal</orientation>
+							<itemgap>0</itemgap>
+							<repeat name,icon,seen="('picture','','true'),('sound','VolumeUp','!String.IsEmpty(Window(home).Property(lm.p.sound))'),('words','Subtitles','!String.IsEmpty(Window(home).Property(lm.p.words))')">
+							<repeat f="(1,) if icon else ()">
+							<control type="group">
+								<width>{{21.5}}</width>
+								<height>{{20}}</height>
+								<visible>[[seen]]</visible>
+								<control type="image">
+									<width>{{17.5}}</width>
+									<height>{{17.5}}</height>
+									<texture colordiffuse="lm_textMuted">lexmedia/icons/[[icon]].png</texture>
+								</control>
+							</control>
+							</repeat>
+							<control type="label">
+								<width>auto</width>
+								<height>{{20}}</height>
+								<aligny>center</aligny>
+								<font>lm_tracks</font>
+								<textcolor>lm_textMuted</textcolor>
+								<label>$INFO[Window(home).Property(lm.p.[[name]])]</label>
+								<visible>[[seen]]</visible>
+							</control>
+							</repeat>
+						</control>
+					</control>
+				</control>
+				<control type="group" id="5810">
+					<visible>!$EXP[lm_page_failed]</visible>
+					<top>{{56}}</top>
+					<repeat slide,when="(130/1.5 - 56 + 36 + 68 + 24,''),(140,' + !String.IsEmpty(Window(home).Property(lm.p.logo))'),(40,' + String.IsEmpty(Window(home).Property(lm.p.logo)) + String.IsEqual(Window(home).Property(lm.p.name.count),1)'),(80,' + String.IsEmpty(Window(home).Property(lm.p.logo)) + String.IsEqual(Window(home).Property(lm.p.name.count),2)'),(120,' + String.IsEmpty(Window(home).Property(lm.p.logo)) + String.IsEqual(Window(home).Property(lm.p.name.count),3)'),(36,' + [!String.IsEmpty(Window(home).Property(lm.p.score)) | !String.IsEmpty(Window(home).Property(lm.p.critics))]'),(32,' + String.IsEqual(Window(home).Property(lm.p.plot.count),1)'),(52,' + String.IsEqual(Window(home).Property(lm.p.plot.count),2)'),(72,' + String.IsEqual(Window(home).Property(lm.p.plot.count),3)'),(30,' + !String.IsEmpty(Window(home).Property(lm.p.plot.cut))'),(30,' + !String.IsEmpty(Window(home).Property(lm.p.part))'),(12 + 20,' + !String.IsEmpty(Window(home).Property(lm.p.picture))')">
+					<animation effect="slide" end="0,{{slide}}" time="240" tween="cubic" easing="inout" condition="$EXP[lm_at_title][[when]]">Conditional</animation>
+					</repeat>
+					<repeat d="1..5">
+					<animation effect="slide" end="0,{{-(size('wide',d)[1] + 227.83)}}" time="240" tween="cubic" easing="inout" condition="$EXP[lm_density_[[d]]] + $EXP[lm_page_show] + !$EXP[lm_at_title] + !$EXP[lm_at_episodes]">Conditional</animation>
+					<animation effect="slide" end="0,{{-(size('poster',d)[1] + 120)}}" time="240" tween="cubic" easing="inout" condition="$EXP[lm_density_[[d]]] + !String.IsEmpty(Window(home).Property(lm.p.similar)) + $EXP[lm_at_facts]">Conditional</animation>
+					<animation effect="slide" end="0,{{-(size('poster',d)[1] + 120)}}" time="240" tween="cubic" easing="inout" condition="$EXP[lm_density_[[d]]] + !String.IsEmpty(Window(home).Property(lm.p.set)) + [$EXP[lm_at_similar] | $EXP[lm_at_facts]]">Conditional</animation>
+					<animation effect="slide" end="0,{{-(face(d) + 116)}}" time="240" tween="cubic" easing="inout" condition="$EXP[lm_density_[[d]]] + !String.IsEmpty(Window(home).Property(lm.p.cast)) + [$EXP[lm_at_set] | $EXP[lm_at_similar] | $EXP[lm_at_facts]]">Conditional</animation>
+					</repeat>
+					<control type="grouplist" id="5820">
+						<width>{{1280}}</width>
+						<height>{{3000}}</height>
+						<orientation>vertical</orientation>
+						<itemgap>0</itemgap>
+						<repeat d="1..5">
+						<include content="LM_Episodes_[[d]]" condition="$EXP[lm_density_[[d]]]"/>
+						</repeat>
+						<repeat d="1..5">
+						<include content="LM_Cast_[[d]]" condition="$EXP[lm_density_[[d]]]"/>
+						</repeat>
+						<repeat d="1..5">
+						<include content="LM_SetRest_[[d]]" condition="$EXP[lm_density_[[d]]]"/>
+						</repeat>
+						<repeat d="1..5">
+						<include content="LM_Similar_[[d]]" condition="$EXP[lm_density_[[d]]]"/>
+						</repeat>
+						<control type="group" id="5890">
+							<width>{{1280}}</width>
+							<height>{{180}}</height>
+							<repeat n,h="(1,58),(2,112),(3,166)">
+							<control type="group">
+								<visible>String.IsEqual(Window(home).Property(lm.p.facts),[[n]])</visible>
+								<control type="button" id="[[890 + n]]">
+									<left>{{76}}</left>
+									<width min="{{80}}" max="{{900}}">auto</width>
+									<height>{{h}}</height>
+									<font>lm_text</font>
+									<textcolor>00FFFFFF</textcolor>
+									<focusedcolor>00FFFFFF</focusedcolor>
+									<textoffsetx>{{12}}</textoffsetx>
+									<aligny>center</aligny>
+									<texturefocus border="{{13}}" colordiffuse="lm_text">lexmedia/[[canvas]]/ring12.png</texturefocus>
+									<texturenofocus/>
+									<label>$INFO[Window(home).Property(lm.p.facts.longest)]</label>
+									<onup>SetFocus($VAR[LM_Above_facts])</onup>
+									<include content="LM_DownToMiniPlayer"/>
+									<ondown>noop</ondown>
+									<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
+									<onleft>9000</onleft>
+									<onright>noop</onright>
+									<onfocus>ClearProperty(lm.menu,home)</onfocus>
+									<onfocus>SetProperty(lm.row,facts,home)</onfocus>
+								</control>
+							</control>
+							</repeat>
+							<repeat n="1..3">
+							<repeat part,y,font,ink="('label',8,'lm_title','lm_textMuted'),('value',30,'lm_plain','lm_text')">
+							<control type="label">
+								<left>{{88}}</left>
+								<top>{{y + 54*(n-1)}}</top>
+								<width>{{900}}</width>
+								<height>{{20}}</height>
+								<aligny>center</aligny>
+								<font>[[font]]</font>
+								<textcolor>[[ink]]</textcolor>
+								<label>$INFO[Window(home).Property(lm.p.fact[[n]].[[part]])]</label>
+							</control>
+							</repeat>
+							</repeat>
+						</control>
+					</control>
+				</control>
+				<control type="group" id="5860">
+					<visible>!$EXP[lm_at_title] + !$EXP[lm_page_failed]</visible>
+					<animation effect="fade" start="0" end="100" time="240">Visible</animation>
+					<animation effect="fade" start="100" end="0" time="240">Hidden</animation>
+					<control type="image">
+						<left>{{40}}</left>
+						<width>{{1240}}</width>
+						<height>{{56}}</height>
+						<texture colordiffuse="lm_background">lexmedia/page_band.png</texture>
+					</control>
+					<control type="label">
+						<left>{{140}}</left>
+						<top>{{20.67}}</top>
+						<width>{{1048}}</width>
+						<height>{{24}}</height>
+						<aligny>center</aligny>
+						<font>lm_menu</font>
+						<textcolor>lm_text</textcolor>
+						<label>$INFO[Window(home).Property(lm.p.name)]</label>
+					</control>
+					<control type="button" id="5861">
+						<description>Only the pointer reaches it: over the band it brings the hero back, as Up to the actions does.</description>
+						<left>{{40}}</left>
+						<width>{{1240}}</width>
+						<height>{{56}}</height>
+						<texturefocus/>
+						<texturenofocus/>
+						<label/>
+						<visible>$EXP[lm_pointer]</visible>
+						<onup>noop</onup>
+						<include content="LM_DownToMiniPlayer"/>
+						<ondown>noop</ondown>
+						<onleft>noop</onleft>
+						<onright>noop</onright>
+						<onfocus>SetFocus(802)</onfocus>
+						<onclick>SetFocus(802)</onclick>
+					</control>
+				</control>
+			</control>
+			<control type="group" id="5900">
+				<visible>!$EXP[lm_page_title] | $EXP[lm_page_failed]</visible>
+				<control type="group" id="5905">
+					<visible>$EXP[lm_page_failed]</visible>
+					<control type="label">
+						<left>{{240}}</left>
+						<top>{{300}}</top>
+						<width>{{800}}</width>
+						<height>{{24}}</height>
+						<align>center</align>
+						<aligny>center</aligny>
+						<font>lm_body</font>
+						<textcolor>lm_textMuted</textcolor>
+						<label>$INFO[Window(home).Property(lm.p.failed)]</label>
+					</control>
+					<include content="LM_StatePill">
+						<param name="id">990</param>
+						<param name="top">{{340}}</param>
+						<param name="label">$LOCALIZE[31282]</param>
+						<param name="icon">lexmedia/icons/Refresh.png</param>
+						<param name="click">LexMedia(describe_again)</param>
+						<param name="visible">!String.IsEmpty(Window(home).Property(lm.p.retry))</param>
+					</include>
+				</control>
+				<repeat kind,top="('person',172),('set',388)">
+				<control type="group" id="[[5910 if kind == 'person' else 5920]]">
+					<visible>String.IsEqual(Window(home).Property(lm.p.kind),[[kind]]) + !$EXP[lm_page_failed]</visible>
+					<set name="grid" value="910 if kind == 'person' else 920"/>
+					<animation effect="slide" end="0,{{68 - top}}" time="200" tween="cubic" easing="out" condition="Container([[grid]]).Row(0) + Container([[grid]]).HasPrevious">Conditional</animation>
+					<repeat d="1..5">
+				<animation effect="slide" end="0,{{grid_slide(d,0,top)}}" time="200" tween="cubic" easing="out" condition="$EXP[lm_density_[[d]]] + ![$EXP[lm_page_list]] + Container([[grid]]).Row(1)">Conditional</animation>
+					</repeat>
+					<repeat row="5..9">
+					<animation effect="slide" end="0,{{720 - top - (row+1)*122}}" time="200" tween="cubic" easing="out" condition="[$EXP[lm_page_list]] + Container([[grid]]).Row([[row]])">Conditional</animation>
+					</repeat>
+					<repeat f="(1,) if kind == 'person' else ()">
+					<control type="image">
+						<left>{{88}}</left>
+						<top>{{64}}</top>
+						<width>{{80}}</width>
+						<height>{{80}}</height>
+						<texture colordiffuse="lm_surfaceHigh">lexmedia/circle.png</texture>
+					</control>
+					<control type="image">
+						<left>{{108}}</left>
+						<top>{{84}}</top>
+						<width>{{40}}</width>
+						<height>{{40}}</height>
+						<texture colordiffuse="lm_textMuted">lexmedia/icons/Person.png</texture>
+						<visible>String.IsEmpty(Window(home).Property(lm.p.poster))</visible>
+					</control>
+					<control type="image">
+						<left>{{88}}</left>
+						<top>{{64}}</top>
+						<width>{{80}}</width>
+						<height>{{80}}</height>
+						<aspectratio scalediffuse="false">scale</aspectratio>
+						<texture background="true" diffuse="lexmedia/uhd/mask_photo.png">$INFO[Window(home).Property(lm.p.poster)]</texture>
+					</control>
+					<repeat part,y,font,h,up="('role',86,'lm_plain',20,0),('count',106,'lm_detail',16,20)">
+					<control type="label">
+						<animation effect="slide" end="0,{{-up}}" time="0" condition="String.IsEmpty(Window(home).Property(lm.p.role))">Conditional</animation>
+						<left>{{184}}</left>
+						<top>{{y}}</top>
+						<width>{{340}}</width>
+						<height>{{h}}</height>
+						<aligny>center</aligny>
+						<font>[[font]]</font>
+						<textcolor>lm_textMuted</textcolor>
+						<label>$INFO[Window(home).Property(lm.p.[[part]])]</label>
+					</control>
+					</repeat>
+					</repeat>
+					<repeat f="(1,) if kind == 'set' else ()">
+					<control type="image">
+						<left>{{88}}</left>
+						<top>{{30}}</top>
+						<width>{{266/1.5}}</width>
+						<height>{{266}}</height>
+						<aspectratio scalediffuse="false">scale</aspectratio>
+						<texture background="true" diffuse="lexmedia/uhd/mask_card_6.png">$INFO[Window(home).Property(lm.p.poster)]</texture>
+						<animation effect="slide" end="0,{{20}}" time="0" condition="true">Conditional</animation>
+					</control>
+					<control type="label">
+						<left>{{281.33}}</left>
+						<top>{{52}}</top>
+						<width>{{720}}</width>
+						<height>{{20}}</height>
+						<aligny>center</aligny>
+						<font>lm_plain</font>
+						<textcolor>lm_textMuted</textcolor>
+						<label>$INFO[Window(home).Property(lm.p.count)]</label>
+					</control>
+					<control type="textbox">
+						<left>{{281.33}}</left>
+						<top>{{80}}</top>
+						<width>{{730}}</width>
+						<height>{{61}}</height>
+						<font>lm_text</font>
+						<textcolor>lm_textMuted</textcolor>
+						<label>$INFO[Window(home).Property(lm.p.plot)]</label>
+					</control>
+					<control type="group">
+						<left>{{281.33}}</left>
+						<top>{{140}}</top>
+						<visible>!String.IsEmpty(Window(home).Property(lm.p.plot.cut))</visible>
+						<include content="LM_MoreButton">
+							<param name="id">901</param>
+							<param name="down">902</param>
+							<param name="up">9980</param>
+						</include>
+					</control>
+					<repeat id,x,icon,next,click="(902,88,'PlayArrow',903,'LexMedia(play,page)'),(903,146,'Shuffle','noop','LexMedia(shuffle,page)')">
+					<include content="LM_RoundButton">
+						<param name="id">[[id]]</param>
+						<param name="left">{{x}}</param>
+						<param name="top">{{328}}</param>
+						<param name="size">{{48}}</param>
+						<param name="icon_size">{{24}}</param>
+						<param name="inset">{{12}}</param>
+						<param name="grown">105</param>
+						<param name="rest">lm_primaryRest</param>
+						<param name="place">header</param>
+						<param name="where">lm.row</param>
+						<param name="icon">lexmedia/icons/[[icon]].png</param>
+						<param name="prev">[[9000 if id == 902 else 902]]</param>
+						<param name="next">[[next]]</param>
+						<param name="up">SetFocus($VAR[LM_Above_setplay])</param>
+						<param name="down">920</param>
+						<param name="click">[[click]]</param>
+					</include>
+					</repeat>
+					</repeat>
+					<control type="panel" id="[[grid]]">
+					<include content="LM_PlayerScroll"><param name="when">Container([[grid]]).Row(1) | [$EXP[lm_page_list] + Integer.IsGreater(Container([[grid]]).Row,1)]</param></include>
+						<left>{{72}}</left>
+						<top>{{top - 16}}</top>
+						<repeat d="1..5">
+						<include content="LM_GridSize_[[d]]" condition="$EXP[lm_density_[[d]]]"/>
+						</repeat>
+						<orientation>vertical</orientation>
+						<onup>[[9980 if kind == "person" else 902]]</onup>
+						<include content="LM_DownToMiniPlayer"/>
+						<ondown>[[grid]]</ondown>
+						<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
+						<onleft>9000</onleft>
+						<onright>noop</onright>
+						<onfocus>ClearProperty(lm.menu,home)</onfocus>
+						<onfocus>SetProperty(lm.row,grid,home)</onfocus>
+						<scrolltime tween="cubic" easing="out">200</scrolltime>
+						<preloaditems>1</preloaditems>
+						<repeat d="1..5">
+						<include content="LM_ListLayout_[[d]]_0" condition="$EXP[lm_density_[[d]]]">
+							<param name="id">[[grid]]</param>
+							<param name="when">[$EXP[lm_page_list]]</param>
+						</include>
+						<include content="LM_GridLayout_[[d]]_0" condition="$EXP[lm_density_[[d]]]">
+							<param name="id">[[grid]]</param>
+							<param name="when">![$EXP[lm_page_list]]</param>
+						</include>
+						</repeat>
+						<include content="LM_Ok">
+							<param name="call">LexMedia(ok,$INFO[ListItem.DBTYPE],$INFO[ListItem.DBID])</param>
+						</include>
+						<content sortby="year" sortorder="[["descending" if kind == "person" else "ascending"]]">$VAR[LM_Titles]</content>
+						<repeat f="(1,) if kind == 'person' else ()">
+						<content sortby="year" sortorder="descending">$VAR[LM_TitlesShows]</content>
+						</repeat>
+					</control>
+				</control>
+				</repeat>
+				<control type="image">
+					<left>{{40}}</left>
+					<width>{{1240}}</width>
+					<height>{{52}}</height>
+					<texture colordiffuse="lm_background">lexmedia/white.png</texture>
+				</control>
+				<control type="label">
+					<left>{{140}}</left>
+					<top>{{12}}</top>
+					<width>{{1048}}</width>
+					<height>{{28}}</height>
+					<aligny>center</aligny>
+					<font>lm_section</font>
+					<textcolor>lm_text</textcolor>
+					<label>$INFO[Window(home).Property(lm.p.name)]</label>
+				</control>
+			</control>
+			<include content="LM_BackButton">
+				<param name="left">{{88}}</param>
+				<param name="top">{{7}}</param>
+			</include>
+			<control type="button" id="9980">
+				<left>{{88}}</left>
+				<top>{{7}}</top>
+				<width>{{40}}</width>
+				<height>{{40}}</height>
+				<texturefocus/>
+				<texturenofocus/>
+				<label/>
+				<onfocus>ClearProperty(lm.menu,home)</onfocus>
+				<onfocus condition="$EXP[lm_page_title]">SetProperty(lm.row,title,home)</onfocus>
+				<onfocus condition="!$EXP[lm_page_title]">SetProperty(lm.row,header,home)</onfocus>
+				<onup>noop</onup>
+				<ondown>SetFocus($VAR[LM_Below_back])</ondown>
+				<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
+				<onleft>9000</onleft>
+				<onright>noop</onright>
+				<onclick>SetFocus(9990)</onclick>
+			</control>
+		</control>
+		<control type="button" id="9990">
+			<description>Back comes here by the keymap: one page down the pile, or out of the window.</description>
+			<left>{{-1300}}</left>
+			<width>1</width>
+			<height>1</height>
+			<texturefocus/>
+			<texturenofocus/>
+			<label/>
+			<onup>noop</onup>
+			<ondown>noop</ondown>
+			<onleft>noop</onleft>
+			<onright>noop</onright>
+			<onfocus condition="$EXP[lm_from_bar]">SetFocus($INFO[Window(home).Property(lm.before.bar)])</onfocus>
+			<onfocus condition="![$EXP[lm_from_bar]] + $EXP[lm_quick_episodes]">SetFocus(860,0,absolute)</onfocus>
+			<onfocus condition="![$EXP[lm_from_bar]] + $EXP[lm_quick_episodes]">SetFocus(802)</onfocus>
+			<onfocus condition="![$EXP[lm_from_bar]] + $EXP[lm_back_to_play] + ![$EXP[lm_quick_episodes]]">SetFocus(902)</onfocus>
+			<onfocus condition="![$EXP[lm_from_bar]] + !$EXP[lm_back_to_play] + String.IsEmpty(Window(home).Property(lm.p.under)) + ![$EXP[lm_quick_episodes]]">SetProperty(lm.return,1,home)</onfocus>
+			<onfocus condition="![$EXP[lm_from_bar]] + !$EXP[lm_back_to_play] + String.IsEmpty(Window(home).Property(lm.p.under)) + ![$EXP[lm_quick_episodes]]">LexMedia(page_done)</onfocus>
+			<onfocus condition="![$EXP[lm_from_bar]] + !$EXP[lm_back_to_play] + String.IsEmpty(Window(home).Property(lm.p.under)) + ![$EXP[lm_quick_episodes]]">Action(Back)</onfocus>
+			<onfocus condition="![$EXP[lm_from_bar]] + !$EXP[lm_back_to_play] + !String.IsEmpty(Window(home).Property(lm.p.under)) + ![$EXP[lm_quick_episodes]]">LexMedia(back)</onfocus>
+		</control>
+		<include content="LM_SideMenu"/>
+	</controls>
+</window>

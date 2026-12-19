@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+	<zorder>3</zorder>
+	<animation effect="fade" start="0" end="100" time="200">WindowOpen</animation>
+	<animation effect="fade" start="100" end="0" time="200">WindowClose</animation>
+	<animation effect="slide" start="0,-{{12}}" end="0,0" time="200" tween="cubic" easing="out">WindowOpen</animation>
+	<controls>
+		<control type="group">
+			<depth>DepthMax</depth>
+			<left>{{892}}</left>
+			<top>{{28}}</top>
+			<width>{{360}}</width>
+			<height>{{80}}</height>
+			<visible>!Window.IsVisible(volumebar)</visible>
+			<control type="image">
+				<width>{{360}}</width>
+				<height>{{80}}</height>
+				<texture border="{{12}}" colordiffuse="$VAR[LM_SheetHigh]">lexmedia/[[canvas]]/box12.png</texture>
+			</control>
+			<control type="label" id="31">
+				<left>{{16}}</left>
+				<top>{{8}}</top>
+				<width>{{328}}</width>
+				<height>{{26}}</height>
+				<aligny>center</aligny>
+				<font>lm_strong</font>
+				<textcolor>$VAR[LM_SheetInk]</textcolor>
+			</control>
+			<control type="label" id="30">
+				<left>{{16}}</left>
+				<top>{{34}}</top>
+				<width>{{328}}</width>
+				<height>{{24}}</height>
+				<aligny>center</aligny>
+				<font>lm_detail</font>
+				<textcolor>$VAR[LM_SheetMuted]</textcolor>
+			</control>
+			<control type="progress" id="32">
+				<left>{{16}}</left>
+				<top>{{64}}</top>
+				<width>{{328}}</width>
+				<height>{{4}}</height>
+				<texturebg colordiffuse="$VAR[LM_SheetLine]">lexmedia/white.png</texturebg>
+				<lefttexture/>
+				<midtexture colordiffuse="$VAR[LM_SheetInk]">lexmedia/white.png</midtexture>
+				<righttexture/>
+				<overlaytexture/>
+			</control>
+		</control>
+	</controls>
+</window>

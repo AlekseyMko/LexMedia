@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+	<defaultcontrol always="true">15</defaultcontrol>
+	<depth>DepthOSD</depth>
+	<controls>
+		<include content="LM_Sheet">
+			<param name="title">$LOCALIZE[21421]</param>
+			<param name="list">15</param>
+			<control type="label">
+				<left>{{32}}</left>
+				<top>{{68}}</top>
+				<width>{{432}}</width>
+				<height>{{24}}</height>
+				<aligny>center</aligny>
+				<font>lm_detail</font>
+				<textcolor>$VAR[LM_SheetMuted]</textcolor>
+				<label>$LOCALIZE[21422]</label>
+			</control>
+			<control type="grouplist" id="500">
+				<left>{{32}}</left>
+				<top>{{104}}</top>
+				<width>{{432}}</width>
+				<height>{{184}}</height>
+				<orientation>vertical</orientation>
+				<itemgap>0</itemgap>
+				<onleft>noop</onleft>
+				<onright>noop</onright>
+				<onup>9001</onup>
+				<ondown condition="Control.IsEnabled(20)">20</ondown>
+				<ondown>9001</ondown>
+				<control type="button" id="15">
+					<description>Rule Field</description>
+					<width>{{432}}</width>
+					[[piece("face", canvas, h=48, radius=12, rest="01000000")]]
+				</control>
+				<control type="button" id="16">
+					<description>Rule operator</description>
+					<width>{{432}}</width>
+					[[piece("face", canvas, h=48, radius=12, rest="01000000")]]
+				</control>
+				<control type="edit" id="17">
+					<description>Value Button</description>
+					<width>{{432}}</width>
+					[[piece("face", canvas, h=48, radius=12, rest="01000000")]]
+					<hinttext>$LOCALIZE[31103]</hinttext>
+				</control>
+			</control>
+			<control type="grouplist" id="9500">
+				<left>{{32}}</left>
+				<top>{{300}}</top>
+				<width>{{432}}</width>
+				<height>{{48}}</height>
+				<orientation>horizontal</orientation>
+				<onleft>noop</onleft>
+				<onright>noop</onright>
+				<onup>500</onup>
+				<ondown>9001</ondown>
+				<include content="LM_Pill">
+					<param name="id">20</param>
+					<param name="label">$LOCALIZE[1024]</param>
+					<param name="up">500</param>
+					<param name="down">9001</param>
+				</include>
+			</control>
+			<control type="grouplist" id="9001">
+				<left>{{32}}</left>
+				<top>{{656}}</top>
+				<width>{{432}}</width>
+				<height>{{48}}</height>
+				<orientation>horizontal</orientation>
+				<align>right</align>
+				<itemgap>{{8}}</itemgap>
+				<onleft>noop</onleft>
+				<onright>noop</onright>
+				<onup condition="Control.IsEnabled(20)">9500</onup>
+				<onup>500</onup>
+				<ondown>500</ondown>
+				<include content="LM_Pill">
+					<param name="id">19</param>
+					<param name="label">$LOCALIZE[222]</param>
+					<param name="up">500</param>
+					<param name="up_alt">20</param>
+					<param name="up_alt_if">Control.IsEnabled(20)</param>
+					<param name="down">15</param>
+				</include>
+				<include content="LM_Pill">
+					<param name="id">18</param>
+					<param name="label">$LOCALIZE[186]</param>
+					<param name="rest">lm_primaryRest</param>
+					<param name="font">lm_strong</param>
+					<param name="up">500</param>
+					<param name="up_alt">20</param>
+					<param name="up_alt_if">Control.IsEnabled(20)</param>
+					<param name="down">15</param>
+				</include>
+			</control>
+		</include>
+	</controls>
+</window>

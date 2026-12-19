@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+	<defaultcontrol always="true">450</defaultcontrol>
+	<depth>DepthOSD</depth>
+	<controls>
+		<control type="label" id="411">
+			<left>-3000</left>
+			<width>10</width>
+			<height>10</height>
+		</control>
+		<include content="LM_Sheet">
+			<param name="title">$INFO[Control.GetLabel(411)]</param>
+			<param name="list">9001</param>
+			<control type="label" id="412">
+				<description>Path label</description>
+				<left>{{32}}</left>
+				<top>{{66}}</top>
+				<width>{{332}}</width>
+				<height>{{20}}</height>
+				<aligny>center</aligny>
+				<font>lm_detail</font>
+				<textcolor>$VAR[LM_SheetMuted]</textcolor>
+				<haspath>true</haspath>
+			</control>
+			<control type="label">
+				<left>{{364}}</left>
+				<top>{{66}}</top>
+				<width>{{100}}</width>
+				<height>{{20}}</height>
+				<align>right</align>
+				<aligny>center</aligny>
+				<font>lm_detail</font>
+				<textcolor>$VAR[LM_SheetMuted]</textcolor>
+				<label>$INFO[Container(450).NumItems]</label>
+				<visible>Control.IsVisible(450)</visible>
+			</control>
+			<control type="label">
+				<left>{{364}}</left>
+				<top>{{66}}</top>
+				<width>{{100}}</width>
+				<height>{{20}}</height>
+				<align>right</align>
+				<aligny>center</aligny>
+				<font>lm_detail</font>
+				<textcolor>$VAR[LM_SheetMuted]</textcolor>
+				<label>$INFO[Container(451).NumItems]</label>
+				<visible>Control.IsVisible(451)</visible>
+			</control>
+			<control type="list" id="450">
+				<left>{{32}}</left>
+				<top>{{96}}</top>
+				<width>{{432}}</width>
+				<height>{{480}}</height>
+				<orientation>vertical</orientation>
+				<onleft>noop</onleft>
+				<onright>noop</onright>
+				<onup>noop</onup>
+				<ondown condition="Control.IsEnabled(415) | Control.IsEnabled(416)">9002</ondown>
+				<ondown>9001</ondown>
+				<scrolltime tween="cubic" easing="out">200</scrolltime>
+				<include content="LM_ChoiceRows">
+					<param name="list">450</param>
+				</include>
+			</control>
+			<control type="panel" id="451">
+				<left>{{32}}</left>
+				<top>{{96}}</top>
+				<width>{{432}}</width>
+				<height>{{456}}</height>
+				<orientation>vertical</orientation>
+				<onleft>noop</onleft>
+				<onright>noop</onright>
+				<onup>noop</onup>
+				<ondown condition="Control.IsEnabled(415) | Control.IsEnabled(416)">9002</ondown>
+				<ondown>9001</ondown>
+				<scrolltime tween="cubic" easing="out">200</scrolltime>
+				<repeat look,ink="('item','$VAR[LM_SheetInk]'),('focused','$VAR[LM_SheetFillInk]')">
+				<[[look]]layout width="{{144}}" height="{{152}}">
+					<repeat f="(1,) if look == 'focused' else ()">
+					<control type="image">
+						<width>{{144}}</width>
+						<height>{{152}}</height>
+						<texture border="{{12}}" colordiffuse="$VAR[LM_SheetFill]">lexmedia/[[canvas]]/box12.png</texture>
+						<visible>Control.HasFocus(451)</visible>
+					</control>
+					</repeat>
+					<control type="image">
+						<left>{{8}}</left>
+						<top>{{4}}</top>
+						<width>{{128}}</width>
+						<height>{{120}}</height>
+						<aspectratio>keep</aspectratio>
+						<texture>$INFO[ListItem.Icon]</texture>
+					</control>
+					<control type="label">
+						<left>{{6}}</left>
+						<top>{{126}}</top>
+						<width>{{132}}</width>
+						<height>{{22}}</height>
+						<align>center</align>
+						<aligny>center</aligny>
+						<font>lm_detail</font>
+						<textcolor>[[ink]]</textcolor>
+						<selectedcolor>[[ink]]</selectedcolor>
+						<label>$INFO[ListItem.Label]</label>
+					</control>
+				</[[look]]layout>
+				</repeat>
+			</control>
+			<control type="grouplist" id="9002">
+				<left>{{32}}</left>
+				<top>{{596}}</top>
+				<width>{{432}}</width>
+				<height>{{48}}</height>
+				<orientation>horizontal</orientation>
+				<align>right</align>
+				<itemgap>{{8}}</itemgap>
+				<onleft>noop</onleft>
+				<onright>noop</onright>
+				<onup condition="Control.IsVisible(450)">450</onup>
+				<onup>451</onup>
+				<ondown>9001</ondown>
+				<include content="LM_Pill">
+					<param name="id">416</param>
+					<param name="label">$LOCALIZE[749]</param>
+					<param name="up">451</param>
+					<param name="up_alt">450</param>
+					<param name="up_alt_if">Control.IsVisible(450)</param>
+					<param name="down">9001</param>
+					<param name="visible">Control.IsEnabled(416)</param>
+				</include>
+				<include content="LM_Pill">
+					<param name="id">415</param>
+					<param name="label">$LOCALIZE[119]</param>
+					<param name="up">451</param>
+					<param name="up_alt">450</param>
+					<param name="up_alt_if">Control.IsVisible(450)</param>
+					<param name="down">9001</param>
+					<param name="visible">Control.IsEnabled(415)</param>
+				</include>
+			</control>
+			<control type="grouplist" id="9001">
+				<left>{{32}}</left>
+				<top>{{656}}</top>
+				<width>{{432}}</width>
+				<height>{{48}}</height>
+				<orientation>horizontal</orientation>
+				<align>right</align>
+				<itemgap>{{8}}</itemgap>
+				<onleft>noop</onleft>
+				<onright>noop</onright>
+				<onup condition="Control.IsEnabled(415) | Control.IsEnabled(416)">9002</onup>
+				<onup condition="Control.IsVisible(450)">450</onup>
+				<onup>451</onup>
+				<ondown>noop</ondown>
+				<include content="LM_Pill">
+					<param name="id">414</param>
+					<param name="label">$LOCALIZE[222]</param>
+					<param name="up">451</param>
+					<param name="up_alt">9002</param>
+					<param name="up_alt_if">Control.IsEnabled(415) | Control.IsEnabled(416)</param>
+					<param name="up_alt2">450</param>
+					<param name="up_alt2_if">Control.IsVisible(450)</param>
+				</include>
+				<include content="LM_Pill">
+					<param name="id">413</param>
+					<param name="label">$LOCALIZE[186]</param>
+					<param name="rest">lm_primaryRest</param>
+					<param name="font">lm_strong</param>
+					<param name="up">451</param>
+					<param name="up_alt">9002</param>
+					<param name="up_alt_if">Control.IsEnabled(415) | Control.IsEnabled(416)</param>
+					<param name="up_alt2">450</param>
+					<param name="up_alt2_if">Control.IsVisible(450)</param>
+				</include>
+			</control>
+		</include>
+	</controls>
+</window>

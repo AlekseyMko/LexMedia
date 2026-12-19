@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+	<defaultcontrol always="true">11</defaultcontrol>
+	<depth>DepthOSD</depth>
+	<controls>
+		<include content="LM_Sheet">
+			<param name="title">$LOCALIZE[19019]</param>
+			<param name="list">11</param>
+			<control type="label">
+				<left>{{32}}</left>
+				<top>{{66}}</top>
+				<width>{{432}}</width>
+				<height>{{20}}</height>
+				<aligny>center</aligny>
+				<font>lm_detail</font>
+				<textcolor>$VAR[LM_SheetMuted]</textcolor>
+				<label>$INFO[MusicPlayer.ChannelGroup]$INFO[VideoPlayer.ChannelGroup]</label>
+			</control>
+			<control type="list" id="11">
+				<left>{{32}}</left>
+				<top>{{96}}</top>
+				<width>{{432}}</width>
+				<height>{{592}}</height>
+				<orientation>vertical</orientation>
+				<onleft>PreviousChannelGroup</onleft>
+				<onright>NextChannelGroup</onright>
+				<onup>11</onup>
+				<ondown>11</ondown>
+				<scrolltime tween="cubic" easing="out">200</scrolltime>
+				<preloaditems>3</preloaditems>
+				<repeat look,ink,muted,focus="('item','$VAR[LM_SheetInk]','$VAR[LM_SheetMuted]','false'),('focused','$VAR[LM_SheetFillInk]','$VAR[LM_SheetFillMuted]','Control.HasFocus(11)')">
+				<[[look]]layout width="{{432}}" height="{{64}}">
+					<repeat f="(1,) if look == 'focused' else ()">
+					<control type="image">
+						<width>{{432}}</width>
+						<height>{{64}}</height>
+						<texture border="{{12}}" colordiffuse="$VAR[LM_SheetFill]">lexmedia/[[canvas]]/box12.png</texture>
+						<visible>[[focus]]</visible>
+					</control>
+					</repeat>
+					<control type="image">
+						<left>{{12}}</left>
+						<top>{{10}}</top>
+						<width>{{44}}</width>
+						<height>{{44}}</height>
+						<texture border="{{10}}" colordiffuse="lm_surfaceHigh">lexmedia/[[canvas]]/box10.png</texture>
+						<visible>String.IsEmpty(ListItem.Icon)</visible>
+					</control>
+					<control type="image">
+						<left>{{26.5}}</left>
+						<top>{{24.5}}</top>
+						<width>{{15}}</width>
+						<height>{{15}}</height>
+						<texture colordiffuse="lm_textMuted">lexmedia/icons/LiveTv.png</texture>
+						<visible>String.IsEmpty(ListItem.Icon)</visible>
+					</control>
+					<control type="image">
+						<left>{{12}}</left>
+						<top>{{10}}</top>
+						<width>{{44}}</width>
+						<height>{{44}}</height>
+						<aspectratio scalediffuse="false">keep</aspectratio>
+						<texture background="true">$INFO[ListItem.Icon]</texture>
+					</control>
+					<control type="group">
+						<left>{{12}}</left>
+						<top>{{10}}</top>
+						<visible>ListItem.IsPlaying</visible>
+						<control type="image">
+							<width>{{44}}</width>
+							<height>{{44}}</height>
+							<texture colordiffuse="A6000000">lexmedia/[[canvas]]/mask_mini.png</texture>
+						</control>
+						<control type="group">
+							<left>{{13}}</left>
+							<top>{{13}}</top>
+							<include content="LM_Bars"><param name="ink">FFFFFFFF</param></include>
+						</control>
+					</control>
+					<control type="label">
+						<left>{{68}}</left>
+						<top>{{12}}</top>
+						<width>{{352}}</width>
+						<height>{{24}}</height>
+						<aligny>center</aligny>
+						<font>lm_body</font>
+						<textcolor>[[ink]]</textcolor>
+						<selectedcolor>[[ink]]</selectedcolor>
+						<label>$INFO[ListItem.ChannelNumberLabel,, · ]$INFO[ListItem.ChannelName]</label>
+					</control>
+					<control type="label">
+						<left>{{68}}</left>
+						<top>{{36}}</top>
+						<width>{{352}}</width>
+						<height>{{16}}</height>
+						<aligny>center</aligny>
+						<font>lm_detail</font>
+						<textcolor>[[muted]]</textcolor>
+						<selectedcolor>[[muted]]</selectedcolor>
+						<label>$INFO[ListItem.Title]</label>
+					</control>
+				</[[look]]layout>
+				</repeat>
+			</control>
+		</include>
+		<include>PVRChannelNumberInput</include>
+	</controls>
+</window>

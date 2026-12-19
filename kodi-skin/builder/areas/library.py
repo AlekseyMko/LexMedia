@@ -1,0 +1,244 @@
+"""The library, the film and show pages, the person, the item menu and the search."""
+import numpy as np
+
+from .. import shapes
+from ..layout import CAPTIONS, CONTENT, FOCUS_ROOM, GUTTER, MINI_HEIGHT, SCREEN, growth, size
+from .shared import LIBRARY_ICONS, order_of
+
+COLUMNS = {1: 6, 2: 4, 3: 4, 4: 4, 5: 3}
+RAIL = 40
+TITLE_LINES = {1: 2, 2: 2, 3: 1, 4: 1, 5: 1}
+PLOT_LINES = {1: 2, 2: 2, 3: 3, 4: 4, 5: 4}
+LIST_ROW_PITCH = 122
+LIST_ROW_TOP = 16
+LIST_ROW_HEIGHT = 120
+LETTER_FILTER_HEIGHT = 48
+LETTERS = "#ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+CYRILLIC = {"A": "АЯ", "B": "Б", "C": "ЦЧ", "D": "Д", "E": "ЕЁЭ", "F": "Ф", "G": "Г", "H": "Х", "I": "И", "J": "Й", "K": "К", "L": "Л", "M": "М",
+            "N": "Н", "O": "О", "P": "П", "R": "Р", "S": "СШЩ", "T": "Т", "U": "УЮ", "V": "В", "Y": "Ы", "Z": "ЗЖ"}
+LIBRARIES = (("movies", 31956, LIBRARY_ICONS["movies"]), ("cartoons", 31951, LIBRARY_ICONS["cartoons"]), ("shows", 31959, LIBRARY_ICONS["series"]))
+SORTS = (("sorttitle", 31210), ("rating", 31211), ("dateadded", 31212), ("lastplayed", 31213), ("playcount", 31214), ("year", 31215),
+         ("time", 31216), ("mpaa", 31217), ("random", 31218))
+TABS = (("recommended", 31220), ("", 31221), ("collections", 31222), ("playlists", 31266), ("genres", 31223))
+ABOVE = {(columns, column): chip for columns, chips in ((6, (301, 303, 304, 305, 306, 307)), (4, (301, 304, 305, 306)), (3, (302, 305, 306)))
+         for column, chip in enumerate(chips)}  # the control of the header that stands over a column of the grid
+SEASONS = 30
+RESULTS = 48
+
+FONTS = {"lm_card": ("titleSmall", 1.015, {"line": 30}), "lm_text": ("bodyMedium", 1.032, {"line": 30}),
+         "lm_small": ("bodySmall", 1.06, {"line": 24}), "lm_strong": ("labelLarge", 1.013, {"drawn": "Bold"}),
+         "lm_plain": ("bodyMedium", 1.032), "lm_display": ("headlineLarge", 1, {"line": 60}), "lm_tracks": ("titleMedium", 1, {"size": 22.5}),
+         "lm_letter": ("labelSmall", 1), "lm_letter_strong": ("labelSmall", 1, {"drawn": "Bold"}), "lm_long": ("bodyLarge", 1.045, {"line": 36})}
+
+
+def card(density, rail):
+    """(width, height) of a poster of the library's grid; the letters take a lane of their own."""
+    columns = COLUMNS[density]
+    width = (CONTENT - (RAIL if rail else 0) - GUTTER * (columns - 1)) / columns
+    return width, width * 1.5
+
+
+def grid_card(density, rail, lettered=False):
+    filter_height = LETTER_FILTER_HEIGHT if lettered else 0
+    width = min(card(density, rail)[0], (SCREEN[1] - MINI_HEIGHT - 68 - CAPTIONS - FOCUS_ROOM - 2 - filter_height) / 1.5)
+    return width, width * 1.5
+
+
+def row_step(density, height):
+    return height + 10 + 20 * TITLE_LINES[density] + 16 + 16
+
+
+def step(density, rail):
+    return row_step(density, card(density, rail)[1])
+
+
+def grid_step(density, rail, lettered=False):
+    return row_step(density, grid_card(density, rail, lettered)[1])
+
+
+def grid_slide(density, rail, top=68, lettered=False):
+    gap = 2 if top == 68 and grid_card(density, rail, lettered)[1] < card(density, rail)[1] else 0
+    filter_height = LETTER_FILTER_HEIGHT if lettered else 0
+    return min(0, SCREEN[1] - top - filter_height - 2 * grid_step(density, rail, lettered) + 16 - gap)
+
+
+def face(density):
+    """The circle of a portrait: 80 % of the poster of the density."""
+    return card(density, False)[0] * 0.8
+
+
+def titles_with(letter):
+    """Beginnings that stand for a letter of the bar, as values of a smart playlist's rule. Kodi compares Cyrillic letters by case."""
+    if letter == "#":
+        return '"' + '","'.join("0123456789«(.") + '"'
+    other = CYRILLIC.get(letter, "")
+    return '"' + '","'.join([letter, *other, *other.lower()]) + '"'
+
+
+def any_library(condition):
+    """A condition on the library that is shown; `%s` is its name."""
+    return " | ".join(f"[[$EXP[lm_lib_{library}]] + {condition.replace('%s', library)}]" for library, _, _ in LIBRARIES)
+
+
+def sorted_by(field):
+    if field == SORTS[0][0]:
+        return "$EXP[lm_by_title]"
+    return any_library(f"String.IsEqual(Skin.String(sort_%s),{field})")
+
+
+def one_line(density, rail):
+    return f"![$EXP[lm_two_{rail}]]" if TITLE_LINES[density] == 2 else "true"
+
+
+def dense(densities):
+    return " | ".join(f"[$EXP[lm_density_{density}]]" for density in densities)
+
+
+def page_ways():
+    """Where Up and Down lead between the parts of a page. A part may be missing, and Kodi does not pass over a hidden control, so each way names the
+    first part that is there. ((name of the variable, the part itself, ((control, when it is there), ...)), ...)"""
+    facts = tuple((890 + count, f"String.IsEqual(Window(home).Property(lm.p.facts),{count})") for count in (1, 2, 3))
+    below = {"episodes": ((820, "$EXP[lm_has_seasons]"),), "cast": ((880, "$EXP[lm_has_cast]"),), "set": ((875, "$EXP[lm_has_set]"),),
+             "similar": ((870, "$EXP[lm_has_similar]"),), "facts": facts}
+    above = below | {"episodes": ((860, "$EXP[lm_has_episodes]"), (820, "$EXP[lm_has_seasons]"))}
+    order, own = ("episodes", "cast", "set", "similar", "facts"), {"episodes": 860, "cast": 880, "set": 875, "similar": 870}
+    ways = [("Above_title", 9980, ((801, "!String.IsEmpty(Window(home).Property(lm.p.plot.cut))"),)),
+            ("Below_title", 802, sum((below[part] for part in order), ()) + ((8000, "Player.HasAudio"),))]
+    for at, part in enumerate(order[:-1]):
+        ways.append((f"Below_{part}", own[part], sum((below[other] for other in order[at + 1:]), ()) + ((8000, "Player.HasAudio"),)))
+    for at, part in enumerate(order[1:], 1):
+        ways.append((f"Above_{part}", 802, sum((above[other] for other in reversed(order[:at])), ())))
+    return tuple(ways)
+
+
+PICKER = "SetProperty(lm.sheet,library,home)"
+BELOW_VIDEO = "SetFocus($VAR[LM_BelowHeader])"
+BELOW_MUSIC = "SetFocus($VAR[LM_MusicBelow])"
+BELOW_RADIO = "SetFocus($VAR[LM_RadioBelow])"
+HEAD_BELOW = {"video": "50", "music": BELOW_MUSIC, "radio": BELOW_RADIO}
+HEAD_CHIPS = {
+    "video": ((301, "icon", "$VAR[LM_LibraryIcon]", "$VAR[LM_LibraryName]", "true", "lm_surfaceHigh", 32, PICKER, "ActivateWindow(1142)"),
+              (302, "plain", "", "$VAR[LM_TabName]", "true", "lm_surfaceHigh", 0, "SetProperty(lm.sheet,tab,home)", "ActivateWindow(1142)"),
+              (303, "icon", "lexmedia/icons/FilterAlt.png", "$VAR[LM_FilterName]", "$EXP[lm_tab_browse] + !$EXP[lm_folders] + $EXP[lm_not_grouped]", "$VAR[LM_FilterTint]", "", "LexMedia(filters)", "noop"),
+              (304, "icon", "$VAR[LM_SortIcon]", "$VAR[LM_SortName]", "$EXP[lm_tab_browse] + !$EXP[lm_folders] + $EXP[lm_not_grouped]", "lm_surfaceHigh", 0, "SetProperty(lm.sheet,sort,home)", "ActivateWindow(1142)"),
+              (305, "icon", "lexmedia/icons/Category.png", "$VAR[LM_GroupingName]", "$EXP[lm_tab_browse]", "lm_surfaceHigh", 0, "SetProperty(lm.sheet,grouping,home)", "ActivateWindow(1142)")),
+    "music": ((511, "icon", "lexmedia/icons/MusicNote.png", "$LOCALIZE[31412]", "true", "lm_surfaceHigh", 32, "LexMedia(music_sheet,library)", "noop"),
+              (512, "plain", "", "$VAR[LM_MusicTabName]", "true", "lm_surfaceHigh", "", "LexMedia(music_sheet,tab)", "noop"),
+              (513, "icon", "$VAR[LM_SortIcon]", "$LOCALIZE[31401]", "!String.StartsWith(Skin.String(music_sort),date) + ![$EXP[lm_music_plist]]", "lm_surfaceHigh", "", "LexMedia(music_sheet,sort)", "noop"),
+              (510, "icon", "$VAR[LM_SortIcon]", "$LOCALIZE[31402]", "String.StartsWith(Skin.String(music_sort),date) + ![$EXP[lm_music_plist]]", "lm_surfaceHigh", "", "LexMedia(music_sheet,sort)", "noop")),
+    "radio": ((521, "icon", "lexmedia/icons/Radio.png", "$LOCALIZE[31411]", "true", "lm_surfaceHigh", "", "LexMedia(music_sheet,library)", "noop"),
+              (522, "icon", "$VAR[LM_RadioSortIcon]", "$VAR[LM_RadioSortName]", "true", "lm_surfaceHigh", "", "LexMedia(music_sheet,radio_sort)", "noop"))}
+HEAD_BUTTONS = {
+    "video": ((306, 1144, "Shuffle", "LexMedia(shuffle,library)", 310, 307, BELOW_VIDEO, "noop", "lm_surfaceHigh"),
+              (307, 1192, "MoreVert", "SetProperty(lm.sheet,more,home)", 306, "noop", BELOW_VIDEO, "ActivateWindow(1142)", "lm_surfaceHigh")),
+    "music": ((514, 1144, "Shuffle", "LexMedia(music_all)", 519, 515, BELOW_MUSIC, "noop", "lm_surfaceHigh"),
+              (515, 1192, "MoreVert", "LexMedia(music_sheet,more)", 514, "noop", BELOW_MUSIC, "noop", "lm_surfaceHigh")),
+    "radio": ((523, 1144, "Dashboard", "LexMedia(radio_view,50)", 529, 520, BELOW_RADIO, "noop", "$VAR[LM_RadioTint_523]"),
+              (520, 1192, "SetListAll", "LexMedia(radio_view,51)", 523, "noop", BELOW_RADIO, "noop", "$VAR[LM_RadioTint_520]"))}
+HEAD_DOWN = {"video": (("$EXP[lm_all_hidden]", "991"), ("$EXP[lm_tab_playlists] + Integer.IsGreater(Window(home).Property(lm.plist.count),0)", "75"), ("$EXP[lm_tab_playlists]", "noop"), ("$EXP[lm_folders] + Integer.IsGreater(Container(55).NumItems,0)", "55"), ("$EXP[lm_folders]", "noop"), ("true", "50")),
+             "music": (("$EXP[lm_music_plist] + Integer.IsGreater(Window(home).Property(lm.plist.count),0)", "76"), ("$EXP[lm_music_plist]", "noop"), ("$EXP[lm_tag_tracks]", "51"), ("true", "50")), "radio": (("Control.IsVisible(51)", "51"), ("!Control.IsVisible(51)", "50"))}
+HEAD_GROUPS = {"video": (310, 302, "false"), "music": (519, 512, "true"), "radio": (529, 521, "true")}
+
+
+SHEET_LIBRARIES = {701: (31951, "$EXP[lm_lib_cartoons]", "LexMedia(opened,cartoons)", "noop", "hide_cartoons"),
+                   702: (31956, "$EXP[lm_lib_movies]", "LexMedia(opened,movies)", "noop", "hide_movies"),
+                   703: (31957, "false", "LexMedia(switch,music)", "noop", "hide_music"),
+                   704: (31958, "false", "LexMedia(switch,radio)", "noop", "hide_radio"),
+                   705: (31959, "$EXP[lm_lib_shows]", "LexMedia(opened,shows)", "noop", "hide_series")}
+SHEET_PLACES = {"movies": (701, 702), "music": (703,), "radio": (704,), "series": (705,)}
+
+
+def library_sheet_rows(digits):
+    """(id, string, checked, click, then, flag, up, down) of the rows of the library sheet in the order of the libraries."""
+    ids = [row for name in order_of(digits) for row in SHEET_PLACES[name]]
+    return [(row, *SHEET_LIBRARIES[row], ids[at - 1] if at else "noop", ids[at + 1] if at + 1 < len(ids) else "noop") for at, row in enumerate(ids)]
+
+
+NAMES = {"library_sheet_rows": library_sheet_rows, "HEAD_KINDS": tuple(HEAD_CHIPS), "HEAD_CHIPS": HEAD_CHIPS, "HEAD_BUTTONS": HEAD_BUTTONS, "HEAD_GROUPS": HEAD_GROUPS, "HEAD_DOWN": HEAD_DOWN, "HEAD_BELOW": HEAD_BELOW,"PAGE_WAYS": page_ways(), "BY_TITLE": any_library("[String.IsEmpty(Skin.String(sort_%s)) | String.IsEqual(Skin.String(sort_%s),sorttitle)]"),
+         "LIBRARY_LIST": any_library("[String.IsEqual(Skin.String(view_%s),list) | [String.IsEmpty(Skin.String(view_%s)) + Skin.HasSetting(library_list)]]"),
+         "SORTED": any_library("!String.IsEmpty(Skin.String(sort_%s))"),
+         "DESCENDING": any_library("String.IsEqual(Skin.String(order_%s),descending)"),
+         "FILTERED": any_library("!String.IsEmpty(Window(home).Property(lm.filters.%s))"),
+         "sorted_by": sorted_by, "one_line": one_line, "dense": dense, "card": card, "grid_card": grid_card, "step": step, "grid_step": grid_step, "grid_slide": grid_slide, "face": face, "growth_of": growth, "COLUMNS": COLUMNS, "TITLE_LINES": TITLE_LINES, "PLOT_LINES": PLOT_LINES,
+         "LIST_ROW_PITCH": LIST_ROW_PITCH, "LIST_ROW_TOP": LIST_ROW_TOP, "LIST_ROW_HEIGHT": LIST_ROW_HEIGHT, "LETTER_FILTER_HEIGHT": LETTER_FILTER_HEIGHT,
+         "LETTERS": tuple(LETTERS), "titles_with": titles_with, "LIBRARIES": LIBRARIES, "SORTS": SORTS, "ABOVE": ABOVE, "TABS": TABS, "SEASONS": SEASONS,
+         "RESULTS": RESULTS, "RAIL": RAIL, "ENDS": {0: "", 1: "_rail"}}
+
+
+def textures():
+    from ..tokens import tokens
+    given = tokens()["gradients"]["detailBackdrop"]
+    across = shapes.ramp(512, given["leftToRight"])[None, :].repeat(4, 0)
+    down = shapes.ramp(512, given["topToBottom"])[:, None].repeat(64, 1)
+    band = shapes.ramp(256, [(0, 1), (0.6, 1), (1, 0)])[:, None].repeat(64, 1)
+    ring = shapes.ring(108, 108, 54, 12)
+    turn = np.arctan2(*(np.mgrid[0:108, 0:108][::-1] - 53.5)[::1])
+    share = ((np.pi - turn) / (2 * np.pi)) % 1
+    out = {"page_left": shapes.tinted(across), "page_bottom": shapes.tinted(down), "page_band": shapes.tinted(band),
+           "share_track": shapes.tinted(ring * 0.25)}
+    return out | {f"share_{part}": shapes.tinted(ring * (share * 20 <= part)) for part in range(1, 21)}
+
+
+ART_TILES = (("poster", 138.67, 208), ("wide", 212, 119.25), ("logo", 212, 84.8))
+ART_PREVIEWS = (("tall", 40, 60), ("wide", 80, 45), ("logo", 80, 32))
+
+
+def without_start(shape, width):
+    out = shape.copy()
+    out[:, :width] = 0
+    return out
+
+
+def canvas_textures(scale, px):
+    put = {}
+    for density in (1, 2, 5):
+        for rail, end in ((False, ""), (True, "_rail")):
+            for lettered in (False, True) if density == 5 and rail else (False,):
+                width, height = grid_card(density, rail, lettered)
+                name = f"{COLUMNS[density]}{end}{'_lettered' if lettered else ''}"
+                put[f"mask_card_{name}"] = shapes.rounded(px(width), px(height), px(12))
+                put[f"ring_card_{name}"] = shapes.ring(px(width), px(height), px(12), px(2))
+    for density in (1, 2, 5):
+        side = px(face(density))
+        put[f"face_{COLUMNS[density]}"] = shapes.rounded(side, side, side / 2)
+        put[f"face_ring_{COLUMNS[density]}"] = shapes.ring(side, side, side / 2, px(2))
+    for density in range(1, 6):
+        width, height = size("wide", density)
+        put[f"ring_wide_{density}"] = shapes.ring(px(width), px(height), px(12), px(2))
+    for density in range(1, 6):
+        width, height = size("wide", density)
+        put[f"mask_episode_{density}"] = shapes.rounded(px(width), px(height), px(8))
+        put[f"ring_episode_{density}"] = shapes.ring(px(width), px(height), px(8), px(2))
+    for name, width, height in ART_TILES:
+        put[f"mask_art_{name}"] = shapes.rounded(px(width), px(height), px(8))
+        put[f"ring_art_{name}"] = shapes.ring(px(width), px(height), px(8), px(2))
+    for name, width, height in ART_PREVIEWS:
+        put[f"mask_ed_{name}"] = shapes.rounded(px(width), px(height), px(4))
+    put["mask_row"] = shapes.rounded(px(64), px(96), px(10))
+    put["mask_pl"] = shapes.rounded(px(60), px(90), px(8))
+    put["mask_pl_square"] = shapes.rounded(px(90), px(90), px(8))
+    put["mask_row_small"] = shapes.rounded(px(48), px(72), px(10))
+    put["mask_row_round"] = shapes.rounded(px(64), px(64), px(32))
+    put["mask_row_square"] = shapes.rounded(px(64), px(64), px(8))
+    put["mask_tile"] = shapes.rounded(px(card(1, False)[0]), px(100), px(12))
+    put["mask_photo"] = shapes.rounded(px(80), px(80), px(40))
+    put["pill28"] = shapes.rounded(px(28), px(28), px(8))
+    put["pill24"] = shapes.rounded(px(28), px(24), px(12))
+    put["outline"] = shapes.ring(px(60), px(56), px(28), max(1, round(scale)))
+    put["outline_focus"] = shapes.ring(px(60), px(56), px(28), px(2))
+    whole = shapes.rounded(px(96), px(40), px(20))
+    inner = px(2)
+    ringed = whole.copy()
+    ringed[inner:-inner, inner:-inner] -= shapes.ring(whole.shape[1] - 2 * inner, whole.shape[0] - 2 * inner, px(18), inner)
+    for name, shape in (("chip", whole), ("chip_on", ringed.clip(0, 1))):
+        put[f"{name}_start"] = shape[:, :px(32)]
+        put[f"{name}_end"] = without_start(shape, px(32) - 1)
+        shifted = np.zeros((shape.shape[0], shape.shape[1] + px(16)))
+        shifted[:, px(16):] = shape
+        put[f"{name}_plain"] = shifted
+        put[f"{name}_clear"] = without_start(shifted[:, ::-1], px(32))
+    play = np.zeros((px(48), px(126)))
+    play[:, :px(96)] = shapes.rounded(px(96), px(48), px(24))
+    put["play_start"] = play[:, :px(48)]
+    put["play_end"] = np.pad(without_start(play, px(48) - 1), ((px(8), px(8)), (0, 0)))
+    return put

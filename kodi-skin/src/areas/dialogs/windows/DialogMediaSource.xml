@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+	<defaultcontrol>10</defaultcontrol>
+	<depth>DepthOSD</depth>
+	<controls>
+		<control type="label" id="2">
+			<left>-3000</left>
+			<width>10</width>
+			<height>10</height>
+		</control>
+		<control type="label" id="20">
+			<left>-3000</left>
+			<width>10</width>
+			<height>10</height>
+		</control>
+		<include content="LM_Sheet">
+			<param name="title">$INFO[Control.GetLabel(2)]</param>
+			<param name="list">10</param>
+			<control type="textbox">
+				<left>{{32}}</left>
+				<top>{{68}}</top>
+				<width>{{432}}</width>
+				<height>{{40}}</height>
+				<font>lm_detail</font>
+				<textcolor>$VAR[LM_SheetMuted]</textcolor>
+				<label>$LOCALIZE[1021]</label>
+			</control>
+			<control type="list" id="10">
+				<left>{{32}}</left>
+				<top>{{120}}</top>
+				<width>{{432}}</width>
+				<height>{{192}}</height>
+				<orientation>vertical</orientation>
+				<onleft>noop</onleft>
+				<onright>noop</onright>
+				<onup>9001</onup>
+				<ondown>9000</ondown>
+				<scrolltime tween="cubic" easing="out">200</scrolltime>
+				<include content="LM_ChoiceRows">
+					<param name="list">10</param>
+				</include>
+			</control>
+			<control type="grouplist" id="9000">
+				<left>{{32}}</left>
+				<top>{{324}}</top>
+				<width>{{432}}</width>
+				<height>{{48}}</height>
+				<orientation>horizontal</orientation>
+				<itemgap>{{8}}</itemgap>
+				<onleft>noop</onleft>
+				<onright>noop</onright>
+				<onup>10</onup>
+				<ondown>12</ondown>
+				<include content="LM_Pill">
+					<param name="id">11</param>
+					<param name="label">$LOCALIZE[1024]</param>
+					<param name="up">10</param>
+					<param name="down">12</param>
+				</include>
+				<include content="LM_Pill">
+					<param name="id">13</param>
+					<param name="label">$LOCALIZE[15019]</param>
+					<param name="up">10</param>
+					<param name="down">12</param>
+				</include>
+				<include content="LM_Pill">
+					<param name="id">14</param>
+					<param name="label">$LOCALIZE[1210]</param>
+					<param name="up">10</param>
+					<param name="down">12</param>
+				</include>
+			</control>
+			<control type="label">
+				<left>{{32}}</left>
+				<top>{{396}}</top>
+				<width>{{432}}</width>
+				<height>{{20}}</height>
+				<aligny>center</aligny>
+				<font>lm_detail</font>
+				<textcolor>$VAR[LM_SheetMuted]</textcolor>
+				<label>$LOCALIZE[1022]</label>
+			</control>
+			<control type="edit" id="12">
+				<description>Name</description>
+				<left>{{32}}</left>
+				<top>{{424}}</top>
+				<width>{{432}}</width>
+				<height>{{48}}</height>
+				<font>lm_body</font>
+				<textcolor>$VAR[LM_SheetInk]</textcolor>
+				<focusedcolor>$VAR[LM_SheetFillInk]</focusedcolor>
+				<textoffsetx>{{16}}</textoffsetx>
+				<aligny>center</aligny>
+				<texturefocus border="{{12}}" colordiffuse="$VAR[LM_SheetFill]">lexmedia/[[canvas]]/box12.png</texturefocus>
+				<texturenofocus border="{{12}}" colordiffuse="$VAR[LM_SheetHigh]">lexmedia/[[canvas]]/box12.png</texturenofocus>
+				<label></label>
+				<onleft>noop</onleft>
+				<onright>noop</onright>
+				<onup>9000</onup>
+				<ondown>9001</ondown>
+			</control>
+			<control type="grouplist" id="9001">
+				<left>{{32}}</left>
+				<top>{{656}}</top>
+				<width>{{432}}</width>
+				<height>{{48}}</height>
+				<orientation>horizontal</orientation>
+				<align>right</align>
+				<itemgap>{{8}}</itemgap>
+				<onleft>noop</onleft>
+				<onright>noop</onright>
+				<onup>12</onup>
+				<ondown>10</ondown>
+				<include content="LM_Pill">
+					<param name="id">19</param>
+					<param name="label">$LOCALIZE[222]</param>
+					<param name="up">12</param>
+					<param name="down">10</param>
+				</include>
+				<include content="LM_Pill">
+					<param name="id">18</param>
+					<param name="label">$LOCALIZE[186]</param>
+					<param name="rest">lm_primaryRest</param>
+					<param name="font">lm_strong</param>
+					<param name="up">12</param>
+					<param name="down">10</param>
+				</include>
+			</control>
+		</include>
+	</controls>
+</window>

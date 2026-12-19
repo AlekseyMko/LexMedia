@@ -1,0 +1,49 @@
+import re
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1] / "kodi-skin"
+sys.path.insert(0, str(ROOT))
+
+KEPT_IDS = {
+    "DialogSelect": {1, 3, 5, 6, 7, 8},
+    "DialogConfirm": {1, 9, 10, 11, 12, 20},
+    "DialogSettings": {2, 5, 7, 8, 9, 11, 12, 13, 14, 28, 29, 30},
+    "DialogSlider": {10, 11, 12, 13, 14},
+    "DialogNumeric": {1, 4, 10, 19, 21, 23},
+    "DialogKeyboard": {300, 301, 311, 312, 100, 132, 8, 32},
+    "DialogNotification": {400, 401, 402},
+    "DialogColorPicker": {1, 6, 7},
+    "DialogTextViewer": {1, 5, 1000},
+    "DialogButtonMenu": {9000},
+    "SettingsCategory": {2, 3, 5, 6, 10, 20},
+    "DialogAddonSettings": {2, 3, 5, 6, 10, 20, 28, 29, 30},
+    "DialogExtendedProgressBar": {30, 31, 32},
+}
+
+
+@pytest.fixture(scope="module")
+def skin(skin_built):
+    return skin_built
+
+
+@pytest.mark.parametrize("window", sorted(KEPT_IDS))
+def test_a_window_keeps_the_controls_kodi_expects(skin, window):
+    for canvas in ("xml", "uhd"):
+        text = (skin / canvas / f"{window}.xml").read_text()
+        ids = {int(number) for number in re.findall(r'<control[^>]* id="(\d+)"', text)}
+        ids |= {int(number) for number in re.findall(r'<param name="id">(\d+)</param>', text)}
+        assert KEPT_IDS[window] <= ids, (canvas, KEPT_IDS[window] - ids)
+
+
+def test_the_stock_pictures_are_drawn_again(skin):
+    for name in ("buttons/button-fo.png", "buttons/dialogbutton-nofo.png", "lists/focus.png", "buttons/radio-button-on.png"):
+        assert (skin / "media" / name).read_bytes()[:4] == b"\x89PNG"
+    assert (skin / "media/buttons/radio-button-on.png").stat().st_size != (ROOT / "src/estuary/media/buttons/radio-button-on.png").stat().st_size
+
+
+def test_no_dialog_names_plezy(skin):
+    for file in skin.rglob("*.xml"):
+        assert "plezy" not in file.read_text().lower(), file

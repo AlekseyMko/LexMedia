@@ -1,0 +1,11 @@
+{"pictures": {
+  "settings": {
+   "plezy": "settings-01-hub.jpg",
+   "checks": [
+    {"name": "first row", "box": [158, 108, 1162, 172]},
+    {"name": "second row", "box": [158, 174, 1162, 236]}
+   ],
+   "masked": [[158, 20, 1162, 90], [0, 90, 150, 720], [158, 600, 1162, 720], [0, 0, 1280, 20]]
+  }
+ },
+ "motion": {}}

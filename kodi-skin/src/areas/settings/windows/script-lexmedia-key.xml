@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window type="dialog">
+	<defaultcontrol always="true">690</defaultcontrol>
+	<controls>
+		<include content="LM_Sheet">
+			<param name="title">$INFO[Window.Property(title)]</param>
+			<param name="list">690</param>
+			<control type="label">
+				<left>{{32}}</left>
+				<top>{{92}}</top>
+				<width>{{432}}</width>
+				<height>{{24}}</height>
+				<aligny>center</aligny>
+				<font>lm_body</font>
+				<textcolor>$VAR[LM_SheetInk]</textcolor>
+				<label>$INFO[Window.Property(note)]</label>
+			</control>
+		</include>
+	</controls>
+</window>

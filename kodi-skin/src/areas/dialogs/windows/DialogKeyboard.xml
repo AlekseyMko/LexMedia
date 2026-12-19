@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+	<defaultcontrol always="true">300</defaultcontrol>
+	<depth>DepthDialog+</depth>
+	<animation type="WindowOpen" reversible="false">
+		<effect type="fade" start="0" end="100" time="200"/>
+		<effect type="slide" start="0,{{120}}" end="0,0" time="240" tween="cubic" easing="out"/>
+	</animation>
+	<animation type="WindowClose" reversible="false">
+		<effect type="fade" start="100" end="0" time="160"/>
+		<effect type="slide" start="0,0" end="0,{{120}}" time="200" tween="cubic" easing="in"/>
+	</animation>
+	<controls>
+		<control type="group">
+			<visible>!Window.IsVisible(numericinput)</visible>
+			<control type="image">
+				<top>{{300}}</top>
+				<width>{{1280}}</width>
+				<height>{{420}}</height>
+				<texture colordiffuse="$VAR[LM_SheetBack]">lexmedia/white.png</texture>
+			</control>
+			<control type="label" id="311">
+				<left>{{96}}</left>
+				<top>{{316}}</top>
+				<width>{{1088}}</width>
+				<height>{{32}}</height>
+				<aligny>center</aligny>
+				<font>lm_header</font>
+				<textcolor>$VAR[LM_SheetInk]</textcolor>
+				<label></label>
+			</control>
+			<control type="image">
+				<left>{{96}}</left>
+				<top>{{356}}</top>
+				<width>{{1088}}</width>
+				<height>{{56}}</height>
+				<texture border="{{8}}" colordiffuse="$VAR[LM_SheetInk]">lexmedia/[[canvas]]/dialogs/ring8.png</texture>
+			</control>
+			<control type="edit" id="312">
+				<left>{{112}}</left>
+				<top>{{356}}</top>
+				<width>{{1056}}</width>
+				<height>{{56}}</height>
+				<font>lm_header</font>
+				<textcolor>$VAR[LM_SheetInk]</textcolor>
+				<aligny>center</aligny>
+				<texturefocus />
+				<texturenofocus />
+				<onup></onup>
+				<ondown></ondown>
+				<onleft></onleft>
+				<onright></onright>
+			</control>
+			<control type="label" id="313">
+				<left>{{96}}</left>
+				<top>{{416}}</top>
+				<width>{{1088}}</width>
+				<height>{{24}}</height>
+				<font>lm_title</font>
+				<textcolor>$VAR[LM_SheetMuted]</textcolor>
+			</control>
+			<control type="label" id="314">
+				<left>{{-3000}}</left>
+				<width>{{10}}</width>
+				<height>{{10}}</height>
+			</control>
+			<control type="group" id="78500">
+				<left>{{96}}</left>
+				<top>{{436}}</top>
+				<onright>95200</onright>
+				<repeat row="0..3">
+				<control type="grouplist">
+					<left>0</left>
+					<top>{{row * 56}}</top>
+					<width>{{700}}</width>
+					<height>{{48}}</height>
+					<itemgap>{{6}}</itemgap>
+					<orientation>horizontal</orientation>
+					<onleft>noop</onleft>
+					<onright>95200</onright>
+					<onup>[["noop" if row == 0 else 100 + 20 * (row - 1)]]</onup>
+					<ondown>[[100 + 20 * (row + 1) if row < 3 else 304]]</ondown>
+					<repeat col="0..12">
+					<control type="button" id="[[100 + 20 * row + col]]">
+						<width>{{48}}</width>
+						<height>{{48}}</height>
+						<font>lm_body</font>
+						<align>center</align>
+						<aligny>center</aligny>
+						<textcolor>$VAR[LM_SheetInk]</textcolor>
+						<focusedcolor>$VAR[LM_SheetFillInk]</focusedcolor>
+						<texturefocus border="{{12}}" colordiffuse="$VAR[LM_SheetFill]">lexmedia/[[canvas]]/box12.png</texturefocus>
+						<texturenofocus border="{{12}}" colordiffuse="$VAR[LM_SheetHigh]">lexmedia/[[canvas]]/box12.png</texturenofocus>
+						<onup>[["noop" if row == 0 else 100 + 20 * (row - 1) + col]]</onup>
+						<ondown>[[100 + 20 * (row + 1) + col if row < 3 else {0: 304, 1: 303, 2: 302, 3: 32, 4: 32, 5: 32, 6: 32, 7: 305, 8: 306}.get(col, 8)]]</ondown>
+						<onleft></onleft>
+						<onright></onright>
+					</control>
+					</repeat>
+				</control>
+				</repeat>
+				<control type="grouplist">
+					<left>0</left>
+					<top>{{224}}</top>
+					<width>{{700}}</width>
+					<height>{{48}}</height>
+					<itemgap>{{6}}</itemgap>
+					<orientation>horizontal</orientation>
+					<onleft>noop</onleft>
+					<onright>95200</onright>
+					<onup>160</onup>
+					<ondown>noop</ondown>
+					<repeat id,icon,w,up="(304,'letters',48,160),(303,'capslock',48,161),(302,'shift',48,162),(32,'spacebar',210,164),(305,'arrowleft',48,167),(306,'arrowright',48,168),(8,'backspace',102,169)">
+					<control type="radiobutton" id="[[id]]">
+						<width>{{w}}</width>
+						<height>{{48}}</height>
+						<texturefocus border="{{12}}" colordiffuse="$VAR[LM_SheetFill]">lexmedia/[[canvas]]/box12.png</texturefocus>
+						<texturenofocus border="{{12}}" colordiffuse="$VAR[LM_SheetHigh]">lexmedia/[[canvas]]/box12.png</texturenofocus>
+						<repeat state="('on','off')">
+						<textureradio[[state]]focus colordiffuse="$VAR[LM_SheetFillInk]">icons/keyboard/[["accents" if id == 304 and state == "off" else icon]].png</textureradio[[state]]focus>
+						<textureradio[[state]]nofocus colordiffuse="$VAR[LM_SheetInk]">icons/keyboard/[["accents" if id == 304 and state == "off" else icon]].png</textureradio[[state]]nofocus>
+						</repeat>
+						<radioposx>{{(w - 24) / 2}}</radioposx>
+						<radioposy>{{12}}</radioposy>
+						<radiowidth>{{24}}</radiowidth>
+						<radioheight>{{24}}</radioheight>
+						<onup>[[up]]</onup>
+						<ondown>noop</ondown>
+						<onleft></onleft>
+						<onright></onright>
+					</control>
+					</repeat>
+				</control>
+			</control>
+			<control type="grouplist" id="95200">
+				<left>{{880}}</left>
+				<top>{{436}}</top>
+				<width>{{304}}</width>
+				<height>{{272}}</height>
+				<orientation>vertical</orientation>
+				<itemgap>{{8}}</itemgap>
+				<onleft>78500</onleft>
+				<onright>noop</onright>
+				<onup>noop</onup>
+				<ondown>noop</ondown>
+				<repeat id,label,strong="(300,'$LOCALIZE[12321]',True),(301,'$LOCALIZE[222]',False),(310,'',False),(309,'',False),(307,'$LOCALIZE[1006]',False)">
+				<include content="LM_Pill">
+					<param name="id">[[id]]</param>
+					<param name="label">[[label]]</param>
+					<param name="wmin">{{304}}</param>
+					<param name="wmax">{{304}}</param>
+					<param name="up">[["noop" if id == 300 else ""]]</param>
+					<param name="font">[["lm_strong" if strong else "lm_title"]]</param>
+					<param name="rest">[["lm_primaryRest" if strong else "$VAR[LM_SheetHigh]"]]</param>
+				</include>
+				</repeat>
+			</control>
+		</control>
+	</controls>
+</window>

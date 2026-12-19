@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LexMedia | A living room skin for Kodi 21</title>
+<meta name="description" content="See LexMedia in Kodi 21. Explore the movie grid, music library, mini player and settings in eight screenshots.">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="images/icon.png">
+</head>
+<body>
+<header>
+<a class="brand" href="#top"><img src="images/icon.png" width="38" height="38" alt="">LexMedia</a>
+<nav><a href="#tour">Gallery</a><a href="#features">Features</a><a href="#install">Install</a></nav>
+<a class="github" href="https://github.com/AlekseyMko/LexMedia">GitHub ↗</a>
+</header>
+<main id="top">
+<section class="hero">
+<div>
+<div class="eyebrow">Kodi 21 skin &nbsp; / &nbsp; Preview</div>
+<h1>Movie night.<br><span>Music all day.</span></h1>
+<p>Browse your Kodi library from the sofa. Choose a film, find the next episode or play an album.</p>
+<div class="actions"><a class="cta" href="#install">How to install ↓</a><a href="#tour">Explore the skin</a></div>
+</div>
+<a class="tv" href="images/showcase/home.png"><img src="images/showcase/home.png" width="1280" height="720" alt="Open the full Kodi Home screen with Blender films and independent music"></a>
+</section>
+<section id="tour">
+<div class="eyebrow">Gallery</div>
+<h2>Inside LexMedia</h2>
+<div class="tabs" aria-label="Choose a Kodi screen" role="group">
+<button aria-pressed="false" data-id="showcase/home" data-text="Home shows recently added movies and albums.">Home</button>
+<button aria-pressed="true" data-id="showcase/movies" data-text="Browse animated films from Blender Studio.">Movies</button>
+<button aria-pressed="false" data-id="showcase/records" data-text="Browse albums by Purrple Cat and Josh Woodward.">Albums</button>
+<button aria-pressed="false" data-id="showcase/songs" data-text="The sort controls stay above the track list as you scroll.">Tracks</button>
+<button aria-pressed="false" data-id="showcase/playing" data-text="Control playback from the bottom of the Home screen.">Mini player</button>
+<button aria-pressed="false" data-id="appearance" data-text="Choose a palette and the size and spacing of your cards.">Appearance</button>
+<button aria-pressed="false" data-id="libraries" data-text="Arrange your libraries and hide the ones you don't use.">Libraries</button>
+<button aria-pressed="false" data-id="advanced" data-text="Reach Kodi's advanced settings from the same menu.">Advanced</button>
+</div>
+<figure>
+<a id="zoom" href="images/showcase/movies.png"><img id="screen" loading="lazy" src="images/showcase/movies.png" width="1280" height="720" alt="Blender films in the movie grid"></a>
+<figcaption id="caption" aria-live="polite">Browse animated films from Blender Studio.</figcaption>
+</figure>
+</section>
+<section id="features">
+<div class="eyebrow">Features</div>
+<h2>Made for the sofa</h2>
+<div class="features">
+<article><h3>Movies &amp; TV</h3><p>Choose Grid or List separately for movies and TV shows. Open an episode's menu to mark just that episode as watched.</p></article>
+<article><h3>Music &amp; radio</h3><p>Browse scanned music by artist, album or genre. Radio List shows station details when your PVR provider supplies them.</p></article>
+<article><h3>Mini player</h3><p>The mini player shows the current track at the bottom of the Home screen. Pause or resume music right there.</p></article>
+<article><h3>Library layout</h3><p>Reorder or hide libraries in Manage Libraries. Change the size and spacing of cards in Appearance.</p></article>
+</div>
+</section>
+<section id="install">
+<div><div class="eyebrow">Installation</div><h2>Try LexMedia</h2>
+<p>Tested on Linux with Kodi 21.3. Try the preview in a separate Kodi profile with your own media.</p>
+<a class="cta" href="https://github.com/AlekseyMko/LexMedia/blob/main/CONTRIBUTING.md#build-and-test">Build the preview ↗</a></div>
+<ol>
+<li>After building the preview, open <strong>dist/</strong>. Leave both ZIP files intact. If you download from <a href="https://github.com/AlekseyMko/LexMedia/releases">Releases</a>, choose both files from the same release.</li>
+<li>In Kodi, choose <strong>Add-ons &gt; Install from zip file</strong>. Install <strong>script.lexmedia</strong> first and <strong>skin.lexmedia</strong> second.</li>
+<li>Confirm the switch to LexMedia. The <a href="https://github.com/AlekseyMko/LexMedia#try-it-in-kodi">setup guide</a> covers optional keyboard shortcuts and how to switch back.</li>
+</ol>
+</section>
+</main>
+<footer><span>Independent Kodi skin. No media included.<br><a href="https://github.com/AlekseyMko/LexMedia/blob/main/NOTICE.md#gallery">Demo artwork credits</a></span><a href="https://github.com/AlekseyMko/LexMedia/issues">Report an issue ↗</a></footer>
+<script>
+const screenImage = document.querySelector('#screen')
+const controls = document.querySelectorAll('button[data-id]')
+for (const button of controls) {
+  button.onclick = () => {
+    for (const other of controls) other.setAttribute('aria-pressed', other === button)
+    screenImage.src = document.querySelector('#zoom').href = 'images/' + button.dataset.id + '.png'
+    screenImage.alt = document.querySelector('#caption').textContent = button.dataset.text
+  }
+}
+</script>
+</body>
+</html>

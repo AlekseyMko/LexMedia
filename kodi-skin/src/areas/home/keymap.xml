@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<keymap>
+  <Home>
+    <mouse>
+      <wheelup>Up</wheelup>
+      <wheeldown>Down</wheeldown>
+      <rightclick>LexMedia(menu,home)</rightclick>
+    </mouse>
+    <keyboard>
+      <menu>LexMedia(menu,home)</menu>
+      <c>LexMedia(menu,home)</c>
+      <browser_back>SetFocus(9000)</browser_back>
+      <browser_back mod="longpress">SetFocus(9000)</browser_back>
+      <escape>SetFocus(9000)</escape>
+      <escape mod="longpress">SetFocus(9000)</escape>
+    </keyboard>
+  </Home>
+</keymap>

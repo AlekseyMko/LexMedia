@@ -1,0 +1,335 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window type="window" id="1143">
+	<defaultcontrol always="true">1300</defaultcontrol>
+	<backgroundcolor>lm_background</backgroundcolor>
+	<onload condition="$EXP[lm_pl_editing]">SetFocus(1305)</onload>
+	<onunload>ClearProperty(lm.menu,home)</onunload>
+	<animation effect="fade" start="0" end="100" time="220" condition="!$EXP[lm_reduced]">WindowOpen</animation>
+	<animation effect="fade" start="100" end="0" time="180" condition="!$EXP[lm_reduced]">WindowClose</animation>
+	<controls>
+		<control type="group" id="5000">
+
+			<include content="LM_BackButton">
+				<param name="left">{{106}}</param>
+				<param name="top">{{24}}</param>
+			</include>
+			<control type="button" id="9980">
+				<left>{{106}}</left>
+				<top>{{24}}</top>
+				<width>{{40}}</width>
+				<height>{{40}}</height>
+				<texturefocus/>
+				<texturenofocus/>
+				<label/>
+				<onfocus>ClearProperty(lm.menu,home)</onfocus>
+				<onup>noop</onup>
+				<ondown condition="$EXP[lm_pl_editing]">1305</ondown>
+				<ondown>1301</ondown>
+				<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
+				<onleft>9000</onleft>
+				<onright>noop</onright>
+				<onclick>SetFocus(9990)</onclick>
+			</control>
+			<control type="label" id="1310">
+				<left>{{158}}</left>
+				<top>{{24}}</top>
+				<width>{{1008}}</width>
+				<height>{{40}}</height>
+				<aligny>center</aligny>
+				<font>lm_section</font>
+				<textcolor>lm_text</textcolor>
+				<label>$INFO[Window(home).Property(lm.pl.name)]</label>
+			</control>
+			<control type="label" id="1311">
+				<left>{{158}}</left>
+				<top>{{64}}</top>
+				<width>{{1008}}</width>
+				<height>{{24}}</height>
+				<aligny>center</aligny>
+				<font>lm_detail</font>
+				<textcolor>lm_textMuted</textcolor>
+				<label>$LOCALIZE[31273]</label>
+				<visible>!String.IsEmpty(Window(home).Property(lm.pl.smart))</visible>
+			</control>
+			<control type="grouplist" id="1300">
+				<left>{{106}}</left>
+				<top>{{100}}</top>
+				<width>{{1060}}</width>
+				<height>{{40}}</height>
+				<orientation>horizontal</orientation>
+				<itemgap>{{-20}}</itemgap>
+				<defaultcontrol>1301</defaultcontrol>
+				<onup>9980</onup>
+				<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
+				<onleft>9000</onleft>
+				<onright>noop</onright>
+				<include content="LM_PlaylistChip">
+					<param name="id">1301</param>
+					<param name="before">1321</param>
+					<param name="icon">lexmedia/icons/PlayArrow.png</param>
+					<param name="label">$LOCALIZE[31268]</param>
+					<param name="tint">lm_primaryRest</param>
+					<param name="visible">!$EXP[lm_pl_editing]</param>
+					<param name="click">LexMedia(playlist_play,0)</param>
+				</include>
+				<include content="LM_PlaylistChip">
+					<param name="id">1302</param>
+					<param name="before">1322</param>
+					<param name="icon">lexmedia/icons/Shuffle.png</param>
+					<param name="label">$LOCALIZE[31269]</param>
+					<param name="visible">!$EXP[lm_pl_editing]</param>
+					<param name="click">LexMedia(playlist_shuffle)</param>
+				</include>
+				<include content="LM_PlaylistChip">
+					<param name="id">1303</param>
+					<param name="before">1323</param>
+					<param name="icon">lexmedia/icons/Edit.png</param>
+					<param name="label">$LOCALIZE[31270]</param>
+					<param name="visible">String.IsEmpty(Window(home).Property(lm.pl.smart))</param>
+					<param name="enable">!$EXP[lm_pl_editing]</param>
+					<param name="click">LexMedia(playlist_edit)</param>
+				</include>
+				<include content="LM_PlaylistChip">
+					<param name="id">1304</param>
+					<param name="before">1324</param>
+					<param name="icon">lexmedia/icons/Delete.png</param>
+					<param name="label">$LOCALIZE[31271]</param>
+					<param name="visible">String.IsEmpty(Window(home).Property(lm.pl.smart))</param>
+					<param name="enable">!$EXP[lm_pl_editing]</param>
+					<param name="click">LexMedia(playlist_delete)</param>
+				</include>
+				<include content="LM_PlaylistChip">
+					<param name="id">1305</param>
+					<param name="before">1325</param>
+					<param name="icon">lexmedia/icons/Check.png</param>
+					<param name="label">$LOCALIZE[31272]</param>
+					<param name="tint">lm_primaryRest</param>
+					<param name="visible">$EXP[lm_pl_editing]</param>
+					<param name="click">LexMedia(playlist_edit)</param>
+				</include>
+			</control>
+			<control type="group">
+			<include content="LM_PlayerScroll"><param name="when">Container(1350).Position(4)</param><param name="offset">{{-10}}</param></include>
+			<control type="list" id="1350">
+				<left>{{106}}</left>
+				<top>{{168}}</top>
+				<width>{{1066.67}}</width>
+				<height>{{552}}</height>
+				<orientation>vertical</orientation>
+				<onup condition="$EXP[lm_pl_editing]">1305</onup>
+				<onup>1301</onup>
+				<include content="LM_DownToMiniPlayer"/>
+				<ondown>noop</ondown>
+				<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
+				<onleft>9000</onleft>
+				<onright condition="$EXP[lm_pl_editing] + Integer.IsGreater(Container(1350).NumItems,1) + !Integer.IsEqual(Container(1350).CurrentItem,1)">1351</onright>
+				<onright condition="$EXP[lm_pl_editing]">1351</onright>
+				<onright>noop</onright>
+				<onfocus>ClearProperty(lm.menu,home)</onfocus>
+				<onfocus>SetProperty(lm.at,playlist,home)</onfocus>
+				<scrolltime tween="cubic" easing="out">200</scrolltime>
+				<preloaditems>3</preloaditems>
+				<repeat look="'item','focused'">
+				<[[look]]layout width="{{1066.67}}" height="{{100}}">
+					<repeat edit,when,wide="(0,'!$EXP[lm_pl_editing]',1066.67),(1,'$EXP[lm_pl_editing]',892)">
+					<control type="image">
+						<width>{{wide}}</width>
+						<height>{{96}}</height>
+						<texture border="{{4}}" colordiffuse="lm_surfaceHigh">lexmedia/[[canvas]]/box4.png</texture>
+						<visible>[[when]]</visible>
+					</control>
+					<repeat f="(1,) if look == 'focused' else ()">
+					<control type="image">
+						<width>{{wide}}</width>
+						<height>{{96}}</height>
+						<texture border="{{4}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/box4.png</texture>
+						<visible>[[when]] + $EXP[lm_pl_row_focus]</visible>
+					</control>
+					</repeat>
+					</repeat>
+					<repeat shape,mask,w,when="('video','mask_pl',60,'String.IsEmpty(Window(home).Property(lm.pl.music))'),('music','mask_pl_square',90,'!String.IsEmpty(Window(home).Property(lm.pl.music))')">
+					<control type="image">
+						<left>{{12}}</left>
+						<top>{{3}}</top>
+						<width>{{w}}</width>
+						<height>{{90}}</height>
+						<texture colordiffuse="lm_surfaceHighest">lexmedia/[[canvas]]/[[mask]].png</texture>
+						<visible>[[when]]</visible>
+					</control>
+					<control type="image">
+						<left>{{12}}</left>
+						<top>{{3}}</top>
+						<width>{{w}}</width>
+						<height>{{90}}</height>
+						<aspectratio scalediffuse="false">scale</aspectratio>
+						<texture background="true" diffuse="lexmedia/[[canvas]]/[[mask]].png">$INFO[ListItem.Art(thumb)]</texture>
+						<visible>[[when]]</visible>
+					</control>
+					</repeat>
+					<control type="group">
+						<left>{{84}}</left>
+						<animation effect="slide" end="{{30}},0" time="0" condition="!String.IsEmpty(Window(home).Property(lm.pl.music))">Conditional</animation>
+						<repeat edit,when,wide="(0,'!$EXP[lm_pl_editing]',930),(1,'$EXP[lm_pl_editing]',730)">
+						<control type="label">
+							<top>{{20}}</top>
+							<width>{{wide}}</width>
+							<height>{{28}}</height>
+							<aligny>center</aligny>
+							<font>lm_title</font>
+							<textcolor>[["$VAR[LM_PlInk]" if look == "focused" else "lm_text"]]</textcolor>
+							<selectedcolor>[["$VAR[LM_PlInk]" if look == "focused" else "lm_text"]]</selectedcolor>
+							<label>$INFO[ListItem.Label]</label>
+							<visible>[[when]]</visible>
+						</control>
+						<control type="label">
+							<top>{{50}}</top>
+							<width>{{wide}}</width>
+							<height>{{22}}</height>
+							<aligny>center</aligny>
+							<font>lm_caption</font>
+							<textcolor>[["$VAR[LM_PlSoft]" if look == "focused" else "lm_textMuted"]]</textcolor>
+							<selectedcolor>[["$VAR[LM_PlSoft]" if look == "focused" else "lm_textMuted"]]</selectedcolor>
+							<label>$INFO[ListItem.Label2]</label>
+							<visible>[[when]]</visible>
+						</control>
+						</repeat>
+					</control>
+					<repeat id,x,icon,edge="(1351,902,'Close','false'),(1352,960,'ArrowUp','Integer.IsEqual(ListItem.CurrentItem,1)'),(1353,1018,'ArrowDown','String.IsEqual(ListItem.CurrentItem,Container(1350).NumItems)')">
+					<control type="image">
+						<left>{{x}}</left>
+						<top>{{24}}</top>
+						<width>{{48}}</width>
+						<height>{{48}}</height>
+						<texture colordiffuse="lm_surfaceHigh">lexmedia/circle.png</texture>
+						<visible>$EXP[lm_pl_editing]</visible>
+					</control>
+					<repeat f="(1,) if look == 'focused' else ()">
+					<control type="image">
+						<left>{{x}}</left>
+						<top>{{24}}</top>
+						<width>{{48}}</width>
+						<height>{{48}}</height>
+						<texture colordiffuse="$VAR[LM_FocusFill]">lexmedia/circle.png</texture>
+						<visible>Control.HasFocus([[id]]) + $EXP[lm_pl_editing]</visible>
+					</control>
+					</repeat>
+					<repeat colour,when="('$VAR[LM_PlCircle_' + str(id) + ']' if look == 'focused' else 'lm_text','!'),('lm_textFaint','')">
+					<control type="image">
+						<left>{{x+12}}</left>
+						<top>{{36}}</top>
+						<width>{{24}}</width>
+						<height>{{24}}</height>
+						<texture colordiffuse="[[colour]]">lexmedia/icons/[[icon]].png</texture>
+						<visible>$EXP[lm_pl_editing] + [[when]][[edge]]</visible>
+					</control>
+					</repeat>
+					</repeat>
+				</[[look]]layout>
+				</repeat>
+				<content>
+					<repeat n="0..499">
+					<item>
+						<label>$INFO[Window(home).Property(lm.pl.[[n]].name)]</label>
+						<label2>$INFO[Window(home).Property(lm.pl.[[n]].subtitle)]</label2>
+						<thumb>$INFO[Window(home).Property(lm.pl.[[n]].thumb)]</thumb>
+						<property name="stamp">$INFO[Window(home).Property(lm.pl.[[n]].stamp)]</property>
+						<visible>!String.IsEmpty(Window(home).Property(lm.pl.[[n]].name))</visible>
+						<onclick>LexMedia(playlist_play,[[n]])</onclick>
+					</item>
+					</repeat>
+				</content>
+			</control>
+			<repeat id,action,prev="(1351,'playlist_remove','1350'),(1352,'playlist_move,$INFO[Container(1350).CurrentItem],-1','1351'),(1353,'playlist_move,$INFO[Container(1350).CurrentItem],1','1352')">
+			<control type="button" id="[[id]]">
+				<description>Stands for the round buttons of the row in focus, which Kodi cannot reach inside a list</description>
+				<left>{{-1300}}</left>
+				<width>1</width>
+				<height>1</height>
+				<texturefocus/>
+				<texturenofocus/>
+				<label/>
+				<visible>$EXP[lm_pl_editing]</visible>
+				<onup>Control.Move(1350,-1)</onup>
+				<include content="LM_DownToMiniPlayer"><param name="when">Integer.IsEqual(Container(1350).CurrentItem,Container(1350).NumItems)</param></include>
+				<ondown condition="!Player.HasAudio | !Integer.IsEqual(Container(1350).CurrentItem,Container(1350).NumItems)">Control.Move(1350,1)</ondown>
+				<repeat r="(1,) if id == 1351 else ()">
+				<onleft>1350</onleft>
+				<onright condition="!Integer.IsEqual(Container(1350).CurrentItem,1)">1352</onright>
+				<onright condition="Integer.IsGreater(Container(1350).NumItems,1)">1353</onright>
+				<onright>noop</onright>
+				<onclick>LexMedia(playlist_remove,$INFO[Container(1350).CurrentItem])</onclick>
+				</repeat>
+				<repeat r="(1,) if id == 1352 else ()">
+				<onleft>1351</onleft>
+				<onright condition="!String.IsEqual(Container(1350).CurrentItem,Container(1350).NumItems)">1353</onright>
+				<onright>noop</onright>
+				<onclick>LexMedia(playlist_move,$INFO[Container(1350).CurrentItem],-1)</onclick>
+				</repeat>
+				<repeat r="(1,) if id == 1353 else ()">
+				<onleft condition="!Integer.IsEqual(Container(1350).CurrentItem,1)">1352</onleft>
+				<onleft>1351</onleft>
+				<onright>noop</onright>
+				<onclick>LexMedia(playlist_move,$INFO[Container(1350).CurrentItem],1)</onclick>
+				</repeat>
+				<onback>SetFocus(9990)</onback>
+			</control>
+			</repeat>
+			<repeat k="0..5">
+			<repeat id,x,action="(1360,902,'playlist_remove,$INFO[Container(1350).CurrentItem]'),(1370,960,'playlist_move,$INFO[Container(1350).CurrentItem],-1'),(1380,1018,'playlist_move,$INFO[Container(1350).CurrentItem],1')">
+			<control type="button" id="[[id + k]]">
+				<description>The pointer's way to the round buttons drawn in a row: one over each place of the list, live for the row that shows there</description>
+				<left>{{106 + x}}</left>
+				<top>{{168 + 100 * k + 24}}</top>
+				<width>{{48}}</width>
+				<height>{{48}}</height>
+				<texturefocus/>
+				<texturenofocus/>
+				<label/>
+				<onup>SetFocus(1350)</onup>
+				<ondown>SetFocus(1350)</ondown>
+				<onleft>SetFocus(1350)</onleft>
+				<onright>SetFocus(1350)</onright>
+				<repeat p="(lambda k: [x for x in (0, 1, 2, 3, 4, 5) if x != k])(k)">
+				<onclick condition="Integer.IsEqual(Container(1350).Position,[[p]])">Control.Move(1350,[[k - p]])</onclick>
+				</repeat>
+				<onclick condition="Integer.IsEqual(Container(1350).Position,[[k]])">SetFocus(1350)</onclick>
+				<onclick condition="Integer.IsEqual(Container(1350).Position,[[k]])">LexMedia([[action]])</onclick>
+				<visible>$EXP[lm_pl_editing] + [[(lambda k: " | ".join(f"[Integer.IsEqual(Container(1350).Position,{p}) + !String.IsEmpty(Container(1350).ListItemNoWrap({k - p}).Label)]" for p in (0, 1, 2, 3, 4, 5)))(k)]]</visible>
+			</control>
+			</repeat>
+			</repeat>
+			<control type="label" id="1390">
+				<left>{{106}}</left>
+				<top>{{300}}</top>
+				<width>{{1066.67}}</width>
+				<height>{{40}}</height>
+				<align>center</align>
+				<aligny>center</aligny>
+				<font>lm_body</font>
+				<textcolor>lm_textMuted</textcolor>
+				<label>$LOCALIZE[31274]</label>
+				<visible>Integer.IsEqual(Container(1350).NumItems,0)</visible>
+			</control>
+		</control>
+		<control type="button" id="9990">
+			<description>Back comes here by the keymap: out of edit mode first, then out of the page.</description>
+			<left>{{-1300}}</left>
+			<width>1</width>
+			<height>1</height>
+			<texturefocus/>
+			<texturenofocus/>
+			<label/>
+			<onup>noop</onup>
+			<ondown>noop</ondown>
+			<onleft>noop</onleft>
+			<onright>noop</onright>
+			<onfocus condition="$EXP[lm_pl_editing]">LexMedia(playlist_edit,back)</onfocus>
+			<onfocus condition="!$EXP[lm_pl_editing] + String.IsEqual(Window(home).Property(lm.menu),open)">ActivateWindow(Home)</onfocus>
+			<onfocus condition="!$EXP[lm_pl_editing] + !String.IsEqual(Window(home).Property(lm.menu),open)">Action(Back)</onfocus>
+			</control>
+		</control>
+		<include content="LM_SideMenu">
+			<param name="content">1300</param>
+		</include>
+	</controls>
+</window>

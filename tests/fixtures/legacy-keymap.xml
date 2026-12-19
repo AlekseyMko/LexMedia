@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Kodi ignores a global long press in a window that maps the same key's short press, so such windows repeat it -->
+<!-- The keyboard's escape does exactly what the remote's browser_back does, in every window where Kodi 21 maps either -->
+<keymap>
+  <global>
+    <keyboard>
+      <browser_search>RunScript(special://profile/scripts/keys.py,now_playing)</browser_search>
+      <browser_back>Back</browser_back>
+      <browser_back mod="longpress">ActivateWindow(Home)</browser_back>
+      <escape>Back</escape>
+      <escape mod="longpress">ActivateWindow(Home)</escape>
+    </keyboard>
+  </global>
+  <Home>
+    <keyboard>
+      <browser_back>SetFocus(9000)</browser_back>
+      <browser_back mod="longpress">SetFocus(9000)</browser_back>
+      <escape>SetFocus(9000)</escape>
+      <escape mod="longpress">SetFocus(9000)</escape>
+    </keyboard>
+  </Home>
+  <Videos>
+    <keyboard>
+      <return>RunScript(special://profile/scripts/keys.py,select)</return>
+      <return mod="longpress">ContextMenu</return>
+      <enter>RunScript(special://profile/scripts/keys.py,select)</enter>
+      <enter mod="longpress">ContextMenu</enter>
+    </keyboard>
+  </Videos>
+  <RadioChannels>
+    <keyboard>
+      <return>RunScript(special://profile/scripts/keys.py,radio_select)</return>
+      <return mod="longpress">ContextMenu</return>
+      <enter>RunScript(special://profile/scripts/keys.py,radio_select)</enter>
+      <enter mod="longpress">ContextMenu</enter>
+    </keyboard>
+  </RadioChannels>
+  <FullscreenVideo>
+    <keyboard>
+      <backspace>Stop</backspace>
+      <browser_back>Stop</browser_back>
+      <browser_back mod="longpress">Stop</browser_back>
+      <escape>Stop</escape>
+      <escape mod="longpress">Stop</escape>
+      <up>OSD</up>
+      <down>OSD</down>
+    </keyboard>
+  </FullscreenVideo>
+  <FullscreenGame>
+    <keyboard>
+      <browser_back>OSD</browser_back>
+      <browser_back mod="longpress">Stop</browser_back>
+      <escape>OSD</escape>
+      <escape mod="longpress">Stop</escape>
+    </keyboard>
+  </FullscreenGame>
+  <Visualisation>
+    <keyboard>
+      <backspace mod="longpress">ActivateWindow(Home)</backspace>
+      <browser_back>Fullscreen</browser_back>
+      <browser_back mod="longpress">ActivateWindow(Home)</browser_back>
+      <escape>Fullscreen</escape>
+      <escape mod="longpress">ActivateWindow(Home)</escape>
+    </keyboard>
+  </Visualisation>
+  <FullscreenRadio>
+    <keyboard>
+      <backspace mod="longpress">ActivateWindow(Home)</backspace>
+      <browser_back mod="longpress">ActivateWindow(Home)</browser_back>
+      <escape mod="longpress">ActivateWindow(Home)</escape>
+    </keyboard>
+  </FullscreenRadio>
+  <VideoMenu>
+    <keyboard>
+      <browser_back>Back</browser_back>
+      <escape>Back</escape>
+    </keyboard>
+  </VideoMenu>
+  <VirtualKeyboard>
+    <keyboard>
+      <browser_back>Backspace</browser_back>
+      <browser_back mod="longpress">PreviousMenu</browser_back>
+      <escape>Backspace</escape>
+      <escape mod="longpress">PreviousMenu</escape>
+    </keyboard>
+  </VirtualKeyboard>
+  <NumericInput>
+    <keyboard>
+      <browser_back>Close</browser_back>
+      <escape>Close</escape>
+    </keyboard>
+  </NumericInput>
+  <TVGuide>
+    <keyboard>
+      <browser_back mod="longpress">Number0</browser_back>
+      <escape mod="longpress">Number0</escape>
+    </keyboard>
+  </TVGuide>
+  <RadioGuide>
+    <keyboard>
+      <browser_back mod="longpress">Number0</browser_back>
+      <escape mod="longpress">Number0</escape>
+    </keyboard>
+  </RadioGuide>
+  <PVROSDChannels>
+    <keyboard>
+      <browser_back>Close</browser_back>
+      <escape>Close</escape>
+    </keyboard>
+  </PVROSDChannels>
+  <PVRChannelGuide>
+    <keyboard>
+      <browser_back>Close</browser_back>
+      <escape>Close</escape>
+    </keyboard>
+  </PVRChannelGuide>
+  <PVRSettings>
+    <keyboard>
+      <browser_back>PreviousMenu</browser_back>
+      <escape>PreviousMenu</escape>
+    </keyboard>
+  </PVRSettings>
+</keymap>

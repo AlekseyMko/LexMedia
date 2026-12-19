@@ -1,0 +1,58 @@
+{
+ "pictures": {
+  "home-rest": {
+   "plezy": "home-01-start.jpg",
+   "checks": [
+    {"name": "heading 1", "box": [80, 24, 420, 56]},
+    {"name": "continue card ring", "box": [70, 56, 330, 192], "level": 225},
+    {"name": "card title", "box": [80, 192, 300, 214]},
+    {"name": "card year", "box": [80, 213, 200, 231]},
+    {"name": "heading 2", "box": [80, 306, 560, 340]},
+    {"name": "poster", "box": [274, 340, 465, 614], "shift": [-193.3333, 0], "level": 40, "sides": ["left", "top", "right", "bottom"]},
+    {"name": "poster title", "box": [278, 620, 462, 639], "shift": [-193.3333, 0]},
+    {"name": "poster year", "box": [278, 639, 462, 656], "shift": [-193.3333, 0]},
+    {"name": "home icon", "box": [20, 208, 52, 232], "shift": [0, 28]},
+    {"name": "libraries icon", "box": [20, 262, 52, 290], "shift": [0, 28]},
+    {"name": "chip text Cartoons", "box": [300, 262, 375, 285], "shift": [-184.6, 0], "sides": ["top", "bottom", "width"]},
+    {"name": "background", "flat": [4, 700, 10, 716]},
+    {"name": "current item", "flat": [16, 216, 19, 222], "shift": [0, 28]},
+    {"name": "avatar", "flat": [17, 662, 20, 670]}
+   ],
+   "masked": [
+    [0, 0, 1280, 504],
+    [0, 190, 72, 500],
+    [0, 635, 72, 700],
+    [80, 500, 1280, 720]
+   ]
+  },
+  "home-scrolled": {
+   "plezy": "home-07-cartoons-scrolled.jpg",
+   "checks": [
+    {"name": "focused poster ring", "box": [1040, 334, 1280, 620], "level": 225, "sides": ["top", "bottom"]},
+    {"name": "heading 2", "box": [80, 306, 560, 340]}
+   ]
+  },
+  "menu-open": {
+   "plezy": "menu-01-open.jpg",
+   "checks": [
+    {"name": "focused item", "box": [6, 190, 240, 246], "shift": [0, 28], "level": 150},
+    {"name": "label 2", "box": [60, 264, 200, 290], "shift": [0, 28]},
+    {"name": "icon 2", "box": [20, 262, 52, 290], "shift": [0, 28]},
+    {"name": "focused item colour", "flat": [190, 212, 220, 228], "shift": [0, 28]},
+    {"name": "menu background", "flat": [20, 60, 200, 160]}
+   ],
+   "masked": [
+    [0, 190, 248, 500],
+    [0, 635, 248, 700],
+    [248, 0, 1280, 720]
+   ]
+  }
+ },
+ "motion": {
+  "home-focus-right": {"plezy": "home-focus-right.tsv", "box": [72, 338, 1280, 680]},
+  "home-focus-right-scroll": {"plezy": "home-focus-right-scroll.tsv", "key": 1, "box": [72, 338, 1280, 680]},
+  "home-row-down": {"plezy": "home-row-down.tsv", "box": [72, 0, 1280, 720]},
+  "menu-open": {"plezy": "menu-open.tsv", "box": [0, 0, 344, 720]},
+  "menu-close": {"plezy": "menu-close.tsv", "box": [0, 0, 344, 720]}
+ }
+}

@@ -1,0 +1,123 @@
+"""Cards, pills, circles and the faces of the type. A change here shows on every screen: keep the comparison of phase 1 green."""
+import json
+from itertools import permutations
+
+import numpy as np
+
+from .. import layout, shapes
+from ..tokens import ROOT
+
+# name in the skin: (role in tokens.json, horizontal stretch that stands in for the letter spacing Kodi does not have)
+FONTS = {"lm_section": ("sectionTitle", 1), "lm_header": ("headlineSmall", 1), "lm_menu": ("titleMedium", 1),
+         "lm_title": ("titleSmall", 1.015), "lm_body": ("bodyLarge", 1.045), "lm_caption": ("bodySmall", 1.03),
+         "lm_detail": ("bodySmall", 1.06)}
+SHEET_FIELDS = ("detail", "choice", "value", "icon", "chosen", "stamp")
+
+
+def sheet_rows(name, count, command=None):
+    """The rows of a side sheet that kodi.show_sheet fills: properties lm.<name>.<row>.<field> of Home."""
+    def held(row, field):
+        return f"$INFO[Window(home).Property(lm.{name}.{row}.{field})]"
+    items = "".join(f"<item><label>{held(row, 'label')}</label><label2>{held(row, 'detail')}</label2>"
+                    + "".join(f'<property name="{field}">{held(row, field)}</property>' for field in SHEET_FIELDS)
+                    + f"<visible>!String.IsEmpty(Window(home).Property(lm.{name}.{row}.label))</visible>"
+                    + f"<onclick>{f'LexMedia({command},{row})' if command else 'noop'}</onclick></item>\n" for row in range(count))
+    return f"<content>\n{items}</content>"
+
+
+ORDER_NAMES = {"1": "movies", "2": "series", "3": "music", "4": "radio"}
+ORDER_DEFAULT = "1342"
+
+
+def orders():
+    return ["".join(order) for order in permutations("1234")]
+
+
+def order_when(digits):
+    same = f"String.IsEqual(Skin.String(library_order),{digits})"
+    return f"[String.IsEmpty(Skin.String(library_order)) | {same}]" if digits == ORDER_DEFAULT else same
+
+
+def order_of(digits):
+    return [ORDER_NAMES[digit] for digit in digits]
+
+
+LIBRARY_ICONS = {"movies": "Movie", "cartoons": "Movie", "series": "Tv", "music": "MusicNote", "radio": "Radio", "podcasts": "Podcasts"}
+MENU_LIBRARIES = {"cartoons": (9021, LIBRARY_ICONS["cartoons"], 31951, "Skin.SetString(library,cartoons)", True),
+                  "movies": (9022, LIBRARY_ICONS["movies"], 31956, "Skin.SetString(library,movies)", True),
+                  "music": (9023, LIBRARY_ICONS["music"], 31957, "ActivateWindow(Music,plugin://script.lexmedia/albums,return)", False),
+                  "radio": (9024, LIBRARY_ICONS["radio"], 31958, "LexMedia(radio)", False),
+                  "series": (9025, LIBRARY_ICONS["series"], 31959, "Skin.SetString(library,shows)", True)}
+MENU_PLACES = {"movies": ("cartoons", "movies"), "music": ("music",), "radio": ("radio",), "series": ("series",)}
+
+
+def menu_libraries(digits):
+    """The library entries of the side menu in the order of the libraries: (name, id, icon, string, click, video) in a list of places."""
+    names = [key for name in order_of(digits) for key in MENU_PLACES[name]]
+    return [(key, *MENU_LIBRARIES[key]) for key in names]
+
+
+def menu_ways(digits, at):
+    """(up, down) as lists of (condition, target) pairs for the entry at a place of the library entries: the nearest visible one first."""
+    entries = menu_libraries(digits)
+    shown = lambda entry: f"$EXP[lm_menulib_{entry[0]}]"
+    if at is None:
+        return [], [(shown(entry), entry[1]) for entry in entries]
+    if at == len(entries):
+        return [(shown(entry), entry[1]) for entry in reversed(entries)], []
+    return ([(shown(entry), entry[1]) for entry in reversed(entries[:at])], [(shown(entry), entry[1]) for entry in entries[at + 1:]])
+
+
+def owner_of(key):
+    """The name a library has in the skin string `library`, which also names its kept pages."""
+    return {"series": "shows"}.get(key, key)
+
+
+NAMES = layout.names() | {"owner_of": owner_of,"sheet_rows": sheet_rows, "ORDERS": orders(), "order_when": order_when, "order_of": order_of,
+                          "menu_libraries": menu_libraries, "menu_ways": menu_ways}
+PLAYED = 50  # steps of the bar on a card whose list is filled by the script: such an item has a property, no number for a progress bar
+
+
+def textures():
+    return {"white": shapes.tinted(np.ones((8, 8))), "circle": shapes.tinted(shapes.rounded(168, 168, 84)),
+            "card_fade": shapes.tinted(shapes.ramp(256, [(0, 0), (0.7, 0), (1, 0.6)])[:, None].repeat(4, 1), (0, 0, 0)),
+            "fade_right": shapes.tinted(1 - shapes.smoothstep((np.arange(288) + 0.5) / 288)[None, :].repeat(4, 0)),
+            "watched": watched(), "spinner": spinner()}
+
+
+def watched():
+    path = json.loads((ROOT / "src/areas/shared/icons.json").read_text())["CheckCircle"]
+    disc, mark = shapes.rounded(66, 66, 33) * 0.55, shapes.icon(path, 66)
+    alpha = mark + disc * (1 - mark)
+    out = shapes.tinted(alpha)
+    out[..., :3] = (mark / np.maximum(alpha, 1e-6) * 255).astype("uint8")[..., None]
+    return out
+
+
+def spinner():
+    turn = np.arctan2(*(np.mgrid[0:216, 0:216] - 107.5)) / (2 * np.pi) % 1
+    return shapes.tinted(shapes.ring(216, 216, 108, 15) * turn)
+
+
+def canvas_textures(scale, px):
+    put = {}
+    for name, dp, radius in (("box6", 20, 6), ("box12", 40, 12), ("box10", 40, 10), ("box16", 52, 16), ("pill40", 44, 20), ("pill48", 52, 24)):
+        height = 2 * radius if name.startswith("pill") else dp
+        put[name] = shapes.rounded(px(dp), px(height), px(radius))
+    put["ring12"] = shapes.ring(px(40), px(40), px(12), px(2))
+    chip, inner = put["pill40"].copy(), px(2)
+    hole = shapes.ring(chip.shape[1] - 2 * inner, chip.shape[0] - 2 * inner, px(18), px(2))
+    chip[inner:-inner, inner:-inner] -= hole
+    put["chip_focus"] = chip.clip(0, 1)
+    put["bar6"] = shapes.rounded(px(6) + 4, px(6), px(6) / 2)
+    long, high = px(layout.size("wide", 1)[0] - 20), px(6)
+    for part in range(1, PLAYED + 1):
+        bar = np.zeros((high, long))
+        width = max(high, round(long * part / PLAYED))
+        bar[:, :width] = shapes.rounded(width, high, high / 2)
+        put[f"played_{part}"] = bar
+    for shape in ("poster", "wide", "square"):
+        for density in range(1, 6):
+            width, height = layout.size(shape, density)
+            put[f"mask_{shape}_{density}"] = shapes.rounded(px(width), px(height), px(12))
+    return put

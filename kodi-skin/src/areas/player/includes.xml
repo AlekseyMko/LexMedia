@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<includes>
+	<expression name="lm_timeline">Control.HasFocus(700)[["".join(f" | Control.HasFocus({n})" for n in range(711, 720))]]</expression>
+	<expression name="lm_info_card">Skin.HasSetting(playback_info) + Window.IsActive(fullscreenvideo) + [Skin.HasSetting(playback_info_stays) | Window.IsActive(videoosd)]</expression>
+	<expression name="lm_panel_back">String.IsEqual(Window(home).Property(lm.panel),speed) | String.IsEqual(Window(home).Property(lm.panel),sleep) | String.IsEqual(Window(home).Property(lm.panel),queue)</expression>
+	<expression name="lm_settings_changed">!String.IsEqual(Player.PlaySpeed,1.00) + !String.IsEqual(Player.PlaySpeed,1) | !String.IsEmpty(Window(home).Property(lm.sleep.until))</expression>
+	<expression name="lm_prompt">!String.IsEmpty(Window(home).Property(lm.prompt))</expression>
+	<expression name="lm_video">Window.IsActive(fullscreenvideo)</expression>
+	<expression name="lm_sign_paused">Player.Paused + Integer.IsLess(Skin.TimerElapsedSecs(lm_pause),1)</expression>
+	<expression name="lm_sign_resumed">!Player.Paused + [Skin.TimerIsRunning(lm_pause) | [String.IsEqual(Window(home).Property(lm.sign),resumed) + Integer.IsLess(Skin.TimerElapsedSecs(lm_sign),1)]]</expression>
+	<expression name="lm_seek_back">String.StartsWith(Player.SeekStepSize,-)</expression>
+	<expression name="lm_seek_short">String.EndsWith(Player.SeekStepSize(hh:mm),00:00)</expression>
+	<expression name="lm_time_short">String.IsEqual(Player.Time(h),0)</expression>
+	<expression name="lm_time_minutes">String.StartsWith(Player.Time(hh:mm),00:0)</expression>
+	<expression name="lm_left_minutes">String.StartsWith(Player.TimeRemaining(hh:mm),00:0)</expression>
+	<expression name="lm_left_short">String.IsEqual(Player.TimeRemaining(h),0)</expression>
+
+	<variable name="LM_Time">
+		<value condition="$EXP[lm_time_short]">$INFO[Player.Time(m)]$INFO[Player.Time(ss),:]</value>
+		<value>$INFO[Player.Time(h:mm:ss)]</value>
+	</variable>
+	<variable name="LM_Left">
+		<value condition="$EXP[lm_left_short]">$INFO[Player.TimeRemaining(m),–]$INFO[Player.TimeRemaining(ss),:]$INFO[System.Time(hh:mm), · ]</value>
+		<value>$INFO[Player.TimeRemaining(h:mm:ss),–]$INFO[System.Time(hh:mm), · ]</value>
+	</variable>
+	<variable name="LM_SeekStep">
+		<repeat n="10,20,30,40,50">
+		<value condition="$EXP[lm_seek_short] + String.EndsWith(Player.SeekStepSize(secs),[[n]])">[[n]]$LOCALIZE[31960]</value>
+		</repeat>
+		<value condition="$EXP[lm_seek_short]">$INFO[Player.SeekStepSize(secs)]$LOCALIZE[31960]</value>
+		<value condition="String.EndsWith(Player.SeekStepSize(h),0)">$INFO[Player.SeekStepSize(mm:ss)]</value>
+		<value>$INFO[Player.SeekStepSize(h:mm:ss)]</value>
+	</variable>
+	<variable name="LM_SeekTarget">
+		<value condition="String.IsEqual(Player.SeekTime(h),0)">$INFO[Player.SeekTime(m)]$INFO[Player.SeekTime(ss),:]</value>
+		<value>$INFO[Player.SeekTime(h:mm:ss)]</value>
+	</variable>
+	<variable name="LM_VideoTitle">
+		<value condition="!String.IsEmpty(VideoPlayer.TVShowTitle)">$INFO[VideoPlayer.TVShowTitle]</value>
+		<value condition="VideoPlayer.Content(livetv)">$INFO[VideoPlayer.ChannelName]</value>
+		<value>$INFO[Player.Title]</value>
+	</variable>
+	<variable name="LM_VideoSubtitle">
+		<value condition="!String.IsEmpty(VideoPlayer.TVShowTitle)">S$INFO[VideoPlayer.Season]E$INFO[VideoPlayer.Episode]$INFO[VideoPlayer.Title, · ]</value>
+		<value condition="VideoPlayer.Content(livetv)">$INFO[VideoPlayer.Title]</value>
+	</variable>
+
+	<include name="LM_PlayerButton">
+		<param name="size">{{48}}</param>
+		<param name="inset">{{10}}</param>
+		<param name="icon_size">{{28}}</param>
+		<param name="enabled">true</param>
+		<definition>
+			<control type="group">
+				<left>$PARAM[x]</left>
+				<top>$PARAM[y]</top>
+				<width>$PARAM[size]</width>
+				<height>$PARAM[size]</height>
+				<animation effect="zoom" start="100" end="105" time="120" tween="cubic" easing="out" center="auto" condition="Control.HasFocus($PARAM[id])">Conditional</animation>
+				<control type="button" id="$PARAM[id]">
+					<width>$PARAM[size]</width>
+					<height>$PARAM[size]</height>
+					<texturefocus colordiffuse="$VAR[LM_PlayerCircle_$PARAM[id]]">lexmedia/circle.png</texturefocus>
+					<texturenofocus/>
+					<label/>
+					<onclick condition="$PARAM[enabled]">$PARAM[click]</onclick>
+					<onleft>$PARAM[prev]</onleft>
+					<onright>$PARAM[next]</onright>
+					<onup>700</onup>
+					<ondown condition="Integer.IsGreater(Player.ChapterCount,0)">ActivateWindow(videobookmarks)</ondown>
+					<ondown condition="!Integer.IsGreater(Player.ChapterCount,0)">noop</ondown>
+				</control>
+				<control type="image">
+					<left>$PARAM[inset]</left>
+					<top>$PARAM[inset]</top>
+					<width>$PARAM[icon_size]</width>
+					<height>$PARAM[icon_size]</height>
+					<texture colordiffuse="$VAR[LM_PlayerColour_$PARAM[id]]">$PARAM[icon]</texture>
+					<animation effect="fade" start="100" end="38" time="0" condition="![$PARAM[enabled]]">Conditional</animation>
+				</control>
+			</control>
+		</definition>
+	</include>
+	<include name="LM_Prompt">
+		<description>Skip or play next: a pill as wide as its text, its right end at the edge of the picture. A horizontal grouplist gives its own directions to its only child, so the caller puts them there. The icon is part of the picture of the pill.</description>
+		<definition>
+			<repeat picture,when="('next','String.IsEqual(Window(home).Property(lm.prompt),next)'),('skip','$EXP[lm_prompt] + !String.IsEqual(Window(home).Property(lm.prompt),next)')">
+			<control type="grouplist" id="$PARAM[group][["" if picture == "next" else 0]]">
+				<left>{{602}}</left>
+				<top>$PARAM[top]</top>
+				<width>{{630}}</width>
+				<height>{{48}}</height>
+				<align>right</align>
+				<orientation>horizontal</orientation>
+				<itemgap>0</itemgap>
+				<visible>[[when]]</visible>
+				<nested/>
+				<control type="button" id="$PARAM[id]">
+					<width min="{{100}}" max="{{630}}">auto</width>
+					<height>{{48}}</height>
+					<textoffsetx>{{24}}</textoffsetx>
+					<aligny>center</aligny>
+					<font>lm_menu</font>
+					<textcolor>FF000000</textcolor>
+					<focusedcolor>FF000000</focusedcolor>
+					<texturefocus border="{{44}},0,{{24}},0">lexmedia/[[canvas]]/prompt_[[picture]].png</texturefocus>
+					<texturenofocus border="{{44}},0,{{24}},0">lexmedia/[[canvas]]/prompt_[[picture]].png</texturenofocus>
+					<label>$INFO[Window(home).Property(lm.prompt.text)]</label>
+					<onclick>LexMedia(prompt)</onclick>
+				</control>
+			</control>
+			</repeat>
+		</definition>
+	</include>
+	<repeat id="601..611">
+	<variable name="LM_PlayerColour_[[id]]">
+		<value condition="Control.HasFocus([[id]]) + ![$EXP[lm_pointer]]">FF000000</value>
+		<value>FFFFFFFF</value>
+	</variable>
+	</repeat>
+	<repeat id="601..611">
+	<variable name="LM_PlayerCircle_[[id]]">
+		<value condition="Control.HasFocus([[id]]) + $EXP[lm_pointer]">1FFFFFFF</value>
+		<value condition="Control.HasFocus([[id]])">FFFFFFFF</value>
+		<value>00FFFFFF</value>
+	</variable>
+	</repeat>
+	<variable name="LM_FitIcon">
+		<value condition="String.IsEqual(Window(home).Property(lm.fit),cover)">lexmedia/icons/AspectRatio.png</value>
+		<value condition="String.IsEqual(Window(home).Property(lm.fit),fill)">lexmedia/icons/SettingsOverscan.png</value>
+		<value>lexmedia/icons/FitScreen.png</value>
+	</variable>
+	<variable name="LM_PanelTitle">
+		<value condition="String.IsEqual(Window(home).Property(lm.panel),audio)">$LOCALIZE[31970]</value>
+		<value condition="String.IsEqual(Window(home).Property(lm.panel),subtitles)">$LOCALIZE[31971]</value>
+		<value condition="String.IsEqual(Window(home).Property(lm.panel),sleep)">$LOCALIZE[31976]</value>
+		<value condition="String.IsEqual(Window(home).Property(lm.panel),queue)">$LOCALIZE[31977]</value>
+		<value>$LOCALIZE[31972]</value>
+	</variable>
+</includes>

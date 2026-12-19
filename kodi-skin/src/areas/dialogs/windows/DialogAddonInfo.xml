@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+	<defaultcontrol always="true">9000</defaultcontrol>
+	<depth>DepthOSD</depth>
+	<onload condition="!ListItem.Property(addon.isinstalled) + Window.IsActive(addonbrowser)">SetFocus(6)</onload>
+	<onload>SetProperty(infobackground,$ESCINFO[ListItem.Art(fanart)],home)</onload>
+	<onunload>ClearProperty(infobackground,home)</onunload>
+	<animation effect="fade" start="0" end="100" time="200" condition="!$EXP[lm_reduced]">WindowOpen</animation>
+	<animation effect="fade" start="100" end="0" time="160" condition="!$EXP[lm_reduced]">WindowClose</animation>
+	<controls>
+		<control type="image">
+			<width>{{1280}}</width>
+			<height>{{720}}</height>
+			<texture colordiffuse="$VAR[LM_SheetBack]">lexmedia/white.png</texture>
+		</control>
+		<control type="button" id="690">
+			<width>{{1280}}</width>
+			<height>{{720}}</height>
+			<texturefocus/>
+			<texturenofocus/>
+			<label/>
+			<onclick>Action(close)</onclick>
+			<onup>9000</onup>
+			<ondown>9000</ondown>
+			<onleft>9000</onleft>
+			<onright>9000</onright>
+		</control>
+		<control type="image">
+			<left>{{88}}</left>
+			<top>{{48}}</top>
+			<width>{{120}}</width>
+			<height>{{120}}</height>
+			<aspectratio>keep</aspectratio>
+			<fadetime>200</fadetime>
+			<texture fallback="DefaultAddon.png" background="true">$INFO[ListItem.Art(thumb)]</texture>
+		</control>
+		<control type="label">
+			<left>{{232}}</left>
+			<top>{{48}}</top>
+			<width>{{960}}</width>
+			<height>{{44}}</height>
+			<aligny>center</aligny>
+			<font>lm_display</font>
+			<textcolor>$VAR[LM_SheetInk]</textcolor>
+			<scroll>true</scroll>
+			<label>$INFO[ListItem.AddonName]</label>
+		</control>
+		<control type="label">
+			<left>{{232}}</left>
+			<top>{{96}}</top>
+			<width>{{960}}</width>
+			<height>{{24}}</height>
+			<aligny>center</aligny>
+			<font>lm_title</font>
+			<textcolor>$VAR[LM_SheetMuted]</textcolor>
+			<scroll>true</scroll>
+			<label>$INFO[ListItem.AddonVersion]$INFO[ListItem.AddonCreator, $LOCALIZE[31071] ]</label>
+		</control>
+		<control type="label">
+			<left>{{232}}</left>
+			<top>{{124}}</top>
+			<width>{{960}}</width>
+			<height>{{24}}</height>
+			<aligny>center</aligny>
+			<font>lm_body</font>
+			<textcolor>$VAR[LM_SheetMuted]</textcolor>
+			<scroll>true</scroll>
+			<label>$INFO[ListItem.AddonType]$INFO[ListItem.AddonOrigin, · ]$INFO[ListItem.AddonSize, · ]$INFO[ListItem.Property(Addon.Status), · ]$INFO[ListItem.Property(Addon.ValidUpdateVersion), · $LOCALIZE[19114]: ]</label>
+		</control>
+		<control type="label">
+			<left>{{232}}</left>
+			<top>{{148}}</top>
+			<width>{{960}}</width>
+			<height>{{24}}</height>
+			<aligny>center</aligny>
+			<font>lm_body</font>
+			<textcolor>$VAR[LM_SheetMuted]</textcolor>
+			<scroll>true</scroll>
+			<label>$VAR[AddonLifecycleType]</label>
+			<visible>String.IsEqual(ListItem.AddonLifecycleType,$LOCALIZE[24170]) | String.IsEqual(ListItem.AddonLifecycleType,$LOCALIZE[24171])</visible>
+		</control>
+		<control type="button" id="5000">
+			<left>{{88}}</left>
+			<top>{{188}}</top>
+			<width>{{1104}}</width>
+			<height>{{150}}</height>
+			<label/>
+			<texturefocus border="{{12}}" colordiffuse="$VAR[LM_SheetHigh]">lexmedia/[[canvas]]/box12.png</texturefocus>
+			<texturenofocus/>
+			<onup>noop</onup>
+			<ondown>9000</ondown>
+			<onleft>noop</onleft>
+			<onright>noop</onright>
+			<onclick condition="!String.IsEmpty(ListItem.AddonNews)">SetProperty(TextViewer_Header,$LOCALIZE[31141] $INFO[ListItem.AddonVersion],home)</onclick>
+			<onclick condition="!String.IsEmpty(ListItem.AddonNews)">SetProperty(TextViewer_Text,$ESCINFO[ListItem.AddonNews],home)</onclick>
+			<onclick condition="!String.IsEmpty(ListItem.AddonNews)">ActivateWindow(1102)</onclick>
+		</control>
+		<control type="textbox">
+			<left>{{104}}</left>
+			<top>{{196}}</top>
+			<width>{{1072}}</width>
+			<height>{{134}}</height>
+			<font>lm_text</font>
+			<textcolor>$VAR[LM_SheetInk]</textcolor>
+			<label>$INFO[ListItem.AddonSummary,[B],[/B][CR]]$INFO[ListItem.AddonDescription][CR]$VAR[AddonNewsVar,[I][CR][CR],[/I]]</label>
+			<autoscroll delay="5000" repeat="7500" time="5000">true</autoscroll>
+		</control>
+		<control type="grouplist" id="9000">
+			<left>{{88}}</left>
+			<top>{{354}}</top>
+			<width>{{1104}}</width>
+			<height>{{48}}</height>
+			<orientation>horizontal</orientation>
+			<itemgap>{{8}}</itemgap>
+			<onup>5000</onup>
+			<ondown condition="Integer.IsGreater(Container(50).NumItems,0)">50</ondown>
+			<ondown>noop</ondown>
+			<onleft>noop</onleft>
+			<onright>noop</onright>
+			<repeat id,label="(12,518),(9,24020),(10,39024),(8,24138),(14,24069)">
+			<include content="LM_Pill">
+				<param name="id">[[id]]</param>
+				<param name="label">$LOCALIZE[[[label]]]</param>
+				<param name="up">5000</param>
+				<param name="down">50</param>
+			</include>
+			</repeat>
+			<control type="radiobutton" id="13">
+				<width min="{{64}}" max="{{416}}">auto</width>
+				<height>{{48}}</height>
+				<align>center</align>
+				<aligny>center</aligny>
+				<textoffsetx>{{20}}</textoffsetx>
+				<font>lm_title</font>
+				<textcolor>$VAR[LM_SheetInk]</textcolor>
+				<focusedcolor>$VAR[LM_SheetFillInk]</focusedcolor>
+				<texturefocus border="{{24}}" colordiffuse="$VAR[LM_SheetFill]">lexmedia/[[canvas]]/pill48.png</texturefocus>
+				<texturenofocus border="{{24}}" colordiffuse="$VAR[LM_SheetHigh]">lexmedia/[[canvas]]/pill48.png</texturenofocus>
+				<radioposx>{{16}}</radioposx>
+				<radioposy>{{12}}</radioposy>
+				<radiowidth>{{24}}</radiowidth>
+				<radioheight>{{24}}</radioheight>
+				<label>$LOCALIZE[21340]</label>
+				<onup>5000</onup>
+				<ondown>50</ondown>
+				<textureradioonfocus colordiffuse="$VAR[LM_SheetFillInk]">lexmedia/icons/Check.png</textureradioonfocus>
+				<textureradioonnofocus colordiffuse="$VAR[LM_SheetInk]">lexmedia/icons/Check.png</textureradioonnofocus>
+				<textureradioofffocus/>
+				<textureradiooffnofocus/>
+				<visible>Control.IsEnabled(13)</visible>
+			</control>
+			<include content="LM_Pill">
+				<param name="id">7</param>
+				<param name="up">5000</param>
+				<param name="down">50</param>
+			</include>
+			<include content="LM_Pill">
+				<param name="id">6</param>
+				<param name="up">5000</param>
+				<param name="down">50</param>
+			</include>
+		</control>
+		<control type="panel" id="50">
+			<left>{{88}}</left>
+			<top>{{430}}</top>
+			<width>{{1104}}</width>
+			<height>{{200}}</height>
+			<orientation>horizontal</orientation>
+			<onup>9000</onup>
+			<ondown>noop</ondown>
+			<onleft>noop</onleft>
+			<onright>noop</onright>
+			<scrolltime tween="cubic" easing="out">200</scrolltime>
+			<itemlayout width="{{336}}" height="{{200}}">
+				<control type="image">
+					<width>{{320}}</width>
+					<height>{{180}}</height>
+					<texture colordiffuse="$VAR[LM_SheetHigh]">lexmedia/white.png</texture>
+				</control>
+				<control type="image">
+					<width>{{320}}</width>
+					<height>{{180}}</height>
+					<aspectratio>scale</aspectratio>
+					<texture background="true">$INFO[ListItem.Icon]</texture>
+				</control>
+			</itemlayout>
+			<focusedlayout width="{{336}}" height="{{200}}">
+				<control type="image">
+					<width>{{320}}</width>
+					<height>{{180}}</height>
+					<texture colordiffuse="$VAR[LM_SheetHigh]">lexmedia/white.png</texture>
+				</control>
+				<control type="image">
+					<width>{{320}}</width>
+					<height>{{180}}</height>
+					<aspectratio>scale</aspectratio>
+					<texture background="true">$INFO[ListItem.Icon]</texture>
+				</control>
+				<control type="image">
+					<left>{{-4}}</left>
+					<top>{{-4}}</top>
+					<width>{{328}}</width>
+					<height>{{188}}</height>
+					<texture border="{{14}}" colordiffuse="$VAR[LM_SheetFill]">lexmedia/[[canvas]]/ring12.png</texture>
+					<visible>Control.HasFocus(50)</visible>
+				</control>
+			</focusedlayout>
+		</control>
+		<control type="label">
+			<left>{{88}}</left>
+			<top>{{652}}</top>
+			<width>{{1104}}</width>
+			<height>{{44}}</height>
+			<aligny>center</aligny>
+			<font>lm_detail</font>
+			<textcolor>$VAR[LM_SheetFaint]</textcolor>
+			<scroll>true</scroll>
+			<label>[I]$INFO[ListItem.AddonDisclaimer][/I]</label>
+		</control>
+	</controls>
+</window>

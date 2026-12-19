@@ -1,0 +1,16 @@
+<height>{{h}}</height>
+<font>lm_body</font>
+<textcolor>[[row_ink]]</textcolor>
+<focusedcolor>[[row_focus_ink]]</focusedcolor>
+<disabledcolor>[[row_faint]]</disabledcolor>
+<selectedcolor>[[row_ink]]</selectedcolor>
+<invalidcolor>lm_error</invalidcolor>
+<textoffsetx>{{16}}</textoffsetx>
+<aligny>center</aligny>
+<set name="shape" value="'st_row_mid' if native else 'box' + str(radius)"/>
+<texturefocus border="{{radius}}" colordiffuse="[[row_fill]]">lexmedia/[[canvas]]/[[shape]].png</texturefocus>
+<texturenofocus border="{{radius}}" colordiffuse="[[rest]]">lexmedia/[[canvas]]/[[shape]].png</texturenofocus>
+<onup></onup>
+<ondown></ondown>
+<onleft></onleft>
+<onright></onright>

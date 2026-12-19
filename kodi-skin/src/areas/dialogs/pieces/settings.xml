@@ -1,0 +1,47 @@
+<control type="button" id="7">
+	<description>a row with a value</description>
+	[[piece("face", canvas, h=h, radius=radius, rest=rest, native=native)]]
+</control>
+<control type="radiobutton" id="8">
+	<description>a row with a switch</description>
+	[[piece("face", canvas, h=h, radius=radius, rest=rest, native=native)]]
+	[[piece("switch", canvas, w=w, native=native)]]
+</control>
+<control type="spincontrolex" id="9">
+	<description>a row whose value steps with Left and Right</description>
+	[[piece("face", canvas, h=h, radius=radius, rest=rest, native=native)]]
+	[[piece("spin", canvas, native=native)]]
+</control>
+<control type="image" id="11">
+	<description>between two groups</description>
+	<height>{{17}}</height>
+	<texture colordiffuse="[[line]]">lexmedia/[[canvas]]/dialogs/divider.png</texture>
+</control>
+<control type="edit" id="12">
+	<description>a row with a text</description>
+	[[piece("face", canvas, h=h, radius=radius, rest=rest, native=native)]]
+</control>
+<control type="sliderex" id="13">
+	<description>a row with a slider</description>
+	[[piece("face", canvas, h=h, radius=radius, rest=rest, native=native)]]
+	<sliderwidth>{{160}}</sliderwidth>
+	<sliderheight>{{20}}</sliderheight>
+	[[piece("bar", canvas)]]
+</control>
+<control type="label" id="14">
+	<description>heading of a group</description>
+	<height>{{36}}</height>
+	<textoffsetx>{{16}}</textoffsetx>
+	<aligny>center</aligny>
+	<font>[[ 'lm_set_head' if native else 'lm_strong' ]]</font>
+	<textcolor>[[row_muted]]</textcolor>
+</control>
+<control type="colorbutton" id="15">
+	<description>a row with a colour</description>
+	[[piece("face", canvas, h=h, radius=radius, rest=rest, native=native)]]
+	<colorwidth>{{48}}</colorwidth>
+	<colorheight>{{28}}</colorheight>
+	<colorposx>{{w-64}}</colorposx>
+	<texturecolormask colordiffuse="FFFFFFFF">lexmedia/white.png</texturecolormask>
+	<texturecolordisabledmask colordiffuse="61FFFFFF">lexmedia/white.png</texturecolordisabledmask>
+</control>

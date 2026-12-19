@@ -1,0 +1,120 @@
+{
+ "pictures": {
+  "albums": {
+   "plezy": "music-06-albums.jpg",
+   "checks": [
+    {"name": "library chip", "box": [80, 2, 199, 54], "level": 20},
+    {"name": "note in the chip", "box": [96, 14, 118, 42], "level": 90},
+    {"name": "library name", "box": [119, 14, 165, 42]},
+    {"name": "tab chip", "box": [356, 2, 444, 54], "shift": [-156.67, 0], "level": 50},
+    {"name": "tab name", "box": [374, 14, 428, 42], "shift": [-156.67, 0]},
+    {"name": "shuffle circle", "box": [1140, 4, 1188, 52], "level": 20},
+    {"name": "shuffle icon", "box": [1150, 14, 1178, 42], "level": 90},
+    {"name": "more", "box": [1200, 14, 1226, 42], "level": 90},
+    {"name": "first cover", "box": [80, 58, 274, 254], "level": 60, "sides": ["left", "top"]},
+    {"name": "album name", "box": [84, 254, 266, 274]},
+    {"name": "second line", "box": [84, 276, 266, 291], "level": 100, "sides": ["left"]},
+    {"name": "cover of the second row", "box": [80, 318, 274, 512], "level": 60, "sides": ["left", "top"]},
+    {"name": "two lines of a name", "box": [276, 514, 462, 553], "sides": ["left", "top", "right"]},
+    {"name": "chip colour", "flat": [100, 11, 110, 13]},
+    {"name": "tab colour", "flat": [385, 11, 410, 13], "shift": [-156.67, 0]},
+    {"name": "libraries is the current item", "flat": [16, 272, 19, 278], "shift": [0, 28]}
+   ]
+  },
+  "stations": {
+   "plezy": "radio-03-station-focused.jpg",
+   "checks": [
+    {"name": "focused card", "box": [76, 57, 277, 256], "level": 200},
+    {"name": "station name", "box": [84, 254, 266, 274]},
+    {"name": "second card", "box": [278, 58, 464, 254], "level": 60},
+    {"name": "second row", "box": [78, 318, 270, 512], "level": 60}
+   ]
+  },
+  "album-page": {
+   "plezy": "album-01.jpg",
+   "checks": [
+    {"name": "title", "box": [290, 72, 800, 102], "sides": ["left"]},
+    {"name": "play button", "box": [280, 164, 482, 222], "level": 200},
+    {"name": "shuffle circle", "box": [537, 164, 594, 224], "shift": [-58, 0], "level": 20},
+    {"name": "first track", "box": [128, 268, 900, 290], "sides": ["left"]},
+    {"name": "dots of a row", "box": [1196, 276, 1220, 302], "level": 90}
+   ]
+  },
+  "album-row": {
+   "plezy": "album-03-first-track.jpg",
+   "checks": [
+    {"name": "filled row", "box": [72, 246, 1250, 330], "level": 200},
+    {"name": "row colour", "flat": [700, 262, 900, 310]},
+    {"name": "play button at rest", "box": [280, 164, 478, 222], "level": 60},
+    {"name": "play button colour", "flat": [440, 174, 452, 178]}
+   ]
+  },
+  "music-sort": {
+   "plezy": "music-04-sort.jpg",
+   "checks": [
+    {"name": "title", "box": [790, 20, 1000, 70]},
+    {"name": "first row", "box": [836, 100, 1000, 136]},
+    {"name": "sheet colour", "flat": [780, 600, 1200, 700]}
+   ]
+  },
+  "now-playing": {
+   "plezy": "playing-04.jpg",
+   "checks": [
+    {"name": "cover", "box": [160, 220, 452, 516], "level": 130},
+    {"name": "title", "box": [596, 240, 1100, 282]},
+    {"name": "artist", "box": [596, 284, 900, 310]},
+    {"name": "seek bar", "box": [596, 342, 1240, 360], "level": 60},
+    {"name": "play button", "box": [866, 396, 960, 490], "level": 200},
+    {"name": "shuffle", "box": [762, 424, 804, 464], "level": 90},
+    {"name": "previous", "box": [820, 424, 862, 464]},
+    {"name": "next", "box": [966, 424, 1006, 464]},
+    {"name": "repeat", "box": [1026, 424, 1064, 464], "level": 90},
+    {"name": "lyrics", "box": [864, 492, 902, 528], "level": 90},
+    {"name": "queue", "box": [926, 492, 964, 528], "level": 90},
+    {"name": "more", "box": [1188, 196, 1212, 226]}
+   ]
+  },
+  "now-seek": {
+   "plezy": "playing-05-seekbar.jpg",
+   "checks": [
+    {"name": "play button at rest", "box": [868, 398, 958, 488], "level": 70},
+    {"name": "play colour", "flat": [886, 432, 896, 452]}
+   ]
+  },
+  "now-queue-button": {
+   "plezy": "playing-10-queue-button.jpg",
+   "checks": [
+    {"name": "focused button", "box": [912, 478, 976, 542], "level": 200}
+   ]
+  },
+  "queue": {
+   "plezy": "playing-11-queue.jpg",
+   "checks": [
+    {"name": "heading", "box": [356, 64, 468, 104]},
+    {"name": "playing row", "box": [358, 120, 800, 196], "level": 200, "shift": [0, 66]},
+    {"name": "playing row colour", "flat": [740, 140, 780, 180], "shift": [0, 66]},
+    {"name": "shuffle", "box": [804, 68, 832, 98], "level": 90},
+    {"name": "repeat", "box": [848, 68, 876, 98], "level": 90},
+    {"name": "clear", "box": [892, 68, 920, 98], "level": 90},
+    {"name": "card colour", "flat": [326, 300, 356, 400]},
+    {"name": "move up", "box": [802, 196, 862, 258], "level": 24},
+    {"name": "move down", "box": [862, 196, 922, 258], "level": 24}
+   ]
+  },
+  "music-bar": {
+   "plezy": "playing-01-home-mini-player.jpg",
+   "checks": [
+    {"name": "title", "box": [100, 662, 700, 692]},
+    {"name": "artist", "box": [100, 692, 600, 712]},
+    {"name": "pause", "box": [1136, 672, 1168, 704]},
+    {"name": "next", "box": [1186, 672, 1214, 704]},
+    {"name": "cross", "box": [1232, 672, 1264, 704]},
+    {"name": "bar colour", "flat": [600, 690, 900, 710]}
+   ]
+  }
+ },
+ "motion": {
+  "now-playing-open": {"plezy": "now-playing-open.tsv", "box": [100, 150, 1240, 560]},
+  "now-playing-close": {"plezy": "now-playing-close.tsv", "box": [100, 150, 1240, 560]}
+ }
+}

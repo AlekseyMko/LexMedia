@@ -1,0 +1,939 @@
+{
+ "pages": {
+  "hub": {
+   "window": "settings"
+  },
+  "general": {
+   "window": 1160,
+   "title": "general"
+  },
+  "appearance": {
+   "window": 1161,
+   "title": "appearance"
+  },
+  "theme": {
+   "window": 1162,
+   "title": "theme"
+  },
+  "custom_theme": {
+   "window": 1169,
+   "title": "custom_theme"
+  },
+  "video_playback": {
+   "window": 1163,
+   "title": "playback"
+  },
+  "subtitle_styling": {
+   "window": 1164,
+   "title": "subtitle_styling"
+  },
+  "manage_libraries": {
+   "window": 1165,
+   "title": "manage_libraries"
+  },
+  "keyboard_shortcuts": {
+   "window": 1166,
+   "title": "video_player_controls"
+  },
+  "advanced": {
+   "window": 1167
+  }
+ },
+ "icons": {
+  "aspect": "aspect-ratio",
+  "blur": "blur-on",
+  "bold": "edit",
+  "border": "settings-overscan",
+  "brightness": "light-mode",
+  "cellular": "phone-android",
+  "chapters": "bookmark",
+  "color": "auto-fix-high",
+  "crop_free": "fit-screen",
+  "display": "tv",
+  "font": "description",
+  "gamepad": "apps",
+  "grid": "apps",
+  "hd": "tv",
+  "hdr": "flash-on",
+  "hdr_off": "block",
+  "hdr_strong": "flash-on",
+  "hourglass": "schedule",
+  "image": "photo-camera",
+  "image_aspect": "aspect-ratio",
+  "italic": "edit",
+  "keyboard": "dashboard",
+  "language": "explore",
+  "mouse": "mouse",
+  "music": "music-note",
+  "navigation": "explore",
+  "numbers": "label",
+  "opacity": "half-circle",
+  "order": "sort",
+  "palette": "auto-awesome",
+  "position": "swap-vert",
+  "replay_10": "replay10",
+  "replay_30": "replay30",
+  "restore": "history",
+  "text_select_end": "last-page",
+  "text_select_start": "first-page",
+  "shader": "auto-fix-high",
+  "spacing": "swap-vert",
+  "surround": "surround-sound",
+  "sync_offset": "sync",
+  "tonality": "half-circle",
+  "view_list": "list-all",
+  "voice": "mic",
+  "volume": "volume-up",
+  "zoom": "zoom-in",
+  "advanced": "settings"
+ },
+ "swatches": [
+  {
+   "value": "FFFFFFFF",
+   "en": "White",
+   "ru": "Белый"
+  },
+  {
+   "value": "FFFFFF00",
+   "en": "Yellow",
+   "ru": "Жёлтый"
+  },
+  {
+   "value": "FF00FF00",
+   "en": "Green",
+   "ru": "Зелёный"
+  },
+  {
+   "value": "FF00FFFF",
+   "en": "Cyan",
+   "ru": "Голубой"
+  },
+  {
+   "value": "FFFF8000",
+   "en": "Orange",
+   "ru": "Оранжевый"
+  },
+  {
+   "value": "FF808080",
+   "en": "Gray",
+   "ru": "Серый"
+  },
+  {
+   "value": "FF000000",
+   "en": "Black",
+   "ru": "Чёрный"
+  }
+ ],
+ "entries": {
+  "manage_libraries": {
+   "how": "page",
+   "opens": "manage_libraries",
+   "status": "works",
+   "owner": "library, home, shared",
+   "name": "hide_movies hide_cartoons hide_series hide_music hide_radio",
+   "effect": "five skin settings, one per library, each switch a stop of its own; a hidden library leaves the home chips and the side menu; two circles per library move it up or down, the order is kept in library_order and the chips, the side menu and the library list follow it"
+  },
+  "video_player_controls": {
+   "how": "page",
+   "opens": "keyboard_shortcuts",
+   "status": "nearest",
+   "effect": "a read-only page listing the player keys of this skin; Kodi's keymap cannot be edited from a skin"
+  },
+  "video_player_navigation": {
+   "how": "skin",
+   "kind": "bool",
+   "name": "no_player_arrows",
+   "invert": true,
+   "then": "LexMedia(keys_changed)",
+   "status": "works",
+   "owner": "settings",
+   "effect": "off: Up and Down change the volume instead of opening the panel"
+  },
+  "show_playback_info": {
+   "how": "skin",
+   "kind": "bool",
+   "name": "playback_info",
+   "status": "works",
+   "owner": "player",
+   "effect": "a card with the stream details over the film"
+  },
+  "auto_hide_playback_info": {
+   "how": "skin",
+   "kind": "bool",
+   "name": "playback_info_stays",
+   "invert": true,
+   "enabled": "Skin.HasSetting(playback_info)",
+   "status": "works",
+   "owner": "player",
+   "effect": "the card shows only with the panel; off keeps it on screen"
+  },
+  "language": {
+   "how": "kodi",
+   "setting": "locale.language",
+   "kind": "choice",
+   "status": "works",
+   "values": {
+    "en": "resource.language.en_gb",
+    "az": "resource.language.az_az",
+    "bg": "resource.language.bg_bg",
+    "cs": "resource.language.cs_cz",
+    "da": "resource.language.da_dk",
+    "de": "resource.language.de_de",
+    "es": "resource.language.es_es",
+    "fr": "resource.language.fr_fr",
+    "hu": "resource.language.hu_hu",
+    "it": "resource.language.it_it",
+    "ja": "resource.language.ja_jp",
+    "ko": "resource.language.ko_kr",
+    "nb": "resource.language.nb_no",
+    "nl": "resource.language.nl_nl",
+    "pl": "resource.language.pl_pl",
+    "pt": "resource.language.pt_br",
+    "pt_pt": "resource.language.pt_pt",
+    "ru": "resource.language.ru_ru",
+    "sv": "resource.language.sv_se",
+    "tr": "resource.language.tr_tr",
+    "uz": "resource.language.uz_uz",
+    "zh": "resource.language.zh_cn",
+    "zh_hant": "resource.language.zh_tw"
+   },
+   "note": "every language Kodi has a pack for, in the order of the original's language list (Kazakh has no Kodi pack); a pack that is not installed is fetched from Kodi's repository when it is chosen"
+  },
+  "startup_section": {
+   "how": "kodi",
+   "setting": "lookandfeel.startupwindow",
+   "kind": "choice",
+   "values": {
+    "DISCOVER": "10000",
+    "LIBRARIES": "10025",
+    "LIVE_TV": "10705"
+   },
+   "status": "nearest",
+   "note": "Kodi's startup windows are a fixed list: Home, Videos and the radio list; Search and Explore are not in it"
+  },
+  "force_tv_mode": {
+   "how": "dropped",
+   "why": "a Kodi skin is always the television form"
+  },
+  "start_in_fullscreen": {
+   "how": "dropped",
+   "why": "Kodi on this box always starts full screen; a window has no use on a television"
+  },
+  "require_profile_selection_on_open": {
+   "how": "skin",
+   "kind": "bool",
+   "name": "ask_profile",
+   "visible": "Integer.IsGreater(System.ProfileCount,1)",
+   "status": "works",
+   "owner": "shared",
+   "effect": "at the start the login screen opens"
+  },
+  "theme": {
+   "how": "page",
+   "opens": "theme",
+   "status": "works",
+   "setting": "lookandfeel.skincolors",
+   "note": "built in and ready themes; System follows the desktop's light or dark side"
+  },
+  "app_icon": {
+   "how": "dropped",
+   "why": "launcher icon of the app, not part of the interface"
+  },
+  "visual_effects": {
+   "how": "skin",
+   "kind": "choice",
+   "name": "effects",
+   "values": {
+    "AUTO": "",
+    "FULL": "full",
+    "REDUCED": "reduced"
+   },
+   "status": "works",
+   "owner": "settings, player",
+   "effect": "Reduced: sheets and the panel appear without sliding or fading; other areas obey `lm_reduced`"
+  },
+  "view_mode": {
+   "how": "skin",
+   "kind": "choice",
+   "as_bool": true,
+   "values": {
+    "GRID": "",
+    "LIST": "1"
+   },
+   "name": "library_list",
+   "status": "table",
+   "owner": "library",
+   "effect": "default layout for libraries without a saved choice in Grouping"
+  },
+  "library_density": {
+   "how": "skin",
+   "kind": "slider",
+   "name": "density",
+   "reload": true,
+   "min": 1,
+   "max": 5,
+   "status": "works",
+   "owner": "shared",
+   "effect": "card size in grids and rows"
+  },
+  "grid_spacing": {
+   "how": "skin",
+   "kind": "choice",
+   "name": "grid_spacing",
+   "values": {
+    "TIGHT": "tight",
+    "NORMAL": "",
+    "SPACIOUS": "spacious"
+   },
+   "status": "works",
+   "owner": "home, library",
+   "effect": "the gap between cards in the rows of home and in the library grid: Tight 8 dp, Normal 16, Spacious 24"
+  },
+  "episode_poster_mode": {
+   "how": "skin",
+   "kind": "choice",
+   "name": "episode_poster",
+   "values": {
+    "SERIES_POSTER": "series",
+    "SEASON_POSTER": "season",
+    "EPISODE_THUMBNAIL": ""
+   },
+   "status": "table",
+   "owner": "home, library",
+   "effect": "picture on an episode's card"
+  },
+  "show_episode_number_on_cards": {
+   "how": "skin",
+   "kind": "bool",
+   "name": "hide_episode_number",
+   "invert": true,
+   "status": "table",
+   "owner": "home, library",
+   "effect": "S2E3 in the second line of an episode card"
+  },
+  "show_season_posters_on_tabs": {
+   "how": "dropped",
+   "why": "Plezy does not offer it on a television either, and it does nothing here"
+  },
+  "hide_spoilers": {
+   "how": "skin",
+   "kind": "bool",
+   "name": "hide_spoilers",
+   "status": "table",
+   "owner": "home, library",
+   "effect": "blurred frames and no plots for unwatched episodes"
+  },
+  "show_watched_indicators": {
+   "how": "skin",
+   "kind": "bool",
+   "name": "hide_watched_marks",
+   "invert": true,
+   "status": "works",
+   "owner": "shared",
+   "effect": "the check on watched cards"
+  },
+  "tv_full_card_layout": {
+   "how": "skin",
+   "kind": "bool",
+   "name": "full_cards",
+   "status": "works",
+   "owner": "home, library",
+   "effect": "the title and the second line stand over the foot of the card instead of under it, in the rows of home and in the library grid"
+  },
+  "continue_watching_action": {
+   "how": "skin",
+   "kind": "choice",
+   "name": "continue_details",
+   "values": {
+    "PLAY": "",
+    "DETAILS": "details"
+   },
+   "status": "works",
+   "owner": "home",
+   "effect": "OK on a Continue Watching card plays or opens the details"
+  },
+  "episode_action": {
+   "how": "skin",
+   "kind": "choice",
+   "name": "episode_details",
+   "values": {
+    "PLAY": "",
+    "DETAILS": "details"
+   },
+   "status": "works",
+   "owner": "home, library",
+   "effect": "OK on an episode, in a list and on Continue Watching, plays or opens the details"
+  },
+  "use_global_hubs": {
+   "how": "skin",
+   "kind": "bool",
+   "name": "home_per_library",
+   "invert": true,
+   "status": "works",
+   "owner": "home",
+   "effect": "off: the Continue Watching row that spans every library leaves home and only the rows of each library stay"
+  },
+  "show_server_name_on_hubs": {
+   "how": "skin",
+   "kind": "bool",
+   "name": "hub_server",
+   "status": "works",
+   "owner": "home",
+   "effect": "the headings of the rows on home end with the name of this Kodi"
+  },
+  "group_libraries_by_server": {
+   "how": "dropped",
+   "why": "there are no servers to group by"
+  },
+  "always_keep_sidebar_open": {
+   "how": "dropped",
+   "why": "Plezy does not offer it on a television either, and it does nothing here"
+  },
+  "show_nav_bar_labels": {
+   "how": "dropped",
+   "why": "labels of a phone's bottom bar"
+  },
+  "show_unwatched_count": {
+   "how": "skin",
+   "kind": "bool",
+   "name": "hide_unwatched_count",
+   "invert": true,
+   "status": "works",
+   "owner": "shared",
+   "effect": "the number of unwatched episodes on show and season cards"
+  },
+  "live_tv_default_favorites": {
+   "how": "skin",
+   "kind": "bool",
+   "name": "radio_favourites",
+   "status": "works",
+   "owner": "music",
+   "effect": "the radio opens on the group Favourites when Kodi has one"
+  },
+  "show_explore_tab": {
+   "how": "dropped",
+   "why": "no catalogue service, so no Explore entry"
+  },
+  "custom_theme": {
+   "how": "page",
+   "opens": "custom_theme",
+   "status": "works",
+   "effect": "a page with the six colours, a theme to start from and the contrast; each colour is written into a colour file of the skin"
+  },
+  "seek_time_small": {
+   "how": "kodi",
+   "setting": "videoplayer.seeksteps",
+   "kind": "number",
+   "min": 1,
+   "max": 120,
+   "unit": "s",
+   "status": "works",
+   "owner": "player",
+   "effect": "step of Left and Right and of the panel's seek buttons; the number on the button follows Kodi's step"
+  },
+  "seek_time_large": {
+   "how": "kodi",
+   "setting": "videoplayer.seeksteps",
+   "kind": "number",
+   "min": 1,
+   "max": 120,
+   "unit": "s",
+   "status": "works",
+   "owner": "player",
+   "effect": "the larger step Kodi takes on a long press and in the seek list"
+  },
+  "play_next_countdown": {
+   "how": "skin",
+   "kind": "number",
+   "name": "next_countdown",
+   "default": 5,
+   "min": 0,
+   "max": 30,
+   "unit": "s",
+   "status": "nearest",
+   "owner": "player",
+   "effect": "the next episode is offered at the chapter of the credits, else in the last seconds, as many as the countdown has (15 for 0); it starts by itself when Auto-Play Next Episode is on"
+  },
+  "skip_intro_mode": {
+   "how": "skin",
+   "kind": "choice",
+   "name": "skip_intro",
+   "values": {
+    "OFF": "off",
+    "BUTTON": "",
+    "AUTO": "auto"
+   },
+   "status": "nearest",
+   "owner": "player",
+   "effect": "a Skip button with the focus when a chapter with the name of an intro begins; Kodi has no marker data"
+  },
+  "skip_credits_mode": {
+   "how": "skin",
+   "kind": "choice",
+   "name": "skip_credits",
+   "values": {
+    "OFF": "off",
+    "BUTTON": "",
+    "AUTO": "auto"
+   },
+   "status": "nearest",
+   "owner": "player",
+   "effect": "the same for a chapter named Credits, Outro or Ending"
+  },
+  "auto_skip_delay": {
+   "how": "skin",
+   "kind": "number",
+   "name": "skip_delay",
+   "default": 5,
+   "min": 1,
+   "max": 30,
+   "unit": "s",
+   "status": "nearest",
+   "owner": "player",
+   "effect": "countdown on the skip button when skipping is automatic"
+  },
+  "show_chapter_markers_on_timeline": {
+   "how": "skin",
+   "kind": "bool",
+   "name": "hide_chapter_marks",
+   "invert": true,
+   "status": "works",
+   "owner": "player",
+   "effect": "gaps at the chapters on the seek bar"
+  },
+  "specials_ordering": {
+   "how": "skin",
+   "kind": "choice",
+   "name": "specials",
+   "values": {
+    "RESPECT_SERVER": "",
+    "AIR_DATE": "air",
+    "SPECIALS_LAST": "last"
+   },
+   "status": "table",
+   "owner": "library",
+   "effect": "place of specials in episode lists"
+  },
+  "exit_fullscreen_on_player_close": {
+   "how": "dropped",
+   "why": "Kodi on this box stays full screen; a window has no use on a television"
+  },
+  "click_video_toggles_playback": {
+   "how": "skin",
+   "kind": "bool",
+   "name": "click_pauses",
+   "then": "LexMedia(keys_changed)",
+   "status": "works",
+   "owner": "settings",
+   "effect": "a click on the film, and on the empty part of the panel, plays or pauses"
+  },
+  "hardware_decoding": {
+   "how": "kodi",
+   "setting": "videoplayer.usevaapi",
+   "kind": "bool",
+   "status": "works"
+  },
+  "enable_hdr": {
+   "how": "dropped",
+   "why": "on Linux Kodi has no HDR switch (allowedhdrformats is Android only)"
+  },
+  "hdr_tone_mapping": {
+   "how": "dropped",
+   "why": "no counterpart on Linux in Kodi 21"
+  },
+  "deinterlace_mode": {
+   "how": "dropped",
+   "why": "Kodi sets deinterlacing per video in the player's own menu, not as a global setting"
+  },
+  "audio_passthrough": {
+   "how": "kodi",
+   "setting": "audiooutput.passthrough",
+   "kind": "bool",
+   "status": "works"
+  },
+  "audio_channel_limit": {
+   "how": "kodi",
+   "setting": "audiooutput.channels",
+   "kind": "choice",
+   "values": {
+    "ORIGINAL": "10",
+    "SURROUND_51": "8",
+    "STEREO": "1"
+   },
+   "labels": {
+    "1": "2.0",
+    "2": "2.1",
+    "3": "3.0",
+    "4": "3.1",
+    "5": "4.0",
+    "6": "4.1",
+    "7": "5.0",
+    "9": "7.0"
+   },
+   "status": "works"
+  },
+  "max_volume": {
+   "how": "dropped",
+   "why": "Kodi's volume amplification is per video, in the player's audio menu"
+  },
+  "default_quality_preset": {
+   "how": "dropped",
+   "why": "transcoding; films are played as they are"
+  },
+  "direct_play_covered_quality": {
+   "how": "dropped",
+   "why": "transcoding"
+  },
+  "refused_video_codecs": {
+   "how": "dropped",
+   "why": "transcoding"
+  },
+  "music_quality_preset": {
+   "how": "dropped",
+   "why": "transcoding"
+  },
+  "rewind_on_resume": {
+   "how": "skin",
+   "kind": "number",
+   "name": "resume_rewind",
+   "default": 0,
+   "min": 0,
+   "max": 10,
+   "unit": "s",
+   "status": "works",
+   "owner": "player",
+   "effect": "a film that starts after its first 10 seconds jumps back by this many seconds"
+  },
+  "sleep_timer_duration": {
+   "how": "skin",
+   "kind": "number",
+   "name": "sleep_minutes",
+   "default": 30,
+   "min": 5,
+   "max": 240,
+   "unit": "min",
+   "status": "works",
+   "owner": "player",
+   "effect": "the row Sleep Timer in the player's settings sheet stands on this value"
+  },
+  "auto_play_next_episode": {
+   "how": "kodi",
+   "setting": "videoplayer.autoplaynextitem",
+   "kind": "bool",
+   "on": "1,2",
+   "off": "",
+   "status": "works"
+  },
+  "shuffle_starts_from_beginning": {
+   "how": "skin",
+   "kind": "bool",
+   "name": "shuffle_from_start",
+   "status": "works",
+   "owner": "player",
+   "effect": "a shuffled list opened by the skin plays each film from its start, not from its resume point"
+  },
+  "force_skip_marker_fallback": {
+   "how": "dropped",
+   "why": "there are no server markers here; chapter names are the only source"
+  },
+  "intro_pattern": {
+   "how": "skin",
+   "kind": "text",
+   "name": "intro_pattern",
+   "status": "works",
+   "owner": "player",
+   "effect": "chapter names that count as an intro; empty means the usual pattern"
+  },
+  "credits_pattern": {
+   "how": "skin",
+   "kind": "text",
+   "name": "credits_pattern",
+   "status": "works",
+   "owner": "player",
+   "effect": "chapter names that count as credits; empty means the usual pattern"
+  },
+  "remember_track_selections": {
+   "how": "dropped",
+   "why": "Kodi keeps the sound and subtitle stream per file by itself; everywhere is its Set as default button in the video settings"
+  },
+  "follow_server_track_selections": {
+   "how": "dropped",
+   "why": "no server"
+  },
+  "resume_music_on_launch": {
+   "how": "skin",
+   "kind": "bool",
+   "name": "resume_music",
+   "status": "works",
+   "owner": "player",
+   "effect": "when the service starts and nothing plays, the last music queue comes back paused where it stopped"
+  },
+  "playback_speed_scope": {
+   "how": "dropped",
+   "why": "Kodi keeps no playback speed, neither per file nor as a default"
+  },
+  "shader_preset_scope": {
+   "how": "dropped",
+   "why": "no shader presets in Kodi"
+  },
+  "box_fit_scope": {
+   "how": "dropped",
+   "why": "Kodi keeps the view mode per file by itself; everywhere is its Set as default button in the video settings"
+  },
+  "video_zoom_scope": {
+   "how": "dropped",
+   "why": "Kodi keeps the zoom per file by itself; everywhere is its Set as default button in the video settings"
+  },
+  "sync_offset_scope": {
+   "how": "dropped",
+   "why": "Kodi keeps the audio delay per file by itself; everywhere is its Set as default button in the video settings"
+  },
+  "sub_ass_override": {
+   "how": "kodi",
+   "setting": "subtitles.overridestyles",
+   "kind": "choice",
+   "values": {
+    "NO": "0",
+    "SCALE": "1",
+    "STRIP": "2",
+    "FORCE": "3"
+   },
+   "status": "works",
+   "note": "Yes has no Kodi counterpart and is not offered"
+  },
+  "subtitle_font_size": {
+   "how": "kodi",
+   "setting": "subtitles.fontsize",
+   "kind": "number",
+   "min": 12,
+   "max": 74,
+   "status": "works",
+   "note": "Kodi's own range"
+  },
+  "subtitle_text_color": {
+   "how": "kodi",
+   "setting": "subtitles.colorpick",
+   "kind": "colour",
+   "status": "works"
+  },
+  "subtitle_position": {
+   "how": "kodi",
+   "setting": "subtitles.marginvertical",
+   "kind": "number",
+   "min": 0,
+   "max": 100,
+   "conv": "margin",
+   "status": "nearest",
+   "note": "100 is the bottom; the margin is half of the distance"
+  },
+  "subtitle_use_margins": {
+   "how": "kodi",
+   "setting": "subtitles.align",
+   "kind": "bool",
+   "on": "2",
+   "off": "1",
+   "status": "works",
+   "note": "on puts the text in the black bars below the film, off inside the picture"
+  },
+  "subtitle_bold": {
+   "how": "kodi",
+   "setting": "subtitles.style",
+   "kind": "bool",
+   "bit": 1,
+   "status": "works"
+  },
+  "subtitle_italic": {
+   "how": "kodi",
+   "setting": "subtitles.style",
+   "kind": "bool",
+   "bit": 2,
+   "status": "works"
+  },
+  "subtitle_border_size": {
+   "how": "kodi",
+   "setting": "subtitles.bordersize",
+   "kind": "number",
+   "min": 0,
+   "max": 5,
+   "conv": "border",
+   "status": "nearest",
+   "note": "0 to 5 scales to Kodi's 0 to 100 percent"
+  },
+  "subtitle_border_color": {
+   "how": "kodi",
+   "setting": "subtitles.bordercolorpick",
+   "kind": "colour",
+   "status": "works"
+  },
+  "subtitle_background_opacity": {
+   "how": "kodi",
+   "setting": "subtitles.bgopacity",
+   "kind": "number",
+   "min": 0,
+   "max": 100,
+   "conv": "background",
+   "status": "works",
+   "note": "above 0 turns the box background on"
+  },
+  "subtitle_background_color": {
+   "how": "kodi",
+   "setting": "subtitles.bgcolorpick",
+   "kind": "colour",
+   "status": "works"
+  },
+  "subtitle_font": {
+   "how": "kodi_page",
+   "opens": "playersettings",
+   "status": "nearest",
+   "note": "opens Kodi's Player settings, where the font is chosen from the fonts of the system"
+  },
+  "subtitle_render_resolution": {
+   "how": "dropped",
+   "why": "no counterpart in Kodi"
+  },
+  "downmix_center_boost": {
+   "how": "dropped",
+   "why": "Kodi sets the centre mix level per video in the player's audio menu"
+  },
+  "audio_downmix_normalize": {
+   "how": "kodi",
+   "setting": "audiooutput.maintainoriginalvolume",
+   "kind": "bool",
+   "visible": "!String.IsEqual(Skin.String(k_audio_channel_limit),ORIGINAL)",
+   "status": "works"
+  },
+  "match_refresh_rate": {
+   "how": "kodi",
+   "setting": "videoplayer.adjustrefreshrate",
+   "kind": "bool",
+   "on": "1",
+   "off": "0",
+   "status": "works"
+  },
+  "match_content_frame_rate": {
+   "how": "dropped",
+   "why": "the same Kodi setting as Match Refresh Rate, which carries it"
+  },
+  "match_dynamic_range": {
+   "how": "dropped",
+   "why": "no counterpart in Kodi on Linux"
+  },
+  "display_switch_delay": {
+   "how": "kodi",
+   "setting": "videoscreen.delayrefreshchange",
+   "kind": "number",
+   "min": 0,
+   "max": 2,
+   "conv": "tenths",
+   "visible": "!String.IsEmpty(Skin.String(k_match_refresh_rate)) | !String.IsEmpty(Skin.String(k_match_content_resolution))",
+   "status": "works",
+   "note": "Kodi allows 0 to 2 s"
+  },
+  "match_content_resolution": {
+   "how": "kodi",
+   "setting": "videoscreen.whitelist",
+   "kind": "bool",
+   "conv": "whitelist",
+   "status": "works",
+   "owner": "player",
+   "effect": "on: every mode Kodi offers for its whitelist of resolutions, so it switches to the one of the film; off: an empty whitelist"
+  },
+  "disable_dolby_vision": {
+   "how": "dropped",
+   "why": "Android only in Kodi"
+  },
+  "dv_conversion_mode": {
+   "how": "dropped",
+   "why": "Android only in Kodi"
+  },
+  "hdr_sdr_conversion": {
+   "how": "dropped",
+   "why": "Android only in Kodi"
+  },
+  "auto_pip": {
+   "how": "dropped",
+   "why": "no picture in picture in Kodi"
+  },
+  "cellular_quality_preset": {
+   "how": "dropped",
+   "why": "phone"
+  },
+  "gesture_brightness_swipe": {
+   "how": "dropped",
+   "why": "touch gestures of a phone"
+  },
+  "remember_brightness_level": {
+   "how": "dropped",
+   "why": "touch gestures of a phone"
+  },
+  "gesture_volume_swipe": {
+   "how": "dropped",
+   "why": "touch gestures of a phone"
+  },
+  "gesture_pinch_to_zoom": {
+   "how": "dropped",
+   "why": "touch gestures of a phone"
+  },
+  "external_player": {
+   "how": "dropped",
+   "why": "Kodi's players are set in playercorefactory.xml, a file"
+  },
+  "general": {
+   "how": "page",
+   "opens": "general",
+   "status": "works"
+  },
+  "appearance": {
+   "how": "page",
+   "opens": "appearance",
+   "status": "works"
+  },
+  "playback": {
+   "how": "page",
+   "opens": "video_playback",
+   "status": "works"
+  },
+  "subtitle_styling": {
+   "how": "page",
+   "opens": "subtitle_styling",
+   "status": "works"
+  },
+  "mpv_config": {
+   "how": "dropped",
+   "why": "engine file of the original, Kodi has no counterpart"
+  }
+ },
+ "other_reasons": {
+  "supporter": "app's own support banner",
+  "services": "servers and accounts: none here",
+  "add_connection": "servers and accounts: none here",
+  "profiles": "Kodi's profiles are in Advanced",
+  "account_preferences": "servers and accounts: none here",
+  "logout": "no account",
+  "download_location": "downloads",
+  "download_on_wifi_only": "downloads",
+  "auto_remove_watched_downloads": "downloads",
+  "background_downloads": "downloads",
+  "cast_allow": "casting",
+  "watch_together_relay": "watch together",
+  "crash_reporting": "telemetry of the app",
+  "debug_logging": "Kodi's debug log is in Advanced, System, Logging",
+  "view_logs": "Kodi's event log is in Advanced",
+  "clear_image_cache": "Kodi manages its own cache",
+  "reset_settings": "Kodi's own reset in Advanced",
+  "export_settings": "backup is the repo's job",
+  "import_settings": "backup is the repo's job",
+  "about": "Kodi's system information is in Advanced",
+  "PREFERRED_AUDIO_LANGUAGE": "server account setting; Kodi's is in Advanced, Player, Language",
+  "AUTO_SELECT_AUDIO": "server account setting",
+  "PREFERRED_SUBTITLE_LANGUAGE": "server account setting; Kodi's is in Advanced, Player, Language",
+  "SUBTITLE_MODE": "server account setting",
+  "DISPLAY_MISSING_EPISODES": "server account setting",
+  "HIDE_PLAYED_IN_LATEST": "server account setting",
+  "DISPLAY_COLLECTIONS_VIEW": "server account setting",
+  "REWATCHING_IN_NEXT_UP": "server account setting",
+  "licenses": "licences are in the skin's folder",
+  "privacy_policy": "no service",
+  "auto_check_updates_on_startup": "updates of the app"
+ }
+}

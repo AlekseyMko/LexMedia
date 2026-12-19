@@ -1,0 +1,51 @@
+import json
+import sys
+from pathlib import Path
+from unittest.mock import Mock, patch
+
+import pytest
+
+
+SKIN = Path(__file__).resolve().parents[1] / "kodi-skin"
+PLEZY_LANGUAGES = {"az", "bg", "cs", "da", "de", "en", "es", "fr", "hu", "it", "ja", "kk", "ko", "nb", "nl", "pl", "pt", "pt-PT", "ru", "sv", "tr", "uz", "zh", "zh-Hant"}
+
+
+def test_all_reference_languages_have_skin_strings():
+    for path in (SKIN / "src/areas").glob("*/strings.json"):
+        for string_id, translations in json.loads(path.read_text()).items():
+            assert isinstance(translations, dict), (path, string_id)
+            assert set(translations) == PLEZY_LANGUAGES, (path, string_id)
+
+
+@pytest.mark.parametrize("installed, installation_succeeds", [(True, False), (False, True), (False, False)])
+def test_language_setting_waits_for_an_uninstalled_pack(monkeypatch, installed, installation_succeeds):
+    monkeypatch.syspath_prepend(str(SKIN / "script/resources/lib"))
+    with patch.dict(sys.modules, {name: Mock() for name in ("xbmc", "xbmcaddon", "xbmcgui", "xbmcvfs")}):
+        sys.modules["xbmcgui"].WindowXMLDialog = object
+        from lexmedia import area_settings
+
+        calls = Mock()
+        calls.getCondVisibility.return_value = installed
+        monkeypatch.setattr(area_settings, "xbmc", calls)
+        monkeypatch.setattr(area_settings, "read_kodi", Mock(return_value="resource.language.en_gb"))
+        monkeypatch.setattr(area_settings, "write_kodi", Mock())
+        monkeypatch.setattr(area_settings, "mirror", Mock())
+
+        def wait_for(ready, steps):
+            calls.getCondVisibility.return_value = installation_succeeds
+            return ready()
+
+        monkeypatch.setattr(area_settings.kodi, "wait_for", wait_for)
+        entry = area_settings.entries()["language"]
+        area_settings.apply(entry, "fr")
+
+        if installed:
+            calls.executebuiltin.assert_not_called()
+        else:
+            calls.executebuiltin.assert_called_once_with("InstallAddon(resource.language.fr_fr)")
+        if installed or installation_succeeds:
+            area_settings.write_kodi.assert_called_once_with("locale.language", "resource.language.fr_fr")
+            area_settings.mirror.assert_called_once_with("k_language", "fr")
+        else:
+            area_settings.write_kodi.assert_not_called()
+            area_settings.mirror.assert_not_called()

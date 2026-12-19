@@ -1,0 +1,53 @@
+"""Resume rewind, sleep choices and the music session, without Kodi."""
+import json
+import math
+
+FIRST_S = 10
+SLEEP_MINUTES = (5, 10, 15, 30, 45, 60)
+QUEUE_MAX = 2000
+SESSION_INTERVAL = 5
+
+
+def rewound(position, seconds):
+    """Where a film that resumes at `position` starts instead, or None when it stays."""
+    if seconds <= 0 or position <= FIRST_S:
+        return None
+    return max(position - seconds, 0)
+
+
+def sleep_choices(minutes):
+    return sorted({*SLEEP_MINUTES, minutes})
+
+
+def left(until, now):
+    """Whole minutes of a sleep timer that ends at `until`, rounded up, at least 1."""
+    return max(1, -int(-(until - now) // 60))
+
+
+def session(files, at, seconds):
+    return json.dumps({"files": files[:QUEUE_MAX], "at": at, "seconds": seconds}, ensure_ascii=False)
+
+
+def restored(text):
+    """(files, place, seconds) of a kept session, None when there is nothing to bring back."""
+    try:
+        found = json.loads(text)
+        files, at, seconds = found["files"], int(found["at"]), float(found["seconds"])
+    except (ValueError, KeyError, TypeError):
+        return None
+    if not files or not all(isinstance(name, str) for name in files) or not 0 <= at < len(files):
+        return None
+    return files, at, seconds if math.isfinite(seconds) and seconds >= 0 else 0
+
+
+def clock_seconds(clock):
+    whole = clock.get("hours", 0) * 3600 + clock.get("minutes", 0) * 60 + clock.get("seconds", 0)
+    return whole + (clock.get("milliseconds", 0) >= 500)
+
+
+def bookmark(seconds, duration=0):
+    return seconds if seconds >= 0 and (not duration or seconds < duration) else 0
+
+
+def shuffle_options(from_start):
+    return {"resume": not from_start}

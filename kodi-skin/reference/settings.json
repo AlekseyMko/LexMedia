@@ -1,0 +1,5497 @@
+{
+ "version": "3.0.0-beta.8",
+ "how": "Settings are identified by their function, platform and position. The English and Russian labels describe their purpose in LexMedia.",
+ "classes": {
+  "interface": "to be carried over",
+  "player": "maps to a Kodi setting, named in kodi from general Kodi knowledge, not checked against a running Kodi",
+  "server/account/download/watch-together": "not carried over",
+  "page": "only opens another page"
+ },
+ "pages": [
+  "hub",
+  "general",
+  "appearance",
+  "theme",
+  "custom_theme",
+  "video_playback",
+  "subtitle_styling",
+  "manage_libraries",
+  "keyboard_shortcuts",
+  "account_preferences",
+  "about"
+ ],
+ "orderFormat": "[place of the group on the page, place of the row in the group]; null for rows that appear only under the condition in offeredOn",
+ "settings": [
+  {
+   "id": "supporter",
+   "page": "hub",
+   "section": "main",
+   "sectionTitle": null,
+   "order": [
+    1,
+    1
+   ],
+   "class": "server/account/download/watch-together",
+   "type": "slot",
+   "title": {
+    "ru": "",
+    "en": ""
+   },
+   "description": null,
+   "icon": null,
+   "default": null,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ]
+  },
+  {
+   "id": "general",
+   "page": "hub",
+   "section": "main",
+   "sectionTitle": null,
+   "order": [
+    1,
+    2
+   ],
+   "class": "page",
+   "type": "link",
+   "title": {
+    "ru": "Общие",
+    "en": "General"
+   },
+   "description": {
+    "ru": "Выберите язык и начальный экран",
+    "en": "Choose your language and opening screen"
+   },
+   "icon": "tune",
+   "default": null,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ]
+  },
+  {
+   "id": "appearance",
+   "page": "hub",
+   "section": "main",
+   "sectionTitle": null,
+   "order": [
+    1,
+    3
+   ],
+   "class": "page",
+   "type": "link",
+   "title": {
+    "ru": "Внешний вид",
+    "en": "Appearance"
+   },
+   "description": {
+    "ru": "Настройте цвета и карточки медиатеки",
+    "en": "Adjust colors and library cards"
+   },
+   "icon": "palette",
+   "default": null,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ]
+  },
+  {
+   "id": "playback",
+   "page": "hub",
+   "section": "main",
+   "sectionTitle": null,
+   "order": [
+    1,
+    4
+   ],
+   "class": "page",
+   "type": "link",
+   "title": {
+    "ru": "Воспроизведение видео",
+    "en": "Video playback"
+   },
+   "description": {
+    "ru": "Настройте видео, звук и субтитры",
+    "en": "Set up video, sound and subtitles"
+   },
+   "icon": "play_circle",
+   "default": null,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ]
+  },
+  {
+   "id": "manage_libraries",
+   "page": "hub",
+   "section": "main",
+   "sectionTitle": null,
+   "order": [
+    1,
+    5
+   ],
+   "class": "interface",
+   "type": "link",
+   "title": {
+    "ru": "Управление медиатеками",
+    "en": "Manage libraries"
+   },
+   "description": {
+    "ru": "Выберите отображаемые медиатеки",
+    "en": "Choose which libraries appear"
+   },
+   "icon": "video_library",
+   "default": null,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "visibleEffect": "Page: order of the libraries and which are hidden from the interface"
+  },
+  {
+   "id": "services",
+   "page": "hub",
+   "section": "main",
+   "sectionTitle": null,
+   "order": [
+    1,
+    6
+   ],
+   "class": "server/account/download/watch-together",
+   "type": "link",
+   "title": {
+    "ru": "Подключённые службы",
+    "en": "Connected services"
+   },
+   "description": {
+    "ru": "Управление интеграциями",
+    "en": "Manage integrations"
+   },
+   "icon": "sync",
+   "default": null,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ]
+  },
+  {
+   "id": "add_connection",
+   "page": "hub",
+   "section": "connections",
+   "sectionTitle": {
+    "ru": "Аккаунты и серверы",
+    "en": "Accounts and servers"
+   },
+   "order": [
+    2,
+    1
+   ],
+   "class": "server/account/download/watch-together",
+   "type": "link",
+   "title": {
+    "ru": "Подключить сервер",
+    "en": "Connect a server"
+   },
+   "description": {
+    "ru": "Добавьте источник медиафайлов в приложение",
+    "en": "Add a media source to this app"
+   },
+   "icon": "add_link",
+   "default": null,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ]
+  },
+  {
+   "id": "profiles",
+   "page": "hub",
+   "section": "connections",
+   "sectionTitle": {
+    "ru": "Аккаунты и серверы",
+    "en": "Accounts and servers"
+   },
+   "order": [
+    2,
+    2
+   ],
+   "class": "server/account/download/watch-together",
+   "type": "link",
+   "title": {
+    "ru": "Профили зрителей",
+    "en": "Viewer profiles"
+   },
+   "description": {
+    "ru": "Управление доступом к приложению",
+    "en": "Manage who can use the app"
+   },
+   "icon": "group",
+   "default": null,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ]
+  },
+  {
+   "id": "account_preferences",
+   "page": "hub",
+   "section": "connections",
+   "sectionTitle": {
+    "ru": "Аккаунты и серверы",
+    "en": "Accounts and servers"
+   },
+   "order": [
+    2,
+    3
+   ],
+   "class": "server/account/download/watch-together",
+   "type": "link",
+   "title": {
+    "ru": "Настройки аккаунта",
+    "en": "Account options"
+   },
+   "description": {
+    "ru": "Настройте свой аккаунт",
+    "en": "Adjust preferences for your account"
+   },
+   "icon": "manage_accounts",
+   "default": null,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ]
+  },
+  {
+   "id": "logout",
+   "page": "hub",
+   "section": "logout",
+   "sectionTitle": null,
+   "order": [
+    3,
+    1
+   ],
+   "class": "server/account/download/watch-together",
+   "type": "link",
+   "title": {
+    "ru": "Выйти из аккаунта",
+    "en": "Sign out"
+   },
+   "description": null,
+   "icon": "logout",
+   "default": null,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ]
+  },
+  {
+   "id": "download_location",
+   "page": "hub",
+   "section": "downloads",
+   "sectionTitle": {
+    "ru": "Медиафайлы офлайн",
+    "en": "Offline media"
+   },
+   "order": [
+    4,
+    1
+   ],
+   "class": "server/account/download/watch-together",
+   "type": "slot",
+   "title": {
+    "ru": "",
+    "en": ""
+   },
+   "description": null,
+   "icon": null,
+   "default": null,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ]
+  },
+  {
+   "id": "download_on_wifi_only",
+   "page": "hub",
+   "section": "downloads",
+   "sectionTitle": {
+    "ru": "Медиафайлы офлайн",
+    "en": "Offline media"
+   },
+   "order": [
+    4,
+    2
+   ],
+   "class": "server/account/download/watch-together",
+   "type": "toggle",
+   "title": {
+    "ru": "Только через Wi-Fi",
+    "en": "Require Wi-Fi"
+   },
+   "description": {
+    "ru": "Ожидать подключения к Wi-Fi перед загрузкой",
+    "en": "Wait for Wi-Fi before downloading"
+   },
+   "icon": "wifi",
+   "default": false,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "Android TV",
+    "Android phone"
+   ]
+  },
+  {
+   "id": "auto_remove_watched_downloads",
+   "page": "hub",
+   "section": "downloads",
+   "sectionTitle": {
+    "ru": "Медиафайлы офлайн",
+    "en": "Offline media"
+   },
+   "order": [
+    4,
+    3
+   ],
+   "class": "server/account/download/watch-together",
+   "type": "toggle",
+   "title": {
+    "ru": "Удалять просмотренные копии",
+    "en": "Remove watched copies"
+   },
+   "description": {
+    "ru": "Освобождать место после просмотра",
+    "en": "Free up storage after you finish watching"
+   },
+   "icon": "delete_sweep",
+   "default": false,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ]
+  },
+  {
+   "id": "video_player_controls",
+   "page": "hub",
+   "section": "controls",
+   "sectionTitle": {
+    "ru": "Управление",
+    "en": "Controls"
+   },
+   "order": [
+    5,
+    1
+   ],
+   "class": "interface",
+   "type": "link",
+   "title": {
+    "ru": "Управление плеером",
+    "en": "Player controls"
+   },
+   "description": {
+    "ru": "Настройте управление воспроизведением",
+    "en": "Configure controls during playback"
+   },
+   "icon": "keyboard",
+   "default": null,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS"
+   ],
+   "visibleEffect": "Page with a key for every player action, see keyboardShortcuts"
+  },
+  {
+   "id": "video_player_navigation",
+   "page": "hub",
+   "section": "controls",
+   "sectionTitle": {
+    "ru": "Управление",
+    "en": "Controls"
+   },
+   "order": [
+    5,
+    2
+   ],
+   "class": "interface",
+   "type": "toggle",
+   "title": {
+    "ru": "Навигация плеера",
+    "en": "Player navigation"
+   },
+   "description": {
+    "ru": "Перемещайтесь между элементами управления стрелками",
+    "en": "Use the arrows to move between controls"
+   },
+   "icon": "gamepad",
+   "default": "on in TV form, off elsewhere",
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS"
+   ],
+   "visibleEffect": "Arrows move focus among the player's controls instead of acting as shortcuts",
+   "storedOnTheBox": true
+  },
+  {
+   "id": "cast_allow",
+   "page": "hub",
+   "section": "casting",
+   "sectionTitle": {
+    "ru": "Трансляция",
+    "en": "Casting"
+   },
+   "order": [
+    6,
+    1
+   ],
+   "class": "server/account/download/watch-together",
+   "type": "toggle",
+   "title": {
+    "ru": "Разрешить трансляцию",
+    "en": "Allow casting"
+   },
+   "description": {
+    "ru": "Разрешить воспроизведение на другом устройстве",
+    "en": "Enable playback on a cast device"
+   },
+   "icon": "tv",
+   "default": "on for a TV or a desktop",
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "storedOnTheBox": false
+  },
+  {
+   "id": "watch_together_relay",
+   "page": "hub",
+   "section": "advanced",
+   "sectionTitle": {
+    "ru": "Дополнительно",
+    "en": "Advanced"
+   },
+   "order": [
+    7,
+    1
+   ],
+   "class": "server/account/download/watch-together",
+   "type": "link",
+   "title": {
+    "ru": "Ретрансляция совместного просмотра",
+    "en": "Group viewing relay"
+   },
+   "description": null,
+   "icon": "dns",
+   "default": "Public relay",
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ]
+  },
+  {
+   "id": "crash_reporting",
+   "page": "hub",
+   "section": "advanced",
+   "sectionTitle": {
+    "ru": "Дополнительно",
+    "en": "Advanced"
+   },
+   "order": [
+    7,
+    2
+   ],
+   "class": "server/account/download/watch-together",
+   "type": "toggle",
+   "title": {
+    "ru": "Отправлять отчёты о сбоях",
+    "en": "Send crash reports"
+   },
+   "description": {
+    "ru": "Отправлять диагностические данные при сбоях приложения",
+    "en": "Share diagnostic data when the app crashes"
+   },
+   "icon": "bug_report",
+   "default": true,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "storedOnTheBox": false
+  },
+  {
+   "id": "debug_logging",
+   "page": "hub",
+   "section": "advanced",
+   "sectionTitle": {
+    "ru": "Дополнительно",
+    "en": "Advanced"
+   },
+   "order": [
+    7,
+    3
+   ],
+   "class": "server/account/download/watch-together",
+   "type": "toggle",
+   "title": {
+    "ru": "Подробное ведение журнала",
+    "en": "Detailed logging"
+   },
+   "description": {
+    "ru": "Включать отладочную информацию в журнал",
+    "en": "Include debugging information in the log"
+   },
+   "icon": "code",
+   "default": false,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ]
+  },
+  {
+   "id": "show_playback_info",
+   "page": "hub",
+   "section": "advanced",
+   "sectionTitle": {
+    "ru": "Дополнительно",
+    "en": "Advanced"
+   },
+   "order": [
+    7,
+    4
+   ],
+   "class": "interface",
+   "type": "toggle",
+   "title": {
+    "ru": "Статистика воспроизведения",
+    "en": "Playback statistics"
+   },
+   "description": {
+    "ru": "Показывать технические сведения при воспроизведении видео",
+    "en": "Display technical details while a video plays"
+   },
+   "icon": "show_chart",
+   "default": false,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "visibleEffect": "Card with stream details over the video",
+   "storedOnTheBox": false
+  },
+  {
+   "id": "auto_hide_playback_info",
+   "page": "hub",
+   "section": "advanced",
+   "sectionTitle": {
+    "ru": "Дополнительно",
+    "en": "Advanced"
+   },
+   "order": [
+    7,
+    5
+   ],
+   "class": "interface",
+   "type": "toggle",
+   "title": {
+    "ru": "Скрывать статистику через заданное время",
+    "en": "Hide statistics after a delay"
+   },
+   "description": {
+    "ru": "Автоматически закрывать информационную панель",
+    "en": "Close the information panel automatically"
+   },
+   "icon": "visibility_off",
+   "default": true,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "visibleEffect": "That card hides and shows with the player's panel",
+   "storedOnTheBox": true
+  },
+  {
+   "id": "view_logs",
+   "page": "hub",
+   "section": "advanced",
+   "sectionTitle": {
+    "ru": "Дополнительно",
+    "en": "Advanced"
+   },
+   "order": [
+    7,
+    6
+   ],
+   "class": "server/account/download/watch-together",
+   "type": "link",
+   "title": {
+    "ru": "Открыть журналы",
+    "en": "Open logs"
+   },
+   "description": {
+    "ru": "Просмотрите последние диагностические сообщения",
+    "en": "Review recent diagnostic messages"
+   },
+   "icon": "article",
+   "default": null,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ]
+  },
+  {
+   "id": "clear_image_cache",
+   "page": "hub",
+   "section": "advanced",
+   "sectionTitle": {
+    "ru": "Дополнительно",
+    "en": "Advanced"
+   },
+   "order": [
+    7,
+    7
+   ],
+   "class": "server/account/download/watch-together",
+   "type": "link",
+   "title": {
+    "ru": "Очистить кэш оформления",
+    "en": "Empty artwork cache"
+   },
+   "description": {
+    "ru": "Удалить локально кэшированные изображения",
+    "en": "Discard locally cached images"
+   },
+   "icon": "image",
+   "default": null,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ]
+  },
+  {
+   "id": "reset_settings",
+   "page": "hub",
+   "section": "advanced",
+   "sectionTitle": {
+    "ru": "Дополнительно",
+    "en": "Advanced"
+   },
+   "order": [
+    7,
+    8
+   ],
+   "class": "server/account/download/watch-together",
+   "type": "link",
+   "title": {
+    "ru": "Сбросить настройки",
+    "en": "Reset preferences"
+   },
+   "description": {
+    "ru": "Восстановить начальные настройки приложения",
+    "en": "Return app settings to their initial values"
+   },
+   "icon": "restore",
+   "default": null,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ]
+  },
+  {
+   "id": "export_settings",
+   "page": "hub",
+   "section": "backup",
+   "sectionTitle": {
+    "ru": "Резервная копия настроек",
+    "en": "Settings backup"
+   },
+   "order": [
+    8,
+    1
+   ],
+   "class": "server/account/download/watch-together",
+   "type": "link",
+   "title": {
+    "ru": "Сохранить настройки",
+    "en": "Save preferences"
+   },
+   "description": {
+    "ru": "Записать настройки в файл",
+    "en": "Write your preferences to a file"
+   },
+   "icon": "upload",
+   "default": null,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android phone"
+   ]
+  },
+  {
+   "id": "import_settings",
+   "page": "hub",
+   "section": "backup",
+   "sectionTitle": {
+    "ru": "Резервная копия настроек",
+    "en": "Settings backup"
+   },
+   "order": [
+    8,
+    2
+   ],
+   "class": "server/account/download/watch-together",
+   "type": "link",
+   "title": {
+    "ru": "Загрузить настройки",
+    "en": "Load preferences"
+   },
+   "description": {
+    "ru": "Применить настройки из резервной копии",
+    "en": "Apply settings from a backup file"
+   },
+   "icon": "download",
+   "default": null,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android phone"
+   ]
+  },
+  {
+   "id": "about",
+   "page": "hub",
+   "section": "about",
+   "sectionTitle": null,
+   "order": [
+    9,
+    1
+   ],
+   "class": "server/account/download/watch-together",
+   "type": "link",
+   "title": {
+    "ru": "О приложении",
+    "en": "App information"
+   },
+   "description": {
+    "ru": "Просмотреть версию и сведения о приложении",
+    "en": "View version and application details"
+   },
+   "icon": "info",
+   "default": null,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ]
+  },
+  {
+   "id": "language",
+   "page": "general",
+   "section": "language",
+   "sectionTitle": {
+    "ru": "Локализация",
+    "en": "Localization"
+   },
+   "order": [
+    1,
+    1
+   ],
+   "class": "interface",
+   "type": "choice",
+   "title": {
+    "ru": "Язык интерфейса",
+    "en": "Interface language"
+   },
+   "description": null,
+   "icon": "language",
+   "default": "system",
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "options": [
+    "system",
+    "en",
+    "az",
+    "bg",
+    "cs",
+    "da",
+    "de",
+    "es",
+    "fr",
+    "hu",
+    "it",
+    "ja",
+    "kk",
+    "ko",
+    "nb",
+    "nl",
+    "pl",
+    "pt",
+    "ptPt",
+    "ru",
+    "sv",
+    "tr",
+    "uz",
+    "zh",
+    "zhHant"
+   ],
+   "visibleEffect": "Language of every label; at once, without a restart",
+   "storedOnTheBox": "ru"
+  },
+  {
+   "id": "startup_section",
+   "page": "general",
+   "section": "startup",
+   "sectionTitle": {
+    "ru": "Запуск",
+    "en": "Startup"
+   },
+   "order": [
+    2,
+    1
+   ],
+   "class": "interface",
+   "type": "choice",
+   "title": {
+    "ru": "Открывать при запуске",
+    "en": "Open on launch"
+   },
+   "description": null,
+   "icon": "home",
+   "default": "DISCOVER",
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "options": [
+    {
+     "value": "DISCOVER",
+     "label": {
+      "ru": "Рекомендации",
+      "en": "Discover"
+     }
+    },
+    {
+     "value": "LIBRARIES",
+     "label": {
+      "ru": "Медиатеки",
+      "en": "Libraries"
+     }
+    },
+    {
+     "value": "LIVE_TV",
+     "label": {
+      "ru": "Телеканалы",
+      "en": "Live TV"
+     }
+    },
+    {
+     "value": "EXPLORE",
+     "label": {
+      "ru": "Рекомендации",
+      "en": "Explore"
+     }
+    },
+    {
+     "value": "SEARCH",
+     "label": {
+      "ru": "Поиск",
+      "en": "Search"
+     }
+    }
+   ],
+   "visibleEffect": "Section that opens at the start of the app"
+  },
+  {
+   "id": "force_tv_mode",
+   "page": "general",
+   "section": "startup",
+   "sectionTitle": {
+    "ru": "Запуск",
+    "en": "Startup"
+   },
+   "order": [
+    2,
+    2
+   ],
+   "class": "interface",
+   "type": "toggle",
+   "title": {
+    "ru": "Использовать интерфейс для ТВ",
+    "en": "Use TV layout"
+   },
+   "description": {
+    "ru": "Включить интерфейс для управления пультом на этом устройстве",
+    "en": "Enable the remote-friendly interface on this device"
+   },
+   "icon": "tv",
+   "default": false,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "visibleEffect": "TV form of the interface on a desktop or a tablet. A Kodi skin is always in this form",
+   "storedOnTheBox": true
+  },
+  {
+   "id": "start_in_fullscreen",
+   "page": "general",
+   "section": "window",
+   "sectionTitle": {
+    "ru": "Окно",
+    "en": "Window"
+   },
+   "order": [
+    3,
+    1
+   ],
+   "class": "interface",
+   "type": "toggle",
+   "title": {
+    "ru": "Запуск в полноэкранном режиме",
+    "en": "Launch full screen"
+   },
+   "description": {
+    "ru": "Разворачивать приложение на весь экран при запуске",
+    "en": "Fill the display when the app opens"
+   },
+   "icon": "fullscreen",
+   "default": false,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS"
+   ],
+   "visibleEffect": "The window opens in fullscreen",
+   "storedOnTheBox": false
+  },
+  {
+   "id": "theme",
+   "page": "appearance",
+   "section": "display",
+   "sectionTitle": {
+    "ru": "Экран",
+    "en": "Display"
+   },
+   "order": [
+    1,
+    1
+   ],
+   "class": "interface",
+   "type": "link",
+   "title": {
+    "ru": "Тема",
+    "en": "Theme"
+   },
+   "description": null,
+   "icon": "palette",
+   "default": "oled on a TV, system elsewhere",
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "visibleEffect": "Every colour of the interface, see tokens.json themes; opens the theme picker page"
+  },
+  {
+   "id": "view_mode",
+   "page": "appearance",
+   "section": "library",
+   "sectionTitle": {
+    "ru": "Вид медиатеки",
+    "en": "Library layout"
+   },
+   "order": [
+    2,
+    1
+   ],
+   "class": "interface",
+   "type": "choice",
+   "title": {
+    "ru": "Режим просмотра",
+    "en": "Browse as"
+   },
+   "description": null,
+   "icon": "grid",
+   "default": "GRID",
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "options": [
+    {
+     "value": "GRID",
+     "label": {
+      "ru": "Сетка",
+      "en": "Grid"
+     }
+    },
+    {
+     "value": "LIST",
+     "label": {
+      "ru": "Список",
+      "en": "List"
+     }
+    }
+   ],
+   "visibleEffect": "Libraries and full lists as a grid of cards or as rows with a small picture and text",
+   "storedOnTheBox": "GRID"
+  },
+  {
+   "id": "library_density",
+   "page": "appearance",
+   "section": "library",
+   "sectionTitle": {
+    "ru": "Вид медиатеки",
+    "en": "Library layout"
+   },
+   "order": [
+    2,
+    2
+   ],
+   "class": "interface",
+   "type": "slider",
+   "title": {
+    "ru": "Плотность карточек",
+    "en": "Card density"
+   },
+   "description": null,
+   "icon": "view_list",
+   "default": 3,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "min": 1,
+   "max": 5,
+   "step": 1,
+   "endLabels": [
+    {
+     "ru": "Меньше карточек",
+     "en": "Fewer cards"
+    },
+    {
+     "ru": "Больше карточек",
+     "en": "More cards"
+    }
+   ],
+   "visibleEffect": "Card size in grids and home rows and the height of list rows: 1 gives the most cards across. Sizes: screens/home.md, screens/library.md",
+   "storedOnTheBox": 1
+  },
+  {
+   "id": "grid_spacing",
+   "page": "appearance",
+   "section": "library",
+   "sectionTitle": {
+    "ru": "Вид медиатеки",
+    "en": "Library layout"
+   },
+   "order": [
+    2,
+    3
+   ],
+   "class": "interface",
+   "type": "choice",
+   "title": {
+    "ru": "Расстояние между карточками",
+    "en": "Space between cards"
+   },
+   "description": null,
+   "icon": "spacing",
+   "default": "NORMAL on a TV, TIGHT elsewhere",
+   "offeredOn": [
+    "Linux in TV form",
+    "macOS",
+    "Android TV"
+   ],
+   "options": [
+    {
+     "value": "TIGHT",
+     "label": {
+      "ru": "Узкое",
+      "en": "Narrow"
+     }
+    },
+    {
+     "value": "NORMAL",
+     "label": {
+      "ru": "Стандартное",
+      "en": "Standard"
+     }
+    },
+    {
+     "value": "SPACIOUS",
+     "label": {
+      "ru": "Широкое",
+      "en": "Wide"
+     }
+    }
+   ],
+   "visibleEffect": "Meant as the gap between the cards of grids and between picture and title: tight 0 and 2 dp, normal 6 and 4, spacious 12 and 6. Only the Apple app draws it; in this interface the switch is stored and nothing reads it, the gap is always 24 px on a 1920 wide canvas"
+  },
+  {
+   "id": "episode_poster_mode",
+   "page": "appearance",
+   "section": "library",
+   "sectionTitle": {
+    "ru": "Вид медиатеки",
+    "en": "Library layout"
+   },
+   "order": [
+    2,
+    4
+   ],
+   "class": "interface",
+   "type": "choice",
+   "title": {
+    "ru": "Оформление эпизодов",
+    "en": "Artwork for episodes"
+   },
+   "description": null,
+   "icon": "image_aspect",
+   "default": "EPISODE_THUMBNAIL",
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "options": [
+    {
+     "value": "SERIES_POSTER",
+     "label": {
+      "ru": "Оформление сериала",
+      "en": "Show artwork"
+     }
+    },
+    {
+     "value": "SEASON_POSTER",
+     "label": {
+      "ru": "Оформление сезона",
+      "en": "Season artwork"
+     }
+    },
+    {
+     "value": "EPISODE_THUMBNAIL",
+     "label": {
+      "ru": "Кадр из эпизода",
+      "en": "Episode still"
+     }
+    }
+   ],
+   "visibleEffect": "Picture on an episode's card: the show's poster, the season's poster (2:3) or the episode's frame (16:9). Changes the shape of Continue Watching and of rows of episodes"
+  },
+  {
+   "id": "show_episode_number_on_cards",
+   "page": "appearance",
+   "section": "library",
+   "sectionTitle": {
+    "ru": "Вид медиатеки",
+    "en": "Library layout"
+   },
+   "order": [
+    2,
+    5
+   ],
+   "class": "interface",
+   "type": "toggle",
+   "title": {
+    "ru": "Номера эпизодов",
+    "en": "Episode numbers"
+   },
+   "description": {
+    "ru": "Показывать номер эпизода на каждой карточке",
+    "en": "Include the episode number on each card"
+   },
+   "icon": "numbers",
+   "default": true,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "visibleEffect": "S2E3 in the second line of an episode's card"
+  },
+  {
+   "id": "hide_spoilers",
+   "page": "appearance",
+   "section": "library",
+   "sectionTitle": {
+    "ru": "Вид медиатеки",
+    "en": "Library layout"
+   },
+   "order": [
+    2,
+    6
+   ],
+   "class": "interface",
+   "type": "toggle",
+   "title": {
+    "ru": "Скрывать спойлеры",
+    "en": "Conceal spoilers"
+   },
+   "description": {
+    "ru": "Скрывать сведения о непросмотренных эпизодах",
+    "en": "Keep details of unwatched episodes hidden"
+   },
+   "icon": "visibility_off",
+   "default": false,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "visibleEffect": "Frames of unwatched episodes are blurred and their descriptions hidden: cards, episode list, player queue"
+  },
+  {
+   "id": "show_watched_indicators",
+   "page": "appearance",
+   "section": "library",
+   "sectionTitle": {
+    "ru": "Вид медиатеки",
+    "en": "Library layout"
+   },
+   "order": [
+    2,
+    7
+   ],
+   "class": "interface",
+   "type": "toggle",
+   "title": {
+    "ru": "Отметки о просмотре",
+    "en": "Watched badges"
+   },
+   "description": {
+    "ru": "Отмечать карточки просмотренных материалов",
+    "en": "Mark cards for items you have seen"
+   },
+   "icon": "check",
+   "default": true,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "visibleEffect": "Check on watched cards, progress of partly watched seasons"
+  },
+  {
+   "id": "tv_full_card_layout",
+   "page": "appearance",
+   "section": "library",
+   "sectionTitle": {
+    "ru": "Вид медиатеки",
+    "en": "Library layout"
+   },
+   "order": [
+    2,
+    8
+   ],
+   "class": "interface",
+   "type": "toggle",
+   "title": {
+    "ru": "Полные карточки на ТВ",
+    "en": "Full cards on TV"
+   },
+   "description": {
+    "ru": "Использовать расширенные карточки на телеэкране",
+    "en": "Use the expanded card layout on television screens"
+   },
+   "icon": "grid",
+   "default": false,
+   "offeredOn": [
+    "Linux in TV form",
+    "Android TV"
+   ],
+   "visibleEffect": "Meant to put title and details inside the card on a TV. In this interface the switch is stored and nothing reads it: no visible change",
+   "storedOnTheBox": false
+  },
+  {
+   "id": "continue_watching_action",
+   "page": "appearance",
+   "section": "home",
+   "sectionTitle": {
+    "ru": "Главный экран",
+    "en": "Home screen"
+   },
+   "order": [
+    3,
+    1
+   ],
+   "class": "interface",
+   "type": "choice",
+   "title": {
+    "ru": "При продолжении просмотра",
+    "en": "When resuming a title"
+   },
+   "description": null,
+   "icon": "play_arrow",
+   "default": "PLAY",
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "options": [
+    {
+     "value": "PLAY",
+     "label": {
+      "ru": "Начать воспроизведение",
+      "en": "Start playback"
+     }
+    },
+    {
+     "value": "DETAILS",
+     "label": {
+      "ru": "Открыть сведения",
+      "en": "Open details"
+     }
+    }
+   ],
+   "visibleEffect": "OK on a Continue Watching card plays at once or opens the details"
+  },
+  {
+   "id": "episode_action",
+   "page": "appearance",
+   "section": "home",
+   "sectionTitle": {
+    "ru": "Главный экран",
+    "en": "Home screen"
+   },
+   "order": [
+    3,
+    2
+   ],
+   "class": "interface",
+   "type": "choice",
+   "title": {
+    "ru": "При выборе эпизода",
+    "en": "When selecting an episode"
+   },
+   "description": null,
+   "icon": "play_arrow",
+   "default": "PLAY",
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "options": [
+    {
+     "value": "PLAY",
+     "label": {
+      "ru": "Начать воспроизведение",
+      "en": "Start playback"
+     }
+    },
+    {
+     "value": "DETAILS",
+     "label": {
+      "ru": "Открыть сведения",
+      "en": "Open details"
+     }
+    }
+   ],
+   "visibleEffect": "OK on an episode plays at once or opens the details"
+  },
+  {
+   "id": "use_global_hubs",
+   "page": "appearance",
+   "section": "home",
+   "sectionTitle": {
+    "ru": "Главный экран",
+    "en": "Home screen"
+   },
+   "order": [
+    3,
+    3
+   ],
+   "class": "interface",
+   "type": "toggle",
+   "title": {
+    "ru": "Объединять ряды на главной",
+    "en": "Combine home rows"
+   },
+   "description": {
+    "ru": "Показывать материалы из разных медиатек вместе",
+    "en": "Show items from different libraries together"
+   },
+   "icon": "home",
+   "default": true,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "visibleEffect": "Home shows the server's own set of rows; off: rows built per library"
+  },
+  {
+   "id": "show_server_name_on_hubs",
+   "page": "appearance",
+   "section": "home",
+   "sectionTitle": {
+    "ru": "Главный экран",
+    "en": "Home screen"
+   },
+   "order": [
+    3,
+    4
+   ],
+   "class": "interface",
+   "type": "toggle",
+   "title": {
+    "ru": "Указывать серверы",
+    "en": "Identify servers"
+   },
+   "description": {
+    "ru": "Добавлять название сервера к рядам на главной",
+    "en": "Add the server name to home rows"
+   },
+   "icon": "dns",
+   "default": false,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "visibleEffect": "Server name after the title of a home row"
+  },
+  {
+   "id": "group_libraries_by_server",
+   "page": "appearance",
+   "section": "navigation",
+   "sectionTitle": {
+    "ru": "Навигация",
+    "en": "Navigation"
+   },
+   "order": [
+    4,
+    1
+   ],
+   "class": "interface",
+   "type": "toggle",
+   "title": {
+    "ru": "Группировать медиатеки по серверу",
+    "en": "Organize libraries by server"
+   },
+   "description": {
+    "ru": "Объединять медиатеки каждого сервера в меню",
+    "en": "Keep each server's libraries together in the menu"
+   },
+   "icon": "layers",
+   "default": true,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV"
+   ],
+   "visibleEffect": "Library picker grouped under server names"
+  },
+  {
+   "id": "show_unwatched_count",
+   "page": "appearance",
+   "section": "navigation",
+   "sectionTitle": {
+    "ru": "Навигация",
+    "en": "Navigation"
+   },
+   "order": [
+    4,
+    2
+   ],
+   "class": "interface",
+   "type": "toggle",
+   "title": {
+    "ru": "Число непросмотренных",
+    "en": "Unwatched totals"
+   },
+   "description": {
+    "ru": "Показывать, сколько материалов осталось посмотреть",
+    "en": "Show how many items remain unseen"
+   },
+   "icon": "numbers",
+   "default": true,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "visibleEffect": "Number of unwatched episodes on show and season cards"
+  },
+  {
+   "id": "live_tv_default_favorites",
+   "page": "appearance",
+   "section": "live_tv",
+   "sectionTitle": {
+    "ru": "Телеканалы",
+    "en": "Live TV"
+   },
+   "order": [
+    5,
+    1
+   ],
+   "class": "interface",
+   "type": "toggle",
+   "title": {
+    "ru": "Сначала открывать избранное",
+    "en": "Open favorites first"
+   },
+   "description": {
+    "ru": "Начинать просмотр ТВ с любимых каналов",
+    "en": "Start live TV with your favorite channels"
+   },
+   "icon": "live_tv",
+   "default": false,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "visibleEffect": "Live TV opens with the favourites filter on"
+  },
+  {
+   "id": "mpv_config",
+   "page": "video_playback",
+   "section": "player",
+   "sectionTitle": {
+    "ru": "Плеер",
+    "en": "Player"
+   },
+   "order": [
+    1,
+    1
+   ],
+   "class": "page",
+   "type": "link",
+   "title": {
+    "ru": "Настройки mpv",
+    "en": "mpv options"
+   },
+   "description": {
+    "ru": "Настройте движок воспроизведения mpv",
+    "en": "Configure the mpv playback engine"
+   },
+   "icon": "tune",
+   "default": null,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ]
+  },
+  {
+   "id": "hardware_decoding",
+   "page": "video_playback",
+   "section": "player",
+   "sectionTitle": {
+    "ru": "Плеер",
+    "en": "Player"
+   },
+   "order": [
+    1,
+    2
+   ],
+   "class": "player",
+   "type": "toggle",
+   "title": {
+    "ru": "Аппаратное ускорение",
+    "en": "Hardware acceleration"
+   },
+   "description": {
+    "ru": "Использовать декодер устройства для видео",
+    "en": "Use the device decoder for video"
+   },
+   "icon": "memory",
+   "default": true,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "kodi": "Settings, Player, Videos: Allow hardware acceleration"
+  },
+  {
+   "id": "enable_hdr",
+   "page": "video_playback",
+   "section": "video",
+   "sectionTitle": {
+    "ru": "Вывод видео",
+    "en": "Video output"
+   },
+   "order": [
+    2,
+    1
+   ],
+   "class": "player",
+   "type": "toggle",
+   "title": {
+    "ru": "Вывод HDR",
+    "en": "HDR output"
+   },
+   "description": null,
+   "icon": "hdr",
+   "default": true,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS"
+   ],
+   "kodi": "Display HDR follows the platform"
+  },
+  {
+   "id": "hdr_tone_mapping",
+   "page": "video_playback",
+   "section": "video",
+   "sectionTitle": {
+    "ru": "Вывод видео",
+    "en": "Video output"
+   },
+   "order": [
+    2,
+    2
+   ],
+   "class": "player",
+   "type": "choice",
+   "title": {
+    "ru": "Тональное отображение HDR",
+    "en": "HDR tone mapping"
+   },
+   "description": null,
+   "icon": "brightness",
+   "default": "COMPOSITOR",
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form"
+   ],
+   "options": [
+    {
+     "value": "COMPOSITOR",
+     "label": {
+      "ru": "Системный композитор",
+      "en": "System compositor"
+     },
+     "description": {
+      "ru": "Поручить композитору преобразование яркости HDR",
+      "en": "Let the compositor map HDR brightness"
+     }
+    },
+    {
+     "value": "PLAYER",
+     "label": {
+      "ru": "Движок воспроизведения",
+      "en": "Playback engine"
+     },
+     "description": {
+      "ru": "Преобразовывать яркость HDR в плеере",
+      "en": "Map HDR brightness inside the player"
+     }
+    }
+   ],
+   "kodi": "Player, Videos: tone mapping options"
+  },
+  {
+   "id": "deinterlace_mode",
+   "page": "video_playback",
+   "section": "video",
+   "sectionTitle": {
+    "ru": "Вывод видео",
+    "en": "Video output"
+   },
+   "order": [
+    2,
+    3
+   ],
+   "class": "player",
+   "type": "choice",
+   "title": {
+    "ru": "Деинтерлейсинг",
+    "en": "Deinterlacing"
+   },
+   "description": null,
+   "icon": "layers",
+   "default": "OFF",
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "options": [
+    {
+     "value": "OFF",
+     "label": {
+      "ru": "Выкл.",
+      "en": "Off"
+     },
+     "description": {
+      "ru": "Не обрабатывать чересстрочные кадры",
+      "en": "Leave interlaced frames unchanged"
+     }
+    },
+    {
+     "value": "VIDEO",
+     "label": {
+      "ru": "Видео",
+      "en": "Video"
+     },
+     "description": {
+      "ru": "Обрабатывать поля чересстрочного видео",
+      "en": "Process interlaced video fields"
+     }
+    },
+    {
+     "value": "FILM",
+     "label": {
+      "ru": "Кино",
+      "en": "Film"
+     },
+     "description": {
+      "ru": "Применять обработку для киноматериалов",
+      "en": "Use processing for film sources"
+     }
+    }
+   ],
+   "kodi": "Player OSD video settings: Deinterlace method"
+  },
+  {
+   "id": "audio_passthrough",
+   "page": "video_playback",
+   "section": "audio",
+   "sectionTitle": {
+    "ru": "Вывод аудио",
+    "en": "Audio output"
+   },
+   "order": [
+    3,
+    1
+   ],
+   "class": "player",
+   "type": "toggle",
+   "title": {
+    "ru": "Сквозная передача аудио",
+    "en": "Pass audio through"
+   },
+   "description": {
+    "ru": "Передавать декодирование звука внешнему ресиверу",
+    "en": "Let an external receiver decode the sound"
+   },
+   "icon": "surround",
+   "default": "on in TV form, off elsewhere",
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV"
+   ],
+   "kodi": "System, Audio: Allow passthrough"
+  },
+  {
+   "id": "audio_channel_limit",
+   "page": "video_playback",
+   "section": "audio",
+   "sectionTitle": {
+    "ru": "Вывод аудио",
+    "en": "Audio output"
+   },
+   "order": [
+    3,
+    2
+   ],
+   "class": "player",
+   "type": "choice",
+   "title": {
+    "ru": "Конфигурация каналов",
+    "en": "Channel configuration"
+   },
+   "description": null,
+   "icon": "speaker",
+   "default": "ORIGINAL",
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "options": [
+    {
+     "value": "ORIGINAL",
+     "label": {
+      "ru": "Сохранять исходные каналы",
+      "en": "Keep source channels"
+     },
+     "description": {
+      "ru": "Сохранять расположение каналов записи",
+      "en": "Keep the channel layout of the recording"
+     }
+    },
+    {
+     "value": "SURROUND_51",
+     "label": {
+      "ru": "Объёмный звук 5.1",
+      "en": "5.1 surround"
+     },
+     "description": {
+      "ru": "Сводить звук до шести каналов",
+      "en": "Mix audio down to at most six channels"
+     }
+    },
+    {
+     "value": "STEREO",
+     "label": {
+      "ru": "Двухканальное стерео",
+      "en": "Two-channel stereo"
+     },
+     "description": {
+      "ru": "Сводить звук в левый и правый каналы",
+      "en": "Mix audio down to left and right"
+     }
+    }
+   ],
+   "kodi": "System, Audio: Number of channels",
+   "storedOnTheBox": "STEREO"
+  },
+  {
+   "id": "max_volume",
+   "page": "video_playback",
+   "section": "audio",
+   "sectionTitle": {
+    "ru": "Вывод аудио",
+    "en": "Audio output"
+   },
+   "order": [
+    3,
+    3
+   ],
+   "class": "player",
+   "type": "number",
+   "title": {
+    "ru": "Ограничение громкости",
+    "en": "Volume ceiling"
+   },
+   "description": null,
+   "icon": "volume",
+   "default": 100,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "min": 100,
+   "max": 300,
+   "unit": "%",
+   "kodi": "Player OSD audio settings: volume amplification"
+  },
+  {
+   "id": "default_quality_preset",
+   "page": "video_playback",
+   "section": "quality",
+   "sectionTitle": {
+    "ru": "Качество потокового видео",
+    "en": "Streaming quality"
+   },
+   "order": [
+    4,
+    1
+   ],
+   "class": "player",
+   "type": "choice",
+   "title": {
+    "ru": "Предустановка видео",
+    "en": "Video preset"
+   },
+   "description": null,
+   "icon": "hd",
+   "default": "ORIGINAL",
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "options": [
+    {
+     "value": "ORIGINAL",
+     "label": {
+      "ru": "Исходное качество",
+      "en": "Source quality"
+     }
+    },
+    {
+     "value": "P1080_20MBPS",
+     "label": {
+      "ru": "1080p при 20 Мбит/с",
+      "en": "1080p at 20 Mbps"
+     }
+    },
+    {
+     "value": "P1080_12MBPS",
+     "label": {
+      "ru": "1080p при 12 Мбит/с",
+      "en": "1080p at 12 Mbps"
+     }
+    },
+    {
+     "value": "P1080_10MBPS",
+     "label": {
+      "ru": "1080p при 10 Мбит/с",
+      "en": "1080p at 10 Mbps"
+     }
+    },
+    {
+     "value": "P1080_8MBPS",
+     "label": {
+      "ru": "1080p при 8 Мбит/с",
+      "en": "1080p at 8 Mbps"
+     }
+    },
+    {
+     "value": "P720_4MBPS",
+     "label": {
+      "ru": "720p при 4 Мбит/с",
+      "en": "720p at 4 Mbps"
+     }
+    },
+    {
+     "value": "P720_3MBPS",
+     "label": {
+      "ru": "720p при 3 Мбит/с",
+      "en": "720p at 3 Mbps"
+     }
+    },
+    {
+     "value": "P720_2MBPS",
+     "label": {
+      "ru": "720p при 2 Мбит/с",
+      "en": "720p at 2 Mbps"
+     }
+    },
+    {
+     "value": "P480_1_5MBPS",
+     "label": {
+      "ru": "480p при 1,5 Мбит/с",
+      "en": "480p at 1.5 Mbps"
+     }
+    },
+    {
+     "value": "P320_720",
+     "label": {
+      "ru": "320p при 720 кбит/с",
+      "en": "320p at 720 kbps"
+     }
+    },
+    {
+     "value": "P240_320",
+     "label": {
+      "ru": "240p при 320 кбит/с",
+      "en": "240p at 320 kbps"
+     }
+    }
+   ],
+   "kodi": "no direct counterpart found"
+  },
+  {
+   "id": "direct_play_covered_quality",
+   "page": "video_playback",
+   "section": "quality",
+   "sectionTitle": {
+    "ru": "Качество потокового видео",
+    "en": "Streaming quality"
+   },
+   "order": [
+    4,
+    2
+   ],
+   "class": "player",
+   "type": "toggle",
+   "title": {
+    "ru": "Предпочитать прямое воспроизведение",
+    "en": "Prefer direct playback"
+   },
+   "description": {
+    "ru": "Воспроизводить источник напрямую, если качество укладывается в ограничение",
+    "en": "Play the source directly when it fits the quality limit"
+   },
+   "icon": "play_arrow",
+   "default": true,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "kodi": "no direct counterpart found"
+  },
+  {
+   "id": "refused_video_codecs",
+   "page": "video_playback",
+   "section": "quality",
+   "sectionTitle": {
+    "ru": "Качество потокового видео",
+    "en": "Streaming quality"
+   },
+   "order": [
+    4,
+    3
+   ],
+   "class": "player",
+   "type": "checklist",
+   "title": {
+    "ru": "Исключённые форматы видео",
+    "en": "Excluded video formats"
+   },
+   "description": {
+    "ru": "Запрашивать преобразование выбранных форматов",
+    "en": "Request conversion for the formats you select"
+   },
+   "icon": "movie",
+   "default": "AV1, HEVC, H.264",
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS"
+   ],
+   "options": [
+    {
+     "value": "av1",
+     "label": {
+      "ru": "AV1",
+      "en": "AV1"
+     }
+    },
+    {
+     "value": "hevc",
+     "label": {
+      "ru": "HEVC",
+      "en": "HEVC"
+     }
+    },
+    {
+     "value": "h264",
+     "label": {
+      "ru": "H.264",
+      "en": "H.264"
+     },
+     "description": {
+      "ru": "Исключение H.264 ограничивает варианты преобразования",
+      "en": "Excluding H.264 limits conversion options"
+     }
+    }
+   ],
+   "kodi": "no direct counterpart found"
+  },
+  {
+   "id": "music_quality_preset",
+   "page": "video_playback",
+   "section": "quality",
+   "sectionTitle": {
+    "ru": "Качество потокового видео",
+    "en": "Streaming quality"
+   },
+   "order": [
+    4,
+    4
+   ],
+   "class": "player",
+   "type": "choice",
+   "title": {
+    "ru": "Предустановка музыки",
+    "en": "Music preset"
+   },
+   "description": null,
+   "icon": "music",
+   "default": "ORIGINAL",
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "options": [
+    {
+     "value": "ORIGINAL",
+     "label": {
+      "ru": "Исходное качество",
+      "en": "Source quality"
+     }
+    },
+    {
+     "value": "HIGH",
+     "label": {
+      "ru": "Высокий битрейт",
+      "en": "High bitrate"
+     }
+    },
+    {
+     "value": "MEDIUM",
+     "label": {
+      "ru": "Средний битрейт",
+      "en": "Medium bitrate"
+     }
+    },
+    {
+     "value": "LOW",
+     "label": {
+      "ru": "Низкий битрейт",
+      "en": "Low bitrate"
+     }
+    }
+   ],
+   "kodi": "no direct counterpart found"
+  },
+  {
+   "id": "subtitle_styling",
+   "page": "video_playback",
+   "section": "subtitles",
+   "sectionTitle": {
+    "ru": "Субтитры",
+    "en": "Subtitles"
+   },
+   "order": [
+    5,
+    1
+   ],
+   "class": "page",
+   "type": "link",
+   "title": {
+    "ru": "Внешний вид субтитров",
+    "en": "Subtitle appearance"
+   },
+   "description": {
+    "ru": "Настройте размер текста, положение и цвета",
+    "en": "Set text size, position and colors"
+   },
+   "icon": "subtitles",
+   "default": null,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ]
+  },
+  {
+   "id": "seek_time_small",
+   "page": "video_playback",
+   "section": "seek",
+   "sectionTitle": {
+    "ru": "Перемотка",
+    "en": "Seeking"
+   },
+   "order": [
+    6,
+    1
+   ],
+   "class": "interface",
+   "type": "number",
+   "title": {
+    "ru": "Короткий переход",
+    "en": "Short jump"
+   },
+   "description": null,
+   "icon": "replay_10",
+   "default": 10,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "min": 1,
+   "max": 120,
+   "unit": "с",
+   "visibleEffect": "Step of Left and Right and of the panel's two seek buttons, the number drawn on them"
+  },
+  {
+   "id": "seek_time_large",
+   "page": "video_playback",
+   "section": "seek",
+   "sectionTitle": {
+    "ru": "Перемотка",
+    "en": "Seeking"
+   },
+   "order": [
+    6,
+    2
+   ],
+   "class": "interface",
+   "type": "number",
+   "title": {
+    "ru": "Длинный переход",
+    "en": "Long jump"
+   },
+   "description": null,
+   "icon": "replay_30",
+   "default": 30,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "min": 1,
+   "max": 120,
+   "unit": "с",
+   "visibleEffect": "Step of the large seek shortcut"
+  },
+  {
+   "id": "rewind_on_resume",
+   "page": "video_playback",
+   "section": "seek",
+   "sectionTitle": {
+    "ru": "Перемотка",
+    "en": "Seeking"
+   },
+   "order": [
+    6,
+    3
+   ],
+   "class": "player",
+   "type": "number",
+   "title": {
+    "ru": "Отступ назад при возобновлении",
+    "en": "Step back on resume"
+   },
+   "description": null,
+   "icon": "replay",
+   "default": 0,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "min": 0,
+   "max": 10,
+   "unit": "с",
+   "kodi": "Player, Videos: skip back on resume"
+  },
+  {
+   "id": "sleep_timer_duration",
+   "page": "video_playback",
+   "section": "seek",
+   "sectionTitle": {
+    "ru": "Перемотка",
+    "en": "Seeking"
+   },
+   "order": [
+    6,
+    4
+   ],
+   "class": "player",
+   "type": "number",
+   "title": {
+    "ru": "Длительность таймера сна",
+    "en": "Sleep timer length"
+   },
+   "description": null,
+   "icon": "bedtime",
+   "default": 30,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "min": 5,
+   "max": 240,
+   "unit": "м",
+   "kodi": "shutdown timer in the power menu"
+  },
+  {
+   "id": "auto_play_next_episode",
+   "page": "video_playback",
+   "section": "auto_play",
+   "sectionTitle": {
+    "ru": "Автовоспроизведение",
+    "en": "Automatic playback"
+   },
+   "order": [
+    7,
+    1
+   ],
+   "class": "player",
+   "type": "toggle",
+   "title": {
+    "ru": "Продолжать со следующего эпизода",
+    "en": "Continue to next episode"
+   },
+   "description": {
+    "ru": "Автоматически воспроизводить следующий эпизод",
+    "en": "Play the following episode automatically"
+   },
+   "icon": "playlist_play",
+   "default": true,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "kodi": "Player, Videos: Play next video automatically"
+  },
+  {
+   "id": "shuffle_starts_from_beginning",
+   "page": "video_playback",
+   "section": "auto_play",
+   "sectionTitle": {
+    "ru": "Автовоспроизведение",
+    "en": "Automatic playback"
+   },
+   "order": [
+    7,
+    2
+   ],
+   "class": "player",
+   "type": "toggle",
+   "title": {
+    "ru": "Воспроизводить с начала в случайном порядке",
+    "en": "Restart shuffled items"
+   },
+   "description": {
+    "ru": "Игнорировать позиции просмотра при перемешивании",
+    "en": "Ignore resume points when shuffling"
+   },
+   "icon": "shuffle",
+   "default": false,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "kodi": "no direct counterpart found"
+  },
+  {
+   "id": "play_next_countdown",
+   "page": "video_playback",
+   "section": "auto_play",
+   "sectionTitle": {
+    "ru": "Автовоспроизведение",
+    "en": "Automatic playback"
+   },
+   "order": [
+    7,
+    3
+   ],
+   "class": "interface",
+   "type": "number",
+   "title": {
+    "ru": "Задержка перед следующим эпизодом",
+    "en": "Delay before next episode"
+   },
+   "description": null,
+   "icon": "timer",
+   "default": 5,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "min": 0,
+   "max": 30,
+   "unit": "с",
+   "visibleEffect": "Countdown on the up-next button; 0 starts the next episode at once"
+  },
+  {
+   "id": "skip_intro_mode",
+   "page": "video_playback",
+   "section": "auto_play",
+   "sectionTitle": {
+    "ru": "Автовоспроизведение",
+    "en": "Automatic playback"
+   },
+   "order": [
+    7,
+    4
+   ],
+   "class": "interface",
+   "type": "choice",
+   "title": {
+    "ru": "Заставка",
+    "en": "Opening sequence"
+   },
+   "description": {
+    "ru": "Предлагать кнопку пропуска заставки",
+    "en": "Offer a button to skip the opening"
+   },
+   "icon": "fast_forward",
+   "default": "BUTTON",
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "options": [
+    {
+     "value": "OFF",
+     "label": {
+      "ru": "Выкл.",
+      "en": "Off"
+     }
+    },
+    {
+     "value": "BUTTON",
+     "label": {
+      "ru": "Показывать кнопку",
+      "en": "Show a button"
+     }
+    },
+    {
+     "value": "AUTO",
+     "label": {
+      "ru": "Пропускать автоматически",
+      "en": "Skip automatically"
+     }
+    }
+   ],
+   "visibleEffect": "At an intro: nothing, a button, or an automatic skip"
+  },
+  {
+   "id": "skip_credits_mode",
+   "page": "video_playback",
+   "section": "auto_play",
+   "sectionTitle": {
+    "ru": "Автовоспроизведение",
+    "en": "Automatic playback"
+   },
+   "order": [
+    7,
+    5
+   ],
+   "class": "interface",
+   "type": "choice",
+   "title": {
+    "ru": "Финальные титры",
+    "en": "End credits"
+   },
+   "description": {
+    "ru": "Предлагать кнопку пропуска титров",
+    "en": "Offer a button to skip the credits"
+   },
+   "icon": "skip_next",
+   "default": "BUTTON",
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "options": [
+    {
+     "value": "OFF",
+     "label": {
+      "ru": "Выкл.",
+      "en": "Off"
+     }
+    },
+    {
+     "value": "BUTTON",
+     "label": {
+      "ru": "Показывать кнопку",
+      "en": "Show a button"
+     }
+    },
+    {
+     "value": "AUTO",
+     "label": {
+      "ru": "Пропускать автоматически",
+      "en": "Skip automatically"
+     }
+    }
+   ],
+   "visibleEffect": "The same for credits"
+  },
+  {
+   "id": "force_skip_marker_fallback",
+   "page": "video_playback",
+   "section": "auto_play",
+   "sectionTitle": {
+    "ru": "Автовоспроизведение",
+    "en": "Automatic playback"
+   },
+   "order": [
+    7,
+    6
+   ],
+   "class": "player",
+   "type": "toggle",
+   "title": {
+    "ru": "Всегда проверять названия глав",
+    "en": "Always check chapter names"
+   },
+   "description": {
+    "ru": "Использовать шаблоны глав даже при наличии меток пропуска",
+    "en": "Use chapter patterns even when skip markers exist"
+   },
+   "icon": "bookmark",
+   "default": false,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "kodi": "no direct counterpart found"
+  },
+  {
+   "id": "auto_skip_delay",
+   "page": "video_playback",
+   "section": "auto_play",
+   "sectionTitle": {
+    "ru": "Автовоспроизведение",
+    "en": "Automatic playback"
+   },
+   "order": [
+    7,
+    7
+   ],
+   "class": "interface",
+   "type": "number",
+   "title": {
+    "ru": "Задержка перед пропуском",
+    "en": "Delay before skipping"
+   },
+   "description": null,
+   "icon": "hourglass",
+   "default": 5,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "min": 1,
+   "max": 30,
+   "unit": "с",
+   "visibleEffect": "Countdown on the skip button when skipping is automatic"
+  },
+  {
+   "id": "intro_pattern",
+   "page": "video_playback",
+   "section": "auto_play",
+   "sectionTitle": {
+    "ru": "Автовоспроизведение",
+    "en": "Automatic playback"
+   },
+   "order": [
+    7,
+    8
+   ],
+   "class": "player",
+   "type": "text",
+   "title": {
+    "ru": "Шаблон главы заставки",
+    "en": "Opening chapter pattern"
+   },
+   "description": {
+    "ru": "Искать заставку по названию главы",
+    "en": "Match chapter names to find the opening"
+   },
+   "icon": "text_select_start",
+   "default": "(?:^|\\b)(?:intro(?:duction)?|opening)(?:\\b|$)|^op(?:\\s?\\d+)?$",
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "kodi": "no direct counterpart found"
+  },
+  {
+   "id": "credits_pattern",
+   "page": "video_playback",
+   "section": "auto_play",
+   "sectionTitle": {
+    "ru": "Автовоспроизведение",
+    "en": "Automatic playback"
+   },
+   "order": [
+    7,
+    9
+   ],
+   "class": "player",
+   "type": "text",
+   "title": {
+    "ru": "Шаблон главы титров",
+    "en": "Credits chapter pattern"
+   },
+   "description": {
+    "ru": "Искать титры по названию главы",
+    "en": "Match chapter names to find the credits"
+   },
+   "icon": "text_select_end",
+   "default": "(?:^|\\b)(?:outro|credits?|ending)(?:\\b|$)|^ed(?:\\s?\\d+)?$",
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "kodi": "no direct counterpart found"
+  },
+  {
+   "id": "remember_track_selections",
+   "page": "video_playback",
+   "section": "behavior",
+   "sectionTitle": {
+    "ru": "Поведение воспроизведения",
+    "en": "Playback behavior"
+   },
+   "order": [
+    8,
+    1
+   ],
+   "class": "player",
+   "type": "toggle",
+   "title": {
+    "ru": "Сохранять выбор дорожек",
+    "en": "Keep track choices"
+   },
+   "description": {
+    "ru": "Запоминать выбранные звуковые дорожки и субтитры",
+    "en": "Remember selected sound and subtitle tracks"
+   },
+   "icon": "bookmark",
+   "default": true,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "kodi": "Kodi keeps the tracks per file; Player, Language: preferred languages"
+  },
+  {
+   "id": "follow_server_track_selections",
+   "page": "video_playback",
+   "section": "behavior",
+   "sectionTitle": {
+    "ru": "Поведение воспроизведения",
+    "en": "Playback behavior"
+   },
+   "order": [
+    8,
+    2
+   ],
+   "class": "player",
+   "type": "toggle",
+   "title": {
+    "ru": "Использовать выбор дорожек сервера",
+    "en": "Use server track choices"
+   },
+   "description": {
+    "ru": "Использовать звуковые дорожки и субтитры, выбранные сервером",
+    "en": "Follow audio and subtitle selections from the server"
+   },
+   "icon": "dns",
+   "default": false,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "kodi": "no direct counterpart found"
+  },
+  {
+   "id": "resume_music_on_launch",
+   "page": "video_playback",
+   "section": "behavior",
+   "sectionTitle": {
+    "ru": "Поведение воспроизведения",
+    "en": "Playback behavior"
+   },
+   "order": [
+    8,
+    3
+   ],
+   "class": "player",
+   "type": "toggle",
+   "title": {
+    "ru": "Восстанавливать музыку при запуске",
+    "en": "Restore music on startup"
+   },
+   "description": {
+    "ru": "Продолжать воспроизведение музыки при запуске",
+    "en": "Continue listening when the app opens"
+   },
+   "icon": "music",
+   "default": true,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "kodi": "none in Kodi core",
+   "storedOnTheBox": false
+  },
+  {
+   "id": "show_chapter_markers_on_timeline",
+   "page": "video_playback",
+   "section": "behavior",
+   "sectionTitle": {
+    "ru": "Поведение воспроизведения",
+    "en": "Playback behavior"
+   },
+   "order": [
+    8,
+    4
+   ],
+   "class": "interface",
+   "type": "toggle",
+   "title": {
+    "ru": "Метки глав",
+    "en": "Chapter ticks"
+   },
+   "description": {
+    "ru": "Отмечать границы глав на шкале прогресса",
+    "en": "Mark chapter boundaries on the progress bar"
+   },
+   "icon": "chapters",
+   "default": true,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "visibleEffect": "Gaps at the chapters on the player's timeline"
+  },
+  {
+   "id": "specials_ordering",
+   "page": "video_playback",
+   "section": "behavior",
+   "sectionTitle": {
+    "ru": "Поведение воспроизведения",
+    "en": "Playback behavior"
+   },
+   "order": [
+    8,
+    5
+   ],
+   "class": "interface",
+   "type": "choice",
+   "title": {
+    "ru": "Расположение спецвыпусков",
+    "en": "Placement of specials"
+   },
+   "description": null,
+   "icon": "order",
+   "default": "RESPECT_SERVER",
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "options": [
+    {
+     "value": "RESPECT_SERVER",
+     "label": {
+      "ru": "Порядок сервера",
+      "en": "Server sequence"
+     }
+    },
+    {
+     "value": "AIR_DATE",
+     "label": {
+      "ru": "По дате трансляции",
+      "en": "By broadcast date"
+     }
+    },
+    {
+     "value": "SPECIALS_LAST",
+     "label": {
+      "ru": "После обычных эпизодов",
+      "en": "After regular episodes"
+     }
+    }
+   ],
+   "visibleEffect": "Place of specials in episode lists and in the play order"
+  },
+  {
+   "id": "exit_fullscreen_on_player_close",
+   "page": "video_playback",
+   "section": "behavior",
+   "sectionTitle": {
+    "ru": "Поведение воспроизведения",
+    "en": "Playback behavior"
+   },
+   "order": [
+    8,
+    6
+   ],
+   "class": "interface",
+   "type": "toggle",
+   "title": {
+    "ru": "Выходить из полноэкранного режима при закрытии",
+    "en": "Leave full screen on close"
+   },
+   "description": {
+    "ru": "Восстанавливать окно при закрытии плеера",
+    "en": "Restore the window when you close the player"
+   },
+   "icon": "exit_fullscreen",
+   "default": false,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS"
+   ],
+   "visibleEffect": "The window leaves fullscreen when the player closes"
+  },
+  {
+   "id": "playback_speed_scope",
+   "page": "video_playback",
+   "section": "remember",
+   "sectionTitle": {
+    "ru": "Запоминать изменения",
+    "en": "Remember adjustments"
+   },
+   "order": [
+    9,
+    1
+   ],
+   "class": "player",
+   "type": "choice",
+   "title": {
+    "ru": "Скорость воспроизведения",
+    "en": "Playback rate"
+   },
+   "description": null,
+   "icon": "speed",
+   "default": "GLOBAL",
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "options": [
+    {
+     "value": "OFF",
+     "label": {
+      "ru": "Не сохранять",
+      "en": "Do not save"
+     }
+    },
+    {
+     "value": "GLOBAL",
+     "label": {
+      "ru": "Для всех медиафайлов",
+      "en": "Across all media"
+     }
+    },
+    {
+     "value": "LIBRARY",
+     "label": {
+      "ru": "Для каждой медиатеки",
+      "en": "Per library"
+     }
+    },
+    {
+     "value": "TITLE",
+     "label": {
+      "ru": "Для каждого названия",
+      "en": "Per title"
+     }
+    }
+   ],
+   "kodi": "no direct counterpart found"
+  },
+  {
+   "id": "shader_preset_scope",
+   "page": "video_playback",
+   "section": "remember",
+   "sectionTitle": {
+    "ru": "Запоминать изменения",
+    "en": "Remember adjustments"
+   },
+   "order": [
+    9,
+    2
+   ],
+   "class": "player",
+   "type": "choice",
+   "title": {
+    "ru": "Выбор шейдеров",
+    "en": "Shader selection"
+   },
+   "description": null,
+   "icon": "shader",
+   "default": "GLOBAL",
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "options": [
+    {
+     "value": "OFF",
+     "label": {
+      "ru": "Не сохранять",
+      "en": "Do not save"
+     }
+    },
+    {
+     "value": "GLOBAL",
+     "label": {
+      "ru": "Для всех медиафайлов",
+      "en": "Across all media"
+     }
+    },
+    {
+     "value": "LIBRARY",
+     "label": {
+      "ru": "Для каждой медиатеки",
+      "en": "Per library"
+     }
+    },
+    {
+     "value": "TITLE",
+     "label": {
+      "ru": "Для каждого названия",
+      "en": "Per title"
+     }
+    }
+   ],
+   "kodi": "no direct counterpart found"
+  },
+  {
+   "id": "box_fit_scope",
+   "page": "video_playback",
+   "section": "remember",
+   "sectionTitle": {
+    "ru": "Запоминать изменения",
+    "en": "Remember adjustments"
+   },
+   "order": [
+    9,
+    3
+   ],
+   "class": "player",
+   "type": "choice",
+   "title": {
+    "ru": "Подгонка изображения",
+    "en": "Picture fit"
+   },
+   "description": null,
+   "icon": "aspect",
+   "default": "GLOBAL",
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "options": [
+    {
+     "value": "OFF",
+     "label": {
+      "ru": "Не сохранять",
+      "en": "Do not save"
+     }
+    },
+    {
+     "value": "GLOBAL",
+     "label": {
+      "ru": "Для всех медиафайлов",
+      "en": "Across all media"
+     }
+    },
+    {
+     "value": "LIBRARY",
+     "label": {
+      "ru": "Для каждой медиатеки",
+      "en": "Per library"
+     }
+    },
+    {
+     "value": "TITLE",
+     "label": {
+      "ru": "Для каждого названия",
+      "en": "Per title"
+     }
+    }
+   ],
+   "kodi": "no direct counterpart found"
+  },
+  {
+   "id": "video_zoom_scope",
+   "page": "video_playback",
+   "section": "remember",
+   "sectionTitle": {
+    "ru": "Запоминать изменения",
+    "en": "Remember adjustments"
+   },
+   "order": [
+    9,
+    4
+   ],
+   "class": "player",
+   "type": "choice",
+   "title": {
+    "ru": "Масштаб",
+    "en": "Zoom level"
+   },
+   "description": null,
+   "icon": "crop_free",
+   "default": "OFF",
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "options": [
+    {
+     "value": "OFF",
+     "label": {
+      "ru": "Не сохранять",
+      "en": "Do not save"
+     }
+    },
+    {
+     "value": "GLOBAL",
+     "label": {
+      "ru": "Для всех медиафайлов",
+      "en": "Across all media"
+     }
+    },
+    {
+     "value": "LIBRARY",
+     "label": {
+      "ru": "Для каждой медиатеки",
+      "en": "Per library"
+     }
+    },
+    {
+     "value": "TITLE",
+     "label": {
+      "ru": "Для каждого названия",
+      "en": "Per title"
+     }
+    }
+   ],
+   "kodi": "no direct counterpart found"
+  },
+  {
+   "id": "sync_offset_scope",
+   "page": "video_playback",
+   "section": "remember",
+   "sectionTitle": {
+    "ru": "Запоминать изменения",
+    "en": "Remember adjustments"
+   },
+   "order": [
+    9,
+    5
+   ],
+   "class": "player",
+   "type": "choice",
+   "title": {
+    "ru": "Настройки синхронизации",
+    "en": "Sync adjustments"
+   },
+   "description": null,
+   "icon": "sync_offset",
+   "default": "GLOBAL",
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "options": [
+    {
+     "value": "OFF",
+     "label": {
+      "ru": "Не сохранять",
+      "en": "Do not save"
+     }
+    },
+    {
+     "value": "GLOBAL",
+     "label": {
+      "ru": "Для всех медиафайлов",
+      "en": "Across all media"
+     }
+    },
+    {
+     "value": "LIBRARY",
+     "label": {
+      "ru": "Для каждой медиатеки",
+      "en": "Per library"
+     }
+    },
+    {
+     "value": "TITLE",
+     "label": {
+      "ru": "Для каждого названия",
+      "en": "Per title"
+     }
+    }
+   ],
+   "kodi": "no direct counterpart found"
+  },
+  {
+   "id": "sub_ass_override",
+   "page": "subtitle_styling",
+   "section": "text",
+   "sectionTitle": {
+    "ru": "Текст",
+    "en": "Text"
+   },
+   "order": [
+    1,
+    1
+   ],
+   "class": "player",
+   "type": "choice",
+   "title": {
+    "ru": "Стили ASS",
+    "en": "ASS styling"
+   },
+   "description": null,
+   "icon": "subtitles",
+   "default": "NO",
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "options": [
+    {
+     "value": "NO",
+     "label": {
+      "ru": "Сохранять встроенные стили",
+      "en": "Keep embedded styles"
+     }
+    },
+    {
+     "value": "YES",
+     "label": {
+      "ru": "Применять локальные стили",
+      "en": "Apply local styling"
+     }
+    },
+    {
+     "value": "SCALE",
+     "label": {
+      "ru": "Настроить масштаб",
+      "en": "Adjust scale"
+     }
+    },
+    {
+     "value": "FORCE",
+     "label": {
+      "ru": "Применять локальные стили",
+      "en": "Force local styles"
+     }
+    },
+    {
+     "value": "STRIP",
+     "label": {
+      "ru": "Убрать форматирование",
+      "en": "Remove formatting"
+     }
+    }
+   ],
+   "kodi": "Player, Subtitles: Override styles"
+  },
+  {
+   "id": "subtitle_font_size",
+   "page": "subtitle_styling",
+   "section": "text",
+   "sectionTitle": {
+    "ru": "Текст",
+    "en": "Text"
+   },
+   "order": [
+    1,
+    2
+   ],
+   "class": "player",
+   "type": "number",
+   "title": {
+    "ru": "Размер шрифта",
+    "en": "Type size"
+   },
+   "description": null,
+   "icon": "font",
+   "default": 38,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "min": 10,
+   "max": 80,
+   "kodi": "Player, Subtitles: Size"
+  },
+  {
+   "id": "subtitle_text_color",
+   "page": "subtitle_styling",
+   "section": "text",
+   "sectionTitle": {
+    "ru": "Текст",
+    "en": "Text"
+   },
+   "order": [
+    1,
+    3
+   ],
+   "class": "player",
+   "type": "colour",
+   "title": {
+    "ru": "Цвет букв",
+    "en": "Letter color"
+   },
+   "description": null,
+   "icon": "color",
+   "default": "#FFFFFF",
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "kodi": "Player, Subtitles: Colour"
+  },
+  {
+   "id": "subtitle_position",
+   "page": "subtitle_styling",
+   "section": "text",
+   "sectionTitle": {
+    "ru": "Текст",
+    "en": "Text"
+   },
+   "order": [
+    1,
+    4
+   ],
+   "class": "player",
+   "type": "number",
+   "title": {
+    "ru": "Положение по вертикали",
+    "en": "Vertical placement"
+   },
+   "description": null,
+   "icon": "position",
+   "default": 100,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "min": 0,
+   "max": 150,
+   "unit": "%",
+   "kodi": "Player, Subtitles: Position on screen"
+  },
+  {
+   "id": "subtitle_use_margins",
+   "page": "subtitle_styling",
+   "section": "text",
+   "sectionTitle": {
+    "ru": "Текст",
+    "en": "Text"
+   },
+   "order": [
+    1,
+    5
+   ],
+   "class": "player",
+   "type": "toggle",
+   "title": {
+    "ru": "Использовать поля экрана",
+    "en": "Use screen margins"
+   },
+   "description": {
+    "ru": "Разрешать субтитры на полях вокруг изображения",
+    "en": "Allow subtitles in the margins around the picture"
+   },
+   "icon": "position",
+   "default": true,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "kodi": "Player, Subtitles: Position on screen"
+  },
+  {
+   "id": "subtitle_bold",
+   "page": "subtitle_styling",
+   "section": "text",
+   "sectionTitle": {
+    "ru": "Текст",
+    "en": "Text"
+   },
+   "order": [
+    1,
+    6
+   ],
+   "class": "player",
+   "type": "toggle",
+   "title": {
+    "ru": "Полужирный шрифт",
+    "en": "Bold type"
+   },
+   "description": null,
+   "icon": "bold",
+   "default": false,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "kodi": "Player, Subtitles: Style"
+  },
+  {
+   "id": "subtitle_italic",
+   "page": "subtitle_styling",
+   "section": "text",
+   "sectionTitle": {
+    "ru": "Текст",
+    "en": "Text"
+   },
+   "order": [
+    1,
+    7
+   ],
+   "class": "player",
+   "type": "toggle",
+   "title": {
+    "ru": "Курсив",
+    "en": "Italic type"
+   },
+   "description": null,
+   "icon": "italic",
+   "default": false,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "kodi": "Player, Subtitles: Style"
+  },
+  {
+   "id": "subtitle_border_size",
+   "page": "subtitle_styling",
+   "section": "border",
+   "sectionTitle": {
+    "ru": "Обводка текста",
+    "en": "Text outline"
+   },
+   "order": [
+    2,
+    1
+   ],
+   "class": "player",
+   "type": "number",
+   "title": {
+    "ru": "Толщина обводки",
+    "en": "Outline width"
+   },
+   "description": null,
+   "icon": "border",
+   "default": 3,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "min": 0,
+   "max": 5,
+   "kodi": "Player, Subtitles: Border size"
+  },
+  {
+   "id": "subtitle_border_color",
+   "page": "subtitle_styling",
+   "section": "border",
+   "sectionTitle": {
+    "ru": "Обводка текста",
+    "en": "Text outline"
+   },
+   "order": [
+    2,
+    2
+   ],
+   "class": "player",
+   "type": "colour",
+   "title": {
+    "ru": "Цвет обводки",
+    "en": "Outline color"
+   },
+   "description": null,
+   "icon": "color",
+   "default": "#000000",
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "kodi": "Player, Subtitles: Border colour"
+  },
+  {
+   "id": "subtitle_background_opacity",
+   "page": "subtitle_styling",
+   "section": "background",
+   "sectionTitle": {
+    "ru": "Фон",
+    "en": "Background"
+   },
+   "order": [
+    3,
+    1
+   ],
+   "class": "player",
+   "type": "number",
+   "title": {
+    "ru": "Непрозрачность фона",
+    "en": "Background opacity"
+   },
+   "description": null,
+   "icon": "opacity",
+   "default": 0,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "kodi": "Player, Subtitles: Background opacity"
+  },
+  {
+   "id": "subtitle_background_color",
+   "page": "subtitle_styling",
+   "section": "background",
+   "sectionTitle": {
+    "ru": "Фон",
+    "en": "Background"
+   },
+   "order": [
+    3,
+    2
+   ],
+   "class": "player",
+   "type": "colour",
+   "title": {
+    "ru": "Цвет фона",
+    "en": "Background color"
+   },
+   "description": null,
+   "icon": "color",
+   "default": "#000000",
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "kodi": "Player, Subtitles: Background colour"
+  },
+  {
+   "id": "PREFERRED_AUDIO_LANGUAGE",
+   "page": "account_preferences",
+   "section": "audio_subtitles",
+   "sectionTitle": {
+    "ru": "Настройки дорожек",
+    "en": "Track preferences"
+   },
+   "order": [
+    1,
+    1
+   ],
+   "class": "server/account/download/watch-together",
+   "type": "choice",
+   "title": {
+    "ru": "Предпочитаемый язык озвучки",
+    "en": "Preferred spoken language"
+   },
+   "description": null,
+   "icon": "audio",
+   "default": "none",
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "options": "language list of the server, 185 entries"
+  },
+  {
+   "id": "AUTO_SELECT_AUDIO",
+   "page": "account_preferences",
+   "section": "audio_subtitles",
+   "sectionTitle": {
+    "ru": "Настройки дорожек",
+    "en": "Track preferences"
+   },
+   "order": [
+    1,
+    2
+   ],
+   "class": "server/account/download/watch-together",
+   "type": "toggle",
+   "title": {
+    "ru": "Автоматический выбор звука",
+    "en": "Choose audio automatically"
+   },
+   "description": {
+    "ru": "Выбирать звуковую дорожку на предпочтительном языке",
+    "en": "Use the preferred language to pick a sound track"
+   },
+   "icon": "audio",
+   "default": true,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ]
+  },
+  {
+   "id": "PREFERRED_SUBTITLE_LANGUAGE",
+   "page": "account_preferences",
+   "section": "audio_subtitles",
+   "sectionTitle": {
+    "ru": "Настройки дорожек",
+    "en": "Track preferences"
+   },
+   "order": [
+    1,
+    3
+   ],
+   "class": "server/account/download/watch-together",
+   "type": "choice",
+   "title": {
+    "ru": "Предпочитаемый язык субтитров",
+    "en": "Preferred subtitle language"
+   },
+   "description": null,
+   "icon": "subtitles",
+   "default": "none",
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "options": "language list of the server, 185 entries"
+  },
+  {
+   "id": "SUBTITLE_MODE",
+   "page": "account_preferences",
+   "section": "audio_subtitles",
+   "sectionTitle": {
+    "ru": "Настройки дорожек",
+    "en": "Track preferences"
+   },
+   "order": [
+    1,
+    4
+   ],
+   "class": "server/account/download/watch-together",
+   "type": "choice",
+   "title": {
+    "ru": "Когда использовать субтитры",
+    "en": "When to use subtitles"
+   },
+   "description": null,
+   "icon": "subtitles",
+   "default": null,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "options": [
+    {
+     "value": "NONE",
+     "label": {
+      "ru": "Никогда",
+      "en": "Never"
+     },
+     "description": {
+      "ru": "Начинать воспроизведение без субтитров",
+      "en": "Start with subtitles disabled"
+     }
+    },
+    {
+     "value": "DEFAULT_MODE",
+     "label": {
+      "ru": "Стандартный выбор",
+      "en": "Standard selection"
+     },
+     "description": {
+      "ru": "Использовать правила выбора дорожек по умолчанию",
+      "en": "Use the default track selection rules"
+     }
+    },
+    {
+     "value": "ALWAYS",
+     "label": {
+      "ru": "Всегда",
+      "en": "Always"
+     },
+     "description": {
+      "ru": "Показывать субтитры при наличии",
+      "en": "Show subtitles whenever available"
+     }
+    },
+    {
+     "value": "ONLY_FORCED",
+     "label": {
+      "ru": "Только принудительные дорожки",
+      "en": "Forced tracks only"
+     },
+     "description": {
+      "ru": "Использовать только субтитры с отметкой «Принудительные»",
+      "en": "Use only subtitles marked as forced"
+     }
+    },
+    {
+     "value": "SMART",
+     "label": {
+      "ru": "В зависимости от языка озвучки",
+      "en": "Based on audio language"
+     },
+     "description": {
+      "ru": "Показывать субтитры, если озвучка на другом языке",
+      "en": "Show subtitles when the audio differs from your preferred language"
+     }
+    }
+   ]
+  },
+  {
+   "id": "DISPLAY_MISSING_EPISODES",
+   "page": "account_preferences",
+   "section": "library",
+   "sectionTitle": {
+    "ru": "Настройки медиатеки",
+    "en": "Library preferences"
+   },
+   "order": [
+    2,
+    1
+   ],
+   "class": "server/account/download/watch-together",
+   "type": "toggle",
+   "title": {
+    "ru": "Показывать отсутствующие эпизоды",
+    "en": "Include missing episodes"
+   },
+   "description": {
+    "ru": "Включать в список эпизоды, которых нет в медиатеке",
+    "en": "List episodes absent from the library"
+   },
+   "icon": "view_list",
+   "default": false,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ]
+  },
+  {
+   "id": "HIDE_PLAYED_IN_LATEST",
+   "page": "account_preferences",
+   "section": "library",
+   "sectionTitle": {
+    "ru": "Настройки медиатеки",
+    "en": "Library preferences"
+   },
+   "order": [
+    2,
+    2
+   ],
+   "class": "server/account/download/watch-together",
+   "type": "toggle",
+   "title": {
+    "ru": "Скрывать просмотренные новинки",
+    "en": "Hide watched recent items"
+   },
+   "description": {
+    "ru": "Исключать просмотренные названия из недавних добавлений",
+    "en": "Exclude watched titles from recent additions"
+   },
+   "icon": "visibility",
+   "default": false,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ]
+  },
+  {
+   "id": "DISPLAY_COLLECTIONS_VIEW",
+   "page": "account_preferences",
+   "section": "library",
+   "sectionTitle": {
+    "ru": "Настройки медиатеки",
+    "en": "Library preferences"
+   },
+   "order": [
+    2,
+    3
+   ],
+   "class": "server/account/download/watch-together",
+   "type": "toggle",
+   "title": {
+    "ru": "Показывать коллекции",
+    "en": "Show collections"
+   },
+   "description": {
+    "ru": "Добавлять вид для сгруппированных названий",
+    "en": "Include a view for grouped titles"
+   },
+   "icon": "layers",
+   "default": false,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ]
+  },
+  {
+   "id": "REWATCHING_IN_NEXT_UP",
+   "page": "account_preferences",
+   "section": "library",
+   "sectionTitle": {
+    "ru": "Настройки медиатеки",
+    "en": "Library preferences"
+   },
+   "order": [
+    2,
+    4
+   ],
+   "class": "server/account/download/watch-together",
+   "type": "toggle",
+   "title": {
+    "ru": "Включать повторные просмотры",
+    "en": "Include rewatches"
+   },
+   "description": {
+    "ru": "Оставлять повторно просматриваемые сериалы в очереди",
+    "en": "Keep shows you are watching again in the upcoming queue"
+   },
+   "icon": "replay",
+   "default": false,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ]
+  },
+  {
+   "id": "licenses",
+   "page": "about",
+   "section": "licenses",
+   "sectionTitle": null,
+   "order": [
+    1,
+    1
+   ],
+   "class": "server/account/download/watch-together",
+   "type": "link",
+   "title": {
+    "ru": "Лицензии программного обеспечения",
+    "en": "Software licenses"
+   },
+   "description": {
+    "ru": "Прочитайте условия лицензий включённых компонентов",
+    "en": "Read license terms for included components"
+   },
+   "icon": "article",
+   "default": null,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ]
+  },
+  {
+   "id": "privacy_policy",
+   "page": "about",
+   "section": "licenses",
+   "sectionTitle": null,
+   "order": [
+    1,
+    2
+   ],
+   "class": "server/account/download/watch-together",
+   "type": "link",
+   "title": {
+    "ru": "Уведомление о конфиденциальности",
+    "en": "Privacy notice"
+   },
+   "description": {
+    "ru": "Узнайте, как приложение обрабатывает ваши данные",
+    "en": "Learn how the app handles your data"
+   },
+   "icon": "lock",
+   "default": null,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ]
+  },
+  {
+   "id": "downmix_center_boost",
+   "page": "video_playback",
+   "section": "audio",
+   "sectionTitle": {
+    "ru": "Вывод аудио",
+    "en": "Audio output"
+   },
+   "order": [
+    3,
+    3
+   ],
+   "class": "player",
+   "type": "number",
+   "title": {
+    "ru": "Усиление центрального канала",
+    "en": "Center channel gain"
+   },
+   "description": null,
+   "icon": "voice",
+   "default": 0,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "min": 0,
+   "max": 12,
+   "unit": "дБ",
+   "kodi": "Player OSD audio settings: Centre mix level"
+  },
+  {
+   "id": "audio_downmix_normalize",
+   "page": "video_playback",
+   "section": "audio",
+   "sectionTitle": {
+    "ru": "Вывод аудио",
+    "en": "Audio output"
+   },
+   "order": [
+    3,
+    4
+   ],
+   "class": "player",
+   "type": "toggle",
+   "title": {
+    "ru": "Нормализовать при сведении",
+    "en": "Normalize downmix"
+   },
+   "description": {
+    "ru": "Выравнивать уровни при объединении каналов",
+    "en": "Balance levels when combining channels"
+   },
+   "icon": "graphic_eq",
+   "default": true,
+   "offeredOn": [
+    "Linux in TV form",
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "kodi": "System, Audio: Maintain original volume on downmix",
+   "storedOnTheBox": true
+  },
+  {
+   "id": "show_season_posters_on_tabs",
+   "page": "appearance",
+   "section": "library",
+   "sectionTitle": {
+    "ru": "Вид медиатеки",
+    "en": "Library layout"
+   },
+   "order": [
+    2,
+    5
+   ],
+   "class": "interface",
+   "type": "toggle",
+   "title": {
+    "ru": "Оформление вкладок сезонов",
+    "en": "Artwork on season tabs"
+   },
+   "description": {
+    "ru": "Использовать постеры для навигации по сезонам",
+    "en": "Use posters for season navigation"
+   },
+   "icon": "image",
+   "default": false,
+   "offeredOn": [
+    "Linux desktop form",
+    "Windows",
+    "macOS",
+    "Android phone"
+   ],
+   "visibleEffect": "Season posters above the season tabs of a show's page, not in TV form"
+  },
+  {
+   "id": "click_video_toggles_playback",
+   "page": "video_playback",
+   "section": "behavior",
+   "sectionTitle": {
+    "ru": "Поведение воспроизведения",
+    "en": "Playback behavior"
+   },
+   "order": [
+    8,
+    6
+   ],
+   "class": "interface",
+   "type": "toggle",
+   "title": {
+    "ru": "Нажатие для паузы или воспроизведения",
+    "en": "Click to pause or play"
+   },
+   "description": {
+    "ru": "Нажимайте на изображение для паузы и воспроизведения",
+    "en": "Click the picture to switch between playing and paused"
+   },
+   "icon": "mouse",
+   "default": false,
+   "offeredOn": [
+    "Linux desktop form",
+    "Windows",
+    "macOS"
+   ],
+   "visibleEffect": "Pointer only, not offered in TV form"
+  },
+  {
+   "id": "match_refresh_rate",
+   "page": "video_playback",
+   "section": "video",
+   "sectionTitle": {
+    "ru": "Вывод видео",
+    "en": "Video output"
+   },
+   "order": [
+    2,
+    1
+   ],
+   "class": "player",
+   "type": "toggle",
+   "title": {
+    "ru": "Синхронизировать частоту обновления экрана",
+    "en": "Sync display refresh rate"
+   },
+   "description": {
+    "ru": "Согласовывать частоту экрана с видеопотоком",
+    "en": "Switch the display rate to suit the video"
+   },
+   "icon": "display",
+   "default": false,
+   "offeredOn": [
+    "Windows",
+    "macOS"
+   ],
+   "kodi": "Player, Videos: Adjust display refresh rate"
+  },
+  {
+   "id": "match_dynamic_range",
+   "page": "video_playback",
+   "section": "video",
+   "sectionTitle": {
+    "ru": "Вывод видео",
+    "en": "Video output"
+   },
+   "order": [
+    2,
+    2
+   ],
+   "class": "player",
+   "type": "toggle",
+   "title": {
+    "ru": "Согласовывать динамический диапазон видео",
+    "en": "Match video dynamic range"
+   },
+   "description": {
+    "ru": "Настраивать выходной диапазон под источник",
+    "en": "Switch output range to suit the source"
+   },
+   "icon": "tonality",
+   "default": false,
+   "offeredOn": [
+    "Windows"
+   ],
+   "kodi": "no direct counterpart found"
+  },
+  {
+   "id": "display_switch_delay",
+   "page": "video_playback",
+   "section": "video",
+   "sectionTitle": {
+    "ru": "Вывод видео",
+    "en": "Video output"
+   },
+   "order": [
+    2,
+    3
+   ],
+   "class": "player",
+   "type": "number",
+   "title": {
+    "ru": "Пауза после изменений экрана",
+    "en": "Pause after display changes"
+   },
+   "description": null,
+   "icon": "schedule",
+   "default": 0,
+   "offeredOn": [
+    "Windows",
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "min": 0,
+   "max": 10,
+   "unit": "с",
+   "kodi": "Player, Videos: Pause during refresh rate change"
+  },
+  {
+   "id": "always_keep_sidebar_open",
+   "page": "appearance",
+   "section": "navigation",
+   "sectionTitle": {
+    "ru": "Навигация",
+    "en": "Navigation"
+   },
+   "order": [
+    4,
+    1
+   ],
+   "class": "interface",
+   "type": "toggle",
+   "title": {
+    "ru": "Оставлять боковое меню развёрнутым",
+    "en": "Keep sidebar expanded"
+   },
+   "description": {
+    "ru": "Оставлять панель навигации открытой",
+    "en": "Leave the navigation panel open"
+   },
+   "icon": "navigation",
+   "default": false,
+   "offeredOn": [
+    "macOS"
+   ],
+   "visibleEffect": "Side menu stays wide and the content moves beside it; offered on the Mac and the iPad only"
+  },
+  {
+   "id": "auto_pip",
+   "page": "video_playback",
+   "section": "player",
+   "sectionTitle": {
+    "ru": "Плеер",
+    "en": "Player"
+   },
+   "order": [
+    1,
+    3
+   ],
+   "class": "player",
+   "type": "toggle",
+   "title": {
+    "ru": "Автоматическая картинка в картинке",
+    "en": "Automatic picture-in-picture"
+   },
+   "description": {
+    "ru": "Продолжать воспроизведение в плавающем окне при выходе из приложения",
+    "en": "Continue in a floating window when leaving the app"
+   },
+   "icon": "exit_fullscreen",
+   "default": false,
+   "offeredOn": [
+    "macOS",
+    "Android phone"
+   ],
+   "kodi": "no direct counterpart found"
+  },
+  {
+   "id": "subtitle_render_resolution",
+   "page": "subtitle_styling",
+   "section": "text",
+   "sectionTitle": {
+    "ru": "Текст",
+    "en": "Text"
+   },
+   "order": [
+    1,
+    2
+   ],
+   "class": "player",
+   "type": "choice",
+   "title": {
+    "ru": "Размер отрисовки субтитров",
+    "en": "Subtitle rendering size"
+   },
+   "description": null,
+   "icon": "aspect",
+   "default": "SCREEN",
+   "offeredOn": [
+    "macOS",
+    "Android TV",
+    "Android phone"
+   ],
+   "options": [
+    {
+     "value": "SCREEN",
+     "label": {
+      "ru": "Разрешение экрана",
+      "en": "Display resolution"
+     }
+    },
+    {
+     "value": "VIDEO",
+     "label": {
+      "ru": "Видео",
+      "en": "Video"
+     }
+    }
+   ],
+   "kodi": "no direct counterpart found"
+  },
+  {
+   "id": "app_icon",
+   "page": "appearance",
+   "section": "display",
+   "sectionTitle": {
+    "ru": "Экран",
+    "en": "Display"
+   },
+   "order": [
+    1,
+    2
+   ],
+   "class": "interface",
+   "type": "slot",
+   "title": {
+    "ru": "",
+    "en": ""
+   },
+   "description": null,
+   "icon": null,
+   "default": null,
+   "offeredOn": [
+    "Android TV",
+    "Android phone"
+   ],
+   "visibleEffect": "Launcher icon; a choice of brand icons, not to be copied"
+  },
+  {
+   "id": "visual_effects",
+   "page": "appearance",
+   "section": "display",
+   "sectionTitle": {
+    "ru": "Экран",
+    "en": "Display"
+   },
+   "order": [
+    1,
+    3
+   ],
+   "class": "interface",
+   "type": "choice",
+   "title": {
+    "ru": "Анимация и эффекты",
+    "en": "Animation and effects"
+   },
+   "description": null,
+   "icon": "blur",
+   "default": "AUTO",
+   "offeredOn": [
+    "Android TV",
+    "Android phone"
+   ],
+   "options": [
+    {
+     "value": "AUTO",
+     "label": {
+      "ru": "По настройкам устройства",
+      "en": "Follow device settings"
+     },
+     "description": {
+      "ru": "Предоставить устройству выбор эффектов",
+      "en": "Let the device determine which effects to use"
+     }
+    },
+    {
+     "value": "FULL",
+     "label": {
+      "ru": "Все эффекты",
+      "en": "All effects"
+     }
+    },
+    {
+     "value": "REDUCED",
+     "label": {
+      "ru": "Меньше эффектов",
+      "en": "Fewer effects"
+     },
+     "description": {
+      "ru": "Ограничить визуальные эффекты для снижения нагрузки",
+      "en": "Limit visual effects to reduce processing"
+     }
+    }
+   ],
+   "visibleEffect": "Reduced: menu, backdrop and screen changes without animation, smaller pictures, no blur"
+  },
+  {
+   "id": "match_content_frame_rate",
+   "page": "video_playback",
+   "section": "video",
+   "sectionTitle": {
+    "ru": "Вывод видео",
+    "en": "Video output"
+   },
+   "order": [
+    2,
+    1
+   ],
+   "class": "player",
+   "type": "toggle",
+   "title": {
+    "ru": "Согласовывать частоту кадров видео",
+    "en": "Match content frame rate"
+   },
+   "description": {
+    "ru": "Настраивать частоту вывода для каждого видео",
+    "en": "Adjust output timing for each video"
+   },
+   "icon": "display",
+   "default": false,
+   "offeredOn": [
+    "Android TV",
+    "Android phone"
+   ],
+   "kodi": "Player, Videos: Adjust display refresh rate"
+  },
+  {
+   "id": "match_content_resolution",
+   "page": "video_playback",
+   "section": "video",
+   "sectionTitle": {
+    "ru": "Вывод видео",
+    "en": "Video output"
+   },
+   "order": [
+    2,
+    2
+   ],
+   "class": "player",
+   "type": "toggle",
+   "title": {
+    "ru": "Использовать исходное разрешение",
+    "en": "Use source resolution"
+   },
+   "description": {
+    "ru": "Переключать экран на разрешение видео",
+    "en": "Switch the display to the video resolution"
+   },
+   "icon": "hd",
+   "default": false,
+   "offeredOn": [
+    "Android TV"
+   ],
+   "kodi": "System, Display: whitelist"
+  },
+  {
+   "id": "disable_dolby_vision",
+   "page": "video_playback",
+   "section": "video",
+   "sectionTitle": {
+    "ru": "Вывод видео",
+    "en": "Video output"
+   },
+   "order": [
+    2,
+    4
+   ],
+   "class": "player",
+   "type": "toggle",
+   "title": {
+    "ru": "Отключить Dolby Vision",
+    "en": "Turn off Dolby Vision"
+   },
+   "description": {
+    "ru": "Не использовать Dolby Vision при воспроизведении",
+    "en": "Avoid Dolby Vision during playback"
+   },
+   "icon": "hdr_off",
+   "default": false,
+   "offeredOn": [
+    "Android TV",
+    "Android phone"
+   ],
+   "kodi": "no direct counterpart found"
+  },
+  {
+   "id": "dv_conversion_mode",
+   "page": "video_playback",
+   "section": "video",
+   "sectionTitle": {
+    "ru": "Вывод видео",
+    "en": "Video output"
+   },
+   "order": [
+    2,
+    5
+   ],
+   "class": "player",
+   "type": "choice",
+   "title": {
+    "ru": "Преобразование Dolby Vision",
+    "en": "Dolby Vision conversion"
+   },
+   "description": null,
+   "icon": "hdr_strong",
+   "default": "AUTO",
+   "offeredOn": [
+    "Android TV",
+    "Android phone"
+   ],
+   "options": [
+    {
+     "value": "AUTO",
+     "label": {
+      "ru": "Автоматически",
+      "en": "Automatic"
+     },
+     "description": {
+      "ru": "Выбирать преобразование по возможностям устройства",
+      "en": "Choose conversion based on device support"
+     }
+    },
+    {
+     "value": "DISABLED",
+     "label": {
+      "ru": "Без преобразования",
+      "en": "No conversion"
+     },
+     "description": {
+      "ru": "Передавать поток Dolby Vision без изменений",
+      "en": "Pass the Dolby Vision stream through unchanged"
+     }
+    },
+    {
+     "value": "DV81",
+     "label": {
+      "ru": "Профиль Dolby Vision 8.1",
+      "en": "Dolby Vision profile 8.1"
+     },
+     "description": {
+      "ru": "Преобразовывать совместимые потоки в профиль 8.1",
+      "en": "Convert compatible streams to profile 8.1"
+     }
+    },
+    {
+     "value": "HEVC_STRIP",
+     "label": {
+      "ru": "HEVC без Dolby Vision",
+      "en": "HEVC without Dolby Vision"
+     },
+     "description": {
+      "ru": "Удалять метаданные Dolby Vision из HEVC",
+      "en": "Remove Dolby Vision metadata from HEVC"
+     }
+    }
+   ],
+   "kodi": "no direct counterpart found"
+  },
+  {
+   "id": "hdr_sdr_conversion",
+   "page": "video_playback",
+   "section": "video",
+   "sectionTitle": {
+    "ru": "Вывод видео",
+    "en": "Video output"
+   },
+   "order": [
+    2,
+    6
+   ],
+   "class": "player",
+   "type": "choice",
+   "title": {
+    "ru": "HDR в SDR",
+    "en": "HDR to SDR"
+   },
+   "description": null,
+   "icon": "tonality",
+   "default": "AUTO",
+   "offeredOn": [
+    "Android TV",
+    "Android phone"
+   ],
+   "options": [
+    {
+     "value": "AUTO",
+     "label": {
+      "ru": "Автоматически",
+      "en": "Automatic"
+     },
+     "description": {
+      "ru": "Автоматически выбирать способ преобразования",
+      "en": "Select a conversion method automatically"
+     }
+    },
+    {
+     "value": "DEVICE",
+     "label": {
+      "ru": "Устройство",
+      "en": "Device"
+     },
+     "description": {
+      "ru": "Использовать устройство для преобразования HDR в SDR",
+      "en": "Use the device to convert HDR to SDR"
+     }
+    },
+    {
+     "value": "PLAYER",
+     "label": {
+      "ru": "Движок воспроизведения",
+      "en": "Playback engine"
+     },
+     "description": {
+      "ru": "Преобразовывать HDR в SDR при воспроизведении",
+      "en": "Convert HDR to SDR during playback"
+     }
+    }
+   ],
+   "kodi": "no direct counterpart found"
+  },
+  {
+   "id": "background_downloads",
+   "page": "hub",
+   "section": "downloads",
+   "sectionTitle": {
+    "ru": "Медиафайлы офлайн",
+    "en": "Offline media"
+   },
+   "order": [
+    4,
+    4
+   ],
+   "class": "server/account/download/watch-together",
+   "type": "slot",
+   "title": {
+    "ru": "",
+    "en": ""
+   },
+   "description": null,
+   "icon": null,
+   "default": null,
+   "offeredOn": [
+    "Android phone"
+   ]
+  },
+  {
+   "id": "show_nav_bar_labels",
+   "page": "appearance",
+   "section": "navigation",
+   "sectionTitle": {
+    "ru": "Навигация",
+    "en": "Navigation"
+   },
+   "order": [
+    4,
+    1
+   ],
+   "class": "interface",
+   "type": "toggle",
+   "title": {
+    "ru": "Подписи навигации",
+    "en": "Navigation labels"
+   },
+   "description": {
+    "ru": "Показывать названия рядом со значками навигации",
+    "en": "Show names alongside the navigation icons"
+   },
+   "icon": "label",
+   "default": true,
+   "offeredOn": [
+    "Android phone"
+   ],
+   "visibleEffect": "Labels under the icons of a phone's bottom bar"
+  },
+  {
+   "id": "cellular_quality_preset",
+   "page": "video_playback",
+   "section": "quality",
+   "sectionTitle": {
+    "ru": "Качество потокового видео",
+    "en": "Streaming quality"
+   },
+   "order": [
+    4,
+    2
+   ],
+   "class": "player",
+   "type": "choice",
+   "title": {
+    "ru": "Предустановка для мобильной сети",
+    "en": "Mobile data preset"
+   },
+   "description": null,
+   "icon": "cellular",
+   "default": "same_as_default",
+   "offeredOn": [
+    "Android phone"
+   ],
+   "options": [
+    {
+     "value": "same_as_default",
+     "label": {
+      "ru": "Использовать предустановку видео по умолчанию",
+      "en": "Use default video preset"
+     }
+    },
+    {
+     "value": "ORIGINAL",
+     "label": {
+      "ru": "Исходное качество",
+      "en": "Source quality"
+     }
+    },
+    {
+     "value": "P1080_20MBPS",
+     "label": {
+      "ru": "1080p при 20 Мбит/с",
+      "en": "1080p at 20 Mbps"
+     }
+    },
+    {
+     "value": "P1080_12MBPS",
+     "label": {
+      "ru": "1080p при 12 Мбит/с",
+      "en": "1080p at 12 Mbps"
+     }
+    },
+    {
+     "value": "P1080_10MBPS",
+     "label": {
+      "ru": "1080p при 10 Мбит/с",
+      "en": "1080p at 10 Mbps"
+     }
+    },
+    {
+     "value": "P1080_8MBPS",
+     "label": {
+      "ru": "1080p при 8 Мбит/с",
+      "en": "1080p at 8 Mbps"
+     }
+    },
+    {
+     "value": "P720_4MBPS",
+     "label": {
+      "ru": "720p при 4 Мбит/с",
+      "en": "720p at 4 Mbps"
+     }
+    },
+    {
+     "value": "P720_3MBPS",
+     "label": {
+      "ru": "720p при 3 Мбит/с",
+      "en": "720p at 3 Mbps"
+     }
+    },
+    {
+     "value": "P720_2MBPS",
+     "label": {
+      "ru": "720p при 2 Мбит/с",
+      "en": "720p at 2 Mbps"
+     }
+    },
+    {
+     "value": "P480_1_5MBPS",
+     "label": {
+      "ru": "480p при 1,5 Мбит/с",
+      "en": "480p at 1.5 Mbps"
+     }
+    },
+    {
+     "value": "P320_720",
+     "label": {
+      "ru": "320p при 720 кбит/с",
+      "en": "320p at 720 kbps"
+     }
+    },
+    {
+     "value": "P240_320",
+     "label": {
+      "ru": "240p при 320 кбит/с",
+      "en": "240p at 320 kbps"
+     }
+    }
+   ],
+   "kodi": "no direct counterpart found"
+  },
+  {
+   "id": "gesture_brightness_swipe",
+   "page": "video_playback",
+   "section": "gestures",
+   "sectionTitle": {
+    "ru": "Жесты касания",
+    "en": "Touch gestures"
+   },
+   "order": [
+    9,
+    1
+   ],
+   "class": "player",
+   "type": "toggle",
+   "title": {
+    "ru": "Свайп для яркости",
+    "en": "Swipe for brightness"
+   },
+   "description": {
+    "ru": "Изменяйте яркость экрана движением пальца",
+    "en": "Slide a finger to adjust screen brightness"
+   },
+   "icon": "brightness",
+   "default": true,
+   "offeredOn": [
+    "Android phone"
+   ],
+   "kodi": "no direct counterpart found"
+  },
+  {
+   "id": "remember_brightness_level",
+   "page": "video_playback",
+   "section": "gestures",
+   "sectionTitle": {
+    "ru": "Жесты касания",
+    "en": "Touch gestures"
+   },
+   "order": [
+    9,
+    2
+   ],
+   "class": "player",
+   "type": "toggle",
+   "title": {
+    "ru": "Сохранять яркость",
+    "en": "Retain brightness"
+   },
+   "description": {
+    "ru": "Восстанавливать последний уровень яркости при воспроизведении",
+    "en": "Restore the last brightness level during playback"
+   },
+   "icon": "restore",
+   "default": false,
+   "offeredOn": [
+    "Android phone"
+   ],
+   "kodi": "no direct counterpart found"
+  },
+  {
+   "id": "gesture_volume_swipe",
+   "page": "video_playback",
+   "section": "gestures",
+   "sectionTitle": {
+    "ru": "Жесты касания",
+    "en": "Touch gestures"
+   },
+   "order": [
+    9,
+    3
+   ],
+   "class": "player",
+   "type": "toggle",
+   "title": {
+    "ru": "Свайп для громкости",
+    "en": "Swipe for volume"
+   },
+   "description": {
+    "ru": "Изменяйте уровень звука движением пальца",
+    "en": "Slide a finger to change the sound level"
+   },
+   "icon": "volume",
+   "default": true,
+   "offeredOn": [
+    "Android phone"
+   ],
+   "kodi": "no direct counterpart found"
+  },
+  {
+   "id": "gesture_pinch_to_zoom",
+   "page": "video_playback",
+   "section": "gestures",
+   "sectionTitle": {
+    "ru": "Жесты касания",
+    "en": "Touch gestures"
+   },
+   "order": [
+    9,
+    4
+   ],
+   "class": "player",
+   "type": "toggle",
+   "title": {
+    "ru": "Сведение пальцев для масштабирования",
+    "en": "Pinch to resize"
+   },
+   "description": {
+    "ru": "Масштабируйте изображение двумя пальцами",
+    "en": "Use two fingers to zoom the picture"
+   },
+   "icon": "zoom",
+   "default": true,
+   "offeredOn": [
+    "Android phone"
+   ],
+   "kodi": "no direct counterpart found"
+  },
+  {
+   "id": "require_profile_selection_on_open",
+   "page": "general",
+   "section": "startup",
+   "class": "interface",
+   "type": "toggle",
+   "title": {
+    "ru": "Запрашивать профиль",
+    "en": "Ask for a profile"
+   },
+   "description": {
+    "ru": "Выбирать зрителя при каждом запуске приложения",
+    "en": "Choose who is watching each time the app opens"
+   },
+   "default": false,
+   "offeredOn": [
+    "with more than one profile"
+   ],
+   "visibleEffect": "Profile picker at every start when there are several profiles"
+  },
+  {
+   "id": "show_explore_tab",
+   "page": "appearance",
+   "section": "navigation",
+   "class": "interface",
+   "type": "toggle",
+   "title": {
+    "ru": "Включить рекомендации",
+    "en": "Include Explore"
+   },
+   "description": {
+    "ru": "Показывать рекомендации в меню навигации",
+    "en": "Show Explore in navigation"
+   },
+   "default": true,
+   "offeredOn": [
+    "with a catalogue service connected"
+   ],
+   "visibleEffect": "Explore item in the side menu, when a catalogue service is connected"
+  },
+  {
+   "id": "external_player",
+   "page": "video_playback",
+   "section": "player",
+   "class": "player",
+   "type": "link",
+   "title": {
+    "ru": "Другой плеер",
+    "en": "Other player"
+   },
+   "description": null,
+   "default": "off",
+   "offeredOn": [
+    "where the system has player apps"
+   ],
+   "kodi": "playercorefactory.xml"
+  },
+  {
+   "id": "subtitle_font",
+   "page": "subtitle_styling",
+   "section": "text",
+   "class": "player",
+   "type": "link",
+   "title": {
+    "ru": "Гарнитура",
+    "en": "Typeface"
+   },
+   "description": null,
+   "default": "default",
+   "offeredOn": [
+    "where the system lists fonts"
+   ],
+   "kodi": "Player, Subtitles: Font"
+  },
+  {
+   "id": "auto_check_updates_on_startup",
+   "page": "hub",
+   "section": "updates",
+   "class": "server/account/download/watch-together",
+   "type": "toggle",
+   "title": {
+    "ru": "Проверять обновления при запуске",
+    "en": "Check for updates at launch"
+   },
+   "description": {
+    "ru": "Искать новую версию при запуске приложения",
+    "en": "Look for a newer version when opening the app"
+   },
+   "default": true,
+   "offeredOn": [
+    "builds that update themselves"
+   ]
+  },
+  {
+   "id": "custom_theme",
+   "page": "theme",
+   "section": "custom",
+   "class": "interface",
+   "type": "page",
+   "title": {
+    "ru": "Своя палитра",
+    "en": "Personal palette"
+   },
+   "description": {
+    "ru": "Выберите собственные цвета интерфейса",
+    "en": "Choose your own interface colors"
+   },
+   "default": null,
+   "offeredOn": [
+    "always, behind the Supporter perk"
+   ],
+   "visibleEffect": "Editor of the Custom theme: six colours by hex, hue, saturation, brightness and opacity, a start from any theme, quick swatches, contrast warnings"
+  }
+ ],
+ "themes": [
+  {
+   "value": "system",
+   "label": {
+    "ru": "По системной теме",
+    "en": "Match system theme"
+   },
+   "group": "built in"
+  },
+  {
+   "value": "light",
+   "label": {
+    "ru": "Светлая",
+    "en": "Light"
+   },
+   "group": "built in"
+  },
+  {
+   "value": "dark",
+   "label": {
+    "ru": "Тёмная",
+    "en": "Dark"
+   },
+   "group": "built in"
+  },
+  {
+   "value": "oled",
+   "label": {
+    "ru": "OLED",
+    "en": "OLED"
+   },
+   "group": "built in"
+  },
+  {
+   "value": "ember",
+   "label": {
+    "ru": "Уголёк",
+    "en": "Ember"
+   },
+   "group": "presets"
+  },
+  {
+   "value": "glacier",
+   "label": {
+    "ru": "Ледник",
+    "en": "Glacier"
+   },
+   "group": "presets"
+  },
+  {
+   "value": "forest",
+   "label": {
+    "ru": "Лес",
+    "en": "Forest"
+   },
+   "group": "presets"
+  },
+  {
+   "value": "plum",
+   "label": {
+    "ru": "Слива",
+    "en": "Plum"
+   },
+   "group": "presets"
+  },
+  {
+   "value": "paper",
+   "label": {
+    "ru": "Бумага",
+    "en": "Paper"
+   },
+   "group": "presets"
+  },
+  {
+   "value": "custom",
+   "label": {
+    "ru": "Свои цвета",
+    "en": "Custom colors"
+   },
+   "group": "custom"
+  }
+ ],
+ "keyboardShortcuts": [
+  {
+   "action": "play_pause",
+   "label": {
+    "ru": "Воспроизведение или пауза",
+    "en": "Play or pause"
+   },
+   "default": "Space"
+  },
+  {
+   "action": "volume_up",
+   "label": {
+    "ru": "Увеличить громкость",
+    "en": "Raise volume"
+   },
+   "default": "Arrow Up"
+  },
+  {
+   "action": "volume_down",
+   "label": {
+    "ru": "Уменьшить громкость",
+    "en": "Lower volume"
+   },
+   "default": "Arrow Down"
+  },
+  {
+   "action": "seek_forward",
+   "label": {
+    "ru": "Перейти вперёд",
+    "en": "Jump ahead"
+   },
+   "default": "Arrow Right"
+  },
+  {
+   "action": "seek_backward",
+   "label": {
+    "ru": "Перейти назад",
+    "en": "Jump back"
+   },
+   "default": "Arrow Left"
+  },
+  {
+   "action": "seek_forward_large",
+   "label": {
+    "ru": "Длинный переход вперёд",
+    "en": "Long jump ahead"
+   },
+   "default": "Shift + Arrow Right"
+  },
+  {
+   "action": "seek_backward_large",
+   "label": {
+    "ru": "Длинный переход назад",
+    "en": "Long jump back"
+   },
+   "default": "Shift + Arrow Left"
+  },
+  {
+   "action": "fullscreen_toggle",
+   "label": {
+    "ru": "Включить или выключить полноэкранный режим",
+    "en": "Enter or leave full screen"
+   },
+   "default": "F"
+  },
+  {
+   "action": "mute_toggle",
+   "label": {
+    "ru": "Включить или выключить звук",
+    "en": "Mute or restore sound"
+   },
+   "default": "M"
+  },
+  {
+   "action": "subtitle_toggle",
+   "label": {
+    "ru": "Показать или скрыть субтитры",
+    "en": "Show or hide subtitles"
+   },
+   "default": "S"
+  },
+  {
+   "action": "audio_track_next",
+   "label": {
+    "ru": "Переключить звуковую дорожку",
+    "en": "Cycle audio tracks"
+   },
+   "default": "A"
+  },
+  {
+   "action": "subtitle_track_next",
+   "label": {
+    "ru": "Переключить дорожку субтитров",
+    "en": "Cycle subtitle tracks"
+   },
+   "default": "Shift + S"
+  },
+  {
+   "action": "chapter_next",
+   "label": {
+    "ru": "Следующая глава",
+    "en": "Next chapter"
+   },
+   "default": "N"
+  },
+  {
+   "action": "chapter_previous",
+   "label": {
+    "ru": "Предыдущая глава",
+    "en": "Previous chapter"
+   },
+   "default": "P"
+  },
+  {
+   "action": "episode_next",
+   "label": {
+    "ru": "Следующий эпизод",
+    "en": "Next episode"
+   },
+   "default": "Shift + N"
+  },
+  {
+   "action": "episode_previous",
+   "label": {
+    "ru": "Предыдущий эпизод",
+    "en": "Previous episode"
+   },
+   "default": "Shift + P"
+  },
+  {
+   "action": "speed_increase",
+   "label": {
+    "ru": "Ускорить",
+    "en": "Speed up"
+   },
+   "default": "="
+  },
+  {
+   "action": "speed_decrease",
+   "label": {
+    "ru": "Замедлить",
+    "en": "Slow down"
+   },
+   "default": "-"
+  },
+  {
+   "action": "speed_reset",
+   "label": {
+    "ru": "Вернуть обычную скорость",
+    "en": "Return to normal speed"
+   },
+   "default": "R"
+  },
+  {
+   "action": "zoom_in",
+   "label": {
+    "ru": "Увеличить масштаб",
+    "en": "Zoom in"
+   },
+   "default": "Alt + ="
+  },
+  {
+   "action": "zoom_out",
+   "label": {
+    "ru": "Уменьшить масштаб",
+    "en": "Zoom out"
+   },
+   "default": "Alt + -"
+  },
+  {
+   "action": "zoom_reset",
+   "label": {
+    "ru": "Восстановить исходный масштаб",
+    "en": "Restore original zoom"
+   },
+   "default": "Alt + Backspace"
+  },
+  {
+   "action": "sub_seek_next",
+   "label": {
+    "ru": "Перейти к следующим субтитрам",
+    "en": "Jump to next subtitle"
+   },
+   "default": "Ctrl + Arrow Right"
+  },
+  {
+   "action": "sub_seek_prev",
+   "label": {
+    "ru": "Перейти к предыдущим субтитрам",
+    "en": "Jump to previous subtitle"
+   },
+   "default": "Ctrl + Arrow Left"
+  },
+  {
+   "action": "shader_toggle",
+   "label": {
+    "ru": "Включить или отключить шейдеры",
+    "en": "Enable or disable shaders"
+   },
+   "default": "G"
+  },
+  {
+   "action": "skip_marker",
+   "label": {
+    "ru": "Пропустить отмеченный фрагмент",
+    "en": "Skip marked segment"
+   },
+   "default": "Enter"
+  },
+  {
+   "action": "screenshot",
+   "label": {
+    "ru": "Снимок кадра",
+    "en": "Capture frame"
+   },
+   "default": "Ctrl + S"
+  }
+ ],
+ "storedWithoutARow": [
+  {
+   "id": "show_hero_section",
+   "default": true,
+   "class": "interface",
+   "visibleEffect": "none: no drawing code of this interface reads it"
+  },
+  {
+   "id": "focus_glow",
+   "default": true,
+   "class": "interface",
+   "visibleEffect": "none: focus is a ring here, no code of this interface reads it"
+  },
+  {
+   "id": "tv_corner_spotlight_backdrop",
+   "default": false,
+   "class": "interface",
+   "visibleEffect": "none: kept for old settings files"
+  },
+  {
+   "id": "library_sort, library_filters, library_grouping, library_tab (per library and profile)",
+   "default": "the server's",
+   "class": "interface",
+   "visibleEffect": "What a library last showed: tab, sort, filters, grouping; set from the library's own buttons, see screens/library.md"
+  },
+  {
+   "id": "library_order, hidden_libraries (per profile)",
+   "default": "the server's order, none hidden",
+   "class": "interface",
+   "visibleEffect": "Set on the page Manage libraries"
+  },
+  {
+   "id": "ambient_lighting, default_box_fit_mode, default_video_zoom, default_playback_speed, audio_normalization, audio_sync_offset, subtitle_sync_offset, global_shader_preset, volume, music_volume",
+   "default": "off, fit, 1.0, 1.0, off, 0, 0, off, 100, 100",
+   "class": "player",
+   "visibleEffect": "Set inside the player's menus"
+  }
+ ]
+}

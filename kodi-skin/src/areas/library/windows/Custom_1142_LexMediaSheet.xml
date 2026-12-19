@@ -1,0 +1,734 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window type="dialog" id="1142">
+	<defaultcontrol always="true">5000</defaultcontrol>
+	<depth>DepthOSD</depth>
+	<repeat lib,s,i="LIBRARIES">
+	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),library) + [$EXP[lm_lib_[[lib]]]]">SetFocus([[{'movies': 702, 'cartoons': 701, 'shows': 705}[lib] ]])</onload>
+	</repeat>
+	<repeat n,row="[*enumerate(TABS)]">
+	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),tab) + $EXP[lm_tab_[[row[0] or 'browse']]]">SetFocus([[711 + n]])</onload>
+	</repeat>
+	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),sort) + [$EXP[lm_by_title]]">SetFocus(731)</onload>
+	<repeat n,row="[*enumerate(SORTS)]">
+	<repeat lib,s,i="LIBRARIES if n else ()">
+	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),sort) + $EXP[lm_lib_[[lib]]] + String.IsEqual(Skin.String(sort_[[lib]]),[[row[0] ]])">SetFocus([[731 + n]])</onload>
+	</repeat>
+	</repeat>
+	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),grouping)">SetFocus(741)</onload>
+	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),more)">SetFocus(751)</onload>
+	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),text)">SetFocus(760)</onload>
+	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),rate)">SetFocus(771)</onload>
+	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),addto)">SetFocus(776)</onload>
+	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),pick)">SetFocus(781)</onload>
+	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),tags)">SetFocus(851)</onload>
+	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),art)">SetFocus(905)</onload>
+	<onunload condition="String.IsEqual(Window(home).Property(lm.sheet),rate)">LexMedia(rate_done)</onunload>
+	<onunload condition="String.IsEqual(Window(home).Property(lm.sheet),tags)">LexMedia(tags_cancel)</onunload>
+	<controls>
+		<include content="LM_SheetFrame">
+			<param name="back">5000</param>
+		</include>
+		<control type="group" id="5000">
+			<left>{{800}}</left>
+			<include>LM_SheetMotion</include>
+			<control type="label">
+				<top>{{33}}</top>
+				<width>{{432}}</width>
+				<height>{{32}}</height>
+				<aligny>center</aligny>
+				<font>lm_header</font>
+				<textcolor>lm_text</textcolor>
+				<label>$VAR[LM_SheetTitle]</label>
+			</control>
+			<control type="grouplist" id="700">
+				<top>{{80}}</top>
+				<width>{{432}}</width>
+				<height>{{640}}</height>
+				<orientation>vertical</orientation>
+				<itemgap>0</itemgap>
+				<visible>String.IsEqual(Window(home).Property(lm.sheet),library)</visible>
+				<repeat digits="ORDERS">
+				<include condition="[[order_when(digits)]]">LM_Libraries_[[digits]]</include>
+				</repeat>
+			</control>
+			<control type="grouplist" id="710">
+				<top>{{92}}</top>
+				<width>{{432}}</width>
+				<height>{{640}}</height>
+				<orientation>vertical</orientation>
+				<itemgap>0</itemgap>
+				<visible>String.IsEqual(Window(home).Property(lm.sheet),tab)</visible>
+				<repeat n,row="[*enumerate(TABS)]">
+				<include content="LM_SheetRow">
+					<param name="id">[[711 + n]]</param>
+					<param name="up">[[710 + n if n else "noop"]]</param>
+					<param name="down">[[712 + n if n < 4 else "noop"]]</param>
+					<param name="label">$LOCALIZE[[[row[1] ]]]</param>
+					<param name="checked">$EXP[lm_tab_[[row[0] or 'browse']]]</param>
+					<param name="click">LexMedia(tab,[[row[0] ]])</param>
+					<param name="then">SetFocus(50,0,absolute)</param>
+				</include>
+				</repeat>
+			</control>
+			<control type="grouplist" id="720">
+				<top>{{92}}</top>
+				<width>{{432}}</width>
+				<height>{{600}}</height>
+				<orientation>vertical</orientation>
+				<itemgap>0</itemgap>
+				<scrolltime tween="cubic" easing="out">200</scrolltime>
+				<visible>String.IsEqual(Window(home).Property(lm.sheet),sort)</visible>
+				<include content="LM_SheetRow">
+					<param name="id">730</param>
+					<param name="visible">$EXP[lm_sorted]</param>
+					<param name="up">noop</param>
+					<param name="down">721</param>
+					<param name="label">$LOCALIZE[31208]</param>
+					<param name="icon">lexmedia/icons/Close.png</param>
+					<param name="click">LexMedia(sort,)</param>
+				</include>
+				<repeat id,label,checked,icon,order="(721,31205,'![$EXP[lm_descending]]','ArrowUp','ascending'),(722,31206,'$EXP[lm_descending]','ArrowDown','descending')">
+				<include content="LM_SheetRow">
+					<param name="id">[[id]]</param>
+					<param name="up">[[721 if id == 722 else "SetFocus(730)"]]</param>
+					<param name="down">[[722 if id == 721 else 731]]</param>
+					<param name="label">$LOCALIZE[[[label]]]</param>
+					<param name="inset">{{52}}</param>
+					<param name="icon">lexmedia/icons/[[icon]].png</param>
+					<param name="checked">[[checked]]</param>
+					<param name="click">LexMedia(order,[[order]])</param>
+				</include>
+				</repeat>
+				<control type="group" id="7290">
+					<width>{{432}}</width>
+					<height>{{159.33 - 104}}</height>
+					<control type="image">
+						<top>{{4}}</top>
+						<width>{{432}}</width>
+						<height>{{1}}</height>
+						<texture colordiffuse="lm_outline">lexmedia/white.png</texture>
+					</control>
+					<control type="label">
+						<left>{{16}}</left>
+						<top>{{25}}</top>
+						<width>{{400}}</width>
+						<height>{{20}}</height>
+						<aligny>center</aligny>
+						<font>lm_strong</font>
+						<textcolor>lm_textMuted</textcolor>
+						<label>$LOCALIZE[31204]</label>
+					</control>
+				</control>
+				<repeat n,row="[*enumerate(SORTS)]">
+				<include content="LM_SheetRow">
+					<param name="id">[[731 + n]]</param>
+					<param name="up">[[730 + n if n else 722]]</param>
+					<param name="down">[[732 + n if n < 8 else "noop"]]</param>
+					<param name="label">$LOCALIZE[[[row[1] ]]]</param>
+					<param name="checked">[[sorted_by(row[0])]]</param>
+					<param name="click">LexMedia(sort,[[row[0] ]])</param>
+				</include>
+				</repeat>
+			</control>
+			<control type="grouplist" id="740">
+				<top>{{80}}</top>
+				<width>{{432}}</width>
+				<height>{{640}}</height>
+				<orientation>vertical</orientation>
+				<itemgap>0</itemgap>
+				<visible>String.IsEqual(Window(home).Property(lm.sheet),grouping)</visible>
+				<include content="LM_SheetRow">
+					<param name="id">741</param>
+					<param name="up">noop</param>
+					<param name="down">SetFocus($VAR[LM_GroupAfterShows])</param>
+					<param name="label">$VAR[LM_TitlesName]</param>
+					<param name="checked">!$EXP[lm_folders] + $EXP[lm_not_grouped]</param>
+					<param name="click">LexMedia(grouping,titles)</param>
+					<param name="then">SetFocus(305)</param>
+				</include>
+				<repeat id,up,down,how,label="(745,'741','746','seasons',31285),(746,'745','SetFocus(742)','episodes',31286)">
+				<include content="LM_SheetRow">
+					<param name="id">[[id]]</param>
+					<param name="up">[[up]]</param>
+					<param name="down">[[down]]</param>
+					<param name="label">$LOCALIZE[[[label]]]</param>
+					<param name="checked">$EXP[lm_by_[[how]]]</param>
+					<param name="visible">$EXP[lm_lib_shows]</param>
+					<param name="click">LexMedia(grouping,[[how]])</param>
+					<param name="then">SetFocus(305)</param>
+				</include>
+				</repeat>
+				<include content="LM_SheetRow">
+					<param name="id">742</param>
+					<param name="up">SetFocus($VAR[LM_GroupBeforeFolders])</param>
+					<param name="down">SetFocus($VAR[LM_GroupAfterFolders])</param>
+					<param name="label">$LOCALIZE[31227]</param>
+					<param name="checked">$EXP[lm_folders]</param>
+					<param name="click">LexMedia(grouping,folders)</param>
+					<param name="then">SetFocus(305)</param>
+				</include>
+				<control type="group" id="7490">
+					<visible>!$EXP[lm_folders]</visible>
+					<width>{{432}}</width>
+					<height>{{159.33 - 104}}</height>
+					<control type="image">
+						<top>{{4}}</top>
+						<width>{{432}}</width>
+						<height>{{1}}</height>
+						<texture colordiffuse="lm_outline">lexmedia/white.png</texture>
+					</control>
+					<control type="label">
+						<left>{{16}}</left>
+						<top>{{25}}</top>
+						<width>{{400}}</width>
+						<height>{{20}}</height>
+						<aligny>center</aligny>
+						<font>lm_strong</font>
+						<textcolor>lm_textMuted</textcolor>
+						<label>$LOCALIZE[31228]</label>
+					</control>
+				</control>
+				<include content="LM_SheetRow">
+					<param name="id">743</param>
+					<param name="visible">!$EXP[lm_folders]</param>
+					<param name="up">742</param>
+					<param name="down">744</param>
+					<param name="label">$LOCALIZE[31229]</param>
+					<param name="checked">![$EXP[lm_library_list]]</param>
+					<param name="click">LexMedia(library_view,grid)</param>
+				</include>
+				<include content="LM_SheetRow">
+					<param name="id">744</param>
+					<param name="visible">!$EXP[lm_folders]</param>
+					<param name="up">743</param>
+					<param name="down">noop</param>
+					<param name="label">$LOCALIZE[31230]</param>
+					<param name="checked">$EXP[lm_library_list]</param>
+					<param name="click">LexMedia(library_view,list)</param>
+				</include>
+			</control>
+			<control type="grouplist" id="750">
+				<top>{{32}}</top>
+				<width>{{432}}</width>
+				<height>{{640}}</height>
+				<orientation>vertical</orientation>
+				<itemgap>0</itemgap>
+				<visible>String.IsEqual(Window(home).Property(lm.sheet),more)</visible>
+				<include content="LM_SheetRow">
+					<param name="id">751</param>
+					<param name="up">noop</param>
+					<param name="down">752</param>
+					<param name="label">$LOCALIZE[31952]</param>
+					<param name="click">UpdateLibrary(video)</param>
+				</include>
+				<include content="LM_SheetRow">
+					<param name="id">752</param>
+					<param name="up">751</param>
+					<param name="down">752</param>
+					<param name="label">$LOCALIZE[31280]</param>
+					<param name="click">LexMedia(manage_libraries)</param>
+				</include>
+			</control>
+			<control type="grouplist" id="770">
+				<top>{{92}}</top>
+				<width>{{432}}</width>
+				<height>{{52}}</height>
+				<orientation>vertical</orientation>
+				<itemgap>0</itemgap>
+				<visible>String.IsEqual(Window(home).Property(lm.sheet),rate)</visible>
+				<control type="group" id="7710">
+					<width>{{432}}</width>
+					<height>{{52}}</height>
+					<control type="button" id="771">
+						<width>{{432}}</width>
+						<height>{{48}}</height>
+						<texturefocus border="{{12}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/box12.png</texturefocus>
+						<texturenofocus/>
+						<label/>
+						<onup>noop</onup>
+						<ondown>noop</ondown>
+						<onleft>LexMedia(rate_step,-1)</onleft>
+						<onright>LexMedia(rate_step,1)</onright>
+						<onclick>Dialog.Close(1142)</onclick>
+					</control>
+					<repeat n="0..4">
+					<control type="image">
+						<left>{{16 + n * 40}}</left>
+						<top>{{8}}</top>
+						<width>{{32}}</width>
+						<height>{{32}}</height>
+						<texture colordiffuse="$VAR[LM_RateInk]">$INFO[Window(home).Property(lm.rate.star.[[n]]),lexmedia/icons/,.png]</texture>
+						<visible>!String.IsEqual(Window(home).Property(lm.rate.star.[[n]]),StarBorder)</visible>
+					</control>
+					<control type="image">
+						<left>{{16 + n * 40}}</left>
+						<top>{{8}}</top>
+						<width>{{32}}</width>
+						<height>{{32}}</height>
+						<texture colordiffuse="$VAR[LM_RateInk]">lexmedia/icons/StarBorder.png</texture>
+						<visible>String.IsEqual(Window(home).Property(lm.rate.star.[[n]]),StarBorder)</visible>
+					</control>
+					</repeat>
+					<repeat v="0..10">
+					<control type="button" id="[[7720 + v]]">
+						<left>{{16 + max(0, v * 20 - 10)}}</left>
+						<width>{{10 if v in (0, 10) else 20}}</width>
+						<height>{{48}}</height>
+						<texturefocus/>
+						<texturenofocus/>
+						<label/>
+						<visible>$EXP[lm_pointer]</visible>
+						<onup>noop</onup>
+						<ondown>noop</ondown>
+						<onleft>noop</onleft>
+						<onright>noop</onright>
+						<onfocus>SetFocus(771)</onfocus>
+						<onclick>LexMedia(rate_set,[[v]])</onclick>
+					</control>
+					</repeat>
+					<control type="label">
+						<left>{{16 + 5 * 40 + 8}}</left>
+						<width>{{80}}</width>
+						<height>{{48}}</height>
+						<aligny>center</aligny>
+						<font>lm_body</font>
+						<textcolor>$VAR[LM_RateInk]</textcolor>
+						<label>$INFO[Window(home).Property(lm.rate.text)]</label>
+					</control>
+				</control>
+			</control>
+			<control type="grouplist" id="775">
+				<top>{{92}}</top>
+				<width>{{432}}</width>
+				<height>{{120}}</height>
+				<orientation>vertical</orientation>
+				<itemgap>0</itemgap>
+				<visible>String.IsEqual(Window(home).Property(lm.sheet),addto)</visible>
+				<include content="LM_SheetRow">
+					<param name="id">776</param>
+					<param name="up">noop</param>
+					<param name="down">777</param>
+					<param name="label">$LOCALIZE[31277]</param>
+					<param name="inset">{{52}}</param>
+					<param name="icon">lexmedia/icons/PlaylistAdd.png</param>
+					<param name="click">LexMedia(add_target,playlist)</param>
+				</include>
+				<include content="LM_SheetRow">
+					<param name="id">777</param>
+					<param name="up">776</param>
+					<param name="down">noop</param>
+					<param name="label">$LOCALIZE[31278]</param>
+					<param name="inset">{{52}}</param>
+					<param name="icon">lexmedia/icons/Collections.png</param>
+					<param name="click">LexMedia(add_target,collection)</param>
+				</include>
+			</control>
+			<control type="grouplist" id="780">
+				<top>{{92}}</top>
+				<width>{{432}}</width>
+				<height>{{600}}</height>
+				<orientation>vertical</orientation>
+				<itemgap>0</itemgap>
+				<scrolltime tween="cubic" easing="out">200</scrolltime>
+				<visible>String.IsEqual(Window(home).Property(lm.sheet),pick)</visible>
+				<include content="LM_SheetRow">
+					<param name="id">781</param>
+					<param name="up">noop</param>
+					<param name="down">782</param>
+					<param name="label">$LOCALIZE[31279]</param>
+					<param name="inset">{{52}}</param>
+					<param name="icon">lexmedia/icons/Add.png</param>
+					<param name="click">LexMedia(pick,new)</param>
+				</include>
+				<repeat n="0..58">
+				<include content="LM_SheetRow">
+					<param name="id">[[782 + n]]</param>
+					<param name="visible">!String.IsEmpty(Window(home).Property(lm.pick.[[n]].label))</param>
+					<param name="enable">String.IsEmpty(Window(home).Property(lm.pick.[[n]].smart))</param>
+					<param name="up">[[781 + n]]</param>
+					<param name="down">[[783 + n if n < 58 else "noop"]]</param>
+					<param name="label">$INFO[Window(home).Property(lm.pick.[[n]].label)]</param>
+					<param name="click">LexMedia(pick,[[n]])</param>
+				</include>
+				</repeat>
+			</control>
+			<control type="group" id="8500">
+				<visible>String.IsEqual(Window(home).Property(lm.sheet),tags)</visible>
+				<control type="group" id="8510">
+					<top>{{92}}</top>
+					<width>{{432}}</width>
+					<height>{{52}}</height>
+					<control type="button" id="851">
+						<width>{{432}}</width>
+						<height>{{48}}</height>
+						<font>lm_body</font>
+						<textcolor>lm_text</textcolor>
+						<focusedcolor>$VAR[LM_FocusInk]</focusedcolor>
+						<textoffsetx>{{52}}</textoffsetx>
+						<aligny>center</aligny>
+						<texturefocus border="{{12}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/box12.png</texturefocus>
+						<texturenofocus/>
+						<label>$LOCALIZE[31298]</label>
+						<onup>noop</onup>
+						<ondown condition="!String.IsEmpty(Window(home).Property(lm.tagchip.0.label))">SetFocus(852,0,absolute)</ondown>
+						<ondown condition="!String.IsEmpty(Window(home).Property(lm.tagrow.0.label))">SetFocus(853,0,absolute)</ondown>
+						<ondown>855</ondown>
+						<onleft>noop</onleft>
+						<onright>noop</onright>
+						<onclick>LexMedia(tag_add)</onclick>
+					</control>
+					<repeat c,colour="('!','lm_text'),('','$VAR[LM_FocusInk]')">
+					<control type="image">
+						<left>{{16}}</left>
+						<top>{{14}}</top>
+						<width>{{20}}</width>
+						<height>{{20}}</height>
+						<texture colordiffuse="[[colour]]">lexmedia/icons/Add.png</texture>
+						<visible>[[c]]Control.HasFocus(851)</visible>
+					</control>
+					</repeat>
+				</control>
+				<control type="panel" id="852">
+					<top>{{148}}</top>
+					<width>{{440}}</width>
+					<height>{{120}}</height>
+					<orientation>vertical</orientation>
+					<scrolltime tween="cubic" easing="out">200</scrolltime>
+					<visible>!String.IsEmpty(Window(home).Property(lm.tagchip.0.label))</visible>
+					<onup>851</onup>
+					<ondown condition="!String.IsEmpty(Window(home).Property(lm.tagrow.0.label))">SetFocus(853,0,absolute)</ondown>
+					<ondown>855</ondown>
+					<onleft>noop</onleft>
+					<onright>noop</onright>
+					<repeat look="'item','focused'">
+					<[[look]]layout width="{{220}}" height="{{40}}">
+						<control type="image">
+							<width>{{212}}</width>
+							<height>{{32}}</height>
+							<texture border="{{16}}" colordiffuse="[[ 'lm_surfaceHigh' if look == 'item' else '$VAR[LM_FocusFill]' ]]">lexmedia/[[canvas]]/box16.png</texture>
+						</control>
+						<control type="image">
+							<left>{{10}}</left>
+							<top>{{7}}</top>
+							<width>{{18}}</width>
+							<height>{{18}}</height>
+							<texture colordiffuse="[[ 'lm_text' if look == 'item' else '$VAR[LM_FocusInk]' ]]">lexmedia/icons/Add.png</texture>
+						</control>
+						<control type="label">
+							<left>{{34}}</left>
+							<width>{{166}}</width>
+							<height>{{32}}</height>
+							<aligny>center</aligny>
+							<font>lm_detail</font>
+							<textcolor>[[ 'lm_text' if look == 'item' else '$VAR[LM_FocusInk]' ]]</textcolor>
+							<label>$INFO[ListItem.Label]</label>
+						</control>
+					</[[look]]layout>
+					</repeat>
+					<content>
+						<repeat n="0..11">
+						<item>
+							<label>$INFO[Window(home).Property(lm.tagchip.[[n]].label)]</label>
+							<visible>!String.IsEmpty(Window(home).Property(lm.tagchip.[[n]].label))</visible>
+							<onclick>LexMedia(tag_chip,[[n]])</onclick>
+							<onclick>SetFocus(851)</onclick>
+						</item>
+						</repeat>
+					</content>
+				</control>
+				<control type="group" id="8530">
+					<top>{{272}}</top>
+					<width>{{432}}</width>
+					<height>{{372}}</height>
+					<animation effect="slide" start="0,0" end="0,{{-124}}" time="0" condition="String.IsEmpty(Window(home).Property(lm.tagchip.0.label))">Conditional</animation>
+					<control type="list" id="853">
+						<width>{{432}}</width>
+						<height>{{372}}</height>
+						<orientation>vertical</orientation>
+						<scrolltime tween="cubic" easing="out">200</scrolltime>
+						<visible>!String.IsEmpty(Window(home).Property(lm.tagrow.0.label))</visible>
+						<onup condition="!String.IsEmpty(Window(home).Property(lm.tagchip.0.label))">SetFocus(852,0,absolute)</onup>
+						<onup>851</onup>
+						<ondown>855</ondown>
+						<onleft>noop</onleft>
+						<onright>noop</onright>
+						<repeat look="'item','focused'">
+						<[[look]]layout width="{{432}}" height="{{52}}">
+							<repeat f="(1,) if look == 'focused' else ()">
+							<control type="image">
+								<width>{{432}}</width>
+								<height>{{48}}</height>
+								<texture border="{{12}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/box12.png</texture>
+							</control>
+							</repeat>
+							<control type="label">
+								<left>{{16}}</left>
+								<width>{{360}}</width>
+								<height>{{48}}</height>
+								<aligny>center</aligny>
+								<font>lm_body</font>
+								<textcolor>[[ 'lm_text' if look == 'item' else '$VAR[LM_FocusInk]' ]]</textcolor>
+								<label>$INFO[ListItem.Label]</label>
+							</control>
+							<control type="image">
+								<left>{{394}}</left>
+								<top>{{12}}</top>
+								<width>{{24}}</width>
+								<height>{{24}}</height>
+								<texture colordiffuse="[[ 'lm_text' if look == 'item' else '$VAR[LM_FocusInk]' ]]">lexmedia/icons/Close.png</texture>
+							</control>
+						</[[look]]layout>
+						</repeat>
+						<content>
+							<repeat n="0..59">
+							<item>
+								<label>$INFO[Window(home).Property(lm.tagrow.[[n]].label)]</label>
+								<visible>!String.IsEmpty(Window(home).Property(lm.tagrow.[[n]].label))</visible>
+								<onclick>LexMedia(tag_remove,[[n]])</onclick>
+								<onclick>SetFocus(851)</onclick>
+							</item>
+							</repeat>
+						</content>
+					</control>
+				</control>
+				<repeat id,left,label,fill,right="(854,224,31299,'','855'),(855,332,31300,'lm_primaryRest','854')">
+				<control type="group" id="[[id]]0">
+					<left>{{left}}</left>
+					<top>{{656}}</top>
+					<width>{{100}}</width>
+					<height>{{40}}</height>
+					<control type="image">
+						<width>{{100}}</width>
+						<height>{{40}}</height>
+						<texture border="{{20}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/pill40.png</texture>
+						<visible>Control.HasFocus([[id]])</visible>
+					</control>
+					<repeat f="(1,) if fill else ()">
+					<control type="image">
+						<width>{{100}}</width>
+						<height>{{40}}</height>
+						<texture border="{{20}}" colordiffuse="[[fill]]">lexmedia/[[canvas]]/pill40.png</texture>
+						<visible>!Control.HasFocus([[id]])</visible>
+					</control>
+					</repeat>
+					<control type="button" id="[[id]]">
+						<width>{{100}}</width>
+						<height>{{40}}</height>
+						<font>lm_strong</font>
+						<textcolor>lm_text</textcolor>
+						<focusedcolor>$VAR[LM_FocusInk]</focusedcolor>
+						<align>center</align>
+						<aligny>center</aligny>
+						<texturefocus/>
+						<texturenofocus/>
+						<label>$LOCALIZE[[[label]]]</label>
+						<onup condition="!String.IsEmpty(Window(home).Property(lm.tagrow.0.label))">SetFocus(853,0,absolute)</onup>
+						<onup condition="!String.IsEmpty(Window(home).Property(lm.tagchip.0.label))">SetFocus(852,0,absolute)</onup>
+						<onup>851</onup>
+						<ondown>noop</ondown>
+						<onleft>[[ 'noop' if id == 854 else right ]]</onleft>
+						<onright>[[ right if id == 854 else 'noop' ]]</onright>
+						<onclick>[[ 'LexMedia(tags_cancel)' if id == 854 else 'LexMedia(tags_save)' ]]</onclick>
+						<repeat f="(1,) if id == 854 else ()">
+						<onclick>Dialog.Close(1142)</onclick>
+						</repeat>
+						<enable>String.IsEmpty(Window(home).Property(lm.tags.saving))</enable>
+					</control>
+					<repeat f="(1,) if fill else ()">
+					<control type="image">
+						<width>{{100}}</width>
+						<height>{{40}}</height>
+						<texture border="{{20}}" colordiffuse="[[fill]]">lexmedia/[[canvas]]/pill40.png</texture>
+						<visible>!String.IsEmpty(Window(home).Property(lm.tags.saving))</visible>
+					</control>
+					</repeat>
+				</control>
+				</repeat>
+				<control type="image" id="856">
+					<left>{{332 + 38}}</left>
+					<top>{{664}}</top>
+					<width>{{24}}</width>
+					<height>{{24}}</height>
+					<texture colordiffuse="lm_text">lexmedia/spinner.png</texture>
+					<animation effect="rotate" start="0" end="-360" center="auto" time="1300" loop="true" condition="true">Conditional</animation>
+					<visible>!String.IsEmpty(Window(home).Property(lm.tags.saving))</visible>
+				</control>
+			</control>
+			<control type="group" id="8600">
+				<visible>String.IsEqual(Window(home).Property(lm.sheet),art)</visible>
+				<repeat id,shape,across,itemw,tilew,tileh,keep="(901,'poster',441,146.67,138.67,208,0),(902,'wide',440,220,212,119.25,0),(903,'logo',440,220,212,84.8,1)">
+				<control type="panel" id="[[id]]">
+					<top>{{92}}</top>
+					<width>{{across}}</width>
+					<height>{{400}}</height>
+					<orientation>vertical</orientation>
+					<scrolltime tween="cubic" easing="out">200</scrolltime>
+					<visible>String.IsEqual(Window(home).Property(lm.art.grid),[[shape]]) + !String.IsEmpty(Window(home).Property(lm.art.count))</visible>
+					<enable>String.IsEmpty(Window(home).Property(lm.art.applying))</enable>
+					<onup>noop</onup>
+					<ondown>905</ondown>
+					<onleft>noop</onleft>
+					<onright>noop</onright>
+					<onback condition="!String.IsEmpty(Window(home).Property(lm.art.applying))">noop</onback>
+					<repeat look="'item','focused'">
+					<[[look]]layout width="{{itemw}}" height="{{tileh + 8}}">
+						<control type="image">
+							<width>{{tilew}}</width>
+							<height>{{tileh}}</height>
+							<texture diffuse="lexmedia/[[canvas]]/mask_art_[[shape]].png" colordiffuse="lm_surfaceHigh">lexmedia/white.png</texture>
+						</control>
+						<control type="image">
+							<width>{{tilew}}</width>
+							<height>{{tileh}}</height>
+							<aspectratio scalediffuse="false">[[ 'keep' if keep else 'scale' ]]</aspectratio>
+							<texture background="true" diffuse="lexmedia/[[canvas]]/mask_art_[[shape]].png">$INFO[ListItem.Thumb]</texture>
+						</control>
+						<control type="image">
+							<left>{{tilew - 30}}</left>
+							<top>{{tileh - 30}}</top>
+							<width>{{24}}</width>
+							<height>{{24}}</height>
+							<texture colordiffuse="lm_accent">lexmedia/circle.png</texture>
+							<visible>!String.IsEmpty(ListItem.Property(selected))</visible>
+						</control>
+						<control type="image">
+							<left>{{tilew - 26}}</left>
+							<top>{{tileh - 26}}</top>
+							<width>{{16}}</width>
+							<height>{{16}}</height>
+							<texture colordiffuse="lm_onAccent">lexmedia/icons/Check.png</texture>
+							<visible>!String.IsEmpty(ListItem.Property(selected))</visible>
+						</control>
+						<repeat f="(1,) if look == 'focused' else ()">
+						<control type="image">
+							<width>{{tilew}}</width>
+							<height>{{tileh}}</height>
+							<texture colordiffuse="lm_text">lexmedia/[[canvas]]/ring_art_[[shape]].png</texture>
+							<visible>Control.HasFocus([[id]]) + !$EXP[lm_pointer]</visible>
+						</control>
+						<control type="image">
+							<width>{{tilew}}</width>
+							<height>{{tileh}}</height>
+							<texture colordiffuse="14FFFFFF">lexmedia/[[canvas]]/mask_art_[[shape]].png</texture>
+							<visible>Control.HasFocus([[id]]) + $EXP[lm_pointer]</visible>
+						</control>
+						</repeat>
+					</[[look]]layout>
+					</repeat>
+					<content>
+						<repeat n="0..39">
+						<item>
+							<label>$INFO[Window(home).Property(lm.art.[[n]].thumb)]</label>
+							<thumb>$INFO[Window(home).Property(lm.art.[[n]].thumb)]</thumb>
+							<property name="selected">$INFO[Window(home).Property(lm.art.[[n]].selected)]</property>
+							<visible>!String.IsEmpty(Window(home).Property(lm.art.[[n]].thumb))</visible>
+							<onclick>LexMedia(art_pick,[[n]])</onclick>
+						</item>
+						</repeat>
+					</content>
+				</control>
+				</repeat>
+				<control type="label" id="906">
+					<top>{{92}}</top>
+					<width>{{432}}</width>
+					<height>{{400}}</height>
+					<align>center</align>
+					<aligny>center</aligny>
+					<font>lm_body</font>
+					<textcolor>lm_textMuted</textcolor>
+					<label>$LOCALIZE[31303]</label>
+					<visible>String.IsEmpty(Window(home).Property(lm.art.count))</visible>
+				</control>
+				<repeat id,left,wide,label,right="(904,212,112,31302,'905'),(905,332,100,31299,'904')">
+				<control type="group" id="[[id]]0">
+					<left>{{left}}</left>
+					<top>{{508}}</top>
+					<width>{{wide}}</width>
+					<height>{{40}}</height>
+					<control type="image">
+						<width>{{wide}}</width>
+						<height>{{40}}</height>
+						<texture border="{{20}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/pill40.png</texture>
+						<visible>Control.HasFocus([[id]])</visible>
+					</control>
+					<control type="button" id="[[id]]">
+						<width>{{wide}}</width>
+						<height>{{40}}</height>
+						<font>lm_strong</font>
+						<textcolor>lm_text</textcolor>
+						<focusedcolor>$VAR[LM_FocusInk]</focusedcolor>
+						<disabledcolor>lm_textMuted</disabledcolor>
+						<align>center</align>
+						<aligny>center</aligny>
+						<texturefocus/>
+						<texturenofocus/>
+						<label>$LOCALIZE[[[label]]]</label>
+						<enable>String.IsEmpty(Window(home).Property(lm.art.applying))</enable>
+						<onup condition="!String.IsEmpty(Window(home).Property(lm.art.count)) + String.IsEqual(Window(home).Property(lm.art.grid),poster)">901</onup>
+						<onup condition="!String.IsEmpty(Window(home).Property(lm.art.count)) + String.IsEqual(Window(home).Property(lm.art.grid),wide)">902</onup>
+						<onup condition="!String.IsEmpty(Window(home).Property(lm.art.count)) + String.IsEqual(Window(home).Property(lm.art.grid),logo)">903</onup>
+						<onup>noop</onup>
+						<ondown>noop</ondown>
+						<onleft>[[ 'noop' if id == 904 else right ]]</onleft>
+						<onright>[[ right if id == 904 else 'noop' ]]</onright>
+						<onback condition="!String.IsEmpty(Window(home).Property(lm.art.applying))">noop</onback>
+						<onclick>[[ 'LexMedia(art_url)' if id == 904 else 'Dialog.Close(1142)' ]]</onclick>
+					</control>
+				</control>
+				</repeat>
+				<control type="image" id="907">
+					<left>{{176}}</left>
+					<top>{{516}}</top>
+					<width>{{24}}</width>
+					<height>{{24}}</height>
+					<texture colordiffuse="lm_text">lexmedia/spinner.png</texture>
+					<animation effect="rotate" start="0" end="-360" center="auto" time="1300" loop="true" condition="true">Conditional</animation>
+					<visible>!String.IsEmpty(Window(home).Property(lm.art.applying))</visible>
+				</control>
+			</control>
+			<control type="group" id="7600">
+				<visible>String.IsEqual(Window(home).Property(lm.sheet),text)</visible>
+				<control type="button" id="760">
+					<top>{{60}}</top>
+					<width>1</width>
+					<height>1</height>
+					<texturefocus/>
+					<texturenofocus/>
+					<label/>
+					<onup>PageUp(761)</onup>
+					<ondown>PageDown(761)</ondown>
+					<onleft>noop</onleft>
+					<onright>noop</onright>
+					<onclick>Action(close)</onclick>
+				</control>
+				<control type="textbox" id="762">
+					<left>{{16}}</left>
+					<top>{{92}}</top>
+					<width>{{400}}</width>
+					<height>{{600}}</height>
+					<font>lm_long</font>
+					<textcolor>lm_text</textcolor>
+					<pagecontrol>761</pagecontrol>
+					<label>$INFO[Window(home).Property(lm.p.plot.whole)]</label>
+				</control>
+				<control type="scrollbar" id="761">
+					<left>{{448}}</left>
+					<top>{{92}}</top>
+					<width>{{4}}</width>
+					<height>{{600}}</height>
+					<texturesliderbackground/>
+					<texturesliderbar border="0,{{2}},0,{{2}}" colordiffuse="lm_textFaint">lexmedia/white.png</texturesliderbar>
+					<texturesliderbarfocus border="0,{{2}},0,{{2}}" colordiffuse="lm_text">lexmedia/white.png</texturesliderbarfocus>
+					<textureslidernib/>
+					<textureslidernibfocus/>
+					<orientation>vertical</orientation>
+					<showonepage>false</showonepage>
+					<onup>760</onup>
+					<ondown>760</ondown>
+					<onleft>760</onleft>
+					<onright>760</onright>
+				</control>
+			</control>
+		</control>
+	</controls>
+</window>

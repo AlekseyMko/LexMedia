@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+	<defaultcontrol always="true">52</defaultcontrol>
+	<backgroundcolor>lm_background</backgroundcolor>
+	<animation effect="fade" start="0" end="100" time="220" condition="![$EXP[lm_reduced]]">WindowOpen</animation>
+	<animation effect="fade" start="100" end="0" time="180" condition="![$EXP[lm_reduced]]">WindowClose</animation>
+	<controls>
+		<control type="image">
+			<width>{{1280}}</width>
+			<height>{{720}}</height>
+			<texture colordiffuse="lm_background">lexmedia/white.png</texture>
+		</control>
+		<control type="label" id="2">
+			<left>0</left>
+			<top>{{150}}</top>
+			<width>{{1280}}</width>
+			<height>{{48}}</height>
+			<align>center</align>
+			<aligny>center</aligny>
+			<font>lm_section</font>
+			<textcolor>lm_text</textcolor>
+			<label>$LOCALIZE[31098]</label>
+		</control>
+		<control type="fixedlist" id="52">
+			<left>{{80}}</left>
+			<top>{{240}}</top>
+			<width>{{1120}}</width>
+			<height>{{190}}</height>
+			<orientation>horizontal</orientation>
+			<focusposition>3</focusposition>
+			<movement>2</movement>
+			<onleft>52</onleft>
+			<onright>52</onright>
+			<onup>20</onup>
+			<ondown>20</ondown>
+			<scrolltime tween="cubic" easing="out">300</scrolltime>
+			<repeat look="('item','focused')">
+			<[[look]]layout width="{{160}}" height="{{190}}">
+				[[piece("avatar", canvas, x=32, y=20, w=96, add="false", ring="false" if look == "item" else "Control.HasFocus(52)")]]
+				<control type="label">
+					<left>{{4}}</left>
+					<top>{{132}}</top>
+					<width>{{152}}</width>
+					<height>{{32}}</height>
+					<align>center</align>
+					<aligny>center</aligny>
+					<font>lm_title</font>
+					<textcolor>[["lm_textMuted" if look == "item" else "lm_text"]]</textcolor>
+					<label>$INFO[ListItem.Label]</label>
+				</control>
+			</[[look]]layout>
+			</repeat>
+		</control>
+		<control type="label" id="3">
+			<left>0</left>
+			<top>{{450}}</top>
+			<width>{{1280}}</width>
+			<height>{{40}}</height>
+			<align>center</align>
+			<aligny>center</aligny>
+			<font>lm_header</font>
+			<textcolor>lm_text</textcolor>
+			<label>$INFO[Container(52).ListItem.Label]</label>
+		</control>
+		<control type="label">
+			<left>0</left>
+			<top>{{492}}</top>
+			<width>{{1280}}</width>
+			<height>{{28}}</height>
+			<align>center</align>
+			<aligny>center</aligny>
+			<font>lm_detail</font>
+			<textcolor>lm_textMuted</textcolor>
+			<label>$INFO[Container(52).ListItem.Label2]</label>
+		</control>
+		<control type="grouplist" id="21">
+			<left>0</left>
+			<top>{{620}}</top>
+			<width>{{1280}}</width>
+			<height>{{48}}</height>
+			<orientation>horizontal</orientation>
+			<align>center</align>
+			<onleft>52</onleft>
+			<onright>52</onright>
+			<onup>52</onup>
+			<ondown>noop</ondown>
+			<include content="LM_Pill">
+				<param name="id">20</param>
+				<param name="label">$LOCALIZE[31072]</param>
+				<param name="onclick">ActivateWindow(ShutdownMenu)</param>
+				<param name="up">52</param>
+			</include>
+		</control>
+	</controls>
+</window>

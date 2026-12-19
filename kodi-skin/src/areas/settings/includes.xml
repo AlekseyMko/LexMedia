@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<includes>
+	<repeat name,film,normal="('Back','FF0F0F0F','lm_surface'),('Ink','FFFFFFFF','lm_text'),('Muted','99FFFFFF','lm_textMuted'),('Faint','61FFFFFF','lm_textFaint'),('Line','1FFFFFFF','lm_outline'),('High','FF1E1E1E','lm_surfaceHigh')">
+	<variable name="LM_Sheet[[name]]">
+		<value condition="$EXP[lm_video]">[[film]]</value>
+		<value>[[normal]]</value>
+	</variable>
+	</repeat>
+	<variable name="LM_SheetFill">
+		<value condition="$EXP[lm_pointer]">1FFFFFFF</value>
+		<value condition="$EXP[lm_video]">FFFFFFFF</value>
+		<value>lm_focusFill</value>
+	</variable>
+	<variable name="LM_SheetFillInk">
+		<value condition="$EXP[lm_pointer] + $EXP[lm_video]">FFFFFFFF</value>
+		<value condition="$EXP[lm_pointer]">lm_text</value>
+		<value condition="$EXP[lm_video]">FF000000</value>
+		<value>lm_onFocusFill</value>
+	</variable>
+	<variable name="LM_SheetFillMuted">
+		<value condition="$EXP[lm_pointer]">$VAR[LM_SheetMuted]</value>
+		<value condition="$EXP[lm_video]">D9000000</value>
+		<value>lm_onFocusFill</value>
+	</variable>
+	<repeat id="100..192">
+	<variable name="LM_SetInk_[[id]]">
+		<value condition="Control.HasFocus([[id]])">$VAR[LM_FocusInk]</value>
+		<value>lm_text</value>
+	</variable>
+	<variable name="LM_SetMuted_[[id]]">
+		<value condition="Control.HasFocus([[id]]) + $EXP[lm_pointer]">lm_textMuted</value>
+		<value condition="Control.HasFocus([[id]])">99000000</value>
+		<value>lm_textMuted</value>
+	</variable>
+	<variable name="LM_SetKnob_[[id]]">
+		<value condition="Control.HasFocus([[id]]) + ![$EXP[lm_pointer]]">lm_focusFill</value>
+		<value>lm_background</value>
+	</variable>
+	</repeat>
+	<variable name="LM_SetFill">
+		<value condition="Window.IsVisible(1168)">lm_surface</value>
+		<value>$VAR[LM_FocusFill]</value>
+	</variable>
+	<variable name="LM_SetTrack">
+		<value>lm_surfaceHigh</value>
+	</variable>
+	<expression name="lm_reduced">String.IsEqual(Skin.String(effects),reduced)</expression>
+[[setting_variables()]]
+	<include name="LM_Sheet">
+		<description>The side panel over a window: a dimmed screen that closes it when clicked, the panel that slides in, its heading. The content goes between the tags of the include; its x starts at the panel's left edge, 32 dp of padding are its own. list: where the remote finds itself.</description>
+		<param name="title"></param>
+		<param name="title_left">{{32}}</param>
+		<param name="close">Action(close)</param>
+		<definition>
+			<control type="image">
+				<width>{{1280}}</width>
+				<height>{{720}}</height>
+				<texture colordiffuse="99000000">lexmedia/white.png</texture>
+				<animation effect="fade" start="0" end="100" time="200">WindowOpen</animation>
+				<animation effect="fade" start="100" end="0" time="200">WindowClose</animation>
+			</control>
+			<control type="button" id="690">
+				<width>{{768}}</width>
+				<height>{{720}}</height>
+				<onup>$PARAM[list]</onup>
+				<ondown>$PARAM[list]</ondown>
+				<onleft>$PARAM[list]</onleft>
+				<onright>$PARAM[list]</onright>
+				<texturefocus/>
+				<texturenofocus/>
+				<label/>
+				<onclick>$PARAM[close]</onclick>
+			</control>
+			<control type="group">
+				<left>{{768}}</left>
+				<animation type="WindowOpen" reversible="false">
+					<effect type="slide" start="{{512}},0" end="0,0" time="240" tween="cubic" easing="out"/>
+					<effect type="fade" start="0" end="100" time="240"/>
+				</animation>
+				<animation type="WindowClose" reversible="false">
+					<effect type="slide" start="0,0" end="{{512}},0" time="200" tween="cubic" easing="in"/>
+					<effect type="fade" start="100" end="0" time="200"/>
+				</animation>
+				<control type="image">
+					<width>{{512}}</width>
+					<height>{{720}}</height>
+					<texture colordiffuse="$VAR[LM_SheetBack]">lexmedia/white.png</texture>
+				</control>
+				<control type="label">
+					<left>$PARAM[title_left]</left>
+					<top>{{33}}</top>
+					<width>{{432}}</width>
+					<height>{{32}}</height>
+					<aligny>center</aligny>
+					<font>lm_header</font>
+					<textcolor>$VAR[LM_SheetInk]</textcolor>
+					<label>$PARAM[title]</label>
+				</control>
+				<nested/>
+			</control>
+		</definition>
+	</include>
+	<repeat digits="ORDERS">
+	<include name="LM_Order_[[digits]]">
+		[[library_rows_xml(digits, canvas)]]
+	</include>
+	<include name="LM_OrderCircles_[[digits]]">
+		[[library_circles_xml(digits, canvas)]]
+		[[library_stops_xml(digits, canvas)]]
+	</include>
+	</repeat>
+	[[section_includes(canvas)]]
+</includes>

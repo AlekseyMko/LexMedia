@@ -1,0 +1,7 @@
+<spinwidth>{{20}}</spinwidth>
+<spinheight>{{20}}</spinheight>
+<repeat tag,icon="('down','ChevronLeft'),('up','ChevronRight')">
+<texture[[tag]] colordiffuse="[[row_muted]]">lexmedia/icons/[[icon]].png</texture[[tag]]>
+<texture[[tag]]focus colordiffuse="[[row_focus_ink]]">lexmedia/icons/[[icon]].png</texture[[tag]]focus>
+<texture[[tag]]disabled colordiffuse="[[row_faint]]">lexmedia/icons/[[icon]].png</texture[[tag]]disabled>
+</repeat>

@@ -1,0 +1,50 @@
+[
+ {
+  "file": "xml/Includes.xml",
+  "find": "<texture colordiffuse=\"primary_background\">special://skin/extras/backgrounds/primary.jpg</texture>",
+  "put": "<texture colordiffuse=\"lm_background\">lexmedia/white.png</texture>",
+  "why": "plain background instead of the green picture"
+ },
+ {
+  "file": "xml/Includes.xml",
+  "find": "<texture colordiffuse=\"secondary_background\" fallback=\"special://skin/extras/backgrounds/pattern1.jpg\">$INFO[Skin.String(background_overlay),special://skin/extras/backgrounds/pattern,.jpg]</texture>",
+  "put": "<texture colordiffuse=\"01000000\">lexmedia/white.png</texture>",
+  "why": "no pattern over the background"
+ },
+ {
+  "file": "xml/Includes.xml",
+  "find": "<label>$INFO[System.Time]</label>",
+  "put": "<label></label>",
+  "why": "no clock in the top bar"
+ },
+ {
+  "file": "xml/Includes.xml",
+  "find": "<texturefocus colordiffuse=\"button_focus\">frame/menu-nofo.png</texturefocus>",
+  "put": "<texturefocus colordiffuse=\"button_focus\">lexmedia/dialogs/Tune.png</texturefocus>",
+  "why": "options sign instead of the Kodi logo"
+ },
+ {
+  "file": "xml/Includes.xml",
+  "find": "<texturenofocus colordiffuse=\"FFCCCCCC\">frame/menu-nofo.png</texturenofocus>",
+  "put": "<texturenofocus colordiffuse=\"FFCCCCCC\">lexmedia/dialogs/Tune.png</texturenofocus>",
+  "why": "options sign instead of the Kodi logo"
+ },
+ {
+  "file": "xml/Includes.xml",
+  "find": "<textureradiooffnofocus colordiffuse=\"EEFFFFFF\">special://xbmc/media/vendor_icon.png</textureradiooffnofocus>",
+  "put": "<textureradiooffnofocus/>",
+  "why": "no Kodi logo in dialog headers"
+ },
+ {
+  "file": "xml/Includes.xml",
+  "find": "<textureradioonnofocus colordiffuse=\"EEFFFFFF\">special://xbmc/media/vendor_icon.png</textureradioonnofocus>",
+  "put": "<textureradioonnofocus/>",
+  "why": "no Kodi logo in dialog headers"
+ },
+ {
+  "file": "xml/Includes.xml",
+  "find": "\t\t\t<control type=\"image\">\n\t\t\t\t<left>0</left>\n\t\t\t\t<top>0</top>\n\t\t\t\t<right>0</right>\n\t\t\t\t<bottom>0</bottom>\n\t\t\t\t<texture colordiffuse=\"dialog_tint\">colors/white.png</texture>\n\t\t\t</control>\n\t\t\t<control type=\"image\">\n\t\t\t\t<left>0</left>\n\t\t\t\t<top>0</top>\n\t\t\t\t<right>0</right>\n\t\t\t\t<height>70</height>\n\t\t\t\t<texture colordiffuse=\"button_focus\" border=\"2\">colors/white70.png</texture>\n\t\t\t</control>",
+  "put": "\t\t\t<control type=\"image\">\n\t\t\t\t<left>0</left>\n\t\t\t\t<top>0</top>\n\t\t\t\t<right>0</right>\n\t\t\t\t<bottom>0</bottom>\n\t\t\t\t<texture border=\"18\" colordiffuse=\"dialog_tint\">lexmedia/xml/box12.png</texture>\n\t\t\t</control>",
+  "why": "a rounded dialog panel without the coloured header strip"
+ }
+]

@@ -1,0 +1,27 @@
+<control type="grouplist" id="9000">
+	<left>{{x}}</left>
+	<top>{{y}}</top>
+	<width>{{320}}</width>
+	<height>{{48}}</height>
+	<orientation>horizontal</orientation>
+	<align>right</align>
+	<itemgap>{{8}}</itemgap>
+	<onleft>noop</onleft>
+	<onright>noop</onright>
+	<onup>5</onup>
+	<ondown>noop</ondown>
+	<include content="LM_Pill">
+		<param name="id">30</param>
+		<param name="up">5</param>
+	</include>
+	<include content="LM_Pill">
+		<param name="id">29</param>
+		<param name="up">5</param>
+	</include>
+	<include content="LM_Pill">
+		<param name="id">28</param>
+		<param name="up">5</param>
+		<param name="font">lm_strong</param>
+		<param name="rest">lm_primaryRest</param>
+	</include>
+</control>

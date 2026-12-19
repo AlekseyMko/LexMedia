@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+	<depth>DepthOSD</depth>
+	<defaultcontrol always="true">5553</defaultcontrol>
+	<animation effect="fade" start="0" end="100" time="200">WindowOpen</animation>
+	<animation effect="fade" start="100" end="0" time="200">WindowClose</animation>
+	<onunload>ClearProperty(PlayerInfoDialogFocus,Home)</onunload>
+	<controls>
+		<control type="button" id="690">
+			<width>{{1280}}</width>
+			<height>{{720}}</height>
+			<texturefocus/>
+			<texturenofocus/>
+			<label/>
+			<onclick>Action(close)</onclick>
+			<onup>5553</onup>
+			<ondown>5553</ondown>
+			<onleft>5553</onleft>
+			<onright>5553</onright>
+		</control>
+		<repeat tab,count="(5551,11),(5552,7),(5553,5),(5554,4)">
+		<control type="group">
+			<left>{{924}}</left>
+			<top>{{56}}</top>
+			<visible>String.IsEqual(Window(Home).Property(PlayerInfoDialogFocus),[[tab]])</visible>
+			<control type="image">
+				<width>{{308}}</width>
+				<height>{{58 + 24 * count + 14}}</height>
+				<texture border="{{12}}" colordiffuse="B3000000">lexmedia/[[canvas]]/box12.png</texture>
+			</control>
+			<control type="grouplist">
+				<left>{{16}}</left>
+				<top>{{58}}</top>
+				<width>{{276}}</width>
+				<height>{{24 * count}}</height>
+				<orientation>vertical</orientation>
+				<itemgap>0</itemgap>
+				<usecontrolcoords>true</usecontrolcoords>
+				[[piece("process_" + str(tab), canvas)]]
+			</control>
+		</control>
+		</repeat>
+		<control type="grouplist" id="5550">
+			<left>{{940}}</left>
+			<top>{{62}}</top>
+			<width>{{276}}</width>
+			<height>{{40}}</height>
+			<orientation>horizontal</orientation>
+			<itemgap>{{4}}</itemgap>
+			<onup>Close</onup>
+			<ondown>Close</ondown>
+			<repeat tab,label,shown="(5551,31137,'VideoPlayer.Content(livetv)'),(5552,31610,'true'),(5553,31138,'true'),(5554,31611,'true')">
+			<control type="button" id="[[tab]]">
+				<width min="{{44}}" max="{{120}}">auto</width>
+				<height>{{40}}</height>
+				<align>center</align>
+				<aligny>center</aligny>
+				<textoffsetx>{{12}}</textoffsetx>
+				<font>lm_detail</font>
+				<textcolor>B3FFFFFF</textcolor>
+				<focusedcolor>$VAR[LM_SheetFillInk]</focusedcolor>
+				<texturefocus border="{{20}}" colordiffuse="$VAR[LM_SheetFill]">lexmedia/[[canvas]]/pill40.png</texturefocus>
+				<texturenofocus border="{{20}}" colordiffuse="01000000">lexmedia/[[canvas]]/pill40.png</texturenofocus>
+				<label>$LOCALIZE[[[label]]]</label>
+				<onfocus>SetProperty(PlayerInfoDialogFocus,[[tab]],Home)</onfocus>
+				<visible>[[shown]]</visible>
+			</control>
+			</repeat>
+		</control>
+	</controls>
+</window>

@@ -1,0 +1,1191 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<includes>
+	<repeat id="8001..8008">
+	<variable name="LM_MiniColour_[[id]]">
+		<repeat f="(1,) if id == 8005 else ()">
+		<value condition="!PVR.IsPlayingRadio + $EXP[lm_queue_first]">lm_textFaint</value>
+		</repeat>
+		<repeat f="(1,) if id == 8002 else ()">
+		<value condition="!PVR.IsPlayingRadio + $EXP[lm_queue_last]">lm_textFaint</value>
+		</repeat>
+		<value condition="Control.HasFocus([[id]]) + ![$EXP[lm_pointer]]">lm_onFocusFill</value>
+		<value>lm_text</value>
+	</variable>
+	</repeat>
+	<variable name="LM_MiniTitle">
+		<value condition="!String.IsEmpty(MusicPlayer.Title)">$INFO[MusicPlayer.Title]</value>
+		<value>$INFO[Player.Title]</value>
+	</variable>
+	<variable name="LM_MiniArtist">
+		<value condition="PVR.IsPlayingRadio">$INFO[MusicPlayer.Artist,, · ]$INFO[MusicPlayer.ChannelName]</value>
+		<value>$INFO[MusicPlayer.Artist]</value>
+	</variable>
+
+	<expression name="lm_albums">String.StartsWith(Container.FolderPath,plugin://script.lexmedia/albums)</expression>
+	<expression name="lm_page_ready">String.IsEqual(Container(51).FolderPath,Window(home).Property(lm.page.path))</expression>
+	<expression name="lm_tag_tracks">String.StartsWith(Container.FolderPath,plugin://script.lexmedia/tagtracks)</expression>
+	<expression name="lm_tracks_root">String.IsEqual(Container.FolderPath,plugin://script.lexmedia/tagtracks?group=tracks)</expression>
+	<expression name="lm_tag_root">String.IsEqual(Container.FolderPath,plugin://script.lexmedia/albums?group=artists) | String.IsEqual(Container.FolderPath,plugin://script.lexmedia/albums?group=albums) | String.IsEqual(Container.FolderPath,plugin://script.lexmedia/albums?group=genres) | $EXP[lm_tracks_root]</expression>
+	<expression name="lm_albums_root">String.IsEqual(Container.FolderPath,plugin://script.lexmedia/albums) | String.IsEqual(Container.FolderPath,plugin://script.lexmedia/albums/) | $EXP[lm_tag_root]</expression>
+	<expression name="lm_music_plist">String.IsEqual(Skin.String(music_tab),playlists) + $EXP[lm_albums_root]</expression>
+	<variable name="LM_MusicTabName">
+		<value condition="$EXP[lm_music_plist]">$LOCALIZE[31266]</value>
+		<value condition="String.IsEqual(Container.FolderPath,plugin://script.lexmedia/albums?group=artists)">$LOCALIZE[133]</value>
+		<value condition="String.IsEqual(Container.FolderPath,plugin://script.lexmedia/albums?group=albums)">$LOCALIZE[31258]</value>
+		<value condition="String.IsEqual(Container.FolderPath,plugin://script.lexmedia/tagtracks?group=tracks)">$LOCALIZE[31259]</value>
+		<value condition="String.IsEqual(Container.FolderPath,plugin://script.lexmedia/albums?group=genres)">$LOCALIZE[31223]</value>
+		<value>$LOCALIZE[31227]</value>
+	</variable>
+	<variable name="LM_MusicBelow">
+		<value condition="$EXP[lm_music_plist] + Integer.IsGreater(Window(home).Property(lm.plist.count),0)">76</value>
+		<value condition="$EXP[lm_music_plist]">512</value>
+		<value condition="$EXP[lm_tag_tracks]">51</value>
+		<value>50</value>
+	</variable>
+	<expression name="lm_station_page">[!String.IsEmpty(Window(home).Property(lm.station.open)) + String.IsEqual(Window(home).Property(lm.station.open),Container.FolderPath)] | String.StartsWith(Container.FolderPath,plugin://script.lexmedia/station)</expression>
+	<expression name="lm_station_art">$EXP[lm_station_page] | Window.IsActive(radiochannels)</expression>
+	<expression name="lm_quick_folder">!Skin.HasSetting(no_quick_jumps) + Integer.IsGreater(Container(51).CurrentItem,1)</expression>
+	<expression name="lm_collection">[String.IsEqual(Container.FolderPath,Window(home).Property(lm.page.path)) + !String.IsEmpty(Window(home).Property(lm.page.collection))] | $EXP[lm_station_page] | [$EXP[lm_tag_tracks] + !String.Contains(Container.FolderPath,albums=)]</expression>
+	<expression name="lm_folder_plays">Player.HasAudio + !$EXP[lm_station_page] + !PVR.IsPlayingRadio + String.IsEqual(Player.Folderpath,Container.FolderPath)</expression>
+	<expression name="lm_station_plays">$EXP[lm_station_page] + PVR.IsPlayingRadio + String.IsEqual(MusicPlayer.ChannelName,Window(home).Property(lm.page.station))</expression>
+	<expression name="lm_page_plays">$EXP[lm_folder_plays] | $EXP[lm_station_plays]</expression>
+	<expression name="lm_page_runs">[$EXP[lm_page_plays]] + !Player.Paused</expression>
+	<expression name="lm_mini">Player.HasAudio</expression>
+	<expression name="lm_queue_first">Integer.IsEqual(Playlist.Position(music),1) + !Playlist.IsRepeat</expression>
+	<expression name="lm_queue_last">String.IsEqual(Playlist.Position(music),Playlist.Length(music)) + !Playlist.IsRepeat</expression>
+
+	<variable name="LM_RowCover">
+		<value condition="!String.IsEmpty(ListItem.Art(thumb))">$INFO[ListItem.Art(thumb)]</value>
+		<value condition="!ListItem.IsFolder">$INFO[ListItem.Path]folder.jpg</value>
+		<value>$INFO[ListItem.FolderPath]folder.jpg</value>
+	</variable>
+	<variable name="LM_HeadPlaceholder">
+		<value condition="$EXP[lm_station_page]">lexmedia/icons/LiveTv.png</value>
+		<value condition="!String.IsEmpty(Window(home).Property(lm.page.artist))">lexmedia/icons/Album.png</value>
+		<value>lexmedia/icons/PlaylistPlay.png</value>
+	</variable>
+	<variable name="LM_NowCover">
+		<value condition="!String.IsEmpty(Player.Art(thumb))">$INFO[Player.Art(thumb)]</value>
+		<value condition="PVR.IsPlayingRadio">$INFO[Player.Icon]</value>
+		<value>$INFO[Player.FolderPath]folder.jpg</value>
+	</variable>
+	<variable name="LM_RowTitle">
+		<value condition="ListItem.IsParentFolder"></value>
+		<value condition="!String.IsEmpty(ListItem.Title)">$INFO[ListItem.Title]</value>
+		<value>$INFO[ListItem.Label]</value>
+	</variable>
+	<variable name="LM_RowDetail">
+		<value condition="ListItem.IsFolder"></value>
+		<value condition="!String.IsEmpty(ListItem.Album)">$INFO[ListItem.Artist,, · ]$INFO[ListItem.Album,, · ]$VAR[LM_RowLength]</value>
+		<value>$INFO[ListItem.Artist,, · ]$VAR[LM_RowLength]</value>
+	</variable>
+	<variable name="LM_RowNumber">
+		<repeat n="1..9">
+		<value condition="String.IsEqual(ListItem.TrackNumber,0[[n]])">[[n]]</value>
+		</repeat>
+		<value>$INFO[ListItem.TrackNumber]</value>
+	</variable>
+	<variable name="LM_RowArtist">
+		<value>$INFO[ListItem.Artist,, · ]$VAR[LM_RowLength]</value>
+	</variable>
+	<variable name="LM_AlbumDetail">
+		<value condition="!String.IsEqual(ListItem.Artist,ListItem.AlbumArtist)">$INFO[ListItem.Artist,, · ]$VAR[LM_RowLength]</value>
+		<value>$VAR[LM_RowLength]</value>
+	</variable>
+	<variable name="LM_RowLength">
+		<value condition="Integer.IsGreater(ListItem.Duration(h),0)">$INFO[ListItem.Duration(h:mm:ss)]</value>
+		<value condition="Integer.IsGreater(ListItem.Duration(secs_total),0)">$INFO[ListItem.Duration(m)]$INFO[ListItem.Duration(ss),:]</value>
+	</variable>
+	<variable name="LM_QueueInk">
+		<value condition="Integer.IsLess(ListItem.CurrentItem,Playlist.Position(music))">lm_textMuted</value>
+		<value>lm_text</value>
+	</variable>
+	<variable name="LM_QueueSoft">
+		<value>lm_textMuted</value>
+	</variable>
+	<repeat id="50..51">
+	<variable name="LM_RowInk_[[id]]">
+		<value condition="Control.HasFocus([[id]]) + String.IsEmpty(Window(home).Property(lm.starting))[[' + $EXP[lm_page_ready]' if id == 51 else '']]">$VAR[LM_FocusInk]</value>
+		<value>lm_text</value>
+	</variable>
+	<variable name="LM_RowSoft_[[id]]">
+		<value condition="Control.HasFocus([[id]]) + String.IsEmpty(Window(home).Property(lm.starting)) + ![$EXP[lm_pointer]][[' + $EXP[lm_page_ready]' if id == 51 else '']]">D9000000</value>
+		<value>lm_textMuted</value>
+	</variable>
+	</repeat>
+	<repeat id="(702,706,707,708,911,26,913,21)">
+	<variable name="LM_MusicInk_[[id]]">
+		<value condition="Control.HasFocus([[id]])">$VAR[LM_FocusInk]</value>
+		<value condition="[[{702: 'Playlist.IsRandom', 911: 'Playlist.IsRandom', 706: 'Playlist.IsRepeat | Playlist.IsRepeatOne', 26: 'Playlist.IsRepeat | Playlist.IsRepeatOne', 707: '!String.IsEmpty(Window(home).Property(lm.lyrics))'}.get(id, 'false')]]">lm_text</value>
+		<value>lm_textMuted</value>
+	</variable>
+	</repeat>
+	<repeat id="(510,511,512,513,514,515,520,601,604,703,704,705,709,712,811,812) + language_ids(602,603,605,608,610)">
+	<variable name="LM_MusicInk_[[id]]">
+		<value condition="Control.HasFocus([[id]])">$VAR[LM_FocusInk]</value>
+		<value>lm_text</value>
+	</variable>
+	</repeat>
+	<variable name="LM_Knob">
+		<value condition="Control.HasFocus(701)">lm_text</value>
+		<value>00FFFFFF</value>
+	</variable>
+	<variable name="LM_RepeatIcon">
+		<value condition="Playlist.IsRepeatOne">lexmedia/icons/RepeatOne.png</value>
+		<value>lexmedia/icons/Repeat.png</value>
+	</variable>
+	<variable name="LM_RadioSortName">
+		<value condition="String.IsEqual(Skin.String(radio_sort),number)">$LOCALIZE[31419]</value>
+		<value condition="String.IsEqual(Skin.String(radio_sort),played)">$LOCALIZE[31420]</value>
+		<value>$LOCALIZE[31401]</value>
+	</variable>
+	<variable name="LM_RadioSortIcon">
+		<value condition="Container.SortDirection(descending)">lexmedia/icons/ArrowDown.png</value>
+		<value>lexmedia/icons/ArrowUp.png</value>
+	</variable>
+	<variable name="LM_SortName">
+		<value condition="String.StartsWith(Skin.String(music_sort),date)">$LOCALIZE[31402]</value>
+		<value>$LOCALIZE[31401]</value>
+	</variable>
+	<variable name="LM_SortIcon">
+		<value condition="String.EndsWith(Skin.String(music_sort),desc)">lexmedia/icons/ArrowDown.png</value>
+		<value>lexmedia/icons/ArrowUp.png</value>
+	</variable>
+	<variable name="LM_QueueCount">
+[[counted_values('Playlist.Length(music)', (31407, 31408, 31409))]]
+	</variable>
+	<variable name="LM_NowTitle">
+		<value condition="!String.IsEmpty(MusicPlayer.Title)">$INFO[MusicPlayer.Title]</value>
+		<value>$INFO[Player.Title]</value>
+	</variable>
+	<variable name="LM_NowLeft">
+		<value condition="$EXP[lm_left_short]">$INFO[Player.TimeRemaining(m),–]$INFO[Player.TimeRemaining(ss),:]</value>
+		<value>$INFO[Player.TimeRemaining(h:mm:ss),–]</value>
+	</variable>
+	<variable name="LM_OnAir">
+		<value condition="!String.IsEmpty(MusicPlayer.Artist)">$INFO[MusicPlayer.Artist]$INFO[MusicPlayer.Title, - ]</value>
+		<value condition="!String.IsEqual(MusicPlayer.Title,MusicPlayer.ChannelName)">$INFO[MusicPlayer.Title]</value>
+	</variable>
+	<variable name="LM_StationLine">
+		<value condition="ListItem.IsPlaying + !String.IsEmpty(Control.GetLabel(531))">$INFO[Control.GetLabel(531)]</value>
+		<value>$LOCALIZE[31411]</value>
+	</variable>
+	<variable name="LM_StationName">
+		<value condition="!String.IsEmpty(ListItem.ChannelName)">$INFO[ListItem.ChannelName]</value>
+		<value>$INFO[ListItem.Label]</value>
+	</variable>
+	<variable name="LM_StationArt">
+		<value condition="!String.IsEmpty(ListItem.Art(thumb))">$INFO[ListItem.Art(thumb)]</value>
+		<value>$INFO[ListItem.ActualIcon]</value>
+	</variable>
+	<repeat colour="'lm_text','lm_accent'">
+	<variable name="LM_StationFocus_[[colour]]">
+		<value condition="Control.HasFocus(51)">$VAR[LM_FocusInk]</value>
+		<value>[[colour]]</value>
+	</variable>
+	</repeat>
+	<variable name="LM_SelectedStationName">
+		<value condition="!String.IsEmpty(Container(51).ListItem.ChannelName)">$INFO[Container(51).ListItem.ChannelName]</value>
+		<value>$INFO[Container(51).ListItem.Label]</value>
+	</variable>
+	<variable name="LM_SelectedStationArt">
+		<value condition="!String.IsEmpty(Container(51).ListItem.Art(thumb))">$INFO[Container(51).ListItem.Art(thumb)]</value>
+		<value>$INFO[Container(51).ListItem.ActualIcon]</value>
+	</variable>
+	<variable name="LM_SelectedStationGenre">
+		<value condition="String.IsEqual(Container(51).ListItem.Genre,$LOCALIZE[19499])">$LOCALIZE[31411]</value>
+		<value condition="!String.IsEmpty(Container(51).ListItem.Genre)">$INFO[Container(51).ListItem.Genre]</value>
+		<value>$LOCALIZE[31411]</value>
+	</variable>
+	<variable name="LM_SelectedStationPlot">
+		<value condition="!String.IsEmpty(Container(51).ListItem.Plot)">$INFO[Container(51).ListItem.Plot]</value>
+		<value condition="Container(51).ListItem.IsPlaying + !String.IsEmpty(Control.GetLabel(531))">$INFO[Control.GetLabel(531)]</value>
+		<value condition="!String.IsEqual(Container(51).ListItem.Title,Container(51).ListItem.ChannelName)">$INFO[Container(51).ListItem.Title]</value>
+	</variable>
+
+	<repeat big,name="(1,''),(2,'Big')">
+	<include name="LM_Bars[[name]]">
+		<description>The three bars of what plays, [[18 * big]] by [[18 * big]]. ink: their colour.</description>
+		<param name="ink">lm_text</param>
+		<definition>
+			<repeat number,low,beat,rest="BEAT">
+			<control type="image">
+				<left>{{big * number * (BAR + BAR_GAP)}}</left>
+				<width>{{big * BAR}}</width>
+				<height>{{big * BARS}}</height>
+				<texture colordiffuse="$PARAM[ink]">lexmedia/[[canvas]]/bar.png</texture>
+				<animation effect="zoom" start="100,[[low]]" end="100,[[140 - low]]" center="0,{{big * BARS}}" time="[[beat]]" pulse="true" condition="!Player.Paused">Conditional</animation>
+				<animation effect="zoom" start="100,100" end="100,[[rest]]" center="0,{{big * BARS}}" time="0" condition="Player.Paused">Conditional</animation>
+			</control>
+			</repeat>
+		</definition>
+	</include>
+	</repeat>
+
+	<include name="LM_MusicRow">
+		<description>A track of a playlist page (cover, artist, album, length) or of an album page (number, length).</description>
+		<definition>
+		<control type="group">
+			<visible>!ListItem.IsParentFolder</visible>
+			<control type="image">
+				<width>{{1168}}</width>
+				<height>{{72}}</height>
+				<texture border="{{12}}" colordiffuse="lm_surfaceHigh">lexmedia/[[canvas]]/box12.png</texture>
+				<visible>ListItem.IsPlaying</visible>
+			</control>
+			<control type="image">
+				<width>{{1168}}</width>
+				<height>{{72}}</height>
+				<texture border="{{12}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/box12.png</texture>
+				<visible>$PARAM[focused]</visible>
+			</control>
+			<control type="group">
+				<visible>$EXP[lm_collection] | ListItem.IsFolder</visible>
+				<control type="image">
+					<left>{{12}}</left>
+					<top>{{14}}</top>
+					<width>{{44}}</width>
+					<height>{{44}}</height>
+					<texture border="{{6}}" colordiffuse="lm_surfaceHigh">lexmedia/[[canvas]]/box6.png</texture>
+				</control>
+				<control type="image">
+					<left>{{23}}</left>
+					<top>{{25}}</top>
+					<width>{{22}}</width>
+					<height>{{22}}</height>
+					<texture colordiffuse="lm_textMuted">lexmedia/icons/MusicNote.png</texture>
+				</control>
+				<control type="image">
+					<left>{{12}}</left>
+					<top>{{14}}</top>
+					<width>{{44}}</width>
+					<height>{{44}}</height>
+					<aspectratio scalediffuse="false">scale</aspectratio>
+					<visible>!$EXP[lm_station_page]</visible>
+					<texture background="true" diffuse="lexmedia/[[canvas]]/mask_mini.png">$VAR[LM_RowCover]</texture>
+				</control>
+				<control type="image">
+					<left>{{12}}</left>
+					<top>{{14}}</top>
+					<width>{{44}}</width>
+					<height>{{44}}</height>
+					<aspectratio scalediffuse="false">keep</aspectratio>
+					<visible>$EXP[lm_station_page]</visible>
+					<texture background="true" diffuse="lexmedia/[[canvas]]/mask_mini.png">$VAR[LM_RowCover]</texture>
+				</control>
+				<control type="group">
+					<left>{{12}}</left>
+					<top>{{14}}</top>
+					<visible>ListItem.IsPlaying</visible>
+					<control type="image">
+						<width>{{44}}</width>
+						<height>{{44}}</height>
+						<texture colordiffuse="A6000000">lexmedia/[[canvas]]/mask_mini.png</texture>
+					</control>
+					<control type="group">
+						<left>{{13}}</left>
+						<top>{{13}}</top>
+						<include content="LM_Bars"><param name="ink">FFFFFFFF</param></include>
+					</control>
+				</control>
+			<repeat width,folder="(940,'ListItem.IsFolder'),(1040,'!ListItem.IsFolder')">
+			<control type="label">
+					<left>{{68}}</left>
+					<top>{{17.3}}</top>
+				<width>{{width}}</width>
+					<height>{{20}}</height>
+					<aligny>center</aligny>
+					<font>lm_music_row</font>
+					<textcolor>$PARAM[ink]</textcolor>
+					<selectedcolor>$PARAM[ink]</selectedcolor>
+					<label>$VAR[LM_RowTitle]</label>
+				<visible>[[folder]]</visible>
+				</control>
+				<control type="label">
+					<left>{{68}}</left>
+					<top>{{39.3}}</top>
+				<width>{{width}}</width>
+					<height>{{16}}</height>
+					<aligny>center</aligny>
+					<font>lm_detail</font>
+					<textcolor>$PARAM[soft]</textcolor>
+					<selectedcolor>$PARAM[soft]</selectedcolor>
+					<label>$VAR[LM_RowDetail]</label>
+				<visible>[[folder]]</visible>
+				</control>
+			</repeat>
+			</control>
+			<control type="group">
+				<visible>![$EXP[lm_collection]] + !ListItem.IsFolder</visible>
+				<control type="label">
+					<left>{{4}}</left>
+					<width>{{48}}</width>
+					<height>{{72}}</height>
+					<align>center</align>
+					<aligny>center</aligny>
+					<font>lm_title</font>
+					<textcolor>$PARAM[soft]</textcolor>
+					<selectedcolor>$PARAM[soft]</selectedcolor>
+					<label>$VAR[LM_RowNumber]</label>
+					<visible>!ListItem.IsPlaying + Integer.IsGreater(ListItem.TrackNumber,0)</visible>
+				</control>
+				<control type="group">
+					<left>{{19}}</left>
+					<top>{{27}}</top>
+					<visible>ListItem.IsPlaying</visible>
+					<include content="LM_Bars"><param name="ink">$PARAM[ink]</param></include>
+				</control>
+				<control type="label">
+					<left>{{56}}</left>
+					<top>{{17.3}}</top>
+					<width>{{1052}}</width>
+					<height>{{20}}</height>
+					<aligny>center</aligny>
+					<font>lm_music_row</font>
+					<textcolor>$PARAM[ink]</textcolor>
+					<selectedcolor>$PARAM[ink]</selectedcolor>
+					<label>$VAR[LM_RowTitle]</label>
+				</control>
+				<control type="label">
+					<left>{{56}}</left>
+					<top>{{39.3}}</top>
+					<width>{{1052}}</width>
+					<height>{{16}}</height>
+					<aligny>center</aligny>
+					<font>lm_detail</font>
+					<textcolor>$PARAM[soft]</textcolor>
+					<selectedcolor>$PARAM[soft]</selectedcolor>
+					<label>$VAR[LM_AlbumDetail]</label>
+				</control>
+			</control>
+			<control type="image">
+				<left>{{1120}}</left>
+				<top>{{24}}</top>
+				<width>{{24}}</width>
+				<height>{{24}}</height>
+				<texture colordiffuse="$PARAM[ink]">lexmedia/icons/MoreVert.png</texture>
+			</control>
+			<repeat x,icon="(1024,'PlayArrow'),(1072,'Shuffle')">
+			<control type="image">
+				<left>{{x}}</left>
+				<top>{{24}}</top>
+				<width>{{24}}</width>
+				<height>{{24}}</height>
+				<texture colordiffuse="$PARAM[ink]">lexmedia/icons/[[icon]].png</texture>
+				<visible>ListItem.IsFolder</visible>
+			</control>
+			</repeat>
+		</control>
+		</definition>
+	</include>
+
+	<include name="LM_MusicCircle">
+		<description>A round button of the head of a page.</description>
+		<param name="visible">true</param>
+		<param name="rest">lm_surfaceHigh</param>
+		<param name="blocked">false</param>
+		<param name="skipif">false</param>
+		<param name="skip">noop</param>
+		<definition>
+			<control type="group">
+				<left>$PARAM[x]</left>
+				<top>$PARAM[y]</top>
+				<visible>$PARAM[visible]</visible>
+				<control type="image">
+					<width>{{48}}</width>
+					<height>{{48}}</height>
+					<texture colordiffuse="$PARAM[rest]">lexmedia/circle.png</texture>
+				</control>
+				<control type="group">
+					<width>{{48}}</width>
+					<height>{{48}}</height>
+					<animation effect="zoom" start="100" end="105" time="120" tween="cubic" easing="out" center="auto" condition="Control.HasFocus($PARAM[id]) + ![$EXP[lm_pointer]]">Conditional</animation>
+					<control type="button" id="$PARAM[id]">
+						<width>{{48}}</width>
+						<height>{{48}}</height>
+						<texturefocus colordiffuse="$VAR[LM_FocusFill]">lexmedia/circle.png</texturefocus>
+						<texturenofocus/>
+						<label/>
+						<onfocus>ClearProperty(lm.menu,home)</onfocus>
+						<onup>$PARAM[up]</onup>
+						<ondown condition="$PARAM[blocked]">noop</ondown>
+						<ondown>$PARAM[down]</ondown>
+						<onleft condition="$PARAM[skipif]">$PARAM[skip]</onleft>
+						<onleft>$PARAM[prev]</onleft>
+						<onright>$PARAM[next]</onright>
+						<onclick>$PARAM[click]</onclick>
+					</control>
+					<control type="image">
+						<left>{{12}}</left>
+						<top>{{12}}</top>
+						<width>{{24}}</width>
+						<height>{{24}}</height>
+						<texture colordiffuse="$VAR[LM_MusicInk_$PARAM[id]]">$PARAM[icon]</texture>
+					</control>
+				</control>
+			</control>
+		</definition>
+	</include>
+
+	<repeat d="1..5">
+	<set name="w" value="size('square',d)[0]"/><set name="h" value="size('square',d)[1]"/>
+	<include name="LM_MusicGrid_[[d]]">
+		<description>The grid of albums and of stations: the cards of the shelves, two lines of title at density 1 and 2.</description>
+		<param name="line">$INFO[ListItem.Property(subtitle)]</param>
+		<param name="marked">false</param>
+		<param name="id">50</param>
+		<definition>
+			<left>{{72}}</left>
+			<top>{{52}}</top>
+			<width>{{1280-72}}</width>
+			<height>{{720-52}}</height>
+			<orientation>vertical</orientation>
+			<onfocus>ClearProperty(lm.menu,home)</onfocus>
+			<scrolltime tween="cubic" easing="out">200</scrolltime>
+			<preloaditems>2</preloaditems>
+			<repeat look="'item','focused'">
+			<[[look]]layout width="{{w+16}}" height="{{h+10+56+16}}" infoupdate="5000">
+				<control type="group">
+					<visible>!ListItem.IsParentFolder</visible>
+					<repeat f="(1,) if look == 'focused' else ()">
+					<animation effect="zoom" start="100" end="[[growth(w,h)]]" time="120" tween="cubic" easing="out" center="{{16+w/2}},{{16+h/2}}">Focus</animation>
+					<animation effect="zoom" start="[[growth(w,h)]]" end="100" time="120" tween="cubic" easing="out" center="{{16+w/2}},{{16+h/2}}">Unfocus</animation>
+					<animation effect="zoom" start="100" end="[[round(10000/growth(w,h), 3)]]" time="120" center="{{16+w/2}},{{16+h/2}}" condition="Control.HasFocus($PARAM[id]) +$EXP[lm_pointer]">Conditional</animation>
+					</repeat>
+					<include>LM_Card_square_[[d]]</include>
+					<control type="group">
+						<left>{{16}}</left>
+						<top>{{16}}</top>
+						<visible>$PARAM[marked] + ListItem.IsPlaying</visible>
+						<control type="image">
+							<width>{{w}}</width>
+							<height>{{h}}</height>
+							<texture colordiffuse="80000000">lexmedia/[[canvas]]/mask_square_[[d]].png</texture>
+						</control>
+						<control type="group">
+							<left>{{w/2-18}}</left>
+							<top>{{h/2-18}}</top>
+							<include content="LM_BarsBig"><param name="ink">FFFFFFFF</param></include>
+						</control>
+					</control>
+					<repeat f="(1,) if look == 'focused' else ()">
+					<control type="image">
+						<left>{{16}}</left>
+						<top>{{16}}</top>
+						<width>{{w}}</width>
+						<height>{{h}}</height>
+						<texture border="{{13}}" infill="false" colordiffuse="lm_text">lexmedia/[[canvas]]/ring12.png</texture>
+						<animation effect="fade" start="0" end="100" time="120">Focus</animation>
+						<animation effect="fade" start="100" end="0" time="120">Unfocus</animation>
+						<visible>Control.HasFocus($PARAM[id]) +![$EXP[lm_pointer]]</visible>
+					</control>
+					<control type="image">
+						<left>{{16}}</left>
+						<top>{{16}}</top>
+						<width>{{w}}</width>
+						<height>{{h}}</height>
+						<texture colordiffuse="14FFFFFF">lexmedia/[[canvas]]/mask_square_[[d]].png</texture>
+						<visible>Control.HasFocus($PARAM[id]) +$EXP[lm_pointer]</visible>
+					</control>
+					</repeat>
+				</control>
+				<control type="textbox">
+					<left>{{16}}</left>
+					<top>{{16+h+10}}</top>
+					<width>{{w}}</width>
+					<height>{{44}}</height>
+					<font>lm_card</font>
+					<textcolor>lm_text</textcolor>
+					<label>$INFO[ListItem.Property(title)]</label>
+					<visible>String.IsEqual(ListItem.Property(two),true)</visible>
+				</control>
+				<control type="label">
+					<left>{{16}}</left>
+					<top>{{16+h+10}}</top>
+					<width>{{w}}</width>
+					<height>{{20}}</height>
+					<aligny>center</aligny>
+					<font>lm_title</font>
+					<textcolor>lm_text</textcolor>
+					<label>$INFO[ListItem.Label]</label>
+					<scroll>[["Control.HasFocus($PARAM[id]) +!$EXP[lm_pointer]" if look == "focused" else "false"]]</scroll>
+					<visible>!String.IsEqual(ListItem.Property(two),true)</visible>
+				</control>
+				<repeat drop,when="(0,'!'),(20,'')">
+				<control type="label">
+					<left>{{16}}</left>
+					<top>{{16+h+30+drop}}</top>
+					<width>{{w}}</width>
+					<height>{{16}}</height>
+					<aligny>center</aligny>
+					<font>lm_caption</font>
+					<textcolor>lm_textMuted</textcolor>
+					<selectedcolor>lm_textMuted</selectedcolor>
+					<label>$PARAM[line]</label>
+					<scroll>[["Control.HasFocus($PARAM[id]) +!$EXP[lm_pointer]" if look == "focused" else "false"]]</scroll>
+					<visible>[[when]]String.IsEqual(ListItem.Property(two),true)</visible>
+				</control>
+				</repeat>
+			</[[look]]layout>
+			</repeat>
+		</definition>
+	</include>
+	</repeat>
+
+	<expression name="lm_page_down">String.IsEmpty(Window(home).Property(lm.starting)) + !ControlGroup(5200).HasFocus + [Integer.IsGreater(Container(51).CurrentItem,6) | [$EXP[lm_tracks_root] + Integer.IsEqual(Container(51).CurrentItem,6)]] + ![$EXP[lm_tracks_root] + [ControlGroup(519).HasFocus | Control.HasFocus(514) | Control.HasFocus(515)]]</expression>
+
+	<include name="LM_MusicPageSlide">
+		<param name="when">true</param>
+		<param name="offset">{{-HEAD}}</param>
+		<definition>
+			<animation effect="slide" end="0,$PARAM[offset]" time="200" tween="cubic" easing="out" condition="$EXP[lm_page_down] + [$PARAM[when]]">Conditional</animation>
+		</definition>
+	</include>
+
+	<include name="LM_MusicHead">
+		<control type="image">
+			<left>{{92}}</left>
+			<top>{{56}}</top>
+			<width>{{180}}</width>
+			<height>{{180}}</height>
+			<texture border="{{16}}" colordiffuse="lm_surfaceHigh">lexmedia/[[canvas]]/box16.png</texture>
+		</control>
+		<control type="image">
+			<left>{{152}}</left>
+			<top>{{116}}</top>
+			<width>{{60}}</width>
+			<height>{{60}}</height>
+			<texture colordiffuse="lm_textMuted">$VAR[LM_HeadPlaceholder]</texture>
+		</control>
+		<control type="image" id="5092">
+			<left>{{92}}</left>
+			<top>{{56}}</top>
+			<width>{{180}}</width>
+			<height>{{180}}</height>
+			<aspectratio scalediffuse="false">scale</aspectratio>
+			<visible>!$EXP[lm_station_page]</visible>
+			<texture background="true" diffuse="lexmedia/[[canvas]]/mask_head.png">$INFO[Window(home).Property(lm.page.cover)]</texture>
+		</control>
+		<control type="image" id="5091">
+			<left>{{92}}</left>
+			<top>{{56}}</top>
+			<width>{{180}}</width>
+			<height>{{180}}</height>
+			<aspectratio scalediffuse="false">keep</aspectratio>
+			<visible>$EXP[lm_station_page]</visible>
+			<texture background="true" diffuse="lexmedia/[[canvas]]/mask_head.png">$INFO[Window(home).Property(lm.page.cover)]</texture>
+		</control>
+		<repeat kind,title,facts,actions,when="('playlist',88,120,156,'$EXP[lm_collection] + ![$EXP[lm_station_page]]'),('plain',88,120,156,'![$EXP[lm_collection]] + String.IsEmpty(Window(home).Property(lm.page.artist))'),('album',74,134,170,'![$EXP[lm_collection]] + !String.IsEmpty(Window(home).Property(lm.page.artist))'),('station',56,88,188,'$EXP[lm_station_page]')">
+		<control type="group">
+			<left>{{296}}</left>
+			<visible>[[when]]</visible>
+			<control type="label">
+				<left>{{52}}</left>
+				<top>{{title}}</top>
+				<width>{{878}}</width>
+				<height>{{28}}</height>
+				<aligny>center</aligny>
+				<font>lm_section</font>
+				<textcolor>lm_text</textcolor>
+				<label>$INFO[Window(home).Property(lm.page.title)]</label>
+			</control>
+			<repeat a="(1,) if kind == 'album' else ()">
+			<control type="label">
+				<left>{{6}}</left>
+				<top>{{108}}</top>
+				<width>{{924}}</width>
+				<height>{{20}}</height>
+				<aligny>center</aligny>
+				<font>lm_title</font>
+				<textcolor>lm_text</textcolor>
+				<label>$INFO[Window(home).Property(lm.page.artist)]</label>
+			</control>
+			</repeat>
+			<control type="label">
+				<top>{{facts}}</top>
+				<width>{{930}}</width>
+				<height>{{20}}</height>
+				<aligny>center</aligny>
+				<font>lm_title</font>
+				<textcolor>lm_textMuted</textcolor>
+				<label>$INFO[Window(home).Property(lm.page.facts)]</label>
+			</control>
+			<repeat a="(1,) if kind == 'station' else ()">
+			<control type="textbox">
+				<top>{{114}}</top>
+				<width>{{930}}</width>
+				<height>{{64}}</height>
+				<font>lm_text</font>
+				<textcolor>lm_textMuted</textcolor>
+				<label>$INFO[Window(home).Property(lm.page.text)]</label>
+				<autoscroll delay="6000" time="4000" repeat="8000">true</autoscroll>
+			</control>
+			</repeat>
+		</control>
+		</repeat>
+		<control type="group" id="5300">
+			<left>{{296}}</left>
+			<top>{{156}}</top>
+			<animation effect="slide" end="0,{{14}}" time="0" condition="![$EXP[lm_collection]] + !String.IsEmpty(Window(home).Property(lm.page.artist))">Conditional</animation>
+			<animation effect="slide" end="0,{{32}}" time="0" condition="$EXP[lm_station_page]">Conditional</animation>
+			<repeat lang,spoken="LANGUAGES">
+			<repeat base,string,other,mark,shown="(601,31403,31415,'Pause','![$EXP[lm_station_page]]'),(604,31404,31416,'','$EXP[lm_station_page]')">
+			<set name="plays" value="text(said(string, lang), 14, 0.1, bold=True) + 64"/><set name="runs" value="text(said(other, lang), 14, 0.1, bold=True) + 64"/>
+			<control type="group">
+				<visible>[[spoken]] + [[shown]]</visible>
+				<repeat w,word,icon,now="((plays,string,'PlayArrow','![$EXP[lm_station_page] + $EXP[lm_page_runs]]'),(runs,other,mark,'$EXP[lm_station_page] + $EXP[lm_page_runs]'))">
+				<control type="group">
+				<visible>[[now]]</visible>
+				<control type="image">
+					<width>{{w}}</width>
+					<height>{{48}}</height>
+					<texture border="{{24}}" colordiffuse="lm_primaryRest">lexmedia/[[canvas]]/pill48.png</texture>
+				</control>
+				<control type="group">
+					<width>{{w}}</width>
+					<height>{{48}}</height>
+					<animation effect="zoom" start="100" end="105" time="120" tween="cubic" easing="out" center="auto" condition="Control.HasFocus([[base]]) + ![$EXP[lm_pointer]]">Conditional</animation>
+					<control type="image">
+						<width>{{w}}</width>
+						<height>{{48}}</height>
+						<texture border="{{24}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/pill48.png</texture>
+						<visible>Control.HasFocus([[base]])</visible>
+					</control>
+					<repeat f="(1,) if icon else ()">
+					<control type="image">
+						<left>{{16.5}}</left>
+						<top>{{14}}</top>
+						<width>{{20}}</width>
+						<height>{{20}}</height>
+						<texture colordiffuse="$VAR[LM_MusicInk_[[base]]]">lexmedia/icons/[[icon]].png</texture>
+					</control>
+					</repeat>
+					<repeat f="(1,) if not icon else ()">
+					<control type="group">
+						<left>{{17.5}}</left>
+						<top>{{15}}</top>
+						<include content="LM_Bars"><param name="ink">$VAR[LM_MusicInk_[[base]]]</param></include>
+					</control>
+					</repeat>
+					<control type="label">
+						<left>{{44}}</left>
+						<width>{{w-44}}</width>
+						<height>{{48}}</height>
+						<aligny>center</aligny>
+						<font>lm_music_row</font>
+						<textcolor>$VAR[LM_MusicInk_[[base]]]</textcolor>
+						<label>$LOCALIZE[[[word]]]</label>
+					</control>
+				</control>
+				</control>
+				</repeat>
+				<set name="w" value="plays"/>
+				<control type="group">
+				<description>The circles stand outside the two looks of the button: one that has the focus must not vanish with them.</description>
+				<animation effect="slide" end="{{runs - plays}},0" time="0" condition="$EXP[lm_station_page] + $EXP[lm_page_runs]">Conditional</animation>
+				<repeat h="(1,) if base == 601 else ()">
+				<include content="LM_MusicCircle">
+					<param name="id">[[base + 1]][[lang]]</param>
+					<param name="x">{{w+10}}</param>
+					<param name="y">0</param>
+					<param name="icon">lexmedia/icons/Shuffle.png</param>
+					<param name="click">LexMedia(music_play,shuffled)</param>
+					<param name="up">noop</param>
+					<param name="down">51</param>
+					<param name="prev">[[base]]</param>
+					<param name="next">[[str(base + 2) + str(lang)]]</param>
+				</include>
+				</repeat>
+				<repeat h="(1,) if base == 604 else ()">
+				<set name="songs_width" value="text(said(31417, lang), 14, 0.1, bold=True) + 64"/>
+				<control type="group">
+					<left>{{w+10}}</left>
+					<visible>!String.IsEmpty(Window(home).Property(lm.page.songs))</visible>
+					<control type="image">
+						<width>{{songs_width}}</width>
+						<height>{{48}}</height>
+						<texture border="{{24}}" colordiffuse="lm_surfaceHigh">lexmedia/[[canvas]]/pill48.png</texture>
+					</control>
+					<control type="group">
+						<width>{{songs_width}}</width>
+						<height>{{48}}</height>
+						<animation effect="zoom" start="100" end="105" time="120" tween="cubic" easing="out" center="auto" condition="Control.HasFocus(610[[lang]]) + ![$EXP[lm_pointer]]">Conditional</animation>
+						<control type="image">
+							<width>{{songs_width}}</width>
+							<height>{{48}}</height>
+							<texture border="{{24}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/pill48.png</texture>
+							<visible>Control.HasFocus(610[[lang]])</visible>
+						</control>
+						<control type="button" id="610[[lang]]">
+							<width>{{songs_width}}</width>
+							<height>{{48}}</height>
+							<texturefocus/>
+							<texturenofocus/>
+							<label/>
+							<onfocus>ClearProperty(lm.menu,home)</onfocus>
+							<onup>noop</onup>
+							<ondown condition="String.StartsWith(Container.FolderPath,plugin://script.lexmedia/station)">noop</ondown>
+							<ondown>51</ondown>
+							<onleft>604</onleft>
+							<onright>605[[lang]]</onright>
+							<onclick>LexMedia(music_play)</onclick>
+						</control>
+						<control type="image">
+							<left>{{16.5}}</left>
+							<top>{{14}}</top>
+							<width>{{20}}</width>
+							<height>{{20}}</height>
+							<texture colordiffuse="$VAR[LM_MusicInk_610[[lang]]]">lexmedia/icons/PlaylistPlay.png</texture>
+						</control>
+						<control type="label">
+							<left>{{44}}</left>
+							<width>{{songs_width-44}}</width>
+							<height>{{48}}</height>
+							<aligny>center</aligny>
+							<font>lm_music_row</font>
+							<textcolor>$VAR[LM_MusicInk_610[[lang]]]</textcolor>
+							<label>$LOCALIZE[31417]</label>
+						</control>
+					</control>
+				</control>
+				<include content="LM_MusicCircle">
+					<param name="id">605[[lang]]</param>
+					<param name="x">{{w+20+songs_width}}</param>
+					<param name="y">0</param>
+					<param name="icon">lexmedia/icons/Shuffle.png</param>
+					<param name="click">LexMedia(music_play,shuffled)</param>
+					<param name="up">noop</param>
+					<param name="down">51</param>
+					<param name="prev">610[[lang]]</param>
+					<param name="next">608[[lang]]</param>
+					<param name="visible">!String.IsEmpty(Window(home).Property(lm.page.songs))</param>
+				</include>
+				<control type="group">
+					<animation effect="slide" end="{{-(songs_width + 68)}},0" time="0" condition="String.IsEmpty(Window(home).Property(lm.page.songs))">Conditional</animation>
+					<include content="LM_MusicCircle">
+						<param name="id">608[[lang]]</param>
+						<param name="x">{{w+78+songs_width}}</param>
+						<param name="y">0</param>
+						<param name="icon">lexmedia/icons/MoreVert.png</param>
+						<param name="click">LexMedia(music_menu,station)</param>
+						<param name="up">noop</param>
+						<param name="down">51</param>
+						<param name="blocked">String.StartsWith(Container.FolderPath,plugin://script.lexmedia/station)</param>
+						<param name="prev">605[[lang]]</param>
+						<param name="skipif">String.IsEmpty(Window(home).Property(lm.page.songs))</param>
+						<param name="skip">604</param>
+						<param name="next">noop</param>
+					</include>
+				</control>
+				</repeat>
+				<repeat h="(1,) if base == 601 else ()">
+				<include content="LM_MusicCircle">
+					<param name="id">[[base + 2]][[lang]]</param>
+					<param name="x">{{w+68}}</param>
+					<param name="y">0</param>
+					<param name="icon">lexmedia/icons/MoreVert.png</param>
+					<param name="click">LexMedia(music_menu,page)</param>
+					<param name="up">noop</param>
+					<param name="down">51</param>
+					<param name="prev">[[base + 1]][[lang]]</param>
+					<param name="next">noop</param>
+					<param name="visible">!String.StartsWith(Container.FolderPath,plugin://script.lexmedia/station)</param>
+				</include>
+				</repeat>
+				</control>
+			</control>
+			</repeat>
+			</repeat>
+			<repeat base,click,taken,then,shown="(601,'LexMedia(music_play)','lm_page_plays','LexMedia(music_play)','![$EXP[lm_station_page]]'),(604,'LexMedia(music_listen)','lm_page_runs','ActivateWindow(MusicPlaylist)','$EXP[lm_station_page]')">
+			<control type="button" id="[[base]]">
+				<width>{{175}}</width>
+				<height>{{48}}</height>
+				<texturefocus/>
+				<texturenofocus/>
+				<label/>
+				<onfocus>ClearProperty(lm.menu,home)</onfocus>
+				<onup>9980</onup>
+				<ondown condition="String.StartsWith(Container.FolderPath,plugin://script.lexmedia/station)">noop</ondown>
+				<ondown>51</ondown>
+				<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
+				<onleft>9000</onleft>
+				<repeat lang,spoken="LANGUAGES">
+				<repeat f="(1,) if base == 604 else ()">
+				<onright condition="[[spoken]] + !String.IsEmpty(Window(home).Property(lm.page.songs))">610[[lang]]</onright>
+				<onright condition="[[spoken]]">608[[lang]]</onright>
+				</repeat>
+				<repeat f="(1,) if base == 601 else ()">
+				<onright condition="[[spoken]]">[[base + 1]][[lang]]</onright>
+				</repeat>
+				</repeat>
+				<onclick condition="$EXP[[[taken]]]">[[then]]</onclick>
+				<onclick condition="![$EXP[[[taken]]]]">[[click]]</onclick>
+				<visible>[[shown]]</visible>
+			</control>
+			</repeat>
+		</control>
+		<control type="label" id="5390">
+			<left>{{144}}</left>
+			<top>{{270}}</top>
+			<width>{{900}}</width>
+			<height>{{36}}</height>
+			<aligny>center</aligny>
+			<font>lm_title</font>
+			<textcolor>lm_textMuted</textcolor>
+			<label>$LOCALIZE[31410]</label>
+			<visible>String.StartsWith(Container.FolderPath,plugin://script.lexmedia/station)</visible>
+		</control>
+	</include>
+
+	<repeat d="1..5">
+	<include name="LM_AlbumsView_[[d]]">
+		<control type="panel" id="50">
+			<viewtype label="536">icon</viewtype>
+			<visible>$EXP[lm_albums] + ![$EXP[lm_music_plist]]</visible>
+			<onup condition="$EXP[lm_albums_root]">512</onup>
+			<onup condition="![$EXP[lm_albums_root]]">noop</onup>
+			<ondown>SetProperty(lm.before.bar,50,home)</ondown>
+			<ondown>8000</ondown>
+			<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
+			<onleft>9000</onleft>
+			<onright>noop</onright>
+			<include>LM_MusicGrid_[[d]]</include>
+		</control>
+	</include>
+	<include name="LM_StationsView_[[d]]">
+		<control type="panel" id="50">
+			<viewtype label="535">list</viewtype>
+			<onup>520</onup>
+			<ondown>SetProperty(lm.before.bar,50,home)</ondown>
+			<ondown>8000</ondown>
+			<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
+			<onleft>9000</onleft>
+			<onright>noop</onright>
+			<include content="LM_MusicGrid_[[d]]">
+				<param name="line">$VAR[LM_StationLine]</param>
+				<param name="marked">true</param>
+			</include>
+		</control>
+	</include>
+	</repeat>
+
+	<include name="LM_StationsList">
+		<control type="list" id="51">
+			<viewtype label="535">list</viewtype>
+			<left>{{88}}</left>
+			<top>{{58}}</top>
+			<width>{{544}}</width>
+			<height>{{656}}</height>
+			<orientation>vertical</orientation>
+			<onup>520</onup>
+			<ondown>SetProperty(lm.before.bar,51,home)</ondown>
+			<ondown>8000</ondown>
+			<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
+			<onleft>9000</onleft>
+			<onright>LexMedia(music_about)</onright>
+			<onfocus>ClearProperty(lm.menu,home)</onfocus>
+			<scrolltime tween="cubic" easing="out">200</scrolltime>
+			<preloaditems>3</preloaditems>
+			<repeat layout="'item','focused'">
+			<repeat step,bar="((82+1/3,'$EXP[lm_player_space]'),(82,'![$EXP[lm_player_space]]')) if layout == 'focused' else ((82,'true'),)">
+			<[[layout]]layout width="{{544}}" height="{{step}}" condition="[[bar]]" infoupdate="5000">
+				<repeat f="(1,) if layout == 'focused' else ()">
+				<control type="image">
+					<width>{{544}}</width>
+					<height>{{78}}</height>
+					<texture border="{{12}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/box12.png</texture>
+					<visible>Control.HasFocus(51)</visible>
+				</control>
+				</repeat>
+				<control type="group">
+					<left>{{10}}</left>
+					<top>{{10}}</top>
+					<control type="image">
+						<width>{{58}}</width>
+						<height>{{58}}</height>
+						<texture border="{{6}}" colordiffuse="lm_surfaceHigh">lexmedia/[[canvas]]/box6.png</texture>
+					</control>
+					<control type="image">
+						<left>{{15}}</left>
+						<top>{{15}}</top>
+						<width>{{28}}</width>
+						<height>{{28}}</height>
+						<texture colordiffuse="lm_textMuted">lexmedia/icons/Radio.png</texture>
+						<visible>String.IsEmpty(ListItem.Art(thumb)) + String.IsEmpty(ListItem.ActualIcon)</visible>
+					</control>
+					<control type="image">
+						<width>{{58}}</width>
+						<height>{{58}}</height>
+						<aspectratio scalediffuse="false">keep</aspectratio>
+						<texture background="true" diffuse="lexmedia/[[canvas]]/mask_mini.png">$VAR[LM_StationArt]</texture>
+					</control>
+				</control>
+				<repeat when,colour="('!ListItem.IsPlaying','lm_text'),('ListItem.IsPlaying','lm_accent')">
+				<set name="ink" value="colour if layout == 'item' else '$VAR[LM_StationFocus_' + colour + ']'"/>
+				<control type="label">
+					<visible>[[when]]</visible>
+					<left>{{82}}</left>
+					<width>{{418}}</width>
+					<height>{{78}}</height>
+					<aligny>center</aligny>
+					<font>lm_music_bar</font>
+					<textcolor>[[ink]]</textcolor>
+					<selectedcolor>[[ink]]</selectedcolor>
+					<label>$VAR[LM_StationName]</label>
+				</control>
+				</repeat>
+				<control type="group">
+					<left>{{514}}</left>
+					<top>{{30}}</top>
+					<visible>ListItem.IsPlaying</visible>
+					<include content="LM_Bars"><param name="ink">[['lm_accent' if layout == 'item' else '$VAR[LM_StationFocus_lm_accent]']]</param></include>
+				</control>
+			</[[layout]]layout>
+			</repeat>
+			</repeat>
+		</control>
+		<control type="group">
+			<left>{{672}}</left>
+			<top>{{64}}</top>
+			<visible>Control.IsVisible(51) + Integer.IsGreater(Container(51).NumItems,0)</visible>
+			<control type="image">
+				<left>{{140}}</left>
+				<width>{{280}}</width>
+				<height>{{280}}</height>
+				<texture border="{{16}}" colordiffuse="lm_surfaceHigh">lexmedia/[[canvas]]/box16.png</texture>
+			</control>
+			<control type="image">
+				<left>{{240}}</left>
+				<top>{{100}}</top>
+				<width>{{80}}</width>
+				<height>{{80}}</height>
+				<texture colordiffuse="lm_textMuted">lexmedia/icons/Radio.png</texture>
+				<visible>String.IsEmpty(Container(51).ListItem.Art(thumb)) + String.IsEmpty(Container(51).ListItem.ActualIcon)</visible>
+			</control>
+			<control type="image">
+				<left>{{140}}</left>
+				<width>{{280}}</width>
+				<height>{{280}}</height>
+				<aspectratio scalediffuse="false">keep</aspectratio>
+				<texture background="true" diffuse="lexmedia/[[canvas]]/mask_info.png">$VAR[LM_SelectedStationArt]</texture>
+			</control>
+			<control type="label">
+				<top>{{296}}</top>
+				<width>{{560}}</width>
+				<align>center</align>
+				<height>{{40}}</height>
+				<aligny>center</aligny>
+				<font>lm_music_title</font>
+				<textcolor>lm_text</textcolor>
+				<label>$VAR[LM_SelectedStationName]</label>
+			</control>
+			<control type="label">
+				<top>{{340}}</top>
+				<width>{{560}}</width>
+				<align>center</align>
+				<height>{{24}}</height>
+				<aligny>center</aligny>
+				<font>lm_body</font>
+				<textcolor>lm_textMuted</textcolor>
+				<label>$VAR[LM_SelectedStationGenre]</label>
+			</control>
+			<control type="textbox">
+				<top>{{376}}</top>
+				<width>{{560}}</width>
+				<align>center</align>
+				<height>{{192}}</height>
+				<font>lm_body</font>
+				<textcolor>lm_text</textcolor>
+				<label>$VAR[LM_SelectedStationPlot]</label>
+				<autoscroll delay="4000" repeat="5000" time="3000">true</autoscroll>
+			</control>
+		</control>
+	</include>
+
+	<include name="LM_MiniPlayer">
+		<description>The bar at the bottom while music or radio plays; every window with the side menu has it. above: where Up leads when no way into the bar has said where it came from.</description>
+		<param name="above">5000</param>
+		<definition>
+			<control type="group" id="8100">
+				<left>{{MINI_LEFT}}</left>
+				<top>{{SCREEN[1]-MINI_HEIGHT}}</top>
+				<visible>Player.HasAudio</visible>
+				<include>LM_HideWhenCovered</include>
+				<animation effect="slide" start="0,{{MINI_HEIGHT}}" end="0,0" time="200" tween="cubic" easing="out">Visible</animation>
+				<animation effect="slide" start="0,0" end="0,{{MINI_HEIGHT}}" time="150" tween="cubic" easing="in">Hidden</animation>
+				<control type="image">
+					<width>{{SCREEN[0]-MINI_LEFT}}</width>
+					<height>{{MINI_HEIGHT}}</height>
+					<texture colordiffuse="lm_surface">lexmedia/white.png</texture>
+				</control>
+				<control type="image">
+					<width>{{SCREEN[0]-MINI_LEFT}}</width>
+					<height>{{MINI_HEIGHT}}</height>
+					<texture colordiffuse="14EDEDED">lexmedia/white.png</texture>
+				</control>
+				<control type="image">
+					<width>{{SCREEN[0]-MINI_LEFT}}</width>
+					<height>{{2}}</height>
+					<texture colordiffuse="lm_outline">lexmedia/white.png</texture>
+				</control>
+				<control type="progress">
+					<width>{{SCREEN[0]-MINI_LEFT}}</width>
+					<height>{{2}}</height>
+					<texturebg colordiffuse="00FFFFFF">lexmedia/white.png</texturebg>
+					<lefttexture/>
+					<midtexture colordiffuse="lm_accent">lexmedia/white.png</midtexture>
+					<righttexture/>
+					<overlaytexture/>
+					<info>Player.Progress</info>
+					<visible>!PVR.IsPlayingRadio + Integer.IsGreater(Player.Duration(secs),0)</visible>
+				</control>
+				<control type="button" id="8000">
+					<top>{{2}}</top>
+					<width>{{SCREEN[0]-MINI_LEFT}}</width>
+					<height>{{64}}</height>
+					<texturefocus colordiffuse="1FFFFFFF">lexmedia/white.png</texturefocus>
+					<texturenofocus/>
+					<label/>
+					<onup condition="!String.IsEmpty(Window(home).Property(lm.before.bar))">SetFocus($INFO[Window(home).Property(lm.before.bar)])</onup>
+					<onup condition="String.IsEmpty(Window(home).Property(lm.before.bar))">$PARAM[above]</onup>
+					<onback condition="$EXP[lm_from_bar]">9009</onback>
+					<ondown>noop</ondown>
+					<onfocus>ClearProperty(lm.menu,home)</onfocus>
+					<onfocus>SetProperty(lm.bar.in,1,home)</onfocus>
+					<onleft>ClearProperty(lm.bar.in,home)</onleft>
+					<onleft>9000</onleft>
+					<onright condition="PVR.IsPlayingRadio">8005</onright>
+					<onright>8004</onright>
+					<onclick>ActivateWindow(MusicPlaylist)</onclick>
+				</control>
+				<control type="image">
+					<left>{{12}}</left>
+					<top>{{12}}</top>
+					<width>{{44}}</width>
+					<height>{{44}}</height>
+					<texture border="{{6}}" colordiffuse="lm_surfaceHigh">lexmedia/[[canvas]]/box6.png</texture>
+				</control>
+				<control type="image">
+					<left>{{23}}</left>
+					<top>{{23}}</top>
+					<width>{{22}}</width>
+					<height>{{22}}</height>
+					<texture colordiffuse="lm_textMuted">lexmedia/icons/MusicNote.png</texture>
+				</control>
+				<control type="image">
+					<left>{{12}}</left>
+					<top>{{12}}</top>
+					<width>{{44}}</width>
+					<height>{{44}}</height>
+					<aspectratio scalediffuse="false">scale</aspectratio>
+					<visible>!PVR.IsPlayingRadio</visible>
+					<texture background="true" diffuse="lexmedia/[[canvas]]/mask_mini.png">$VAR[LM_NowCover]</texture>
+				</control>
+				<control type="image">
+					<left>{{12}}</left>
+					<top>{{12}}</top>
+					<width>{{44}}</width>
+					<height>{{44}}</height>
+					<aspectratio scalediffuse="false">keep</aspectratio>
+					<visible>PVR.IsPlayingRadio</visible>
+					<texture background="true" diffuse="lexmedia/[[canvas]]/mask_mini.png">$VAR[LM_NowCover]</texture>
+				</control>
+					<control type="group" id="8150">
+						<left>{{68}}</left>
+						<top>{{25}}</top>
+						<include content="LM_Bars"><param name="ink">lm_accent</param></include>
+					</control>
+					<repeat radio,wide="('PVR.IsPlayingRadio',834),('!PVR.IsPlayingRadio',678)">
+					<control type="label">
+						<left>{{94}}</left>
+						<top>{{14}}</top>
+						<width>{{wide}}</width>
+						<height>{{24}}</height>
+						<aligny>center</aligny>
+						<font>lm_music_bar</font>
+						<textcolor>lm_text</textcolor>
+						<label>$VAR[LM_MiniTitle]</label>
+						<visible>[[radio]]</visible>
+					</control>
+					<control type="label">
+						<left>{{94}}</left>
+						<top>{{38}}</top>
+						<width>{{wide}}</width>
+						<height>{{16}}</height>
+						<aligny>center</aligny>
+						<font>lm_caption</font>
+						<textcolor>lm_textMuted</textcolor>
+						<label>$VAR[LM_MiniArtist]</label>
+						<visible>[[radio]]</visible>
+					</control>
+					</repeat>
+					<repeat id,slot,icon,click,shown,on,prev,next,shift="(8004,0,'lexmedia/icons/Shuffle.png','LexMedia(music_shuffle)','!PVR.IsPlayingRadio','Playlist.IsRandom',8000,8005,0),(8005,1,'lexmedia/icons/SkipPrevious.png','PlayerControl(Previous)','true','false',8004,8001,3),(8001,2,'$VAR[LM_PlayIcon]','PlayerControl(Play)','true','false',8005,8002,3),(8002,3,'lexmedia/icons/SkipNext.png','PlayerControl(Next)','true','false',8001,8006,3),(8006,4,'$VAR[LM_RepeatIcon]','PlayerControl(Repeat)','!PVR.IsPlayingRadio','Playlist.IsRepeat | Playlist.IsRepeatOne',8002,8007,0),(8007,5,'lexmedia/icons/Lyrics.png','ActivateWindow(MusicPlaylist)','!PVR.IsPlayingRadio','false',8006,8008,0),(8008,6,'lexmedia/icons/QueueMusic.png','ActivateWindow(MusicPlaylist)','!PVR.IsPlayingRadio','false',8007,8003,0),(8003,7,'lexmedia/icons/Close.png','PlayerControl(Stop)','true','false',8008,'noop',0)">
+					<control type="group" id="[[id + 200]]">
+						<left>{{780 + 52 * slot}}</left>
+						<top>{{10}}</top>
+						<width>{{48}}</width>
+						<height>{{48}}</height>
+						<visible>[[shown]]</visible>
+						<repeat r="(1,) if shift else ()">
+						<animation effect="slide" end="{{156}},0" time="0" condition="PVR.IsPlayingRadio">Conditional</animation>
+						</repeat>
+						<control type="image">
+							<width>{{48}}</width>
+							<height>{{48}}</height>
+							<texture colordiffuse="lm_accentRest">lexmedia/circle.png</texture>
+							<visible>[[on]]</visible>
+						</control>
+						<control type="button" id="[[id]]">
+							<width>{{48}}</width>
+							<height>{{48}}</height>
+							<texturefocus colordiffuse="$VAR[LM_FocusFill]">lexmedia/circle.png</texturefocus>
+							<texturenofocus/>
+							<label/>
+							<onup condition="!String.IsEmpty(Window(home).Property(lm.before.bar))">SetFocus($INFO[Window(home).Property(lm.before.bar)])</onup>
+							<onup condition="String.IsEmpty(Window(home).Property(lm.before.bar))">$PARAM[above]</onup>
+							<onback condition="$EXP[lm_from_bar]">9009</onback>
+							<ondown>noop</ondown>
+							<onfocus>SetProperty(lm.bar.in,1,home)</onfocus>
+							<visible>[[shown]]</visible>
+							<repeat r="(1,) if id == 8005 else ()">
+							<enable>PVR.IsPlayingRadio | ![$EXP[lm_queue_first]]</enable>
+							</repeat>
+							<repeat r="(1,) if id == 8002 else ()">
+							<enable>PVR.IsPlayingRadio | ![$EXP[lm_queue_last]]</enable>
+							</repeat>
+							<repeat r="(1,) if id in (8005, 8008, 8003) else ()">
+							<onleft condition="PVR.IsPlayingRadio">[[8000 if id == 8005 else 8002 if id == 8003 else 8007]]</onleft>
+							</repeat>
+							<onleft>[[prev]]</onleft>
+							<repeat r="(1,) if id in (8002, 8003) else ()">
+							<onright condition="PVR.IsPlayingRadio">8003</onright>
+							</repeat>
+							<onright>[[next]]</onright>
+							<repeat r="(1,) if id == 8007 else ()">
+							<onclick>SetProperty(lm.lyrics.open,1,home)</onclick>
+							</repeat>
+							<repeat r="(1,) if id == 8008 else ()">
+							<onclick>SetProperty(lm.np.queue,1,home)</onclick>
+							</repeat>
+							<repeat r="(1,) if id == 8003 else ()">
+							<onclick>LexMedia(music_forget)</onclick>
+							</repeat>
+							<onclick>[[click]]</onclick>
+							<repeat r="(1,) if id == 8003 else ()">
+							<onclick condition="!String.IsEmpty(Window(home).Property(lm.before.bar))">SetFocus($INFO[Window(home).Property(lm.before.bar)])</onclick>
+							<onclick condition="String.IsEmpty(Window(home).Property(lm.before.bar))">SetFocus($PARAM[above])</onclick>
+							</repeat>
+						</control>
+						<control type="image">
+							<left>{{12}}</left>
+							<top>{{12}}</top>
+							<width>{{24}}</width>
+							<height>{{24}}</height>
+							<texture colordiffuse="$VAR[LM_MiniColour_[[id]]]">[[icon]]</texture>
+						</control>
+					</control>
+					</repeat>
+			</control>
+		</definition>
+	</include>
+</includes>

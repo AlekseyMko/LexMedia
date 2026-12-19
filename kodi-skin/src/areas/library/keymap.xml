@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<keymap>
+  <Videos>
+    <keyboard>
+      <return>LexMedia(keys,select)</return>
+      <return mod="longpress">ContextMenu</return>
+      <enter>LexMedia(keys,select)</enter>
+      <enter mod="longpress">ContextMenu</enter>
+    </keyboard>
+  </Videos>
+  <window1140>
+    <mouse>
+      <rightclick>LexMedia(menu)</rightclick>
+    </mouse>
+    <keyboard>
+      <return>Select</return>
+      <return mod="longpress">noop</return>
+      <enter>Select</enter>
+      <enter mod="longpress">noop</enter>
+      <menu>LexMedia(menu)</menu>
+      <c>LexMedia(menu)</c>
+      <browser_back>SetFocus(9990)</browser_back>
+      <browser_back mod="longpress">ActivateWindow(Home)</browser_back>
+      <escape>SetFocus(9990)</escape>
+      <escape mod="longpress">ActivateWindow(Home)</escape>
+      <backspace>SetFocus(9990)</backspace>
+    </keyboard>
+  </window1140>
+  <window1143>
+    <mouse>
+      <rightclick>LexMedia(menu)</rightclick>
+    </mouse>
+    <keyboard>
+      <return>Select</return>
+      <return mod="longpress">noop</return>
+      <enter>Select</enter>
+      <enter mod="longpress">noop</enter>
+      <menu>LexMedia(menu)</menu>
+      <c>LexMedia(menu)</c>
+      <browser_back>SetFocus(9990)</browser_back>
+      <browser_back mod="longpress">ActivateWindow(Home)</browser_back>
+      <escape>SetFocus(9990)</escape>
+      <escape mod="longpress">ActivateWindow(Home)</escape>
+      <backspace>SetFocus(9990)</backspace>
+    </keyboard>
+  </window1143>
+  <window1144>
+    <mouse>
+      <rightclick>SetFocus(9990)</rightclick>
+    </mouse>
+    <keyboard>
+      <return>Select</return>
+      <return mod="longpress">noop</return>
+      <enter>Select</enter>
+      <enter mod="longpress">noop</enter>
+      <browser_back>SetFocus(9990)</browser_back>
+      <escape>SetFocus(9990)</escape>
+      <backspace>SetFocus(9990)</backspace>
+    </keyboard>
+  </window1144>
+  <contextmenu>
+    <keyboard>
+      <return>LexMedia(context_ok)</return>
+      <enter>LexMedia(context_ok)</enter>
+    </keyboard>
+  </contextmenu>
+  <window1141>
+    <mouse>
+      <rightclick>LexMedia(menu)</rightclick>
+      <wheelup>Up</wheelup>
+      <wheeldown>Down</wheeldown>
+    </mouse>
+    <keyboard>
+      <return>Select</return>
+      <return mod="longpress">noop</return>
+      <enter>Select</enter>
+      <enter mod="longpress">noop</enter>
+      <menu>LexMedia(menu)</menu>
+      <c>LexMedia(menu)</c>
+      <browser_back>SetFocus(9990)</browser_back>
+      <browser_back mod="longpress">ActivateWindow(Home)</browser_back>
+      <escape>SetFocus(9990)</escape>
+      <escape mod="longpress">ActivateWindow(Home)</escape>
+      <backspace>SetFocus(9990)</backspace>
+    </keyboard>
+  </window1141>
+  <window1107>
+    <mouse>
+      <rightclick>LexMedia(menu)</rightclick>
+    </mouse>
+    <keyboard>
+      <return>Select</return>
+      <return mod="longpress">noop</return>
+      <enter>Select</enter>
+      <enter mod="longpress">noop</enter>
+      <menu>LexMedia(menu)</menu>
+      <browser_back>SetFocus(9990)</browser_back>
+      <browser_back mod="longpress">ActivateWindow(Home)</browser_back>
+      <escape>SetFocus(9990)</escape>
+      <escape mod="longpress">ActivateWindow(Home)</escape>
+    </keyboard>
+  </window1107>
+</keymap>

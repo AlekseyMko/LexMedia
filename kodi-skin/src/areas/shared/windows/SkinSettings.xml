@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+	<defaultcontrol always="true">10</defaultcontrol>
+	<backgroundcolor>lm_background</backgroundcolor>
+	<controls>
+		<control type="label">
+			<left>{{88}}</left>
+			<top>{{32}}</top>
+			<width>{{1100}}</width>
+			<height>{{40}}</height>
+			<aligny>center</aligny>
+			<font>lm_header</font>
+			<textcolor>lm_text</textcolor>
+			<label>LexMedia</label>
+		</control>
+		<control type="grouplist" id="5">
+			<left>{{88}}</left>
+			<top>{{96}}</top>
+			<width>{{720}}</width>
+			<height>{{580}}</height>
+			<orientation>vertical</orientation>
+			<itemgap>{{4}}</itemgap>
+			<repeat d="1..5">
+			<control type="radiobutton" id="[[9 + d]]">
+				<width>{{720}}</width>
+				<height>{{48}}</height>
+				<font>lm_body</font>
+				<textcolor>lm_text</textcolor>
+				<focusedcolor>$VAR[LM_FocusInk]</focusedcolor>
+				<textoffsetx>{{16}}</textoffsetx>
+				<aligny>center</aligny>
+				<texturefocus border="{{12}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/box12.png</texturefocus>
+				<texturenofocus/>
+				<repeat tag,colour="('textureradioonfocus','$VAR[LM_FocusInk]'),('textureradioonnofocus','lm_text')">
+				<[[tag]] colordiffuse="[[colour]]">lexmedia/icons/Check.png</[[tag]]>
+				</repeat>
+				<textureradioofffocus/>
+				<textureradiooffnofocus/>
+				<radiowidth>{{20}}</radiowidth>
+				<radioheight>{{20}}</radioheight>
+				<radioposx>{{684}}</radioposx>
+				<label>$LOCALIZE[31980]: [[d]]</label>
+				<selected>$EXP[lm_density_[[d]]]</selected>
+				<onclick>Skin.SetString(density,[[d]])</onclick>
+				<onclick>ReloadSkin()</onclick>
+			</control>
+			</repeat>
+			<control type="radiobutton" id="20">
+				<width>{{720}}</width>
+				<height>{{48}}</height>
+				<font>lm_body</font>
+				<textcolor>lm_text</textcolor>
+				<focusedcolor>$VAR[LM_FocusInk]</focusedcolor>
+				<textoffsetx>{{16}}</textoffsetx>
+				<aligny>center</aligny>
+				<texturefocus border="{{12}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/box12.png</texturefocus>
+				<texturenofocus/>
+				<repeat tag,colour="('textureradioonfocus','$VAR[LM_FocusInk]'),('textureradioonnofocus','lm_text')">
+				<[[tag]] colordiffuse="[[colour]]">lexmedia/icons/Check.png</[[tag]]>
+				</repeat>
+				<textureradioofffocus/>
+				<textureradiooffnofocus/>
+				<radiowidth>{{20}}</radiowidth>
+				<radioheight>{{20}}</radioheight>
+				<radioposx>{{684}}</radioposx>
+				<label>$LOCALIZE[31981]</label>
+				<selected>Skin.HasSetting(panel_on_pause)</selected>
+				<onclick>Skin.ToggleSetting(panel_on_pause)</onclick>
+			</control>
+		</control>
+	</controls>
+</window>

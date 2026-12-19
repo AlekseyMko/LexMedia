@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+	<animation effect="fade" start="0" end="100" time="200">WindowOpen</animation>
+	<animation effect="fade" start="100" end="0" time="150">WindowClose</animation>
+	<depth>DepthMax</depth>
+	<controls>
+		<control type="group">
+			<visible>!Window.IsActive(startup) + !Player.Caching</visible>
+			<control type="image">
+				<width>{{1280}}</width>
+				<height>{{720}}</height>
+				<texture colordiffuse="99000000">lexmedia/white.png</texture>
+				<visible>!Window.IsVisible(fullscreenvideo) + !Window.IsVisible(FullscreenGame)</visible>
+			</control>
+			<control type="image">
+				<left>{{604}}</left>
+				<top>{{324}}</top>
+				<width>{{72}}</width>
+				<height>{{72}}</height>
+				<texture colordiffuse="FFFFFFFF">lexmedia/spinner.png</texture>
+				<animation effect="fade" start="0" end="100" delay="400" time="150">WindowOpen</animation>
+				<animation effect="rotate" start="0" end="-360" center="auto" time="1100" loop="true" condition="true">Conditional</animation>
+			</control>
+		</control>
+	</controls>
+</window>

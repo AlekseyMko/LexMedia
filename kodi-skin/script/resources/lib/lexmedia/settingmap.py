@@ -1,0 +1,187 @@
+"""Translate settings between the interface and Kodi."""
+import re
+
+from .translations import HELPER
+
+SEEK = "videoplayer.seeksteps"
+PATTERNS = ("intro_pattern", "credits_pattern")
+BOOLS = ("true", "True", "1")
+OPTIONS = "options:"
+SECTION_FIRST = {"manage_libraries": 101, "keyboard_shortcuts": 106, "general": 117, "appearance": 122,
+                 "video_playback": 142, "advanced": 168, "theme": 181, "custom_theme": 181, "subtitle_styling": 181}
+
+
+def section_group(window):
+    return window + 4000
+
+
+def text_answer(answer):
+    """What a typed text changes: None for nothing (Kodi answers empty after Back too), "" for the usual one (a single space), else the text."""
+    return None if answer == "" else "" if answer == " " else answer
+
+
+INVALID_PATTERN = HELPER["settingmap"]["INVALID_PATTERN"]
+
+
+def pattern_answer(typed, language):
+    """(typed, "") for a blank answer or a valid pattern, (None, what to tell) for one that does not compile."""
+    if not typed.strip():
+        return typed, ""
+    try:
+        re.compile(typed)
+    except re.error:
+        return None, INVALID_PATTERN.get(language, INVALID_PATTERN["en"])
+    return typed, ""
+
+
+RANGE_TEXT = HELPER["settingmap"]["RANGE_TEXT"]
+
+
+def number_answer(typed, entry, language):
+    """(value as text, "") for a number inside the range, (None, "") for nothing typed, (None, what to tell) for one outside."""
+    if typed == "":
+        return None, ""
+    low, high = entry.get("min"), entry.get("max")
+    try:
+        value = int(typed)
+    except ValueError:
+        value = None
+    if value is None or (low is not None and value < low) or (high is not None and value > high):
+        return None, RANGE_TEXT.get(language, RANGE_TEXT["en"]).format(min=low, max=high)
+    return str(value), ""
+
+
+def clamp(value, entry):
+    return min(max(value, entry.get("min", value)), entry.get("max", value))
+
+
+def positive_steps(kodi):
+    return sorted({abs(int(step)) for step in kodi.split(",") if step.strip()})
+
+
+def seek_value(entry, kodi):
+    steps = positive_steps(kodi)
+    if not steps:
+        return ""
+    if entry["id"] == "seek_time_small":
+        return str(steps[0])
+    return str(steps[1] if len(steps) > 1 else steps[0])
+
+
+def seek_write(entry, given, current):
+    steps = positive_steps(current.get(SEEK, "10,30"))
+    small, large = steps[0], steps[1] if len(steps) > 1 else steps[0]
+    value = int(clamp(int(given), entry))
+    if entry["id"] == "seek_time_small":
+        small = value
+    else:
+        large = value
+    large = max(large, small)
+    ordered = sorted({small, large})
+    return {SEEK: ",".join([f"-{step}" for step in reversed(ordered)] + [str(step) for step in ordered])}
+
+
+def number_to_original(entry, kodi):
+    value = float(kodi)
+    conv = entry.get("conv")
+    if conv == "margin":
+        value = 100 - 2 * value
+    elif conv == "border":
+        value = value * 3 / 25
+    elif conv == "tenths":
+        value = value / 10
+    return str(int(clamp(round(value), entry)))
+
+
+def number_to_kodi(entry, given):
+    value = clamp(float(given), entry)
+    conv = entry.get("conv")
+    if conv == "margin":
+        return f"{(100 - value) / 2:g}"
+    if conv == "border":
+        return str(round(value * 25 / 3))
+    if conv == "tenths":
+        return str(round(value * 10))
+    return str(int(value))
+
+
+def to_original(entry, kodi):
+    """The value as the original keeps it: "" for off, the option key for a choice, the number as text."""
+    if entry["setting"] == SEEK:
+        return seek_value(entry, kodi)
+    kind = entry["kind"]
+    if "bit" in entry:
+        return "1" if int(kodi or 0) & entry["bit"] else ""
+    if kind == "bool":
+        if entry.get("conv") == "whitelist":
+            return "1" if kodi else ""
+        if "off" in entry:
+            return "" if kodi == entry["off"] else "1"
+        return "1" if kodi in BOOLS else ""
+    if kind == "choice":
+        return next((key for key, value in entry["values"].items() if value == kodi), "")
+    if kind == "number":
+        return number_to_original(entry, kodi)
+    return kodi
+
+
+def bool_write(entry, given, current):
+    on = bool(given)
+    if entry.get("conv") == "whitelist":
+        return {entry["setting"]: current.get(OPTIONS + entry["setting"], "") if on else ""}
+    if "bit" in entry:
+        mask, now = entry["bit"], int(current.get(entry["setting"], "0") or 0)
+        return {entry["setting"]: str(now | mask if on else now & ~mask)}
+    if "off" in entry:
+        return {entry["setting"]: entry["on"] if on else entry["off"]}
+    return {entry["setting"]: "true" if on else "false"}
+
+
+def writes(entry, given, current):
+    """{Kodi setting: value as text} to write when the original's value becomes `given`; `current` holds what Kodi has now."""
+    if entry["setting"] == SEEK:
+        return seek_write(entry, given, current)
+    kind = entry["kind"]
+    if kind == "bool":
+        return bool_write(entry, given, current)
+    if kind == "choice":
+        return {entry["setting"]: entry["values"][given]}
+    if kind == "number":
+        out = {}
+        if entry.get("conv") == "background":
+            out["subtitles.backgroundtype"] = "2" if int(given) > 0 else "0"
+        out[entry["setting"]] = number_to_kodi(entry, given)
+        return out
+    return {entry["setting"]: given}
+
+
+def theme_to_kodi(theme):
+    return "SKINDEFAULT" if theme == "oled" else theme
+
+
+def theme_from_kodi(colours):
+    return "oled" if colours in ("SKINDEFAULT", "defaults", "") else colours
+
+
+def sheet_rows(entry, current, language):
+    """Rows of the choice sheet: the label in the spoken language, the detail line, and whether it is the value now."""
+    out = []
+    for option in entry["options"]:
+        detail = option.get("detail", {})
+        out.append({"value": option["value"], "label": option.get(language) or option["en"],
+                    "detail": detail.get(language) or detail.get("en", ""), "chosen": option["value"] == current})
+    return out
+
+
+def language_pack(entry, given):
+    """The id of the language add-on a choice of the language row needs, "" for any other row."""
+    return entry["values"][given] if entry["id"] == "language" else ""
+
+
+def skin_value(entry, given):
+    """What the skin string holds for a choice of the original: unset for the default."""
+    return entry["values"][given]
+
+
+def skin_current(entry, skin):
+    return next((key for key, value in entry["values"].items() if value == skin), "")

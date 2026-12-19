@@ -1,0 +1,60 @@
+<timers>
+	<timer>
+		<name>lm_letter</name>
+		<description>The first step along the letters starts to filter; the bar alone does not</description>
+		<start>Window.IsActive(1140) + Control.HasFocus(60) + !String.IsEqual(Container(60).ListItem.Label,#) + String.IsEmpty(Window(home).Property(lm.lettered))</start>
+		<stop>![Window.IsActive(1140) + Control.HasFocus(60)] | !String.IsEmpty(Window(home).Property(lm.lettered))</stop>
+		<onstart>SetProperty(lm.lettered,1,home)</onstart>
+	</timer>
+	<timer>
+		<name>lm_lines</name>
+		<description>New titles may take two lines under their cards</description>
+		<start>Library.IsScanningVideo</start>
+		<stop>!Library.IsScanningVideo</stop>
+		<onstop>LexMedia(lines)</onstop>
+	</timer>
+	<timer>
+		<name>lm_search_typed</name>
+		<description>After the keyboard the focus goes to the first result</description>
+		<start>Window.IsActive(1107) + Window.IsActive(virtualkeyboard)</start>
+		<stop>!Window.IsActive(virtualkeyboard)</stop>
+		<onstop>SetProperty(lm.q.typed,1,home)</onstop>
+	</timer>
+	<timer>
+		<name>lm_search</name>
+		<description>The search runs by itself once the typing rests; one script at a time</description>
+		<start>Window.IsActive(1107) + !Window.IsActive(virtualkeyboard) + !String.IsEqual(Control.GetLabel(2).index(1),Window(home).Property(lm.q.done)) + [System.IdleTime(1) | !String.IsEmpty(Window(home).Property(lm.q.typed))]</start>
+		<stop>!Window.IsActive(1107) | Window.IsActive(virtualkeyboard) | String.IsEqual(Control.GetLabel(2).index(1),Window(home).Property(lm.q.done))</stop>
+		<onstart>LexMedia(find)</onstart>
+	</timer>
+	<timer>
+		<name>lm_search_same</name>
+		<description>The keyboard closed on the text already searched: the focus goes to the first result all the same</description>
+		<start>Window.IsActive(1107) + !Window.IsActive(virtualkeyboard) + !String.IsEmpty(Window(home).Property(lm.q.typed)) + String.IsEqual(Control.GetLabel(2).index(1),Window(home).Property(lm.q.done))</start>
+		<stop>!Window.IsActive(1107) | Window.IsActive(virtualkeyboard) | String.IsEmpty(Window(home).Property(lm.q.typed))</stop>
+		<onstart>ClearProperty(lm.q.typed,home)</onstart>
+		<onstart condition="!String.IsEmpty(Window(home).Property(lm.r.0.name))">SetFocus(1000)</onstart>
+	</timer>
+	<timer>
+		<name>lm_field</name>
+		<description>A text field runs no onfocus actions of its own</description>
+		<start>Window.IsActive(1107) + Control.HasFocus(2)</start>
+		<stop>!Window.IsActive(1107) | !Control.HasFocus(2)</stop>
+		<onstart>SetProperty(lm.row,field,home)</onstart>
+		<onstart>ClearProperty(lm.menu,home)</onstart>
+	</timer>
+	<timer>
+		<name>lm_genres</name>
+		<description>The tiles of a library's genres, read when they are first shown</description>
+		<start>Window.IsActive(1140) + [String.IsEqual(Skin.String(library_tab),genres) + ![[[String.IsEmpty(Skin.String(library)) | String.IsEqual(Skin.String(library),movies)] + String.IsEqual(Window(home).Property(lm.genre.library),movies)] | [String.IsEqual(Skin.String(library),cartoons) + String.IsEqual(Window(home).Property(lm.genre.library),cartoons)] | [String.IsEqual(Skin.String(library),shows) + String.IsEqual(Window(home).Property(lm.genre.library),shows)]]]</start>
+		<stop>!Window.IsActive(1140) | ![[String.IsEqual(Skin.String(library_tab),genres) + ![[[String.IsEmpty(Skin.String(library)) | String.IsEqual(Skin.String(library),movies)] + String.IsEqual(Window(home).Property(lm.genre.library),movies)] | [String.IsEqual(Skin.String(library),cartoons) + String.IsEqual(Window(home).Property(lm.genre.library),cartoons)] | [String.IsEqual(Skin.String(library),shows) + String.IsEqual(Window(home).Property(lm.genre.library),shows)]]]]</stop>
+		<onstart>LexMedia(genres)</onstart>
+	</timer>
+	<timer>
+		<name>lm_nodes</name>
+		<description>Whoever opens a library by Kodi's own address lands on our grid</description>
+		<start>Window.IsActive(videos) + [String.IsEqual(Container.FolderPath,library://video/) | String.IsEqual(Container.FolderPath,videodb://tvshows/titles/) | String.IsEqual(Container.FolderPath,videodb://movies/titles/) | [String.StartsWith(Container.FolderPath,videodb://tvshows/titles/) + Container.Content(seasons)]]</start>
+		<stop>!Window.IsActive(videos)</stop>
+		<onstart>LexMedia(instead,$INFO[Container.FolderPath])</onstart>
+	</timer>
+</timers>

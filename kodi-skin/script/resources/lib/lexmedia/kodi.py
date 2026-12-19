@@ -1,0 +1,85 @@
+"""What every area needs to talk to Kodi."""
+import json
+import time
+from urllib.parse import quote
+
+import xbmc
+import xbmcgui
+import xbmcvfs
+
+from . import languages
+
+HOME = 10000
+WAIT_STEPS, WAIT_STEP_MS = 80, 25
+SHEET_LIST = 50
+SHEET_FOCUS_TRIES = 40
+SHEET_FIELDS = ("label", "detail", "choice", "value", "icon", "chosen", "stamp")
+
+
+def ask(method, params):
+    """(result, error): the result of a call, and the message of Kodi's error answer or an empty text."""
+    answer = json.loads(xbmc.executeJSONRPC(json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params})))
+    error = answer.get("error", {}).get("message", "") if "error" in answer else ""
+    if "error" in answer:
+        xbmc.log(f"script.lexmedia: {method} failed: {error}", xbmc.LOGWARNING)
+    return answer.get("result", {}), error
+
+
+def call(method, params):
+    return ask(method, params)[0]
+
+
+def home():
+    return xbmcgui.Window(HOME)
+
+
+def wait_for(ready, steps=WAIT_STEPS):
+    monitor = xbmc.Monitor()
+    for _ in range(steps):
+        if ready():
+            return True
+        if monitor.waitForAbort(WAIT_STEP_MS / 1000):
+            return False
+    return False
+
+
+def write_rows(name, rows, fields):
+    """Rows as properties lm.<name>.<row>.<field> of Home, read by the <item> entries of a list; what is left of more rows before is cleared."""
+    place, marker = home(), f"lm.{name}.written"
+    for at in range(max(len(rows), int(place.getProperty(marker) or 0))):
+        row = rows[at] if at < len(rows) else {}
+        for field in fields:
+            place.setProperty(f"lm.{name}.{at}.{field}", str(row.get(field) or ""))
+    place.setProperty(marker, str(len(rows)))
+
+
+def show_sheet(window, name, rows, place=None, last=False):
+    """Opens a side sheet with these rows, or fills the open one anew, and gives the focus to a row: the given one, else the chosen one, the last of
+    several with `last`. rows: dictionaries with label, detail, chosen and what the row does.
+
+    Kodi reads the properties of such a list once a second while it is open, so the focus waits until the new rows are in.
+    """
+    stamp = str(time.time())
+    write_rows(name, [row | {"chosen": "true" if row.get("chosen") else "", "stamp": stamp} for row in rows], SHEET_FIELDS)
+    if not xbmc.getCondVisibility(f"Window.IsActive({window})"):
+        xbmc.executebuiltin(f"ActivateWindow({window})")
+    wait_for(lambda: xbmc.getInfoLabel(f"Container({SHEET_LIST}).ListItemAbsolute(0).Property(stamp)") == stamp)
+    if place is None:
+        chosen = [number for number, row in enumerate(rows) if row.get("chosen")]
+        place = (chosen[-1] if last else chosen[0]) if chosen else 0
+    xbmc.executebuiltin(f"SetFocus({SHEET_LIST},{place},absolute)")
+    for _ in range(SHEET_FOCUS_TRIES):
+        xbmc.sleep(WAIT_STEP_MS)
+        if not xbmc.getCondVisibility(f"Window.IsActive({window})") or xbmc.getCondVisibility(f"Control.HasFocus({SHEET_LIST})"):
+            break
+        xbmc.executebuiltin(f"SetFocus({SHEET_LIST},{place},absolute)")
+
+
+def read(picture):
+    address = picture if picture.startswith("image://") else f"image://{quote(picture, safe='')}/"
+    with xbmcvfs.File(address) as file:
+        return bytes(file.readBytes())
+
+
+def spoken():
+    return languages.code_of(xbmc.getLanguage(xbmc.ENGLISH_NAME))

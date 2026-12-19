@@ -1,0 +1,49 @@
+<repeat look,ink,muted="('item','lm_text','lm_textMuted'),('focused','$VAR[LM_RowInk_' + str(list) + ']','$VAR[LM_RowMuted_' + str(list) + ']')">
+<[[look]]layout width="{{w}}" height="{{48}}">
+	<control type="group">
+		<animation effect="fade" start="100" end="55" time="0" condition="[[ dim if look == 'item' else 'false' ]]">Conditional</animation>
+		<control type="image">
+			<width>{{w}}</width>
+			<height>{{48}}</height>
+			<texture border="{{12}}" colordiffuse="$VAR[LM_SheetHigh]">lexmedia/[[canvas]]/box12.png</texture>
+			<visible>[[changed]]</visible>
+		</control>
+		<repeat f="(1,) if look == 'focused' else ()">
+		<control type="image">
+			<width>{{w}}</width>
+			<height>{{48}}</height>
+			<texture border="{{12}}" colordiffuse="$VAR[LM_SheetFill]">lexmedia/[[canvas]]/box12.png</texture>
+			<visible>Control.HasFocus([[list]])</visible>
+		</control>
+		</repeat>
+		<control type="image">
+			<left>{{12}}</left>
+			<top>{{10}}</top>
+			<width>{{28}}</width>
+			<height>{{28}}</height>
+			<aspectratio>keep</aspectratio>
+			<texture>[[icon]]</texture>
+			<visible>[[ 'true' if icon else 'false' ]]</visible>
+		</control>
+		<control type="label">
+			<left>{{56 if icon else 16}}</left>
+			<width>{{w - (56 if icon else 16) - 44}}</width>
+			<height>{{48}}</height>
+			<aligny>center</aligny>
+			<font>lm_body</font>
+			<textcolor>[[ink]]</textcolor>
+			<selectedcolor>[[ink]]</selectedcolor>
+			<label>[[text]]</label>
+			[[ '<scroll>true</scroll>' if look == 'focused' else '' ]]
+		</control>
+		<control type="image">
+			<left>{{w - 36}}</left>
+			<top>{{14}}</top>
+			<width>{{20}}</width>
+			<height>{{20}}</height>
+			<texture colordiffuse="[[ink]]">lexmedia/dialogs/Lock.png</texture>
+			<visible>[[locked]]</visible>
+		</control>
+	</control>
+</[[look]]layout>
+</repeat>

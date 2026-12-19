@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+	<defaultcontrol always="true">160</defaultcontrol>
+	<depth>DepthOSD</depth>
+	<controls>
+		<include content="LM_Sheet">
+			<param name="title">$LOCALIZE[24012]</param>
+			<param name="list">160</param>
+			<control type="label" id="100">
+				<left>-3000</left>
+				<width>10</width>
+				<height>10</height>
+			</control>
+			<control type="label">
+				<left>{{32}}</left>
+				<top>{{66}}</top>
+				<width>{{432}}</width>
+				<height>{{20}}</height>
+				<aligny>center</aligny>
+				<font>lm_detail</font>
+				<textcolor>$VAR[LM_SheetMuted]</textcolor>
+				<label>$INFO[Player.Filename]</label>
+				<scroll>true</scroll>
+			</control>
+			<control type="list" id="150">
+				<left>{{32}}</left>
+				<top>{{96}}</top>
+				<width>{{432}}</width>
+				<height>{{40}}</height>
+				<orientation>horizontal</orientation>
+				<onup>noop</onup>
+				<ondown condition="Integer.IsGreater(Container(120).NumItems,0)">120</ondown>
+				<ondown>160</ondown>
+				<onleft>noop</onleft>
+				<onright>noop</onright>
+				<scrolltime tween="cubic" easing="out">200</scrolltime>
+				<repeat look,ink,rest="('item','$VAR[LM_SheetInk]','$VAR[LM_SheetHigh]'),('focused','$VAR[LM_SheetFillInk]','$VAR[LM_SheetFill]')">
+				<[[look]]layout width="{{152}}" height="{{40}}">
+					<control type="image">
+						<width>{{144}}</width>
+						<height>{{40}}</height>
+						<texture border="{{20}}" colordiffuse="[[rest]]">lexmedia/[[canvas]]/pill40.png</texture>
+						[[ "<visible>Control.HasFocus(150)</visible>" if look == "focused" else "" ]]
+					</control>
+					<control type="label">
+						<left>{{12}}</left>
+						<width>{{120}}</width>
+						<height>{{40}}</height>
+						<align>center</align>
+						<aligny>center</aligny>
+						<font>lm_title</font>
+						<textcolor>[[ink]]</textcolor>
+						<selectedcolor>[[ink]]</selectedcolor>
+						<label>$INFO[ListItem.Label]</label>
+					</control>
+				</[[look]]layout>
+				</repeat>
+			</control>
+			<control type="label" id="140">
+				<left>{{32}}</left>
+				<top>{{144}}</top>
+				<width>{{432}}</width>
+				<height>{{24}}</height>
+				<aligny>center</aligny>
+				<font>lm_detail</font>
+				<textcolor>$VAR[LM_SheetMuted]</textcolor>
+				<scroll>true</scroll>
+			</control>
+			<control type="image" id="110">
+				<left>{{32}}</left>
+				<top>{{616}}</top>
+				<width>{{96}}</width>
+				<height>{{28}}</height>
+				<aspectratio align="left">keep</aspectratio>
+				<fadetime>200</fadetime>
+			</control>
+			<control type="list" id="120">
+				<left>{{32}}</left>
+				<top>{{172}}</top>
+				<width>{{432}}</width>
+				<height>{{432}}</height>
+				<orientation>vertical</orientation>
+				<onup>150</onup>
+				<ondown>160</ondown>
+				<onleft>noop</onleft>
+				<onright>noop</onright>
+				<scrolltime tween="cubic" easing="out">200</scrolltime>
+				<repeat look,ink,muted="('item','$VAR[LM_SheetInk]','$VAR[LM_SheetMuted]'),('focused','$VAR[LM_SheetFillInk]','$VAR[LM_SheetFillMuted]')">
+				<[[look]]layout width="{{432}}" height="{{72}}">
+					<repeat f="(1,) if look == 'focused' else ()">
+					<control type="image">
+						<width>{{432}}</width>
+						<height>{{72}}</height>
+						<texture border="{{12}}" colordiffuse="$VAR[LM_SheetFill]">lexmedia/[[canvas]]/box12.png</texture>
+						<visible>Control.HasFocus(120)</visible>
+					</control>
+					</repeat>
+					<control type="label">
+						<left>{{16}}</left>
+						<top>{{10}}</top>
+						<width>{{250}}</width>
+						<height>{{24}}</height>
+						<aligny>center</aligny>
+						<font>lm_body</font>
+						<textcolor>[[ink]]</textcolor>
+						<selectedcolor>[[ink]]</selectedcolor>
+						<label>$INFO[ListItem.Label]</label>
+					</control>
+					<control type="image">
+						<left>{{322}}</left>
+						<top>{{12}}</top>
+						<width>{{94}}</width>
+						<height>{{20}}</height>
+						<aspectratio align="right">keep</aspectratio>
+						<texture colordiffuse="[[ink]]" fallback="flags/starrating/rating0.png">$INFO[ListItem.ActualIcon,flags/starrating/rating,.png]</texture>
+					</control>
+					<control type="label">
+						<left>{{16}}</left>
+						<top>{{38}}</top>
+						<width>{{200}}</width>
+						<height>{{24}}</height>
+						<aligny>center</aligny>
+						<font>lm_detail</font>
+						<textcolor>[[muted]]</textcolor>
+						<selectedcolor>[[muted]]</selectedcolor>
+						<label>$INFO[ListItem.Label2]</label>
+					</control>
+					<repeat flag,place,text="('sync',296,31782),('hearing_imp',216,31783)">
+					<control type="label">
+						<left>{{place}}</left>
+						<top>{{38}}</top>
+						<width>{{120}}</width>
+						<height>{{24}}</height>
+						<align>right</align>
+						<aligny>center</aligny>
+						<font>lm_caption</font>
+						<textcolor>[[muted]]</textcolor>
+						<selectedcolor>[[muted]]</selectedcolor>
+						<label>$LOCALIZE[[[text]]]</label>
+						<visible>!String.IsEmpty(ListItem.Property([[flag]]))</visible>
+					</control>
+					</repeat>
+				</[[look]]layout>
+				</repeat>
+			</control>
+			<control type="grouplist" id="130">
+				<left>{{136}}</left>
+				<top>{{616}}</top>
+				<width>{{328}}</width>
+				<height>{{28}}</height>
+				<orientation>vertical</orientation>
+				<onup>120</onup>
+				<ondown>160</ondown>
+				<onleft>noop</onleft>
+				<onright>noop</onright>
+				<control type="label">
+					<width>{{328}}</width>
+					<height>{{28}}</height>
+					<align>right</align>
+					<aligny>center</aligny>
+					<font>lm_detail</font>
+					<textcolor>$VAR[LM_SheetMuted]</textcolor>
+					<label>$LOCALIZE[31096]</label>
+				</control>
+			</control>
+			<control type="grouplist" id="9001">
+				<left>{{32}}</left>
+				<top>{{656}}</top>
+				<width>{{432}}</width>
+				<height>{{48}}</height>
+				<orientation>horizontal</orientation>
+				<align>right</align>
+				<onleft>noop</onleft>
+				<onright>noop</onright>
+				<onup condition="Integer.IsGreater(Container(120).NumItems,0)">120</onup>
+				<onup>150</onup>
+				<ondown>noop</ondown>
+				<include content="LM_Pill">
+					<param name="id">160</param>
+					<param name="label">$LOCALIZE[24120]</param>
+					<param name="up">150</param>
+					<param name="up_alt">120</param>
+					<param name="up_alt_if">Integer.IsGreater(Container(120).NumItems,0)</param>
+				</include>
+			</control>
+		</include>
+	</controls>
+</window>

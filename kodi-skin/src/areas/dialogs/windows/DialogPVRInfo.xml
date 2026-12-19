@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+	<defaultcontrol always="true">9000</defaultcontrol>
+	<depth>DepthOSD</depth>
+	<onload>SetProperty(infobackground,$ESCINFO[ListItem.Art(fanart)],home)</onload>
+	<onunload>ClearProperty(infobackground,home)</onunload>
+	<controls>
+		<include content="LM_Sheet">
+			<param name="title">$INFO[ListItem.Title]</param>
+			<param name="list">9000</param>
+			<control type="label">
+				<left>{{32}}</left>
+				<top>{{66}}</top>
+				<width>{{432}}</width>
+				<height>{{20}}</height>
+				<aligny>center</aligny>
+				<font>lm_detail</font>
+				<textcolor>$VAR[LM_SheetMuted]</textcolor>
+				<scroll>true</scroll>
+				<label>$INFO[ListItem.ChannelName]$INFO[ListItem.StartTime, · ]$INFO[ListItem.EndTime, - ]</label>
+			</control>
+			<control type="textbox" id="400">
+				<left>{{32}}</left>
+				<top>{{98}}</top>
+				<width>{{432}}</width>
+				<height>{{164}}</height>
+				<font>lm_text</font>
+				<textcolor>$VAR[LM_SheetInk]</textcolor>
+				<label>$INFO[ListItem.Genre,[B],[/B][CR]]$INFO[ListItem.Plot]</label>
+				<autoscroll delay="4000" repeat="5000" time="3000">true</autoscroll>
+			</control>
+			<control type="grouplist" id="9000">
+				<left>{{32}}</left>
+				<top>{{276}}</top>
+				<width>{{432}}</width>
+				<height>{{420}}</height>
+				<orientation>vertical</orientation>
+				<itemgap>{{8}}</itemgap>
+				<onleft>noop</onleft>
+				<onright>noop</onright>
+				<onup>noop</onup>
+				<ondown>noop</ondown>
+				<repeat id,label,when="(5,'$LOCALIZE[19165]','Control.IsEnabled(5)'),(10,'$LOCALIZE[19190]','Control.IsEnabled(10)'),(8,'$LOCALIZE[19687]','Control.IsEnabled(8)'),(6,'','Control.IsEnabled(6) + !String.IsEmpty(Control.GetLabel(6))'),(7,'','Control.IsEnabled(7) + !String.IsEmpty(Control.GetLabel(7))'),(9,'$LOCALIZE[19061]','Control.IsEnabled(9)'),(11,'$LOCALIZE[826]','Control.IsEnabled(11)'),(4,'$LOCALIZE[19003]','Control.IsEnabled(4)')">
+				<include content="LM_Pill">
+					<param name="id">[[id]]</param>
+					<param name="label">[[label]]</param>
+					<param name="visible">[[when]]</param>
+				</include>
+				</repeat>
+				<include content="LM_Pill">
+					<param name="id">9999</param>
+					<param name="label">$LOCALIZE[31784]</param>
+					<param name="onclick">Action(close)</param>
+				</include>
+			</control>
+		</include>
+	</controls>
+</window>
