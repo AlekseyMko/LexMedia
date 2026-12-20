@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Settings, Appearance, Favourites adds a Favourites entry to the side menu after the libraries. Favourites is a section like Music, with the side menu and the cards of the music grid. OK runs a favourite. The entry is off by default.
+
 - Notifications sit centered at the bottom of the screen at every text length. Short messages no longer drift to the left.
 
 - Install LexMedia through the LexMedia Repository to receive published updates through Kodi. Existing ZIP users can switch both add-ons to the repository once.

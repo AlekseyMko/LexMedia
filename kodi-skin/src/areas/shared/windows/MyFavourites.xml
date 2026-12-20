@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+	<description>Kodi's favourites as a section of the side menu: the cards of the music grid, OK runs a favourite.</description>
+	<defaultcontrol always="true">50</defaultcontrol>
+	<backgroundcolor>lm_background</backgroundcolor>
+	<views>50</views>
+	<onunload>ClearProperty(lm.menu,home)</onunload>
+	<animation effect="fade" start="0" end="100" time="220" condition="![$EXP[lm_reduced]]">WindowOpen</animation>
+	<controls>
+		<control type="group" id="5000">
+			<include>LM_HideWhenCovered</include>
+			<control type="label">
+				<left>{{88}}</left>
+				<top>{{12}}</top>
+				<width>{{1144}}</width>
+				<height>{{32}}</height>
+				<aligny>center</aligny>
+				<font>lm_section</font>
+				<textcolor>lm_text</textcolor>
+				<label>$LOCALIZE[1036]</label>
+			</control>
+			<control type="panel" id="50">
+				<viewtype label="536">icon</viewtype>
+				<onup>noop</onup>
+				<ondown>SetProperty(lm.before.bar,50,home)</ondown>
+				<ondown>8000</ondown>
+				<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
+				<onleft>9000</onleft>
+				<onright>noop</onright>
+				<repeat d="1..5">
+				<include content="LM_MusicGrid_[[d]]" condition="$EXP[lm_density_[[d]]]">
+					<param name="id">50</param>
+					<param name="line"></param>
+				</include>
+				</repeat>
+			</control>
+			<control type="group">
+				<visible>!Integer.IsGreater(Container(50).NumItems,0) + !Container(50).IsUpdating</visible>
+				<control type="image">
+					<left>{{636}}</left>
+					<top>{{320}}</top>
+					<width>{{48}}</width>
+					<height>{{48}}</height>
+					<texture colordiffuse="lm_textFaint">lexmedia/icons/Star.png</texture>
+				</control>
+				<control type="label">
+					<left>{{88}}</left>
+					<top>{{384}}</top>
+					<width>{{1144}}</width>
+					<height>{{24}}</height>
+					<align>center</align>
+					<aligny>center</aligny>
+					<font>lm_body</font>
+					<textcolor>lm_textMuted</textcolor>
+					<label>$LOCALIZE[31945]</label>
+				</control>
+			</control>
+		</control>
+		<include content="LM_SideMenu">
+			<param name="content">5000</param>
+		</include>
+	</controls>
+</window>

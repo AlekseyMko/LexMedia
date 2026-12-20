@@ -99,3 +99,40 @@ def test_the_libraries_entry_is_always_in_the_menu_and_leads_to_the_libraries():
     block = text.split('<param name="id">9003</param>')[1].split("</include>")[0]
     assert 'name="visible"' not in block and "VideoLibrary" in block
     assert shared.menu_ways("1342", None)[1][0][1] == 9021
+
+
+def test_the_favourites_switch_is_after_the_side_menu_switch_and_off_when_unset():
+    rows = {row["id"]: row for row in settings.page_rows("appearance")}
+    assert rows["menu_favourites"]["state"] == "Skin.HasSetting(menu_favourites)"
+    assert rows["menu_favourites"]["click"] == "Skin.ToggleSetting(menu_favourites)"
+    assert rows["menu_favourites"]["control"] > rows["menu_libraries"]["control"]
+
+
+def test_the_favourites_entry_stands_before_search_in_every_order(skin_built):
+    includes = ET.parse(skin_built / "uhd/Includes_LexMedia_Shared.xml")
+    variants = [variant for variant in includes.findall("include") if variant.get("name", "").startswith("LM_MenuLibs_")]
+    assert len(variants) == 24
+    for variant in variants:
+        items = [{param.get("name"): param.text for param in item.findall("param")} for item in variant.iter("include") if item.get("content") == "LM_MenuItem"]
+        ids = [item["id"] for item in items]
+        assert ids.index("9007") == ids.index("9005") - 1
+        entry, search = items[ids.index("9007")], items[ids.index("9005")]
+        assert entry["visible"] == "$EXP[lm_menu_favourites]" and entry["click"] == "ActivateWindow(favouritesbrowser)"
+        assert entry["down"] == "9005" and entry["u6to"] == "9003"
+        assert (search["upif"], search["upto"]) == ("$EXP[lm_menu_favourites]", "9007")
+        for item in items:
+            if item["id"].startswith("902"):
+                assert (item["d7if"], item["d7to"]) == ("$EXP[lm_menu_favourites]", "9007")
+
+
+def test_favourites_is_a_section_with_the_side_menu_and_music_cards(skin_built):
+    for canvas in ("xml", "uhd"):
+        window = ET.parse(skin_built / canvas / "MyFavourites.xml").getroot()
+        assert window.findtext("defaultcontrol") == "50" and window.findtext("views") == "50"
+        assert any(item.get("content") == "LM_SideMenu" for item in window.iter("include"))
+        panel = window.find(".//control[@id='50']")
+        assert panel.get("type") == "panel"
+        assert sorted(item.get("content") for item in panel.findall("include")) == [f"LM_MusicGrid_{d}" for d in range(1, 6)]
+        assert [action.text for action in panel.findall("onleft")][-1] == "9000"
+    shared_text = (skin_built / "uhd/Includes_LexMedia_Shared.xml").read_text()
+    assert '<expression name="lm_section_9007">Window.IsActive(favouritesbrowser)</expression>' in shared_text

@@ -191,7 +191,9 @@ def synthetic(page):
         return [{"id": "quick_jumps", "shape": "switch", "page": "appearance", "order": [1, 3.5], "title": own("quick_jumps"), "description": own("quick_jumps_note"),
                  "icon": "speed", "late": True, "state": "!Skin.HasSetting(no_quick_jumps)", "click": "Skin.ToggleSetting(no_quick_jumps)", "synthetic": True},
                 {"id": "menu_libraries", "shape": "switch", "page": "appearance", "order": [1, 3.6], "title": own("menu_libraries"), "description": own("menu_libraries_note"),
-                 "icon": "video-library", "late": True, "state": "!Skin.HasSetting(no_menu_libraries)", "click": "Skin.ToggleSetting(no_menu_libraries)", "synthetic": True}]
+                 "icon": "video-library", "late": True, "state": "!Skin.HasSetting(no_menu_libraries)", "click": "Skin.ToggleSetting(no_menu_libraries)", "synthetic": True},
+                {"id": "menu_favourites", "shape": "switch", "page": "appearance", "order": [1, 3.7], "title": own("menu_favourites"), "description": own("menu_favourites_note"),
+                 "icon": "star", "late": True, "state": "Skin.HasSetting(menu_favourites)", "click": "Skin.ToggleSetting(menu_favourites)", "synthetic": True}]
     return []
 
 
