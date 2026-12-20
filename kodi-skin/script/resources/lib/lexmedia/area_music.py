@@ -14,7 +14,7 @@ import xbmcvfs
 
 from .profile_files import replace_contents
 
-from . import area_library, kodi, music, playback, queue, startup, tag_music, video_sleep, wrap
+from . import area_library, kodi, library_folders, music, playback, queue, startup, tag_music, video_sleep, wrap
 
 PLAYER = 0
 QUEUE = 0
@@ -132,6 +132,9 @@ def write_json(name, value):
 
 
 def music_roots():
+    selected = library_folders.selected("music")
+    if selected:
+        return selected
     chosen = label("Skin.String(music_root)")
     sources = [] if chosen else kodi.call("Files.GetSources", {"media": "music"}).get("sources", [])
     return music.source_roots(chosen, sources)
@@ -197,6 +200,9 @@ def local_music_access(cancelled=lambda: False):
 
 
 def station_roots():
+    selected = library_folders.selected("radio")
+    if selected:
+        return selected
     chosen = label("Skin.String(station_songs)")
     return music.roots_of(chosen, () if chosen else music_roots())
 
@@ -628,19 +634,6 @@ def reopen_station(name):
     folder = station_page(name)
     tell(station_open=folder)
     xbmc.executebuiltin(f'ReplaceWindow(Music,"{folder}",return)')
-
-
-def station_root(value=""):
-    """Choose the station songs folder or restore automatic discovery."""
-    words = say()
-    pick_default = xbmcgui.Dialog().select(words["root_title"], [words["root_choose"], words["root_default"]])
-    if pick_default == 1:
-        xbmc.executebuiltin("Skin.Reset(station_songs)")
-    elif pick_default == 0:
-        current = next(iter(station_roots()), "")
-        chosen = browse(words["root_title"], current)
-        if chosen and music.slash(chosen) != music.slash(current):
-            xbmc.executebuiltin(f'Skin.SetString(station_songs,"{music.slash(chosen)}")')
 
 
 def station_view():
@@ -1224,11 +1217,18 @@ def refresh():
     if tagged:
         kodi.home().setProperty("lm.music.refresh", path)
     if not xbmc.getCondVisibility("Library.IsScanningMusic"):
-        directory = label("Skin.String(music_root)")
-        params = {"directory": music.slash(directory), "showdialogs": False} if directory else {"showdialogs": False}
-        started = kodi.call("AudioLibrary.Scan", params)
-        if tagged and started != "OK":
-            music_scanned()
+        roots = library_folders.selected("music")
+        if roots:
+            if not tagged:
+                kodi.home().setProperty("lm.music.refresh", "pending")
+            if not scan_selected_music(roots, 0):
+                music_scanned()
+        else:
+            directory = label("Skin.String(music_root)")
+            params = {"directory": music.slash(directory), "showdialogs": False} if directory else {"showdialogs": False}
+            started = kodi.call("AudioLibrary.Scan", params)
+            if tagged and started != "OK":
+                music_scanned()
     if tagged:
         return
     if path.startswith(music.ALBUMS) and not group and drop_replaced_textures(local_covers(albums_tiles(music.folder_of(path), Albums()))):
@@ -1237,8 +1237,30 @@ def refresh():
     xbmc.executebuiltin("Container.Refresh")
 
 
+def scan_selection_key(roots):
+    return hashlib.sha256(json.dumps(roots).encode()).hexdigest()
+
+
+def scan_selected_music(roots, start):
+    home = kodi.home()
+    key = scan_selection_key(roots)
+    for index in range(start, len(roots)):
+        home.setProperty("lm.music.scan.next", f"{key}:{index + 1}")
+        if kodi.call("AudioLibrary.Scan", {"directory": roots[index], "showdialogs": False}) == "OK":
+            return True
+    home.clearProperty("lm.music.scan.next")
+    return False
+
+
 def music_scanned(value=""):
     home = kodi.home()
+    pending = home.getProperty("lm.music.scan.next")
+    home.clearProperty("lm.music.scan.next")
+    if pending:
+        key, _, position = pending.partition(":")
+        roots = library_folders.selected("music")
+        if position.isdigit() and key == scan_selection_key(roots) and scan_selected_music(roots, int(position)):
+            return
     path = home.getProperty("lm.music.refresh")
     home.clearProperty("lm.music.refresh")
     if path and path == label("Container.FolderPath") and xbmc.getCondVisibility("Window.IsActive(music)"):
@@ -1392,7 +1414,7 @@ def switch(name):
     area_library.settle_on(window, chip)
 
 
-COMMANDS = {"music_restore": restore, "radio": radio, "switch": switch, "radio_sort_apply": radio_sort_apply,"music_page": page, "music_play": play, "music_all": play_all, "music_shuffle": shuffle, "music_listen": listen, "music_about": about, "station_root": station_root,
+COMMANDS = {"music_restore": restore, "radio": radio, "switch": switch, "radio_sort_apply": radio_sort_apply,"music_page": page, "music_play": play, "music_all": play_all, "music_shuffle": shuffle, "music_listen": listen, "music_about": about,
             "music_sheet": open_sheet, "music_menu": open_menu, "music_pick": pick, "music_now": now, "music_keep": keep, "music_scanned": music_scanned,
             "radio_view": radio_view, "radio_back": radio_back, "radio_preview": radio_preview,
             "music_tab_sync": music_tab_sync, "music_wait": music_wait, "sleep_end": sleep_end, "music_forget": music_forget,

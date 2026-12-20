@@ -8,7 +8,7 @@ import xbmc
 import xbmcgui
 import xbmcvfs
 
-from . import key_window, kodi, languages, order, palette, settingmap, shortcuts, translations
+from . import key_window, kodi, languages, library_folders, order, palette, settingmap, shortcuts, translations
 from .profile_files import replace_contents
 
 SHEET_WINDOW = 1168
@@ -87,6 +87,7 @@ def sync(_=""):
     if not (skin_string("k_theme") == "system" and in_use in ("dark", "light")):
         mirror("k_theme", in_use)
     custom_sync()
+    library_folders.publish(kodi.home().setProperty)
     music_scan_state()
     xbmc.Monitor().waitForAbort(0.3)
     xbmc.executebuiltin("SetProperty(lm.synced,1,home)")
@@ -516,6 +517,31 @@ def manage_libraries(_=""):
         xbmc.executebuiltin("ActivateWindowAndFocus(1165,5104,0,101,0)")
 
 
+def choose_folders(name):
+    from . import area_library
+    labels = {"cartoons": 31951, "movies": 31956, "music": 31957, "radio": 31958, "series": 31959}
+    if name not in labels:
+        return
+    media = "music" if name in ("music", "radio") else "video"
+    sources = kodi.call("Files.GetSources", {"media": media}).get("sources", [])
+    title = xbmc.getLocalizedString(labels[name]) + " · " + xbmc.getLocalizedString(31227)
+    legacy = skin_string("station_songs") if name == "radio" else ""
+    if library_folders.choose(name, sources, xbmcgui.Dialog(), title, kodi.home(), legacy, kodi.spoken()):
+        if legacy:
+            xbmc.executebuiltin("Skin.Reset(station_songs)")
+        put = kodi.home().setProperty
+        library_folders.publish(put)
+        if media == "video":
+            area_library.invalidate_trees()
+            put("lm.genre.library", "")
+        else:
+            put("lm.page.path", "")
+            put("lm.page.facts", "")
+            if name == "music":
+                put("lm.albums", "")
+                music_scan_state()
+
+
 def order_library(name, way):
     changed = order.moved(skin_string("library_order"), name, way)
     place = order.read(changed).index(name) + 1
@@ -529,4 +555,4 @@ def order_library(name, way):
 
 PAGES = {}
 COMMANDS = {"manage_libraries": manage_libraries, "order_library": order_library, "keys_reset": keys_reset, "keys_changed": keys_changed, "rebind": rebind, "sync": sync, "toggle": toggle, "text": text, "choice": choice, "number": number, "pick_row": pick_row, "theme": theme,
-            "local_music_scan": local_music_scan, "custom_colour": custom_colour, "custom_from": custom_from, "custom_sync": custom_sync, "custom_choose": custom_choose, "custom_start": custom_start}
+            "library_folders": choose_folders, "local_music_scan": local_music_scan, "custom_colour": custom_colour, "custom_from": custom_from, "custom_sync": custom_sync, "custom_choose": custom_choose, "custom_start": custom_start}

@@ -39,24 +39,38 @@
 		</repeat>
 	</variable>
 	<repeat lib,op="('movies','isnot'),('cartoons','is')">
+	<variable name="LM_Scope_[[lib]]">
+		<value condition="!String.IsEmpty(Window(home).Property(lm.scope.[[lib]]))">$INFO[Window(home).Property(lm.scope.[[lib]])]</value>
+		<value>{"field":"tag","operator":"[[op]]","value":["Cartoons"]}</value>
+	</variable>
 	<variable name="LM_MoviePath_[[lib]]">
-		<value>videodb://movies/titles/?xsp={"rules":{"and":[{"field":"tag","operator":"[[op]]","value":["Cartoons"]}]},"type":"movies"}</value>
+		<value>videodb://movies/titles/?xsp={"rules":{"and":[$VAR[LM_Scope_[[lib]]]]},"type":"movies"}</value>
 	</variable>
 	<variable name="LM_Rules_[[lib]]">
-		<value>{"rules":{"and":[{"field":"tag","operator":"[[op]]","value":["Cartoons"]}$INFO[Window(home).Property(lm.where.[[lib]])]]},"type":"movies"}</value>
+		<value>{"rules":{"and":[$VAR[LM_Scope_[[lib]]]$INFO[Window(home).Property(lm.where.[[lib]])]]},"type":"movies"}</value>
 	</variable>
 	</repeat>
+	<variable name="LM_Scope_shows">
+		<value condition="!String.IsEmpty(Window(home).Property(lm.scope.shows))">$INFO[Window(home).Property(lm.scope.shows)]</value>
+		<value>{"field":"title","operator":"isnot","value":["-"]}</value>
+	</variable>
+	<variable name="LM_MoviePath_shows">
+		<value condition="String.IsEmpty(Window(home).Property(lm.scope.shows))">videodb://tvshows/titles/</value>
+		<value>videodb://tvshows/titles/?xsp={"rules":{"and":[$VAR[LM_Scope_shows]]},"type":"tvshows"}</value>
+	</variable>
 	<variable name="LM_Rules_shows">
-		<value>{"rules":{"and":[{"field":"title","operator":"isnot","value":["-"]}$INFO[Window(home).Property(lm.where.shows)]]},"type":"tvshows"}</value>
+		<value>{"rules":{"and":[$VAR[LM_Scope_shows]$INFO[Window(home).Property(lm.where.shows)]]},"type":"tvshows"}</value>
 	</variable>
 	<variable name="LM_LibraryPath">
 		<value condition="$EXP[lm_tab_recommended]">videodb://musicvideos/titles/</value>
-		<repeat lib,op="('movies','isnot'),('cartoons','is')">
-		<value condition="$EXP[lm_lib_[[lib]]] + $EXP[lm_tab_collections]">videodb://movies/sets/?xsp={"rules":{"and":[{"field":"tag","operator":"[[op]]","value":["Cartoons"]}]},"type":"movies"}</value>
+		<repeat lib="'movies','cartoons'">
+		<value condition="$EXP[lm_lib_[[lib]]] + $EXP[lm_tab_collections]">videodb://movies/sets/?xsp={"rules":{"and":[$VAR[LM_Scope_[[lib]]]]},"type":"movies"}</value>
 		<value condition="$EXP[lm_lib_[[lib]]]">videodb://movies/titles/?xsp=$VAR[LM_Rules_[[lib]]]$VAR[LM_LetterFilter]</value>
 		</repeat>
 		<value condition="$EXP[lm_tab_collections]">videodb://musicvideos/titles/</value>
+		<value condition="$EXP[lm_by_seasons] + !String.IsEmpty(Window(home).Property(lm.scope.shows))">videodb://tvshows/titles/-1/?xsp={"rules":{"and":[$VAR[LM_Scope_shows]]},"type":"tvshows"}</value>
 		<value condition="$EXP[lm_by_seasons]">videodb://tvshows/titles/-1/</value>
+		<value condition="$EXP[lm_by_episodes] + !String.IsEmpty(Window(home).Property(lm.scope.shows))">videodb://tvshows/titles/-1/-1/?xsp={"rules":{"and":[$VAR[LM_Scope_shows]]},"type":"episodes"}</value>
 		<value condition="$EXP[lm_by_episodes]">videodb://tvshows/titles/-1/-1/</value>
 		<value>videodb://tvshows/titles/?xsp=$VAR[LM_Rules_shows]$VAR[LM_LetterFilter]</value>
 	</variable>
@@ -1706,6 +1720,7 @@
 	</variable>
 	</repeat>
 	<variable name="LM_EpisodesPath">
+		<value condition="$EXP[lm_page_show] + !String.IsEmpty(Window(home).Property(lm.season)) + !String.IsEmpty(Window(home).Property(lm.scope.shows))">videodb://tvshows/titles/$INFO[Window(home).Property(lm.p.id)]/$INFO[Window(home).Property(lm.season)]/?xsp={"rules":{"and":[$VAR[LM_Scope_shows]]},"type":"episodes"}</value>
 		<value condition="$EXP[lm_page_show] + !String.IsEmpty(Window(home).Property(lm.season))">videodb://tvshows/titles/$INFO[Window(home).Property(lm.p.id)]/$INFO[Window(home).Property(lm.season)]/</value>
 		<value>videodb://musicvideos/titles/</value>
 	</variable>

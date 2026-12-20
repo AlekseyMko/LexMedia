@@ -181,7 +181,7 @@ def page_of(item):
 def synthetic(page):
     if page == "general":
         return [{"id": "station_songs", "shape": "text", "page": "general", "order": [9, 1], "title": own("station_songs"), "description": own("station_songs_note"),
-                 "icon": "folder", "click": "LexMedia(station_root)", "synthetic": True},
+                 "icon": "folder", "click": "LexMedia(library_folders,radio)", "synthetic": True},
                 {"id": "cache_art", "shape": "switch", "page": "general", "order": [9, 2], "title": own("cache_art"),
                  "icon": "video-library", "state": "Skin.HasSetting(cache_art)", "click": "Skin.ToggleSetting(cache_art)", "synthetic": True},
                 {"id": "local_music_scan", "shape": "switch", "page": "general", "order": [9, 3], "title": own("local_music_scan"),
@@ -216,7 +216,7 @@ def rows_for(page):
         return custom_rows()
     if page == "manage_libraries":
         return [{"id": f"library_{key}", "title": title, "shape": "switch", "section": 1,
-                 "state": f"!Skin.HasSetting(hide_{key})", "click": f"Skin.ToggleSetting(hide_{key})", "icon": "video-library", "library_icon": LIBRARY_ICONS[key]}
+                 "state": f"!Skin.HasSetting(hide_{key})", "click": f"LexMedia(library_folders,{key})", "icon": "video-library", "library_icon": LIBRARY_ICONS[key]}
                 for key, title in LIBRARIES]
     if page == "keyboard_shortcuts":
         labels = {row["action"]: row["label"] for row in reference()["keyboardShortcuts"]}
@@ -344,7 +344,7 @@ def library_rows(digits):
     rows = []
     for place, key in enumerate(order_names(digits), 1):
         rows.append(by_key[f"library_{key}"] | {"key": key, "place": place, "right": 301 if place == 1 else 200 + place,
-                                                "stop": 400 + place, "click": "noop"})
+                                                "stop": 400 + place})
     return rows
 
 
@@ -352,7 +352,7 @@ def library_page_rows(digits):
     """The four libraries in their order with Cartoons right after Movies; each row's switch is a stop of its own."""
     rows = page_rows("manage_libraries", digits)
     cartoons = {row["id"]: row for row in page_rows_raw("manage_libraries")}["library_cartoons"] | {
-        "key": "cartoons", "place": 5, "right": "noop", "stop": 405, "click": "noop", "control": 105, "width": PAGE_WIDTH["manage_libraries"]}
+        "key": "cartoons", "place": 5, "right": "noop", "stop": 405, "control": 105, "width": PAGE_WIDTH["manage_libraries"]}
     rows.insert(next(number for number, row in enumerate(rows) if row["key"] == "movies") + 1, cartoons)
     return rows
 
@@ -463,7 +463,8 @@ def value_variables():
                            f'{usual}\t\t<value>{escape(row["keys"])}</value>\n\t</variable>\n')
                 continue
             if row.get("id") == "station_songs":
-                out.append(f'\t<variable name="LMV_station_songs">\n\t\t<value condition="!String.IsEmpty(Skin.String(station_songs))">$INFO[Skin.String(station_songs)]</value>\n'
+                out.append(f'\t<variable name="LMV_station_songs">\n\t\t<value condition="!String.IsEmpty(Window(home).Property(lm.folders.radio))">$INFO[Window(home).Property(lm.folders.radio)] · $LOCALIZE[31227]</value>\n'
+                           f'\t\t<value condition="!String.IsEmpty(Skin.String(station_songs))">1 · $LOCALIZE[31227]</value>\n'
                            f'\t\t<value>$VAR[{text_variable(own("usual"))}]</value>\n\t</variable>\n')
                 continue
             if row.get("how") not in ("skin", "kodi"):
@@ -713,6 +714,8 @@ def row_xml(c, row, number, rows, position):
             title_top, title_height = 0, ROW
         beside = kind in ("choice", "number", "text", "slider") or row["id"] in ("theme", "theme_custom")
         title_width = wide - PAD_TITLE - 340 - 8 if beside else min(640, wide - PAD_TITLE - 90)
+        if row.get("library_icon"):
+            title_width = wide - PAD_TITLE - 202
         wrapped = "" if row.get("description") else WRAP
         out.append(label(c, PAD_TITLE, title_top, title_width, title_height, "lm_body", ink, f"$VAR[{text_variable(row['title'])}]", extra=wrapped))
         if row.get("description"):
@@ -741,6 +744,10 @@ def row_xml(c, row, number, rows, position):
                    f'<label>$VAR[LMK_{row["action"]}]</label>\n</control>\n</control>\n')
     elif kind == "switch":
         state = row["state"] if "state" in row else on_state(row)
+        if row.get("library_icon"):
+            out.append(image(c, wide - 192, 17, 22, 22, "lexmedia/icons/SetFolder.png", muted))
+            out.append(label(c, wide - 162, 0, 48, ROW, "lm_title", muted, f"$INFO[Window(home).Property(lm.folders.{row['key']})]"))
+            out.append(image(c, wide - 108, 17, 22, 22, "lexmedia/icons/SetChevronRight.png", ink))
         if row.get("stop"):
             out.append(image(c, wide - 52 - 16 - 4, (ROW - 32) / 2 - 4, 60, 40, c.tex("st_track"), "$VAR[LM_FocusFill]", visible=f"Control.HasFocus({row['stop']})", border=16))
         out.append(image(c, wide - 52 - 16, (ROW + (6 if row.get("description") else 0) - 32) / 2, 52, 32, c.tex("st_track"), ink, visible=state))
@@ -1022,8 +1029,8 @@ def library_stops_xml(digits, canvas):
     for number, row in enumerate(rows):
         above = rows[number - 1]["stop"] if number else "noop"
         below = rows[number + 1]["stop"] if number + 1 < len(rows) else "noop"
-        out.append(f'<control type="button" id="{row["stop"]}">\n<left>{c.u(LEFT + wide - 52 - 16 + 2)}</left>\n'
-                   f'<top>{c.u(PAGE_TOP["manage_libraries"] + number * (ROW + GAP) + (ROW - 32) / 2)}</top>\n<width>{c.u(48)}</width>\n<height>{c.u(32)}</height>\n'
+        out.append(f'<control type="button" id="{row["stop"]}">\n<left>{c.u(LEFT + wide - 52 - 16)}</left>\n'
+                   f'<top>{c.u(PAGE_TOP["manage_libraries"] + number * (ROW + GAP) + (ROW - 32) / 2)}</top>\n<width>{c.u(52)}</width>\n<height>{c.u(32)}</height>\n'
                    f'<texturefocus/>\n<texturenofocus/>\n<label/>\n<onleft>{row["control"]}</onleft>\n<onright>{row["right"]}</onright>\n'
                    f'<onup>{above}</onup>\n'
                    + ('<include content="LM_DownToMiniPlayer"/>\n' if below == "noop" else "")

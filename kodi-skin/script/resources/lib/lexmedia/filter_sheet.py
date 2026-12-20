@@ -2,7 +2,7 @@
 import xbmcaddon
 import xbmcgui
 
-from . import filter_rows, kodi, library
+from . import filter_rows, kodi, library, library_folders
 
 LIST, ARROW, BESIDE = 50, 51, 690
 LEFT, RIGHT, UP, DOWN = 1, 2, 3, 4
@@ -13,7 +13,7 @@ class Sheet(xbmcgui.WindowXMLDialog):
     def start(self, name, chosen):
         self.library, self.chosen, self.page, self.query = name, dict(chosen), "", ""
         self.say = filter_rows.texts(kodi.spoken())
-        found = library.items(kodi.call, name, list(filter_rows.VALUE_PAGES))
+        found = library.items(kodi.call, name, list(filter_rows.VALUE_PAGES), library_folders.load())
         self.offered = {field: library.values(found, field) for field in filter_rows.VALUE_PAGES}
         self.offered |= {field: [field] for field in filter_rows.PAGES if field not in filter_rows.VALUE_PAGES}
 

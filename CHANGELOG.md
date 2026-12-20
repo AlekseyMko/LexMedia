@@ -8,6 +8,8 @@
 
 - Notifications sit centered at the bottom of the screen at every text length. Short messages no longer drift to the left.
 
+- Select one or more folders per category in Manage Libraries. Cartoons takes priority over Movies for shared folders. Clear the selection to restore the default rules. Video folders filter indexed titles. Use Files for direct playback.
+
 - Files opens Kodi's video and music browsers from the sidebar. Play directly from a connected drive or add a source to your library.
 
 - Home skips the radio shelf when Kodi has no radio stations, even if the channel list is still loading.

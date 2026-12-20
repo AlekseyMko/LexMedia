@@ -271,9 +271,9 @@
 					<width>{{1280}}</width>
 					<height>1</height>
 				</control>
-				<repeat lib,kind,op,node,heading,recent,up,down="('movies','movies','isnot','movies',31260,31954,310,0),('cartoons','movies','is','movies',31261,31953,310,0),('shows','tvshows','','tvshows',31262,31955,310,0)">
+				<repeat lib,kind,node,heading,recent,up,down="('movies','movies','movies',31260,31954,310,0),('cartoons','movies','movies',31261,31953,310,0),('shows','tvshows','tvshows',31262,31955,310,0)">
 				<set name="first" value="{'movies': 121, 'cartoons': 123, 'shows': 125}[lib]"/>
-				<set name="rule" value="'{&quot;field&quot;:&quot;tag&quot;,&quot;operator&quot;:&quot;' + op + '&quot;,&quot;value&quot;:[&quot;Cartoons&quot;]}' if op else '{&quot;field&quot;:&quot;title&quot;,&quot;operator&quot;:&quot;isnot&quot;,&quot;value&quot;:[&quot;-&quot;]}'"/>
+				<set name="rule" value="'$VAR[LM_Scope_' + lib + ']'"/>
 				<repeat id,title,more,by,other="(first,heading,'{&quot;field&quot;:&quot;inprogress&quot;,&quot;operator&quot;:&quot;true&quot;,&quot;value&quot;:[&quot;&quot;]}','lastplayed',first+1),(first+1,recent,'','dateadded',first)">
 				<set name="both" value="'[' + ','.join(one for one in (rule, more) if one) + ']'"/>
 				<repeat d="1..5">

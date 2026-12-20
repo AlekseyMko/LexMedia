@@ -14,6 +14,7 @@ def area(monkeypatch):
     for name in ("xbmc", "xbmcgui", "xbmcvfs"):
         monkeypatch.setitem(sys.modules, name, ModuleType(name))
     module = importlib.import_module("lexmedia.area_library")
+    monkeypatch.setattr(module.library_folders, "load", lambda: {})
     hidden = set()
     props, calls, builtins = {}, [], []
     field = ["cat"]
@@ -76,6 +77,75 @@ def test_hide_cartoons_does_not_hide_movies(area):
     found = area.module.found_for("cat")
     assert [item["movieid"] for item in found["movies"]] == [1]
     assert "Cat Cartoon" not in [item["name"] for item in found["people"]]
+
+
+def test_search_uses_configured_categories_and_invalidates_cached_results(area, monkeypatch):
+    module = area.module
+    selections = {"movies": ["/media/films"], "cartoons": ["/media/cartoons"]}
+    monkeypatch.setattr(module.library_folders, "load", lambda: selections)
+    area.hidden.update({"hide_music", "hide_radio", "hide_series"})
+    original_key = module.search_key("cat")
+    found = module.found_for("cat")
+    assert [item["movieid"] for item in found["movies"]] == [1, 2]
+    assert all(module.result_row("movies", item, module.titles.texts("en"))[-1] == "Movies" for item in found["movies"])
+    selections["movies"] = ["/other"]
+    assert module.search_key("cat") != original_key
+    found = module.found_for("cat")
+    assert not found["movies"] and not found["people"]
+
+
+def test_series_folder_view_uses_episodes_of_selected_shows(area, monkeypatch):
+    module = area.module
+    selections = {"shows": ["/selected"]}
+    monkeypatch.setattr(module.library_folders, "load", lambda: selections)
+
+    def call(method, params):
+        if method == "VideoLibrary.GetTVShows":
+            assert params["filter"] == {"field": "path", "operator": "startswith", "value": "/selected/"}
+            return {"tvshows": [{"tvshowid": 12}]}
+        return {"episodes": [{"file": "/selected/one.mkv", "tvshowid": 12},
+                             {"file": "/other/shared.mkv", "tvshowid": 12},
+                             {"file": "/other/one.mkv", "tvshowid": 13}]}
+
+    monkeypatch.setattr(module.kodi, "call", call)
+    assert module.source_paths("shows") == {"/selected/one.mkv"}
+
+
+def test_search_uses_episodes_from_selected_shows(area, monkeypatch):
+    module = area.module
+    selections = {"shows": ["/selected"]}
+    monkeypatch.setattr(module.library_folders, "load", lambda: selections)
+    area.hidden.update({"hide_movies", "hide_cartoons", "hide_music", "hide_radio"})
+
+    def call(method, params):
+        if method == "VideoLibrary.GetTVShows":
+            assert params["filter"] == {"field": "path", "operator": "startswith", "value": "/selected/"}
+            return {"tvshows": [{"tvshowid": 12, "title": "Cat show", "cast": [], "art": {}}]}
+        return {"episodes": [area.episodes[0] | {"tvshowid": 12, "file": "/selected/episode.mkv"},
+                             area.episodes[0] | {"tvshowid": 12, "episodeid": 6, "file": "/other/shared.mkv"},
+                             area.episodes[0] | {"tvshowid": 13, "episodeid": 5}]}
+
+    monkeypatch.setattr(module.kodi, "call", call)
+    found = module.found_for("cat")
+    assert [item["tvshowid"] for item in found["shows"]] == [12]
+    assert [item["episodeid"] for item in found["episodes"]] == [4]
+
+
+def test_genres_are_read_from_selected_library_folders(area, monkeypatch):
+    module = area.module
+    monkeypatch.setattr(module.library_folders, "load", lambda: {"movies": ["/selected"]})
+    monkeypatch.setattr(module, "current_library", lambda: "movies")
+    rows = []
+
+    def call(method, params):
+        assert method == "VideoLibrary.GetMovies"
+        assert params["filter"] == {"field": "path", "operator": "startswith", "value": "/selected/"}
+        return {"movies": [{"genre": ["Comedy"], "art": {}}]}
+
+    monkeypatch.setattr(module.kodi, "call", call)
+    monkeypatch.setattr(module, "put_rows", lambda name, items, count: rows.extend(items))
+    module.genres()
+    assert [row["name"] for row in rows] == ["Comedy"]
 
 
 def test_search_without_consent_uses_indexed_metadata(area, monkeypatch):

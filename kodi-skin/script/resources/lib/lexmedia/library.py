@@ -2,9 +2,9 @@
 import json
 from urllib.parse import quote
 
-LIBRARIES = {"movies": {"type": "movies", "tag_operator": "isnot"}, "cartoons": {"type": "movies", "tag_operator": "is"},
-             "shows": {"type": "tvshows", "tag_operator": ""}}
-CARTOON_TAG = "Cartoons"
+from . import category_paths
+
+LIBRARIES = {"movies": "movies", "cartoons": "movies", "shows": "tvshows"}
 METHODS = {"movies": ("VideoLibrary.GetMovies", "movies"), "tvshows": ("VideoLibrary.GetTVShows", "tvshows")}
 CHOICES = {"genre": "genre", "year": "year", "mpaa": "mpaarating", "tag": "tag"}
 WATCHED = ("", "yes", "no")
@@ -104,17 +104,17 @@ def stepped(chosen, name, step):
     return chosen | {name: WATCHED[(at + step) % len(WATCHED)]}
 
 
-def movie_library(item):
-    return "cartoons" if any(tag.casefold() == CARTOON_TAG.casefold() for tag in item.get("tag", [])) else "movies"
+def movie_library(item, selections=None):
+    return category_paths.category(item, selections or {})
 
 
-def question(library, properties, chosen=None):
+def question(library, properties, chosen=None, selections=None):
     """(method, parameters, key of the answer) for everything a library holds."""
-    given = LIBRARIES[library]
-    method, key = METHODS[given["type"]]
+    method, key = METHODS[LIBRARIES[library]]
     asked = {"properties": properties}
-    if given["tag_operator"]:
-        asked["filter"] = {"field": "tag", "operator": given["tag_operator"], "value": CARTOON_TAG}
+    category_rule = category_paths.rules(library, selections or {})
+    if category_rule:
+        asked["filter"] = category_rule
     selected = rules(chosen or {})
     if selected:
         if "filter" in asked:
@@ -123,9 +123,27 @@ def question(library, properties, chosen=None):
     return method, asked, key
 
 
-def items(call, library, properties):
-    method, asked, key = question(library, properties)
+def items(call, library, properties, selections=None):
+    method, asked, key = question(library, properties, selections=selections)
     return call(method, asked).get(key, [])
+
+
+def selected_show_ids(call, selections):
+    return {item["tvshowid"] for item in items(call, "shows", [], selections)} if selections.get("shows") else None
+
+
+def scoped_episodes(call, asked, show_ids=None, selections=None):
+    roots = category_paths.roots((selections or {}).get("shows", []))
+    properties = asked["properties"]
+    extra = [name for name, needed in (("tvshowid", show_ids is not None), ("file", bool(roots))) if needed and name not in properties]
+    if extra:
+        asked = asked | {"properties": [*properties, *extra]}
+    found = call("VideoLibrary.GetEpisodes", asked).get("episodes", [])
+    if show_ids is not None:
+        found = [item for item in found if item["tvshowid"] in show_ids]
+    if roots:
+        found = [item for item in found if any(category_paths.contains(root, item["file"]) for root in roots)]
+    return found
 
 
 def rating(text):

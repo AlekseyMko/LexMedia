@@ -1,0 +1,114 @@
+import json
+from urllib.parse import unquote
+
+
+CARTOON_TAG = "Cartoons"
+
+
+def roots(paths):
+    out = []
+    for path in paths:
+        if path.startswith("multipath://"):
+            out.extend(roots(unquote(part) for part in path.removeprefix("multipath://").split("/") if part))
+        elif path:
+            ending = "\\" if "\\" in path and "://" not in path else "/"
+            out.append(path.rstrip("/\\") + ending)
+    return list(dict.fromkeys(out))
+
+
+def normalized_path(path):
+    normalized = path.replace("\\", "/").rstrip("/")
+    return normalized.casefold() if len(normalized) > 1 and normalized[1] == ":" else normalized
+
+
+def first_file(path):
+    return path.removeprefix("stack://").split(" , ", 1)[0] if path.startswith("stack://") else path
+
+
+def contains(root, path):
+    return has_prefix(normalized_path(root), normalized_path(first_file(path)))
+
+
+def has_prefix(parent, child):
+    return child == parent or child.startswith(parent + "/")
+
+
+def overlaps(first, second):
+    return contains(first, second) or contains(second, first)
+
+
+def path_rule(operator, path):
+    return {"field": "path", "operator": operator, "value": path}
+
+
+def group(how, rules):
+    if not rules:
+        return {}
+    return rules[0] if len(rules) == 1 else {how: rules}
+
+
+def included(paths):
+    return group("or", [path_rule("startswith", path) for path in paths])
+
+
+def excluded(paths):
+    # Kodi has no negative startswith. Directory paths end in a separator, so
+    # none can equal the first string after that prefix ("/" becomes "0").
+    rules = []
+    for path in paths:
+        upper = path[:-1] + chr(ord(path[-1]) + 1)
+        rules.append({"or": [path_rule("lessthan", path), path_rule("greaterthan", upper)]})
+    return rules
+
+
+def tag_rule(name):
+    return {"field": "tag", "operator": "is" if name == "cartoons" else "isnot", "value": CARTOON_TAG}
+
+
+def rules(name, selections):
+    if name == "shows":
+        return included(roots(selections.get("shows", [])))
+    movies = roots(selections.get("movies", []))
+    cartoons = roots(selections.get("cartoons", []))
+    if name == "movies":
+        if movies:
+            conflicting = [cartoon for cartoon in cartoons if any(overlaps(movie, cartoon) for movie in movies)]
+            return group("and", [included(movies), *excluded(conflicting)])
+        return group("and", excluded(cartoons)) if cartoons else tag_rule(name)
+    if cartoons:
+        return included(cartoons)
+    return group("and", [tag_rule(name), *excluded(movies)])
+
+
+def category(item, selections):
+    return classify(item, movie_roots(selections))
+
+
+def movie_roots(selections):
+    return tuple(tuple(normalized_path(root) for root in roots(selections.get(name, []))) for name in ("movies", "cartoons"))
+
+
+def classify(item, prepared):
+    path = normalized_path(first_file(item.get("file", "")))
+    movies, cartoons = prepared
+    if any(has_prefix(root, path) for root in cartoons):
+        return "cartoons"
+    if any(has_prefix(root, path) for root in movies):
+        return "movies"
+    tagged = any(tag.casefold() == CARTOON_TAG.casefold() for tag in item.get("tag", []))
+    if not cartoons and tagged:
+        return "cartoons"
+    if not movies:
+        return "movies"
+    return ""
+
+
+def xsp_rule(rule):
+    if "field" in rule:
+        values = rule["value"]
+        return rule | {"value": values if isinstance(values, list) else [values]}
+    return {how: [xsp_rule(part) for part in parts] for how, parts in rule.items()}
+
+
+def as_xsp(rule):
+    return json.dumps(xsp_rule(rule), ensure_ascii=False, separators=(",", ":")) if rule else ""
