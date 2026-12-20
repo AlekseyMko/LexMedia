@@ -16,6 +16,7 @@
 - Choose Grid or List independently per video library. Folders use a tree.
 - Open the menu on an episode thumbnail. On keyboards that send repeats, holding Enter opens the menu while the key is down. Releasing it leaves the menu open.
 - Browse music by artist, album, genre, track or folder. Track rows scroll below a fixed toolbar.
+- OK on a music source that cannot be reached returns to the album list and shows Kodi's connection error. Kodi no longer stays behind the busy dialog until it restarts.
 
 ### Differences from Plezy
 
