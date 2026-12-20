@@ -25,3 +25,15 @@ def test_home_album_shelf_is_visible_when_its_properties_arrive(canvas):
 
 def test_home_navigation_can_reach_album_shelf_when_properties_arrive():
     assert part_is_there(104) == f"{ALBUMS_SHOWN} + {MUSIC_ENABLED}"
+
+
+@pytest.mark.parametrize("canvas", ["xml", "uhd"])
+def test_radio_without_channels_cannot_block_empty_home_or_trap_focus(canvas):
+    root = ET.fromstring(fill((HOME / "windows/Home.xml").read_text(), names(canvas), canvas))
+    shelves = [node for node in root.findall(".//include") if node.findtext("param[@name='id']") == "105"]
+    assert len(shelves) == 5
+    gate = "!Skin.HasSetting(hide_radio) + PVR.HasRadioChannels"
+    assert all(shelf.findtext("param[@name='flag']") == gate for shelf in shelves)
+    assert part_is_there(105) == f"[Integer.IsGreater(Container(105).NumItems,0) | Container(105).IsUpdating] + {gate}"
+    empty = root.findtext(".//control[@id='140']/visible")
+    assert f"![ {part_is_there(105)} ]" in empty

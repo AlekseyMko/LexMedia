@@ -8,6 +8,8 @@
 
 - Notifications sit centered at the bottom of the screen at every text length. Short messages no longer drift to the left.
 
+- Home skips the radio shelf when Kodi has no radio stations, even if the channel list is still loading.
+
 - New albums appear on the home screen as soon as the music library loads, including on first launch.
 - Movie and episode deletion follows Kodi's file deletion setting. The confirmation also handles Windows paths.
 - Use Settings > General > Scan local music folders to allow direct reads of the listed folders. Turn it off to stop scanning. Indexed music remains available without this permission.

@@ -113,7 +113,7 @@
 			<top>{{240}}</top>
 			<width>{{1144}}</width>
 			<height>{{80}}</height>
-			<visible>String.IsEmpty(Window(home).Property(lm.continue)) + ![ [[part_is_there(104)]] ] + [[" + ".join(f"!Integer.IsGreater(Container({row}).NumItems,0) + !Container({row}).IsUpdating" for row in (102, 103, 105, 106))]]</visible>
+			<visible>[[HOME_EMPTY]]</visible>
 			<animation effect="fade" start="0" end="100" time="200" delay="600">Visible</animation>
 			<control type="label">
 				<width>{{1144}}</width>
