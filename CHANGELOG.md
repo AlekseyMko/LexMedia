@@ -4,6 +4,8 @@
 
 - Notifications sit centered at the bottom of the screen at every text length. Short messages no longer drift to the left.
 
+- Continue Watching leaves out episodes that are already marked as watched, even when replaying one left a resume point. The show offers its next unwatched episode instead, and opening the show selects that episode too. A show with several episodes left half way appears once, with the one played last.
+
 - Install LexMedia through the LexMedia Repository to receive published updates through Kodi. Existing ZIP users can switch both add-ons to the repository once.
 
 - The interface uses independent LexMedia translations in 24 languages. Code and catalogs use GPL-2.0-only. Settings overrides use the English label keys in the new catalog.
