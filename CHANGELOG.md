@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- On Home, holding Enter opens the LexMedia menu in every row, including Continue Watching. Pressing it briefly still opens the item.
+
+- On title pages, holding Enter does what the Menu key does: it opens the menu of the focused episode, season or similar title. Where the Menu key opens nothing, such as on cast and the page buttons, holding Enter does nothing instead of acting like a press.
+
 - Notifications sit centered at the bottom of the screen at every text length. Short messages no longer drift to the left.
 
 - Install LexMedia through the LexMedia Repository to receive published updates through Kodi. Existing ZIP users can switch both add-ons to the repository once.
