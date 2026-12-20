@@ -24,25 +24,31 @@
 				<width>10</width>
 				<height>10</height>
 			</control>
-			<control type="button" id="403">
-				<centerleft>50%</centerleft>
+			<control type="grouplist">
+				<left>0</left>
 				<top>{{622}}</top>
-				<width min="{{96}}" max="{{760}}">auto</width>
+				<width>{{1280}}</width>
 				<height>{{40}}</height>
-				<enable>false</enable>
-				<font>lm_text</font>
+				<orientation>horizontal</orientation>
 				<align>center</align>
-				<aligny>center</aligny>
-				<textoffsetx>{{20}}</textoffsetx>
-				<textcolor>$VAR[LM_SheetInk]</textcolor>
-				<disabledcolor>$VAR[LM_SheetInk]</disabledcolor>
-				<texturefocus border="{{20}}" colordiffuse="$VAR[LM_SheetHigh]">lexmedia/[[canvas]]/pill40.png</texturefocus>
-				<texturenofocus border="{{20}}" colordiffuse="$VAR[LM_SheetHigh]">lexmedia/[[canvas]]/pill40.png</texturenofocus>
-				<label>$INFO[Control.GetLabel(401)]$INFO[Control.GetLabel(402), · ]</label>
-				<onup>noop</onup>
-				<ondown>noop</ondown>
-				<onleft>noop</onleft>
-				<onright>noop</onright>
+				<control type="button" id="403">
+					<width min="{{96}}" max="{{760}}">auto</width>
+					<height>{{40}}</height>
+					<enable>false</enable>
+					<font>lm_text</font>
+					<align>center</align>
+					<aligny>center</aligny>
+					<textoffsetx>{{20}}</textoffsetx>
+					<textcolor>$VAR[LM_SheetInk]</textcolor>
+					<disabledcolor>$VAR[LM_SheetInk]</disabledcolor>
+					<texturefocus border="{{20}}" colordiffuse="$VAR[LM_SheetHigh]">lexmedia/[[canvas]]/pill40.png</texturefocus>
+					<texturenofocus border="{{20}}" colordiffuse="$VAR[LM_SheetHigh]">lexmedia/[[canvas]]/pill40.png</texturenofocus>
+					<label>$INFO[Control.GetLabel(401)]$INFO[Control.GetLabel(402), · ]</label>
+					<onup>noop</onup>
+					<ondown>noop</ondown>
+					<onleft>noop</onleft>
+					<onright>noop</onright>
+				</control>
 			</control>
 		</control>
 	</controls>
