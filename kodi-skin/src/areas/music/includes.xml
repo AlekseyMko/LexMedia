@@ -21,6 +21,7 @@
 		<value>$INFO[MusicPlayer.Artist]</value>
 	</variable>
 
+	<expression name="lm_music_files">String.IsEqual(Window(home).Property(lm.music.files),1) + !String.StartsWith(Container.FolderPath,plugin://script.lexmedia/)</expression>
 	<expression name="lm_albums">String.StartsWith(Container.FolderPath,plugin://script.lexmedia/albums)</expression>
 	<expression name="lm_page_ready">String.IsEqual(Container(51).FolderPath,Window(home).Property(lm.page.path))</expression>
 	<expression name="lm_tag_tracks">String.StartsWith(Container.FolderPath,plugin://script.lexmedia/tagtracks)</expression>

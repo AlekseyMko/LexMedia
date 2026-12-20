@@ -8,6 +8,8 @@
 
 - Notifications sit centered at the bottom of the screen at every text length. Short messages no longer drift to the left.
 
+- Files opens Kodi's video and music browsers from the sidebar. Play directly from a connected drive or add a source to your library.
+
 - Home skips the radio shelf when Kodi has no radio stations, even if the channel list is still loading.
 
 - New albums appear on the home screen as soon as the music library loads, including on first launch.

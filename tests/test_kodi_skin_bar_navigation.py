@@ -21,12 +21,17 @@ from builder.template import fill
     ("library/windows/Custom_1140_LexMediaLibrary.xml", "60"),
     ("library/windows/Custom_1143_LexMediaPlaylist.xml", "1350"),
     ("library/windows/MyVideoNav.xml", "50"),
+    ("music/windows/MyMusicNav.xml", "52"),
     ("dialogs/windows/AddonBrowser.xml", "50"),
     ("dialogs/windows/EventLog.xml", "50"),
 ])
 def test_bottom_container_has_audio_only_bar_route(file, control):
     window = ET.fromstring(fill((AREAS / file).read_text(), names("xml"), "xml"))
     body = window.find(f".//control[@id='{control}']")
+    if file in ("library/windows/MyVideoNav.xml", "music/windows/MyMusicNav.xml"):
+        assert window.find(".//include[@content='LM_FilesList']/param[@name='id']").text == control
+        shared = ET.fromstring(fill((AREAS / "shared/includes.xml").read_text(), names("xml"), "xml"))
+        body = shared.find("include[@name='LM_FilesList']/definition/control[@type='list']")
     assert body.find("include[@content='LM_DownToMiniPlayer']") is not None
     assert body.find("ondown").get("condition") is None
 

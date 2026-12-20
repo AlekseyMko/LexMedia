@@ -412,7 +412,7 @@ def page(value=""):
 def restore(owner=""):
     """Music or Radio picked from another destination shows the folder or the station page it was left on, its head written anew."""
     path = kodi.home().getProperty(f"lm.left.{owner}")
-    tell(page_path="")
+    tell(page_path="", music_files="")
     if owner == "radio":
         tell(station_open=path)
     xbmc.executebuiltin(f'ActivateWindow(Music,"{path}",return)')
@@ -601,7 +601,7 @@ def station_page(name):
 def open_station(name):
     """The marker tells the page that this folder is opened as the station's, not as one of the music library's."""
     folder = station_page(name)
-    tell(station_open=folder)
+    tell(station_open=folder, music_files="")
     xbmc.executebuiltin(f'ActivateWindow(Music,"{folder}",return)')
 
 
@@ -733,6 +733,9 @@ def open_sheet(kind):
 def open_menu(kind="row"):
     """The menu of the row under the focus, of the dots beside it, of a tile of the grid or of the folder the page shows."""
     button = label("System.CurrentControlID")
+    if kind == "row" and button == "52":
+        xbmc.executebuiltin("Action(ContextMenu)")
+        return
     if kind == "queue":
         if button not in {str(QUEUE_LIST), "811", "812"}:
             return
