@@ -1974,7 +1974,6 @@ def result(row):
     elif kind == "file":
         xbmc.executebuiltin(f'PlayMedia("{ident}",resume)')
     elif kind == "album":
-        kodi.home().setProperty("lm.music.return", music.slash(ident))
         xbmc.executebuiltin(f'ActivateWindow(Music,"{ident}",return)')
     elif kind == "channel":
         kodi.call("Player.Open", {"item": {"channelid": number(ident)}})

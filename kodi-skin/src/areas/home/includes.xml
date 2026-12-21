@@ -45,7 +45,6 @@
 		<param name="shown">false</param>
 		<param name="flag">true</param>
 		<param name="before">noop</param>
-		<param name="remember">noop</param>
 		<definition>
 		<control type="group" id="$PARAM[group]">
 			<width>{{1280}}</width>
@@ -172,7 +171,6 @@
 				</repeat>
 				<onclick condition="String.IsEqual(ListItem.Property(node.type),target_folder)">$PARAM[all]</onclick>
 				<onclick condition="!String.IsEqual(ListItem.Property(node.type),target_folder)">$PARAM[before]</onclick>
-				<onclick condition="!String.IsEqual(ListItem.Property(node.type),target_folder)">$PARAM[remember]</onclick>
 				<onclick condition="!String.IsEqual(ListItem.Property(node.type),target_folder)">$PARAM[click]</onclick>
 				<onclick condition="!String.IsEqual(ListItem.Property(node.type),target_folder)">$PARAM[then]</onclick>
 				<include content="LM_Ok">

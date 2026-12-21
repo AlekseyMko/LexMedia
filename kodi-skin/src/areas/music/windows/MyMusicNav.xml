@@ -25,7 +25,7 @@
 			</repeat>
 			<control type="group">
 				<visible>$EXP[lm_folder_grid]</visible>
-				<repeat id,x,icon,click,prev,next="(617,88,'ArrowBack','LexMedia(music_back)',9000,618),(618,1128,'PlayArrow','LexMedia(music_play,ordered)',617,619),(619,1186,'Shuffle','LexMedia(music_play,shuffled)',618,'noop')">
+				<repeat id,x,icon,click,prev,next="(617,88,'ArrowBack','Action(ParentDir)',9000,618),(618,1128,'PlayArrow','LexMedia(music_play,ordered)',617,619),(619,1186,'Shuffle','LexMedia(music_play,shuffled)',618,'noop')">
 				<include content="LM_MusicCircle">
 					<param name="id">[[id]]</param>
 					<param name="x">{{x}}</param>

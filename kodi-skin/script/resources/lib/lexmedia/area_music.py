@@ -461,21 +461,10 @@ def page(value=""):
 def restore(owner=""):
     """Music or Radio picked from another destination shows the folder or the station page it was left on, its head written anew."""
     path = kodi.home().getProperty(f"lm.left.{owner}")
-    tell(page_path="", music_files="", music_return="")
+    tell(page_path="", music_files="")
     if owner == "radio":
         tell(station_open=path)
     xbmc.executebuiltin(f'ActivateWindow(Music,"{path}",return)')
-
-
-def open_from_outside(folder):
-    """Back on this folder returns to the screen it was opened from; deeper folders go up one at a time."""
-    folder = music.slash(folder)
-    tell(music_return=folder)
-    xbmc.executebuiltin(f'ActivateWindow(Music,"{folder}",return)')
-
-
-def open_playing_folder():
-    open_from_outside(playing_folder())
 
 
 def remember_source(title):
@@ -689,7 +678,7 @@ def open_station(name):
     """The marker tells the page that this folder is opened as the station's, not as one of the music library's."""
     folder = station_page(name)
     tell(station_open=folder, music_files="")
-    open_from_outside(folder)
+    xbmc.executebuiltin(f'ActivateWindow(Music,"{folder}",return)')
 
 
 def browse(title, current=""):
@@ -1102,9 +1091,6 @@ def music_back(value=""):
     folder = (path and not path.startswith("plugin://") and path != kodi.home().getProperty("lm.station.open")
               and not kodi.home().getProperty("lm.music.files")) or (path.startswith(music.ALBUMS) and "path" in options)
     page_back = (button < 8000 or button == 9980) and not quick
-    opened = kodi.home().getProperty("lm.music.return")
-    if folder and opened and music.slash(path) == music.slash(opened):
-        folder = False
     if folder and button != 52 and page_back:
         xbmc.executebuiltin("Action(ParentDir)")
         return
@@ -1311,7 +1297,7 @@ def pick(value=""):
     {"run": lambda: xbmc.executebuiltin(value), "way": lambda: rearrange(descending=value == "desc"), "sort": lambda: rearrange(field=value),
      "radio": lambda: radio_choose(descending=value == "desc"), "radio_by": lambda: radio_choose(field=value), "tab": lambda: music_tab(value),
      "sleep": lambda: sleep_timer(value), "page": lambda: open_station(name),
-     "folder": open_playing_folder,
+     "folder": lambda: xbmc.executebuiltin(f'ActivateWindow(Music,"{music.slash(playing_folder())}",return)'),
      "queue": lambda: queue_choice(value),
      "station": lambda: choose_station_folder(name) if value == "folder" else forget_station_folder(name),
      "refresh": refresh}[what]()

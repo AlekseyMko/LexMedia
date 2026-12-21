@@ -90,7 +90,6 @@
 				<param name="flag">[[row_shown(id)]]</param>
 				<param name="shown">[[ALBUMS_READY if id == 104 else "false"]]</param>
 				<param name="before">[["SetProperty(lm.from,home,home)" if id in (104, 105) else "noop"]]</param>
-				<param name="remember">[["SetProperty(lm.music.return,$ESCINFO[ListItem.Property(path)],home)" if id == 104 else "noop"]]</param>
 				<param name="window">[[window]]</param>
 				<param name="provider">[[provider]]</param>
 				<param name="target">[[target]]</param>
