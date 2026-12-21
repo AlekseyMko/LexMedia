@@ -195,8 +195,9 @@ def test_keymap_opens_the_home_menu_on_a_held_ok_and_leaves_a_short_one_to_kodi(
     assert not [node.tag for node in keys if node.tag in ("return", "enter") and not node.get("mod")]
 
 
-def test_keymap_opens_the_page_menu_on_a_held_ok_and_never_a_click():
-    keys = ET.fromstring(assemble.keymap()).find("window1141/keyboard")
+@pytest.mark.parametrize("window", ["window1140", "window1141", "window1143", "window1107"])
+def test_keymap_opens_the_page_menu_on_a_held_ok_and_never_a_click(window):
+    keys = ET.fromstring(assemble.keymap()).find(f"{window}/keyboard")
     menu = keys.find("menu").text
     held = {node.tag: node.text for node in keys if node.get("mod") == "longpress"}
     short = {node.tag: node.text for node in keys if not node.get("mod")}
