@@ -2,9 +2,9 @@
 
 ## Unreleased
 
-- On Home, holding Enter opens the LexMedia menu in every row, including Continue Watching. Pressing it briefly still opens the item.
+- On CoreELEC boxes with Android on the internal storage, the power menu offers Reboot to Android below Reboot. The entry uses the CoreELEC command and only appears under the condition CoreELEC's Estuary uses.
 
-- On title pages, holding Enter does what the Menu key does: it opens the menu of the focused episode, season or similar title. Where the Menu key opens nothing, such as on cast and the page buttons, holding Enter does nothing instead of acting like a press.
+- On CoreELEC, Settings > Advanced lists CoreELEC below System. It opens the CoreELEC settings add-on, for example to pair Bluetooth devices. The entire row stays hidden when the add-on is disabled or missing, including when returning from a submenu.
 
 - With a remote, Left from the buttons beside the on-screen keyboard (OK, Cancel, layout and IP address) moves the focus to the keys. Before, the focus stayed on the buttons.
 
