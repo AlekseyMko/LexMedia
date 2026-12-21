@@ -233,15 +233,15 @@ def test_custom_windows_load_from_both_canvases_without_a_clash():
     assert stand_in('<window type="window" id="1140">\n<control id="50">') == f'<window type="window" id="{1140 + STAND_IN}">\n<control id="50">'
 
 
-def test_music_is_found_by_the_names_of_folders_and_files(tmp_path):
-    for name in ("Album of Cats/01. Cat Stevens - Wild World.mp3", "Metal/Motorhead - Ace.mp3", "Metal/Dio - Cat Dance.mp3", "Radio/Station/Cat - Cut.mp3", "Metal/cat.txt"):
-        file = tmp_path / name
-        file.parent.mkdir(parents=True, exist_ok=True)
-        file.touch()
-    albums, songs = search.music_files("cat", f"{tmp_path}/")
-    assert [album["title"] for album in albums] == ["Album of Cats"]
-    assert [(song["artist"], song["title"]) for song in songs] == [("Cat Stevens", "Wild World"), ("Dio", "Cat Dance")]
-    assert search.song_of("/fixtures/Music/Jazz/Solo.mp3")["title"] == "Solo"
+def test_music_is_asked_in_the_spellings_kodi_tells_apart():
+    assert search.spellings(" cat ") == ["cat"]
+    assert search.spellings("") == []
+    spelled = search.spellings("мёртвые души")
+    assert {"мёртвые души", "Мёртвые души", "МЁРТВЫЕ ДУШИ", "Мёртвые Души", "мертвые души", "Мертвые души"} <= set(spelled)
+    assert len(spelled) == len(set(spelled))
+    asked = search.music_question("title", "Ёж", ["title"])
+    assert {"field": "title", "operator": "contains", "value": "еж"} in asked["filter"]["or"]
+    assert asked["limits"] == {"start": 0, "end": search.MUSIC_ROWS} and asked["properties"] == ["title"]
 
 
 def test_place_of_the_specials():
