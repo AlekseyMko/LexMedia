@@ -55,7 +55,7 @@ UP_DOWN = {"": [], "volume": ["<up>VolumeUp</up>", "<down>VolumeDown</down>"],
 def keymap(arrows, click, bound, menu):
     """The file for userdata/keymaps, or "" when nothing departs from the usual.
 
-    arrows: what Up and Down do, "" for the panel, "volume" or "chapters" as in Kodi. menu: OK opens the panel as in Kodi, whose own long press still pauses.
+    arrows: what Up and Down do, "" for the panel, "volume" or "chapters" as in Kodi. menu: OK opens the panel as in Kodi.
     """
     keys = [f'<key id="{code}">{ACTIONS[name]}</key>' for name, code in bound.items() if name in ACTIONS]
     if not keys and not UP_DOWN.get(arrows) and not click and not menu:
