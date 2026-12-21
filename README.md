@@ -14,7 +14,7 @@
 - **Music.** Browse scanned tracks by artist, album or genre. Play or shuffle a local folder. On Home, use the mini player to pause or resume music without opening Now Playing.
 - **Radio.** Switch to List to see details beside the selected station. Descriptions, artwork and program information depend on your Kodi PVR provider.
 - **Live TV (beta).** Watch TV channels from a Kodi PVR add-on. Browse the channel list or the guide, and pick a channel group. Without TV channels, Live TV leads to Kodi's PVR add-ons.
-- **Appearance.** Pick a palette and change card density in Appearance. Reorder libraries in Manage Libraries. Advanced settings use Kodi's own categories.
+- **Appearance.** Pick a palette and change card density in Appearance. Reorder libraries in Manage Libraries. Advanced settings use Kodi's own categories. On CoreELEC, Advanced also opens the CoreELEC settings.
 
 ## Try it in Kodi
 

@@ -2,8 +2,11 @@
 
 ## Unreleased
 
-- Live TV (beta) opens Kodi's TV channels from the side menu. The channel list shows what is on with its progress, and the guide shows the programmes of every channel in a grid. The chip of the page switches between Channels and Guide, and the group chip opens Kodi's choice of channel groups. Without TV channels, two centered buttons let you open Kodi's PVR add-ons or hide Live TV and return Home. During playback, Up and Down show the channel they choose with its number, logo and programme, and OK switches to it. Show or hide the entry under Settings → Appearance → Display → Live TV (beta). Radio opens through Libraries or its own shortcut.
-- Open favorites first applies to the TV channels and the radio. The startup option Live TV opens the TV channels, and Home when there are none.
+- On CoreELEC boxes with Android on the internal storage, the power menu offers Reboot to Android below Reboot. The entry uses the CoreELEC command and only appears under the condition CoreELEC's Estuary uses.
+
+- On CoreELEC, Settings > Advanced lists CoreELEC below System. It opens the CoreELEC settings add-on, for example to pair Bluetooth devices. The entire row stays hidden when the add-on is disabled or missing, including when returning from a submenu.
+
+- With a remote, Left from the buttons beside the on-screen keyboard (OK, Cancel, layout and IP address) moves the focus to the keys. Before, the focus stayed on the buttons.
 
 - With the libraries in the side menu, the side menu no longer shows Libraries as well. Each library appears once. Up and Down move between Home and the first library that is shown. With the libraries switched off in Appearance, the side menu shows Libraries. The radio entry labelled Live TV is gone: Radio opens through Libraries, which is then the current entry.
 
@@ -27,6 +30,5 @@
 ### Differences from Plezy
 
 - Radio List shows the current station's description and artwork beside the list.
-- Live TV opens on the channel list. Plezy opens it on the guide. Live TV is in the side menu even without TV channels, unless it is hidden in Appearance; Plezy shows it only when a server has Live TV.
 - The mini player shares space with the current page. Lists keep their type size and give up visible rows during playback.
 - Advanced settings use Kodi's native categories and navigation.
