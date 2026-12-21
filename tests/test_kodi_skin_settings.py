@@ -237,6 +237,8 @@ def test_advanced_offers_the_coreelec_settings_only_where_the_addon_is_enabled(s
     assert row.findtext("visible") == shown
     group = next(node for node in window.iter("control") if row in node)
     assert group.findtext("visible") == shown
+    siblings = list(next(node for node in window.iter() if group in list(node)))
+    assert siblings[siblings.index(group) + 1].findtext("visible") == shown
     assert any(node.text == "lexmedia/icons/SetCoreelec.png" for node in group.iter("texture"))
     assert (skin_built / "media/lexmedia/icons/SetCoreelec.png").is_file()
     above, below = buttons["ActivateWindow(systemsettings)"], buttons["ActivateWindow(gamesettings)"]

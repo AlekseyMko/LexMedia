@@ -666,6 +666,15 @@ def ways(tag, rows, number, step, end):
     return "".join(out) + f"<{tag}>{end}</{tag}>\n"
 
 
+def group_when(row):
+    if not row.get("visible"):
+        return ""
+    # Only mapped settings can depend on values the helper is still syncing.
+    if "how" in row:
+        return f"<visible>[{escape(row['visible'])}] | String.IsEmpty(Window(home).Property(lm.synced))</visible>\n"
+    return f"<visible>{escape(row['visible'])}</visible>\n"
+
+
 def row_xml(c, row, number, rows, position):
     control, height, wide = row["control"], row_height(row), row["width"]
     up = ways("onup", rows, number, -1, row.get("up", "noop"))
@@ -675,11 +684,7 @@ def row_xml(c, row, number, rows, position):
         ink, muted = f"$VAR[LMI_{row['id']}]", f"$VAR[LMM_{row['id']}]"
     shown_when = f"<visible>{escape(row['visible'])}</visible>\n" if row.get("visible") else ""
     enabled = f"<enable>{escape(row['enabled'])}</enable>\n" if row.get("enabled") else ""
-    group_when = shown_when
-    # Only mapped settings can depend on values the helper is still syncing.
-    if shown_when and "how" in row:
-        group_when = f"<visible>[{escape(row['visible'])}] | String.IsEmpty(Window(home).Property(lm.synced))</visible>\n"
-    out = [f'<control type="group">\n<width>{c.u(wide)}</width>\n<height>{c.u(height)}</height>\n{group_when}']
+    out = [f'<control type="group">\n<width>{c.u(wide)}</width>\n<height>{c.u(height)}</height>\n{group_when(row)}']
     right = row.get("stop", row.get("right", "noop"))
     onleft = f"{row['leave']}<onright>{right}</onright>\n"
     click = row.get("click") or (click_of(row) if "how" in row else "")
@@ -933,7 +938,7 @@ def detail_rows(c, page, wide):
         elif number and rows[number - 1]["section"] != row["section"]:
             body.append(f'<control type="group">\n<width>{c.u(wide)}</width>\n<height>{c.u(row.get("gap", HEAD_SPACE + 10))}</height>\n</control>\n')
         body.append(row_xml(c, row, number, rows, place[number]))
-        body.append(f'<control type="group">\n<width>{c.u(wide)}</width>\n<height>{c.u(GAP)}</height>\n</control>\n')
+        body.append(f'<control type="group">\n<width>{c.u(wide)}</width>\n<height>{c.u(GAP)}</height>\n{group_when(row)}</control>\n')
     return "".join(body), headed
 
 
