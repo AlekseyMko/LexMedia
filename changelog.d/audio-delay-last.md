@@ -1,0 +1,1 @@
+- The audio delay row is now the last row of the audio track list, as the subtitle delay is in the subtitle list. The list opens on the playing track as before.
