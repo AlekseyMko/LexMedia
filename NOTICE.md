@@ -5,6 +5,7 @@ Original LexMedia code by Oleksii Mykhailenko is licensed under [GPL-2.0-only](L
 | Component | Origin and terms |
 | --- | --- |
 | Base skin | Estuary by phil65 and Ichabod Fletchman, Team Kodi. LexMedia replaces windows, styles and navigation. [Original notice](kodi-skin/src/estuary/LICENSE.txt). Code under GPLv2, artwork under [CC BY-SA 4.0](kodi-skin/src/licenses/CC-BY-SA-4.0.txt). |
+| Reboot to Android | The power menu entry follows CoreELEC's Estuary menu ([CoreELEC/xbmc](https://github.com/CoreELEC/xbmc), GPL-2.0-or-later): the `/usr/sbin/rebootfromnand` command and its visibility condition. |
 | Interface reference | [Plezy](https://github.com/edde746/plezy), TV mode. The measurements and settings inventory are in kodi-skin/reference. This is an independent Kodi project. |
 | Localization | Original LexMedia catalogs and overrides use [GPL-2.0-only](LICENSE). See the [catalog guide](TRANSLATIONS.md). Estuary strings keep their original terms. |
 | Icons | Google Material Icons and Material Symbols, adapted to the skin from reference paths. [Apache 2.0](kodi-skin/src/licenses/material-icons-apache-2.0.txt). |
