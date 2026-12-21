@@ -33,7 +33,9 @@ def art(item):
 
 
 def merge(movies, episodes, following, limit=LIMIT, language="en"):
-    """Newest first; a show with an episode left half way does not also offer its next one."""
+    """Newest first; a show with an episode left half way does not also offer its next one.
+    A show with several episodes left half way offers only the one played last."""
+    episodes = list({item["tvshowid"]: item for item in sorted(episodes, key=lambda item: item.get("lastplayed", ""))}.values())
     started = {item["tvshowid"] for item in episodes}
     entries = [entry("movie", item) for item in movies] + [entry("episode", item, language=language) for item in episodes]
     entries += [entry("episode", item, lastplayed, language) for item, lastplayed in following if item["tvshowid"] not in started]
@@ -52,8 +54,10 @@ def shown(entries, hidden):
 
 
 def collect(call, language="en"):
+    """Watched episodes are left out of the in-progress ones, so their show offers the next unwatched episode."""
     movies = call("VideoLibrary.GetMovies", {"filter": IN_PROGRESS, "properties": MOVIE}).get("movies", [])
-    episodes = call("VideoLibrary.GetEpisodes", {"filter": IN_PROGRESS, "properties": EPISODE}).get("episodes", [])
+    episodes = call("VideoLibrary.GetEpisodes", {"filter": IN_PROGRESS, "properties": EPISODE + ["playcount"]}).get("episodes", [])
+    episodes = [item for item in episodes if not item.get("playcount")]
     following = []
     for show in call("VideoLibrary.GetInProgressTVShows", {"properties": ["lastplayed"]}).get("tvshows", []):
         season = call("VideoLibrary.GetEpisodes", {"tvshowid": show["tvshowid"], "properties": EPISODE + ["playcount"]}).get("episodes", [])

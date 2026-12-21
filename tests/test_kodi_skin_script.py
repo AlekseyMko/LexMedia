@@ -32,6 +32,11 @@ def test_show_with_a_started_episode_does_not_offer_the_next_one():
     assert [row["dbid"] for row in rows] == [2]
 
 
+def test_show_with_several_started_episodes_offers_the_one_played_last():
+    rows = continue_watching.merge([], [episode(3, 7, "2026-03-02", 590), episode(4, 7, "2026-03-03", 30), episode(2, 8, "2026-03-01", 30)], [])
+    assert [row["dbid"] for row in rows] == [4, 2]
+
+
 def test_continue_row_is_limited():
     assert len(continue_watching.merge([movie(n, str(n)) for n in range(50)], [], [])) == continue_watching.LIMIT
 
@@ -56,6 +61,19 @@ def test_collect_offers_the_episode_after_the_last_watched_not_the_first_unwatch
             return {"tvshows": [{"tvshowid": 8, "lastplayed": "2026-02-01"}]}
         return {"episodes": season} if params.get("tvshowid") == 8 else {}
     assert [row["dbid"] for row in continue_watching.collect(call)] == [5]
+
+
+def test_collect_offers_the_next_unwatched_episode_instead_of_a_watched_one_seen_again():
+    again = episode(2, 8, "2026-03-01", 30) | {"playcount": 1}
+    season = [episode(1, 8, "2026-02-01") | {"playcount": 1}, again, episode(3, 8, "") | {"playcount": 0}]
+
+    def call(method, params):
+        if method.endswith("GetInProgressTVShows"):
+            return {"tvshows": [{"tvshowid": 8, "lastplayed": "2026-03-01"}]}
+        if params.get("filter") == continue_watching.IN_PROGRESS:
+            return {"episodes": [again]}
+        return {"episodes": season} if params.get("tvshowid") == 8 else {}
+    assert [row["dbid"] for row in continue_watching.collect(call)] == [3]
 
 
 def test_collect_leaves_out_a_show_with_nothing_left_to_watch():
