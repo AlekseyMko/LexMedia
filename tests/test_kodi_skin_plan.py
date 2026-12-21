@@ -57,12 +57,27 @@ def test_s1_what_the_start_does():
 
 @piece("S1")
 def test_s1_radio_opens_on_the_favourites_only_when_there_are_some():
-    address = module("startup").radio_window
+    address = module("startup").channels_window
     groups = [{"label": "All channels", "file": "pvr://channels/radio/All%20channels@-1/"}, {"label": "Favourites", "file": "pvr://channels/radio/Favourites@7/"}]
-    assert address(groups, False) == "ActivateWindow(RadioChannels)"
-    assert address(groups, True) == 'ActivateWindow(RadioChannels,"pvr://channels/radio/Favourites@7/",return)'
-    assert address(groups[:1], True) == "ActivateWindow(RadioChannels)"
-    assert address([{"label": "Избранное", "file": "pvr://channels/radio/x@7/"}], True).endswith('x@7/",return)')
+    assert address("RadioChannels", groups, False) == "ActivateWindow(RadioChannels)"
+    assert address("RadioChannels", groups, True) == 'ActivateWindow(RadioChannels,"pvr://channels/radio/Favourites@7/",return)'
+    assert address("RadioChannels", groups[:1], True) == "ActivateWindow(RadioChannels)"
+    assert address("RadioChannels", [{"label": "Избранное", "file": "pvr://channels/radio/x@7/"}], True).endswith('x@7/",return)')
+
+
+@piece("S1")
+def test_s1_the_channel_groups_come_from_kodis_folder_names():
+    groups = module("startup").channel_groups("pvr://channels/tv/", ["Alle%20Sender@-1", "Favorites@1"])
+    assert groups == [{"label": "Alle Sender", "file": "pvr://channels/tv/Alle%20Sender@-1/"}, {"label": "Favorites", "file": "pvr://channels/tv/Favorites@1/"}]
+    assert module("startup").channels_window("TVChannels", groups, True) == 'ActivateWindow(TVChannels,"pvr://channels/tv/Favorites@1/",return)'
+
+
+@piece("S1")
+def test_s1_tv_opens_on_the_favourites_like_the_radio():
+    address = module("startup").channels_window
+    groups = [{"label": "All channels", "file": "pvr://channels/tv/All%20channels@-1/"}, {"label": "Favorites", "file": "pvr://channels/tv/Favorites@3/"}]
+    assert address("TVChannels", groups, False) == "ActivateWindow(TVChannels)"
+    assert address("TVChannels", groups, True) == 'ActivateWindow(TVChannels,"pvr://channels/tv/Favorites@3/",return)'
 
 
 @piece("S2")

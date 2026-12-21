@@ -1265,8 +1265,8 @@ def blur(picture):
 PAGES = {"albums": albums_page, "tagtracks": tagged_tracks, "station": station_list}
 def radio_builtin():
     wanted = xbmc.getCondVisibility("Skin.HasSetting(radio_favourites)")
-    groups = kodi.call("Files.GetDirectory", {"directory": RADIO_GROUPS, "media": "files"}).get("files", []) if wanted else []
-    return startup.radio_window(groups, wanted)
+    groups = startup.channel_groups(RADIO_GROUPS, xbmcvfs.listdir(RADIO_GROUPS)[0]) if wanted else []
+    return startup.channels_window("RadioChannels", groups, wanted)
 
 
 def radio(value=""):

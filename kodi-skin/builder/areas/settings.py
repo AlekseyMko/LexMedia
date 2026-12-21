@@ -191,7 +191,10 @@ def synthetic(page):
         return [{"id": "quick_jumps", "shape": "switch", "page": "appearance", "order": [1, 3.5], "title": own("quick_jumps"), "description": own("quick_jumps_note"),
                  "icon": "speed", "late": True, "state": "!Skin.HasSetting(no_quick_jumps)", "click": "Skin.ToggleSetting(no_quick_jumps)", "synthetic": True},
                 {"id": "menu_libraries", "shape": "switch", "page": "appearance", "order": [1, 3.6], "title": own("menu_libraries"), "description": own("menu_libraries_note"),
-                 "icon": "video-library", "late": True, "state": "!Skin.HasSetting(no_menu_libraries)", "click": "Skin.ToggleSetting(no_menu_libraries)", "synthetic": True}]
+                 "icon": "video-library", "late": True, "state": "!Skin.HasSetting(no_menu_libraries)", "click": "Skin.ToggleSetting(no_menu_libraries)", "synthetic": True},
+                {"id": "menu_live_tv", "shape": "switch", "page": "appearance", "order": [5, 0.5], "title": own("menu_live_tv"), "description": own("menu_live_tv_note"),
+                 "icon": "live_tv", "late": True, "state": "!Skin.HasSetting(no_menu_live_tv)", "click": "Skin.ToggleSetting(no_menu_live_tv)", "synthetic": True,
+                 "sectionTitle": entries()["live_tv_default_favorites"]["sectionTitle"]}]
     return []
 
 
