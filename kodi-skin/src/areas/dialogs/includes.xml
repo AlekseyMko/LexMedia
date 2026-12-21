@@ -20,8 +20,6 @@
 		<param name="up_alt2">noop</param>
 		<param name="up_alt2_if">false</param>
 		<param name="down">noop</param>
-		<param name="left"></param>
-		<param name="right"></param>
 		<param name="visible">true</param>
 		<param name="wmin">{{64}}</param>
 		<param name="wmax">{{416}}</param>
@@ -45,8 +43,6 @@
 				<onup condition="$PARAM[up_alt2_if]">$PARAM[up_alt2]</onup>
 				<onup>$PARAM[up]</onup>
 				<ondown>$PARAM[down]</ondown>
-				<onleft>$PARAM[left]</onleft>
-				<onright>$PARAM[right]</onright>
 				<visible>$PARAM[visible]</visible>
 			</control>
 		</definition>
