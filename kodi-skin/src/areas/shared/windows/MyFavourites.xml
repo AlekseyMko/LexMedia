@@ -27,6 +27,7 @@
 				<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
 				<onleft>9000</onleft>
 				<onright>noop</onright>
+				<animation effect="fade" start="100" end="0" time="0" condition="!Integer.IsGreater(Container(50).NumItems,0) + !Container(50).IsUpdating">Conditional</animation>
 				<repeat d="1..5">
 				<include content="LM_MusicGrid_[[d]]" condition="$EXP[lm_density_[[d]]]">
 					<param name="id">50</param>

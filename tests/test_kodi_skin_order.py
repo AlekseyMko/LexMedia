@@ -204,4 +204,15 @@ def test_favourites_is_a_section_with_the_side_menu_and_music_cards(skin_built):
         assert sorted(item.get("content") for item in panel.findall("include")) == [f"LM_MusicGrid_{d}" for d in range(1, 6)]
         assert [action.text for action in panel.findall("onleft")][-1] == "9000"
     shared_text = (skin_built / "uhd/Includes_LexMedia_Shared.xml").read_text()
-    assert '<expression name="lm_section_9007">Window.IsActive(favouritesbrowser)</expression>' in shared_text
+    assert '<expression name="lm_section_9007">Window.IsActive(favouritesbrowser) + $EXP[lm_menu_favourites]</expression>' in shared_text
+
+
+def test_empty_favourites_show_the_message_instead_of_the_parent_item(skin_built):
+    """With no favourites Kodi still lists a ".." item: the panel fades out while the message shows, and stays focusable."""
+    for canvas in ("xml", "uhd"):
+        window = ET.parse(skin_built / canvas / "MyFavourites.xml").getroot()
+        panel = window.find(".//control[@id='50']")
+        message = next(group for group in window.iter("control") if group.get("type") == "group" and any(label.findtext("label") == "$LOCALIZE[31945]" for label in group.findall("control")))
+        hidden = [node.get("condition") for node in panel.findall("animation") if node.text == "Conditional"]
+        assert hidden == [message.findtext("visible")]
+        assert panel.find("visible") is None

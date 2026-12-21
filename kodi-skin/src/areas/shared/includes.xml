@@ -40,7 +40,7 @@
 	<expression name="lm_section_9025">$EXP[lm_menulib_here_series]</expression>
 	<expression name="lm_menu_libs">!Skin.HasSetting(no_menu_libraries)</expression>
 	<expression name="lm_menu_favourites">Skin.HasSetting(menu_favourites)</expression>
-	<expression name="lm_section_9007">Window.IsActive(favouritesbrowser)</expression>
+	<expression name="lm_section_9007">Window.IsActive(favouritesbrowser) + $EXP[lm_menu_favourites]</expression>
 	<expression name="lm_section_9003">[Window.IsActive(videos) | Window.IsActive(music) | Window.IsActive(radiochannels) | Window.IsActive(1140) | [Window.IsActive(1141) + !$EXP[lm_from_home] + !$EXP[lm_from_search]]] + !String.IsEqual(Window(home).Property(lm.from),home) + Skin.HasSetting(no_menu_libraries)</expression>
 	<expression name="lm_section_9004">Window.IsActive(tvchannels) | Window.IsActive(tvguide) | Window.IsActive([[TV_HINT]])</expression>
 	<expression name="lm_menu_last_here">String.IsEqual(Window(home).Property(lm.menu.last.in),Window.Property(xmlfile))</expression>
