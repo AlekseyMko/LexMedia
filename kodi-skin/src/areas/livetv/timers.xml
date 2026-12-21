@@ -10,8 +10,8 @@
 	<timer>
 		<name>lm_tv_arrived</name>
 		<description>The TV channels came while the page that says they are missing is open, as when the PVR add-on starts after Kodi: they open in its place</description>
-		<start>Window.IsActive(1170) + PVR.HasTVChannels</start>
-		<stop>!Window.IsActive(1170) | !PVR.HasTVChannels</stop>
+		<start>Window.IsActive(1171) + PVR.HasTVChannels</start>
+		<stop>!Window.IsActive(1171) | !PVR.HasTVChannels</stop>
 		<onstart>LexMedia(live_tv,replace)</onstart>
 	</timer>
 </timers>

@@ -76,7 +76,7 @@ def music_area(monkeypatch, tmp_path):
     package = ModuleType("queue_edits_fixture")
     package.__path__ = [str(LIB)]
     monkeypatch.setitem(sys.modules, package.__name__, package)
-    for submodule in ("area_library", "startup", "wrap"):
+    for submodule in ("area_library", "wrap"):
         monkeypatch.setitem(sys.modules, f"{package.__name__}.{submodule}", ModuleType(submodule))
     monkeypatch.setitem(sys.modules, f"{package.__name__}.kodi", SimpleNamespace(call=player.call, home=lambda: player))
     monkeypatch.setitem(sys.modules, "xbmc", SimpleNamespace(getInfoLabel=player.label, getCondVisibility=player.visible, executebuiltin=player.builtin))

@@ -7,7 +7,7 @@ from .. import layout
 FONTS = {}
 LIST = 56  # the channel list; the radio's views are 50 and 51 in the same window
 GRID = 50  # the guide, whose window has no other view
-HINT = 1170  # the page without TV channels
+HINT = 1171  # the page without TV channels
 ROW = 82
 CHANNEL = 240  # the column of the channels in the guide
 RULER = 32

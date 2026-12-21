@@ -2,8 +2,10 @@ import importlib
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
+from test_kodi_skin_queue_edits import music_area
 
 ROOT = Path(__file__).resolve().parents[1] / "kodi-skin"
 sys.path[:0] = [str(ROOT), str(ROOT / "script/resources/lib")]
@@ -13,6 +15,103 @@ from builder.areas import livetv, settings  # noqa: E402
 
 def startup():
     return importlib.import_module("lexmedia.startup")
+
+
+@pytest.fixture
+def pvr(music_area, monkeypatch):
+    music, _ = music_area
+    area = importlib.import_module(f"{music.__package__}.area_livetv")
+    state = SimpleNamespace(visible=set(), commands=[], folders=[], paths=[])
+
+    def listdir(path):
+        state.paths.append(path)
+        return state.folders, []
+
+    monkeypatch.setattr(area.xbmc, "getCondVisibility", state.visible.__contains__)
+    monkeypatch.setattr(area.xbmc, "executebuiltin", state.commands.append)
+    monkeypatch.setattr(area.xbmcvfs, "listdir", listdir, raising=False)
+    return area, state
+
+
+def test_live_tv_without_channels_opens_the_setup_page(pvr):
+    area, state = pvr
+    state.visible.add("Skin.HasSetting(radio_favourites)")
+    area.live_tv()
+    assert state.commands == ["ActivateWindow(1171)"]
+    assert area.HINT == livetv.HINT
+    assert not state.paths
+
+
+def test_tv_and_radio_skip_group_lookup_when_favourites_are_off(pvr):
+    area, state = pvr
+    state.visible.add("PVR.HasTVChannels")
+    area.live_tv()
+    area.area_music.radio()
+    assert state.commands == ["ActivateWindow(TVChannels)", "ActivateWindow(RadioChannels)"]
+    assert not state.paths
+
+
+@pytest.mark.parametrize("value, expected", [
+    ("", 'ActivateWindow(TVChannels,"pvr://channels/tv/Favorites@3/",return)'),
+    ("replace", 'ReplaceWindow(TVChannels,"pvr://channels/tv/Favorites@3/")'),
+])
+def test_live_tv_opens_favourites_and_can_replace_the_setup_page(pvr, value, expected):
+    area, state = pvr
+    state.visible.update(["PVR.HasTVChannels", "Skin.HasSetting(radio_favourites)"])
+    state.folders = ["All%20channels@-1", "Favorites@3"]
+    area.live_tv(value)
+    assert state.paths == ["pvr://channels/tv/"]
+    assert state.commands == [expected]
+
+
+@pytest.mark.parametrize("folders, expected", [
+    (["All@-1", "Favourites@7"], 'ActivateWindow(RadioChannels,"pvr://channels/radio/Favourites@7/",return)'),
+    (["All@-1", "Jazz@7"], "ActivateWindow(RadioChannels)"),
+])
+def test_radio_looks_for_favourites_in_the_radio_folders(pvr, folders, expected):
+    area, state = pvr
+    state.visible.add("Skin.HasSetting(radio_favourites)")
+    state.folders = folders
+    area.area_music.radio()
+    assert state.paths == ["pvr://channels/radio/"]
+    assert state.commands == [expected]
+
+
+@pytest.mark.parametrize("event", ["empty", "channels", "leave", "abort"])
+def test_start_waits_for_pvr_and_only_replaces_an_empty_tv_window(pvr, monkeypatch, event):
+    area, state = pvr
+    state.visible.add("Window.IsActive(tvchannels)")
+    polls, waits = [], []
+
+    def call(method, params):
+        if method == "Settings.GetSettingValue":
+            assert params == {"setting": "lookandfeel.startupwindow"}
+            return {"value": 10700}
+        assert (method, params) == ("PVR.GetProperties", {"properties": ["available"]})
+        polls.append(len(waits))
+        return {"available": len(polls) == 2}
+
+    def wait(seconds):
+        assert not state.commands
+        waits.append(seconds)
+        if len(waits) == 2:  # First wait after the PVR became ready.
+            if event == "channels":
+                state.visible.add("PVR.HasTVChannels")
+            elif event == "leave":
+                state.visible.remove("Window.IsActive(tvchannels)")
+            elif event == "abort":
+                return True
+        return False
+
+    monkeypatch.setattr(area.kodi, "call", call)
+    monkeypatch.setattr(area.xbmc, "Monitor", lambda: SimpleNamespace(waitForAbort=wait), raising=False)
+    area.start()
+    assert polls == [0, 1]
+    if event == "empty":
+        assert waits == [area.START_STEP_S] * (1 + area.SETTLE_STEPS)
+        assert state.commands == ["ReplaceWindow(Home)"]
+    else:
+        assert not state.commands
 
 
 @pytest.mark.parametrize("canvas", ["xml", "uhd"])
@@ -61,6 +160,7 @@ def test_without_tv_channels_live_tv_explains_and_leads_to_the_pvr_add_ons(skin_
     timers = (skin_built / "xml/Timers.xml").read_text()
     assert "lm_tv_arrived" in timers and "NotifyAll(script.lexmedia,live_tv|replace)" in timers
     assert f"Window.IsActive({livetv.HINT}) + PVR.HasTVChannels" in timers
+    assert f"!Window.IsActive({livetv.HINT}) | !PVR.HasTVChannels" in timers
     assert livetv.HINT not in settings.WINDOWS.values()
 
 

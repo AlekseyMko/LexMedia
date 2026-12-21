@@ -7,7 +7,7 @@ from . import area_music, kodi, startup
 TV_GROUPS = "pvr://channels/tv/"
 PVR_CLIENTS = "kodi.pvrclient"
 INSTALLED_PVR, REPOSITORY_PVR = f"addons://user/{PVR_CLIENTS}", f"addons://default_binary_addons_source/{PVR_CLIENTS}"
-HINT = 1170  # the page that says what Live TV needs
+HINT = 1171  # the page that says what Live TV needs
 START_STEPS, START_STEP_S = 60, 0.5  # how long the start waits for the PVR to be ready
 SETTLE_STEPS = 4  # the TV channels may follow a moment after the PVR reports it is ready
 PAGES_OF = {False: (("TVChannels", 19019, "SetListAll"), ("TVGuide", 19069, "SetSchedule")),
