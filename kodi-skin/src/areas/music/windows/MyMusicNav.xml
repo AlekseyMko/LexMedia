@@ -8,6 +8,7 @@
 	<onload condition="String.IsEqual(Skin.String(music_tab),playlists) + !String.IsEmpty(Window(home).Property(lm.return))">SetFocus(76,0,absolute)</onload>
 	<onload>ClearProperty(lm.return,home)</onload>
 	<onunload>ClearProperty(lm.menu,home)</onunload>
+	<onunload>ClearProperty(lm.opening,home)</onunload>
 	<animation effect="fade" start="0" end="100" time="220" condition="![$EXP[lm_reduced]]">WindowOpen</animation>
 	<controls>
 		<control type="group" id="5000">

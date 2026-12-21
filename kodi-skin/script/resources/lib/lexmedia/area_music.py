@@ -181,10 +181,28 @@ def album_card(tile, order, heading, density, face):
     return tile["path"], item, True
 
 
+def network_source(path):
+    """A source Kodi opens over the network: the only tile whose folder can fail to open."""
+    return path if "://" in path and not path.startswith("plugin://") else ""
+
+
+def warn_unreachable():
+    """OK on a network source left its address in lm.opening. Kodi lists the albums again when that folder could not be opened;
+    the Music window still shows the album list then, unlike Back from a folder that did open."""
+    home = kodi.home()
+    if not home.getProperty("lm.opening"):
+        return
+    home.clearProperty("lm.opening")
+    if label("Container.FolderPath").startswith(music.ALBUMS):
+        xbmcgui.Dialog().notification(label("$LOCALIZE[257]"), label("$LOCALIZE[15301]"), xbmcgui.NOTIFICATION_ERROR, 5000)
+
+
 def albums_page(options):
     if options.get("group") in tag_music.GROUPS:
         return tagged_grid(options)
     folder, albums = options.get("path", ""), Albums()
+    if not folder:
+        warn_unreachable()
     if folder and not music.inside(folder, music_roots()):
         return []
     tiles = albums_tiles(folder, albums)
@@ -966,7 +984,8 @@ def tagged_selection(file="", shuffled=False):
 
 
 def select_row():
-    """OK on a song plays from that row in order; Kodi would keep the shuffle on."""
+    """OK on a song plays from that row in order; Kodi would keep the shuffle on. Select is posted, not awaited: a call that waits for Kodi
+    keeps Python's lock, and a folder Kodi cannot open sends it back to the album list, which needs Python to load."""
     if label("System.CurrentControlID") == str(GRID) and label(f"Container({GRID}).ListItem.Property(tag_path)"):
         xbmc.executebuiltin("Action(Select)")
         return
@@ -975,7 +994,7 @@ def select_row():
         return
     if label("System.CurrentControlID") == str(ROWS) and label("Container.FolderPath").startswith(tag_music.SONGS):
         if not tagged_selection(label(f"Container({ROWS}).ListItem.FileNameAndPath")):
-            xbmc.executebuiltin("Action(Select)", True)
+            xbmc.executebuiltin("Action(Select)")
         return
     if label("System.CurrentControlID") == str(ROWS) and not xbmc.getCondVisibility(f"Container({ROWS}).ListItem.IsFolder") and xbmc.getCondVisibility("Playlist.IsRandom(music)"):
         if xbmc.getCondVisibility("Player.HasAudio"):
@@ -984,7 +1003,9 @@ def select_row():
             xbmc.executebuiltin("PlayerControl(RandomOff)", True)
     if label("System.CurrentControlID") == str(ROWS):
         remember_source(kodi.home().getProperty("lm.page.title"))
-    xbmc.executebuiltin("Action(Select)", True)
+    if label("System.CurrentControlID") == str(GRID):
+        tell(opening=network_source(label(f"Container({GRID}).ListItem.FolderPath")))
+    xbmc.executebuiltin("Action(Select)")
 
 
 def play_row():
