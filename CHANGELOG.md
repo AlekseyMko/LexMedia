@@ -18,9 +18,12 @@
 - Choose Grid or List independently per video library. Folders use a tree.
 - Open the menu on an episode thumbnail. On keyboards that send repeats, holding Enter opens the menu while the key is down. Releasing it leaves the menu open.
 - Browse music by artist, album, genre, track or folder. Track rows scroll below a fixed toolbar.
+- Settings has a Player buttons page for the keys during video playback. Up and Down open the menu, change the volume or jump to the next or previous chapter as in Kodi. OK can open the menu as in Kodi, and holding OK still pauses. Opening the menu with Up and Down and pausing with OK remain the default. The Player controls list shows the keys of the current choices.
+- Changes to Up and Down and reassigned playback keys take effect without restarting Kodi.
 
 ### Differences from Plezy
 
 - Radio List shows the current station's description and artwork beside the list.
 - The mini player shares space with the current page. Lists keep their type size and give up visible rows during playback.
 - Advanced settings use Kodi's native categories and navigation.
+- Player navigation is a choice of three actions for Up and Down on the Player buttons page, next to a Kodi choice for OK.

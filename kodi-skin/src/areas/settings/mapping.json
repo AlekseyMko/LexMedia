@@ -35,6 +35,9 @@
    "window": 1166,
    "title": "video_player_controls"
   },
+  "player_buttons": {
+   "window": 1170
+  },
   "advanced": {
    "window": 1167
   }
@@ -141,13 +144,55 @@
   },
   "video_player_navigation": {
    "how": "skin",
-   "kind": "bool",
-   "name": "no_player_arrows",
-   "invert": true,
-   "then": "LexMedia(keys_changed)",
+   "kind": "choice",
+   "name": "player_arrows",
+   "values": {
+    "MENU": "",
+    "VOLUME": "volume",
+    "CHAPTERS": "chapters"
+   },
+   "options": [
+    {
+     "value": "MENU",
+     "label": {
+      "en": "Open the menu",
+      "ru": "Открыть меню"
+     }
+    },
+    {
+     "value": "VOLUME",
+     "label": {
+      "en": "Volume",
+      "ru": "Громкость"
+     }
+    },
+    {
+     "value": "CHAPTERS",
+     "label": {
+      "en": "Jump to chapters",
+      "ru": "Переход по главам"
+     }
+    }
+   ],
+   "keymap": true,
+   "page": "player_buttons",
+   "order": [
+    1,
+    1
+   ],
+   "sectionTitle": null,
+   "icon": "swap_vert",
+   "title": {
+    "en": "Up and Down during playback",
+    "ru": "Вверх и вниз при воспроизведении"
+   },
+   "description": {
+    "en": "What Up and Down do while a video plays.",
+    "ru": "Что делают вверх и вниз во время видео."
+   },
    "status": "works",
    "owner": "settings",
-   "effect": "off: Up and Down change the volume instead of opening the panel"
+   "effect": "Up and Down in the full-screen video open the panel, change the volume or jump to the next or previous chapter as in Kodi"
   },
   "show_playback_info": {
    "how": "skin",

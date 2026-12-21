@@ -48,12 +48,20 @@ def refused(code):
     return code & 0xFF in REFUSED and not code & (CTRL | SHIFT | ALT)
 
 
-def keymap(arrows, click, bound):
-    """The file for userdata/keymaps, or "" when nothing departs from the usual."""
+UP_DOWN = {"": [], "volume": ["<up>VolumeUp</up>", "<down>VolumeDown</down>"],
+          "chapters": ["<up>ChapterOrBigStepForward</up>", "<down>ChapterOrBigStepBack</down>"]}
+
+
+def keymap(arrows, click, bound, menu):
+    """The file for userdata/keymaps, or "" when nothing departs from the usual.
+
+    arrows: what Up and Down do, "" for the panel, "volume" or "chapters" as in Kodi. menu: OK opens the panel as in Kodi, whose own long press still pauses.
+    """
     keys = [f'<key id="{code}">{ACTIONS[name]}</key>' for name, code in bound.items() if name in ACTIONS]
-    if not keys and arrows and not click:
+    if not keys and not UP_DOWN.get(arrows) and not click and not menu:
         return ""
-    keyboard = ([] if arrows else ["<up>VolumeUp</up>", "<down>VolumeDown</down>"]) + keys
+    ok = ["<return>OSD</return>", "<enter>OSD</enter>"] if menu else []
+    keyboard = ok + UP_DOWN.get(arrows, []) + keys
     mouse = ["<leftclick>PlayPause</leftclick>"] if click else []
     inner = (f"<keyboard>{''.join(keyboard)}</keyboard>" if keyboard else "") + (f"<mouse>{''.join(mouse)}</mouse>" if mouse else "")
     window = WINDOWS[0]

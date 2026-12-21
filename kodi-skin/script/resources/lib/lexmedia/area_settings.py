@@ -175,6 +175,14 @@ def pick(value):
         pick_custom(name, value)
         return
     entry = entries().get(name)
+    if entry and entry.get("keymap"):
+        # Kodi ignores reloadkeymaps during the sheet's closing animation.
+        try:
+            apply(entry, value)
+            keys_changed(arrows=settingmap.skin_value(entry, value))
+        finally:
+            xbmc.executebuiltin(f"Dialog.Close({SHEET_WINDOW})")
+        return
     xbmc.executebuiltin(f"Dialog.Close({SHEET_WINDOW})")
     if entry is None:
         return
@@ -381,7 +389,7 @@ def pick_custom(name, value):
 
 KEYMAP = "special://profile/keymaps/zz-lexmedia-choices.xml"
 KEYS = "special://profile/addon_data/script.lexmedia/keys.json"
-FLAGS = ("no_player_arrows", "click_pauses")
+FLAGS = ("player_arrows", "click_pauses", "ok_menu")
 
 
 def bound_keys():
@@ -392,8 +400,11 @@ def bound_keys():
     return {name: code for name, code in found.items() if name in shortcuts.ACTIONS and isinstance(code, int)}
 
 
-def keys_changed(*_):
-    text = shortcuts.keymap(not xbmc.getCondVisibility("Skin.HasSetting(no_player_arrows)"), xbmc.getCondVisibility("Skin.HasSetting(click_pauses)"), bound_keys())
+def keys_changed(*_, arrows=None):
+    if arrows is None:
+        arrows = skin_string("player_arrows")
+    on = {flag: xbmc.getCondVisibility(f"Skin.HasSetting({flag})") for flag in ("click_pauses", "ok_menu")}
+    text = shortcuts.keymap(arrows, on["click_pauses"], bound_keys(), on["ok_menu"])
     target = Path(xbmcvfs.translatePath(KEYMAP))
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(text or "<keymap/>\n", encoding="utf-8")
@@ -401,11 +412,11 @@ def keys_changed(*_):
 
 
 def rebind(name="", *_):
-    if name not in shortcuts.ACTIONS:
-        return
-    code = key_window.ask()
-    if code is None:
-        return
+    if name in shortcuts.ACTIONS:
+        key_window.ask(lambda code: bind_key(name, code))
+
+
+def bind_key(name, code):
     found = bound_keys() | {name: code}
     path = Path(xbmcvfs.translatePath(KEYS))
     path.parent.mkdir(parents=True, exist_ok=True)

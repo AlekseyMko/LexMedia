@@ -23,9 +23,9 @@ SKIN = ROOT
 AREA = ROOT / "src/areas/settings"
 ICONS = ROOT / "reference/assets/icons/ui/svg"
 HOWS = ("skin", "kodi", "page", "kodi_page", "dropped")
-PAGES = ("hub", "general", "appearance", "theme", "custom_theme", "video_playback", "subtitle_styling", "manage_libraries", "keyboard_shortcuts", "advanced")
+PAGES = ("hub", "general", "appearance", "theme", "custom_theme", "video_playback", "subtitle_styling", "manage_libraries", "keyboard_shortcuts", "player_buttons", "advanced")
 WINDOWS = {"hub": "settings", "general": 1160, "appearance": 1161, "theme": 1162, "custom_theme": 1169, "video_playback": 1163, "subtitle_styling": 1164,
-           "manage_libraries": 1165, "keyboard_shortcuts": 1166, "advanced": 1167}
+           "manage_libraries": 1165, "keyboard_shortcuts": 1166, "player_buttons": 1170, "advanced": 1167}
 
 
 STRING_BLOCKS = ((31421, 179), (31612, 168))  # the free runs of the skin's string numbers: (first, how many)
@@ -52,7 +52,7 @@ PAGE_WIDTH = {"manage_libraries": 640}
 PANE_LEFT, PANE_WIDTH, PANE_TOP, PROFILE_HEIGHT, PANE = 88, 380, 58, 68, 5100
 PANE_ROW = ROW + GAP
 PARENT = {"hub": "general", "theme": "appearance", "custom_theme": "appearance", "subtitle_styling": "video_playback"}
-PAGE_TOP = {"manage_libraries": 74, "keyboard_shortcuts": 94, "custom_theme": 74}
+PAGE_TOP = {"manage_libraries": 74, "keyboard_shortcuts": 94, "custom_theme": 74, "player_buttons": 74}
 CUSTOM_GAP, SWATCH, SWATCH_RING = 16, 30, 34
 KEY_ROW, KEY_PILL, RESET = 62, 28, 199
 BACK, BACK_SHIFT = 9980, 52
@@ -64,8 +64,12 @@ LIBRARIES = tuple((key, CAPTIONS["LIBRARIES"][key]) for key in ("movies", "serie
 PLAY_IMMEDIATELY = CAPTIONS["PLAY_IMMEDIATELY"]
 DENSITY_WORD = CAPTIONS["DENSITY_WORD"]
 SHORTCUTS = (("play_pause", "Enter, Space"), ("volume_up", "+"), ("volume_down", "-"), ("seek_forward", "Right"), ("seek_backward", "Left"),
-             ("mute_toggle", "F8"), ("subtitle_toggle", "T"), ("subtitle_track_next", "L"), ("audio_track_next", "Ctrl + A"),
+             ("chapter_next", "Up"), ("chapter_previous", "Down"), ("mute_toggle", "F8"), ("subtitle_toggle", "T"), ("subtitle_track_next", "L"), ("audio_track_next", "Ctrl + A"),
              ("speed_increase", "Alt + Right"), ("speed_decrease", "Alt + Left"))
+VOLUME_ARROWS = "String.IsEqual(Skin.String(player_arrows),volume)"
+CHAPTER_ARROWS = "String.IsEqual(Skin.String(player_arrows),chapters)"
+CHOSEN_KEYS = {"play_pause": ("Skin.HasSetting(ok_menu)", "Space"), "volume_up": (VOLUME_ARROWS, "+, Up"), "volume_down": (VOLUME_ARROWS, "-, Down")}
+KEY_SHOWN = {"chapter_next": CHAPTER_ARROWS, "chapter_previous": CHAPTER_ARROWS}
 ADVANCED = (
     ("playersettings", CAPTIONS["ADVANCED"]["playersettings"], "play-circle"),
     ("mediasettings", CAPTIONS["ADVANCED"]["mediasettings"], "video-library"),
@@ -186,7 +190,12 @@ def synthetic(page):
                  "icon": "video-library", "state": "Skin.HasSetting(cache_art)", "click": "Skin.ToggleSetting(cache_art)", "synthetic": True}]
     if page == "hub":
         return [{"id": "advanced", "shape": "page", "page": "hub", "order": [7, 99], "title": own("advanced"), "description": own("advanced_note"),
-                 "icon": "advanced", "opens": "advanced", "sectionTitle": own("advanced"), "how": "page", "synthetic": True}]
+                 "icon": "advanced", "opens": "advanced", "sectionTitle": own("advanced"), "how": "page", "synthetic": True},
+                {"id": "player_buttons", "shape": "page", "page": "hub", "order": [5, 2], "title": own("player_buttons"), "icon": "gamepad",
+                 "opens": "player_buttons", "how": "page", "synthetic": True}]
+    if page == "player_buttons":
+        return [{"id": "ok_menu", "shape": "switch", "page": "player_buttons", "order": [1, 2], "title": own("ok_menu"), "description": own("ok_menu_note"),
+                 "icon": "tune", "state": "Skin.HasSetting(ok_menu)", "click": "Skin.ToggleSetting(ok_menu)", "then": "LexMedia(keys_changed)", "synthetic": True}]
     if page == "appearance":
         return [{"id": "quick_jumps", "shape": "switch", "page": "appearance", "order": [1, 3.5], "title": own("quick_jumps"), "description": own("quick_jumps_note"),
                  "icon": "speed", "late": True, "state": "!Skin.HasSetting(no_quick_jumps)", "click": "Skin.ToggleSetting(no_quick_jumps)", "synthetic": True},
@@ -218,7 +227,8 @@ def rows_for(page):
                 for key, title in LIBRARIES]
     if page == "keyboard_shortcuts":
         labels = {row["action"]: row["label"] for row in reference()["keyboardShortcuts"]}
-        return [{"id": f"key_{action}", "title": labels[action], "shape": "key", "section": 1, "keys": keys, "action": action, "click": f"LexMedia(rebind,{action})"}
+        return [{"id": f"key_{action}", "title": labels[action], "shape": "key", "section": 1, "keys": keys, "action": action}
+                | ({"visible": KEY_SHOWN[action], "click": "noop"} if action in KEY_SHOWN else {"click": f"LexMedia(rebind,{action})"})
                 for action, keys in SHORTCUTS]
     if page == "advanced":
         return [{"id": f"advanced_{window}", "title": title, "shape": "page", "section": 1, "heading": own("kodi"),
@@ -323,6 +333,8 @@ def page_title(page):
         return own("advanced")
     if page == "keyboard_shortcuts":
         return own("shortcuts")
+    if page == "player_buttons":
+        return own("player_buttons")
     if page == "manage_libraries":
         return entries()["manage_libraries"]["title"]
     return entries()[{"video_playback": "playback"}.get(page, page)]["title"]
@@ -456,6 +468,11 @@ def value_variables():
                 chosen = "".join(f'\t\t<value condition="$EXP[{languages.expression_name(code)}] + !String.IsEmpty(Skin.String(key_{action}_{languages.slug(code)}))">'
                                  f'$INFO[Skin.String(key_{action}_{languages.slug(code)})]</value>\n' for code in others)
                 usual = "".join(f'\t\t<value condition="$EXP[{languages.expression_name(code)}]">{escape(shortcuts.translated(row["keys"], code))}</value>\n' for code in others)
+                if action in CHOSEN_KEYS:
+                    when, keys = CHOSEN_KEYS[action]
+                    usual = ("".join(f'\t\t<value condition="$EXP[{languages.expression_name(code)}] + {escape(when)}">{escape(shortcuts.translated(keys, code))}</value>\n'
+                                     for code in others)
+                             + f'\t\t<value condition="{escape(when)}">{escape(keys)}</value>\n' + usual)
                 out.append(f'\t<variable name="LMK_{action}">\n{chosen}'
                            f'\t\t<value condition="!String.IsEmpty(Skin.String(key_{action}))">$INFO[Skin.String(key_{action})]</value>\n'
                            f'{usual}\t\t<value>{escape(row["keys"])}</value>\n\t</variable>\n')
@@ -922,7 +939,8 @@ def detail_rows(c, page, wide):
         elif number and rows[number - 1]["section"] != row["section"]:
             body.append(f'<control type="group">\n<width>{c.u(wide)}</width>\n<height>{c.u(row.get("gap", HEAD_SPACE + 10))}</height>\n</control>\n')
         body.append(row_xml(c, row, number, rows, place[number]))
-        body.append(f'<control type="group">\n<width>{c.u(wide)}</width>\n<height>{c.u(GAP)}</height>\n</control>\n')
+        gap_when = f"<visible>[{escape(row['visible'])}] | String.IsEmpty(Window(home).Property(lm.synced))</visible>\n" if row.get("visible") else ""
+        body.append(f'<control type="group">\n<width>{c.u(wide)}</width>\n<height>{c.u(GAP)}</height>\n{gap_when}</control>\n')
     return "".join(body), headed
 
 
@@ -978,7 +996,7 @@ def page_window(page, canvas):
         sync += f'<onload condition="!String.IsEmpty(Window(home).Property(lm.settings.reopen))">SetFocus({section_control(page)})</onload>\n'
     if page == "hub":
         sync += ('<onload condition="String.IsEqual(Window(home).Property(lm.settings.return),theme)">SetFocus(5102)</onload>\n'
-                 '<onload condition="String.IsEqual(Window(home).Property(lm.settings.return),theme)">SetFocus(122)</onload>\n'
+                 f'<onload condition="String.IsEqual(Window(home).Property(lm.settings.return),theme)">SetFocus({settingmap.SECTION_FIRST["appearance"]})</onload>\n'
                  '<onload>ClearProperty(lm.settings.return,home)</onload>\n')
     sync += "<onload>ClearProperty(lm.settings.reopen,home)</onload>\n"
     details = ""
@@ -1117,7 +1135,7 @@ def script_entries():
 def script_map():
     out = {}
     for name, item in script_entries().items():
-        piece = {key: item[key] for key in ("id", "how", "kind", "setting", "name", "values", "min", "max", "conv", "bit", "on", "off", "unit", "default", "invert", "reload", "as_bool")
+        piece = {key: item[key] for key in ("id", "how", "kind", "setting", "name", "values", "min", "max", "conv", "bit", "on", "off", "unit", "default", "invert", "reload", "as_bool", "keymap")
                  if key in item}
         out[name] = piece
     return json.dumps({"entries": out}, ensure_ascii=False, indent=1, sort_keys=True) + "\n"

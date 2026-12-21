@@ -22,7 +22,7 @@
 		<value condition="$EXP[lm_video]">D9000000</value>
 		<value>lm_onFocusFill</value>
 	</variable>
-	<repeat id="100..192">
+	<repeat id="100..194">
 	<variable name="LM_SetInk_[[id]]">
 		<value condition="Control.HasFocus([[id]])">$VAR[LM_FocusInk]</value>
 		<value>lm_text</value>
