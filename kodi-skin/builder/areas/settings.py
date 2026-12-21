@@ -675,7 +675,10 @@ def row_xml(c, row, number, rows, position):
         ink, muted = f"$VAR[LMI_{row['id']}]", f"$VAR[LMM_{row['id']}]"
     shown_when = f"<visible>{escape(row['visible'])}</visible>\n" if row.get("visible") else ""
     enabled = f"<enable>{escape(row['enabled'])}</enable>\n" if row.get("enabled") else ""
-    group_when = f"<visible>[{escape(row['visible'])}] | String.IsEmpty(Window(home).Property(lm.synced))</visible>\n" if row.get("visible") else ""
+    group_when = shown_when
+    # Only mapped settings can depend on values the helper is still syncing.
+    if shown_when and "how" in row:
+        group_when = f"<visible>[{escape(row['visible'])}] | String.IsEmpty(Window(home).Property(lm.synced))</visible>\n"
     out = [f'<control type="group">\n<width>{c.u(wide)}</width>\n<height>{c.u(height)}</height>\n{group_when}']
     right = row.get("stop", row.get("right", "noop"))
     onleft = f"{row['leave']}<onright>{right}</onright>\n"

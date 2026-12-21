@@ -38,6 +38,15 @@ def test_a_window_keeps_the_controls_kodi_expects(skin, window):
         assert KEPT_IDS[window] <= ids, (canvas, KEPT_IDS[window] - ids)
 
 
+def test_reboot_to_android_requires_an_android_partition(skin):
+    import xml.etree.ElementTree as ET
+
+    for canvas in ("xml", "uhd"):
+        menu = ET.parse(skin / canvas / "DialogButtonMenu.xml")
+        item = next(node for node in menu.iter("item") if node.findtext("label") == "$LOCALIZE[31790]")
+        assert item.findtext("visible") == 'System.PathExist("/dev/system") | System.PathExist("/dev/userdata") | System.PathExist("/dev/data")'
+
+
 def test_the_stock_pictures_are_drawn_again(skin):
     for name in ("buttons/button-fo.png", "buttons/dialogbutton-nofo.png", "lists/focus.png", "buttons/radio-button-on.png"):
         assert (skin / "media" / name).read_bytes()[:4] == b"\x89PNG"

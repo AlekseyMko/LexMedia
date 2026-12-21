@@ -223,17 +223,21 @@ def test_left_pane_skips_the_auto_hide_row_while_it_is_off():
     assert [(node.get("condition"), node.text) for node in below.findall("onup")] == [(rows[7]["enabled"], str(ids["auto_hide_playback_info"])), (None, str(ids["show_playback_info"]))]
 
 
-def test_advanced_offers_the_coreelec_settings_only_where_the_addon_is_enabled(skin_built):
+@pytest.mark.parametrize("canvas", ["xml", "uhd"])
+@pytest.mark.parametrize("source", ["Custom_1167_LexMediaSettingsAdvanced.xml", "Includes_LexMedia_Settings.xml"])
+def test_advanced_offers_the_coreelec_settings_only_where_the_addon_is_enabled(skin_built, canvas, source):
     import xml.etree.ElementTree as ET
     shown = "System.AddonIsEnabled(service.coreelec.settings)"
     rows = pages.page_rows("advanced")
     names = [row["id"] for row in rows]
     assert names.index("advanced_coreelec") == names.index("advanced_systemsettings") + 1
-    window = ET.parse(skin_built / "xml/Custom_1167_LexMediaSettingsAdvanced.xml")
+    window = ET.parse(skin_built / canvas / source)
     buttons = {node.findtext("onclick"): node for node in window.iter("control") if node.get("type") == "button"}
     row = buttons["RunAddon(service.coreelec.settings)"]
     assert row.findtext("visible") == shown
-    assert any(node.text == "lexmedia/icons/SetCoreelec.png" for node in window.iter("texture"))
+    group = next(node for node in window.iter("control") if row in node)
+    assert group.findtext("visible") == shown
+    assert any(node.text == "lexmedia/icons/SetCoreelec.png" for node in group.iter("texture"))
     assert (skin_built / "media/lexmedia/icons/SetCoreelec.png").is_file()
     above, below = buttons["ActivateWindow(systemsettings)"], buttons["ActivateWindow(gamesettings)"]
     assert [(node.get("condition"), node.text) for node in above.findall("ondown")] == [(shown, row.get("id")), (None, below.get("id"))]
