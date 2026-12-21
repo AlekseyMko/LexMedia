@@ -94,8 +94,34 @@ def test_one_icon_per_library_type_in_menu_chips_and_picker():
         assert name in assemble.icons()
 
 
-def test_the_libraries_entry_is_always_in_the_menu_and_leads_to_the_libraries():
+def test_the_libraries_entry_gives_way_to_the_libraries_in_the_menu(skin_built):
+    includes = ET.parse(skin_built / "uhd/Includes_LexMedia_Shared.xml")
+    variants = [variant for variant in includes.findall("include") if variant.get("name", "").startswith("LM_MenuLibs_")]
+    assert len(variants) == 24
+    for variant in variants:
+        digits = variant.get("name").rsplit("_", 1)[1]
+        items = {param_of(item, "id"): item for item in variant.iter("include") if item.get("content") == "LM_MenuItem"}
+        params = {key: {param.get("name"): param.text for param in item.findall("param")} for key, item in items.items()}
+        entry = params["9003"]
+        assert entry["visible"] == "Skin.HasSetting(no_menu_libraries)" and entry["icon"] == "VideoLibrary" and entry["down"] == "9005"
+        first = [(f"$EXP[lm_menulib_{name}]", str(ident)) for name, ident, *_ in shared.menu_libraries(digits)]
+        for above in ("9001", "9002"):
+            ways = [(params[above][f"d{n}if"], params[above][f"d{n}to"]) for n in range(1, 7)]
+            assert ways == [*first, ("$EXP[lm_menu_libs]", "9005")] and params[above]["down"] == "9003"
+        assert (params["9001"]["downif"], params["9001"]["downto"]) == ("Player.HasAudio", "9002")
+        for name, ident, *_ in shared.menu_libraries(digits):
+            assert params[str(ident)]["up"] == "9001" and (params[str(ident)]["u6if"], params[str(ident)]["u6to"]) == ("Player.HasAudio", "9002")
+        search = params["9005"]
+        assert (search["u6if"], search["u6to"], search["u7if"], search["u7to"]) == ("$EXP[lm_menu_libs] + Player.HasAudio", "9002", "$EXP[lm_menu_libs]", "9001")
+        assert search["up"] == "9003" and "9004" not in params
+
+
+def test_radio_opened_through_libraries_marks_libraries():
     text = (ROOT / "src/areas/shared/includes.xml").read_text()
-    block = text.split('<param name="id">9003</param>')[1].split("</include>")[0]
-    assert 'name="visible"' not in block and "VideoLibrary" in block
-    assert shared.menu_ways("1342", None)[1][0][1] == 9021
+    section = text.split('<expression name="lm_section_9003">')[1].split("</expression>")[0]
+    assert "Window.IsActive(radiochannels)" in section and "Skin.HasSetting(no_menu_libraries)" in section
+    assert "lm_section_9004" not in text and "9104" not in text
+
+
+def param_of(item, name):
+    return next(param.text for param in item.findall("param") if param.get("name") == name)
