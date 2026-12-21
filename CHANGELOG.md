@@ -4,6 +4,8 @@
 
 - On CoreELEC boxes with Android on the internal storage, the power menu offers Reboot to Android below Reboot. The entry uses the CoreELEC command and only appears under the condition CoreELEC's Estuary uses.
 
+- On CoreELEC, Settings > Advanced lists CoreELEC below System. It opens the CoreELEC settings add-on, for example to pair Bluetooth devices, and only appears where that add-on is enabled.
+
 - Notifications sit centered at the bottom of the screen at every text length. Short messages no longer drift to the left.
 
 - Install LexMedia through the LexMedia Repository to receive published updates through Kodi. Existing ZIP users can switch both add-ons to the repository once.
