@@ -2,8 +2,10 @@
 
 ## Unreleased
 
-- Live TV (beta) opens Kodi's TV channels from the side menu instead of the radio. The channel list shows what is on with its progress, and the guide shows the programmes of every channel in a grid. The chip of the page switches between Channels and Guide, and the group chip opens Kodi's choice of channel groups. Without TV channels, the page explains that Live TV needs a PVR add-on and opens Kodi's PVR add-ons. During playback, Up and Down show the channel they choose with its number, logo and programme, and OK switches to it. Hide the entry alongside the other side menu options under Appearance → Display. Radio stays a library and opens from Libraries.
+- Live TV (beta) opens Kodi's TV channels from the side menu. The channel list shows what is on with its progress, and the guide shows the programmes of every channel in a grid. The chip of the page switches between Channels and Guide, and the group chip opens Kodi's choice of channel groups. Without TV channels, two centered buttons let you open Kodi's PVR add-ons or hide Live TV and return Home. During playback, Up and Down show the channel they choose with its number, logo and programme, and OK switches to it. Show or hide the entry under Settings → Appearance → Display → Live TV (beta). Radio opens through Libraries or its own shortcut.
 - Open favorites first applies to the TV channels and the radio. The startup option Live TV opens the TV channels, and Home when there are none.
+
+- With the libraries in the side menu, the side menu no longer shows Libraries as well. Each library appears once. Up and Down move between Home and the first library that is shown. With the libraries switched off in Appearance, the side menu shows Libraries. The radio entry labelled Live TV is gone: Radio opens through Libraries, which is then the current entry.
 
 - Notifications sit centered at the bottom of the screen at every text length. Short messages no longer drift to the left.
 

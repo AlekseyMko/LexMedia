@@ -39,7 +39,7 @@
 	<expression name="lm_section_9024">$EXP[lm_menulib_here_radio]</expression>
 	<expression name="lm_section_9025">$EXP[lm_menulib_here_series]</expression>
 	<expression name="lm_menu_libs">!Skin.HasSetting(no_menu_libraries)</expression>
-	<expression name="lm_section_9003">[Window.IsActive(videos) | Window.IsActive(music) | Window.IsActive(1140) | [Window.IsActive(1141) + !$EXP[lm_from_home] + !$EXP[lm_from_search]]] + !String.IsEqual(Window(home).Property(lm.from),home) + Skin.HasSetting(no_menu_libraries)</expression>
+	<expression name="lm_section_9003">[Window.IsActive(videos) | Window.IsActive(music) | Window.IsActive(radiochannels) | Window.IsActive(1140) | [Window.IsActive(1141) + !$EXP[lm_from_home] + !$EXP[lm_from_search]]] + !String.IsEqual(Window(home).Property(lm.from),home) + Skin.HasSetting(no_menu_libraries)</expression>
 	<expression name="lm_section_9004">Window.IsActive(tvchannels) | Window.IsActive(tvguide) | Window.IsActive([[TV_HINT]])</expression>
 	<expression name="lm_menu_last_here">String.IsEqual(Window(home).Property(lm.menu.last.in),Window.Property(xmlfile))</expression>
 	<expression name="lm_menu_last_shown">$EXP[lm_menu_last_here] + [$EXP[lm_menu_last_any]]</expression>
@@ -275,8 +275,10 @@
 		<param name="d5if">false</param><param name="d5to">noop</param>
 		<param name="u6if">false</param><param name="u6to">noop</param>
 		<param name="u7if">false</param><param name="u7to">noop</param>
+		<param name="u8if">false</param><param name="u8to">noop</param>
 		<param name="d6if">false</param><param name="d6to">noop</param>
 		<param name="d7if">false</param><param name="d7to">noop</param>
+		<param name="d8if">false</param><param name="d8to">noop</param>
 		<param name="then">noop</param>
 		<param name="thenif">false</param>
 		<param name="inside">noop</param>
@@ -342,13 +344,13 @@
 					<onclick condition="![$PARAM[plain]]">ActivateWindow(MusicPlaylist)</onclick>
 					<onup>SetProperty(lm.menu,open,home)</onup>
 					<onup condition="$PARAM[upif]">$PARAM[upto]</onup>
-					<repeat n="1..7">
+					<repeat n="1..8">
 					<onup condition="$PARAM[u[[n]]if]">$PARAM[u[[n]]to]</onup>
 					</repeat>
 					<onup>$PARAM[up]</onup>
 					<ondown>SetProperty(lm.menu,open,home)</ondown>
 					<ondown condition="$PARAM[downif]">$PARAM[downto]</ondown>
-					<repeat n="1..7">
+					<repeat n="1..8">
 					<ondown condition="$PARAM[d[[n]]if]">$PARAM[d[[n]]to]</ondown>
 					</repeat>
 					<ondown>$PARAM[down]</ondown>
@@ -420,7 +422,7 @@
 
 	<repeat digits="ORDERS">
 	<include name="LM_MenuLibs_[[digits]]">
-		<description>The entries of the menu in a grouplist. With the libraries in the menu they stand in the order of the libraries after Libraries. Live TV follows them unless it is hidden. Up and Down pass over the ones that are not shown.</description>
+		<description>Library shortcuts replace Libraries and follow the library order. Without shortcuts, Libraries includes Radio. Live TV follows the libraries before Search. Up and Down skip hidden entries.</description>
 		<param name="home">ActivateWindow(Home)</param>
 		<param name="libraries">ActivateWindow(1140)</param>
 		<param name="search">ActivateWindow(1107)</param>
@@ -433,6 +435,14 @@
 				<param name="down">9003</param>
 				<param name="downif">Player.HasAudio</param>
 				<param name="downto">9002</param>
+				<repeat n,pair="[*enumerate(menu_ways(digits, None)[1], 1)]">
+				<param name="d[[n]]if">[[pair[0] ]]</param>
+				<param name="d[[n]]to">[[pair[1] ]]</param>
+				</repeat>
+				<param name="d6if">$EXP[lm_menu_libs] + $EXP[lm_menu_live_tv]</param>
+				<param name="d6to">9004</param>
+				<param name="d8if">$EXP[lm_menu_libs]</param>
+				<param name="d8to">9005</param>
 				<param name="icon">Home</param>
 				<param name="label">$LOCALIZE[31940]</param>
 				<param name="click">$PARAM[home]</param>
@@ -454,6 +464,14 @@
 				<param name="current">false</param>
 				<param name="up">9001</param>
 				<param name="down">9003</param>
+				<repeat n,pair="[*enumerate(menu_ways(digits, None)[1], 1)]">
+				<param name="d[[n]]if">[[pair[0] ]]</param>
+				<param name="d[[n]]to">[[pair[1] ]]</param>
+				</repeat>
+				<param name="d6if">$EXP[lm_menu_libs] + $EXP[lm_menu_live_tv]</param>
+				<param name="d6to">9004</param>
+				<param name="d8if">$EXP[lm_menu_libs]</param>
+				<param name="d8to">9005</param>
 				<param name="icon">Home</param>
 				<param name="label">$LOCALIZE[31944]</param>
 				<param name="click">noop</param>
@@ -461,25 +479,20 @@
 			<include content="LM_MenuItem">
 				<param name="group">9103</param>
 				<param name="id">9003</param>
+				<param name="visible">Skin.HasSetting(no_menu_libraries)</param>
 				<param name="current">$EXP[lm_section_9003]</param>
 				<param name="upif">Player.HasAudio</param>
 				<param name="upto">9002</param>
 				<param name="up">9001</param>
 				<param name="down">9005</param>
+				<param name="downif">$EXP[lm_menu_live_tv]</param>
+				<param name="downto">9004</param>
 				<param name="icon">VideoLibrary</param>
 				<param name="label">$LOCALIZE[31941]</param>
 				<param name="click">$PARAM[libraries]</param>
 				<param name="topif">Window.IsActive(1140)</param>
 				<param name="top">SetFocus(50,0,absolute)</param>
 				<param name="top2">SetFocus(302)</param>
-				<repeat n,pair="[*enumerate(menu_ways(digits, None)[1], 1)]">
-				<param name="d[[n]]if">[[pair[0] ]]</param>
-				<param name="d[[n]]to">[[pair[1] ]]</param>
-				</repeat>
-				<param name="d6if">$EXP[lm_menu_live_tv]</param>
-				<param name="d6to">9004</param>
-				<param name="d7if">$EXP[lm_menu_libs]</param>
-				<param name="d7to">9005</param>
 			</include>
 			<repeat at,entry="[*enumerate(menu_libraries(digits))]">
 			<include content="LM_MenuItem">
@@ -487,7 +500,9 @@
 				<param name="id">[[entry[1] ]]</param>
 				<param name="visible">$EXP[lm_menulib_[[entry[0] ]]]</param>
 				<param name="current">$EXP[lm_section_[[entry[1] ]]]</param>
-				<param name="up">9003</param>
+				<param name="up">9001</param>
+				<param name="u6if">Player.HasAudio</param>
+				<param name="u6to">9002</param>
 				<param name="down">9005</param>
 				<param name="icon">[[entry[2] ]]</param>
 				<param name="label">$LOCALIZE[[[entry[3] ]]]</param>
@@ -552,6 +567,10 @@
 				<param name="u[[n]]if">[[pair[0] ]]</param>
 				<param name="u[[n]]to">[[pair[1] ]]</param>
 				</repeat>
+				<param name="u6if">$EXP[lm_menu_libs] + Player.HasAudio</param>
+				<param name="u6to">9002</param>
+				<param name="u7if">$EXP[lm_menu_libs]</param>
+				<param name="u7to">9001</param>
 			</include>
 			<include content="LM_MenuItem">
 				<param name="group">9105</param>
@@ -569,14 +588,16 @@
 				<param name="topif">Window.IsActive(1107)</param>
 				<param name="top">SetFocus(2)</param>
 				<param name="top2">LexMedia(clear)</param>
-				<repeat n,pair="[*enumerate(menu_ways(digits, len(menu_libraries(digits)))[0], 1)]">
+				<param name="u1if">$EXP[lm_menu_live_tv]</param>
+				<param name="u1to">9004</param>
+				<repeat n,pair="[*enumerate(menu_ways(digits, len(menu_libraries(digits)))[0], 2)]">
 				<param name="u[[n]]if">[[pair[0] ]]</param>
 				<param name="u[[n]]to">[[pair[1] ]]</param>
 				</repeat>
-				<param name="upif">$EXP[lm_menu_live_tv]</param>
-				<param name="upto">9004</param>
-				<param name="u6if">$EXP[lm_menu_libs]</param>
-				<param name="u6to">9003</param>
+				<param name="u7if">$EXP[lm_menu_libs] + Player.HasAudio</param>
+				<param name="u7to">9002</param>
+				<param name="u8if">$EXP[lm_menu_libs]</param>
+				<param name="u8to">9001</param>
 			</include>
 			<include content="LM_MenuItem">
 				<param name="group">9106</param>

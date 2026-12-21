@@ -60,6 +60,39 @@ def test_without_tv_channels_live_tv_explains_and_leads_to_the_pvr_add_ons(skin_
     assert "$LOCALIZE[31181]" in text
     timers = (skin_built / "xml/Timers.xml").read_text()
     assert "lm_tv_arrived" in timers and "NotifyAll(script.lexmedia,live_tv|replace)" in timers
+    assert f"Window.IsActive({livetv.HINT}) + PVR.HasTVChannels" in timers
+    assert livetv.HINT not in settings.WINDOWS.values()
+
+
+@pytest.mark.parametrize("canvas", ["xml", "uhd"])
+def test_empty_tv_actions_share_the_page_center_and_hide_the_menu_entry(skin_built, canvas):
+    folder = skin_built / canvas
+    window = ET.parse(folder / f"Custom_{livetv.HINT}_LexMediaLiveTv.xml")
+    page = window.find("controls/control[@id='5000']")
+    pill = ET.parse(folder / "Includes_LexMedia_Library.xml").find("include[@name='LM_StatePill']")
+    group = pill.find("definition/control")
+    button = group.find("control[@type='button']")
+    defaults = {p.get("name"): p.text for p in pill.findall("param")}
+    addons, hide = [defaults | {p.get("name"): p.text for p in item.findall("param")}
+                    for item in page.findall("include[@content='LM_StatePill']")]
+    assert group.findtext("left") == "$PARAM[left]" and group.findtext("top") == "$PARAM[top]"
+    centers = {float(c.findtext("left")) + float(c.findtext("width")) / 2 for c in page.findall("control")}
+    for item in (addons, hide):
+        assert centers == {float(item["left"]) + float(group.findtext("width")) / 2}
+    assert float(addons["top"]) + float(group.findtext("height")) < float(hide["top"])
+    note = page.findall("control[@type='label']")[-1]
+    assert note.findtext("label") == "$LOCALIZE[31185]"
+    assert float(hide["top"]) + float(group.findtext("height")) < float(note.findtext("top"))
+    assert window.findtext("defaultcontrol") == page.findtext("defaultcontrol") == addons["id"]
+    assert button.findtext("onup") == "$PARAM[up]" and button.findtext("ondown") == "$PARAM[down]"
+    assert button.findtext("include[@content='LM_DownToMiniPlayer']/param[@name='when']") == "$PARAM[last]"
+    assert (addons["down"], hide["up"]) == (hide["id"], addons["id"])
+    assert (addons["last"], hide["last"]) == ("false", "true")
+    assert [action.text for action in button.findall("onleft")][-1] == "9000"
+    assert [action.text for action in button.findall("onclick")] == ["$PARAM[click]", "$PARAM[then]"]
+    assert (addons["label"], addons["click"]) == ("$LOCALIZE[31182]", "NotifyAll(script.lexmedia,live_tv_addons)")
+    assert (hide["label"], hide["click"], hide["then"]) == ("$LOCALIZE[31184]", "Skin.SetBool(no_menu_live_tv)", "ReplaceWindow(Home)")
+    assert ET.parse(folder / "Includes_LexMedia_Livetv.xml").findtext("expression[@name='lm_menu_live_tv']") == "!Skin.HasSetting(no_menu_live_tv)"
 
 
 def test_without_any_pvr_add_on_the_start_on_live_tv_opens_home_at_once(skin_built):
@@ -77,9 +110,9 @@ def test_the_side_menu_entry_opens_live_tv_and_can_be_hidden():
     section = text.split('<expression name="lm_section_9004">')[1].split("</expression>")[0]
     assert "tvchannels" in section and "tvguide" in section and "radiochannels" not in section
     search = text.split('<param name="id">9005</param>')[1].split("</include>")[0]
-    assert '<param name="upif">$EXP[lm_menu_live_tv]</param>' in search and '<param name="up">9003</param>' in search
+    assert '<param name="u1if">$EXP[lm_menu_live_tv]</param>' in search and '<param name="up">9003</param>' in search
     libraries = text.split('<param name="id">9003</param>')[1].split("</include>")[0]
-    assert '<param name="d6if">$EXP[lm_menu_live_tv]</param>' in libraries and '<param name="down">9005</param>' in libraries
+    assert '<param name="downif">$EXP[lm_menu_live_tv]</param>' in libraries and '<param name="down">9005</param>' in libraries
 
 
 def test_live_tv_is_on_by_default_and_can_be_hidden_with_the_other_side_menu_settings():
@@ -89,7 +122,9 @@ def test_live_tv_is_on_by_default_and_can_be_hidden_with_the_other_side_menu_set
     assert row["section"] != rows["live_tv_default_favorites"]["section"]
     assert row["state"] == "!Skin.HasSetting(no_menu_live_tv)"
     assert row["click"] == "Skin.ToggleSetting(no_menu_live_tv)"
-    assert "(beta)" in row["title"]["en"] and "(Beta)" in row["title"]["de"]
+    assert row["title"]["en"] == "Live TV (beta)" and row["title"]["de"] == "Live-TV (Beta)"
+    assert row["description"]["en"] == "Show Live TV in the side menu."
+    assert row["description"]["de"] == "Live-TV im Seitenmenü anzeigen."
     assert row["control"] > max(other["control"] for other in rows.values() if not other.get("late"))
 
 
