@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- On CoreELEC boxes with Android on the internal storage, the power menu offers Reboot to Android below Reboot. The entry uses the CoreELEC command and only appears under the condition CoreELEC's Estuary uses.
+
+- On CoreELEC, Settings > Advanced lists CoreELEC below System. It opens the CoreELEC settings add-on, for example to pair Bluetooth devices. The entire row stays hidden when the add-on is disabled or missing, including when returning from a submenu.
+
 - With a remote, Left from the buttons beside the on-screen keyboard (OK, Cancel, layout and IP address) moves the focus to the keys. Before, the focus stayed on the buttons.
 
 - With the libraries in the side menu, the side menu no longer shows Libraries as well. Each library appears once. Up and Down move between Home and the first library that is shown. With the libraries switched off in Appearance, the side menu shows Libraries. The radio entry labelled Live TV is gone: Radio opens through Libraries, which is then the current entry.

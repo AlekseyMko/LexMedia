@@ -13,7 +13,7 @@
 - **Movies and TV.** Choose Grid or List separately for movies and TV shows. The Folders view shows a directory tree. Open the three-dot menu on an episode to mark just that episode as watched. With the optional keyboard shortcuts, hold Enter to open the same menu.
 - **Music.** Browse scanned tracks by artist, album or genre. Play or shuffle a local folder. On Home, use the mini player to pause or resume music without opening Now Playing.
 - **Radio.** Switch to List to see details beside the selected station. Descriptions, artwork and program information depend on your Kodi PVR provider.
-- **Appearance.** Pick a palette and change card density in Appearance. Reorder libraries in Manage Libraries. Advanced settings use Kodi's own categories.
+- **Appearance.** Pick a palette and change card density in Appearance. Reorder libraries in Manage Libraries. Advanced settings use Kodi's own categories. On CoreELEC, Advanced also opens the CoreELEC settings.
 
 ## Try it in Kodi
 

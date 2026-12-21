@@ -39,7 +39,7 @@ def test_versions_guards_only_the_running_skin(skin, canvas):
     guarded = pills["5014"]
     assert guarded.findtext("param[@name='visible']") == matches
     assert guarded.findtext("param[@name='label']") == pills["14"].findtext("param[@name='label']")
-    assert guarded.findtext("param[@name='onclick']") == "Notification($LOCALIZE[24069],$LOCALIZE[31790],6000)"
+    assert guarded.findtext("param[@name='onclick']") == "Notification($LOCALIZE[24069],$LOCALIZE[31791],6000)"
     for control in ("8", "10", "12"):
         assert pills[control].find("param[@name='visible']") is None
 
@@ -51,6 +51,15 @@ def test_a_window_keeps_the_controls_kodi_expects(skin, window):
         ids = {int(number) for number in re.findall(r'<control[^>]* id="(\d+)"', text)}
         ids |= {int(number) for number in re.findall(r'<param name="id">(\d+)</param>', text)}
         assert KEPT_IDS[window] <= ids, (canvas, KEPT_IDS[window] - ids)
+
+
+def test_reboot_to_android_requires_an_android_partition(skin):
+    import xml.etree.ElementTree as ET
+
+    for canvas in ("xml", "uhd"):
+        menu = ET.parse(skin / canvas / "DialogButtonMenu.xml")
+        item = next(node for node in menu.iter("item") if node.findtext("label") == "$LOCALIZE[31790]")
+        assert item.findtext("visible") == 'System.PathExist("/dev/system") | System.PathExist("/dev/userdata") | System.PathExist("/dev/data")'
 
 
 def test_the_stock_pictures_are_drawn_again(skin):

@@ -18,7 +18,7 @@ def test_all_reference_languages_have_skin_strings():
 
 
 def test_reinstallation_guidance_names_estuary_and_lexmedia_in_every_language():
-    translations = json.loads((SKIN / "src/areas/dialogs/strings.json").read_text())["31790"]
+    translations = json.loads((SKIN / "src/areas/dialogs/strings.json").read_text())["31791"]
     assert translations["en"] == "Switch to Estuary before reinstalling LexMedia."
     for language, text in translations.items():
         assert "Estuary" in text and "LexMedia" in text, language
