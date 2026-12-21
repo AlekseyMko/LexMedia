@@ -59,6 +59,18 @@ def slash(path):
     return path if path.endswith("/") else path + "/"
 
 
+def folder_chain(path, roots):
+    """The folders from the music root down to this one, the way the Folders tab passes through them; none outside the roots."""
+    path = slash(path)
+    root = max((slash(root) for root in roots if path.startswith(slash(root))), key=len, default="")
+    if not root:
+        return []
+    chain = [root]
+    for part in path[len(root):].strip("/").split("/") if path != root else []:
+        chain.append(chain[-1] + part + "/")
+    return chain
+
+
 def path_title(path):
     if "://" not in path:
         return os.path.basename(path.rstrip("/\\"))

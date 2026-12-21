@@ -464,7 +464,18 @@ def restore(owner=""):
     tell(page_path="", music_files="")
     if owner == "radio":
         tell(station_open=path)
-    xbmc.executebuiltin(f'ActivateWindow(Music,"{path}",return)')
+    chain = music.folder_chain(path, music_roots()) if owner == "music" and path and not path.startswith("plugin://") else []
+    if not chain:
+        xbmc.executebuiltin(f'ActivateWindow(Music,"{path}",return)')
+        return
+    xbmc.executebuiltin(f'ActivateWindow(Music,"{music.ALBUMS}",return)')
+    shown = music.ALBUMS
+    for folder in chain:
+        if not wait_for(lambda: xbmc.getCondVisibility("Window.IsActive(music)") and label("Container.FolderPath").rstrip("/") == shown.rstrip("/")):
+            return
+        xbmc.executebuiltin(f'Container.Update("{folder}")')
+        shown = folder
+    wait_for(lambda: label("Container.FolderPath").rstrip("/") == shown.rstrip("/"))
 
 
 def remember_source(title):

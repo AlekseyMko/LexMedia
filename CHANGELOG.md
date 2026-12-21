@@ -28,7 +28,7 @@
 - The optional keyboard map opens the episode menu while Enter is held. A second press of OK after opening a page works even at typical key repeat intervals.
 - Files keeps the selected song title and duration readable during playback. Switching back to Grid in Appearance refreshes the poster layout.
 
-- Music > Folders shows folders with their artwork, including folders that also contain songs. Use the compact header to go back, play or shuffle. The optional keymap handles held Escape and Back in Music.
+- Music > Folders shows folders with their artwork, including folders that also contain songs. Use the compact header to go back, play or shuffle. The optional keymap handles held Escape and Back in Music. When you return to Music on a folder you left, Back still climbs through its parent folders instead of leaving Music.
 
 - Select one or more folders per category in Manage Libraries. Cartoons takes priority over Movies for shared folders. Clear the selection to restore the default rules. Video folders filter indexed titles. Use Files for direct playback.
 

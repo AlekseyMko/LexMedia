@@ -166,6 +166,51 @@ def test_group_root_back_leaves_music_but_child_and_quick_jump_use_native_back(m
     assert builtins == [f"Action({action})"]
 
 
+@pytest.mark.parametrize("path,roots,chain", [
+    ("/music/Rock/Album/", ["/music/"], ["/music/", "/music/Rock/", "/music/Rock/Album/"]),
+    ("/music/Rock/Album", ["/radio", "/music"], ["/music/", "/music/Rock/", "/music/Rock/Album/"]),
+    ("/music/", ["/music/"], ["/music/"]),
+    ("/elsewhere/Album/", ["/music/"], []),
+])
+def test_folder_chain_runs_from_the_music_root_down(music_area, path, roots, chain):
+    area, _ = music_area
+    assert area.music.folder_chain(path, roots) == chain
+
+
+def test_restored_folder_keeps_its_parents_so_back_climbs(music_area, monkeypatch):
+    area, _ = music_area
+    builtins = []
+    shown = {"path": ""}
+
+    def builtin(action, *_):
+        builtins.append(action)
+        if action.startswith(("ActivateWindow(Music", "Container.Update")):
+            shown["path"] = action.split('"')[1]
+
+    monkeypatch.setattr(area.kodi, "home", lambda: SimpleNamespace(getProperty=lambda name: "/music/Rock/Album/"))
+    monkeypatch.setattr(area, "tell", lambda **values: None)
+    monkeypatch.setattr(area, "music_roots", lambda: ["/music/"])
+    monkeypatch.setattr(area, "label", lambda name: shown["path"] if name == "Container.FolderPath" else "")
+    monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda name: True)
+    monkeypatch.setattr(area.xbmc, "executebuiltin", builtin)
+    monkeypatch.setattr(area, "wait_for", lambda check: check())
+    area.restore("music")
+    assert builtins == [f'ActivateWindow(Music,"{area.music.ALBUMS}",return)', 'Container.Update("/music/")',
+                        'Container.Update("/music/Rock/")', 'Container.Update("/music/Rock/Album/")']
+
+
+@pytest.mark.parametrize("owner,path", [("radio", "/radio/Nightride/"), ("music", "plugin://script.lexmedia/albums?group=artists")])
+def test_station_and_plugin_pages_restore_as_before(music_area, monkeypatch, owner, path):
+    area, _ = music_area
+    builtins = []
+    monkeypatch.setattr(area.kodi, "home", lambda: SimpleNamespace(getProperty=lambda name: path))
+    monkeypatch.setattr(area, "tell", lambda **values: None)
+    monkeypatch.setattr(area, "music_roots", lambda: ["/radio/", "/music/"])
+    monkeypatch.setattr(area.xbmc, "executebuiltin", lambda action, *_: builtins.append(action))
+    area.restore(owner)
+    assert builtins == [f'ActivateWindow(Music,"{path}",return)']
+
+
 @pytest.mark.parametrize("already_scanning,navigate_away",[(False, False), (True, False), (False, True)])
 def test_music_refresh_scans_configured_root_and_refreshes_only_the_same_tagged_page(music_area, monkeypatch, already_scanning, navigate_away):
     area, _ = music_area
