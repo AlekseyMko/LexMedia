@@ -82,12 +82,14 @@ def test_the_side_menu_entry_opens_live_tv_and_can_be_hidden():
     assert '<param name="d6if">$EXP[lm_menu_live_tv]</param>' in libraries and '<param name="down">9005</param>' in libraries
 
 
-def test_the_switch_of_live_tv_is_marked_beta_and_on_when_unset():
+def test_live_tv_is_on_by_default_and_can_be_hidden_with_the_other_side_menu_settings():
     rows = {row["id"]: row for row in settings.page_rows("appearance")}
     row = rows["menu_live_tv"]
+    assert row["section"] == rows["menu_libraries"]["section"]
+    assert row["section"] != rows["live_tv_default_favorites"]["section"]
     assert row["state"] == "!Skin.HasSetting(no_menu_live_tv)"
+    assert row["click"] == "Skin.ToggleSetting(no_menu_live_tv)"
     assert "(beta)" in row["title"]["en"] and "(Beta)" in row["title"]["de"]
-    assert row["section"] == rows["live_tv_default_favorites"]["section"]
     assert row["control"] > max(other["control"] for other in rows.values() if not other.get("late"))
 
 
