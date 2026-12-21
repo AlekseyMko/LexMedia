@@ -4,6 +4,8 @@
 
 - In the player, the sound and subtitle icons open Kodi's audio and subtitle settings. They list every option Kodi offers there, including the audio track. Playback settings no longer repeat Audio and Subtitle style.
 
+- With the libraries in the side menu, the side menu no longer shows Libraries as well. Each library appears once. Up and Down move between Home and the first library that is shown. With the libraries switched off in Appearance, the side menu shows Libraries. The radio entry labelled Live TV is gone: Radio opens through Libraries, which is then the current entry.
+
 - Notifications sit centered at the bottom of the screen at every text length. Short messages no longer drift to the left.
 
 - Install LexMedia through the LexMedia Repository to receive published updates through Kodi. Existing ZIP users can switch both add-ons to the repository once.
