@@ -1,5 +1,6 @@
 import re
 import sys
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pytest
@@ -27,6 +28,20 @@ KEPT_IDS = {
 @pytest.fixture(scope="module")
 def skin(skin_built):
     return skin_built
+
+
+@pytest.mark.parametrize("canvas", ["xml", "uhd"])
+def test_versions_guards_only_the_running_skin(skin, canvas):
+    root = ET.parse(skin / canvas / "DialogAddonInfo.xml")
+    pills = {p.findtext("param[@name='id']"): p for p in root.findall(".//include[@content='LM_Pill']")}
+    matches = "String.IsEqual(ListItem.Property(Addon.ID),skin.lexmedia)"
+    assert pills["14"].findtext("param[@name='visible']") == "!" + matches
+    guarded = pills["5014"]
+    assert guarded.findtext("param[@name='visible']") == matches
+    assert guarded.findtext("param[@name='label']") == pills["14"].findtext("param[@name='label']")
+    assert guarded.findtext("param[@name='onclick']") == "Notification($LOCALIZE[24069],$LOCALIZE[31790],6000)"
+    for control in ("8", "10", "12"):
+        assert pills[control].find("param[@name='visible']") is None
 
 
 @pytest.mark.parametrize("window", sorted(KEPT_IDS))

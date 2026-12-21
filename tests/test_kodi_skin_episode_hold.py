@@ -76,6 +76,76 @@ def test_episode_hold_cancelled_if_focus_leaves_before_second_repeat(episode):
     assert not actions
 
 
+def test_native_long_select_opens_episode_menu_before_release(episode):
+    area, _, actions, events = episode
+    events.append((0.66, lambda: area.episode_hold("")))
+    area.episode_ok("42")
+    [(at, action, args)] = actions
+    assert 0.66 <= at < 0.8
+    assert (action, args) == ("menu", ("", "episode", "42"))
+
+
+def test_native_long_select_without_short_select_opens_episode_menu(episode):
+    area, _, actions, _ = episode
+    area.episode_hold("")
+    assert actions == [(0.0, "menu", ("", "episode", "42"))]
+    assert area.EPISODE_PRESS is None
+
+
+def test_native_long_select_ignores_changed_focus(episode):
+    area, state, actions, events = episode
+    events.extend([(0.6, lambda: state.update(focus=False)), (0.66, area.episode_hold)])
+    area.episode_ok("42")
+    area.episode_hold()
+    assert not actions
+
+
+def test_native_long_select_does_not_menu_a_different_pending_episode(episode):
+    area, state, actions, events = episode
+
+    def move_and_hold():
+        state["ident"] = "43"
+        area.episode_hold("")
+
+    events.append((0.66, move_and_hold))
+    area.episode_ok("42")
+    assert not actions
+    assert area.EPISODE_PRESS is None
+
+
+def test_fresh_native_long_select_after_cancelled_short_press(episode):
+    area, state, actions, events = episode
+    events.append((0.3, lambda: state.update(ident="43")))
+    area.episode_ok("42")
+    assert not actions
+    assert area.EPISODE_PRESS is None
+    area.xbmc.Monitor().waitForAbort(.66)
+    area.episode_hold("")
+    [(_, action, args)] = actions
+    assert (action, args) == ("menu", ("", "episode", "43"))
+
+
+def test_native_menu_long_select_ignores_release_and_allows_next_tap(episode, monkeypatch):
+    area, _, actions, events = episode
+    select = Mock()
+    monkeypatch.setattr(area.xbmc, "executebuiltin", select, raising=False)
+
+    def menu(*args):
+        for _ in range(25):
+            area.xbmc.Monitor().waitForAbort(.04)
+            area.context_ok("hold")
+        area.context_ok("")
+        select.assert_not_called()
+        area.xbmc.Monitor().waitForAbort(.3)
+        area.context_ok("")
+
+    monkeypatch.setattr(area, "menu_command", menu)
+    area.episode_hold("")
+    select.assert_called_once_with("Action(Select)")
+    area.context_ok("hold")
+    select.assert_called_once_with("Action(Select)")
+
+
 def test_new_episode_replaces_pending_selection(episode):
     area, state, actions, events = episode
 

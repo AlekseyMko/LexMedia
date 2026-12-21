@@ -117,7 +117,7 @@
 			<ondown>noop</ondown>
 			<onleft>noop</onleft>
 			<onright>noop</onright>
-			<repeat id,label="(12,518),(9,24020),(10,39024),(8,24138),(14,24069)">
+			<repeat id,label="(12,518),(9,24020),(10,39024),(8,24138)">
 			<include content="LM_Pill">
 				<param name="id">[[id]]</param>
 				<param name="label">$LOCALIZE[[[label]]]</param>
@@ -125,6 +125,21 @@
 				<param name="down">50</param>
 			</include>
 			</repeat>
+			<include content="LM_Pill">
+				<param name="id">14</param>
+				<param name="label">$LOCALIZE[24069]</param>
+				<param name="visible">!String.IsEqual(ListItem.Property(Addon.ID),skin.lexmedia)</param>
+				<param name="up">5000</param>
+				<param name="down">50</param>
+			</include>
+			<include content="LM_Pill">
+				<param name="id">5014</param>
+				<param name="label">$LOCALIZE[24069]</param>
+				<param name="visible">String.IsEqual(ListItem.Property(Addon.ID),skin.lexmedia)</param>
+				<param name="onclick">Notification($LOCALIZE[24069],$LOCALIZE[31790],6000)</param>
+				<param name="up">5000</param>
+				<param name="down">50</param>
+			</include>
 			<control type="radiobutton" id="13">
 				<width min="{{64}}" max="{{416}}">auto</width>
 				<height>{{48}}</height>

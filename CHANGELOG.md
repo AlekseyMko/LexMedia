@@ -8,6 +8,28 @@
 
 - Notifications sit centered at the bottom of the screen at every text length. Short messages no longer drift to the left.
 
+- Home no longer moves the focus to Continue Watching after you have moved it yourself, for example to a library chip after changing settings.
+
+- With Kodi's default keyboard controls, Escape from movie details returns focus to the selected poster.
+
+- Switching from Tracks to Folders keeps focus on the tab selector.
+
+- Reopening Search from the sidebar puts the cursor in the search field.
+
+- Selecting Versions for the active LexMedia skin shows a notice to switch to Estuary before reinstalling, instead of opening the version picker. This avoids a Kodi 21.3 crash. Other add-ons keep their usual version picker.
+
+- Restoring the music queue after restarting Kodi leaves the selected song paused at its saved position.
+
+- In Music > Playlists, Down reaches the playlist cards. Left and Right move between Play, Shuffle, Edit and Delete playlist.
+
+- Switching back to LexMedia restores the selected theme when Kodi resets its colours.
+
+- The parent folder has a back arrow in Music grids and track lists. Going up keeps the previous folder selected without briefly moving focus to Play.
+- The optional keyboard map opens the episode menu while Enter is held. A second press of OK after opening a page works even at typical key repeat intervals.
+- Files keeps the selected song title and duration readable during playback. Switching back to Grid in Appearance refreshes the poster layout.
+
+- Music > Folders shows folders with their artwork, including folders that also contain songs. Use the compact header to go back, play or shuffle. The optional keymap handles held Escape and Back in Music.
+
 - Select one or more folders per category in Manage Libraries. Cartoons takes priority over Movies for shared folders. Clear the selection to restore the default rules. Video folders filter indexed titles. Use Files for direct playback.
 
 - Files opens Kodi's video and music browsers from the sidebar. Play directly from a connected drive or add a source to your library.

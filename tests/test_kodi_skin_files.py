@@ -18,6 +18,17 @@ def generated(path, canvas):
 
 
 @pytest.mark.parametrize("canvas", ["xml", "uhd"])
+def test_native_files_playing_labels_keep_their_normal_and_focused_ink(canvas):
+    shared = generated("shared/includes.xml", canvas)
+    listing = shared.find("include[@name='LM_FilesList']/definition/control[@type='list']")
+    for layout in ("itemlayout", "focusedlayout"):
+        labels = listing.findall(f"{layout}/control[@type='label']")
+        assert [node.findtext("label") for node in labels] == ["$INFO[ListItem.Label]", "$INFO[ListItem.Label2]"]
+        for node in labels:
+            assert node.findtext("selectedcolor") == node.findtext("textcolor")
+
+
+@pytest.mark.parametrize("canvas", ["xml", "uhd"])
 def test_files_is_in_every_rail_order_even_with_an_empty_library(canvas):
     shared = generated("shared/includes.xml", canvas)
     orders = [node for node in shared.findall("include") if node.get("name", "").startswith("LM_MenuLibs_")]

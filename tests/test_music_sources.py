@@ -21,6 +21,76 @@ def test_direct_discovery_defaults_to_native_source_without_scanning(tmp_path, m
     assert music.own_songs(str(tmp_path)) == []
 
 
+def test_folders_page_expands_only_configured_local_roots_via_kodi(music_area, monkeypatch):
+    area, _ = music_area
+    roots = ("/first/", "/second/", "/unreadable/", "smb://nas/music/")
+    monkeypatch.setattr(area, "music_roots", lambda: roots)
+    monkeypatch.setattr(area, "say", lambda: music.texts("en"))
+    albums = SimpleNamespace(access=area.music.NO_ACCESS, save=lambda: None)
+    calls = []
+    entries = {
+        "/first/": {"files": [
+            {"file": "/first/Album/", "filetype": "directory", "art": {"thumb": "image://cover/"}},
+            {"file": "/first/Disc/", "filetype": "directory", "thumbnail": "image://disc/"},
+            {"file": "/first/track.flac", "filetype": "file"},
+            {"file": "/first/Album/Nested/", "filetype": "directory"},
+            {"file": "/first/../outside/", "filetype": "directory"},
+            {"file": "/outside/", "filetype": "directory"},
+            {"file": "plugin://other/", "filetype": "directory"},
+        ]},
+        "/second/": {"files": [{"file": "/second/Album B/", "filetype": "directory"}]},
+        "/unreadable/": {},
+    }
+
+    def call(method, params):
+        assert method == "Files.GetDirectory"
+        assert params["media"] == "music"
+        calls.append(params["directory"])
+        return entries[params["directory"]]
+
+    def forbid(*args, **kwargs):
+        raise AssertionError("Direct filesystem discovery without consent")
+
+    monkeypatch.setattr(area.kodi, "call", call)
+    monkeypatch.setattr(area.music.os, "scandir", forbid)
+    monkeypatch.setattr(area, "Albums", lambda: albums)
+    monkeypatch.setattr(area, "album_card", lambda tile, *_: tile)
+    monkeypatch.setattr(area, "drop_replaced_textures", lambda *_: None)
+    monkeypatch.setattr(area.wrap, "faces", lambda: {"Regular": None}, raising=False)
+    tiles = area.albums_page({})
+    assert calls == list(roots[:3])
+    by_path = {tile["path"]: tile for tile in tiles}
+    assert set(by_path) == {"/first/", "/first/Album/", "/first/Disc/", "/second/Album B/", "/unreadable/", "smb://nas/music/"}
+    assert by_path["/first/Album/"]["cover"] == "image://cover/"
+    assert by_path["/first/Disc/"]["cover"] == "image://disc/"
+    assert not by_path["/first/"]["subtitle"]
+    calls.clear()
+    assert {tile["path"] for tile in area.albums_tiles("", albums)} == set(roots)
+    assert area.albums_page({"path": "/outside/"}) == []
+    assert not calls
+
+
+def test_folders_card_marks_folder_but_not_tagged_group(music_area, monkeypatch):
+    area, _ = music_area
+    class Item:
+        def __init__(self, *args, **kwargs):
+            self.properties = {}
+
+        def setArt(self, art):
+            pass
+
+        def setProperty(self, name, value):
+            self.properties[name] = value
+
+    monkeypatch.setattr(area.xbmcgui, "ListItem", Item, raising=False)
+    monkeypatch.setattr(area.wrap, "cut", lambda *args: (["Album"],), raising=False)
+    tile = {"label": "Album", "subtitle": "", "cover": "", "path": "/music/Album/"}
+    _, folder, _ = area.album_card(tile, "", "", 1, None)
+    assert folder.properties["lm_folder"] == "1"
+    _, tagged, _ = area.album_card(tile | {"tag_path": "plugin://script.lexmedia/tagtracks"}, "", "", 1, None)
+    assert "lm_folder" not in tagged.properties
+
+
 def test_discovery_cannot_follow_links_or_ignore_cancellation(tmp_path):
     root = tmp_path / "music"
     root.mkdir()

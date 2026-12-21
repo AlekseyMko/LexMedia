@@ -153,7 +153,7 @@ def test_indexed_queue_appends_song_ids_in_batches_and_keeps_selected_index(musi
     ("plugin://script.lexmedia/albums?group=artists", "50", False, "PreviousMenu"),
     ("plugin://script.lexmedia/tagtracks?group=tracks", "51", True, "Back"),
     ("plugin://script.lexmedia/tagtracks?group=tracks&albums=7", "601", False, "Back"),
-    ("/fixtures/Music/Classic Rock/", "601", False, "Back"),
+    ("/fixtures/Music/Classic Rock/", "601", False, "ParentDir"),
 ])
 def test_group_root_back_leaves_music_but_child_and_quick_jump_use_native_back(music_area, monkeypatch, path, button, quick, action):
     area, _ = music_area
@@ -166,7 +166,85 @@ def test_group_root_back_leaves_music_but_child_and_quick_jump_use_native_back(m
     assert builtins == [f"Action({action})"]
 
 
-@pytest.mark.parametrize("already_scanning,navigate_away", [(False, False), (True, False), (False, True)])
+@pytest.mark.parametrize("opened,action", [
+    ("/fixtures/Music/Classic Rock/", "Back"),
+    ("/fixtures/Music/Classic Rock", "Back"),
+    ("/fixtures/Music/", "ParentDir"),
+    ("", "ParentDir"),
+])
+def test_folder_opened_from_another_screen_returns_there(music_area, monkeypatch, opened, action):
+    area, _ = music_area
+    labels = {"Container.FolderPath": "/fixtures/Music/Classic Rock/", "System.CurrentControlID": "601"}
+    properties = {"lm.music.return": opened}
+    builtins = []
+    monkeypatch.setattr(area, "label", lambda name: labels[name])
+    monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda _: False)
+    monkeypatch.setattr(area.xbmc, "executebuiltin", builtins.append)
+    monkeypatch.setattr(area.kodi, "home", lambda: SimpleNamespace(getProperty=lambda name: properties.get(name, "")))
+    area.music_back()
+    assert builtins == [f"Action({action})"]
+
+
+def test_music_opened_from_outside_remembers_where_back_returns(music_area, monkeypatch):
+    area, _ = music_area
+    told, builtins = {}, []
+    monkeypatch.setattr(area, "tell", lambda **values: told.update(values))
+    monkeypatch.setattr(area.xbmc, "executebuiltin", builtins.append)
+    area.open_from_outside("/music/Album")
+    assert told["music_return"] == "/music/Album/"
+    assert builtins == ['ActivateWindow(Music,"/music/Album/",return)']
+
+
+@pytest.mark.parametrize("opener", ["station", "now_playing"])
+def test_station_and_playing_folder_open_from_outside(music_area, monkeypatch, opener):
+    area, _ = music_area
+    opened = []
+    monkeypatch.setattr(area, "open_from_outside", opened.append)
+    monkeypatch.setattr(area, "tell", lambda **values: None)
+    if opener == "station":
+        monkeypatch.setattr(area, "station_page", lambda name: "/radio/Nightride/")
+        area.open_station("Nightride")
+        assert opened == ["/radio/Nightride/"]
+    else:
+        monkeypatch.setattr(area, "playing_folder", lambda: "/music/Album")
+        area.open_playing_folder()
+        assert opened == ["/music/Album"]
+
+
+def test_search_album_result_remembers_where_back_returns(music_area, monkeypatch):
+    from lexmedia import area_library
+    properties = {}
+    monkeypatch.setattr(area_library.kodi, "home", lambda: SimpleNamespace(setProperty=properties.__setitem__))
+    monkeypatch.setattr(area_library, "result_property", lambda row, name: {"kind": "album", "ident": "/music/Album"}[name])
+    monkeypatch.setattr(area_library, "put", lambda *_: None)
+    monkeypatch.setattr(area_library.xbmc, "executebuiltin", lambda *_: None)
+    area_library.result(0)
+    assert properties["lm.music.return"] == "/music/Album/"
+
+
+def test_home_album_row_remembers_where_back_returns(skin_built):
+    home = (skin_built / "xml/Home.xml").read_text()
+    remember = home.index("SetProperty(lm.music.return,$ESCINFO[ListItem.Property(path)],home)")
+    assert remember < home.index("ActivateWindow(Music,$ESCINFO[ListItem.Property(path)],return)", remember)
+
+
+def test_header_back_circle_behaves_like_escape():
+    window = (Path(__file__).resolve().parents[1] / "kodi-skin/src/areas/music/windows/MyMusicNav.xml").read_text()
+    assert "(617,88,'ArrowBack','LexMedia(music_back)'," in window
+    assert "Action(ParentDir)" not in window
+
+
+def test_restored_folder_goes_up_instead_of_leaving(music_area, monkeypatch):
+    area, _ = music_area
+    told = {}
+    monkeypatch.setattr(area, "tell", lambda **values: told.update(values))
+    monkeypatch.setattr(area.xbmc, "executebuiltin", lambda *_: None)
+    monkeypatch.setattr(area.kodi, "home", lambda: SimpleNamespace(getProperty=lambda name: "/music/Album/"))
+    area.restore("music")
+    assert told["music_return"] == ""
+
+
+@pytest.mark.parametrize("already_scanning,navigate_away",[(False, False), (True, False), (False, True)])
 def test_music_refresh_scans_configured_root_and_refreshes_only_the_same_tagged_page(music_area, monkeypatch, already_scanning, navigate_away):
     area, _ = music_area
     path = "plugin://script.lexmedia/albums?group=artists"

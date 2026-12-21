@@ -33,6 +33,15 @@ def test_each_visible_episode_has_a_separate_menu_hit_target():
         assert list_control.findtext("onclick") == "LexMedia(episode_ok,$INFO[Container(860).ListItem.DBID])"
 
 
+def test_native_long_select_is_routed_to_episode_hold_and_dialog_guard():
+    root = ET.parse(SKIN / "src/areas/library/keymap.xml").getroot()
+    for key in ("return", "enter"):
+        assert root.findtext(f"window1141/keyboard/{key}") == "Select"
+        assert root.findtext(f"window1141/keyboard/{key}[@mod='longpress']") == "LexMedia(episode_hold)"
+        assert root.findtext(f"contextmenu/keyboard/{key}") == "LexMedia(context_ok)"
+        assert root.findtext(f"contextmenu/keyboard/{key}[@mod='longpress']") == "LexMedia(context_ok,hold)"
+
+
 def test_episode_dots_travel_inside_both_thumbnail_layouts():
     root = ET.fromstring(fill((SKIN / "src/areas/library/includes.xml").read_text(), names("xml"), "xml"))
     round_button = root.find("include[@name='LM_RoundButton']/definition")

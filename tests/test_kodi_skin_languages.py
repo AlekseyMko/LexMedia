@@ -17,6 +17,15 @@ def test_all_reference_languages_have_skin_strings():
             assert set(translations) == PLEZY_LANGUAGES, (path, string_id)
 
 
+def test_reinstallation_guidance_names_estuary_and_lexmedia_in_every_language():
+    translations = json.loads((SKIN / "src/areas/dialogs/strings.json").read_text())["31790"]
+    assert translations["en"] == "Switch to Estuary before reinstalling LexMedia."
+    for language, text in translations.items():
+        assert "Estuary" in text and "LexMedia" in text, language
+        if language != "en":
+            assert text != translations["en"], language
+
+
 @pytest.mark.parametrize("installed", [True, False])
 def test_language_setting_routes_uninstalled_pack_to_native_settings(monkeypatch, installed):
     monkeypatch.syspath_prepend(str(SKIN / "script/resources/lib"))

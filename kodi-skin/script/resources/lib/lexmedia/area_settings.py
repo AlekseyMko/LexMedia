@@ -2,7 +2,7 @@
 import json
 import subprocess
 from pathlib import Path
-from threading import Lock
+from threading import Event, Lock
 
 import xbmc
 import xbmcgui
@@ -15,6 +15,8 @@ SHEET_WINDOW = 1168
 MAP = Path(__file__).with_name("settings_map.json")
 CHOICES = translations.ROOT / "choices.json"
 COLOURS = "lookandfeel.skincolors"
+THEME_PENDING = Event()
+THEME_LOCK = Lock()
 
 
 def choice_texts():
@@ -83,9 +85,7 @@ def sync(_=""):
             cache[setting] = read_kodi(setting)
         if cache[setting] != "":
             mirror(f"k_{entry['id']}", settingmap.to_original(entry, cache[setting]))
-    in_use = settingmap.theme_from_kodi(read_kodi(COLOURS))
-    if not (skin_string("k_theme") == "system" and in_use in ("dark", "light")):
-        mirror("k_theme", in_use)
+    sync_theme()
     custom_sync()
     library_folders.publish(kodi.home().setProperty)
     music_scan_state()
@@ -318,6 +318,35 @@ def theme(value):
     else:
         write_kodi(COLOURS, settingmap.theme_to_kodi(value))
     mirror("k_theme", value)
+
+
+def sync_theme():
+    restore_pending_theme()
+    in_use = settingmap.theme_from_kodi(read_kodi(COLOURS))
+    if not (skin_string("k_theme") == "system" and in_use in ("dark", "light")):
+        mirror("k_theme", in_use)
+
+
+def restore_pending_theme(_=""):
+    with THEME_LOCK:
+        if THEME_PENDING.is_set():
+            THEME_PENDING.clear()
+            restore_theme()
+
+
+def restore_theme():
+    if xbmc.getSkinDir() != "skin.lexmedia" or read_kodi(COLOURS) != "SKINDEFAULT":
+        return
+    chosen = skin_string("k_theme")
+    if chosen == "system":
+        theme_at_start()
+    elif chosen == "custom":
+        saved = saved_six()
+        if saved:
+            mirror_custom(saved)
+            write_kodi(COLOURS, "custom")
+    elif chosen in palette.THEME_NAMES and chosen != "oled":
+        write_kodi(COLOURS, settingmap.theme_to_kodi(chosen))
 
 
 def theme_at_start():
@@ -554,5 +583,5 @@ def order_library(name, way):
 
 
 PAGES = {}
-COMMANDS = {"manage_libraries": manage_libraries, "order_library": order_library, "keys_reset": keys_reset, "keys_changed": keys_changed, "rebind": rebind, "sync": sync, "toggle": toggle, "text": text, "choice": choice, "number": number, "pick_row": pick_row, "theme": theme,
+COMMANDS = {"restore_theme": restore_pending_theme, "manage_libraries": manage_libraries, "order_library": order_library, "keys_reset": keys_reset, "keys_changed": keys_changed, "rebind": rebind, "sync": sync, "toggle": toggle, "text": text, "choice": choice, "number": number, "pick_row": pick_row, "theme": theme,
             "library_folders": choose_folders, "local_music_scan": local_music_scan, "custom_colour": custom_colour, "custom_from": custom_from, "custom_sync": custom_sync, "custom_choose": custom_choose, "custom_start": custom_start}

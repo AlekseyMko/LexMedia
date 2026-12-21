@@ -1,4 +1,6 @@
 import hashlib
+import html
+import re
 import sys
 import xml.etree.ElementTree as ET
 import zipfile
@@ -8,6 +10,21 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from repository import publish
+
+
+@pytest.mark.parametrize("guide", ["README.md", "docs/index.html", "RELEASE_NOTES.md"])
+def test_migration_switches_away_from_lexmedia_before_reinstalling_the_skin(guide):
+    source = (Path(__file__).resolve().parents[1] / guide).read_text(encoding="utf-8")
+    section = source.split("Already installed the two ZIPs?", 1)[1].split("</details>", 1)[0]
+    steps = html.unescape(re.sub(r"<[^>]+>", "", section)).replace("**", "").split("Leave automatic updates", 1)[0]
+    assert "even if the version" in steps
+    helper = steps.index("LexMedia helper > Versions")
+    estuary = steps.index("Estuary")
+    skin = steps.index("Skin > LexMedia > Versions")
+    assert helper < estuary < skin
+    assert "LexMedia Repository" in steps[helper:estuary]
+    assert "LexMedia Repository" in steps[skin:]
+    assert "switch back to LexMedia" in steps[skin:]
 
 
 def candidate(folder, helper="0.2.0"):

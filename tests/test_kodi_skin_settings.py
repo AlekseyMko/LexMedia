@@ -105,6 +105,24 @@ def test_the_value_of_a_number_is_kept_in_its_range():
     assert settingmap.writes(entry("display_switch_delay"), "9", {}) == {"videoscreen.delayrefreshchange": "20"}
 
 
+@pytest.mark.parametrize("value, command", [("LIST", "Skin.SetBool(library_list)"), ("GRID", "Skin.Reset(library_list)")])
+def test_default_library_view_reloads_cached_item_layouts(monkeypatch, value, command):
+    from unittest.mock import Mock, call, patch
+
+    with patch.dict(sys.modules, {name: Mock() for name in ("xbmc", "xbmcaddon", "xbmcgui", "xbmcvfs")}):
+        sys.modules["xbmcgui"].WindowXMLDialog = object
+        from lexmedia import area_settings
+
+        builtin = Mock()
+        home = Mock()
+        home.getProperty.return_value = "view_mode"
+        monkeypatch.setattr(area_settings, "entries", lambda: json.loads(pages.script_map())["entries"])
+        monkeypatch.setattr(area_settings, "xbmc", Mock(executebuiltin=builtin))
+        monkeypatch.setattr(area_settings.kodi, "home", lambda: home)
+        area_settings.pick(value)
+        assert builtin.call_args_list == [call("Dialog.Close(1168)"), call(command), call("ReloadSkin()")]
+
+
 def test_themes_map_to_kodis_colour_files_and_back():
     assert settingmap.theme_to_kodi("oled") == "SKINDEFAULT"
     assert settingmap.theme_to_kodi("ember") == "ember"

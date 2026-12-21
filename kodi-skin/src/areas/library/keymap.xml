@@ -61,7 +61,9 @@
   <contextmenu>
     <keyboard>
       <return>LexMedia(context_ok)</return>
+      <return mod="longpress">LexMedia(context_ok,hold)</return>
       <enter>LexMedia(context_ok)</enter>
+      <enter mod="longpress">LexMedia(context_ok,hold)</enter>
     </keyboard>
   </contextmenu>
   <window1141>
@@ -72,9 +74,9 @@
     </mouse>
     <keyboard>
       <return>Select</return>
-      <return mod="longpress">noop</return>
+      <return mod="longpress">LexMedia(episode_hold)</return>
       <enter>Select</enter>
-      <enter mod="longpress">noop</enter>
+      <enter mod="longpress">LexMedia(episode_hold)</enter>
       <menu>LexMedia(menu)</menu>
       <c>LexMedia(menu)</c>
       <browser_back>SetFocus(9990)</browser_back>

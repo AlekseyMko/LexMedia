@@ -112,6 +112,35 @@ def inside(text, tag):
     return text[text.index(f"<{tag}>") + len(tag) + 2:text.rindex(f"</{tag}>")].strip("\n") + "\n"
 
 
+SHEET_SETTLING = "!String.IsEmpty(Window(home).Property(lm.sheet.settling))"
+
+
+def with_ready(timers):
+    """Timers that place a first focus say with <pending> when they still will; lm.ready stands while none will.
+
+    `start`, alone or leading `start | ...`, stands for the timer's own start condition. Kodi does not know <pending>, so it is left out of the output."""
+    pending = []
+    for block in re.findall(r"<timer>.*?</timer>", timers, re.S):
+        condition = re.search(r"<pending>(.*?)</pending>", block, re.S)
+        if condition:
+            start = re.search(r"<start>(.*?)</start>", block, re.S).group(1)
+            text = condition.group(1)
+            pending.append(start if text == "start" else re.sub(r"^start \|", lambda _: f"[{start}] |", text))
+    pending.append(SHEET_SETTLING)
+    settled = " + ".join(f"![{condition}]" for condition in pending)
+    busy = " | ".join(f"[{condition}]" for condition in pending)
+    ready = ("\t<timer>\n\t\t<name>lm_ready</name>\n"
+             "\t\t<description>No first focus is still to come: a key now lands where the screen shows</description>\n"
+             f"\t\t<start>{settled}</start>\n\t\t<stop>{busy}</stop>\n"
+             "\t\t<onstart>SetProperty(lm.ready,1,home)</onstart>\n"
+             "\t\t<onstart>SetProperty(lm.signals,1,home)</onstart>\n\t</timer>\n"
+             "\t<timer>\n\t\t<name>lm_busy</name>\n"
+             "\t\t<description>A first focus is still to come; set on start, since Kodi drops timers without their onstop on a reload</description>\n"
+             f"\t\t<start>{busy}</start>\n\t\t<stop>{settled}</stop>\n"
+             "\t\t<onstart>ClearProperty(lm.ready,home)</onstart>\n\t</timer>\n")
+    return re.sub(r"[ \t]*<pending>.*?</pending>\n", "", timers, flags=re.S) + ready
+
+
 def keymap():
     """One keymap of the areas' sections. A window belongs to one area: Kodi would merge two sections of it without a word."""
     sections = merged("keymap section", ((area, dict(re.findall(r"^  <(\w+)>\n(.*?)^  </\1>\n", text, re.S | re.M)))
@@ -296,7 +325,7 @@ def build(out):
         stock_fonts = stock_fonts.replace(f"<filename>{name}</filename>", f"<filename>{FONT_FILES[face]}</filename>")
     (xml / "Font.xml").write_text(insert(stock_fonts, "\t</fontset>", font_entries(), -1))
     timers = (fill(text, names(DEFAULT), DEFAULT) if area == "shared" else text for area, text in area_files("timers.xml"))
-    (xml / "Timers.xml").write_text(insert((xml / "Timers.xml").read_text(), "</timers>", calls.written("".join(inside(text, "timers") for text in timers))))
+    (xml / "Timers.xml").write_text(insert((xml / "Timers.xml").read_text(), "</timers>", calls.written(with_ready("".join(inside(text, "timers") for text in timers)))))
     windows = merged("window", ((area, {file.name: file for file in sorted((ROOT / f"src/areas/{area}/windows").glob("*.xml"))}) for area in AREAS))
     for canvas in CANVASES:
         (target / canvas).mkdir(exist_ok=True)

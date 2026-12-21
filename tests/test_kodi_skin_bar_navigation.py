@@ -36,6 +36,21 @@ def test_bottom_container_has_audio_only_bar_route(file, control):
     assert body.find("ondown").get("condition") is None
 
 
+@pytest.mark.parametrize("canvas", ["xml", "uhd"])
+def test_native_detail_return_only_restores_its_own_destination(canvas):
+    source = (AREAS / "library/windows/Custom_1141_LexMediaPage.xml").read_text()
+    page = ET.fromstring(fill(source, names(canvas), canvas))
+    actions = [node for node in page.findall("onunload") if node.text in {
+        "SetProperty(lm.return,1,home)", "LexMedia(page_done)"}]
+    assert [node.text for node in actions] == ["LexMedia(page_done)", "SetProperty(lm.return,1,home)"]
+    assert all(node.get("condition") == "$EXP[lm_native_detail_return]" for node in actions)
+    includes = ET.fromstring(fill((AREAS / "library/includes.xml").read_text(), names(canvas), canvas))
+    condition = includes.findtext("expression[@name='lm_native_detail_return']")
+    assert "String.IsEmpty(Window(home).Property(lm.return))" in condition
+    for window, origin in (("1140", "library"), ("1107", "search"), ("home", "home")):
+        assert f"[Window.Next({window}) + String.IsEqual(Window(home).Property(lm.from),{origin})]" in condition
+
+
 def test_page_shelf_and_mini_player_have_distinct_ids():
     source = (AREAS / "library/windows/Custom_1141_LexMediaPage.xml").read_text()
     assert 'id="8000"' not in source

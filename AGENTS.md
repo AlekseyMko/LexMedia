@@ -2,6 +2,7 @@
 
 Read CONTRIBUTING.md for the build and verification commands. Keep CLAUDE.md as a relative symlink to this file.
 
+- Work on a topic branch and submit a pull request. Never commit or push directly to `main`. Use Squash and merge for one commit per pull request.
 - Edit templates in kodi-skin/src/areas, build logic in kodi-skin/builder and runtime logic in kodi-skin/script. Regenerate settings with `cd kodi-skin && uv run python -m builder.areas.settings` when their inputs change.
 - Use Kodi sources, profile paths and APIs. Do not assume a particular home directory, drive, network, language or media collection. Keep generated output and local profiles out of Git.
 - Keep user-facing text in the translation tables. Document third-party sources and redistribution terms in NOTICE.md.

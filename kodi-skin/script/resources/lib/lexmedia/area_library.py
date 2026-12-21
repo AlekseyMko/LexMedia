@@ -456,23 +456,30 @@ EPISODE_PRESS_LOCK = threading.Lock()
 EPISODE_RELEASE_MS = 200
 
 
-def is_repeat(now):
-    """A held key goes on as presses 40 ms apart, the first of them 600 to 900 ms after the press that acted (Kodi on Wayland). Anything
-    else, a quick second press included, is a press of its own."""
-    follows = now - PRESSES["last"] <= REPEAT_GAP_MS / 1000
-    first = FIRST_REPEAT_MS[0] / 1000 <= now - PRESSES["acted"] <= FIRST_REPEAT_MS[1] / 1000
-    return follows or first
+def selection_target():
+    return tuple(xbmc.getInfoLabel(field) for field in
+                 ("System.CurrentWindow", "System.CurrentControlID", "Container.FolderPath",
+                  "ListItem.FileNameAndPath", "ListItem.Label"))
 
 
 def once(act):
-    """OK acts on its first press at once and nothing waits for it. The repeats of a held key are told by their timing and let go."""
+    """Only a possible first repeat waits for the next event in a held-key burst."""
     now = time.monotonic()
     with PRESSES_LOCK:
-        repeat = is_repeat(now)
+        repeat = now - PRESSES["last"] <= REPEAT_GAP_MS / 1000
+        ambiguous = FIRST_REPEAT_MS[0] / 1000 <= now - PRESSES["acted"] <= FIRST_REPEAT_MS[1] / 1000
         PRESSES["last"] = now
-        if not repeat:
+        if not repeat and not ambiguous:
             PRESSES["acted"] = now
     try:
+        if ambiguous and not repeat:
+            target = selection_target()
+            if xbmc.Monitor().waitForAbort(REPEAT_GAP_MS / 1000) or target != selection_target():
+                return
+            with PRESSES_LOCK:
+                if PRESSES["last"] != now:
+                    return
+                PRESSES["acted"] = now
         if not repeat:
             act()
             with PRESSES_LOCK:
@@ -510,17 +517,44 @@ def episode_target(ident):
     return None
 
 
-def context_ok(_=""):
+def context_ok(mode=""):
     if not xbmc.getCondVisibility("Window.IsActive(contextmenu)"):
         return
     with EPISODE_PRESS_LOCK:
         press = EPISODE_PRESS
         if press and press["held"]:
             now = time.monotonic()
-            if now - press["last"] < EPISODE_RELEASE_MS / 1000:
+            if mode == "hold" or now - press["last"] < EPISODE_RELEASE_MS / 1000:
                 press["last"] = now
                 return
+    if mode == "hold":
+        return
     xbmc.executebuiltin("Action(Select)")
+
+
+def episode_hold(_=""):
+    global EPISODE_PRESS
+    ident = xbmc.getInfoLabel("Container(860).ListItem.DBID")
+    target = episode_target(ident)
+    if target is None:
+        return
+    now = time.monotonic()
+    with EPISODE_PRESS_LOCK:
+        press = EPISODE_PRESS
+        if press:
+            if press["target"] == target:
+                press["last"] = now
+                press["held"] = True
+            return
+        press = {"target": target, "start": now, "last": now, "repeat": None, "held": True, "decided": True}
+        EPISODE_PRESS = press
+    try:
+        if episode_target(ident) == target:
+            menu_command("", "episode", ident)
+    finally:
+        with EPISODE_PRESS_LOCK:
+            if EPISODE_PRESS is press:
+                EPISODE_PRESS = None
 
 
 def episode_ok(ident=""):
@@ -1940,6 +1974,7 @@ def result(row):
     elif kind == "file":
         xbmc.executebuiltin(f'PlayMedia("{ident}",resume)')
     elif kind == "album":
+        kodi.home().setProperty("lm.music.return", music.slash(ident))
         xbmc.executebuiltin(f'ActivateWindow(Music,"{ident}",return)')
     elif kind == "channel":
         kodi.call("Player.Open", {"item": {"channelid": number(ident)}})
@@ -1968,7 +2003,7 @@ def season_card(chip):
         xbmc.executebuiltin(f"SetFocus({821 + chip})")
 
 
-COMMANDS = {"context_ok": context_ok, "season_card": season_card, "ok": ok, "episode_ok": episode_ok, "play_page": play_page, "opened": opened, "page_done": page_done, "page_restore": page_restore, "genre": genre, "genres": genres, "sort": sort, "order": order, "filters": filters,
+COMMANDS = {"context_ok": context_ok, "season_card": season_card, "ok": ok, "episode_ok": episode_ok, "episode_hold": episode_hold, "play_page": play_page, "opened": opened, "page_done": page_done, "page_restore": page_restore, "genre": genre, "genres": genres, "sort": sort, "order": order, "filters": filters,
             "shuffle": shuffle, "open": open_page, "person": lambda name, role="": open_page("person", name, role), "back": back, "describe_again": describe_again, "ended": ended,
             "play": play, "menu": menu_command, "episode_menu": episode_menu, "watched": watched, "lines": two_lines, "instead": instead, "info": info, "library": open_library, "switch_library": switch_library,
             "find": find, "only": only, "result": result, "clear": clear, "tree": show_tree, "tree_ok": tree_ok, "tree_play": tree_play, "grouping": grouping, "library_view": library_view,

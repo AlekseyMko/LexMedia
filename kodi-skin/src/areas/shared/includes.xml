@@ -109,7 +109,10 @@
 		<value condition="String.IsEqual(ListItem.DBType,album)">lexmedia/icons/Album.png</value>
 		<value>lexmedia/icons/Movie.png</value>
 	</variable>
+	<expression name="lm_music_folder_card">String.IsEqual(ListItem.Property(lm_folder),1) | [Window.IsActive(music) + $EXP[lm_folder_grid] + ListItem.IsFolder]</expression>
 	<variable name="LM_PlaceholderMusic">
+		<value condition="ListItem.IsParentFolder">lexmedia/icons/ArrowBack.png</value>
+		<value condition="$EXP[lm_music_folder_card]">lexmedia/icons/Folder.png</value>
 		<value condition="!String.IsEmpty(ListItem.Property(plist))">lexmedia/icons/PlaylistPlay.png</value>
 		<value condition="$EXP[lm_station_page]">lexmedia/icons/LiveTv.png</value>
 		<value condition="String.IsEqual(ListItem.DBType,artist)">lexmedia/icons/Mic.png</value>
@@ -118,6 +121,7 @@
 	</variable>
 	<variable name="LM_SquareArt">
 		<value condition="!String.IsEmpty(ListItem.Art(thumb))">$INFO[ListItem.Art(thumb)]</value>
+		<value condition="$EXP[lm_music_folder_card]">$INFO[ListItem.FolderPath]folder.jpg</value>
 		<value>$INFO[ListItem.Icon]</value>
 	</variable>
 
@@ -141,13 +145,13 @@
 					<width>{{min(w,h)/3}}</width>
 					<height>{{min(w,h)/3}}</height>
 					<texture colordiffuse="lm_textMuted">[["$VAR[LM_PlaceholderMusic]" if shape == "square" else "$VAR[LM_PlaceholderVideo]"]]</texture>
-					<visible>String.IsEmpty(ListItem.Art([["thumb" if shape == "square" else "poster" if shape == "poster" else "fanart"]]))</visible>
+					<visible>String.IsEmpty(ListItem.Art([["thumb" if shape == "square" else "poster" if shape == "poster" else "fanart"]]))[[' | ListItem.IsParentFolder' if shape == 'square' else '']]</visible>
 				</control>
 				<control type="image">
 					<width>{{w}}</width>
 					<height>{{h}}</height>
 					<aspectratio scalediffuse="false">scale</aspectratio>
-					<visible>[["!$EXP[lm_station_art]" if shape == "square" else "true"]]</visible>
+					<visible>[["!$EXP[lm_station_art] + !ListItem.IsParentFolder" if shape == "square" else "true"]]</visible>
 					<texture background="true" diffuse="lexmedia/[[canvas]]/mask_[[shape]]_[[d]].png">$VAR[[[art]]]</texture>
 				</control>
 				<repeat v="(1,) if shape == 'square' else ()">
@@ -155,7 +159,7 @@
 					<width>{{w}}</width>
 					<height>{{h}}</height>
 					<aspectratio scalediffuse="false">keep</aspectratio>
-					<visible>$EXP[lm_station_art]</visible>
+					<visible>$EXP[lm_station_art] + !ListItem.IsParentFolder</visible>
 					<texture background="true" diffuse="lexmedia/[[canvas]]/mask_[[shape]]_[[d]].png">$VAR[[[art]]]</texture>
 				</control>
 				</repeat>
@@ -848,6 +852,7 @@
 						<aligny>center</aligny>
 						<font>lm_body</font>
 						<textcolor>[[ink]]</textcolor>
+						<selectedcolor>[[ink]]</selectedcolor>
 						<label>$INFO[ListItem.Label]</label>
 					</control>
 					<control type="label">
@@ -858,6 +863,7 @@
 						<aligny>center</aligny>
 						<font>lm_plain</font>
 						<textcolor>[[muted]]</textcolor>
+						<selectedcolor>[[muted]]</selectedcolor>
 						<label>$INFO[ListItem.Label2]</label>
 					</control>
 				</[[look]]layout>

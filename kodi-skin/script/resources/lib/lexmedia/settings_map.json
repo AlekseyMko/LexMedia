@@ -506,6 +506,7 @@
    "id": "view_mode",
    "kind": "choice",
    "name": "library_list",
+   "reload": true,
    "values": {
     "GRID": "",
     "LIST": "1"

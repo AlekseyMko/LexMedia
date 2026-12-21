@@ -46,6 +46,7 @@ def refresh(what=""):
         entries = continue_watching.collect(kodi.call, kodi.spoken(), selections)
         rows = [continue_watching.row(entry) for entry in continue_watching.shown(entries, hidden, selections)]
     show_row("continue", rows)
+    kodi.home().setProperty("lm.continue.listed", "1")
     if what == "list":
         return
     if what or not kodi.home().getProperty("lm.albums"):

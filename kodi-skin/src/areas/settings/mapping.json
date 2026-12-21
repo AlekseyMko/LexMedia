@@ -255,6 +255,7 @@
   "view_mode": {
    "how": "skin",
    "kind": "choice",
+   "reload": true,
    "as_bool": true,
    "values": {
     "GRID": "",

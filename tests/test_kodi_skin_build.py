@@ -187,6 +187,13 @@ def test_keymap_pauses_on_ok_and_opens_the_panel_on_up_and_down():
     assert short["browser_back"] == short["escape"] == "Stop"
 
 
+def test_music_held_back_and_escape_dispatch_once_instead_of_repeating():
+    keys = ET.fromstring(assemble.keymap()).find("Music/keyboard")
+    for key in ("escape", "browser_back"):
+        assert {k.get("mod"): k.text for k in keys.findall(key)} == {
+            None: "NotifyAll(script.lexmedia,music_back)", "longpress": "NotifyAll(script.lexmedia,music_back)"}
+
+
 def test_keymap_keeps_every_rule_of_the_deployed_one():
     theirs = ET.parse(Path(__file__).parent / "fixtures/legacy-keymap.xml").getroot()
     ours = ET.fromstring(assemble.keymap())

@@ -1,5 +1,6 @@
 import importlib
 import sys
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 
@@ -7,6 +8,24 @@ import pytest
 
 LIB = Path(__file__).resolve().parents[1] / "kodi-skin/script/resources/lib"
 sys.path.insert(0, str(LIB))
+
+
+@pytest.mark.parametrize("canvas", ["xml", "uhd"])
+def test_fresh_sidebar_search_focuses_input_without_overriding_detail_return(canvas):
+    from builder.assemble import names
+    from builder.template import fill
+
+    template = LIB.parents[2] / "src/areas/library/windows/Custom_1107_SearchDialog.xml"
+    root = ET.fromstring(fill(template.read_text(), names(canvas), canvas))
+    assert root.findtext("defaultcontrol[@always='true']") == "2"
+    actions = root.findall("onload")
+    restore = next(node for node in actions if node.text == "SetFocus($INFO[Window(home).Property(lm.search.focus)])")
+    assert "!String.IsEmpty(Window(home).Property(lm.return))" in restore.get("condition")
+    assert actions.index(restore) < [node.text for node in actions].index("ClearProperty(lm.return,home)")
+    for row in (1000, 1001, 1047):
+        clicks = root.findall(f".//control[@id='{row}']/onclick")
+        assert clicks[0].text == f"SetProperty(lm.search.focus,{row},home)"
+        assert clicks[1].text == f"LexMedia(result,{row - 1000})"
 
 
 @pytest.fixture
