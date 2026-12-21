@@ -537,6 +537,8 @@ def episode_hold(_=""):
     ident = xbmc.getInfoLabel("Container(860).ListItem.DBID")
     target = episode_target(ident)
     if target is None:
+        if EPISODE_PRESS is None and not xbmc.getCondVisibility("Control.HasFocus(860) | System.HasActiveModalDialog"):
+            menu_command()
         return
     now = time.monotonic()
     with EPISODE_PRESS_LOCK:

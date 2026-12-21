@@ -21,7 +21,9 @@
       <menu>LexMedia(music_menu,row)</menu>
       <c>LexMedia(music_menu,row)</c>
       <return>LexMedia(music_ok)</return>
+      <return mod="longpress">LexMedia(music_menu,row)</return>
       <enter>LexMedia(music_ok)</enter>
+      <enter mod="longpress">LexMedia(music_menu,row)</enter>
     </keyboard>
     <mouse>
       <rightclick>LexMedia(music_menu,row)</rightclick>
@@ -32,7 +34,9 @@
       <menu>LexMedia(music_menu,queue)</menu>
       <c>LexMedia(music_menu,queue)</c>
       <return>LexMedia(queue_select)</return>
+      <return mod="longpress">LexMedia(music_menu,queue)</return>
       <enter>LexMedia(queue_select)</enter>
+      <enter mod="longpress">LexMedia(music_menu,queue)</enter>
     </keyboard>
     <mouse>
       <rightclick>LexMedia(music_menu,queue)</rightclick>

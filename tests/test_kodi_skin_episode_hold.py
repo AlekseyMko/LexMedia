@@ -92,12 +92,19 @@ def test_native_long_select_without_short_select_opens_episode_menu(episode):
     assert area.EPISODE_PRESS is None
 
 
-def test_native_long_select_ignores_changed_focus(episode):
+def test_native_long_select_off_an_episode_opens_the_page_menu(episode):
+    area, state, actions, _ = episode
+    state["focus"] = False
+    area.episode_hold("")
+    assert actions == [(0.0, "menu", ())]
+
+
+def test_native_long_select_after_focus_left_skips_the_episode_menu(episode):
     area, state, actions, events = episode
     events.extend([(0.6, lambda: state.update(focus=False)), (0.66, area.episode_hold)])
     area.episode_ok("42")
     area.episode_hold()
-    assert not actions
+    assert [args for _, action, args in actions if action == "menu"] == [()]
 
 
 def test_native_long_select_does_not_menu_a_different_pending_episode(episode):
