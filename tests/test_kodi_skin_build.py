@@ -205,6 +205,16 @@ def test_keymap_opens_the_page_menu_on_a_held_ok_and_never_a_click(window):
     assert short["return"] == short["enter"] == "Select"
 
 
+@pytest.mark.parametrize("window", ["Music", "MusicPlaylist"])
+def test_keymap_opens_the_music_menu_on_a_held_enter_and_keeps_the_short_press(window):
+    keys = ET.fromstring(assemble.keymap()).find(f"{window}/keyboard")
+    held = {node.tag: node.text for node in keys if node.get("mod") == "longpress"}
+    short = {node.tag: node.text for node in keys if not node.get("mod")}
+    assert held["return"] == held["enter"] == short["menu"]
+    assert short["return"] == short["enter"]
+    assert short["return"].endswith({"Music": "music_ok)", "MusicPlaylist": "queue_select)"}[window])
+
+
 def test_keymap_keeps_every_rule_of_the_deployed_one():
     theirs = ET.parse(Path(__file__).parent / "fixtures/legacy-keymap.xml").getroot()
     ours = ET.fromstring(assemble.keymap())
