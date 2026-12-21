@@ -12,6 +12,8 @@
 
 - Music lists by artist, album, genre and track load faster in large libraries. They show up to 500 cards or tracks at a time. Load more at the end opens the next ones, and Back returns to the previous page. Counts, order and Play cover the whole list. Songs take their album artist from their album.
 
+- With the libraries in the side menu, the side menu no longer shows Libraries as well. Each library appears once. Up and Down move between Home and the first library that is shown. With the libraries switched off in Appearance, the side menu shows Libraries. The radio entry labelled Live TV is gone: Radio opens through Libraries, which is then the current entry.
+
 - Notifications sit centered at the bottom of the screen at every text length. Short messages no longer drift to the left.
 
 - Install LexMedia through the LexMedia Repository to receive published updates through Kodi. Existing ZIP users can switch both add-ons to the repository once.

@@ -39,11 +39,10 @@
 	<expression name="lm_section_9024">$EXP[lm_menulib_here_radio]</expression>
 	<expression name="lm_section_9025">$EXP[lm_menulib_here_series]</expression>
 	<expression name="lm_menu_libs">!Skin.HasSetting(no_menu_libraries)</expression>
-	<expression name="lm_section_9003">[Window.IsActive(videos) | Window.IsActive(music) | Window.IsActive(1140) | [Window.IsActive(1141) + !$EXP[lm_from_home] + !$EXP[lm_from_search]]] + !String.IsEqual(Window(home).Property(lm.from),home) + Skin.HasSetting(no_menu_libraries)</expression>
-	<expression name="lm_section_9004">Window.IsActive(radiochannels) + !String.IsEqual(Window(home).Property(lm.from),home) + Skin.HasSetting(no_menu_libraries)</expression>
+	<expression name="lm_section_9003">[Window.IsActive(videos) | Window.IsActive(music) | Window.IsActive(radiochannels) | Window.IsActive(1140) | [Window.IsActive(1141) + !$EXP[lm_from_home] + !$EXP[lm_from_search]]] + !String.IsEqual(Window(home).Property(lm.from),home) + Skin.HasSetting(no_menu_libraries)</expression>
 	<expression name="lm_menu_last_here">String.IsEqual(Window(home).Property(lm.menu.last.in),Window.Property(xmlfile))</expression>
 	<expression name="lm_menu_last_shown">$EXP[lm_menu_last_here] + [$EXP[lm_menu_last_any]]</expression>
-	<expression name="lm_menu_last_any">[String.IsEqual(Window(home).Property(lm.menu.last),9001) + Control.IsVisible(9101)] | [String.IsEqual(Window(home).Property(lm.menu.last),9002) + Control.IsVisible(9102)] | [String.IsEqual(Window(home).Property(lm.menu.last),9003) + Control.IsVisible(9103)] | [String.IsEqual(Window(home).Property(lm.menu.last),9004) + Control.IsVisible(9104)] | [String.IsEqual(Window(home).Property(lm.menu.last),9005) + Control.IsVisible(9105)] | [String.IsEqual(Window(home).Property(lm.menu.last),9006) + Control.IsVisible(9106)] | [String.IsEqual(Window(home).Property(lm.menu.last),9021) + Control.IsVisible(9121)] | [String.IsEqual(Window(home).Property(lm.menu.last),9022) + Control.IsVisible(9122)] | [String.IsEqual(Window(home).Property(lm.menu.last),9023) + Control.IsVisible(9123)] | [String.IsEqual(Window(home).Property(lm.menu.last),9024) + Control.IsVisible(9124)] | [String.IsEqual(Window(home).Property(lm.menu.last),9025) + Control.IsVisible(9125)]</expression>
+	<expression name="lm_menu_last_any">[String.IsEqual(Window(home).Property(lm.menu.last),9001) + Control.IsVisible(9101)] | [String.IsEqual(Window(home).Property(lm.menu.last),9002) + Control.IsVisible(9102)] | [String.IsEqual(Window(home).Property(lm.menu.last),9003) + Control.IsVisible(9103)] | [String.IsEqual(Window(home).Property(lm.menu.last),9005) + Control.IsVisible(9105)] | [String.IsEqual(Window(home).Property(lm.menu.last),9006) + Control.IsVisible(9106)] | [String.IsEqual(Window(home).Property(lm.menu.last),9021) + Control.IsVisible(9121)] | [String.IsEqual(Window(home).Property(lm.menu.last),9022) + Control.IsVisible(9122)] | [String.IsEqual(Window(home).Property(lm.menu.last),9023) + Control.IsVisible(9123)] | [String.IsEqual(Window(home).Property(lm.menu.last),9024) + Control.IsVisible(9124)] | [String.IsEqual(Window(home).Property(lm.menu.last),9025) + Control.IsVisible(9125)]</expression>
 	<expression name="lm_section_9005">Window.IsActive(1107) | $EXP[lm_from_search]</expression>
 	<expression name="lm_section_9006">Window.IsActive(settings) | Window.IsActive(1160) | Window.IsActive(1161) | Window.IsActive(1162) | Window.IsActive(1163) | Window.IsActive(1164) | Window.IsActive(1165) | Window.IsActive(1166) | Window.IsActive(1167)</expression>
 	<expression name="lm_from_bar">!String.IsEmpty(Window(home).Property(lm.bar.in)) + Player.HasAudio + !String.IsEmpty(Window(home).Property(lm.before.bar))</expression>
@@ -410,7 +409,7 @@
 	<repeat id="[*range(9001, 9011), *range(9021, 9026)]">
 	<variable name="LM_MenuColour_[[id]]">
 		<value condition="[["Control.HasFocus(9010)" if id == 9010 else "Control.HasFocus(" + str(id) + ") + $EXP[lm_menu_open]"]]">$VAR[LM_FocusInk]</value>
-		<value condition="[["$EXP[lm_section_" + str(id) + "]" if id in (9001, 9003, 9004, 9005, 9006, 9021, 9022, 9023, 9024, 9025) else "true" if id == 9010 else "false"]]">lm_text</value>
+		<value condition="[["$EXP[lm_section_" + str(id) + "]" if id in (9001, 9003, 9005, 9006, 9021, 9022, 9023, 9024, 9025) else "true" if id == 9010 else "false"]]">lm_text</value>
 		<value>lm_textMuted</value>
 	</variable>
 	</repeat>
@@ -421,7 +420,7 @@
 
 	<repeat digits="ORDERS">
 	<include name="LM_MenuLibs_[[digits]]">
-		<description>The entries of the menu in a grouplist. With the libraries in the menu they stand in the order of the libraries and replace Libraries and Radio; Up and Down pass over the ones that are not shown.</description>
+		<description>The entries of the menu in a grouplist. With the libraries in the menu they stand in the order of the libraries and replace Libraries; without them Libraries stands for every library, Radio included. Up and Down pass over the ones that are not shown. Home and the music entry lead down to the first library that is shown, or to Search when every library is hidden.</description>
 		<param name="home">ActivateWindow(Home)</param>
 		<param name="libraries">ActivateWindow(1140)</param>
 		<param name="search">ActivateWindow(1107)</param>
@@ -434,6 +433,12 @@
 				<param name="down">9003</param>
 				<param name="downif">Player.HasAudio</param>
 				<param name="downto">9002</param>
+				<repeat n,pair="[*enumerate(menu_ways(digits, None)[1], 1)]">
+				<param name="d[[n]]if">[[pair[0] ]]</param>
+				<param name="d[[n]]to">[[pair[1] ]]</param>
+				</repeat>
+				<param name="d6if">$EXP[lm_menu_libs]</param>
+				<param name="d6to">9005</param>
 				<param name="icon">Home</param>
 				<param name="label">$LOCALIZE[31940]</param>
 				<param name="click">$PARAM[home]</param>
@@ -455,6 +460,12 @@
 				<param name="current">false</param>
 				<param name="up">9001</param>
 				<param name="down">9003</param>
+				<repeat n,pair="[*enumerate(menu_ways(digits, None)[1], 1)]">
+				<param name="d[[n]]if">[[pair[0] ]]</param>
+				<param name="d[[n]]to">[[pair[1] ]]</param>
+				</repeat>
+				<param name="d6if">$EXP[lm_menu_libs]</param>
+				<param name="d6to">9005</param>
 				<param name="icon">Home</param>
 				<param name="label">$LOCALIZE[31944]</param>
 				<param name="click">noop</param>
@@ -462,23 +473,18 @@
 			<include content="LM_MenuItem">
 				<param name="group">9103</param>
 				<param name="id">9003</param>
+				<param name="visible">Skin.HasSetting(no_menu_libraries)</param>
 				<param name="current">$EXP[lm_section_9003]</param>
 				<param name="upif">Player.HasAudio</param>
 				<param name="upto">9002</param>
 				<param name="up">9001</param>
-				<param name="down">9004</param>
+				<param name="down">9005</param>
 				<param name="icon">VideoLibrary</param>
 				<param name="label">$LOCALIZE[31941]</param>
 				<param name="click">$PARAM[libraries]</param>
 				<param name="topif">Window.IsActive(1140)</param>
 				<param name="top">SetFocus(50,0,absolute)</param>
 				<param name="top2">SetFocus(302)</param>
-				<repeat n,pair="[*enumerate(menu_ways(digits, None)[1], 1)]">
-				<param name="d[[n]]if">[[pair[0] ]]</param>
-				<param name="d[[n]]to">[[pair[1] ]]</param>
-				</repeat>
-				<param name="d6if">$EXP[lm_menu_libs]</param>
-				<param name="d6to">9005</param>
 			</include>
 			<repeat at,entry="[*enumerate(menu_libraries(digits))]">
 			<include content="LM_MenuItem">
@@ -486,7 +492,9 @@
 				<param name="id">[[entry[1] ]]</param>
 				<param name="visible">$EXP[lm_menulib_[[entry[0] ]]]</param>
 				<param name="current">$EXP[lm_section_[[entry[1] ]]]</param>
-				<param name="up">9003</param>
+				<param name="up">9001</param>
+				<param name="u6if">Player.HasAudio</param>
+				<param name="u6to">9002</param>
 				<param name="down">9005</param>
 				<param name="icon">[[entry[2] ]]</param>
 				<param name="label">$LOCALIZE[[[entry[3] ]]]</param>
@@ -533,24 +541,10 @@
 			</include>
 			</repeat>
 			<include content="LM_MenuItem">
-				<param name="group">9104</param>
-				<param name="id">9004</param>
-				<param name="visible">Skin.HasSetting(no_menu_libraries)</param>
-				<param name="current">$EXP[lm_section_9004]</param>
-				<param name="up">9003</param>
-				<param name="down">9005</param>
-				<param name="icon">Radio</param>
-				<param name="label">$LOCALIZE[31942]</param>
-				<param name="click">LexMedia(radio)</param>
-				<param name="topif">Window.IsActive(radiochannels)</param>
-				<param name="top">SetFocus($VAR[LM_RadioBelow],0,absolute)</param>
-				<param name="top2">SetFocus(522)</param>
-			</include>
-			<include content="LM_MenuItem">
 				<param name="group">9105</param>
 				<param name="id">9005</param>
 				<param name="current">$EXP[lm_section_9005]</param>
-				<param name="up">9004</param>
+				<param name="up">9003</param>
 				<param name="down">9006</param>
 				<param name="icon">Search</param>
 				<param name="label">$LOCALIZE[137]</param>
@@ -566,8 +560,10 @@
 				<param name="u[[n]]if">[[pair[0] ]]</param>
 				<param name="u[[n]]to">[[pair[1] ]]</param>
 				</repeat>
-				<param name="u6if">$EXP[lm_menu_libs]</param>
-				<param name="u6to">9003</param>
+				<param name="u6if">$EXP[lm_menu_libs] + Player.HasAudio</param>
+				<param name="u6to">9002</param>
+				<param name="u7if">$EXP[lm_menu_libs]</param>
+				<param name="u7to">9001</param>
 			</include>
 			<include content="LM_MenuItem">
 				<param name="group">9106</param>
@@ -688,13 +684,13 @@
 					<label/>
 					<onfocus condition="$EXP[lm_from_bar]">SetFocus($INFO[Window(home).Property(lm.before.bar)])</onfocus>
 					<onfocus condition="![$EXP[lm_from_bar]]">SetProperty(lm.menu,open,home)</onfocus>
-					<repeat id="(9001,9002,9003,9021,9022,9023,9024,9025,9004,9005,9006)">
+					<repeat id="(9001,9002,9003,9021,9022,9023,9024,9025,9005,9006)">
 					<onfocus condition="String.IsEqual(Window(home).Property(lm.menu.last),[[id]]) + $EXP[lm_menu_last_here] + Control.IsVisible([[id + 100]]) +![$EXP[lm_from_bar]]">SetFocus([[id]])</onfocus>
 					</repeat>
-					<repeat id="(9003,9021,9022,9023,9024,9025,9004,9005,9006)">
+					<repeat id="(9003,9021,9022,9023,9024,9025,9005,9006)">
 					<onfocus condition="$EXP[lm_section_[[id]]] + ![$EXP[lm_from_bar]] + !$EXP[lm_menu_last_shown]">SetFocus([[id]])</onfocus>
 					</repeat>
-					<onfocus condition="![$EXP[lm_menu_last_shown] | $EXP[lm_section_9003] |$EXP[lm_section_9021] | $EXP[lm_section_9022] | $EXP[lm_section_9023] | $EXP[lm_section_9024] | $EXP[lm_section_9025] | $EXP[lm_section_9004] | $EXP[lm_section_9005] | $EXP[lm_section_9006] | $EXP[lm_from_bar]]">SetFocus(9001)</onfocus>
+					<onfocus condition="![$EXP[lm_menu_last_shown] | $EXP[lm_section_9003] |$EXP[lm_section_9021] | $EXP[lm_section_9022] | $EXP[lm_section_9023] | $EXP[lm_section_9024] | $EXP[lm_section_9025] | $EXP[lm_section_9005] | $EXP[lm_section_9006] | $EXP[lm_from_bar]]">SetFocus(9001)</onfocus>
 					<onup>9001</onup>
 					<ondown>9001</ondown>
 					<onleft>9001</onleft>
