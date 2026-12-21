@@ -187,6 +187,24 @@ def test_keymap_pauses_on_ok_and_opens_the_panel_on_up_and_down():
     assert short["browser_back"] == short["escape"] == "Stop"
 
 
+def test_keymap_opens_the_home_menu_on_a_held_ok_and_leaves_a_short_one_to_kodi():
+    keys = ET.fromstring(assemble.keymap()).find("Home/keyboard")
+    menu = keys.find("menu").text
+    held = {node.tag: node.text for node in keys if node.get("mod") == "longpress"}
+    assert held["return"] == held["enter"] == menu
+    assert not [node.tag for node in keys if node.tag in ("return", "enter") and not node.get("mod")]
+
+
+@pytest.mark.parametrize("window", ["window1140", "window1141", "window1143", "window1107"])
+def test_keymap_opens_the_page_menu_on_a_held_ok_and_never_a_click(window):
+    keys = ET.fromstring(assemble.keymap()).find(f"{window}/keyboard")
+    menu = keys.find("menu").text
+    held = {node.tag: node.text for node in keys if node.get("mod") == "longpress"}
+    short = {node.tag: node.text for node in keys if not node.get("mod")}
+    assert held["return"] == held["enter"] == menu
+    assert short["return"] == short["enter"] == "Select"
+
+
 def test_keymap_keeps_every_rule_of_the_deployed_one():
     theirs = ET.parse(Path(__file__).parent / "fixtures/legacy-keymap.xml").getroot()
     ours = ET.fromstring(assemble.keymap())
