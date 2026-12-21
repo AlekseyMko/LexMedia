@@ -35,12 +35,12 @@ def test_station_without_music_sources_has_its_own_page():
     assert music.roots_of("", ("/music-a/", "/music-b/")) == ("/music-a/Radio/", "/music-b/Radio/")
 
 
-def test_indexed_songs_support_multiple_local_and_network_sources():
+def test_indexed_songs_support_multiple_local_and_network_sources_and_keep_songs_from_elsewhere():
     files = ["/music-a/song.mp3", "/music-b/song.mp3", "/music-b/Radio/station.mp3",
              "smb://nas/music/song.mp3", "/outside/song.mp3"]
     songs = [{"file": file} for file in files]
     roots = ("/music-a/", "/music-b/", "smb://nas/music/")
-    assert tag_music.scoped_songs(songs, roots) == [songs[0], songs[1], songs[3]]
+    assert tag_music.scoped_songs(songs, roots) == [songs[0], songs[1], songs[4], songs[3]]
 
 
 def test_network_source_opens_native_files_page():

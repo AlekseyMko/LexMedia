@@ -110,6 +110,7 @@
 		<value>lexmedia/icons/Movie.png</value>
 	</variable>
 	<variable name="LM_PlaceholderMusic">
+		<value condition="!String.IsEmpty(ListItem.Property(more))">lexmedia/icons/ChevronRight.png</value>
 		<value condition="!String.IsEmpty(ListItem.Property(plist))">lexmedia/icons/PlaylistPlay.png</value>
 		<value condition="$EXP[lm_station_page]">lexmedia/icons/LiveTv.png</value>
 		<value condition="String.IsEqual(ListItem.DBType,artist)">lexmedia/icons/Mic.png</value>

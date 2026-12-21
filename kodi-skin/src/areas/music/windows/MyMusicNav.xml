@@ -142,8 +142,8 @@
 					<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
 					<onleft>9000</onleft>
 					<repeat p="0..9">
-					<onright condition="Integer.IsEqual(Container(51).Position,[[p]]) + Container(51).ListItem.IsFolder + !String.IsEqual(Container(51).ListItem.Label,..)">[[5331 + p]]</onright>
-					<onright condition="Integer.IsEqual(Container(51).Position,[[p]]) + !String.IsEqual(Container(51).ListItem.Label,..)">[[5311 + p]]</onright>
+					<onright condition="Integer.IsEqual(Container(51).Position,[[p]]) + Container(51).ListItem.IsFolder + !String.IsEqual(Container(51).ListItem.Label,..) + String.IsEmpty(Container(51).ListItem.Property(more))">[[5331 + p]]</onright>
+					<onright condition="Integer.IsEqual(Container(51).Position,[[p]]) + !String.IsEqual(Container(51).ListItem.Label,..) + String.IsEmpty(Container(51).ListItem.Property(more))">[[5311 + p]]</onright>
 					</repeat>
 					<onright>noop</onright>
 					<onfocus>ClearProperty(lm.menu,home)</onfocus>
@@ -172,7 +172,7 @@
 					<top>{{HEAD + 12 + ROW * k}}</top>
 					<width>{{48}}</width>
 					<height>{{48}}</height>
-					<visible>Control.IsVisible(51) + [[(lambda k: "[" + " | ".join(f"[Integer.IsEqual(Container(51).Position,{p}) + Container(51).ListItemNoWrap({k - p}).IsFolder + !String.IsEqual(Container(51).ListItemNoWrap({k - p}).Label,..)]" for p in (0, 1, 2, 3, 4, 5, 6, 7, 8, 9)) + "]")(k)]]</visible>
+					<visible>Control.IsVisible(51) + [[(lambda k: "[" + " | ".join(f"[Integer.IsEqual(Container(51).Position,{p}) + Container(51).ListItemNoWrap({k - p}).IsFolder + !String.IsEqual(Container(51).ListItemNoWrap({k - p}).Label,..) + String.IsEmpty(Container(51).ListItemNoWrap({k - p}).Property(more))]" for p in (0, 1, 2, 3, 4, 5, 6, 7, 8, 9)) + "]")(k)]]</visible>
 					<control type="image">
 						<width>{{48}}</width>
 						<height>{{48}}</height>
@@ -234,7 +234,7 @@
 						<texturefocus/>
 						<texturenofocus/>
 						<label/>
-						<visible>![$EXP[lm_albums]] + [[(lambda k: " | ".join(f"[Integer.IsEqual(Container(51).Position,{p}) + !String.IsEmpty(Container(51).ListItemNoWrap({k - p}).Label) + !String.IsEqual(Container(51).ListItemNoWrap({k - p}).Label,..)]" for p in (0, 1, 2, 3, 4, 5, 6, 7, 8, 9)))(k)]]</visible>
+						<visible>![$EXP[lm_albums]] + [[(lambda k: " | ".join(f"[Integer.IsEqual(Container(51).Position,{p}) + !String.IsEmpty(Container(51).ListItemNoWrap({k - p}).Label) + !String.IsEqual(Container(51).ListItemNoWrap({k - p}).Label,..) + String.IsEmpty(Container(51).ListItemNoWrap({k - p}).Property(more))]" for p in (0, 1, 2, 3, 4, 5, 6, 7, 8, 9)))(k)]]</visible>
 						<onleft condition="Control.IsVisible([[5341 + k]])">[[5341 + k]]</onleft>
 						<onleft>SetFocus(51)</onleft>
 						<onright>noop</onright>

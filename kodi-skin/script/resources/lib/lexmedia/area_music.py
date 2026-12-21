@@ -204,8 +204,14 @@ def group_name(group):
     return label(f"$LOCALIZE[{GROUP_LABELS[group]}]")
 
 
-def tagged_songs(options):
-    params = {"properties": tag_music.fields(options), "limits": {"start": 0, "end": 1000}}
+def library_albums():
+    albums = kodi.call("AudioLibrary.GetAlbums", {"properties": tag_music.ALBUM_FIELDS}).get("albums", [])
+    return tag_music.album_index(albums, kodi.call("AudioLibrary.GetAlbums", {"properties": ["artist"]}).get("albums", []))
+
+
+def tagged_songs(options, pictures=True):
+    """The songs of a grouping. Without `pictures` a song has its album's picture only: asking every song for its own takes seconds."""
+    params = {"properties": tag_music.fields(options, pictures), "limits": {"start": 0, "end": tag_music.BLOCK}}
     for group, field in (("albums", "albumid"), ("artists", "artistid"), ("genres", "genreid")):
         if options.get(group, "").isdigit():
             params["filter"] = {field: int(options[group])}
@@ -217,13 +223,26 @@ def tagged_songs(options):
         end = result.get("limits", {}).get("end", 0)
         if not end or end >= result["limits"]["total"] or end <= params["limits"]["start"]:
             break
-        params["limits"] = {"start": end, "end": end + 1000}
-    return tag_music.selected(tag_music.scoped_songs(songs, music_roots()), options)
+        params["limits"] = {"start": end, "end": end + tag_music.BLOCK}
+    return tag_music.with_albums(tag_music.selected(tag_music.scoped_songs(songs, music_roots()), options), library_albums())
+
+
+def own_pictures(songids):
+    found = kodi.call_each("AudioLibrary.GetSongDetails", [{"songid": songid, "properties": ["thumbnail"]} for songid in songids])
+    return {songid: answer.get("songdetails", {}).get("thumbnail", "") for songid, answer in zip(songids, found)}
+
+
+def more_card(options, order, density, face):
+    tile = {"label": say()["load_more"], "subtitle": "", "path": tag_music.page_address(options, tag_music.page_of(options) + 1), "cover": ""}
+    path, item, folder = album_card(tile, order, options.get("title", ""), density, face)
+    item.setProperty("more", "true")
+    return path, item, folder
 
 
 def tagged_grid(options):
+    """All songs are grouped and sorted first, so counts and order are the whole library's; a page then shows its cards with their pictures."""
     group = options["group"]
-    songs, words = tagged_songs(options), say()
+    songs, words = tagged_songs(options, pictures=False), say()
     order = label("Skin.String(music_sort)")
     density, face = int(label("Skin.String(density)") or 1), wrap.faces()["Regular"]
     entries = tag_music.entries(songs, group)
@@ -232,27 +251,29 @@ def tagged_grid(options):
         entries.sort(key=lambda row: max(song.get("dateadded", "") for song in row[2]))
     if descending:
         entries.reverse()
-    rows = []
-    def card(path, name, subtitle, tracks):
-        tile = {"label": name, "subtitle": subtitle, "path": path, "tag_path": path,
-                "cover": next((song["thumbnail"] for song in tracks if song.get("thumbnail")), "")}
-        rows.append(album_card(tile, order, options.get("title", ""), density, face))
+    cards = []
     filters = {kind: options[kind] for kind in ("artists", "albums", "genres") if kind in options}
     if group == "albums" and "artists" in filters and songs:
-        path = tag_music.address("tracks", **filters, title=options.get("title", ""))
-        card(path, group_name("tracks"), music.counted(len(songs), words, "tracks"), songs)
+        cards.append((tag_music.address("tracks", **filters, title=options.get("title", "")), group_name("tracks"), music.counted(len(songs), words, "tracks"), songs))
     for key, name, tracks in entries:
         target = "albums" if group == "artists" else "tracks"
-        path = tag_music.address(target, **(filters | {group: key}), title=name)
         subtitle = ", ".join(tracks[0].get("albumartist", [])) if group == "albums" else music.counted(len(tracks), words, "tracks")
-        card(path, name, subtitle, tracks)
-    return rows
+        cards.append((tag_music.address(target, **(filters | {group: key}), title=name), name, subtitle, tracks))
+    shown, more = tag_music.paged(cards, tag_music.page_of(options))
+    rows = [album_card({"label": name, "subtitle": subtitle, "path": path, "tag_path": path, "cover": cover}, order, options.get("title", ""), density, face)
+            for (path, name, subtitle, _), cover in zip(shown, tag_music.covers([tracks for *_, tracks in shown], own_pictures))]
+    return rows + ([more_card(options, order, density, face)] if more else [])
+
+
+def sorted_tagged(options):
+    return tag_music.sorted_tracks(tagged_songs(options, pictures=False), label("Skin.String(music_sort)"), "albums" in options)
 
 
 def tagged_tracks(options):
-    songs = tag_music.sorted_tracks(tagged_songs(options), label("Skin.String(music_sort)"), "albums" in options)
+    songs = sorted_tagged(options)
+    shown, more = tag_music.paged(songs, tag_music.page_of(options))
     rows = []
-    for song in songs:
+    for song, picture in zip(shown, tag_music.covers([[song] for song in shown], own_pictures)):
         item = xbmcgui.ListItem(song.get("title", ""), path=song["file"])
         info = item.getMusicInfoTag()
         info.setDbId(song["songid"], "song")
@@ -265,11 +286,18 @@ def tagged_tracks(options):
         info.setDisc(song.get("disc", 0))
         info.setDuration(song.get("duration", 0))
         info.setYear(song.get("year", 0))
-        item.setArt({"thumb": song.get("thumbnail", "")})
+        item.setArt({"thumb": picture})
         item.setProperty("IsPlayable", "true")
         rows.append((song["file"], item, False))
+    if rows:
+        rows[0][1].setProperty("total", str(len(songs)))
+        rows[0][1].setProperty("seconds", str(sum(song.get("duration", 0) for song in songs)))
+    if more:
+        path = tag_music.page_address(options, tag_music.page_of(options) + 1)
+        item = xbmcgui.ListItem(say()["load_more"], path=path)
+        item.setProperty("more", "true")
+        rows.append((path, item, True))
     return rows
-
 
 def newest(count):
     """The cards of the row on home."""
@@ -302,7 +330,10 @@ def page(value=""):
             return
         artist = label(f"Container({ROWS}).ListItemAbsolute(0).Artist") if "albums" in options else ""
         cover = label(f"Container({ROWS}).ListItemAbsolute(0).Art(thumb)") if "albums" in options else ""
-        facts = music.facts("", int(label(f"Container({ROWS}).NumItems") or 0), label("Container.TotalTime"), words)
+        first = f"Container({ROWS}).ListItemAbsolute(0)"
+        seconds = int(label(f"{first}.Property(seconds)") or 0)
+        clock = f"{seconds // 3600}:{seconds // 60 % 60:02}:{seconds % 60:02}" if seconds else label("Container.TotalTime")
+        facts = music.facts("", int(label(f"{first}.Property(total)") or label(f"Container({ROWS}).NumItems") or 0), clock, words)
         tell(page_path=path, page_title=heading, page_station="", page_artist=artist, page_facts=facts, page_cover=cover, page_text="", page_songs="", page_collection="", left_music=path)
         return
     opened = kodi.home().getProperty("lm.station.open")
@@ -396,6 +427,20 @@ def listed_songs():
     return [{"file": file, "title": label(f"{at}.Title"), "artist": label(f"{at}.Artist"), "album": label(f"{at}.Album"), "cover": label(f"{at}.Art(thumb)")} | ({"songid": dbid} if dbid else {}) for at, file, dbid in audio_rows()]
 
 
+def shows_part():
+    """A tag list on a later page, or with "Load more" at its end."""
+    path = label("Container.FolderPath")
+    last = f"Container({ROWS}).ListItemAbsolute({int(label(f'Container({ROWS}).NumItems') or 1) - 1})"
+    return path.startswith(tag_music.SONGS) and (tag_music.page_of(tag_music.options(path)) > 1 or bool(label(f"{last}.Property(more)")))
+
+
+def page_songs():
+    """The songs of the page's menu: all of a tag list that shows only a page of them, else the rows as they stand."""
+    if shows_part():
+        return [song | {"artist": ", ".join(song.get("artist", [])), "cover": song.get("thumbnail", "")} for song in sorted_tagged(tag_music.options(label("Container.FolderPath")))]
+    return listed_songs()
+
+
 def listed():
     return [file for _, file, _ in audio_rows()]
 
@@ -443,7 +488,7 @@ def play_all(value=""):
     path = label("Container.FolderPath")
     options = tag_music.options(path)
     if options.get("group") in tag_music.GROUPS:
-        songs = tagged_songs(options)
+        songs = tagged_songs(options, pictures=False)
         queue_up([song["file"] for song in songs], shuffled=True, source=say()["music"], song_ids=[song["songid"] for song in songs])
     else:
         queue_up(music.own_songs(music_roots()), shuffled=True, source=say()["music"])
@@ -653,6 +698,8 @@ def open_menu(kind="row"):
         if not path or kodi.home().getProperty("lm.page.station"):
             return
         entry = {"kind": "page", "file": music.folder_of(path), "title": kodi.home().getProperty("lm.page.title")}
+    elif xbmc.getCondVisibility(f"!String.IsEmpty(Container({GRID if button == str(GRID) else ROWS}).ListItem.Property(more))"):
+        return
     elif button in {str(ROWS), *map(str, DOTS)}:
         folder = xbmc.getCondVisibility(f"Container({ROWS}).ListItem.IsFolder")
         entry = {"kind": "folder" if folder else "track", "file": label(f"Container({ROWS}).ListItem.FileNameAndPath"),
@@ -667,7 +714,7 @@ def open_menu(kind="row"):
     tell(menu_row=label(f"Container({ROWS}).CurrentItem"), menu_file=entry["file"], menu_kind=entry["kind"],
          menu_title=entry["title"], menu_artist=label(f"Container({ROWS}).ListItem.Artist"), menu_album=label(f"Container({ROWS}).ListItem.Album"), menu_cover=label(f"Container({ROWS}).ListItem.Art(thumb)"),
          menu_folder="1" if entry["kind"] != "track" else "", menu_button=button)
-    PAGE_SONGS[:] = listed_songs() if entry["kind"] == "page" else []
+    PAGE_SONGS[:] = (page_songs() if entry["kind"] == "page" else [])
     tell(sheet="track", sheet_title=entry["title"])
     _, rows = music.sheet("track", say())
     kodi.show_sheet(SHEET, "sheet", rows, last=True)
@@ -906,7 +953,11 @@ def music_back(value=""):
 
 
 def tagged_selection(file="", shuffled=False):
-    entries = [(path, dbid) for _, path, dbid in audio_rows()]
+    """A page shows part of the list; the queue takes all of it in the same order."""
+    if shows_part():
+        entries = [(song["file"], song["songid"]) for song in sorted_tagged(tag_music.options(label("Container.FolderPath")))]
+    else:
+        entries = [(path, dbid) for _, path, dbid in audio_rows()]
     files = [path for path, _ in entries]
     if not files or file and file not in files:
         return False
@@ -917,6 +968,9 @@ def tagged_selection(file="", shuffled=False):
 def select_row():
     """OK on a song plays from that row in order; Kodi would keep the shuffle on."""
     if label("System.CurrentControlID") == str(GRID) and label(f"Container({GRID}).ListItem.Property(tag_path)"):
+        xbmc.executebuiltin("Action(Select)")
+        return
+    if label("System.CurrentControlID") == str(ROWS) and label(f"Container({ROWS}).ListItem.Property(more)"):
         xbmc.executebuiltin("Action(Select)")
         return
     if label("System.CurrentControlID") == str(ROWS) and label("Container.FolderPath").startswith(tag_music.SONGS):
@@ -964,7 +1018,11 @@ def rearrange(**change):
     field, descending = change.get("field", field), change.get("descending", descending)
     order = f"{field},{'desc' if descending else 'asc'}"
     xbmc.executebuiltin(f'Skin.SetString(music_sort,"{order}")', True)
-    xbmc.executebuiltin("Container.Refresh")
+    options = tag_music.options(label("Container.FolderPath"))
+    if tag_music.page_of(options) > 1:
+        xbmc.executebuiltin(f'Container.Update("{tag_music.page_address(options, 1)}",replace)')
+    else:
+        xbmc.executebuiltin("Container.Refresh")
     if label("Container.FolderPath").startswith(tag_music.SONGS):
         give_focus(SORT_CHIPS[field])
         return

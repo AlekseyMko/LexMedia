@@ -3248,7 +3248,8 @@
     "root_default": "Restore automatic discovery",
     "cartoons": "Cartoons",
     "movies": "Movies",
-    "shows": "TV shows"
+    "shows": "TV shows",
+    "load_more": "Load more"
    },
    "ru": {
     "recording": "Запись: {}",
@@ -3299,7 +3300,8 @@
     "root_default": "Восстановить автоматический поиск",
     "cartoons": "Мультфильмы",
     "movies": "Фильмы",
-    "shows": "Сериалы"
+    "shows": "Сериалы",
+    "load_more": "Загрузить ещё"
    },
    "az": {
     "recording": "Yazı: {}",
@@ -3347,7 +3349,8 @@
     "root_default": "Avtomatik axtarışı bərpa et",
     "cartoons": "Cizgi filmləri",
     "movies": "Filmlər",
-    "shows": "Seriallar"
+    "shows": "Seriallar",
+    "load_more": "Daha çox yüklə"
    },
    "bg": {
     "recording": "Запис: {}",
@@ -3395,7 +3398,8 @@
     "root_default": "Възстановяване на автоматичното откриване",
     "cartoons": "Анимационни филми",
     "movies": "Филми",
-    "shows": "Сериали"
+    "shows": "Сериали",
+    "load_more": "Зареди още"
    },
    "cs": {
     "recording": "Nahrávka: {}",
@@ -3446,7 +3450,8 @@
     "root_default": "Obnovit automatické vyhledávání",
     "cartoons": "Animované filmy",
     "movies": "Filmy",
-    "shows": "Seriály"
+    "shows": "Seriály",
+    "load_more": "Načíst další"
    },
    "da": {
     "recording": "Optagelse: {}",
@@ -3494,7 +3499,8 @@
     "root_default": "Gendan automatisk søgning",
     "cartoons": "Tegnefilm",
     "movies": "Film",
-    "shows": "Tv-serier"
+    "shows": "Tv-serier",
+    "load_more": "Indlæs flere"
    },
    "de": {
     "recording": "Aufnahme: {}",
@@ -3542,7 +3548,8 @@
     "root_default": "Automatische Erkennung wiederherstellen",
     "cartoons": "Zeichentrick",
     "movies": "Filme",
-    "shows": "Serien"
+    "shows": "Serien",
+    "load_more": "Weitere laden"
    },
    "es": {
     "recording": "Grabación: {}",
@@ -3590,7 +3597,8 @@
     "root_default": "Restablecer la detección automática",
     "cartoons": "Dibujos animados",
     "movies": "Películas",
-    "shows": "Series"
+    "shows": "Series",
+    "load_more": "Cargar más"
    },
    "fr": {
     "recording": "Enregistrement : {}",
@@ -3638,7 +3646,8 @@
     "root_default": "Rétablir la détection automatique",
     "cartoons": "Dessins animés",
     "movies": "Films",
-    "shows": "Séries"
+    "shows": "Séries",
+    "load_more": "Charger plus"
    },
    "hu": {
     "recording": "Felvétel: {}",
@@ -3686,7 +3695,8 @@
     "root_default": "Automatikus felismerés visszaállítása",
     "cartoons": "Rajzfilmek",
     "movies": "Filmek",
-    "shows": "Sorozatok"
+    "shows": "Sorozatok",
+    "load_more": "Továbbiak betöltése"
    },
    "it": {
     "recording": "Registrazione: {}",
@@ -3734,7 +3744,8 @@
     "root_default": "Ripristina il rilevamento automatico",
     "cartoons": "Cartoni animati",
     "movies": "Film",
-    "shows": "Serie TV"
+    "shows": "Serie TV",
+    "load_more": "Carica altri"
    },
    "ja": {
     "recording": "録音: {}",
@@ -3779,7 +3790,8 @@
     "root_default": "自動検出を復元",
     "cartoons": "アニメ",
     "movies": "映画",
-    "shows": "テレビ番組"
+    "shows": "テレビ番組",
+    "load_more": "さらに読み込む"
    },
    "kk": {
     "recording": "Жазба: {}",
@@ -3827,7 +3839,8 @@
     "root_default": "Автоматты іздеуді қалпына келтіру",
     "cartoons": "Мультфильмдер",
     "movies": "Фильмдер",
-    "shows": "Телехикаялар"
+    "shows": "Телехикаялар",
+    "load_more": "Тағы жүктеу"
    },
    "ko": {
     "recording": "녹음: {}",
@@ -3872,7 +3885,8 @@
     "root_default": "자동 검색 복원",
     "cartoons": "애니메이션",
     "movies": "영화",
-    "shows": "TV 프로그램"
+    "shows": "TV 프로그램",
+    "load_more": "더 불러오기"
    },
    "nb": {
     "recording": "Opptak: {}",
@@ -3920,7 +3934,8 @@
     "root_default": "Gjenopprett automatisk oppdagelse",
     "cartoons": "Tegnefilmer",
     "movies": "Filmer",
-    "shows": "TV-serier"
+    "shows": "TV-serier",
+    "load_more": "Last inn flere"
    },
    "nl": {
     "recording": "Opname: {}",
@@ -3968,7 +3983,8 @@
     "root_default": "Automatische detectie herstellen",
     "cartoons": "Tekenfilms",
     "movies": "Films",
-    "shows": "Series"
+    "shows": "Series",
+    "load_more": "Meer laden"
    },
    "pl": {
     "recording": "Nagranie: {}",
@@ -4019,7 +4035,8 @@
     "root_default": "Przywróć automatyczne wykrywanie",
     "cartoons": "Filmy animowane",
     "movies": "Filmy",
-    "shows": "Seriale"
+    "shows": "Seriale",
+    "load_more": "Wczytaj więcej"
    },
    "pt": {
     "recording": "Gravação: {}",
@@ -4067,7 +4084,8 @@
     "root_default": "Restaurar a detecção automática",
     "cartoons": "Desenhos animados",
     "movies": "Filmes",
-    "shows": "Séries"
+    "shows": "Séries",
+    "load_more": "Carregar mais"
    },
    "pt-PT": {
     "recording": "Gravação: {}",
@@ -4115,7 +4133,8 @@
     "root_default": "Repor a deteção automática",
     "cartoons": "Desenhos animados",
     "movies": "Filmes",
-    "shows": "Séries"
+    "shows": "Séries",
+    "load_more": "Carregar mais"
    },
    "sv": {
     "recording": "Inspelning: {}",
@@ -4163,7 +4182,8 @@
     "root_default": "Återställ automatisk identifiering",
     "cartoons": "Tecknade filmer",
     "movies": "Filmer",
-    "shows": "Tv-serier"
+    "shows": "Tv-serier",
+    "load_more": "Läs in fler"
    },
    "tr": {
     "recording": "Kayıt: {}",
@@ -4211,7 +4231,8 @@
     "root_default": "Otomatik bulmayı geri yükle",
     "cartoons": "Çizgi filmler",
     "movies": "Filmler",
-    "shows": "Diziler"
+    "shows": "Diziler",
+    "load_more": "Daha fazla yükle"
    },
    "uz": {
     "recording": "Yozuv: {}",
@@ -4259,7 +4280,8 @@
     "root_default": "Avtomatik qidiruvni tiklash",
     "cartoons": "Multfilmlar",
     "movies": "Filmlar",
-    "shows": "Seriallar"
+    "shows": "Seriallar",
+    "load_more": "Yana yuklash"
    },
    "zh": {
     "recording": "录音：{}",
@@ -4304,7 +4326,8 @@
     "root_default": "恢复自动查找",
     "cartoons": "动画",
     "movies": "电影",
-    "shows": "剧集"
+    "shows": "剧集",
+    "load_more": "加载更多"
    },
    "zh-Hant": {
     "recording": "錄音：{}",
@@ -4349,7 +4372,8 @@
     "root_default": "還原自動搜尋",
     "cartoons": "動畫",
     "movies": "電影",
-    "shows": "影集"
+    "shows": "影集",
+    "load_more": "載入更多"
    }
   }
  },

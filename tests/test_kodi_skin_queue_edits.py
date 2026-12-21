@@ -314,3 +314,87 @@ def test_radio_play_next_persists_waiting_queue(music_area):
     area.enqueue([{"file": "/fixtures/Music/New.flac"}], True)
     assert player.files[13] == "/fixtures/Music/New.flac"
     assert saved(area) == (player.files, 12, 0)
+
+
+def test_library_songs_come_in_blocks_with_their_album_cover(music_area, monkeypatch):
+    area, _ = music_area
+    asked = []
+    songs = [{"songid": n, "file": f"http://server/Audio/{n}", "albumid": n % 2, "title": f"Song {n}"} for n in range(7)]
+
+    def call(method, params):
+        asked.append((method, dict(params)))
+        if method == "AudioLibrary.GetSongs":
+            start, end = params["limits"]["start"], params["limits"]["end"]
+            return {"songs": songs[start:end], "limits": {"start": start, "end": min(end, len(songs)), "total": len(songs)}}
+        if params["properties"] == ["artist"]:
+            return {"albums": [{"albumid": 1, "artist": ["Band"]}]}
+        return {"albums": [{"albumid": 1, "displayartist": "Band", "thumbnail": "cover.jpg"}]}
+
+    monkeypatch.setattr(area.kodi, "call", call)
+    monkeypatch.setattr(area, "music_roots", lambda: ("/fixtures/Music/",))
+    monkeypatch.setattr(area.tag_music, "BLOCK", 3)
+    found = area.tagged_songs({"group": "tracks"})
+    assert [params["limits"] for method, params in asked if method == "AudioLibrary.GetSongs"] == [{"start": 0, "end": 3}, {"start": 3, "end": 6}, {"start": 6, "end": 9}]
+    assert [method for method, _ in asked].count("AudioLibrary.GetAlbums") == 2
+    assert len(found) == 7
+    assert [(song["thumbnail"], song["albumartist"]) for song in found if song["albumid"] == 1] == [("cover.jpg", ["Band"])] * 3
+    assert {song["thumbnail"] for song in found if song["albumid"] == 0} == {""}
+
+
+class Card:
+    def __init__(self, label, label2="", path=""):
+        self.label, self.path, self.properties, self.art = label, path, {}, {}
+
+    def setArt(self, art):
+        self.art.update(art)
+
+    def setProperty(self, name, value):
+        self.properties[name] = value
+
+
+def test_overview_shows_a_page_of_cards_with_their_pictures_and_load_more(music_area, monkeypatch):
+    area, _ = music_area
+    songs = [{"songid": n, "file": f"http://server/Audio/{n:05}", "albumid": n, "artistid": [n // 2 + 1], "artist": [f"Artist {n // 2:04}"], "title": f"Song {n}"}
+             for n in range(2402)]
+    asked = []
+    monkeypatch.setattr(area, "tagged_songs", lambda options, pictures=True: asked.append(("songs", pictures)) or [song | {"thumbnail": ""} for song in songs])
+    monkeypatch.setattr(area, "own_pictures", lambda songids: asked.append(("pictures", len(songids))) or {songid: f"{songid}.jpg" for songid in songids})
+    monkeypatch.setattr(area.xbmcgui, "ListItem", Card, raising=False)
+    monkeypatch.setattr(area.wrap, "faces", lambda: {"Regular": None}, raising=False)
+    monkeypatch.setattr(area.wrap, "cut", lambda face, text, *rest: ([text], 0), raising=False)
+    monkeypatch.setattr(area, "say", lambda: {"load_more": "Load more"})
+    monkeypatch.setattr(area.music, "counted", lambda number, words, key: f"{number} tracks")
+    rows = area.tagged_grid({"group": "artists"})
+    assert len(rows) == area.tag_music.PAGE + 1
+    assert rows[0][1].label == "Artist 0000" and rows[0][1].art["thumb"] == "0.jpg" and rows[0][1].properties["subtitle"] == "2 tracks"
+    assert rows[-1][1].properties["more"] == "true" and "tag_path" not in rows[-1][1].properties
+    assert area.tag_music.options(rows[-1][0]) == {"group": "artists", "page": "2"}
+    assert asked == [("songs", False), ("pictures", area.tag_music.PAGE)]
+    last = area.tagged_grid({"group": "artists", "page": "3"})
+    assert [row[1].label for row in last][0] == "Artist 1000" and len(last) == 201 and "more" not in last[-1][1].properties
+
+
+class Tags:
+    def __getattr__(self, name):
+        return lambda *args: None
+
+
+class Row(Card):
+    def getMusicInfoTag(self):
+        return Tags()
+
+
+def test_track_list_shows_a_page_counts_the_whole_list_and_loads_more(music_area, monkeypatch):
+    area, _ = music_area
+    songs = [{"songid": n, "file": f"http://server/Audio/{n:05}", "albumid": 1, "title": f"Song {n:05}", "duration": 10, "thumbnail": "album.jpg"} for n in range(1, 1203)]
+    monkeypatch.setattr(area, "tagged_songs", lambda options, pictures=True: songs)
+    monkeypatch.setattr(area, "own_pictures", lambda songids: {songid: "" if songid % 2 else f"{songid}.jpg" for songid in songids})
+    monkeypatch.setattr(area.xbmcgui, "ListItem", Row, raising=False)
+    monkeypatch.setattr(area, "say", lambda: {"load_more": "Load more"})
+    rows = area.tagged_tracks({"group": "tracks"})
+    assert len(rows) == area.tag_music.PAGE + 1
+    assert [row[1].art["thumb"] for row in rows[:2]] == ["album.jpg", "2.jpg"]
+    assert rows[0][1].properties["total"] == "1202" and rows[0][1].properties["seconds"] == "12020"
+    assert rows[-1][2] is True and rows[-1][1].properties["more"] == "true" and area.tag_music.options(rows[-1][0])["page"] == "2"
+    last = area.tagged_tracks({"group": "tracks", "page": "3"})
+    assert len(last) == 202 and last[0][1].label == "Song 01001" and last[-1][2] is False

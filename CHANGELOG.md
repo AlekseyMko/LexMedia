@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Browsing music by artist, album, genre or track includes library songs outside the configured music sources, such as music from a media server. Radio recordings and hidden folders inside the sources stay out.
+
+- Music lists by artist, album, genre and track load faster in large libraries. They show up to 500 cards or tracks at a time. Load more at the end opens the next ones, and Back returns to the previous page. Counts, order and Play cover the whole list. Songs take their album artist from their album.
+
 - Notifications sit centered at the bottom of the screen at every text length. Short messages no longer drift to the left.
 
 - Install LexMedia through the LexMedia Repository to receive published updates through Kodi. Existing ZIP users can switch both add-ons to the repository once.
