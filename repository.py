@@ -11,6 +11,10 @@ from pathlib import Path, PurePosixPath
 from package import archive
 
 BASE = "https://alekseymko.github.io/LexMedia/kodi/"
+CHANNELS = {
+    "release": ("repository.lexmedia", "LexMedia Repository", BASE),
+    "nightly": ("repository.lexmedia.nightly", "LexMedia Nightly Repository", "https://alekseymko.github.io/LexMedia/kodi-nightly/"),
+}
 
 
 def digest(path):
@@ -22,11 +26,13 @@ def checksum(path, value=None):
     path.with_name(path.name + ".sha256").write_text((value or digest(path)) + "\n", encoding="ascii")
 
 
-def bootstrap(site, base):
+def bootstrap(site, base, ident="repository.lexmedia", name="LexMedia Repository"):
     with tempfile.TemporaryDirectory() as folder:
-        source = Path(folder) / "repository.lexmedia"
+        source = Path(folder) / ident
         source.mkdir()
         root = ET.parse(Path(__file__).with_name("repository.xml"))
+        root.getroot().set("id", ident)
+        root.getroot().set("name", name)
         for field in ("info", "checksum", "datadir"):
             node = root.find(f"extension/dir/{field}")
             node.text = base + (node.text or "")
@@ -35,14 +41,15 @@ def bootstrap(site, base):
         target.mkdir()
         package = archive(source, target)
         checksum(package)
-        shutil.copyfile(package, site / "repository.lexmedia.zip")
+        shutil.copyfile(package, site / f"{ident}.zip")
         return root.getroot()
 
 
 def version(value):
-    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", value):
+    """A release is X.Y.Z; a nightly adds +N, which Kodi orders above X.Y.Z and below the next release."""
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:\+[0-9]+)?", value):
         raise ValueError("Invalid version")
-    return tuple(map(int, value.split(".")))
+    return tuple(map(int, re.split(r"[.+]", value)))
 
 
 def stage(source, site, name, sums):
@@ -69,7 +76,8 @@ def stage(source, site, name, sums):
         return addon
 
 
-def publish(source, site, tag, base=BASE):
+def publish(source, site, tag, channel="release"):
+    ident, name, base = CHANNELS[channel]
     sums = {}
     for line in (source / "SHA256SUMS").read_text(encoding="ascii").splitlines():
         value, filename = line.split()
@@ -83,10 +91,10 @@ def publish(source, site, tag, base=BASE):
     if required is None or version(helper.attrib["version"]) < version(required.attrib["version"]):
         raise ValueError("Incompatible helper version")
     index = ET.Element("addons")
-    index.extend([bootstrap(site, base), helper, skin])
+    index.extend([bootstrap(site, base, ident, name), helper, skin])
     ET.ElementTree(index).write(site / "addons.xml", encoding="utf-8", xml_declaration=True)
     checksum(site / "addons.xml")
 
 
 if __name__ == "__main__":
-    publish(Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3])
+    publish(Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3], *sys.argv[4:5])

@@ -19,6 +19,10 @@ Edit the source and build inputs in `kodi-skin/`. The builder produces the Kodi 
 
 `package.py` writes both add-on ZIPs, the optional keyboard map and `SHA256SUMS` to `dist/`. Install the helper ZIP first and the skin ZIP second in a Kodi test profile. For interface changes, walk through the affected task using the relevant input devices. Check focus, scrolling, Back navigation, and playback where applicable. Follow the [translation guide](TRANSLATIONS.md) to add a label or correct a translation.
 
+## Nightly builds
+
+Every merge to `main` publishes a build numbered `X.Y.Z+N` to a separate Kodi repository, [repository.lexmedia.nightly.zip](https://alekseymko.github.io/LexMedia/kodi-nightly/repository.lexmedia.nightly.zip). Install it like the release repository if you want to follow `main`; Kodi moves on to the next release when it is published.
+
 ## Pull requests
 
 Keep changes focused. Explain the affected user scenario and provide the verification results. Describe each user-visible change in a new file in [changelog.d](changelog.d/README.md) rather than editing CHANGELOG.md, so pull requests do not conflict. Include the origin and license information for any third-party code or assets you add.

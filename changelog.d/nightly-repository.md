@@ -1,0 +1,1 @@
+- Nightly builds of `main` are available through the LexMedia Nightly Repository for testers. Kodi updates them automatically and moves on to the next release.
