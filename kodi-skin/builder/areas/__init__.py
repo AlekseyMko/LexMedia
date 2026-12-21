@@ -1,7 +1,7 @@
 """What each area of the skin adds to the build. An area owns `src/areas/<name>/` and the module of the same name here."""
 from importlib import import_module
 
-AREAS = ("shared", "home", "player", "library", "music", "settings", "dialogs")
+AREAS = ("shared", "home", "player", "library", "music", "livetv", "settings", "dialogs")
 
 
 class ClashError(ValueError):

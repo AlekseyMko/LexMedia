@@ -1,6 +1,6 @@
 import xbmc
 
-from . import area_music, area_settings, keys, startup
+from . import area_livetv, area_music, area_settings, keys, startup
 
 
 def start(value=""):
@@ -8,6 +8,7 @@ def start(value=""):
         xbmc.executebuiltin(builtin)
     area_settings.theme_at_start()
     area_music.resume_session()
+    area_livetv.start()
 
 
 PAGES = {}
