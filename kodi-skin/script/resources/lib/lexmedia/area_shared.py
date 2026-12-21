@@ -1,7 +1,7 @@
 import xbmc
 import xbmcgui
 
-from . import area_music, area_settings, keys, kodi, library_folders, startup
+from . import area_livetv, area_music, area_settings, keys, kodi, library_folders, startup
 
 
 def start(value=""):
@@ -10,6 +10,7 @@ def start(value=""):
     area_settings.theme_at_start()
     library_folders.publish(kodi.home().setProperty)
     area_music.resume_session()
+    area_livetv.start()
 
 
 def files(value=""):

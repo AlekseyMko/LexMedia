@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "kodi-skin"))
 def test_radio_offers_grid_and_station_details(skin_built, canvas):
     folder = skin_built / canvas
     window = ET.parse(folder / "MyPVRChannels.xml").getroot()
-    assert window.findtext("views") == "50,51"
+    assert window.findtext("views") == "50,51,56"
     assert not any("Control.HasFocus(520)" in text for text in window.itertext())
     music = ET.parse(folder / "Includes_LexMedia_Music.xml").getroot()
     includes = {node.text for node in window.iter("include")}

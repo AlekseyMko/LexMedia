@@ -1,0 +1,8 @@
+[
+ {
+  "file": "xml/Startup.xml",
+  "find": "\t<onload>ReplaceWindow($INFO[System.StartupWindow])</onload>",
+  "put": "\t<onload condition=\"String.IsEqual(System.StartupWindow,10700) + !System.HasPVRAddon\">ReplaceWindow(Home)</onload>\n\t<onload condition=\"!String.IsEqual(System.StartupWindow,10700) | System.HasPVRAddon\">ReplaceWindow($INFO[System.StartupWindow])</onload>",
+  "why": "Live TV at the start without any PVR add-on: Home at once, where Kodi would stop the start with its message about the missing add-on"
+ }
+]
