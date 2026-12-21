@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- In the player, the sound and subtitle icons open Kodi's audio and subtitle settings. They list every option Kodi offers there, including the audio track. Playback settings no longer repeat Audio and Subtitle style.
+
 - Notifications sit centered at the bottom of the screen at every text length. Short messages no longer drift to the left.
 
 - Install LexMedia through the LexMedia Repository to receive published updates through Kodi. Existing ZIP users can switch both add-ons to the repository once.
@@ -24,3 +26,4 @@
 - Radio List shows the current station's description and artwork beside the list.
 - The mini player shares space with the current page. Lists keep their type size and give up visible rows during playback.
 - Advanced settings use Kodi's native categories and navigation.
+- The sound and subtitle icons in the player open Kodi's own settings instead of separate track lists.

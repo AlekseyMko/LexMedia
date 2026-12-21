@@ -128,41 +128,11 @@ def test_bake_removes_what_the_library_no_longer_has(tmp_path):
 SAY = panel.texts("ru")
 
 
-def stream(index, name, codec, channels, **more):
-    return {"index": index, "name": name, "language": "rus", "codec": codec, "channels": channels} | more
-
-
-@pytest.mark.parametrize("name, codec, channels, detail", [
-    ("Movie Dubbing - AC3 5.1(side)", "ac3", 6, "Movie Dubbing · AC3 · 5.1"),
-    ("HDrezka 18+ (DUB) - AAC-LC stereo", "aac_lc", 2, "HDrezka 18+ (DUB) · AAC · Стерео"),
-    ("AC3 stereo", "ac3", 2, "AC3 · Стерео"),
-    ("", "dtshd_ma", 8, "DTS-HD MA · 7.1"),
-])
-def test_audio_row_details(name, codec, channels, detail):
-    rows = panel.audio_rows([stream(0, name, codec, channels)], 0, lambda code: "Russian", SAY)
-    assert (rows[0]["label"], rows[0]["detail"], rows[0]["chosen"]) == ("Russian", detail, True)
-
-
-def test_stream_without_a_language_has_a_name():
-    assert panel.audio_rows([stream(1, "", "ac3", 2)], 0, lambda code: "", SAY)[0]["label"] == "#2"
-
-
-def test_subtitles_off_is_first_and_chosen_when_they_are_off():
-    streams = [{"index": 0, "language": "eng", "name": "Full"}]
-    off = panel.subtitle_rows(streams, 0, False, lambda code: "English", SAY)
-    on = panel.subtitle_rows(streams, 0, True, lambda code: "English", SAY)
-    assert [row["chosen"] for row in off] == [True, False]
-    assert [row["chosen"] for row in on] == [False, True]
-
-
 @pytest.mark.parametrize("choice, action", [
-    ("audio:2", ("rpc", "Player.SetAudioStream", {"stream": 2})),
-    ("subtitles:off", ("rpc", "Player.SetSubtitle", {"subtitle": "off"})),
-    ("subtitles:1", ("rpc", "Player.SetSubtitle", {"subtitle": 1, "enable": True})),
     ("window:osdvideosettings", ("window", "osdvideosettings")),
     ("speed", ("page", "speed")),
     ("speed:1.2", ("speed", 1.2)),
-    ("", None), ("audio:", None), ("audio:x", None), ("other:1", None),
+    ("", None), ("audio:2", None), ("subtitles:off", None), ("page:audio", None), ("other:1", None),
 ])
 def test_what_a_choice_does(choice, action):
     assert panel.command(choice) == action

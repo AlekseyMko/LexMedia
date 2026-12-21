@@ -142,6 +142,20 @@ def test_playback_menu_has_the_two_switches_and_they_are_commands():
     assert panel.command("toggle:other") is None
 
 
+def test_sound_and_subtitle_icons_open_kodi_dialogs_that_the_playback_menu_leaves_out(skin_built):
+    from xml.etree import ElementTree
+
+    from lexmedia import panel
+    root = ElementTree.parse(skin_built / "xml/VideoOSD.xml")
+    clicks = {button.findtext("param[@name='id']"): button.findtext("param[@name='click']")
+              for button in root.iter("include") if button.get("content") == "LM_PlayerButton"}
+    assert clicks["609"] == "ActivateWindow(osdaudiosettings)"
+    assert clicks["610"] == "ActivateWindow(osdsubtitlesettings)"
+    choices = [row["choice"] for row in panel.settings_rows(1.0, panel.texts("en"), queue_on=True)]
+    assert "window:osdaudiosettings" not in choices and "window:osdsubtitlesettings" not in choices
+    assert "window:osdvideosettings" in choices
+
+
 def test_setting_sheet_items_select_their_own_values():
     import xml.etree.ElementTree as ET
     from builder import assemble, calls, template

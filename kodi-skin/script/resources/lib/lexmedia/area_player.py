@@ -9,8 +9,6 @@ from .area_music import sleep_timer
 RESTART_AFTER_S = 3
 
 TIME_STEPS = 120
-SLIDER_TRIES = 6
-SLIDER_STEPS = 8
 PANEL_WINDOW = 1131
 PANEL_LIST = 50
 FIT_CYCLE = ("contain", "cover", "fill")
@@ -79,14 +77,6 @@ def choose(choice):
         xbmc.executebuiltin(f"ActivateWindow({action[1]})")
         if kodi.wait_for(lambda: xbmc.getCondVisibility(f"Window.IsActive({action[1]})")):
             kodi.home().setProperty("lm.panel.back", sheet)
-    elif action[0] == "action":
-        kodi.wait_for(lambda: not xbmc.getCondVisibility(f"Window.IsActive({PANEL_WINDOW})"))
-        for _ in range(SLIDER_TRIES):
-            xbmc.executebuiltin(action[1])
-            if kodi.wait_for(lambda: xbmc.getCondVisibility("Window.IsActive(sliderdialog)"), SLIDER_STEPS):
-                kodi.home().setProperty("lm.panel.row", choice)
-                kodi.home().setProperty("lm.panel.back", sheet)
-                break
     elif action[0] == "sleep":
         sleep_timer(action[1])
     elif action[0] == "sleep_extend":
@@ -159,21 +149,16 @@ def xbmc_player():
     return 1
 
 
-def language(code):
-    return (xbmc.convertLanguage(code, xbmc.ENGLISH_NAME) or code) if code else ""
-
-
 def panel_rows(kind):
     say = panel.texts(kodi.spoken())
     if kind == "settings":
         left = sleep_left()
         sleep_detail = say["sleep_video"] if video_sleep.active() else panel.left_text(left, kodi.spoken(), say) if left else ""
-        stream = kodi.call("Player.GetProperties", {"playerid": xbmc_player(), "properties": ["currentaudiostream"]}).get("currentaudiostream", {})
         return panel.settings_rows(tempo(), say, xbmc.getCondVisibility("Player.TempoEnabled"),
                                    xbmc.getCondVisibility("Skin.HasSetting(playback_info)"),
                                    area_settings.read_kodi("videoplayer.autoplaynextitem") != "",
                                    xbmc.getCondVisibility("Integer.IsGreater(Playlist.Length(video),1)"),
-                                   sleep_detail, panel.sound_line(stream, say))
+                                   sleep_detail)
     if kind == "speed":
         return panel.speed_rows(tempo(), say)
     if kind == "sleep":
@@ -181,17 +166,8 @@ def panel_rows(kind):
         running = kodi.home().getProperty("lm.sleep.minutes")
         return panel.sleep_rows(int(area_settings.skin_string("sleep_minutes") or 30), kodi.spoken(), left,
                                 video_sleep.active(), int(running) if left and running.isdigit() else None)
-    if kind == "queue":
-        items = kodi.call("Playlist.GetItems", {"playlistid": 1, "properties": ["title", "showtitle", "season", "episode", "year"]}).get("items", [])
-        return panel.queue_rows(items, int(xbmc.getInfoLabel("Playlist.Position(video)") or 1) - 1, say, kodi.spoken())
-    state = kodi.call("Player.GetProperties", {"playerid": xbmc_player(), "properties": [
-        "audiostreams", "currentaudiostream", "subtitles", "currentsubtitle", "subtitleenabled"]})
-    if kind == "audio":
-        return panel.audio_rows(state.get("audiostreams", []), state.get("currentaudiostream", {}).get("index"), language, say,
-                                panel.delay_detail(xbmc.getInfoLabel("Player.AudioDelay"), kodi.spoken()))
-    return panel.subtitle_rows(state.get("subtitles", []), state.get("currentsubtitle", {}).get("index"),
-                               state.get("subtitleenabled", False), language, say,
-                               panel.delay_detail(xbmc.getInfoLabel("Player.SubtitleDelay"), kodi.spoken()))
+    items = kodi.call("Playlist.GetItems", {"playlistid": 1, "properties": ["title", "showtitle", "season", "episode", "year"]}).get("items", [])
+    return panel.queue_rows(items, int(xbmc.getInfoLabel("Playlist.Position(video)") or 1) - 1, say, kodi.spoken())
 
 
 PAGES = {}
