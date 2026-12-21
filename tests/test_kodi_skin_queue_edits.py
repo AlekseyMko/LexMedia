@@ -314,3 +314,58 @@ def test_radio_play_next_persists_waiting_queue(music_area):
     area.enqueue([{"file": "/fixtures/Music/New.flac"}], True)
     assert player.files[13] == "/fixtures/Music/New.flac"
     assert saved(area) == (player.files, 12, 0)
+
+
+@pytest.mark.parametrize("button,path,tag_path", [
+    ("50", "plugin://script.lexmedia/albums", ""),
+    ("51", "/fixtures/Music/Classic Rock/", ""),
+    ("51", "plugin://script.lexmedia/tagtracks?group=tracks", ""),
+])
+def test_music_ok_posts_select_without_waiting_for_kodi(music_area, monkeypatch, button, path, tag_path):
+    """A folder Kodi cannot open (a dead network source) sends Kodi back to the album list, which needs Python to load. A call
+    that waits for Select would keep Python's lock and hang Kodi behind the busy dialog."""
+    area, _ = music_area
+    labels = {"System.CurrentControlID": button, "Container.FolderPath": path, "Container(50).ListItem.Property(tag_path)": tag_path,
+              "Container(51).ListItem.FileNameAndPath": "/elsewhere/song.flac"}
+    builtins = []
+    monkeypatch.setattr(area, "label", lambda name: labels.get(name, ""))
+    monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda _: False)
+    monkeypatch.setattr(area.xbmc, "executebuiltin", lambda command, *wait: builtins.append((command, *wait)))
+    monkeypatch.setattr(area, "tagged_selection", lambda *_: False)
+    monkeypatch.setattr(area, "remember_source", lambda *_: None)
+    area.select_row()
+    assert builtins == [("Action(Select)",)]
+
+
+@pytest.mark.parametrize("source,shown_after,warned", [
+    ("http://127.0.0.1:57342/", "plugin://script.lexmedia/albums", True),
+    ("http://127.0.0.1:57342/", "http://127.0.0.1:57342/", False),
+    ("/fixtures/Music/", "plugin://script.lexmedia/albums", False),
+])
+def test_network_source_that_does_not_open_shows_kodi_error_once(music_area, monkeypatch, source, shown_after, warned):
+    """Kodi lists the albums again when a source cannot be opened: the window still shows them. Back from a source that opened
+    lists them too, but from the source's folder."""
+    area, player = music_area
+    labels = {"System.CurrentControlID": "50", "Container.FolderPath": area.music.ALBUMS, "Container(50).ListItem.FolderPath": source,
+              "$LOCALIZE[257]": "Error", "$LOCALIZE[15301]": "Couldn't connect to network server"}
+    notes = []
+    monkeypatch.setattr(area, "label", lambda name: labels.get(name, ""))
+    monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda _: False)
+    monkeypatch.setattr(area.xbmc, "executebuiltin", lambda *_: None)
+    monkeypatch.setattr(area, "xbmcgui", SimpleNamespace(NOTIFICATION_ERROR="error", Dialog=lambda: SimpleNamespace(notification=lambda *args: notes.append(args))))
+    monkeypatch.setattr(area, "Albums", lambda: SimpleNamespace(save=lambda: None))
+    monkeypatch.setattr(area, "albums_tiles", lambda folder, albums: [])
+    monkeypatch.setattr(area, "drop_replaced_textures", lambda covers: None)
+    monkeypatch.setattr(area, "wrap", SimpleNamespace(faces=lambda: {"Regular": None}))
+    area.select_row()
+    labels["Container.FolderPath"] = shown_after
+    area.albums_page({})
+    area.albums_page({})
+    assert notes == ([("Error", "Couldn't connect to network server", "error", 5000)] if warned else [])
+    assert player.getProperty("lm.opening") == ""
+
+
+def test_leaving_music_forgets_the_source_being_opened():
+    """Leaving Music from inside a network folder must not leave lm.opening behind for a later albums load to warn about."""
+    window = (Path(__file__).resolve().parents[1] / "kodi-skin/src/areas/music/windows/MyMusicNav.xml").read_text()
+    assert "<onunload>ClearProperty(lm.opening,home)</onunload>" in window
