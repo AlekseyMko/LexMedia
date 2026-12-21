@@ -1164,10 +1164,15 @@
 	</repeat>
 
 	<include name="LM_StatePill">
-		<description>The one button under the text of a page or a library that has nothing to show: 300 by 40 dp, centred.</description>
+		<description>A 300 by 40 dp action on an empty page. Down from the last action reaches the mini player.</description>
+		<param name="left">{{490}}</param>
+		<param name="up">noop</param>
+		<param name="down">noop</param>
+		<param name="last">true</param>
+		<param name="then">noop</param>
 		<definition>
 			<control type="group">
-				<left>{{490}}</left>
+				<left>$PARAM[left]</left>
 				<top>$PARAM[top]</top>
 				<width>{{300}}</width>
 				<height>{{40}}</height>
@@ -1184,14 +1189,15 @@
 					<texturefocus border="{{8}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/pill28.png</texturefocus>
 					<texturenofocus border="{{8}}" colordiffuse="lm_tonalRest">lexmedia/[[canvas]]/pill28.png</texturenofocus>
 					<label>$PARAM[label]</label>
-					<onup>noop</onup>
-					<include content="LM_DownToMiniPlayer"/>
-					<ondown>noop</ondown>
+					<onup>$PARAM[up]</onup>
+					<include content="LM_DownToMiniPlayer"><param name="when">$PARAM[last]</param></include>
+					<ondown>$PARAM[down]</ondown>
 					<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
 					<onleft>9000</onleft>
 					<onright>noop</onright>
 					<onfocus>ClearProperty(lm.menu,home)</onfocus>
 					<onclick>$PARAM[click]</onclick>
+					<onclick>$PARAM[then]</onclick>
 				</control>
 				<repeat c,colour="('!','lm_text'),('','$VAR[LM_FocusInk]')">
 				<control type="image">

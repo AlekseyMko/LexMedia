@@ -105,19 +105,22 @@ def test_the_libraries_entry_gives_way_to_the_libraries_in_the_menu(skin_built):
         params = {key: {param.get("name"): param.text for param in item.findall("param")} for key, item in items.items()}
         entry = params["9003"]
         assert entry["visible"] == "Skin.HasSetting(no_menu_libraries)" and entry["icon"] == "VideoLibrary" and entry["down"] == "9005"
+        assert (entry["downif"], entry["downto"]) == ("$EXP[lm_menu_live_tv]", "9004")
         assert (entry["d1if"], entry["d1to"]) == ("$EXP[lm_menu_favourites]", "9007")
         first = [(f"$EXP[lm_menulib_{name}]", str(ident)) for name, ident, *_ in shared.menu_libraries(digits)]
         for above in ("9001", "9002"):
             ways = [(params[above][f"d{n}if"], params[above][f"d{n}to"]) for n in range(1, 9) if f"d{n}if" in params[above]]
-            assert ways == [*first, ("$EXP[lm_menu_libs] + $EXP[lm_menu_favourites]", "9007"), ("$EXP[lm_menu_libs]", "9005")]
+            assert ways == [*first, ("$EXP[lm_menu_libs] + $EXP[lm_menu_live_tv]", "9004"),
+                            ("$EXP[lm_menu_libs] + $EXP[lm_menu_favourites]", "9007"), ("$EXP[lm_menu_libs]", "9005")]
             assert params[above]["down"] == "9003"
         assert (params["9001"]["downif"], params["9001"]["downto"]) == ("Player.HasAudio", "9002")
         for name, ident, *_ in shared.menu_libraries(digits):
             assert params[str(ident)]["up"] == "9001" and (params[str(ident)]["u6if"], params[str(ident)]["u6to"]) == ("Player.HasAudio", "9002")
         search = params["9005"]
         assert (search["u7if"], search["u7to"], search["u8if"], search["u8to"]) == ("$EXP[lm_menu_libs] + Player.HasAudio", "9002", "$EXP[lm_menu_libs]", "9001")
-        assert search["up"] == "9003" and "9004" not in params
+        assert search["up"] == "9003" and params["9004"]["label"] == "$LOCALIZE[31942]"
         assert params["9024"]["click"] == "NotifyAll(script.lexmedia,radio)"
+        assert params["9004"]["click"] == "NotifyAll(script.lexmedia,live_tv)"
 
 
 def test_up_and_down_follow_every_visible_side_menu_entry(skin_built):
@@ -139,10 +142,10 @@ def test_up_and_down_follow_every_visible_side_menu_entry(skin_built):
                     params = defaults | {p.get("name"): p.text for p in item.findall("param")}
                     entries[params["id"]] = params
             libraries = shared.menu_libraries(digits)
-            for shortcuts, enabled, audio in product((False, True), repeat=3):
+            for shortcuts, live_tv, favourites, audio in product((False, True), repeat=4):
                 for mask in range(1 << len(libraries) if shortcuts else 1):
                     shown = {"true": True, "false": False, "Player.HasAudio": audio, "Skin.HasSetting(no_menu_libraries)": not shortcuts,
-                             "$EXP[lm_menu_libs]": shortcuts, "$EXP[lm_menu_favourites]": enabled}
+                             "$EXP[lm_menu_libs]": shortcuts, "$EXP[lm_menu_live_tv]": live_tv, "$EXP[lm_menu_favourites]": favourites}
                     for i, (name, *_) in enumerate(libraries):
                         shown[f"$EXP[lm_menulib_{name}]"] = bool(mask & (1 << i))
                     visible = [key for key, entry in entries.items() if shown[entry["visible"]]]
@@ -158,7 +161,8 @@ def test_radio_opened_through_libraries_marks_libraries():
     text = (ROOT / "src/areas/shared/includes.xml").read_text()
     section = text.split('<expression name="lm_section_9003">')[1].split("</expression>")[0]
     assert "Window.IsActive(radiochannels)" in section and "Skin.HasSetting(no_menu_libraries)" in section
-    assert "lm_section_9004" not in text and "9104" not in text
+    tv = text.split('<expression name="lm_section_9004">')[1].split("</expression>")[0]
+    assert "Window.IsActive(tvchannels)" in tv and "radiochannels" not in tv
 
 
 def param_of(item, name):

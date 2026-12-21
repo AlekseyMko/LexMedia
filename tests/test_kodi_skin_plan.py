@@ -57,23 +57,48 @@ def test_s1_what_the_start_does():
 
 @piece("S1")
 def test_s1_radio_opens_on_the_favourites_only_when_there_are_some():
-    address = module("startup").radio_window
+    address = module("startup").channels_window
     groups = [{"label": "All channels", "file": "pvr://channels/radio/All%20channels@-1/"}, {"label": "Favourites", "file": "pvr://channels/radio/Favourites@7/"}]
-    assert address(groups, False) == "ActivateWindow(RadioChannels)"
-    assert address(groups, True) == 'ActivateWindow(RadioChannels,"pvr://channels/radio/Favourites@7/",return)'
-    assert address(groups[:1], True) == "ActivateWindow(RadioChannels)"
-    assert address([{"label": "Избранное", "file": "pvr://channels/radio/x@7/"}], True).endswith('x@7/",return)')
+    assert address("RadioChannels", groups, False) == "ActivateWindow(RadioChannels)"
+    assert address("RadioChannels", groups, True) == 'ActivateWindow(RadioChannels,"pvr://channels/radio/Favourites@7/",return)'
+    assert address("RadioChannels", groups[:1], True) == "ActivateWindow(RadioChannels)"
+    assert address("RadioChannels", [{"label": "Избранное", "file": "pvr://channels/radio/x@7/"}], True).endswith('x@7/",return)')
+
+
+@piece("S1")
+def test_s1_the_channel_groups_come_from_kodis_folder_names():
+    groups = module("startup").channel_groups("pvr://channels/tv/", ["Alle%20Sender@-1", "Favorites@1"])
+    assert groups == [{"label": "Alle Sender", "file": "pvr://channels/tv/Alle%20Sender@-1/"}, {"label": "Favorites", "file": "pvr://channels/tv/Favorites@1/"}]
+    assert module("startup").channels_window("TVChannels", groups, True) == 'ActivateWindow(TVChannels,"pvr://channels/tv/Favorites@1/",return)'
+
+
+@piece("S1")
+def test_s1_tv_opens_on_the_favourites_like_the_radio():
+    address = module("startup").channels_window
+    groups = [{"label": "All channels", "file": "pvr://channels/tv/All%20channels@-1/"}, {"label": "Favorites", "file": "pvr://channels/tv/Favorites@3/"}]
+    assert address("TVChannels", groups, False) == "ActivateWindow(TVChannels)"
+    assert address("TVChannels", groups, True) == 'ActivateWindow(TVChannels,"pvr://channels/tv/Favorites@3/",return)'
 
 
 @piece("S2")
 def test_s2_the_keymap_follows_the_choices():
     keymap = module("shortcuts").keymap
-    assert keymap(arrows=True, click=False, bound={}) == ""
-    plain = keymap(arrows=False, click=False, bound={})
+    assert keymap(arrows="", click=False, bound={}, menu=False) == ""
+    plain = keymap(arrows="volume", click=False, bound={}, menu=False)
     assert "<FullscreenVideo>" in plain and "<up>VolumeUp</up>" in plain and "<down>VolumeDown</down>" in plain and "<leftclick>" not in plain
-    assert "<leftclick>PlayPause</leftclick>" in keymap(arrows=True, click=True, bound={})
-    bound = keymap(arrows=True, click=False, bound={"mute_toggle": 0xF04D, "seek_forward": 0x2F083})
+    assert "<leftclick>PlayPause</leftclick>" in keymap(arrows="", click=True, bound={}, menu=False)
+    bound = keymap(arrows="", click=False, bound={"mute_toggle": 0xF04D, "seek_forward": 0x2F083}, menu=False)
     assert '<key id="61517">Mute</key>' in bound and '<key id="192643">StepForward</key>' in bound
+
+
+@piece("S2")
+def test_s2_ok_opens_the_panel_and_up_and_down_jump_to_chapters_when_chosen():
+    keymap = module("shortcuts").keymap
+    menu = keymap(arrows="", click=False, bound={}, menu=True)
+    assert "<return>OSD</return>" in menu and "<enter>OSD</enter>" in menu and "longpress" not in menu and "<up>" not in menu
+    chapters = keymap(arrows="chapters", click=False, bound={}, menu=False)
+    assert "<up>ChapterOrBigStepForward</up>" in chapters and "<down>ChapterOrBigStepBack</down>" in chapters
+    assert "Volume" not in chapters and "<return>" not in chapters
 
 
 @piece("S2")
@@ -85,9 +110,23 @@ def test_s2_keys_have_names_and_some_are_not_given_away():
 
 @piece("S2")
 def test_s2_settings_are_there():
-    kept("video_player_navigation", how="skin", kind="bool", name="no_player_arrows", invert=True)
+    kept("video_player_navigation", how="skin", kind="choice", name="player_arrows", page="player_buttons", keymap=True,
+         values={"MENU": "", "VOLUME": "volume", "CHAPTERS": "chapters"})
     kept("click_video_toggles_playback", how="skin", kind="bool", name="click_pauses")
     assert all(f'"{name}": ' in commands() for name in ("rebind", "keys_changed"))
+
+
+@piece("S2")
+def test_s2_the_player_buttons_page_and_the_key_list_follow_the_choices():
+    from builder.areas import settings
+    rows = {row["id"]: row for row in settings.page_rows("player_buttons")}
+    assert list(rows) == ["video_player_navigation", "ok_menu"]
+    assert rows["video_player_navigation"]["shape"] == "choice" and rows["ok_menu"]["then"] == "LexMedia(keys_changed)"
+    hub = {row["id"]: row for row in settings.page_rows("hub")}
+    assert hub["player_buttons"]["opens"] == "player_buttons" and "video_player_navigation" not in hub
+    assert '<value condition="Skin.HasSetting(ok_menu)">Space</value>' in settings.value_variables()
+    keys = {row["id"]: row for row in settings.page_rows("keyboard_shortcuts")}
+    assert keys["key_chapter_next"]["visible"] == keys["key_chapter_previous"]["visible"] == "String.IsEqual(Skin.String(player_arrows),chapters)"
 
 
 SIX = ("background", "surface", "outline", "text", "textMuted", "accent")

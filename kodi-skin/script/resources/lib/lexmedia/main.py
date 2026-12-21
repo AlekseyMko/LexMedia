@@ -4,9 +4,9 @@ from urllib.parse import parse_qsl, urlsplit
 import xbmc
 import xbmcplugin
 
-from . import area_edit, area_home, area_library, area_music, area_player, area_settings, area_shared
+from . import area_edit, area_home, area_library, area_livetv, area_music, area_player, area_settings, area_shared
 
-AREAS = (area_home, area_player, area_library, area_edit, area_music, area_settings, area_shared)
+AREAS = (area_home, area_player, area_library, area_edit, area_music, area_livetv, area_settings, area_shared)
 
 
 def found(attribute, name):

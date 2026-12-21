@@ -7,6 +7,8 @@
       <rightclick>LexMedia(menu,home)</rightclick>
     </mouse>
     <keyboard>
+      <return mod="longpress">LexMedia(menu,home)</return>
+      <enter mod="longpress">LexMedia(menu,home)</enter>
       <menu>LexMedia(menu,home)</menu>
       <c>LexMedia(menu,home)</c>
       <browser_back>SetFocus(9000)</browser_back>
