@@ -363,3 +363,9 @@ def test_network_source_that_does_not_open_shows_kodi_error_once(music_area, mon
     area.albums_page({})
     assert notes == ([("Error", "Couldn't connect to network server", "error", 5000)] if warned else [])
     assert player.getProperty("lm.opening") == ""
+
+
+def test_leaving_music_forgets_the_source_being_opened():
+    """Leaving Music from inside a network folder must not leave lm.opening behind for a later albums load to warn about."""
+    window = (Path(__file__).resolve().parents[1] / "kodi-skin/src/areas/music/windows/MyMusicNav.xml").read_text()
+    assert "<onunload>ClearProperty(lm.opening,home)</onunload>" in window
