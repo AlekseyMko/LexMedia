@@ -14,16 +14,31 @@ FOCUSABLE = ("button", "radiobutton", "list", "panel", "slider")
 NAME = r"\$%s\[([\w.]+)"
 
 
-def stuck(tree):
-    """Kodi follows only a control's own directions; a grouplist gives them to its direct children alone."""
+def stuck(tree, in_grouplists=frozenset()):
+    """Kodi follows only a control's own directions; a grouplist gives them to its direct children alone.
+    An include in in_grouplists is only ever used directly in a grouplist, so the controls it defines get them too."""
     parents = {child: parent for parent in tree.iter() for child in parent}
     for node in tree.iter("control"):
         if node.get("type") not in FOCUSABLE or not node.get("id"):
             continue
         missing = [tag for tag in NAVIGATION if node.find(tag) is None]
         above = parents.get(node)
+        if above is not None and above.tag == "definition" and parents[above].get("name") in in_grouplists:
+            continue
         if missing and (above is None or above.get("type") != "grouplist"):
             yield node.get("id"), missing
+
+
+def only_in_grouplists(trees):
+    """The includes whose every use sits directly in a grouplist."""
+    places = {}
+    for tree in trees:
+        parents = {child: parent for parent in tree.iter() for child in parent}
+        for use in tree.iter("include"):
+            name = use.get("content") or (use.text or "").strip()
+            if name and not use.get("name"):
+                places.setdefault(name, set()).add(parents[use].get("type") if use in parents else None)
+    return frozenset(name for name, kinds in places.items() if kinds == {"grouplist"})
 
 
 def missing_glyphs(skin):
@@ -62,12 +77,12 @@ def ids_of(tree, includes, seen=()):
     return ids
 
 
-def window_faults(skin, tree, includes):
+def window_faults(skin, tree, includes, in_grouplists=frozenset()):
     """What only our own windows are held to."""
     for node in tree.iter("control"):
         if node.get("type") in ("button", "radiobutton", "list", "panel") and not node.get("id"):
             yield f"a {node.get('type')} without an id: the pointer gives it the focus and the remote cannot leave it"
-    for control, directions in stuck(tree):
+    for control, directions in stuck(tree, in_grouplists):
         yield f"{control} does not say where {', '.join(directions)} lead"
     for node in tree.iter("control"):
         for direction in NAVIGATION:
@@ -127,6 +142,7 @@ def faults(skin):
     defined = {kind: {node.get("name") for tree in trees.values() for node in tree.iter(kind) if node.get("name")}
                for kind in ("variable", "expression", "include")}
     includes = {node.get("name"): node for tree in trees.values() for node in tree.iter("include") if node.get("name")}
+    in_grouplists = only_in_grouplists(trees.values())
     font_tree = trees[skin / "xml/Font.xml"]
     defined["font"] = {node.text for node in font_tree.iter("name")}
     defined["colour"] = {node.get("name") for node in ET.parse(skin / "colors/defaults.xml").getroot()}
@@ -149,5 +165,5 @@ def faults(skin):
         if file.name in ours:
             if left := re.findall(r"\{\{|\}\}|<repeat|<set ", text):
                 found.append(f"{place}: unfilled {left[0]}")
-            found += [f"{place}: {fault}" for fault in window_faults(skin, tree, includes)]
+            found += [f"{place}: {fault}" for fault in window_faults(skin, tree, includes, in_grouplists)]
     return found

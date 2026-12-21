@@ -9,7 +9,7 @@
 
 ## Publish a candidate
 
-1. After clearance, set the project version to match the skin. Use a new version for each release. Bump the helper version and the skin's dependency together if the interface changes. Update the changelog and [release notes](RELEASE_NOTES.md) with tested versions, limitations, installation order and rollback steps.
+1. After clearance, set the project version to match the skin. Use a new version for each release. Bump the helper version and the skin's dependency together if the interface changes. Run `uv run python changelog.py` to move the entries from changelog.d into the changelog, rename its Unreleased section to the version, and update the [release notes](RELEASE_NOTES.md) with tested versions, limitations, installation order and rollback steps.
 2. In Actions, run **Prepare release draft** on main. The workflow tests and packages that commit, verifies hashes and attaches the two ZIPs, keymap and SHA256SUMS to an unpublished draft.
 3. Verify the four files and confirm the release target matches the tested commit. Stop if the tag already exists. After approval, publish a regular release marked latest. Increment the version of every changed package, including the helper, even for compatible fixes.
 
