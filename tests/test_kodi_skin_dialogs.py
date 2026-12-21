@@ -47,3 +47,20 @@ def test_the_stock_pictures_are_drawn_again(skin):
 def test_no_dialog_names_plezy(skin):
     for file in skin.rglob("*.xml"):
         assert "plezy" not in file.read_text().lower(), file
+
+
+def test_a_notification_is_centered_at_every_text_width(skin):
+    import xml.etree.ElementTree as ET
+
+    for canvas in ("xml", "uhd"):
+        root = ET.parse(skin / canvas / "DialogNotification.xml").getroot()
+        row = next(g for g in root.iter("control") if g.find("control[@id='403']") is not None)
+        pill = row.find("control[@id='403']")
+        frame = root.find("controls/control")
+        assert row.get("type") == "grouplist", canvas
+        assert row.findtext("orientation") == "horizontal", canvas
+        assert row.findtext("align") == "center", canvas
+        assert row.findtext("left") == "0", canvas
+        assert row.findtext("width") == frame.findtext("width"), canvas
+        assert pill.find("centerleft") is None and pill.find("left") is None, canvas
+        assert pill.findtext("width") == "auto", canvas
