@@ -1,6 +1,7 @@
 import re
 import sys
 import xml.etree.ElementTree as ET
+from itertools import product
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1] / "kodi-skin"
@@ -94,11 +95,74 @@ def test_one_icon_per_library_type_in_menu_chips_and_picker():
         assert name in assemble.icons()
 
 
-def test_the_libraries_entry_is_always_in_the_menu_and_leads_to_the_libraries():
+def test_the_libraries_entry_gives_way_to_the_libraries_in_the_menu(skin_built):
+    includes = ET.parse(skin_built / "uhd/Includes_LexMedia_Shared.xml")
+    variants = [variant for variant in includes.findall("include") if variant.get("name", "").startswith("LM_MenuLibs_")]
+    assert len(variants) == 24
+    for variant in variants:
+        digits = variant.get("name").rsplit("_", 1)[1]
+        items = {param_of(item, "id"): item for item in variant.iter("include") if item.get("content") == "LM_MenuItem"}
+        params = {key: {param.get("name"): param.text for param in item.findall("param")} for key, item in items.items()}
+        entry = params["9003"]
+        assert entry["visible"] == "Skin.HasSetting(no_menu_libraries)" and entry["icon"] == "VideoLibrary" and entry["down"] == "9005"
+        assert (entry["d1if"], entry["d1to"]) == ("$EXP[lm_menu_favourites]", "9007")
+        first = [(f"$EXP[lm_menulib_{name}]", str(ident)) for name, ident, *_ in shared.menu_libraries(digits)]
+        for above in ("9001", "9002"):
+            ways = [(params[above][f"d{n}if"], params[above][f"d{n}to"]) for n in range(1, 9) if f"d{n}if" in params[above]]
+            assert ways == [*first, ("$EXP[lm_menu_libs] + $EXP[lm_menu_favourites]", "9007"), ("$EXP[lm_menu_libs]", "9005")]
+            assert params[above]["down"] == "9003"
+        assert (params["9001"]["downif"], params["9001"]["downto"]) == ("Player.HasAudio", "9002")
+        for name, ident, *_ in shared.menu_libraries(digits):
+            assert params[str(ident)]["up"] == "9001" and (params[str(ident)]["u6if"], params[str(ident)]["u6to"]) == ("Player.HasAudio", "9002")
+        search = params["9005"]
+        assert (search["u7if"], search["u7to"], search["u8if"], search["u8to"]) == ("$EXP[lm_menu_libs] + Player.HasAudio", "9002", "$EXP[lm_menu_libs]", "9001")
+        assert search["up"] == "9003" and "9004" not in params
+        assert params["9024"]["click"] == "NotifyAll(script.lexmedia,radio)"
+
+
+def test_up_and_down_follow_every_visible_side_menu_entry(skin_built):
+    for canvas in ("xml", "uhd"):
+        includes = ET.parse(skin_built / canvas / "Includes_LexMedia_Shared.xml")
+        template = includes.find("include[@name='LM_MenuItem']")
+        defaults = {p.get("name"): p.text for p in template.findall("param")}
+        # Follow the actions in the order Kodi sees them, including the final unconditional target.
+        directions = {}
+        for direction in ("up", "down"):
+            actions = template.findall(f".//on{direction}")
+            directions[direction] = [(a.get("condition", "")[7:-1], a.text[7:-1]) for a in actions if a.text.startswith("$PARAM[")]
+
+        for digits in shared.orders():
+            variant = includes.find(f"include[@name='LM_MenuLibs_{digits}']")
+            entries = {}
+            for item in variant.iter("include"):
+                if item.get("content") == "LM_MenuItem":
+                    params = defaults | {p.get("name"): p.text for p in item.findall("param")}
+                    entries[params["id"]] = params
+            libraries = shared.menu_libraries(digits)
+            for shortcuts, enabled, audio in product((False, True), repeat=3):
+                for mask in range(1 << len(libraries) if shortcuts else 1):
+                    shown = {"true": True, "false": False, "Player.HasAudio": audio, "Skin.HasSetting(no_menu_libraries)": not shortcuts,
+                             "$EXP[lm_menu_libs]": shortcuts, "$EXP[lm_menu_favourites]": enabled}
+                    for i, (name, *_) in enumerate(libraries):
+                        shown[f"$EXP[lm_menulib_{name}]"] = bool(mask & (1 << i))
+                    visible = [key for key, entry in entries.items() if shown[entry["visible"]]]
+                    for upper, lower in zip(visible, visible[1:]):
+                        for key, direction, expected in ((upper, "down", lower), (lower, "up", upper)):
+                            entry = entries[key]
+                            target = next(entry[to] for condition, to in directions[direction]
+                                          if not condition or all(shown[part] for part in entry[condition].split(" + ")))
+                            assert target == expected, (canvas, digits, visible, key, direction)
+
+
+def test_radio_opened_through_libraries_marks_libraries():
     text = (ROOT / "src/areas/shared/includes.xml").read_text()
-    block = text.split('<param name="id">9003</param>')[1].split("</include>")[0]
-    assert 'name="visible"' not in block and "VideoLibrary" in block
-    assert shared.menu_ways("1342", None)[1][0][1] == 9021
+    section = text.split('<expression name="lm_section_9003">')[1].split("</expression>")[0]
+    assert "Window.IsActive(radiochannels)" in section and "Skin.HasSetting(no_menu_libraries)" in section
+    assert "lm_section_9004" not in text and "9104" not in text
+
+
+def param_of(item, name):
+    return next(param.text for param in item.findall("param") if param.get("name") == name)
 
 
 def test_the_favourites_switch_is_after_the_side_menu_switch_and_off_when_unset():
@@ -118,7 +182,8 @@ def test_the_favourites_entry_stands_before_search_in_every_order(skin_built):
         assert ids.index("9007") == ids.index("9005") - 1
         entry, search = items[ids.index("9007")], items[ids.index("9005")]
         assert entry["visible"] == "$EXP[lm_menu_favourites]" and entry["click"] == "ActivateWindow(favouritesbrowser)"
-        assert entry["down"] == "9005" and entry["u6to"] == "9003"
+        assert (entry["up"], entry["down"]) == ("9003", "9005")
+        assert (entry["u6to"], entry["u7to"]) == ("9002", "9001")
         assert (search["upif"], search["upto"]) == ("$EXP[lm_menu_favourites]", "9007")
         for item in items:
             if item["id"].startswith("902"):
