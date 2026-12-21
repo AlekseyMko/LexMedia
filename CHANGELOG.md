@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- With a remote, Left from the buttons beside the on-screen keyboard (OK, Cancel, layout and IP address) moves the focus to the keys. Before, the focus stayed on the buttons.
+
 - With the libraries in the side menu, the side menu no longer shows Libraries as well. Each library appears once. Up and Down move between Home and the first library that is shown. With the libraries switched off in Appearance, the side menu shows Libraries. The radio entry labelled Live TV is gone: Radio opens through Libraries, which is then the current entry.
 
 - Notifications sit centered at the bottom of the screen at every text length. Short messages no longer drift to the left.
