@@ -23,6 +23,6 @@ Edit the source and build inputs in `kodi-skin/`. The builder produces the Kodi 
 
 ## Pull requests
 
-Keep changes focused. Explain the affected user scenario and provide the verification results. Include the origin and license information for any third-party code or assets you add.
+Keep changes focused. Explain the affected user scenario and provide the verification results. Describe each user-visible change in a new file in [changelog.d](changelog.d/README.md) rather than editing CHANGELOG.md, so pull requests do not conflict. Include the origin and license information for any third-party code or assets you add.
 
 Please follow the [Code of Conduct](CODE_OF_CONDUCT.md). Report vulnerabilities through the process in [SECURITY.md](SECURITY.md).
