@@ -495,9 +495,14 @@
    "default": "on in TV form, off elsewhere",
    "how": "skin",
    "id": "video_player_navigation",
-   "invert": true,
-   "kind": "bool",
-   "name": "no_player_arrows"
+   "keymap": true,
+   "kind": "choice",
+   "name": "player_arrows",
+   "values": {
+    "CHAPTERS": "chapters",
+    "MENU": "",
+    "VOLUME": "volume"
+   }
   },
   "view_mode": {
    "as_bool": true,
