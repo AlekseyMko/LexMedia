@@ -66,19 +66,21 @@ DENSITY_WORD = CAPTIONS["DENSITY_WORD"]
 SHORTCUTS = (("play_pause", "Enter, Space"), ("volume_up", "+"), ("volume_down", "-"), ("seek_forward", "Right"), ("seek_backward", "Left"),
              ("mute_toggle", "F8"), ("subtitle_toggle", "T"), ("subtitle_track_next", "L"), ("audio_track_next", "Ctrl + A"),
              ("speed_increase", "Alt + Right"), ("speed_decrease", "Alt + Left"))
+# (key, caption, icon, action, condition for showing the row; empty = always)
 ADVANCED = (
-    ("playersettings", CAPTIONS["ADVANCED"]["playersettings"], "play-circle"),
-    ("mediasettings", CAPTIONS["ADVANCED"]["mediasettings"], "video-library"),
-    ("pvrsettings", CAPTIONS["ADVANCED"]["pvrsettings"], "live-tv"),
-    ("servicesettings", CAPTIONS["ADVANCED"]["servicesettings"], "sync"),
-    ("interfacesettings", CAPTIONS["ADVANCED"]["interfacesettings"], "dashboard"),
-    ("systemsettings", CAPTIONS["ADVANCED"]["systemsettings"], "computer"),
-    ("gamesettings", CAPTIONS["ADVANCED"]["gamesettings"], "apps"),
-    ("addonbrowser", CAPTIONS["ADVANCED"]["addonbrowser"], "category"),
-    ("profiles", CAPTIONS["ADVANCED"]["profiles"], "group"),
-    ("systeminfo", CAPTIONS["ADVANCED"]["systeminfo"], "info"),
-    ("eventlog", CAPTIONS["ADVANCED"]["eventlog"], "description"),
-    ("skinsettings", CAPTIONS["ADVANCED"]["skinsettings"], "tune"),
+    ("playersettings", CAPTIONS["ADVANCED"]["playersettings"], "play-circle", "ActivateWindow(playersettings)", ""),
+    ("mediasettings", CAPTIONS["ADVANCED"]["mediasettings"], "video-library", "ActivateWindow(mediasettings)", ""),
+    ("pvrsettings", CAPTIONS["ADVANCED"]["pvrsettings"], "live-tv", "ActivateWindow(pvrsettings)", ""),
+    ("servicesettings", CAPTIONS["ADVANCED"]["servicesettings"], "sync", "ActivateWindow(servicesettings)", ""),
+    ("interfacesettings", CAPTIONS["ADVANCED"]["interfacesettings"], "dashboard", "ActivateWindow(interfacesettings)", ""),
+    ("systemsettings", CAPTIONS["ADVANCED"]["systemsettings"], "computer", "ActivateWindow(systemsettings)", ""),
+    ("coreelec", CAPTIONS["ADVANCED"]["coreelec"], "coreelec", "RunAddon(service.coreelec.settings)", "System.AddonIsEnabled(service.coreelec.settings)"),
+    ("gamesettings", CAPTIONS["ADVANCED"]["gamesettings"], "apps", "ActivateWindow(gamesettings)", ""),
+    ("addonbrowser", CAPTIONS["ADVANCED"]["addonbrowser"], "category", "ActivateWindow(addonbrowser)", ""),
+    ("profiles", CAPTIONS["ADVANCED"]["profiles"], "group", "ActivateWindow(profiles)", ""),
+    ("systeminfo", CAPTIONS["ADVANCED"]["systeminfo"], "info", "ActivateWindow(systeminfo)", ""),
+    ("eventlog", CAPTIONS["ADVANCED"]["eventlog"], "description", "ActivateWindow(eventlog)", ""),
+    ("skinsettings", CAPTIONS["ADVANCED"]["skinsettings"], "tune", "ActivateWindow(skinsettings)", ""),
 )
 
 
@@ -221,8 +223,8 @@ def rows_for(page):
         return [{"id": f"key_{action}", "title": labels[action], "shape": "key", "section": 1, "keys": keys, "action": action, "click": f"LexMedia(rebind,{action})"}
                 for action, keys in SHORTCUTS]
     if page == "advanced":
-        return [{"id": f"advanced_{window}", "title": title, "shape": "page", "section": 1, "heading": own("kodi"),
-                 "click": f"ActivateWindow({window})", "icon": icon} for window, title, icon in ADVANCED]
+        return [{"id": f"advanced_{key}", "title": title, "shape": "page", "section": 1, "heading": own("kodi"),
+                 "click": click, "icon": icon} | ({"visible": visible} if visible else {}) for key, title, icon, click, visible in ADVANCED]
     rows = [item | {"shape": kind_of(item)} for item in entries().values() if item["page"] == page and shown(item)]
     rows += synthetic(page)
     for row in rows:
@@ -433,10 +435,16 @@ def icons_used():
     return sorted(names)
 
 
+def icon_source(file):
+    """The reference's Material icon, or one of the skin's own icons when the reference has none."""
+    stock = ICONS / f"{file}.svg"
+    return stock if stock.exists() else AREA / "icons" / f"{file}.svg"
+
+
 def icon_paths():
     out = {}
     for file in icons_used():
-        out["Set" + "".join(part.capitalize() for part in file.split("-"))] = re.search(r' d="([^"]+)"', (ICONS / f"{file}.svg").read_text())[1]
+        out["Set" + "".join(part.capitalize() for part in file.split("-"))] = re.search(r' d="([^"]+)"', icon_source(file).read_text())[1]
     return out
 
 
@@ -658,6 +666,15 @@ def ways(tag, rows, number, step, end):
     return "".join(out) + f"<{tag}>{end}</{tag}>\n"
 
 
+def group_when(row):
+    if not row.get("visible"):
+        return ""
+    # Only mapped settings can depend on values the helper is still syncing.
+    if "how" in row:
+        return f"<visible>[{escape(row['visible'])}] | String.IsEmpty(Window(home).Property(lm.synced))</visible>\n"
+    return f"<visible>{escape(row['visible'])}</visible>\n"
+
+
 def row_xml(c, row, number, rows, position):
     control, height, wide = row["control"], row_height(row), row["width"]
     up = ways("onup", rows, number, -1, row.get("up", "noop"))
@@ -667,8 +684,7 @@ def row_xml(c, row, number, rows, position):
         ink, muted = f"$VAR[LMI_{row['id']}]", f"$VAR[LMM_{row['id']}]"
     shown_when = f"<visible>{escape(row['visible'])}</visible>\n" if row.get("visible") else ""
     enabled = f"<enable>{escape(row['enabled'])}</enable>\n" if row.get("enabled") else ""
-    group_when = f"<visible>[{escape(row['visible'])}] | String.IsEmpty(Window(home).Property(lm.synced))</visible>\n" if row.get("visible") else ""
-    out = [f'<control type="group">\n<width>{c.u(wide)}</width>\n<height>{c.u(height)}</height>\n{group_when}']
+    out = [f'<control type="group">\n<width>{c.u(wide)}</width>\n<height>{c.u(height)}</height>\n{group_when(row)}']
     right = row.get("stop", row.get("right", "noop"))
     onleft = f"{row['leave']}<onright>{right}</onright>\n"
     click = row.get("click") or (click_of(row) if "how" in row else "")
@@ -922,7 +938,7 @@ def detail_rows(c, page, wide):
         elif number and rows[number - 1]["section"] != row["section"]:
             body.append(f'<control type="group">\n<width>{c.u(wide)}</width>\n<height>{c.u(row.get("gap", HEAD_SPACE + 10))}</height>\n</control>\n')
         body.append(row_xml(c, row, number, rows, place[number]))
-        body.append(f'<control type="group">\n<width>{c.u(wide)}</width>\n<height>{c.u(GAP)}</height>\n</control>\n')
+        body.append(f'<control type="group">\n<width>{c.u(wide)}</width>\n<height>{c.u(GAP)}</height>\n{group_when(row)}</control>\n')
     return "".join(body), headed
 
 
