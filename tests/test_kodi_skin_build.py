@@ -13,7 +13,7 @@ sys.path.insert(0, str(SKIN))
 
 from builder import assemble, layout, shapes  # noqa: E402
 from builder.areas import AREAS, ClashError, merged  # noqa: E402
-from builder.check import faults, stuck  # noqa: E402
+from builder.check import faults, only_in_grouplists, stuck  # noqa: E402
 from builder.fontmetrics import load  # noqa: E402
 from builder.template import TemplateError, fill, units  # noqa: E402
 
@@ -223,6 +223,16 @@ def test_checker_sees_a_button_that_traps_the_remote():
     nested = f'<window><control type="grouplist" id="1"><control type="group" id="3">{button}</control></control></window>'
     assert list(stuck(ET.fromstring(nested))) == [("2", ["onup", "ondown", "onleft", "onright"])]
     assert list(stuck(ET.fromstring(f'<window><control type="grouplist" id="1">{button}</control></window>'))) == []
+
+
+def test_checker_lets_an_include_used_only_in_grouplists_leave_the_directions_to_them():
+    pill = '<includes><include name="Pill"><definition><control type="button" id="$PARAM[id]"/></definition></include></includes>'
+    in_list = '<window><control type="grouplist" id="1"><include content="Pill"/></control></window>'
+    in_group = '<window><control type="group" id="1"><include content="Pill"/></control></window>'
+    assert only_in_grouplists([ET.fromstring(pill), ET.fromstring(in_list)]) == {"Pill"}
+    assert only_in_grouplists([ET.fromstring(pill), ET.fromstring(in_list), ET.fromstring(in_group)]) == set()
+    assert list(stuck(ET.fromstring(pill), frozenset({"Pill"}))) == []
+    assert list(stuck(ET.fromstring(pill))) == [("$PARAM[id]", ["onup", "ondown", "onleft", "onright"])]
 
 
 def copy_of(built, tmp_path):
