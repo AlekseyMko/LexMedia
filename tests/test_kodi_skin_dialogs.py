@@ -64,3 +64,15 @@ def test_a_notification_is_centered_at_every_text_width(skin):
         assert row.findtext("width") == frame.findtext("width"), canvas
         assert pill.find("centerleft") is None and pill.find("left") is None, canvas
         assert pill.findtext("width") == "auto", canvas
+
+
+def test_a_pill_leaves_left_and_right_to_its_grouplist(skin):
+    """Kodi keeps an empty <onleft> as an action, and a grouplist then no longer gives its own: Left from the keyboard's buttons led nowhere."""
+    import xml.etree.ElementTree as ET
+
+    for canvas in ("xml", "uhd"):
+        includes = ET.parse(skin / canvas / "Includes_LexMedia_Dialogs.xml").getroot()
+        pill = includes.find("include[@name='LM_Pill']/definition/control")
+        assert pill.find("onleft") is None and pill.find("onright") is None, canvas
+        keys = ET.parse(skin / canvas / "DialogKeyboard.xml").getroot()
+        assert keys.find(".//control[@id='95200']").findtext("onleft") == "78500", canvas
