@@ -6,7 +6,7 @@
 
 ![LexMedia Home in Kodi with film posters and albums](docs/images/showcase/home.png)
 
-> **Beta for Kodi 21.** Tested on Linux with Kodi 21.3 and on a CoreELEC box with a TV remote. [Download the repository ZIP](https://alekseymko.github.io/LexMedia/kodi/repository.lexmedia.zip) for automatic updates.
+> **Beta for Kodi 21.** Tested with Kodi 21.3 on Linux and Windows 10, and on a CoreELEC box with a TV remote. [Download the repository ZIP](https://alekseymko.github.io/LexMedia/kodi/repository.lexmedia.zip) for automatic updates.
 
 ## Why LexMedia
 
@@ -29,7 +29,7 @@ The layout takes inspiration from Plezy. The library, the player and the add-ons
 ## Before you install
 
 - **Do I need a media server?** No. LexMedia uses Kodi's own library and player. It isn't a Plex or Jellyfin client. Movies and shows that an add-on such as Jellyfin for Kodi puts into the Kodi library appear like any others. [Separate server libraries](https://github.com/AlekseyMko/LexMedia/issues/49) aren't supported yet, and synced music may be missing from Music and Search.
-- **Will it run on my device?** It's tested on Linux with Kodi 21.3 and on a CoreELEC box with a TV remote. It also runs in Kodi for Windows, with less testing so far. Reports from Windows, Android, Google TV and LibreELEC are welcome. Portrait mode on phones isn't supported yet.
+- **Will it run on my device?** It's tested with Kodi 21.3 on Linux and Windows 10, and on a CoreELEC box with a TV remote. Reports from Android, Google TV and LibreELEC are welcome. Portrait mode on phones isn't supported yet.
 - **Is it in the official Kodi repository?** Not yet. The LexMedia Repository gives you automatic updates in the meantime.
 
 ## Try it in Kodi

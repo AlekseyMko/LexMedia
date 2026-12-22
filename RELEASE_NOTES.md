@@ -26,7 +26,7 @@ See the [full list of changes](https://github.com/AlekseyMko/LexMedia/blob/main/
 - If you had turned off Player navigation, choose what Up and Down do again under Settings > Player buttons.
 - If you installed the two ZIPs, follow **Already installed the two ZIPs?** below once to get automatic updates.
 
-LexMedia is a beta for Kodi 21, tested on Linux with Kodi 21.3 and on a CoreELEC box with a TV remote. The Windows version of Kodi 21.3 was tested through CrossOver on a Mac, not yet on a Windows PC, so reports are welcome. If you're new, try it in a separate profile with your own media.
+LexMedia is a beta for Kodi 21, tested with Kodi 21.3 on Linux and on a Windows 10 PC, and on a CoreELEC box with a TV remote. Live TV, radio, network shares and remotes haven't been tested on Windows yet, so reports are welcome. If you're new, try it in a separate profile with your own media.
 
 ## Install with automatic updates
 
