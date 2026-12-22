@@ -1,5 +1,6 @@
 """The row of new albums on Home: the same albums in the same order as in the whole library, without holding the whole library."""
 import random
+import re
 import weakref
 
 import pytest
@@ -23,6 +24,29 @@ class Song(dict):
         Song.most = max(Song.most, len(Song.alive))
 
 
+def like(pattern, text):
+    """SQLite's LIKE: % and _ stand for other letters, a-z are the same as A-Z."""
+    parts = [{"%": ".*", "_": "."}.get(letter, re.escape(letter)) for letter in pattern]
+    return re.fullmatch("".join(parts), text, re.ASCII | re.IGNORECASE | re.DOTALL) is not None
+
+
+def folder(song):
+    """Kodi cuts an address at its last slash, even one in the options. The add-on of a media server may cut before them, here every other song."""
+    file = song["file"].partition("?")[0] if "://" in song["file"] and song["songid"] % 2 else song["file"]
+    return file.rpartition("/")[0] + "/"
+
+
+def matches(rule, song):
+    """Kodi's rules for songs. Empty texts in a list are left out."""
+    if "or" in rule:
+        return any(matches(part, song) for part in rule["or"])
+    if "albumid" in rule:
+        return song["albumid"] == rule["albumid"]
+    text = {"path": folder(song), "album": song["album"]}[rule["field"]]
+    values = [rule["value"]] if isinstance(rule["value"], str) else [value for value in rule["value"] if value] or [""]
+    return any(like(value + {"is": "", "startswith": "%"}[rule["operator"]], text) for value in values)
+
+
 class Library:
     """Kodi 21.3 with these songs: sorted and cut before it answers, only the fields asked for, no song without an artist when its artist is
     asked, and no album without a linked artist when the albums' artists are asked."""
@@ -39,7 +63,7 @@ class Library:
     def song_page(self, params):
         found = sorted(self.songs, key=lambda song: song["songid"])
         if "filter" in params:
-            found = [song for song in found if song["albumid"] == params["filter"]["albumid"]]
+            found = [song for song in found if matches(params["filter"], song)]
         if "sort" in params:
             assert params["sort"] == {"method": "dateadded", "order": "descending"}
             found.sort(key=lambda song: (song["dateadded"], song["songid"]), reverse=True)
@@ -50,11 +74,7 @@ class Library:
                           if song["artist"] or "artist" not in kept], "limits": {"start": start, "end": end, "total": len(found)}}
 
     def album_list(self, params):
-        names = {song["albumid"]: song["album"] for song in self.songs}
-        if "filter" in params:
-            rule = params["filter"]
-            assert (rule["field"], rule["operator"]) == ("album", "is")
-            names = {number: name for number, name in names.items() if name.lower() in {value.lower() for value in rule["value"]}}
+        names = {song["albumid"]: song["album"] for song in self.songs if "filter" not in params or matches(params["filter"], song)}
         if params["properties"] == ["artist"]:
             return {"albums": [{"albumid": number, "artist": [f"Linked {number}"]} for number in names if number not in self.unlinked]}
         return {"albums": [{"albumid": number, "displayartist": f"Shown {number}", "thumbnail": f"album{number}.jpg" if number % 3 else ""} for number in names]}
@@ -92,9 +112,16 @@ def names(cards):
     return [card["label"] for card in cards]
 
 
+def every_song(area, options, **more):
+    """The songs of a list, worked out from all songs and all albums of the library."""
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(area, "FEW_ALBUMS", -1)
+        return area.tagged_songs(options, **more)
+
+
 def expected(area, count):
     """The cards worked out from every song of the library."""
-    entries = area.tag_music.entries(area.tagged_songs({"group": "albums"}, pictures=False), "albums")
+    entries = area.tag_music.entries(every_song(area, {"group": "albums"}, pictures=False), "albums")
     entries.sort(key=lambda row: max(song["dateadded"] for song in row[2]), reverse=True)
     cards = []
     for key, name, tracks in entries[:count]:
@@ -109,7 +136,7 @@ def test_a_large_library_is_asked_only_for_its_newest_songs(home):
     assert names(cards) == [f"Album {n:03}" for n in range(299, 279, -1)]
     assert kodi.songs_answered() == [kodi.area.NEWEST_SONGS]
     albums = [params for method, params in kodi.asked if method == "AudioLibrary.GetAlbums"]
-    assert albums and all(len(params["filter"]["value"]) == COUNT for params in albums)
+    assert albums and all(len(params["filter"]["or"]) == COUNT for params in albums)
 
 
 def test_all_songs_of_one_date_are_read_in_parts_and_not_kept(home, monkeypatch):

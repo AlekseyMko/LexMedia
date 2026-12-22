@@ -1,4 +1,5 @@
 import os
+import posixpath
 from collections import defaultdict
 from urllib.parse import urlencode, urlsplit, parse_qsl
 
@@ -63,6 +64,18 @@ def song_blocks(call, properties, **asked):
         if end <= start or end >= answer["limits"]["total"]:
             return
         start = end
+
+
+def folders_of(files):
+    """The folders of these files as the library may name them: also without doubled slashes, and for an address without its options.
+    Kodi cuts an address at its last slash, even one in the options."""
+    folders = set()
+    for file in files:
+        scheme, mark, place = file.partition("://") if "://" in file else ("", "", file)
+        for whole in {place, place.partition("?")[0]} if mark else (place,):
+            for path in (whole, posixpath.normpath(whole) if mark else os.path.normpath(whole)):
+                folders.add(scheme + mark + path[:len(path) - len(category_paths.file_name(path))])
+    return folders
 
 
 def covers(groups, own):

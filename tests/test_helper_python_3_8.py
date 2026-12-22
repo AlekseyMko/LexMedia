@@ -133,7 +133,7 @@ def test_the_item_menu_queues_songs_with_their_tags(areas, monkeypatch, kind):
     song = {"file": "/music/a.mp3", "title": "Song", "artist": ["A", "B"], "thumbnail": "t"}
     home = Properties({"lm.menu.kind": kind, "lm.menu.file": "/music/"})
     monkeypatch.setattr(areas.music.kodi, "home", lambda: home)
-    monkeypatch.setattr(areas.music, "tagged_songs", lambda options: [song])
+    monkeypatch.setattr(areas.music, "tagged_songs", lambda options, **asked: [song])
     queued, = areas.music.menu_songs()
     assert (queued["file"], queued["title"], queued["artist"]) == ("/music/a.mp3", "Song", "A, B")
     assert queued["cover"]
