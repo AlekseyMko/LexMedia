@@ -38,7 +38,7 @@
 			</repeat>
 			<control type="image">
 				<left>{{816}}</left>
-				<top>{{412}}</top>
+				<top>{{400}}</top>
 				<width>{{376}}</width>
 				<height>{{212}}</height>
 				<aspectratio scalediffuse="false">scale</aspectratio>
