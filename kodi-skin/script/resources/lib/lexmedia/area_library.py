@@ -1922,10 +1922,10 @@ def write_names():
 def show_names():
     """Runs the search until its results come from the new names file: it holds them back under a dialog, where the typed text reads as
     empty, and while one has the focus. Other text is searched in the file anyway."""
-    names, monitor = usable_names(search_key("")), xbmc.Monitor()
+    monitor = xbmc.Monitor()
     while search_open() and (typed_text() == place("q.done") or search_covered()):
         find()
-        if SEARCH_CACHE[1] == names or monitor.waitForAbort(NAMES_SHOW_PAUSE_S):
+        if SEARCH_CACHE[1] == usable_names(search_key("")) or monitor.waitForAbort(NAMES_SHOW_PAUSE_S):
             return
 
 
@@ -2091,7 +2091,7 @@ def find(moment=""):
                 if not xbmc.getCondVisibility(SEARCH_TIMER):
                     break
                 xbmc.sleep(SEARCH_POLL_MS)
-            elif up_to_date(query) or show_results(query):
+            elif up_to_date(query) or show_results(query) and up_to_date(query):
                 done = query
             if covered or typed_text() == query == done:
                 continue

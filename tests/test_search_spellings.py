@@ -91,10 +91,10 @@ def test_other_names_do_not_match(typed, name):
 
 
 @pytest.mark.parametrize("typed, title, artists, found", [
-    ("paperfoxesgreenkettle", "Green Kettle", "The Paper Foxes", True), ("greenkettlethepaper", "Green Kettle", "The Paper Foxes", True),
-    ("foxesgreen", "Green Kettle", "The Paper Foxes", True), ("paper kettle", "Green Kettle", "The Paper Foxes", True), ("oxesgreen", "Green Kettle", "The Paper Foxes", False),
-    ("cat", "Magic", "Attic", False), ("cat", "Attic", "Magic", False), ("greenfoxes", "Green Kettle", "The Paper Foxes", False)])
-def test_a_title_and_its_artist_match_together_from_the_start_of_a_word(typed, title, artists, found):
+    ("paper kettle", "Green Kettle", "The Paper Foxes", True), ("kettle paper", "Green Kettle", "The Paper Foxes", True),
+    ("狐狸 蓝色", "蓝色", "狐狸", True), ("greenkettlethepaper", "Green Kettle", "The Paper Foxes", False),
+    ("cat", "Magic", "Attic", False), ("cat", "Attic", "Magic", False), ("green cat", "Green Kettle", "The Paper Foxes", False)])
+def test_a_title_and_its_artist_match_together_with_a_space_between(typed, title, artists, found):
     score = search.rank(search.asked(typed), search.simplified(title), False, search.simplified(artists))
     assert score == (search.WITH_ARTISTS if found else None)
 

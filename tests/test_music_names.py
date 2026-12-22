@@ -481,6 +481,30 @@ def test_the_file_is_not_replaced_while_it_is_read(names, monkeypatch):
     assert music_names.find(names.path, "cat", lambda: False)["songs"] == [1]
 
 
+@pytest.mark.parametrize("older", [False, True])
+@pytest.mark.parametrize("typed", ["night", "night whiskerton"])
+def test_a_file_finished_during_a_search_is_searched_by_it(area, monkeypatch, typed, older):
+    module, library = area.module, area.library
+    if older:
+        module.build_names()
+        library.changes["songslastadded"] = "2026-05-05 10:00:00"
+    library.songs = [*library.songs, {**library.songs[0], "songid": 9, "title": "Night", "file": "/media/music/9.mp3"}]
+    area.field[0] = typed
+    searched, results = [], module.music_results
+
+    def results_before_the_end_of_the_build(query, names):
+        found = results(query, names)
+        searched.append(names)
+        if len(searched) == 1:
+            module.build_names()
+        return found
+
+    monkeypatch.setattr(module, "music_results", results_before_the_end_of_the_build)
+    module.find()
+    assert shown(area, "song") == ["Night"] and area.props["q.found"] == "some"
+    assert len(searched) == 2 and searched[1] == module.SEARCH_CACHE[1] == area.names() != b""
+
+
 def test_a_query_of_signs_is_left_to_kodi(area):
     module = area.module
     area.library.songs = [{**area.library.songs[0], "title": "+"}, {**area.library.songs[0], "songid": 9, "title": "Plus", "file": "/media/music/9.mp3"}]

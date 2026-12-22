@@ -97,8 +97,7 @@ def rank(query, name, exact=False, artists=""):
         return WORD_STARTS
     if all(word in name for word in query.words) or across_words(query.packed, name):
         return INSIDE
-    whole = f"{name} {artists}"
-    if artists and (all(word in whole for word in query.words) or across_words(query.packed, whole) or across_words(query.packed, f"{artists} {name}")):
+    if artists and all(word in f"{name} {artists}" for word in query.words):
         return WITH_ARTISTS
     return None
 
