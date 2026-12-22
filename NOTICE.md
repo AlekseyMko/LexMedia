@@ -10,7 +10,7 @@ Original LexMedia code by Oleksii Mykhailenko is licensed under [GPL-2.0-only](L
 | Interface reference | [Plezy](https://github.com/edde746/plezy), TV mode. The measurements and settings inventory are in kodi-skin/reference. This is an independent Kodi project. |
 | Localization | Original LexMedia catalogs and overrides use [GPL-2.0-only](LICENSE). See the [catalog guide](TRANSLATIONS.md). Estuary strings keep their original terms. |
 | Icons | Google Material Icons and Material Symbols, adapted to the skin from reference paths. [Apache 2.0](kodi-skin/src/licenses/material-icons-apache-2.0.txt). |
-| Fonts | LexMedia Sans merges Noto fonts from Google, Adobe and the Noto Project Authors under the SIL Open Font License 1.1. The build records source notices in licenses/lexmedia-sans-notice.txt. Estuary includes Noto Mono (Google, 2007), Noto Sans (Google, 2015) and Roboto Thin (Google, 2011, Apache 2.0). |
+| Fonts | LexMedia Sans merges Noto fonts from Google, Adobe and the Noto Project Authors under the SIL Open Font License 1.1 and draws the vertical bar anew. The build records source notices in licenses/lexmedia-sans-notice.txt. Estuary includes Noto Mono (Google, 2007), Noto Sans (Google, 2015) and Roboto Thin (Google, 2011, Apache 2.0). |
 
 Keep the notices for flags, photos, fonts and other assets in the Estuary tree. Distribute complete corresponding source with each public binary release.
 

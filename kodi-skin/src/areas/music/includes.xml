@@ -117,7 +117,7 @@
 		<value>lm_text</value>
 	</variable>
 	<variable name="LM_RowSoft_[[id]]">
-		<value condition="Control.HasFocus([[id]]) + String.IsEmpty(Window(home).Property(lm.starting)) + ![$EXP[lm_pointer]][[' + $EXP[lm_page_ready]' if id == 51 else '']]">D9000000</value>
+		<value condition="Control.HasFocus([[id]]) + String.IsEmpty(Window(home).Property(lm.starting)) + ![$EXP[lm_pointer]][[' + $EXP[lm_page_ready]' if id == 51 else '']]">lm_onFocusSoft</value>
 		<value>lm_textMuted</value>
 	</variable>
 	</repeat>

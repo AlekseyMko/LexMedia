@@ -1,4 +1,5 @@
-"""LexMedia Sans: today's Noto Sans plus the Noto glyphs of every other script in the Basic Multilingual Plane, built into a cache."""
+"""LexMedia Sans: today's Noto Sans plus the Noto glyphs of every other script in the Basic Multilingual Plane, built into a cache.
+The character | has a glyph of its own, because Kodi draws the text cursor with it."""
 import hashlib
 import io
 import json
@@ -28,6 +29,9 @@ CJK_LAYOUT = ("GSUB", "GPOS", "GDEF")
 KEPT_FROM_BASE = ("hhea", "OS/2", "post")
 LAYOUT_LIMIT = 0xFFFF
 SEPARATOR = " | "
+CURSOR = 0x7C
+CURSOR_ENDS = (-90, 804)  # as far below the baseline as above the capitals, which are 714 high
+CURSOR_ROOM = 60 # beside the line; Noto Sans has 239, which tears a word apart
 
 
 def fetch(entry):
@@ -119,6 +123,28 @@ def pieces(face):
     yield piece(font, ours, []), font["name"].getDebugName(0)
 
 
+def add_cursor(font):
+    """Kodi has no text cursor of its own: it puts the character | into the text of an input field. This gives | a glyph that looks like
+    a cursor, with the line of Noto Sans. It is a new one, because other glyphs are made of the old one."""
+    old = font["glyf"][font.getBestCmap()[CURSOR]]
+    line, (low, high) = old.xMax - old.xMin, CURSOR_ENDS
+    left, right = CURSOR_ROOM, CURSOR_ROOM + line
+    pen = TTGlyphPen(None)
+    pen.moveTo((left, high))
+    for corner in ((right, high), (right, low), (left, low)):
+        pen.lineTo(corner)
+    pen.closePath()
+    order, glyph = [*font.getGlyphOrder(), "cursor"], pen.glyph()
+    glyph.recalcBounds(font["glyf"])
+    font["glyf"]["cursor"] = glyph
+    font["hmtx"]["cursor"] = (right + CURSOR_ROOM, left)
+    font.setGlyphOrder(order)
+    font["glyf"].glyphOrder = order
+    for table in font["cmap"].tables:
+        if CURSOR in table.cmap:
+            table.cmap[CURSOR] = "cursor"
+
+
 def named(font, face, copyrights):
     names = font["name"]
     base = names.getDebugName(0)
@@ -146,6 +172,7 @@ def build(face, target):
     for field in ("xMin", "yMin", "xMax", "yMax", "created", "modified"):
         setattr(merged["head"], field, getattr(original["head"], field))
     named(merged, face, copyrights)
+    add_cursor(merged)
     merged.recalcBBoxes = False
     merged.recalcTimestamp = False
     merged.save(target, reorderTables=False)
@@ -172,7 +199,8 @@ def merged(face):
 def notice():
     """The text that ships beside the font: what it is made of and under which licence."""
     copyrights = TTFont(merged("Regular"))["name"].getDebugName(0).split(SEPARATOR)
-    return (f"{FAMILY} is a derivative of Noto Sans and of the Noto fonts of other scripts: the glyphs are merged into one file.\n"
+    return (f"{FAMILY} is a derivative of Noto Sans and of the Noto fonts of other scripts: the glyphs are merged into one file,\n"
+            f"and the vertical bar is drawn anew.\n"
             f"It is licensed under the SIL Open Font License, Version 1.1, like every font it is made of (the text is in\n"
             f"noto-sans-ofl-1.1.txt and noto-sans-cjk-ofl-1.1.txt). It has a name of its own and does not use any Reserved Font Name.\n\n"
             "Copyright notices of the fonts it is made of:\n\n" + "\n".join(f"- {line}" for line in copyrights) + "\n")

@@ -21,7 +21,7 @@ CANVASES = tuple(SCALE)
 DEFAULT = "xml"
 STAND_IN = 8000  # Kodi registers a custom window from every canvas and refuses an id twice, then loads it by its file name from the nearest canvas
 FONT_FILES = {"Regular": "LexMediaSans-Regular.ttf", "Bold": "LexMediaSans-Bold.ttf"}
-NOTO_FILES = {"Regular": "NotoSans-Regular.ttf", "Bold": "NotoSans-Bold.ttf"}  # same advances as LexMedia Sans for Latin, Cyrillic and Greek, and small to read
+NOTO_FILES = {"Regular": "NotoSans-Regular.ttf", "Bold": "NotoSans-Bold.ttf"}  # same advances as LexMedia Sans for Latin, Cyrillic and Greek but the cursor |, and small to read
 THEMES = {"oled": "defaults", "dark": "dark", "light": "light", "ember": "ember", "glacier": "glacier", "forest": "forest",
           "plum": "plum", "paper": "paper"}
 STOCK_COLOURS = {"background": "background", "button_focus": "primaryRest", "dialog_tint": "surface", "primary_background": "surface",
@@ -49,7 +49,7 @@ class BuildError(ValueError):
 
 def text_width(text, size, spacing=0.0, bold=False):
     face = "Bold" if bold else "Regular"
-    path = fonts.merged(face) if any(ord(char) >= WIDE_FROM for char in text) else ROOT / "src/fonts" / NOTO_FILES[face]
+    path = fonts.merged(face) if any(ord(char) >= WIDE_FROM or ord(char) == fonts.CURSOR for char in text) else ROOT / "src/fonts" / NOTO_FILES[face]
     return load(path).width(text, size) + spacing * len(text)
 
 
@@ -110,6 +110,16 @@ def icons():
 def inside(text, tag):
     """What stands between <tag> and </tag>."""
     return text[text.index(f"<{tag}>") + len(tag) + 2:text.rindex(f"</{tag}>")].strip("\n") + "\n"
+
+
+FOCUSED_ROW = re.compile(r'(<focusedlayout\b[^>]*?)(?: infoupdate="\d+")?>(.*?</focusedlayout>)', re.S)
+ROW_FILL = re.compile(r'colordiffuse="\$VAR\[LM_\w*Fill\]"')  # these change when the mouse pointer appears or leaves
+
+
+def with_fresh_fills(text):
+    """Focused rows whose fill follows the pointer. In a list Kodi renews the colour of a text with every frame, but that of a picture
+    only when the row changes or after `infoupdate` milliseconds: without it the text turns white while its row is still white."""
+    return FOCUSED_ROW.sub(lambda row: f'{row[1]} infoupdate="50">{row[2]}' if ROW_FILL.search(row[2]) else row[0], text)
 
 
 SHEET_SETTLING = "!String.IsEmpty(Window(home).Property(lm.sheet.settling))"
@@ -205,6 +215,7 @@ def widths():
     for face, name in NOTO_FILES.items():
         font = load(ROOT / "src/fonts" / name)
         out[face] = {chr(code): round(font.advance(chr(code)), 4) for code in MEASURED if code in font.glyphs}
+        out[face][chr(fonts.CURSOR)] = round(load(fonts.merged(face)).advance(chr(fonts.CURSOR)), 4)
     return out
 
 
@@ -303,7 +314,8 @@ def build(out):
     patch(target)
     stock_style.style(target / "xml")
 
-    palettes, stock = tokens()["themes"]["palettes"], (target / "colors/defaults.xml").read_text()
+    palettes = {theme: given | palette.on_focus(given["background"]) for theme, given in tokens()["themes"]["palettes"].items()}
+    stock = (target / "colors/defaults.xml").read_text()
     for file in (target / "colors").glob("*.xml"):
         file.unlink()
     for theme, file in THEMES.items():
@@ -330,9 +342,9 @@ def build(out):
     for canvas in CANVASES:
         (target / canvas).mkdir(exist_ok=True)
         for area, text in area_files("includes.xml"):
-            (target / canvas / include_file(area)).write_text(calls.written(fill(text, names(canvas), canvas)))
+            (target / canvas / include_file(area)).write_text(with_fresh_fills(calls.written(fill(text, names(canvas), canvas))))
         for name, file in windows.items():
-            text = calls.written(fill(file.read_text(), names(canvas), canvas))
+            text = with_fresh_fills(calls.written(fill(file.read_text(), names(canvas), canvas)))
             (target / canvas / name).write_text(stand_in(text) if name.startswith("Custom") and canvas != DEFAULT else text)
 
     profile_colours(target, palettes["oled"])

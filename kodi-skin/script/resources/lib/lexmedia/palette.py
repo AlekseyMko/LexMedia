@@ -8,6 +8,7 @@ ERROR = "FFFF453A"
 LOW_CONTRAST = 4.5
 SURFACE_HIGH, SURFACE_HIGHEST, TONAL, FAINT, BORDER = 0.118, 0.177, 0.118, 0.38, 0.5
 ACCENT_REST, PRIMARY_REST_DARK, PRIMARY_REST_LIGHT = 0.3, 0.4, 0.5
+ON_FOCUS_MUTED, ON_FOCUS_SOFT = 0.6, 0.85
 WHITE = "FFFFFFFF"
 ROLE_NAMES = HELPER["palette"]["ROLE_NAMES"]
 THEME_NAMES = HELPER["palette"]["THEME_NAMES"]
@@ -57,6 +58,11 @@ def contrast(first, second):
     return (high + 0.05) / (low + 0.05)
 
 
+def on_focus(background):
+    """Icons and second lines on focusFill, in the settings and in lists. They follow the theme: in a light one focusFill is dark."""
+    return {name: pack(rounded(alpha(background) * share), channels(background)) for name, share in (("onFocusMuted", ON_FOCUS_MUTED), ("onFocusSoft", ON_FOCUS_SOFT))}
+
+
 def whole(six):
     """Every role of a theme from the six, with the rules of derivedRules in reference/tokens.json."""
     background, text, accent = six["background"], six["text"], six["accent"]
@@ -76,6 +82,7 @@ def whole(six):
         "primaryRest": pack(255, mixed(accent, background, rest)),
         "focusFill": text,
         "onFocusFill": background,
+        **on_focus(background),
         "error": ERROR,
     }
 

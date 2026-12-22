@@ -7,7 +7,8 @@
 	</variable>
 	</repeat>
 	<variable name="LM_SheetFill">
-		<value condition="$EXP[lm_pointer]">1FFFFFFF</value>
+		<value condition="$EXP[lm_pointer] + $EXP[lm_video]">1FFFFFFF</value>
+		<value condition="$EXP[lm_pointer]">lm_surfaceHighest</value>
 		<value condition="$EXP[lm_video]">FFFFFFFF</value>
 		<value>lm_focusFill</value>
 	</variable>
@@ -29,7 +30,7 @@
 	</variable>
 	<variable name="LM_SetMuted_[[id]]">
 		<value condition="Control.HasFocus([[id]]) + $EXP[lm_pointer]">lm_textMuted</value>
-		<value condition="Control.HasFocus([[id]])">99000000</value>
+		<value condition="Control.HasFocus([[id]])">lm_onFocusMuted</value>
 		<value>lm_textMuted</value>
 	</variable>
 	<variable name="LM_SetKnob_[[id]]">

@@ -177,18 +177,33 @@
 				<height>{{120}}</height>
 				<texture colordiffuse="lm_background">lexmedia/white.png</texture>
 			</control>
-			<control type="edit" id="2">
+			<repeat c,outline,colour="('','outline_focus','lm_text'),('!','outline','lm_fieldBorder')">
+			<control type="image">
 				<left>{{88}}</left>
 				<top>{{8}}</top>
 				<width>{{1100}}</width>
 				<height>{{56}}</height>
+				<texture border="{{28}},0,{{28}},0" colordiffuse="[[colour]]">lexmedia/[[canvas]]/[[outline]].png</texture>
+				<visible>[[c]]Control.HasFocus(2)</visible>
+			</control>
+			</repeat>
+			<set name="offset" value="44"/>
+			<set name="cursor" value="round(text('|', 16) * 1.045)"/>
+			<control type="edit" id="2">
+				<description>Its outline is above, because its text moves: Kodi puts the cursor into the text as the character |. In the empty field it stands before the placeholder; a typed text then starts where the placeholder did.</description>
+				<animation effect="slide" end="{{cursor}},0" time="0" condition="!String.IsEmpty(Control.GetLabel(2).index(1))">Conditional</animation>
+				<left>{{88}}</left>
+				<top>{{8}}</top>
+				<width>{{1136 - 88 + offset - cursor}}</width>
+				<height>{{56}}</height>
+				<hitrect x="{{88}}" y="{{8}}" w="{{1100}}" h="{{56}}"/>
 				<font>lm_body</font>
 				<textcolor>lm_text</textcolor>
 				<focusedcolor>lm_text</focusedcolor>
-				<textoffsetx>{{52}}</textoffsetx>
+				<textoffsetx>{{offset}}</textoffsetx>
 				<aligny>center</aligny>
-				<texturefocus border="{{28}},0,{{28}},0" colordiffuse="lm_text">lexmedia/[[canvas]]/outline_focus.png</texturefocus>
-				<texturenofocus border="{{28}},0,{{28}},0" colordiffuse="lm_fieldBorder">lexmedia/[[canvas]]/outline.png</texturenofocus>
+				<texturefocus/>
+				<texturenofocus/>
 				<label/>
 				<onup>noop</onup>
 				<include content="LM_DownToMiniPlayer"><param name="when">String.IsEmpty(Control.GetLabel(2).index(1)) | [String.IsEmpty(Window(home).Property(lm.r.0.name)) + String.IsEmpty(Window(home).Property(lm.q.many))]</param></include>
@@ -200,7 +215,8 @@
 				<onback>9990</onback>
 			</control>
 			<control type="label">
-				<left>{{140}}</left>
+				<description>The placeholder, right after the cursor</description>
+				<left>{{88 + offset + cursor}}</left>
 				<top>{{8}}</top>
 				<width>{{900}}</width>
 				<height>{{56}}</height>

@@ -27,38 +27,14 @@
 				<height>{{40}}</height>
 				<orientation>horizontal</orientation>
 				<itemgap>{{8}}</itemgap>
+				<usecontrolcoords>true</usecontrolcoords>
 				<onup>noop</onup>
 				<ondown>50</ondown>
 				<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
 				<onleft>9000</onleft>
 				<onright>noop</onright>
-				<repeat id,label="(7,'$LOCALIZE[25001]'),(8,'$LOCALIZE[24999]')">
-				<control type="radiobutton" id="[[id]]">
-					<width min="{{64}}" max="{{360}}">auto</width>
-					<height>{{40}}</height>
-					<font>lm_title</font>
-					<textcolor>lm_text</textcolor>
-					<focusedcolor>$VAR[LM_FocusInk]</focusedcolor>
-					<disabledcolor>lm_textMuted</disabledcolor>
-					<textoffsetx>{{40}}</textoffsetx>
-					<aligny>center</aligny>
-					<texturefocus border="{{20}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/pill40.png</texturefocus>
-					<texturenofocus border="{{20}}" colordiffuse="lm_surfaceHigh">lexmedia/[[canvas]]/pill40.png</texturenofocus>
-					<radioposx>{{14}}</radioposx>
-					<radioposy>{{11}}</radioposy>
-					<radiowidth>{{18}}</radiowidth>
-					<radioheight>{{18}}</radioheight>
-					<textureradioonfocus colordiffuse="$VAR[LM_FocusInk]">lexmedia/icons/Check.png</textureradioonfocus>
-					<textureradioonnofocus colordiffuse="lm_text">lexmedia/icons/Check.png</textureradioonnofocus>
-					<textureradioondisabled colordiffuse="lm_textMuted">lexmedia/icons/Check.png</textureradioondisabled>
-					<textureradiooffdisabled></textureradiooffdisabled>
-					<textureradioofffocus></textureradioofffocus>
-					<textureradiooffnofocus></textureradiooffnofocus>
-					<label>[[label]]</label>
-					<onup>noop</onup>
-					<ondown>50</ondown>
-					<visible>Control.IsEnabled([[id]])</visible>
-				</control>
+				<repeat id,label,setting="(7,25001,'general.addonforeignfilter'),(8,24999,'general.addonbrokenfilter')">
+				[[piece("switch_pill", canvas, own=True, id=id, after=5000 + id, pill=20, label="$LOCALIZE[" + str(label) + "]", on="System.GetBool(" + setting + ")", up="noop", down=50, ink="lm_text", focus_ink="$VAR[LM_FocusInk]", rest="lm_surfaceHigh", focus="$VAR[LM_FocusFill]")]]
 				</repeat>
 				<repeat id,label="(9,'$LOCALIZE[24034]'),(5,'$LOCALIZE[10004]')">
 				<control type="button" id="[[id]]">
@@ -102,26 +78,32 @@
 						<visible>Control.HasFocus(50)</visible>
 					</control>
 					</repeat>
+					<repeat tint,seen="(ink,''),('FFFFFFFF','!')">
 					<control type="image">
 						<left>{{16}}</left>
 						<top>{{8}}</top>
 						<width>{{40}}</width>
 						<height>{{40}}</height>
 						<aspectratio>keep</aspectratio>
-						<texture fallback="DefaultAddon.png" background="true">$INFO[ListItem.Art(thumb)]</texture>
+						<texture fallback="DefaultAddon.png" background="true" colordiffuse="[[tint]]">$INFO[ListItem.Art(thumb)]</texture>
+						<visible>[[seen]]$EXP[lm_addon_stock_icon]</visible>
 					</control>
+					</repeat>
+					<repeat top,height,seen="(6,24,'!'),(0,56,'')">
 					<control type="label">
 						<left>{{72}}</left>
-						<top>{{6}}</top>
+						<top>{{top}}</top>
 						<width>{{780}}</width>
-						<height>{{24}}</height>
+						<height>{{height}}</height>
 						<aligny>center</aligny>
 						<font>lm_body</font>
 						<textcolor>[[ink]]</textcolor>
 						<selectedcolor>[[ink]]</selectedcolor>
 						<label>$INFO[ListItem.Label]</label>
 						<scroll>[[ "true" if look == "focused" else "false" ]]</scroll>
+						<visible>[[seen]]String.IsEmpty(ListItem.AddonSummary)</visible>
 					</control>
+					</repeat>
 					<control type="label">
 						<left>{{72}}</left>
 						<top>{{30}}</top>
