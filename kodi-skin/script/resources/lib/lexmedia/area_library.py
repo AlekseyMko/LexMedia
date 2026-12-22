@@ -206,7 +206,7 @@ def scoped_folder(entries, indexed):
 
 def video_sources(indexed):
     found = kodi.call("Files.GetSources", {"media": "video"}).get("sources", [])
-    return scoped_folder([entry | {"filetype": "directory"} for entry in found], indexed)
+    return scoped_folder([{**entry, "filetype": "directory"} for entry in found], indexed)
 
 
 def shown(row, say):
@@ -621,7 +621,7 @@ def remember_focus():
     """A page that a film is started from comes back with the focus where it was."""
     pages = stack()
     if pages and page_is_open():
-        keep_pages(json.dumps([*pages[:-1], pages[-1] | {"focus": focused()}]))
+        keep_pages(json.dumps([*pages[:-1], {**pages[-1], "focus": focused()}]))
 
 
 def play_title(kind, ident, resume):
@@ -891,9 +891,9 @@ def describe_show(page, say, faces):
         for season in seasons:
             found = [episode for episode in episodes if episode["season"] == season["season"]]
             if found:
-                scoped_seasons.append(season | {"episode": len(found), "watchedepisodes": sum(bool(episode["playcount"]) for episode in found)})
+                scoped_seasons.append({**season, "episode": len(found), "watchedepisodes": sum(bool(episode["playcount"]) for episode in found)})
         seasons = scoped_seasons
-        item = item | {"episode": len(episodes), "watchedepisodes": sum(bool(episode["playcount"]) for episode in episodes)}
+        item = {**item, "episode": len(episodes), "watchedepisodes": sum(bool(episode["playcount"]) for episode in episodes)}
     describe_title(item, say, faces)
     describe_similar(item, "tvshow")
     seasons = titles.season_order(seasons, skin_string("specials"), titles.first_aired(episodes))[:SEASONS]
@@ -940,7 +940,7 @@ SET_QUESTION = {"properties": ["title", "plot", "art"], "movies": {"properties":
 
 
 def set_details(number):
-    return kodi.call("VideoLibrary.GetMovieSetDetails", SET_QUESTION | {"setid": number}).get("setdetails", {})
+    return kodi.call("VideoLibrary.GetMovieSetDetails", {**SET_QUESTION, "setid": number}).get("setdetails", {})
 
 
 def describe_person(page, say, faces):
@@ -955,7 +955,7 @@ def describe_person(page, say, faces):
 
 
 def describe_set(page, say, faces):
-    item = fetch("VideoLibrary.GetMovieSetDetails", SET_QUESTION | {"setid": page["id"]}, "setdetails", say)
+    item = fetch("VideoLibrary.GetMovieSetDetails", {**SET_QUESTION, "setid": page["id"]}, "setdetails", say)
     if not item:
         return
     films = item.get("movies", [])
@@ -1374,7 +1374,7 @@ def fix_match(kind, ident, item):
     held = stack()
     if held and page_is_open() and (held[-1]["kind"], held[-1]["id"]) == (kind, ident) and now != ident:
         if now:
-            keep_pages(json.dumps([*held[:-1], held[-1] | {"id": now}]))
+            keep_pages(json.dumps([*held[:-1], {**held[-1], "id": now}]))
         else:
             back()
             return
@@ -1490,7 +1490,7 @@ def playlist_target(path):
     if not target.is_absolute() or not profile.is_absolute():
         return None
     try:
-        expected = profile.resolve() / path.removeprefix("special://profile/")
+        expected = profile.resolve() / without_prefix(path, "special://profile/")
         if target.is_symlink() or target.parent.resolve() != expected.parent or target.name != expected.name or target.exists() and not target.is_file():
             return None
         return expected
@@ -1524,7 +1524,7 @@ def playlist_read_rows():
     """Writes the rows of the open playlist and tells their stamp; the list takes them within a second."""
     stamp = str(time.time())
     language = kodi.spoken()
-    rows = [playlists.row(item, language) | {"stamp": stamp} for item in playlist_items(place("pl.file"), bool(place("pl.music")))]
+    rows = [{**playlists.row(item, language), "stamp": stamp} for item in playlist_items(place("pl.file"), bool(place("pl.music")))]
     put_rows("pl", rows, PLAYLIST_ROWS)
     kodi.home().setProperty("lm.pl.count", str(len(rows)))
     return stamp, len(rows)
@@ -1837,7 +1837,7 @@ def found_for(query):
     if not {"movies", "cartoons"} <= hidden:
         films = kodi.call("VideoLibrary.GetMovies", {"properties": ["title", "originaltitle", "year", "genre", "mpaa", "runtime", "ratings", "plot", "art", "cast", "file", "tag"]}).get("movies", [])
         prepared = category_paths.movie_roots(selections)
-        films = [item | {"lexmedia_library": name} for item in films
+        films = [{**item, "lexmedia_library": name} for item in films
                  if (name := category_paths.classify(item, prepared)) and name not in hidden]
     if "series" not in hidden:
         shows = library.items(kodi.call, "shows", ["title", "originaltitle", "year", "genre", "mpaa", "ratings", "plot", "art", "cast", "episode", "watchedepisodes"], selections)

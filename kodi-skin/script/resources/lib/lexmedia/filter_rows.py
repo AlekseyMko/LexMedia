@@ -1,5 +1,6 @@
 """The rows of the filter panel, page by page, and what a press does to what is chosen."""
 from . import languages, library
+from .text import without_prefix
 from .translations import HELPER
 
 TEXT = HELPER["filter_rows"]["TEXT"]
@@ -18,7 +19,7 @@ def row(key, label, value="", kind="", checked=False):
 
 
 def window_label(say, key):
-    days = key.removeprefix("!")
+    days = without_prefix(key, "!")
     if days == "365":
         return say["olderyear" if key.startswith("!") else "lastyear"]
     return say["older" if key.startswith("!") else "last"].format(days)
@@ -62,7 +63,7 @@ def values(name, chosen, offered, say, query=""):
     if len(offered[name]) > SEARCH_FROM:
         out.append(row("", query or say["search"], kind="search"))
     shown = [one for one in offered[name] if query.casefold() in one.casefold()]
-    return out + [row(one, one.removeprefix("Rated "), kind="value", checked=one in held) for one in shown]
+    return out + [row(one, without_prefix(one, "Rated "), kind="value", checked=one in held) for one in shown]
 
 
 def number_page(name, chosen, say):
@@ -96,7 +97,7 @@ def page(name, chosen, offered, say, query=""):
 
 def excluded(chosen, name, on):
     held = [one for one in chosen.get("exclude", []) if one != name]
-    return chosen | {"exclude": [*held, name] if on else held}
+    return {**chosen, "exclude": [*held, name] if on else held}
 
 
 def pressed(chosen, name, pressed_row, entered=""):
@@ -113,10 +114,10 @@ def pressed(chosen, name, pressed_row, entered=""):
     if kind == "exclude":
         return excluded(chosen, name, name not in chosen.get("exclude", []))
     if kind == "window":
-        return chosen | {name: key}
+        return {**chosen, name: key}
     if kind == "match":
-        return chosen | {name: chosen.get(name, {}) | {"op": key}}
+        return {**chosen, name: {**chosen.get(name, {}), "op": key}}
     if kind in ("text", "number") and entered:
         field = "text" if kind == "text" else key
-        return chosen | {name: chosen.get(name, {}) | {field: entered}}
+        return {**chosen, name: {**chosen.get(name, {}), field: entered}}
     return chosen

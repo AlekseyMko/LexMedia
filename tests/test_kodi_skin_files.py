@@ -5,15 +5,13 @@ from xml.etree import ElementTree as ET
 
 import pytest
 
-from builder.assemble import names
-from builder.template import fill
-
-
 SKIN = Path(__file__).resolve().parents[1] / "kodi-skin"
 AREAS = SKIN / "src/areas"
 
 
 def generated(path, canvas):
+    from builder.assemble import names
+    from builder.template import fill
     return ET.fromstring(fill((AREAS / path).read_text(), names(canvas), canvas))
 
 

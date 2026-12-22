@@ -74,7 +74,7 @@ def choose(choice):
     sheet = kodi.home().getProperty("lm.panel")
     xbmc.executebuiltin(f"Dialog.Close({PANEL_WINDOW})")
     if action[0] == "rpc":
-        kodi.call(action[1], {"playerid": xbmc_player()} | action[2])
+        kodi.call(action[1], {"playerid": xbmc_player(), **action[2]})
     elif action[0] == "window":
         xbmc.executebuiltin(f"ActivateWindow({action[1]})")
         if kodi.wait_for(lambda: xbmc.getCondVisibility(f"Window.IsActive({action[1]})")):

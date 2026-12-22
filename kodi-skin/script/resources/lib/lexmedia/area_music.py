@@ -224,7 +224,7 @@ def drop_replaced_textures(covers):
         for texture in kodi.call("Textures.GetTextures", {"filter": {"field": "url", "operator": "is", "value": file}}).get("textures", []):
             kodi.call("Textures.RemoveTexture", {"textureid": texture["textureid"]})
     if any(known.get(file) != stamp for file, stamp in stamps.items()):
-        write_json("covers.json", known | stamps)
+        write_json("covers.json", {**known, **stamps})
     return bool(replaced)
 
 
@@ -367,7 +367,7 @@ def tagged_grid(options):
         card(path, group_name("tracks"), music.counted(len(songs), words, "tracks"), songs)
     for key, name, tracks in entries:
         target = "albums" if group == "artists" else "tracks"
-        path = tag_music.address(target, **(filters | {group: key}), title=name)
+        path = tag_music.address(target, **{**filters, group: key}, title=name)
         subtitle = ", ".join(tracks[0].get("albumartist", [])) if group == "albums" else music.counted(len(tracks), words, "tracks")
         card(path, name, subtitle, tracks)
     return rows
@@ -515,7 +515,7 @@ def queue_up(files, shuffled=False, source="", first=0, song_ids=None):
         added += BATCH
     kodi.call("Playlist.Add", {"playlistid": QUEUE, "item": items[:added]})
     remember_source(source or kodi.home().getProperty("lm.page.title"))
-    kodi.call("Player.Open", {"item": {"playlistid": QUEUE, "position": first}, "options": {"shuffled": False} | playback.shuffle_options(xbmc.getCondVisibility("Skin.HasSetting(shuffle_from_start)"))})
+    kodi.call("Player.Open", {"item": {"playlistid": QUEUE, "position": first}, "options": {"shuffled": False, **playback.shuffle_options(xbmc.getCondVisibility("Skin.HasSetting(shuffle_from_start)"))}})
     if shuffled:
         kodi.call("Player.SetShuffle", {"playerid": PLAYER, "shuffle": True})
         wait_for(lambda: xbmc.getCondVisibility("Playlist.IsRandom(music)"))
@@ -562,7 +562,7 @@ def audio_rows():
 
 def listed_songs():
     """The tracks of the page as they stand in it, with the tags the list has read; Kodi would put a folder's files in an order of its own."""
-    return [{"file": file, "title": label(f"{at}.Title"), "artist": label(f"{at}.Artist"), "album": label(f"{at}.Album"), "cover": label(f"{at}.Art(thumb)")} | ({"songid": dbid} if dbid else {}) for at, file, dbid in audio_rows()]
+    return [{"file": file, "title": label(f"{at}.Title"), "artist": label(f"{at}.Artist"), "album": label(f"{at}.Album"), "cover": label(f"{at}.Art(thumb)"), **({"songid": dbid} if dbid else {})} for at, file, dbid in audio_rows()]
 
 
 def listed():
@@ -719,7 +719,7 @@ def choose_station_folder(name):
     overrides = station_overrides()
     chosen = browse(f"{say()['songs_folder']}: {name}", overrides.get(name) or music.songs_folder(name, overrides, station_roots(), local_music_access(), native_music_files))
     if chosen and music.slash(chosen) != music.slash(overrides.get(name, "")):
-        write_json("stations.json", overrides | {name: music.slash(chosen)})
+        write_json("stations.json", {**overrides, name: music.slash(chosen)})
         reopen_station(name)
 
 
@@ -877,14 +877,14 @@ def menu_songs():
         folder = home.getProperty("lm.menu.file")
         access = local_music_access()
         if access.allowed(folder):
-            songs = [{"file": file} | file_tags(file, access) for file in music.folder_songs(folder, access)]
+            songs = [{"file": file, **file_tags(file, access)} for file in music.folder_songs(folder, access)]
             return songs if access.active() else []
-        return [song | {"artist": ", ".join(song.get("artist", [])), "cover": song.get("thumbnail", "")}
+        return [{**song, "artist": ", ".join(song.get("artist", [])), "cover": song.get("thumbnail", "")}
                 for song in tagged_songs({"group": "tracks"}) if (relative := tag_music.source_relative(song["file"], folder))
                 and not any(part.startswith(".") for part in relative)]
     if kind == "tagged":
         options = tag_music.options(home.getProperty("lm.menu.file"))
-        return [song | {"artist": ", ".join(song.get("artist", [])), "cover": song.get("thumbnail", "")} for song in tag_music.sorted_tracks(tagged_songs(options), "", "albums" in options)]
+        return [{**song, "artist": ", ".join(song.get("artist", [])), "cover": song.get("thumbnail", "")} for song in tag_music.sorted_tracks(tagged_songs(options), "", "albums" in options)]
     return [{"file": home.getProperty("lm.menu.file"), "title": home.getProperty("lm.menu.title"), "artist": home.getProperty("lm.menu.artist"),
              "album": home.getProperty("lm.menu.album"), "cover": home.getProperty("lm.menu.cover")}]
 
@@ -901,7 +901,7 @@ def file_tags(file, access=music.NO_ACCESS):
         found = mutagen.File(file, easy=True) or {}
     except (mutagen.MutagenError, OSError, ValueError):
         return {}
-    return {key: (found.get(key) or [""])[0] for key in ("title", "artist", "album")} | {"cover": music.embedded(file)}
+    return {**{key: (found.get(key) or [""])[0] for key in ("title", "artist", "album")}, "cover": music.embedded(file)}
 
 
 def put(songs, position):

@@ -85,7 +85,7 @@ def bake(call, folder, read, stopped):
     gone = unused(pictures, existing)
     for name in gone:
         (folder / name).unlink(missing_ok=True)
-        index.pop(name.removesuffix(".png"), None)
+        index.pop(name[:-len(".png")], None)
     work = due(pictures, index, existing)
     if not work:
         if gone:

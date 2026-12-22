@@ -42,7 +42,7 @@ def test_timer_callback_from_cancelled_alarm_cannot_pause(music_area, monkeypatc
 
     def callback():
         alarm = next(alarm for alarm in reversed(alarms) if alarm.startswith("AlarmClock"))
-        return alarm.split("sleep_end", 1)[1].split(")", 1)[0].removeprefix("|")
+        return alarm.split("sleep_end", 1)[1].split(")", 1)[0].lstrip("|")
 
     area.sleep_timer(37)
     old_callback = callback()

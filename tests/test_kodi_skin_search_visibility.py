@@ -140,9 +140,9 @@ def test_search_uses_episodes_from_selected_shows(area, monkeypatch):
         if method == "VideoLibrary.GetTVShows":
             assert params["filter"] == {"field": "path", "operator": "startswith", "value": "/selected/"}
             return {"tvshows": [{"tvshowid": 12, "title": "Cat show", "cast": [], "art": {}}]}
-        return {"episodes": [area.episodes[0] | {"tvshowid": 12, "file": "/selected/episode.mkv"},
-                             area.episodes[0] | {"tvshowid": 12, "episodeid": 6, "file": "/other/shared.mkv"},
-                             area.episodes[0] | {"tvshowid": 13, "episodeid": 5}]}
+        return {"episodes": [{**area.episodes[0], "tvshowid": 12, "file": "/selected/episode.mkv"},
+                             {**area.episodes[0], "tvshowid": 12, "episodeid": 6, "file": "/other/shared.mkv"},
+                             {**area.episodes[0], "tvshowid": 13, "episodeid": 5}]}
 
     monkeypatch.setattr(module.kodi, "call", call)
     found = module.found_for("cat")

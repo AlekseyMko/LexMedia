@@ -8,7 +8,7 @@ from lexmedia import music, tag_music
 
 def make_song(path, title, albumid=1, genreid=2, number=1, disc=1, **values):
     return {"file": path, "title": title, "artistid": [3, 4], "artist": ["One", "Two"], "albumid": albumid,
-            "album": f"Album {albumid}", "genreid": [genreid], "genre": [f"Genre {genreid}"], "track": number, "disc": disc} | values
+            "album": f"Album {albumid}", "genreid": [genreid], "genre": [f"Genre {genreid}"], "track": number, "disc": disc, **values}
 
 
 def test_native_music_groups_do_not_include_recordings_hidden_external_or_duplicate_songs():

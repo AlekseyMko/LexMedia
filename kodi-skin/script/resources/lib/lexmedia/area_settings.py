@@ -372,7 +372,7 @@ def custom_colour(role="", given="", *_):
     code = palette.colour(given)
     if role not in palette.SIX or code is None:
         return
-    apply_custom((saved_six() or starting_six()) | {role: code}, CUSTOM_FIRST_ROW + palette.SIX.index(role))
+    apply_custom({**(saved_six() or starting_six()), role: code}, CUSTOM_FIRST_ROW + palette.SIX.index(role))
 
 
 def custom_from(name="", *_):
@@ -453,7 +453,7 @@ def bound_keys():
 
 
 def key_choices():
-    return {ARROWS: skin_string(ARROWS)} | {name: xbmc.getCondVisibility(f"Skin.HasSetting({name})") for name in SWITCHES}
+    return {ARROWS: skin_string(ARROWS), **{name: xbmc.getCondVisibility(f"Skin.HasSetting({name})") for name in SWITCHES}}
 
 
 def key_text(bound, choices):
@@ -462,7 +462,7 @@ def key_text(bound, choices):
 
 def owned_texts(bound, choices):
     """The file as LexMedia last wrote it: for these choices, or by the Up and Down on/off switch that the arrows choice replaced."""
-    switch_era = {key_text(bound, choices | {ARROWS: arrows, "ok_menu": False}) for arrows in SWITCH_ARROWS}
+    switch_era = {key_text(bound, {**choices, ARROWS: arrows, "ok_menu": False}) for arrows in SWITCH_ARROWS}
     return {key_text(bound, choices)} | switch_era
 
 
@@ -525,7 +525,7 @@ def apply_keys(previous_bound, previous, bound, choices):
 def change_choices(changed):
     with KEY_LOCK:
         bound, choices = bound_keys(), key_choices()
-        if apply_keys(bound, choices, bound, choices | changed(choices)):
+        if apply_keys(bound, choices, bound, {**choices, **changed(choices)}):
             xbmc.executebuiltin("Action(reloadkeymaps)")
 
 
@@ -550,7 +550,7 @@ def bind_key(name, code):
     if any(other != name and value == code for other, value in bound.items()):
         xbmcgui.Dialog().ok("LexMedia", key_prompt("duplicate"))
         return
-    if not apply_keys(bound, choices, bound | {name: code}, choices):
+    if not apply_keys(bound, choices, {**bound, name: code}, choices):
         return
     mirror(f"key_{name}", shortcuts.name_of(code))
     for other in languages.CODES[1:]:
