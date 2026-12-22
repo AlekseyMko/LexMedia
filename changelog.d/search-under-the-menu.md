@@ -1,0 +1,1 @@
+- Search keeps its results while an item menu is open on them. Before, they were cleared behind the menu, and now and then they did not come back after it closed.
