@@ -1,10 +1,22 @@
 <set name="radius" value="20 if native else 12"/>
 <set name="rest" value="'lm_surface' if native else '01000000'"/>
 <set name="shape" value="'st_row_mid' if native else 'box12'"/>
-<control type="grouplist" id="3">
-	<description>categories</description>
+<repeat f="(1,) if native else ()">
+<control type="grouplist" id="9310">
+	<description>The categories and, over the lower corners of the last one, the end of their group: Kodi copies them all from one control, so none can be the last. Up and Down pass through.</description>
 	<left>{{cx}}</left>
 	<top>{{top}}</top>
+	<width>{{cw}}</width>
+	<height>{{height}}</height>
+	<itemgap>{{-OUTER}}</itemgap>
+	<orientation>vertical</orientation>
+	<onup>noop</onup>
+	<ondown>20</ondown>
+</repeat>
+<control type="grouplist" id="3">
+	<description>categories</description>
+	<left>{{0 if native else cx}}</left>
+	<top>{{0 if native else top}}</top>
 	<width>{{cw}}</width>
 	<height>{{height}}</height>
 	<itemgap>{{settings_gap if native else 4}}</itemgap>
@@ -15,6 +27,11 @@
 	<onup>noop</onup>
 	<ondown>20</ondown>
 </control>
+<repeat f="(1,) if native else ()">
+[[notch(Canvas(canvas), 0, 0, cw, "bottom", ident=9311)]]
+</control>
+[[notch(Canvas(canvas), cx, top, cw, "top")]]
+</repeat>
 <control type="button" id="10">
 	<description>a category</description>
 	<width>{{cw}}</width>
@@ -35,7 +52,7 @@
 	<onright></onright>
 </control>
 <control type="grouplist" id="5">
-	<description>the settings of the category</description>
+	<description>The settings of the category. Kodi copies the rows from the controls below, so none can know where its group starts or ends: native ones all have the large corners.</description>
 	<left>{{sx}}</left>
 	<top>{{top}}</top>
 	<width>{{sw}}</width>
@@ -54,7 +71,7 @@
 	<description>help text</description>
 	<left>{{sx}}</left>
 	<top>{{top + height + 8}}</top>
-	<width>{{sw - (330 if buttons else 0)}}</width>
+	<width>{{sw - (BUTTONS + 10 if buttons else 0)}}</width>
 	<height>{{36}}</height>
 	<font>lm_detail</font>
 	<textcolor>[[row_muted]]</textcolor>
@@ -75,6 +92,7 @@
 	<textoffsetx>{{48}}</textoffsetx>
 	<aligny>center</aligny>
 	<onclick>SettingsLevelChange</onclick>
+	<set name="shape" value="'st_row_only' if native else 'box12'"/>
 	<texturefocus border="{{radius}}" colordiffuse="[[row_fill]]">lexmedia/[[canvas]]/[[shape]].png</texturefocus>
 	<texturenofocus border="{{radius}}" colordiffuse="[[rest]]">lexmedia/[[canvas]]/[[shape]].png</texturenofocus>
 	<radioposx>{{14}}</radioposx>
@@ -96,4 +114,4 @@
 	</repeat>
 	<ondown>noop</ondown>
 </control>
-[[ "" if not buttons else piece("pagebuttons", canvas, x=sx + sw - 320, y=top + height + 8) ]]
+[[ "" if not buttons else piece("pagebuttons", canvas, x=sx + sw - BUTTONS, y=top + height + 8, width=BUTTONS) ]]

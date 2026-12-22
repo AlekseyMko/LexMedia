@@ -51,6 +51,7 @@ PAD_ICON, PAD_TITLE, PAD_RIGHT = 16, 54, 20
 PAGE_WIDTH = {"manage_libraries": 640}
 PANE_LEFT, PANE_WIDTH, PANE_TOP, PROFILE_HEIGHT, PANE = 88, 380, 58, 68, 5100
 PANE_ROW = ROW + GAP
+OUTER, INNER = 20, 5  # corner radius at the edge of a group and between its rows
 PARENT = {"hub": "general", "theme": "appearance", "custom_theme": "appearance", "subtitle_styling": "video_playback"}
 PAGE_TOP = {"manage_libraries": 74, "keyboard_shortcuts": 94, "custom_theme": 74, "player_buttons": 74}
 CUSTOM_GAP, SWATCH, SWATCH_RING = 16, 30, 34
@@ -620,6 +621,18 @@ def group_positions(group):
     return ["first"] + ["mid"] * (len(group) - 2) + ["last"]
 
 
+def last_when(rows, number):
+    """When a row ends its group although others follow: all of those can hide. Empty when it never does."""
+    after = []
+    for row in rows[number + 1:]:
+        if row["section"] != rows[number]["section"]:
+            break
+        if not row.get("visible"):
+            return ""
+        after.append(f"![{row['visible']}]")
+    return " + ".join(after)
+
+
 class Canvas:
     def __init__(self, canvas):
         self.canvas = canvas
@@ -645,6 +658,14 @@ def image(c, x, y, width, height, texture, colour, visible="", border=0):
     shown_when = f"<visible>{escape(visible)}</visible>\n" if visible else ""
     return (f'<control type="image">\n<left>{c.u(x)}</left>\n<top>{c.u(y)}</top>\n<width>{c.u(width)}</width>\n<height>{c.u(height)}</height>\n'
             f'<texture{edge} colordiffuse="{colour}">{texture}</texture>\n{shown_when}</control>\n')
+
+
+def notch(c, x, y, width, edge, visible="", ident=""):
+    """Background over the two corners at the top or bottom edge of a row: rounds them like the outside of a group, whatever its shape is."""
+    named = f' id="{ident}"' if ident else ""
+    shown_when = f"<visible>{escape(visible)}</visible>\n" if visible else ""
+    return (f'<control type="image"{named}>\n<left>{c.u(x)}</left>\n<top>{c.u(y)}</top>\n<width>{c.u(width)}</width>\n<height>{c.u(OUTER)}</height>\n'
+            f'<texture border="{c.u(OUTER)},0,{c.u(OUTER)},0" colordiffuse="lm_background">{c.tex("st_notch_" + edge)}</texture>\n{shown_when}</control>\n')
 
 
 def slider_navigation(row, control):
@@ -722,6 +743,9 @@ def row_xml(c, row, number, rows, position):
                f"{shown_when}{enabled}{up}{down}{onleft}"
                + (f"<onclick>{escape(click)}</onclick>\n" if click else "")
                + (f"<onclick>{escape(row['then'])}</onclick>\n" if row.get("then") and click else "") + "</control>\n")
+    ends_group = last_when(rows, number)
+    if ends_group:
+        out.append(notch(c, 0, height - OUTER, wide, "bottom", ends_group))
     top = 0 if kind != "slider" else 0
     if row.get("icon") and kind not in ("theme", "key"):
         out.append(image(c, PAD_ICON, (ROW - 22) / 2 if kind != "slider" else 17, 22, 22, f"lexmedia/icons/{icon_ref(row)}.png", muted))
@@ -859,7 +883,7 @@ def selected(page):
     return f"String.IsEqual(Window(home).Property(lm.settings.section),{page})"
 
 
-def pane_button_xml(c, row, number, steps):
+def pane_button_xml(c, row, number, steps, position):
     control = pane_control(number)
     resting = "lm_surface"
     ink, muted, knob = f"$VAR[LM_SetInk_{control}]", f"$VAR[LM_SetMuted_{control}]", f"$VAR[LM_SetKnob_{control}]"
@@ -880,8 +904,8 @@ def pane_button_xml(c, row, number, steps):
     switch = row.get("shape") == "switch"
     out = [f'<control type="group">\n<width>{c.u(PANE_WIDTH)}</width>\n<height>{c.u(PANE_ROW)}</height>\n',
            f'<control type="button" id="{control}">\n<width>{c.u(PANE_WIDTH)}</width>\n<height>{c.u(ROW)}</height>\n'
-           f'<texturefocus border="{c.u(20)}" colordiffuse="$VAR[LM_FocusFill]">{c.tex("st_row_mid")}</texturefocus>\n'
-           f'<texturenofocus border="{c.u(20)}" colordiffuse="{resting}">{c.tex("st_row_mid")}</texturenofocus>\n<label/>\n'
+           f'<texturefocus border="{c.u(20)}" colordiffuse="$VAR[LM_FocusFill]">{c.tex("st_row_" + position)}</texturefocus>\n'
+           f'<texturenofocus border="{c.u(20)}" colordiffuse="{resting}">{c.tex("st_row_" + position)}</texturenofocus>\n<label/>\n'
            f'{enabled}{up}{down}<onleft>{FROM}</onleft>\n<onleft>9000</onleft>\n<onright>{right}</onright>\n{clicks}</control>\n',
            image(c, PAD_ICON, (ROW - 22) / 2, 22, 22, f"lexmedia/icons/{icon_ref(row)}.png", muted),
            label(c, PAD_TITLE, 0, PANE_WIDTH - PAD_TITLE - (84 if switch else 16), ROW, "lm_body", ink, f"$VAR[{text_variable(row['title'])}]", extra=WRAP)]
@@ -905,7 +929,7 @@ def pane_xml(c):
     rows = pane_rows()
     top = PANE_TOP + PROFILE_HEIGHT + GAP
     steps = [{"control": pane_control(number), "visible": row.get("enabled")} for number, row in enumerate(rows)]
-    body = []
+    body, place = [], positions(rows)
     for number, row in enumerate(rows):
         new_section = number and rows[number - 1]["section"] != row["section"]
         title = heading_of(row) if number == 0 or new_section else None
@@ -913,8 +937,9 @@ def pane_xml(c):
             body.append(heading_xml(c, title, PANE_WIDTH))
         elif new_section:
             body.append(f'<control type="group">\n<width>{c.u(PANE_WIDTH)}</width>\n<height>{c.u(HEAD_SPACE + 10)}</height>\n</control>\n')
-        body.append(pane_button_xml(c, row, number, steps))
-    mask = image(c, PANE_LEFT, 0, PANE_WIDTH, top, "lexmedia/white.png", "lm_background")
+        body.append(pane_button_xml(c, row, number, steps, place[number]))
+    # Scrolled down, the profile tile covers the top of a row: the notch keeps what shows below the tile round.
+    mask = image(c, PANE_LEFT, 0, PANE_WIDTH, top, "lexmedia/white.png", "lm_background") + notch(c, PANE_LEFT, top, PANE_WIDTH, "top")
     return (f'<control type="grouplist" id="{PANE}">\n{player_scroll(PANE, 8)}\n<left>{c.u(PANE_LEFT)}</left>\n<top>{c.u(top)}</top>\n<width>{c.u(PANE_WIDTH)}</width>\n<height>{c.u(720 - top)}</height>\n'
               f'<orientation>vertical</orientation>\n<itemgap>0</itemgap>\n<usecontrolcoords>true</usecontrolcoords>\n<scrolltime tween="cubic" easing="out">200</scrolltime>\n'
               f'<onleft>{FROM}</onleft>\n<onleft>9000</onleft>\n<onright>noop</onright>\n{"".join(body)}</control>\n{mask}' + profile_xml(c))
@@ -1195,7 +1220,9 @@ def row_shape(px, top_radius, bottom_radius):
 
 
 def canvas_textures(scale, px):
-    put = {"st_row_only": row_shape(px, 20, 20), "st_row_first": row_shape(px, 20, 5), "st_row_mid": row_shape(px, 5, 5), "st_row_last": row_shape(px, 5, 20)}
+    put = {"st_row_only": row_shape(px, OUTER, OUTER), "st_row_first": row_shape(px, OUTER, INNER), "st_row_mid": row_shape(px, INNER, INNER),
+           "st_row_last": row_shape(px, INNER, OUTER)}
+    put["st_notch_top"], put["st_notch_bottom"] = 1 - put["st_row_only"][:px(OUTER)], 1 - put["st_row_only"][-px(OUTER):]
     track = shapes.rounded(px(52), px(32), px(16))
     inner = shapes.rounded(px(52) - 2 * px(2), px(32) - 2 * px(2), px(16) - px(2))
     ring = track.copy()

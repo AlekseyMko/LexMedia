@@ -15,7 +15,9 @@ def test_native_settings_matches_the_settings_pane(skin_built, canvas, scale):
     def control(ident):
         return window.find(f".//control[@id='{ident}']")
 
-    for ident, left, width in ((3, 88, 380), (5, 492, 760)):
+    group = control(9310)
+    assert float(group.findtext("left")) == 88 * scale
+    for ident, left, width in ((3, 0, 380), (5, 492, 760)):
         pane = control(ident)
         assert float(pane.findtext("left")) == left * scale
         assert float(pane.findtext("width")) == width * scale
@@ -25,7 +27,7 @@ def test_native_settings_matches_the_settings_pane(skin_built, canvas, scale):
         row = control(ident)
         for tag, tint in (("texturefocus", "$VAR[LM_FocusFill]"), ("texturenofocus", "$VAR[LM_Profile_surface]")):
             texture = row.find(tag)
-            assert texture.text == f"lexmedia/{canvas}/st_row_mid.png", ident
+            assert texture.text == f"lexmedia/{canvas}/st_row_{'mid' if ident == 10 else 'only'}.png", ident
             assert float(texture.attrib["border"]) == 20 * scale
             assert texture.attrib["colordiffuse"] == tint
         assert row.findtext("focusedcolor") == "$VAR[LM_FocusInk]"
@@ -40,6 +42,21 @@ def test_native_settings_matches_the_settings_pane(skin_built, canvas, scale):
     for ident in (6, 20):
         row = control(ident)
         assert float(row.findtext("top")) + float(row.findtext("height")) <= 720 * scale
+
+
+@pytest.mark.parametrize("canvas,scale", [("xml", 1.5), ("uhd", 3)])
+def test_the_native_categories_end_with_large_corners(skin_built, canvas, scale):
+    """Kodi copies every category from control 10; the notches round the first and the last one, Down still leads on to 20."""
+    window = ET.parse(skin_built / canvas / "SettingsCategory.xml")
+    group = window.find(".//control[@id='9310']")
+    assert [child.get("id") for child in group.findall("control")] == ["3", "9311"]
+    assert float(group.findtext("itemgap")) == -20 * scale
+    assert group.findtext("ondown") == "20"
+    end = group.find("control[@id='9311']")
+    assert end.findtext("texture") == f"lexmedia/{canvas}/st_notch_bottom.png"
+    assert float(end.findtext("height")) == 20 * scale
+    start = next(image for image in window.iter("control") if image.findtext("texture") == f"lexmedia/{canvas}/st_notch_top.png")
+    assert start.findtext("top") == group.findtext("top")
 
 
 @pytest.mark.parametrize("canvas", ["xml", "uhd"])

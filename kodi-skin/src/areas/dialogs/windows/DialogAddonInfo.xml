@@ -106,20 +106,23 @@
 			<autoscroll delay="5000" repeat="7500" time="5000">true</autoscroll>
 		</control>
 		<control type="grouplist" id="9000">
+			<description>Wide enough for the longest labels, the German ones: Kodi would cut the last button off</description>
 			<left>{{88}}</left>
 			<top>{{354}}</top>
-			<width>{{1104}}</width>
+			<width>{{1164}}</width>
 			<height>{{48}}</height>
 			<orientation>horizontal</orientation>
 			<itemgap>{{8}}</itemgap>
+			<usecontrolcoords>true</usecontrolcoords>
 			<onup>5000</onup>
 			<ondown condition="Integer.IsGreater(Container(50).NumItems,0)">50</ondown>
 			<ondown>noop</ondown>
 			<onleft>noop</onleft>
 			<onright>noop</onright>
-			<repeat id,label="(12,518),(9,24020),(10,39024),(8,24138)">
+			<repeat id,label,most="(12,518,160),(9,24020,416),(10,39024,416),(8,24138,416)">
 			<include content="LM_Pill">
 				<param name="id">[[id]]</param>
+				<param name="wmax">{{most}}</param>
 				<param name="label">$LOCALIZE[[[label]]]</param>
 				<param name="up">5000</param>
 				<param name="down">50</param>
@@ -140,30 +143,7 @@
 				<param name="up">5000</param>
 				<param name="down">50</param>
 			</include>
-			<control type="radiobutton" id="13">
-				<width min="{{64}}" max="{{416}}">auto</width>
-				<height>{{48}}</height>
-				<align>center</align>
-				<aligny>center</aligny>
-				<textoffsetx>{{20}}</textoffsetx>
-				<font>lm_title</font>
-				<textcolor>$VAR[LM_SheetInk]</textcolor>
-				<focusedcolor>$VAR[LM_SheetFillInk]</focusedcolor>
-				<texturefocus border="{{24}}" colordiffuse="$VAR[LM_SheetFill]">lexmedia/[[canvas]]/pill48.png</texturefocus>
-				<texturenofocus border="{{24}}" colordiffuse="$VAR[LM_SheetHigh]">lexmedia/[[canvas]]/pill48.png</texturenofocus>
-				<radioposx>{{16}}</radioposx>
-				<radioposy>{{12}}</radioposy>
-				<radiowidth>{{24}}</radiowidth>
-				<radioheight>{{24}}</radioheight>
-				<label>$LOCALIZE[21340]</label>
-				<onup>5000</onup>
-				<ondown>50</ondown>
-				<textureradioonfocus colordiffuse="$VAR[LM_SheetFillInk]">lexmedia/icons/Check.png</textureradioonfocus>
-				<textureradioonnofocus colordiffuse="$VAR[LM_SheetInk]">lexmedia/icons/Check.png</textureradioonnofocus>
-				<textureradioofffocus/>
-				<textureradiooffnofocus/>
-				<visible>Control.IsEnabled(13)</visible>
-			</control>
+			[[piece("switch_pill", canvas, own=False, id=13, after=5013, pill=24, label="$LOCALIZE[21340]", on="ListItem.IsAutoUpdateable", up=5000, down=50, ink="$VAR[LM_SheetInk]", focus_ink="$VAR[LM_SheetFillInk]", rest="$VAR[LM_SheetHigh]", focus="$VAR[LM_SheetFill]")]]
 			<include content="LM_Pill">
 				<param name="id">7</param>
 				<param name="up">5000</param>

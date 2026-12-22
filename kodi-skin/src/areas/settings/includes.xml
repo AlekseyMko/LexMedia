@@ -7,7 +7,8 @@
 	</variable>
 	</repeat>
 	<variable name="LM_SheetFill">
-		<value condition="$EXP[lm_pointer]">1FFFFFFF</value>
+		<value condition="$EXP[lm_pointer] + $EXP[lm_video]">1FFFFFFF</value>
+		<value condition="$EXP[lm_pointer]">lm_surfaceHighest</value>
 		<value condition="$EXP[lm_video]">FFFFFFFF</value>
 		<value>lm_focusFill</value>
 	</variable>
