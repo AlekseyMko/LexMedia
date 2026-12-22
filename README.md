@@ -6,7 +6,7 @@
 
 ![LexMedia Home in Kodi with film posters and albums](docs/images/showcase/home.png)
 
-> **Beta for Kodi 21.** Tested on Linux with Kodi 21.3. [Download the repository ZIP](https://alekseymko.github.io/LexMedia/kodi/repository.lexmedia.zip) for automatic updates.
+> **Beta for Kodi 21.** Tested on Linux with Kodi 21.3 and on a CoreELEC box with a TV remote. [Download the repository ZIP](https://alekseymko.github.io/LexMedia/kodi/repository.lexmedia.zip) for automatic updates.
 
 ## Why LexMedia
 
@@ -24,7 +24,7 @@ The layout takes inspiration from Plezy. The library, the player and the add-ons
 - **Music.** Browse by artist, album, genre or folder. Play or shuffle a local folder, including its subfolders.
 - **Radio and Live TV (beta).** Listen to stations and watch channels from a Kodi PVR add-on. Live TV has a channel list and a guide. Station and programme details depend on your provider.
 - **Files.** Play from a connected drive or add a source to your library.
-- **Appearance.** Pick a theme and card density, reorder or hide libraries, choose their folders, and add Kodi's favourites to the side menu.
+- **Appearance.** Pick a theme and card density, reorder or hide libraries, choose their folders, and add Kodi's favourites to the side menu. The interface comes in 24 languages.
 
 ## Before you install
 
@@ -75,8 +75,10 @@ Add your video and music sources in Kodi and scan them. The optional Cartoons se
 
 ## A closer look
 
-| Albums | Mini player on Home |
+| Movies | Radio |
 | --- | --- |
+| ![Blender films in the movie grid](docs/images/showcase/movies.png) | ![Radio stations in a list with artwork for the selected one](docs/images/showcase/radio.png) |
+| **Albums** | **Mini player on Home** |
 | ![Albums in the Kodi music library](docs/images/showcase/records.png) | ![Music controls on the Home screen](docs/images/showcase/playing.png) |
 | **Tracks** | **Appearance** |
 | ![Tracks in the music library](docs/images/showcase/songs.png) | ![Appearance settings in the LexMedia profile](docs/images/appearance.png) |
@@ -85,7 +87,7 @@ The demo library uses silent tracks and [freely licensed artwork](NOTICE.md#gall
 
 ## Help improve LexMedia
 
-Open an issue with your Kodi version, device and exact steps. A short recording helps with scrolling or focus problems. [Pull requests](CONTRIBUTING.md) are welcome. Please [report security issues privately](SECURITY.md).
+Open an issue with your Kodi version, device and exact steps. A short recording helps with scrolling or focus problems. [Pull requests](CONTRIBUTING.md) are welcome. To test changes before a release, use the [nightly builds](CONTRIBUTING.md#nightly-builds). Please [report security issues privately](SECURITY.md).
 
 Thanks to [@Xitee1](https://github.com/Xitee1), who built Live TV, Player buttons and Favourites, fixed many bugs and tests LexMedia on a real TV box.
 
