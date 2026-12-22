@@ -1,4 +1,5 @@
 import os
+import posixpath
 from collections import defaultdict
 from urllib.parse import urlencode, urlsplit, parse_qsl
 
@@ -10,6 +11,8 @@ SONGS = "plugin://script.lexmedia/tagtracks"
 # songs rather than albums, so the song's own picture stays and the album's is only a fallback.
 SONG_FIELDS = ["file", "title", "artist", "album", "albumid", "genre", "track", "disc", "duration", "year", "thumbnail", "dateadded"]
 ALBUM_FIELDS = ["thumbnail", "displayartist"]
+# Kodi leaves out songs without an artist only when the artist is asked too.
+DATE_FIELDS = ["file", "artist", "album", "albumid", "dateadded"]
 BLOCK = 5000
 SINGLE_ROUNDS = 2
 # Pictures are asked song by song for up to this part of the library, and read with the whole library for more.
@@ -69,6 +72,18 @@ def song_blocks(call, properties, **asked):
         if end <= start or end >= answer["limits"]["total"]:
             return
         start = end
+
+
+def folders_of(files):
+    """The folders of these files as the library may name them: also without doubled slashes, and for an address without its options.
+    Kodi cuts an address at its last slash, even one in the options."""
+    folders = set()
+    for file in files:
+        scheme, mark, place = file.partition("://") if "://" in file else ("", "", file)
+        for whole in {place, place.partition("?")[0]} if mark else (place,):
+            for path in (whole, posixpath.normpath(whole) if mark else os.path.normpath(whole)):
+                folders.add(scheme + mark + path[:len(path) - len(category_paths.file_name(path))])
+    return folders
 
 
 def covers(groups, own, others):
@@ -138,7 +153,7 @@ def shown_songs(songs, root, left_out=()):
 def scoped_songs(songs, root, left_out=()):
     """The songs of a music list, the first one of each path."""
     first = {}
-    for path, song in shown_songs(sorted(songs, key=lambda row: row.get("file", "")), root, left_out):
+    for path, song in shown_songs(sorted(songs, key=lambda row: (row.get("file", ""), row.get("songid", 0))), root, left_out):
         first.setdefault(path, song)
     return list(first.values())
 
@@ -188,6 +203,22 @@ def entries(songs, group):
             if key and name:
                 found[key, name].append(song)
     return sorted(((key, name, tracks) for (key, name), tracks in found.items()), key=lambda row: row[1].casefold())
+
+
+def newest_date(songs):
+    return max(song.get("dateadded", "") for song in songs)
+
+
+def album_dates(songs, scope):
+    """(albumid, name) of the albums with songs in scope, and the date of the newest of these songs."""
+    return {(key, name): newest_date(tracks) for key, name, tracks in entries(scoped_songs(songs, *scope), "albums")}
+
+
+def newest_albums(dates, count):
+    """The newest albums, those of one date by name. The last one's equals in both come too: their order depends on their files."""
+    rank = {album: (date, album[1].casefold()) for album, date in dates.items()}
+    ranked = sorted(sorted(dates, key=lambda album: rank[album][1]), key=dates.get, reverse=True)
+    return ranked[:count] + [album for album in ranked[count:] if rank[album] == rank[ranked[count - 1]]]
 
 
 def sorted_tracks(songs, order, album=False):

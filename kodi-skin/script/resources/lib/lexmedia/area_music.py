@@ -19,6 +19,10 @@ PLAYER = 0
 QUEUE = 0
 BATCH = 250
 FIRST_BATCH = 50
+# Usually far more than the albums of the row on home have.
+NEWEST_SONGS = 1000
+# Kodi compares every song with every folder or album of a question, so more of them are looked up in the whole library.
+FEW_FOLDERS, FEW_ALBUMS = 20, 100
 SORT_CHIPS = {"name": 513, "date": 510}
 GRID, ROWS, SHEET, SHEET_LIST, QUEUE_LIST = 50, 51, 1152, 50, 50
 DOTS = range(5311, 5321)
@@ -192,20 +196,25 @@ def group_name(group):
     return label(f"$LOCALIZE[{GROUP_LABELS[group]}]")
 
 
-def library_albums():
-    albums = kodi.call("AudioLibrary.GetAlbums", {"properties": tag_music.ALBUM_FIELDS}).get("albums", [])
-    return tag_music.album_index(albums, kodi.call("AudioLibrary.GetAlbums", {"properties": ["artist"]}).get("albums", []))
+def library_albums(songs):
+    """Kodi's albums by number: those named as the albums of the songs, or all when there are many."""
+    names = {song.get("album", "") for song in songs}
+    if not names:
+        return {}
+    asked = {"filter": {"or": [{"field": "album", "operator": "is", "value": name} for name in sorted(names)]}} if len(names) <= FEW_ALBUMS else {}
+    albums = kodi.call("AudioLibrary.GetAlbums", {"properties": tag_music.ALBUM_FIELDS, **asked}).get("albums", [])
+    return tag_music.album_index(albums, kodi.call("AudioLibrary.GetAlbums", {"properties": ["artist"], **asked}).get("albums", []))
 
 
-def tagged_songs(options, pictures=True):
+def tagged_songs(options, pictures=True, **asked):
     """The songs of a grouping. Without `pictures` a song has its album's picture only: asking every song for its own takes seconds."""
-    asked = {}
     for group, field in (("albums", "albumid"), ("artists", "artistid"), ("genres", "genreid")):
         if options.get(group, "").isdigit():
             asked["filter"] = {field: int(options[group])}
             break
     songs = [song for answer in tag_music.song_blocks(kodi.call, tag_music.fields(options, pictures), **asked) for song in answer.get("songs", [])]
-    return tag_music.with_albums(tag_music.selected(tag_music.scoped_songs(songs, *music_scope()), options), library_albums())
+    songs = tag_music.selected(tag_music.scoped_songs(songs, *music_scope()), options)
+    return tag_music.with_albums(songs, library_albums(songs))
 
 
 def own_pictures(songids):
@@ -335,10 +344,33 @@ def tagged_tracks(options):
     return back + rows + onward
 
 
+def newest_albums(count, scope):
+    """The albums of the row on home. Kodi's newest songs usually tell them. When these are too few, such as with a large source left out or
+    many songs of one date, all songs are read a block at a time and only the albums' dates are kept."""
+    answer = kodi.call("AudioLibrary.GetSongs", {"properties": tag_music.DATE_FIELDS, "sort": {"method": "dateadded", "order": "descending"},
+                                                 "limits": {"start": 0, "end": NEWEST_SONGS}})
+    songs, limits = answer.get("songs", []), answer.get("limits", {})
+    dates = tag_music.album_dates(songs, scope)
+    albums = tag_music.newest_albums(dates, count)
+    if limits.get("end", 0) >= limits.get("total", 0) or len(albums) >= count and dates[albums[-1]] > songs[-1]["dateadded"]:
+        return albums
+    dates = {}
+    for answer in tag_music.song_blocks(kodi.call, tag_music.DATE_FIELDS):
+        for album, date in tag_music.album_dates(answer.get("songs", []), scope).items():
+            dates[album] = max(date, dates.get(album, ""))
+    return tag_music.newest_albums(dates, count)
+
+
 def newest(count):
     """The cards of the row on home."""
-    entries = tag_music.entries(tagged_songs({"group": "albums"}, pictures=False), "albums")
-    entries.sort(key=lambda row: max(song.get("dateadded", "") for song in row[2]), reverse=True)
+    scope = music_scope()
+    albums = newest_albums(count, scope)
+    if not albums:
+        return []
+    songs = [song for albumid, _ in albums
+             for song in kodi.call("AudioLibrary.GetSongs", {"properties": tag_music.DATE_FIELDS, "filter": {"albumid": albumid}}).get("songs", [])]
+    entries = tag_music.entries(tag_music.with_albums(tag_music.scoped_songs(songs, *scope), library_albums(songs)), "albums")
+    entries.sort(key=lambda row: tag_music.newest_date(row[2]), reverse=True)
     shown = entries[:count]
     return [{"label": name, "subtitle": ", ".join(tracks[0].get("albumartist", [])), "thumb": cover,
              "path": tag_music.address("tracks", albums=key, title=name)}
@@ -461,8 +493,12 @@ def queue_up(files, shuffled=False, source="", first=0, song_ids=None):
 
 def queue_items(files):
     # Kodi adds both a library song and a raw item for an indexed file through Playlist.Add.
-    indexed = kodi.call("AudioLibrary.GetSongs", {"properties": ["file"]}).get("songs", []) if xbmc.getCondVisibility("Library.HasContent(music)") else []
-    by_path = {os.path.normpath(song["file"]): song["songid"] for song in indexed if song.get("file") and song.get("songid")}
+    by_path, wanted = {}, {os.path.normpath(file) for file in files}
+    if files and xbmc.getCondVisibility("Library.HasContent(music)"):
+        folders = tag_music.folders_of(files)
+        asked = {"filter": {"field": "path", "operator": "is", "value": sorted(folders)}} if len(folders) <= FEW_FOLDERS else {}
+        for answer in tag_music.song_blocks(kodi.call, ["file"], **asked):
+            by_path.update((path, song["songid"]) for song in answer.get("songs", []) if (path := os.path.normpath(song["file"])) in wanted)
     return [{"songid": by_path[os.path.normpath(file)]} if os.path.normpath(file) in by_path else {"file": file} for file in files]
 
 
@@ -808,8 +844,9 @@ def menu_songs():
         return list(PAGE_SONGS)
     if kind == "folder":
         folder = home.getProperty("lm.menu.file")
+        inside = {"field": "path", "operator": "startswith", "value": sorted(tag_music.folders_of([music.slash(folder) + "song"]))}
         return [{**song, "artist": ", ".join(song.get("artist", [])), "cover": song.get("thumbnail", "")}
-                for song in tagged_songs({"group": "tracks"}) if (relative := tag_music.source_relative(song["file"], folder))
+                for song in tagged_songs({"group": "tracks"}, filter=inside) if (relative := tag_music.source_relative(song["file"], folder))
                 and not any(part.startswith(".") for part in relative)]
     if kind == "tagged":
         options = tag_music.options(home.getProperty("lm.menu.file"))
