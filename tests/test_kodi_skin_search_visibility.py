@@ -451,13 +451,28 @@ def test_the_names_are_asked_anew_after_the_video_library_changed(area):
     assert 9 in [film["movieid"] for film in module.SEARCH_CACHE[1]["movies"]]
 
 
-def test_stations_that_are_not_there_yet_are_asked_again(area):
+def test_an_empty_list_is_asked_again_only_when_search_is_opened_again(area):
     stations = area.library.stations.copy()
     area.library.stations.clear()
     area.module.show_results("cat")
     area.library.stations.extend(stations)
     area.module.show_results("cat")
     assert "stations" in area.props["q.kinds"].split()
+
+def test_a_watched_mark_does_not_read_all_names_again(area):
+    """A scan announces an update for every film; the names are asked again when it ends."""
+    module = area.module
+    module.show_results("cat")
+    area.library.video["Movie"][0]["plot"] = "Another plot"
+    area.calls.clear()
+    module.invalidate_trees(items=False)
+    module.show_results("cat")
+    assert area.props["r.0.plot"] == "Another plot"
+    assert not {"VideoLibrary.GetMovies", "VideoLibrary.GetTVShows", "VideoLibrary.GetEpisodes"} & set(area.calls)
+    module.invalidate_trees()
+    module.show_results("cat")
+    assert area.calls.count("VideoLibrary.GetMovies") == 1
+
 
 
 def test_an_artist_without_songs_is_not_found(area):

@@ -150,12 +150,14 @@ VIDEO_ROOT = "sources://video/"
 TREE = 300
 TREE_PROPERTIES = ["title", "art", "playcount", "year", "runtime", "season", "episode", "showtitle"]
 TREES = {}
-TREE_REVISION = 0
+TREE_REVISION = ITEMS_REVISION = 0
 
 
-def invalidate_trees():
-    global TREE_REVISION
+def invalidate_trees(items=True):
+    """The video library has changed. `items` tells whether some may be new or gone, so that the search asks for all names again."""
+    global TREE_REVISION, ITEMS_REVISION
     TREE_REVISION += 1
+    ITEMS_REVISION += items
 
 
 def tree_state(name):
@@ -1806,7 +1808,7 @@ ROW_WIDTH, ROW_LINES = 1044, 2
 SEARCH_LOCK = threading.Lock()
 SEARCH_CACHE = (None, {})
 SEARCH_INDEX, SEARCH_DETAILS = {}, {}
-SEARCH_REVISION = 0
+SEARCH_REVISION = 0, 0
 SEARCH_SETTLE_MS, SEARCH_POLL_MS = 300, 50
 SEARCH_TIMER = "Skin.TimerIsRunning(lm_search)"
 NAMES_READY, NAMES_LOCK = False, threading.Lock()
@@ -1860,8 +1862,6 @@ def indexed(kind, selections):
             found = library.scoped_episodes(kodi.call, {"properties": properties}, show_ids, selections)
         else:
             found = kodi.call(method, {"properties": properties, **({"channelgroupid": "allradio"} if kind == "stations" else {})}).get(key, [])
-        if kind == "stations" and not found:
-            return []
         SEARCH_INDEX[kind] = found
     return SEARCH_INDEX[kind]
 
@@ -2102,12 +2102,15 @@ def find(moment=""):
             put("q.typed", "")
             if place("r.0.name"):
                 xbmc.executebuiltin("SetFocus(1000)")
+    elif SEARCH_REVISION != revision:
+        SEARCH_DETAILS.clear()
+    SEARCH_REVISION = revision
 
 
 def show_results(raw, reuse=False):
     global SEARCH_CACHE, SEARCH_REVISION
-    if SEARCH_REVISION != TREE_REVISION:
-        SEARCH_REVISION = TREE_REVISION
+    revision = ITEMS_REVISION, TREE_REVISION
+    if SEARCH_REVISION[0] != revision[0]:
         forget_library()
     query = raw.strip()
     key = search_key(query)
