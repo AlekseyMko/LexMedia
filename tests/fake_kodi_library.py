@@ -1,7 +1,11 @@
-"""A library that answers as Kodi 21.3 does: only the fields asked for, an empty result for a missing item, Latin letters alone without case."""
+"""A library that answers as Kodi 21.3 does: only the fields asked for, an empty result for a missing item, Latin letters alone without case.
+
+A song without an artist is counted but never returned when its artist is asked, because Kodi joins the two tables."""
 import string
 
 NOCASE = str.maketrans(string.ascii_uppercase, string.ascii_lowercase)
+JOINED = {"artist", "artistid"}
+CHANGES = ("librarylastupdated", "librarylastcleaned", "artistlinksupdated", "songslastadded", "albumsmodified", "artistsmodified")
 ALWAYS = {"label", "movieid", "tvshowid", "episodeid", "channelid", "songid"}
 
 
@@ -12,8 +16,7 @@ class FakeKodi:
     def __init__(self, movies=(), shows=(), episodes=(), stations=(), songs=(), credited=(), sources=("/media/music/",)):
         self.video = {"Movie": movies, "TVShow": shows, "Episode": episodes}
         self.stations, self.songs, self.credited, self.sources = stations, songs, credited, sources
-        self.changes = {"librarylastupdated": "2026-01-01 10:00:00", "librarylastcleaned": "", "artistlinksupdated": "",
-                        "songslastadded": "2026-01-01 09:00:00", "songsmodified": "2026-01-01 09:00:00"}
+        self.changes = dict.fromkeys([*CHANGES, "songsmodified"], "2026-01-01 10:00:00")
         self.asked = []
 
     def artists(self):
@@ -56,7 +59,8 @@ class FakeKodi:
         found = [item for item in items if not rule or self.lets_through(rule, item, kind)]
         limits = params.get("limits", {})
         start, end = limits.get("start", 0), min(limits.get("end", len(found)), len(found))
-        return {kind: [self.answered(item, params, kind) for item in found[start:end]], "limits": {"start": start, "end": end, "total": len(found)}}
+        joined = kind == "songs" and JOINED & set(params.get("properties", ()))
+        return {kind: [self.answered(item, params, kind) for item in found[start:end] if item.get("artist") or not joined], "limits": {"start": start, "end": end, "total": len(found)}}
 
     @staticmethod
     def answered(item, params, kind=""):

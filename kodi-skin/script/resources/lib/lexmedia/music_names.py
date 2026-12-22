@@ -6,94 +6,94 @@ spelling, the simplified name, the simplified artists. The last line proves that
 import bisect
 import hashlib
 import json
+import threading
 import zlib
+from time import monotonic
 
 from . import search, tag_music
 from .profile_files import replace_contents
 
 FILE = "music-names.txt"
-FORMAT = 1
+FORMAT = 2
 # Not songsmodified: Kodi 21.3 changes it with every play.
-CHANGES = ["librarylastupdated", "librarylastcleaned", "artistlinksupdated", "songslastadded"]
+CHANGES = ["librarylastupdated", "librarylastcleaned", "artistlinksupdated", "songslastadded", "albumsmodified", "artistsmodified"]
 FIELDS = ["file", "title", "artist", "artistid", "album", "albumid"]
-KINDS = {"s": "songs", "l": "albums", "a": "artists"}
+KINDS = {"S": "songs", "L": "albums", "A": "artists"}
 END = "."
 PARTS = "".join(KINDS) + END
 LAST_LINE = f"\n{END}\n".encode()
 CHUNK = 256 * 1024
-SHELVES = 4096
+LOOK_EVERY_S = 0.1
+# Simplified text has no capitals, so numbers written with them are never taken for text.
+AS_CAPITALS, AS_DIGITS = bytes.maketrans(b"0123456789", b"ABCDEFGHIJ"), bytes.maketrans(b"ABCDEFGHIJ", b"0123456789")
+# Windows does not replace a file that is being read.
+READING = threading.Lock()
 
 
 def stamp(call, scope):
-    """The first line of a file with the names of the library as it is now, nothing when Kodi does not tell."""
+    """The first line of a file with the names of the library as it is now, nothing when Kodi does not tell. The scope is hashed because
+    the address of a source can have a password."""
     changes = call("AudioLibrary.GetProperties", {"properties": CHANGES})
-    songs = call("AudioLibrary.GetSongs", {"properties": [], "limits": {"start": 0, "end": 1}}).get("limits", {}).get("total")
+    songs = tag_music.library_size(call)
     if not changes or songs is None:
         return b""
-    return json.dumps({"format": FORMAT, "songs": songs, "scope": scope, **changes}, sort_keys=True).encode() + b"\n"
+    selection = hashlib.sha256(json.dumps(scope).encode()).hexdigest()
+    return f"{FORMAT} {selection}\t{json.dumps([songs, changes], sort_keys=True)}\n".encode()
 
 
-def current(path, stamp):
-    """Whether the file is whole and has the names of the library as it is now."""
+def kept(path):
+    """The first line of the file, nothing when the file is not whole."""
     try:
-        with path.open("rb") as file:
-            if not stamp or file.readline() != stamp:
-                return False
+        with READING, path.open("rb") as file:
+            first = file.readline()
             file.seek(-len(LAST_LINE), 2)
-            return file.read() == LAST_LINE
+            return first if file.read() == LAST_LINE else b""
     except OSError:
-        return False
+        return b""
+
+
+def fits(first, stamp):
+    """Whether a file with this first line has the format and the music folders of `stamp`, though maybe the names of an older library."""
+    return bool(stamp) and first.partition(b"\t")[0] == stamp.partition(b"\t")[0]
 
 
 def spelling(name):
-    return f"{zlib.crc32(name.encode('utf-8', 'replace')) & 0xFFFF:04x}"
+    return zlib.crc32(name.encode("utf-8", "replace")) & 0xFFFF
 
 
 def line(kind, number, name, artists=()):
-    return f"{kind}{number}:{spelling(name)}\t{search.simplified(name)}\t{search.simplified(' '.join(artists))}\n".encode()
+    head = kind.encode() + (b"%d:%d" % (number, spelling(name))).translate(AS_CAPITALS)
+    return head + f"\t{search.simplified(name)}\t{search.simplified(' '.join(artists))}\n".encode()
 
 
-def first_time(path, seen):
-    """Whether no song had this path yet. `seen` holds eight bytes for each path: the paths themselves would fill the memory of a TV box."""
-    mark = hashlib.sha1(path.encode("utf-8", "replace")).digest()[:8]
-    shelf = int.from_bytes(mark[:2], "big") % SHELVES
-    if mark in seen[shelf]:
-        return False
-    seen[shelf] += mark
-    return True
-
-
-def build(path, stamp, blocks, scope):
-    """Writes the names of the songs the music lists show, with their albums and artists. False when `blocks` ended before the last song.
-    Each block is emptied before the next one is read, so there is never more than one in memory."""
+def build(path, stamp, answers, scope):
+    """Writes the names of the songs the music lists show, with their albums and artists. False when `answers` ended before the last song.
+    Each answer is emptied before the next one is read, so there is never more than one in memory."""
     for left in path.parent.glob(f"{path.name}.*"):
         left.unlink()
-    read = 0
+    reached = {}
 
     def content():
-        nonlocal read
-        seen, albums, artists = [b""] * SHELVES, {}, {}
+        nonlocal reached
+        albums, artists = {}, {}
         yield stamp
-        for songs in blocks:
-            read += len(songs)
-            lines = []
-            for song in sorted(tag_music.scoped_songs(songs, *scope), key=lambda song: song["songid"]):
-                if not first_time(song["file"], seen):
-                    continue
-                lines.append(line("s", song["songid"], song["title"], song["artist"]))
+        for answer in answers:
+            reached, lines = answer.get("limits", {}), []
+            for _, song in tag_music.shown_songs(answer.pop("songs", []), *scope):
+                if song["title"]:
+                    lines.append(line("S", song["songid"], song["title"], song["artist"]))
                 for number, name in tag_music.song_groups(song, "albums"):
                     if number and name and number not in albums:
-                        albums[number] = line("l", number, name, song["artist"])
+                        albums[number] = line("L", number, name, song["artist"])
                 for number, name in tag_music.song_groups(song, "artists"):
                     if number and name and number not in artists:
-                        artists[number] = line("a", number, name)
-            songs.clear()
+                        artists[number] = line("A", number, name)
             yield b"".join(lines)
         for lines in (albums, artists):
             yield from (lines[number] for number in sorted(lines))
         yield f"{END}\n".encode()
 
-    return replace_contents(path, content(), verify=lambda: read >= json.loads(stamp)["songs"])
+    return replace_contents(path, content(), verify=lambda: bool(reached) and reached["end"] >= reached["total"], replacing=READING)
 
 
 def find(path, typed, stopped):
@@ -102,12 +102,17 @@ def find(path, typed, stopped):
     query = search.asked(typed)
     found = {kind: [] for kind in KINDS}
     limit = {**dict.fromkeys(KINDS, search.NO_RANK), END: 0}
-    with path.open("rb") as file:
+    look = monotonic() + LOOK_EVERY_S
+    with READING, path.open("rb") as file:
         file.readline()
         rest = b"\n"
         while chunk := file.read(CHUNK):
-            if stopped():
-                return None
+            if monotonic() >= look:
+                if stopped():
+                    return None
+                look = monotonic() + LOOK_EVERY_S
+            if b"\0" in chunk:
+                raise ValueError("a part of the file was never written")
             chunk = rest + chunk
             cut = chunk.rfind(b"\n")
             chunk, rest = chunk[:cut + 1], chunk[cut:]
@@ -139,8 +144,8 @@ def matches(chunk, query, wanted):
         head = packed[start:packed.index(b"\t", start) + 1]
         line_at = chunk.index(head, line_at)
         name, artists = chunk[line_at + len(head):chunk.index(b"\n", line_at + 1)].decode().split("\t")
-        number, spelled = head[2:-1].decode().split(":")
+        number, spelled = map(int, head[2:-1].translate(AS_DIGITS).split(b":"))
         score = search.rank(query, name, spelled == exact, artists)
         if score is not None:
-            yield chr(head[1]), int(number), score
+            yield chr(head[1]), number, score
         at = packed.find(needle, packed.index(b"\n", at))

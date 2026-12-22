@@ -46,7 +46,7 @@ def area(monkeypatch, tmp_path):
     episodes = [{"episodeid": 4, "title": "Cat episode", "showtitle": "Cat show", "season": 1, "episode": 1,
                  "file": "/fixtures/Video/TV Shows/Cat/S1E1.mkv", "art": {}}]
     stations = [{"channelid": 5, "label": "Cat FM"}]
-    songs = [{"songid": 8, "title": "Cat song", "artist": ["Cat Stevens"], "artistid": [6], "album": "Cat album", "albumid": 7, "thumbnail": "",
+    songs = [{"songid": 8, "title": "Cat song", "artist": ["Cat Whiskerton"], "artistid": [6], "album": "Cat album", "albumid": 7, "thumbnail": "",
               "file": "/media/music/Cat.mp3"}]
     library = FakeKodi(movies, shows, episodes, stations, songs)
 
@@ -85,7 +85,7 @@ def menu(area, monkeypatch):
     """The item menu over the results: Kodi looks controls up in the dialog on top, so the search field reads as empty."""
     opened = {"System.HasVisibleModalDialog"}
     monkeypatch.setattr(area.module.xbmc, "getCondVisibility", lambda condition: condition == "Window.IsActive(1107)" or condition in opened)
-    monkeypatch.setattr(area.module, "typed_text", lambda: "" if opened else area.field[0])
+    monkeypatch.setattr(area.module, "typed_text", lambda: "" if "System.HasVisibleModalDialog" in opened else area.field[0])
     return opened
 
 
@@ -317,11 +317,10 @@ def test_music_comes_from_the_library_filtered_by_kodi(area):
     songs = dict(area.asked)["AudioLibrary.GetSongs"]
     assert songs["filter"] == {"or": [{"field": "title", "operator": "contains", "value": "cat"}]}
     assert songs["limits"] == {"start": 0, "end": module.search.MUSIC_ROWS}
-    assert dict(area.asked)["AudioLibrary.GetArtists"]["albumartistsonly"] is False
     rows = {area.props[f"r.{n}.kind"]: (area.props[f"r.{n}.ident"], area.props[f"r.{n}.where"]) for n in range(module.search.ROWS) if area.props.get(f"r.{n}.kind")}
-    assert rows["artist"][0] == module.tag_music.address("albums", artists=6, title="Cat Stevens")
-    assert rows["album"] == (module.tag_music.address("tracks", albums=7, title="Cat album"), "Cat Stevens • Music")
-    assert rows["song"] == ("8", "Cat Stevens • Cat album • Music")
+    assert rows["artist"][0] == module.tag_music.address("albums", artists=6, title="Cat Whiskerton")
+    assert rows["album"] == (module.tag_music.address("tracks", albums=7, title="Cat album"), "Cat Whiskerton • Music")
+    assert rows["song"] == ("8", "Cat Whiskerton • Cat album • Music")
 
 
 def cat_song(songid, number, file):
@@ -357,9 +356,6 @@ def test_music_in_hidden_folders_is_not_found(area, monkeypatch):
     assert [item["artistid"] for item in results["artists"]] == [7, 8, 9]
     assert [item["albumid"] for item in results["albums"]] == [7, 8, 9]
     assert [item["songid"] for item in results["songs"]] == [72, 81, 91]
-    assert all(params["limits"]["end"] == module.search.MUSIC_ROWS + 2 for _, params in area.asked if "limits" in params)
-    module.found_for("cat")
-    assert [params.get("filter") for _, params in area.asked].count(module.search.DOTTED) == 1
 
 
 def test_search_starts_anew_when_the_music_folders_change(area, monkeypatch):
@@ -379,7 +375,7 @@ def test_hidden_music_is_not_asked(area):
 
 def test_music_results_open_the_library_pages_or_play_the_song(area):
     module = area.module
-    page = module.tag_music.address("albums", artists=6, title="Cat Stevens")
+    page = module.tag_music.address("albums", artists=6, title="Cat Whiskerton")
     area.props.update({"r.0.kind": "artist", "r.0.ident": page, "r.1.kind": "song", "r.1.ident": "8"})
     module.result("0")
     assert area.builtins[-1] == f'ActivateWindow(Music,"{page}",return)'
@@ -457,7 +453,11 @@ def test_an_empty_list_is_asked_again_only_when_search_is_opened_again(area):
     area.module.show_results("cat")
     area.library.stations.extend(stations)
     area.module.show_results("cat")
+    assert area.calls.count("PVR.GetChannels") == 1 and "stations" not in area.props["q.kinds"].split()
+    area.props["q.done"] = ""
+    area.module.find("open")
     assert "stations" in area.props["q.kinds"].split()
+
 
 def test_a_watched_mark_does_not_read_all_names_again(area):
     """A scan announces an update for every film; the names are asked again when it ends."""
@@ -474,23 +474,26 @@ def test_a_watched_mark_does_not_read_all_names_again(area):
     assert area.calls.count("VideoLibrary.GetMovies") == 1
 
 
-
 def test_an_artist_without_songs_is_not_found(area):
     area.library.credited = [(60, "Cat Compilers", 7)]
     area.hidden.update({"hide_movies", "hide_cartoons", "hide_series", "hide_radio"})
     assert [item["artistid"] for item in area.module.found_for("cat")["artists"]] == [6]
 
 
-def test_a_single_letter_does_not_ask_for_all_songs_of_all_artists(area, monkeypatch):
+@pytest.mark.parametrize("folder", ["/media/music/", "/media/music/.trash/"])
+@pytest.mark.parametrize("typed", ["a", "Cat 77", "+"])
+def test_a_search_without_the_names_file_asks_little_of_a_large_library(area, monkeypatch, typed, folder):
+    """One question for each kind with a limit: every one of them reads the whole table on a slow box."""
     from lexmedia import area_music
     monkeypatch.setattr(area_music, "music_scope", lambda: (("/media/music/",), ("/media/books/",)))
-    area.library.songs = [cat_song(number, number, f"/media/music/{number}.mp3") for number in range(1, 400)]
+    area.library.songs = [cat_song(number, number // 40, f"{folder}{number}.mp3") for number in range(40, 20000)]
     area.hidden.update({"hide_movies", "hide_cartoons", "hide_series", "hide_radio"})
     given = []
     listed = area.library.listed
     area.library.listed = lambda *asked: given.append(listed(*asked)) or given[-1]
-    area.module.found_for("a")
-    assert max(len(answer.get("songs", [])) for answer in given) <= area.module.search.MUSIC_ROWS
+    found = area.module.found_for(typed)
+    assert len(given) == 3 and max(len(answer["songs"]) for answer in given) <= area.module.search.MUSIC_ROWS
+    assert area.module.search.present(found) == ([] if typed == "+" or folder.endswith("trash/") else ["artists", "albums", "songs"])
 
 
 def test_a_menu_closed_before_the_timer_noticed_it_leaves_nothing_unsearched(area, menu, monkeypatch):

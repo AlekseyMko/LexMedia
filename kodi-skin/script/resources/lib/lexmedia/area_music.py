@@ -204,7 +204,7 @@ def tagged_songs(options, pictures=True):
         if options.get(group, "").isdigit():
             asked["filter"] = {field: int(options[group])}
             break
-    songs = [song for block in tag_music.song_blocks(kodi.call, tag_music.fields(options, pictures), **asked) for song in block]
+    songs = [song for answer in tag_music.song_blocks(kodi.call, tag_music.fields(options, pictures), **asked) for song in answer.get("songs", [])]
     return tag_music.with_albums(tag_music.selected(tag_music.scoped_songs(songs, *music_scope()), options), library_albums())
 
 
@@ -215,8 +215,8 @@ def own_pictures(songids):
 
 def library_pictures():
     """The pictures of all songs that have one, a block at a time. Kodi finds a song's picture faster when its album is asked too."""
-    for songs in tag_music.song_blocks(kodi.call, ["albumid", "thumbnail"]):
-        yield {song["songid"]: song["thumbnail"] for song in songs if song.get("thumbnail")}
+    for answer in tag_music.song_blocks(kodi.call, ["albumid", "thumbnail"]):
+        yield {song["songid"]: song["thumbnail"] for song in answer.get("songs", []) if song.get("thumbnail")}
 
 
 def covers(groups):

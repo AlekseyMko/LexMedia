@@ -10,10 +10,7 @@ KINDS = ("movies", "shows", "episodes", "artists", "albums", "songs", "people", 
 TEXT = HELPER["search"]["TEXT"]
 LIMIT = {"movies": 15, "shows": 10, "episodes": 8, "artists": 6, "albums": 6, "songs": 8, "people": 6, "stations": 6}
 ROWS = 48
-MUSIC_ROWS = 200
-# Songs with a name that starts with a dot somewhere in their path; which of them are hidden depends on the music folders.
-DOTTED = {"or": [{"field": "path", "operator": "contains", "value": "/."}, {"field": "path", "operator": "contains", "value": "\\."},
-                 {"field": "filename", "operator": "startswith", "value": "."}]}
+MUSIC_ROWS = 1000
 APOSTROPHES = "'`\u2018\u2019\u201b\u02bb\u02bc\u05f3"
 VOWEL_SIGNS, NUKTA, KANA_VOICING, VIRAMA = 0, 7, 8, 9
 KATAKANA_AFTER_HIRAGANA = 0x60
@@ -80,15 +77,15 @@ def asked(typed):
     form = NAMES.__getitem__ if text else str.casefold
     text = text or typed.casefold()
     words = text.split()
+    return Asked(typed, text, words, "".join(words), form)
+
+
 def across_words(packed, text):
     """Whether a query without spaces is in the text, over the end of a word only from the start of one: "cat" is not in "Magic Attic"."""
     if packed not in text.replace(" ", ""):
         return False
     words = text.split()
     return packed in text or any("".join(words[at:]).startswith(packed) for at in range(len(words)))
-
-
-    return Asked(typed, text, words, "".join(words), form)
 
 
 def rank(query, name, exact=False, artists=""):
@@ -173,6 +170,6 @@ def music_filter(field, query, scope=None):
     return {"and": [scope, named]} if scope else named
 
 
-def music_question(field, query, properties, scope=None, dropped=0):
-    """AudioLibrary parameters for the matching items, enough of them to rank even when `dropped` of them do not count."""
-    return {"filter": music_filter(field, query, scope), "properties": properties, "limits": {"start": 0, "end": MUSIC_ROWS + dropped}}
+def music_question(field, query, properties, scope=None):
+    """AudioLibrary parameters for the matching items, enough of them to rank."""
+    return {"filter": music_filter(field, query, scope), "properties": properties, "limits": {"start": 0, "end": MUSIC_ROWS}}

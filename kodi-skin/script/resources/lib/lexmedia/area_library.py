@@ -1812,7 +1812,9 @@ SEARCH_REVISION = 0, 0
 SEARCH_SETTLE_MS, SEARCH_POLL_MS = 300, 50
 SEARCH_TIMER = "Skin.TimerIsRunning(lm_search)"
 NAMES_READY, NAMES_LOCK = False, threading.Lock()
-NAMES_PAUSE_S, NAMES_VIDEO_PAUSE_S, NAMES_DIALOG_PAUSE_S = 0.1, 2, 0.5
+NAMES_PAUSE_S, NAMES_VIDEO_PAUSE_S, NAMES_SHOW_PAUSE_S = 0.1, 2, 0.5
+BUILD_NAMES = "NotifyAll(script.lexmedia,music_names)"
+ON_A_RESULT = "ControlGroup(5100).HasFocus"
 # What a kind keeps in memory while the search is open: (method, key of the answer, fields to match and group by).
 INDEXED = {"movies": ("VideoLibrary.GetMovies", "movies", ["title", "originaltitle", "cast", "file", "tag"]),
            "shows": ("VideoLibrary.GetTVShows", "tvshows", ["title", "originaltitle", "cast"]),
@@ -1825,10 +1827,8 @@ DETAILS = {"movies": ("VideoLibrary.GetMovieDetails", "movieid", "moviedetails",
            "artists": ("AudioLibrary.GetArtistDetails", "artistid", "artistdetails", ["thumbnail"]),
            "albums": ("AudioLibrary.GetAlbumDetails", "albumid", "albumdetails", ["title", "artist", "thumbnail"]),
            "songs": ("AudioLibrary.GetSongDetails", "songid", "songdetails", ["title", "artist", "album", "thumbnail"])}
-# Music that Kodi filters while the names file is not ready: (method, field that contains the text, the field with the name, fields to ask for).
-MUSIC = {"artists": ("AudioLibrary.GetArtists", "artist", "artist", []),
-         "albums": ("AudioLibrary.GetAlbums", "album", "title", ["title"]),
-         "songs": ("AudioLibrary.GetSongs", "title", "title", ["title"])}
+# What songs are asked for while there is no names file: (field that contains the text, fields to ask for).
+MUSIC = {"artists": ("artist", ["file", "artist", "artistid"]), "albums": ("album", ["file", "album", "albumid"]), "songs": ("title", ["file", "title"])}
 
 
 def typed_text():
@@ -1877,11 +1877,12 @@ def names_file():
 
 
 def check_names():
-    """Whether the names file has the music library as it is now."""
+    """Whether the names file has the music library as it is now. The search also takes one of an older library until the new one is there."""
     global NAMES_READY
     from . import area_music
-    NAMES_READY = music_names.current(names_file(), music_names.stamp(kodi.call, area_music.music_scope()))
-    return NAMES_READY
+    first, stamp = music_names.kept(names_file()), music_names.stamp(kodi.call, area_music.music_scope())
+    NAMES_READY = music_names.fits(first, stamp)
+    return NAMES_READY and first == stamp
 
 
 def unhurried(blocks):
@@ -1904,73 +1905,62 @@ def build_names(_=""):
         from . import area_music
         scope = area_music.music_scope()
         stamp = music_names.stamp(kodi.call, scope)
-        if not stamp:
+        if not stamp or stamp == music_names.kept(names_file()):
             return
         blocks = unhurried(tag_music.song_blocks(kodi.call, music_names.FIELDS))
-        built = music_names.current(names_file(), stamp) or music_names.build(names_file(), stamp, blocks, scope)
+        built = music_names.build(names_file(), stamp, blocks, scope)
     except OSError:
         xbmc.log("script.lexmedia: the names of the music library cannot be written", xbmc.LOGWARNING)
         return
     finally:
         NAMES_LOCK.release()
-    if built and check_names():
-        show_names()
+    if built:
+        check_names()
+        if NAMES_READY:
+            show_names()
 
 
 def show_names():
-    """Shows the results on screen once more, now from the names file. Under a dialog the typed text reads as empty, so this waits for its end."""
+    """Shows the results on screen once more, now from the names file. The rows stay while one of them has the focus, or OK could open
+    another item than the one seen, and under a dialog, where the typed text reads as empty. Other text is searched in the file anyway."""
     monitor = xbmc.Monitor()
-    while search_open():
-        if not search_covered():
+    with SEARCH_LOCK:
+        raw = place("q.done")
+    while raw.strip() and search_open() and place("q.done") == raw:
+        if not search_covered() and not xbmc.getCondVisibility(ON_A_RESULT):
             with SEARCH_LOCK:
-                raw = typed_text()
-                if not raw.strip() or raw != place("q.done") or SEARCH_CACHE[0] == search_key(raw.strip()) or show_results(raw):
+                if typed_text() == raw and show_results(raw):
                     return
-        if monitor.waitForAbort(NAMES_DIALOG_PAUSE_S):
+        if monitor.waitForAbort(NAMES_SHOW_PAUSE_S):
             return
 
 
-def hidden_songs(roots):
-    """The numbers of the songs in hidden folders, which the music lists leave out too, asked once while the search is open."""
-    if "hidden" not in SEARCH_INDEX:
-        songs = kodi.call("AudioLibrary.GetSongs", {"filter": search.DOTTED, "properties": ["file"]}).get("songs", [])
-        SEARCH_INDEX["hidden"] = {song["songid"] for song in songs if tag_music.hidden(song["file"], roots)}
-    return SEARCH_INDEX["hidden"]
-
-
-def music_found(kind, query, scope, hidden):
-    """What Kodi's own filter finds. `scope` is the music folders and the sources left out of them, `hidden` the songs in hidden folders. An
-    artist or album stays when one of its songs shows in the music lists: Kodi also finds artists who are only credited on an album, and
-    holds one against each source left out on its own, so songs in two of them would pass."""
-    method, field, name, properties = MUSIC[kind]
-    asked = {**search.music_question(field, query, properties, category_paths.scope_rule(scope), len(hidden)),
-             **({"albumartistsonly": False} if kind == "artists" else {})}
-    found = [item for item in kodi.call(method, asked).get(kind, []) if kind != "songs" or item["songid"] not in hidden]
-    found = search.best(query, found, lambda item: (item[name],))[:search.ROWS]
-    if kind == "songs":
-        return found
-    ident = DETAILS[kind][1]
-    answers = kodi.call_each("AudioLibrary.GetSongs", [{"filter": {ident: item[ident]}, "properties": music_names.FIELDS} for item in found])
-    return [item for item, answer in zip(found, answers)
-            if tag_music.selected(tag_music.scoped_songs(answer.get("songs", []), *scope), {kind: str(item[ident])})]
+def music_found(kind, query, scope):
+    """The numbers of what Kodi's own filter finds: songs, and the artists and albums of songs, so each of them has one that the music lists show."""
+    field, properties = MUSIC[kind]
+    songs = kodi.call("AudioLibrary.GetSongs", search.music_question(field, query, properties, category_paths.scope_rule(scope))).get("songs", [])
+    names = {}
+    for _, song in tag_music.shown_songs(songs, *scope):
+        for number, name in tag_music.song_groups(song, kind):
+            names.setdefault(number, name)
+    return [number for number, _ in search.best(query, names.items(), lambda named: named[1:])[:search.ROWS]]
 
 
 def music_results(query):
-    """The music that matches, from the names file, or filtered by Kodi while that is not ready. None when the text has changed meanwhile."""
+    """The music that matches, from the names file, or filtered by Kodi while there is none. None when the text has changed meanwhile."""
     global NAMES_READY
     if NAMES_READY and search.simplified(query):
         try:
-            found = music_names.find(names_file(), query, lambda: typed_text().strip() != query or not search_active())
-            return found and {kind: [{DETAILS[kind][1]: number} for number in numbers] for kind, numbers in found.items()}
-        except (OSError, ValueError):
+            return music_names.find(names_file(), query, lambda: typed_text().strip() != query or not search_active())
+        except (OSError, ValueError, KeyError):
             xbmc.log("script.lexmedia: the names of the music library cannot be read", xbmc.LOGWARNING)
             NAMES_READY = False
             with contextlib.suppress(OSError):
                 names_file().unlink()
+            xbmc.executebuiltin(BUILD_NAMES)
     from . import area_music
     scope = area_music.music_scope()
-    hidden = hidden_songs(scope[0])
-    return {kind: music_found(kind, query, scope, hidden) for kind in MUSIC}
+    return {kind: music_found(kind, query, scope) for kind in MUSIC}
 
 
 def search_key(query):
@@ -1980,7 +1970,7 @@ def search_key(query):
     if "music" in hidden:
         return query, hidden, video_roots, ""
     from . import area_music
-    return query, hidden, video_roots, (area_music.music_scope(), NAMES_READY)
+    return query, hidden, video_roots, area_music.music_scope()
 
 
 def found_for(query):
@@ -2005,7 +1995,7 @@ def found_for(query):
     return {"movies": search.best(query, films, lambda item: (item["title"], item.get("originaltitle"))),
             "shows": search.best(query, shows, lambda item: (item["title"], item.get("originaltitle"))),
             "episodes": search.best(query, episodes, by_title),
-            **music,
+            **{kind: [{DETAILS[kind][1]: number} for number in numbers] for kind, numbers in music.items()},
             "people": search.people(query, [*films, *shows]), "stations": search.best(query, stations, lambda item: (item["label"],))}
 
 
@@ -2074,11 +2064,14 @@ def find(moment=""):
     """The text is searched once it rests. Kodi starts the lm_search timer once and stops it when it sees the text searched, so the
     search goes on until then: text typed after the results came but before the timer stopped is searched too, and so is the text under a
     dialog that closes before the timer has noticed it."""
+    global SEARCH_CACHE
     with SEARCH_LOCK:
         if moment == "open":
             forget_library()
+            if not xbmc.getCondVisibility(ON_A_RESULT):
+                SEARCH_CACHE = None, {}
             if "music" not in search_visibility() and not check_names():
-                xbmc.executebuiltin("NotifyAll(script.lexmedia,music_names)")
+                xbmc.executebuiltin(BUILD_NAMES)
         while search_open():
             if search_covered():
                 if not xbmc.getCondVisibility(SEARCH_TIMER):
@@ -2102,9 +2095,6 @@ def find(moment=""):
             put("q.typed", "")
             if place("r.0.name"):
                 xbmc.executebuiltin("SetFocus(1000)")
-    elif SEARCH_REVISION != revision:
-        SEARCH_DETAILS.clear()
-    SEARCH_REVISION = revision
 
 
 def show_results(raw, reuse=False):
@@ -2112,6 +2102,9 @@ def show_results(raw, reuse=False):
     revision = ITEMS_REVISION, TREE_REVISION
     if SEARCH_REVISION[0] != revision[0]:
         forget_library()
+    elif SEARCH_REVISION != revision:
+        SEARCH_DETAILS.clear()
+    SEARCH_REVISION = revision
     query = raw.strip()
     key = search_key(query)
     if reuse and SEARCH_CACHE[0] == key:

@@ -60,13 +60,13 @@ def library_size(call):
 
 
 def song_blocks(call, properties, **asked):
-    """The songs of the library, a block at a time."""
+    """Kodi's answers with the songs of the library, a block at a time. An answer without `limits` is a call that failed, and the last."""
     start = 0
     while True:
-        result = call("AudioLibrary.GetSongs", {"properties": properties, **asked, "limits": {"start": start, "end": start + BLOCK}})
-        yield result.pop("songs", [])
-        end = result.get("limits", {}).get("end", 0)
-        if end <= start or end >= result["limits"]["total"]:
+        answer = call("AudioLibrary.GetSongs", {"properties": properties, **asked, "limits": {"start": start, "end": start + BLOCK}})
+        yield answer
+        end = answer.get("limits", {}).get("end", 0)
+        if end <= start or end >= answer["limits"]["total"]:
             return
         start = end
 
@@ -117,24 +117,26 @@ def hidden(path, roots):
     return bool(inside) and all(any(part.startswith(".") for part in relative) for relative in inside)
 
 
-def scoped_songs(songs, root, left_out=()):
-    """Library songs without the hidden folders of the music folders, and without the sources left out in Manage Libraries. Songs from
-    elsewhere, such as a media server, stay."""
+def shown_songs(songs, root, left_out=()):
+    """(path, song) of library songs without the hidden folders of the music folders, and without the sources left out in Manage Libraries.
+    Songs from elsewhere, such as a media server, stay."""
     roots = music.as_roots(root)
-    paths, seen = [], set()
-    for song in sorted(songs, key=lambda row: row.get("file", "")):
+    for song in songs:
         path = song.get("file", "")
-        if not path or not (os.path.isabs(path) or "://" in path):
-            continue
         if "://" not in path:
+            if not os.path.isabs(path):
+                continue
             path = os.path.normpath(path)
-        if not category_paths.in_scope(path, (roots, left_out)) or hidden(path, roots):
-            continue
-        if path in seen:
-            continue
-        paths.append(song)
-        seen.add(path)
-    return paths
+        if category_paths.in_scope(path, (roots, left_out)) and not hidden(path, roots):
+            yield path, song
+
+
+def scoped_songs(songs, root, left_out=()):
+    """The songs of a music list, the first one of each path."""
+    first = {}
+    for path, song in shown_songs(sorted(songs, key=lambda row: row.get("file", "")), root, left_out):
+        first.setdefault(path, song)
+    return list(first.values())
 
 
 def album_index(albums, linked):
@@ -157,6 +159,8 @@ def with_albums(songs, albums):
 
 
 def song_groups(song, group):
+    if group == "songs":
+        return [(song["songid"], song["title"])]
     if group == "artists":
         return list(zip(song.get("artistid", []), song.get("artist", [])))
     if group == "albums":
