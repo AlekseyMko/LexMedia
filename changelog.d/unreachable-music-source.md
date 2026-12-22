@@ -1,1 +1,0 @@
-- OK on a music source that cannot be reached returns to the album list and shows Kodi's connection error. Kodi no longer stays behind the busy dialog until it restarts.

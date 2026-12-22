@@ -17,7 +17,7 @@
 
 Before the first deployment, publish a regular release marked latest with both versioned ZIPs and SHA256SUMS. An existing prerelease can be promoted by clearing its prerelease label. Select GitHub Actions under Settings > Pages > Source once. Allow the github-pages environment to deploy main and release tags.
 
-The Pages workflow builds the site from main and the Kodi catalog from the latest regular release. Drafts and prereleases do not enter the feed. A failed build leaves the previous deployment in place. If the release predates the workflow or a deployment needs a retry, run **Publish website and Kodi repository** manually on main.
+The Pages workflow builds the site and the [nightly repository](CONTRIBUTING.md#nightly-builds) from main and the Kodi catalog from the latest regular release. Drafts and prereleases do not enter the release feed. A failed build leaves the previous deployment in place. If the release predates the workflow or a deployment needs a retry, run **Publish website and Kodi repository** manually on main.
 
 Verify the repository ZIP from the installation page in a fresh Kodi 21 profile. Check the installed helper and skin versions and test an update from the previous release. For recovery publish a corrected pair with higher versions. Kodi will not automatically downgrade. Keep the optional keymap separate from updates.
 

@@ -13,12 +13,12 @@
 		<assets>
 			<icon>resources/icon.png</icon>
 			<fanart>resources/fanart.jpg</fanart>
-			<screenshot>resources/home.png</screenshot>
-			<screenshot>resources/movies.png</screenshot>
-			<screenshot>resources/records.png</screenshot>
+			<screenshot>resources/home.jpg</screenshot>
+			<screenshot>resources/movies.jpg</screenshot>
+			<screenshot>resources/records.jpg</screenshot>
 		</assets>
 		<license>GPL-2.0-only (code and LexMedia translations)</license>
-		<summary lang="en_GB">Lists and pictures for the LexMedia skin</summary>
-		<description lang="en_GB">Sleeps until the skin calls: the Continue Watching row, the player's side panel, the backdrops.</description>
+		<summary lang="en_GB">Helper for the LexMedia skin</summary>
+		<description lang="en_GB">Works behind the LexMedia skin: Continue Watching, search, music pages, the player menus, settings and backgrounds. Kodi installs it together with the skin.</description>
 	</extension>
 </addon>
