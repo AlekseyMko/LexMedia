@@ -15,6 +15,7 @@ import xbmcvfs
 from .profile_files import replace_contents
 
 from . import area_library, kodi, library_folders, music, playback, queue, startup, tag_music, video_sleep, wrap
+from .text import quoted
 
 PLAYER = 0
 QUEUE = 0
@@ -208,7 +209,7 @@ def station_roots():
 
 
 def local_covers(tiles):
-    return [tile["cover"] for tile in tiles if tile["cover"].startswith("/")]
+    return [tile["cover"] for tile in tiles if os.path.isabs(tile["cover"])]
 
 
 def drop_replaced_textures(covers):
@@ -243,7 +244,7 @@ def native_root_tiles(roots):
         parent = os.path.normpath(root)
         folders, first, count = [], None, 0
         for entry in native_music_files(music.slash(root), ["art", "thumbnail"]):
-            path = entry.get("file", "").rstrip("/")
+            path = entry.get("file", "").rstrip("/\\")
             if (not path or os.path.dirname(path) != parent or path != os.path.normpath(path)
                     or os.path.basename(path).startswith(".")):
                 continue
@@ -484,14 +485,14 @@ def restore(owner=""):
         tell(station_open=path)
     chain = music.folder_chain(path, music_roots()) if owner == "music" and path and not path.startswith("plugin://") else []
     if not chain:
-        xbmc.executebuiltin(f'ActivateWindow(Music,"{path}",return)')
+        xbmc.executebuiltin(f"ActivateWindow(Music,{quoted(path)},return)")
         return
     xbmc.executebuiltin(f'ActivateWindow(Music,"{music.ALBUMS}",return)')
     shown = music.ALBUMS
     for folder in chain:
         if not wait_for(lambda: xbmc.getCondVisibility("Window.IsActive(music)") and label("Container.FolderPath").rstrip("/") == shown.rstrip("/")):
             return
-        xbmc.executebuiltin(f'Container.Update("{folder}")')
+        xbmc.executebuiltin(f"Container.Update({quoted(folder)})")
         shown = folder
     wait_for(lambda: label("Container.FolderPath").rstrip("/") == shown.rstrip("/"))
 
@@ -707,7 +708,7 @@ def open_station(name):
     """The marker tells the page that this folder is opened as the station's, not as one of the music library's."""
     folder = station_page(name)
     tell(station_open=folder, music_files="")
-    xbmc.executebuiltin(f'ActivateWindow(Music,"{folder}",return)')
+    xbmc.executebuiltin(f"ActivateWindow(Music,{quoted(folder)},return)")
 
 
 def browse(title, current=""):
@@ -732,7 +733,7 @@ def forget_station_folder(name):
 def reopen_station(name):
     folder = station_page(name)
     tell(station_open=folder)
-    xbmc.executebuiltin(f'ReplaceWindow(Music,"{folder}",return)')
+    xbmc.executebuiltin(f"ReplaceWindow(Music,{quoted(folder)},return)")
 
 
 def station_view():
@@ -1329,7 +1330,7 @@ def pick(value=""):
     {"run": lambda: xbmc.executebuiltin(value), "way": lambda: rearrange(descending=value == "desc"), "sort": lambda: rearrange(field=value),
      "radio": lambda: radio_choose(descending=value == "desc"), "radio_by": lambda: radio_choose(field=value), "tab": lambda: music_tab(value),
      "sleep": lambda: sleep_timer(value), "page": lambda: open_station(name),
-     "folder": lambda: xbmc.executebuiltin(f'ActivateWindow(Music,"{music.slash(playing_folder())}",return)'),
+     "folder": lambda: xbmc.executebuiltin(f"ActivateWindow(Music,{quoted(music.slash(playing_folder()))},return)"),
      "queue": lambda: queue_choice(value),
      "station": lambda: choose_station_folder(name) if value == "folder" else forget_station_folder(name),
      "refresh": refresh}[what]()
@@ -1397,7 +1398,7 @@ def now(value=""):
     """Once per track while the playing screen or the queue is open: the blurred cover behind it and where the track comes from."""
     path, folder, name = label("Player.FilenameAndPath"), playing_folder(), current_station()
     picture = label("Player.Art(thumb)") or label("Player.Icon")
-    if not picture.startswith(("image://", "/")):
+    if not picture.startswith("image://") and not os.path.isabs(picture):
         picture = music.cover(folder, access=local_music_access()) if folder else ""
     named = name or kept_source(path) or music.path_title(folder)
     tell(now_path=path, now_source=say()["from"].format(named) if name or folder else "", now_blur=blur(picture) if picture else "")

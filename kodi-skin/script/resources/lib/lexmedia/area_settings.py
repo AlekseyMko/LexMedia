@@ -10,6 +10,7 @@ import xbmcvfs
 
 from . import key_window, kodi, languages, library_folders, order, palette, settingmap, shortcuts, translations
 from .profile_files import replace_contents
+from .text import quoted
 
 SHEET_WINDOW = 1168
 MAP = Path(__file__).with_name("settings_map.json")
@@ -133,8 +134,7 @@ def apply(entry, given):
         if entry.get("as_bool"):
             xbmc.executebuiltin(f"Skin.SetBool({entry['name']})" if value else f"Skin.Reset({entry['name']})")
         elif entry["kind"] == "text" and value:
-            quoted = value.replace('"', '\\"')
-            xbmc.executebuiltin(f'Skin.SetString({entry["name"]},"{quoted}")')
+            xbmc.executebuiltin(f"Skin.SetString({entry['name']},{quoted(value)})")
         else:
             mirror(entry["name"], value)
         return

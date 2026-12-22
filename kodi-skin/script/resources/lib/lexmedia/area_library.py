@@ -12,7 +12,8 @@ import xbmcgui
 import xbmcvfs
 
 from . import area_home, category_paths, kodi, library, library_folders, menu, music, panel, playlists, search, titles, tree, wrap
-from .category_paths import first_file, normalized_path
+from .category_paths import file_name, first_file, normalized_path
+from .text import quoted, without_prefix
 
 PAGE, SEARCH, LIBRARY = 1141, 1107, 1140
 DATA = "special://profile/addon_data/script.lexmedia/"
@@ -283,7 +284,7 @@ def open_row(at):
     elif item.get("type") in ("movie", "episode") and item.get("id"):
         open_page(item["type"], str(item["id"]))
     else:
-        xbmc.executebuiltin(f'PlayMedia("{row["path"]}")')
+        xbmc.executebuiltin(f'PlayMedia({quoted(row["path"])})')
 
 
 def tree_play(position, action):
@@ -314,7 +315,7 @@ def tree_menu():
     elif item.get("type") in ("movie", "episode") and item.get("id"):
         menu_command("", item["type"], str(item["id"]))
     elif xbmcgui.Dialog().contextmenu([say["play"]]) == 0:
-        xbmc.executebuiltin(f'PlayMedia("{row["path"]}")')
+        xbmc.executebuiltin(f'PlayMedia({quoted(row["path"])})')
 
 
 def genre(title):
@@ -349,7 +350,7 @@ def two_lines(_=""):
     """Names of the cards whose title takes two lines: the skin cannot measure a text and puts the year under it."""
     density = skin_string("density") or "1"
     face = wrap.Face(wrap.faces()["Regular"].widths)
-    named = [(item["file"].rsplit("/", 1)[-1], item["title"]) for item in kodi.call("VideoLibrary.GetMovies", {"properties": ["title", "file"]}).get("movies", [])]
+    named = [(file_name(item["file"]), item["title"]) for item in kodi.call("VideoLibrary.GetMovies", {"properties": ["title", "file"]}).get("movies", [])]
     for method, key in (("GetTVShows", "tvshows"), ("GetMovieSets", "sets")):
         named += [(item["title"], item["title"]) for item in kodi.call(f"VideoLibrary.{method}", {"properties": ["title"]}).get(key, [])]
     for end, widths in CARD.items():
@@ -613,7 +614,7 @@ def play_page(_=""):
     if place("p.kind") == "tvshow" and not place("p.file"):
         once(lambda: xbmc.executebuiltin(f'Notification("{place("p.name").replace(chr(34), "")}","{titles.texts(kodi.spoken())["no_episodes"]}",3000)'))
         return
-    once(lambda: place("p.file") and xbmc.executebuiltin(f'PlayMedia("{place("p.file")}",resume)'))
+    once(lambda: place("p.file") and xbmc.executebuiltin(f'PlayMedia({quoted(place("p.file"))},resume)'))
 
 
 def remember_focus():
@@ -629,7 +630,7 @@ def play_title(kind, ident, resume):
     if item.get("file"):
         put("return", "1")
         remember_focus()
-        xbmc.executebuiltin(f'PlayMedia("{item["file"]}",{"resume" if resume else "noresume"})')
+        xbmc.executebuiltin(f'PlayMedia({quoted(item["file"])},{"resume" if resume else "noresume"})')
 
 
 # pages of a film, a show, a person and a collection
@@ -1139,7 +1140,7 @@ def act(entry, item, kind, ident):
     elif entry == "series":
         open_page("tvshow", item["tvshowid"])
     elif entry == "trailer":
-        xbmc.executebuiltin(f'PlayMedia("{item["trailer"]}")')
+        xbmc.executebuiltin(f'PlayMedia({quoted(item["trailer"])})')
     elif entry == "file":
         file_info(item)
 
@@ -1382,7 +1383,7 @@ def fix_match(kind, ident, item):
 
 def relocated(item):
     """A film that Kodi read anew has a new number in the library: found again by its file."""
-    name = item.get("file", "").rsplit("/", 1)[-1]
+    name = file_name(item.get("file", ""))
     found = kodi.call("VideoLibrary.GetMovies", {"filter": {"field": "filename", "operator": "is", "value": name}, "properties": ["file"]}).get("movies", [])
     return next((one["movieid"] for one in found if one["file"] == item.get("file")), 0)
 
@@ -1787,7 +1788,7 @@ def describe_cast(item):
 def describe_similar(item, kind):
     method, key, wanted, field = {"movie": ("GetMovies", "movies", BRIEF, "filename"), "tvshow": ("GetTVShows", "tvshows", SHOW_BRIEF, "title")}[kind]
     found = titles.similar(item, kodi.call(f"VideoLibrary.{method}", {"properties": wanted}).get(key, []), f"{kind}id")
-    names = [one["file"].rsplit("/", 1)[-1] if field == "filename" else one["title"] for one in found]
+    names = [file_name(one["file"]) if field == "filename" else one["title"] for one in found]
     put("p.similar", library.address(key, [{"field": field, "operator": "is", "value": names}]) if names else "")
 
 
@@ -1974,9 +1975,9 @@ def result(row):
         else:
             play_title(kind, number(ident), True)
     elif kind == "file":
-        xbmc.executebuiltin(f'PlayMedia("{ident}",resume)')
+        xbmc.executebuiltin(f"PlayMedia({quoted(ident)},resume)")
     elif kind == "album":
-        xbmc.executebuiltin(f'ActivateWindow(Music,"{ident}",return)')
+        xbmc.executebuiltin(f"ActivateWindow(Music,{quoted(ident)},return)")
     elif kind == "channel":
         kodi.call("Player.Open", {"item": {"channelid": number(ident)}})
 

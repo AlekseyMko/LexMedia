@@ -1,8 +1,18 @@
 import json
+import ntpath
 from urllib.parse import unquote
 
 
 CARTOON_TAG = "Cartoons"
+
+
+def separator(path):
+    """Kodi for Windows names a folder on a drive C:\\Films\\ and one on another computer \\\\server\\films\\; every other path has slashes."""
+    return "\\" if "\\" in path and ntpath.splitdrive(path)[0] else "/"
+
+
+def file_name(path):
+    return path.rsplit(separator(path), 1)[-1]
 
 
 def roots(paths):
@@ -11,8 +21,7 @@ def roots(paths):
         if path.startswith("multipath://"):
             out.extend(roots(unquote(part) for part in path.removeprefix("multipath://").split("/") if part))
         elif path:
-            ending = "\\" if "\\" in path and "://" not in path else "/"
-            out.append(path.rstrip("/\\") + ending)
+            out.append(path.rstrip("/\\") + separator(path))
     return list(dict.fromkeys(out))
 
 

@@ -10,6 +10,7 @@ import time
 import xbmc
 
 from . import area_settings, kodi, segments, video_sleep
+from .text import quoted
 
 WINDOW = 1132
 BESIDE_ICON = " " * 6
@@ -251,6 +252,6 @@ def press(_=""):
     if kind == "next" and playlist:
         xbmc.executebuiltin("PlayerControl(Next)")
     elif kind == "next" and file:
-        xbmc.executebuiltin(f'PlayMedia("{file}",noresume)')
+        xbmc.executebuiltin(f"PlayMedia({quoted(file)},noresume)")
     elif kind:
         xbmc.executebuiltin("Action(ChapterOrBigStepForward)")
