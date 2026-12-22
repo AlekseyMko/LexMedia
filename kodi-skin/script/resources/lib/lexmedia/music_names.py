@@ -58,12 +58,12 @@ def fits(first, stamp):
 
 
 def spelling(name):
-    return (b":%d\t" % (zlib.crc32(name.encode("utf-8", "replace")) & 0xFFFF)).translate(AS_CAPITALS)
+    return (b":%d" % (zlib.crc32(name.encode("utf-8", "replace")) & 0xFFFF)).translate(AS_CAPITALS)
 
 
 def line(kind, number, name, artists=()):
     head = kind.encode() + (b"%d" % number).translate(AS_CAPITALS) + spelling(name)
-    return head + f"{search.simplified(name)}\t{search.simplified(' '.join(artists))}\n".encode()
+    return head + f"\t{search.simplified(name)}\t{search.simplified(' '.join(artists))}\n".encode()
 
 
 def build(path, stamp, answers, scope):
@@ -129,22 +129,17 @@ def find(path, typed, stopped):
 
 
 def matches(chunk, query, wanted):
-    """(kind, number, rank) of the lines that match, those with a rank below `wanted` for certain. The text is searched without its spaces,
-    which finds a name written as one word too; the line with spaces tells the rank."""
-    packed = chunk.translate(None, b" ")
-    if wanted <= search.STARTS:
-        needle = f"\t{query.packed}\t".encode()
-    elif wanted <= search.WORD_STARTS:
-        needle = f"\t{query.packed}".encode()
-    else:
-        needle = max(query.words, key=len).encode()
-    exact, at, line_at = spelling(query.typed), packed.find(needle), 0
-    while at >= 0:
-        start = packed.rfind(b"\n", 0, at)
-        head = packed[start:packed.index(b"\t", start) + 1]
-        line_at = chunk.index(head, line_at)
-        name, artists = chunk[line_at + len(head):chunk.index(b"\n", line_at + 1)].decode().split("\t")
-        score = search.rank(query, name, head.endswith(exact), artists)
+    """(kind, number, rank) of the lines that match, those with a rank below `wanted` for certain, in the order of the file."""
+    exact, starts = spelling(query.typed), set()
+    for text, needle in zip((chunk.translate(None, b" "), chunk), map(str.encode, search.traces(query, wanted))):
+        at, start = text.find(needle) if needle else -1, 0
+        while at >= 0:
+            line_at = text.rfind(b"\n", 0, at)
+            start = chunk.index(text[line_at:text.index(b"\t", line_at) + 1], start)
+            starts.add(start)
+            at = text.find(needle, text.index(b"\n", at))
+    for start in sorted(starts):
+        head, name, artists = chunk[start:chunk.index(b"\n", start + 1)].split(b"\t")
+        score = search.rank(query, name.decode(), head.endswith(exact), artists.decode())
         if score is not None:
             yield chr(head[1]), int(head[2:head.index(b":")].translate(AS_DIGITS)), score
-        at = packed.find(needle, packed.index(b"\n", at))

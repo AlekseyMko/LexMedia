@@ -115,10 +115,23 @@ def test_people_are_compared_like_titles():
     assert search.people("zoe ofennel", films) == [{"name": "Zoë O’Fennel", "thumbnail": "p", "films": 2}]
 
 
-def test_a_name_is_simplified_once(monkeypatch):
-    done = []
-    monkeypatch.setattr(search, "simplified", lambda text, simplified=search.simplified: done.append(text) or simplified(text))
-    search.NAMES.clear()
+def test_a_name_is_simplified_once():
+    search.simplified_once.cache_clear()
     for typed in ("tea", "teapot"):
         assert search.best(typed, ["Teapot Song"], lambda item: (item,)) == ["Teapot Song"]
-    assert done == ["tea", "Teapot Song", "teapot"]
+    assert search.simplified_once.cache_info().misses == 1
+
+
+LINES = [("velvet lantern", ""), ("the velvet lantern", "owls"), ("bobcat", "velvet"), ("vel vet", ""), ("blue", "velvet lantern"), ("crushedvelvet", ""), ("velvet", "velvet")]
+
+
+@pytest.mark.parametrize("limit", range(search.WHOLE, search.NO_RANK + 1))
+@pytest.mark.parametrize("typed", ["velvet", "velvet lantern", "vel", "lantern velvet", "e", "owls velvet"])
+def test_a_line_without_the_traces_of_a_rank_does_not_have_it(typed, limit):
+    query = search.asked(typed)
+    packed, spaced = search.traces(query, limit)
+    for name, artists in LINES:
+        line = f"\t{name}\t{artists}\n"
+        if packed not in line.replace(" ", "") and not (spaced and spaced in line):
+            score = search.rank(query, name, True, artists)
+            assert score is None or score >= limit

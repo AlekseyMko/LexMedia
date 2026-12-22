@@ -1,9 +1,9 @@
 """The results of the search in one list, grouped by kind as the chips over them."""
 import unicodedata
 from collections import namedtuple
+from functools import lru_cache
 
-from . import languages
-
+from . import category_paths, languages
 from .translations import HELPER
 
 KINDS = ("movies", "shows", "episodes", "artists", "albums", "songs", "people", "stations")
@@ -15,7 +15,7 @@ APOSTROPHES = "'`\u2018\u2019\u201b\u02bb\u02bc\u05f3"
 VOWEL_SIGNS, NUKTA, KANA_VOICING, VIRAMA = 0, 7, 8, 9
 KATAKANA_AFTER_HIRAGANA = 0x60
 AS_TYPED, WHOLE, STARTS, WORD_STARTS, INSIDE, WITH_ARTISTS, NO_RANK = range(7)
-Asked = namedtuple("Asked", "typed text words packed form")
+Asked = namedtuple("Asked", "typed text words longest packed form")
 
 
 def texts(language):
@@ -49,15 +49,7 @@ def unstroked(letter):
         return letter
 
 
-class Simplified(dict):
-    """The simplified form of each name, worked out once while the search is open."""
-
-    def __missing__(self, name):
-        self[name] = simplified(name)
-        return self[name]
-
-
-LETTERS, NAMES = Letters(), Simplified()
+LETTERS = Letters()
 
 
 def simplified(text):
@@ -69,15 +61,18 @@ def simplified(text):
     return " ".join(unicodedata.normalize("NFC", folded.translate(LETTERS)).split())
 
 
+simplified_once = lru_cache(maxsize=None)(simplified)
+
+
 def asked(typed):
     """A query ready to compare: `packed` has no spaces, `form` turns a name into what it is compared with. A query of signs only, such as
     "+", is compared as typed, without case."""
     typed = typed.strip()
     text = simplified(typed)
-    form = NAMES.__getitem__ if text else str.casefold
+    form = simplified_once if text else str.casefold
     text = text or typed.casefold()
     words = text.split()
-    return Asked(typed, text, words, "".join(words), form)
+    return Asked(typed, text, words, max(words, key=len, default=""), "".join(words), form)
 
 
 def across_words(packed, text):
@@ -92,6 +87,8 @@ def rank(query, name, exact=False, artists=""):
     """Lower is better, None does not match. Every word has to occur in the name or together with the artists; spaces may be missing on
     either side. `exact` tells that the name is spelled as typed."""
     packed = name.replace(" ", "")
+    if not artists and query.longest not in packed:
+        return None
     if packed == query.packed:
         return AS_TYPED if exact else WHOLE
     if packed.startswith(query.packed):
@@ -106,13 +103,29 @@ def rank(query, name, exact=False, artists=""):
     return None
 
 
+def traces(query, limit):
+    """What a line of a name and its artists, each after a tab, has to contain for a rank better than `limit`: the first text when its
+    spaces are left out, or the second, if any, as it is."""
+    if limit <= STARTS:
+        return f"\t{query.packed}\t", ""
+    if limit <= WORD_STARTS:
+        return f"\t{query.packed}", ""
+    if limit <= INSIDE:
+        return f"\t{query.packed}", f" {query.text}"
+    return query.longest, ""
+
+
+def score(query, name):
+    return rank(query, query.form(name), name == query.typed)
+
+
 def best(typed, found, names):
     """`names` gives every text of an item that may match."""
     query, ranked = asked(typed), []
     if not query.text:
         return []
     for order, item in enumerate(found):
-        ranks = [score for name in names(item) if name and (score := rank(query, query.form(name), name == query.typed)) is not None]
+        ranks = [number for name in names(item) if name and (number := score(query, name)) is not None]
         if ranks:
             ranked.append((min(ranks), order, item))
     return [item for _, _, item in sorted(ranked, key=lambda entry: entry[:2])]
@@ -127,7 +140,7 @@ def people(typed, films):
         for person in film.get("cast", []):
             name = person["name"]
             if name not in ranks:
-                ranks[name] = rank(query, query.form(name), name == query.typed)
+                ranks[name] = score(query, name)
             if ranks[name] is not None:
                 held = found.setdefault(name, {"name": name, "thumbnail": "", "films": 0})
                 held["films"] += 1
@@ -164,12 +177,8 @@ def spellings(query):
     return out
 
 
-def music_filter(field, query, scope=None):
-    """AudioLibrary's filter for the items whose `field` contains the query; `scope` is a rule for their folders."""
-    named = {"or": [{"field": field, "operator": "contains", "value": text} for text in spellings(query)]}
-    return {"and": [scope, named]} if scope else named
-
-
 def music_question(field, query, properties, scope=None):
-    """AudioLibrary parameters for the matching items, enough of them to rank."""
-    return {"filter": music_filter(field, query, scope), "properties": properties, "limits": {"start": 0, "end": MUSIC_ROWS}}
+    """AudioLibrary parameters for the items whose `field` contains the query, enough of them to rank; `scope` is a rule for their folders."""
+    named = {"or": [{"field": field, "operator": "contains", "value": text} for text in spellings(query)]}
+    return {"filter": category_paths.group("and", [rule for rule in (scope, named) if rule]), "properties": properties,
+            "limits": {"start": 0, "end": MUSIC_ROWS}}

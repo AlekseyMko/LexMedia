@@ -1869,7 +1869,7 @@ def indexed(kind, selections):
 def forget_library():
     SEARCH_INDEX.clear()
     SEARCH_DETAILS.clear()
-    search.NAMES.clear()
+    search.simplified_once.cache_clear()
 
 
 def names_file():
