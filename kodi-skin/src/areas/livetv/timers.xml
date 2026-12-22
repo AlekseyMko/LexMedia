@@ -3,6 +3,7 @@
 		<name>lm_tv_view</name>
 		<description>The TV channels have their own list in the window they share with the radio. Kodi opens them on the radio's first view, and a view changed before their channels are in crashes Kodi 21.3 (CGUIWindowPVRChannelsBase::UpdateButtons without a group), as on a start on Live TV. The view is asked by its name: a control in a condition is looked up in the dialog on top, such as a sheet, and the focus would be taken from it</description>
 		<start>Window.IsActive(tvchannels) + !String.IsEqual(Container.Viewmode,$LOCALIZE[19019]) + Integer.IsGreater(Container.NumItems,0)</start>
+		<pending>start</pending>
 		<stop>!Window.IsActive(tvchannels) | String.IsEqual(Container.Viewmode,$LOCALIZE[19019])</stop>
 		<onstart>Container.SetViewMode(56)</onstart>
 		<onstart>SetFocus(56)</onstart>

@@ -239,7 +239,8 @@ def test_music_is_found_by_the_names_of_folders_and_files(tmp_path):
         file = tmp_path / name
         file.parent.mkdir(parents=True, exist_ok=True)
         file.touch()
-    albums, songs = search.music_files("cat", f"{tmp_path}/")
+    from lexmedia import music
+    albums, songs = search.music_files("cat", f"{tmp_path}/", music.LocalAccess(str(tmp_path), lambda: True))
     assert [album["title"] for album in albums] == ["Album of Cats"]
     assert [(song["artist"], song["title"]) for song in songs] == [("Cat Stevens", "Wild World"), ("Dio", "Cat Dance")]
     assert search.song_of("/fixtures/Music/Jazz/Solo.mp3")["title"] == "Solo"

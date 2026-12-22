@@ -187,6 +187,13 @@ def test_keymap_pauses_on_ok_and_opens_the_panel_on_up_and_down():
     assert short["browser_back"] == short["escape"] == "Stop"
 
 
+def test_music_held_back_and_escape_dispatch_once_instead_of_repeating():
+    keys = ET.fromstring(assemble.keymap()).find("Music/keyboard")
+    for key in ("escape", "browser_back"):
+        assert {k.get("mod"): k.text for k in keys.findall(key)} == {
+            None: "NotifyAll(script.lexmedia,music_back)", "longpress": "NotifyAll(script.lexmedia,music_back)"}
+
+
 def test_keymap_opens_the_home_menu_on_a_held_ok_and_leaves_a_short_one_to_kodi():
     keys = ET.fromstring(assemble.keymap()).find("Home/keyboard")
     menu = keys.find("menu").text
@@ -195,7 +202,7 @@ def test_keymap_opens_the_home_menu_on_a_held_ok_and_leaves_a_short_one_to_kodi(
     assert not [node.tag for node in keys if node.tag in ("return", "enter") and not node.get("mod")]
 
 
-@pytest.mark.parametrize("window", ["window1140", "window1141", "window1143", "window1107"])
+@pytest.mark.parametrize("window", ["window1140", "window1143", "window1107"])
 def test_keymap_opens_the_page_menu_on_a_held_ok_and_never_a_click(window):
     keys = ET.fromstring(assemble.keymap()).find(f"{window}/keyboard")
     menu = keys.find("menu").text

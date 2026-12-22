@@ -3,6 +3,8 @@
 	<defaultcontrol always="true">9991</defaultcontrol>
 	<backgroundcolor>lm_background</backgroundcolor>
 	<onunload>ClearProperty(lm.menu,home)</onunload>
+	<onunload condition="$EXP[lm_native_detail_return]">LexMedia(page_done)</onunload>
+	<onunload condition="$EXP[lm_native_detail_return]">SetProperty(lm.return,1,home)</onunload>
 	<animation effect="fade" start="0" end="100" time="220" condition="!$EXP[lm_reduced]">WindowOpen</animation>
 	<animation effect="fade" start="100" end="0" time="180" condition="!$EXP[lm_reduced]">WindowClose</animation>
 	<controls>

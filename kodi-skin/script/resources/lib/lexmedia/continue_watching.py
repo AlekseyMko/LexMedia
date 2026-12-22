@@ -1,5 +1,5 @@
 """The mixed "Continue Watching" row: films and episodes left half way, then the next episode of every show in progress."""
-from . import library, titles
+from . import category_paths, library, titles
 
 LIMIT = 20
 PLAYED = 50  # pictures played_1 to played_50 of builder/areas/shared.py
@@ -42,25 +42,33 @@ def merge(movies, episodes, following, limit=LIMIT, language="en"):
     return sorted(entries, key=lambda item: item["lastplayed"], reverse=True)[:limit]
 
 
-def library_of(item):
+def library_of(item, selections=None):
     if item["dbtype"] == "episode":
         return "series"
-    return library.movie_library(item)
+    return library.movie_library(item, selections)
 
 
-def shown(entries, hidden):
+def shown(entries, hidden, selections=None):
     """What is left of the entries when the libraries in hidden (movies, cartoons, series) are hidden."""
-    return [item for item in entries if library_of(item) not in hidden]
+    omitted = set(hidden) | {""}
+    return [item for item in entries if library_of(item, selections) not in omitted]
 
 
-def collect(call, language="en"):
+def collect(call, language="en", selections=None):
     """Watched episodes are left out of the in-progress ones, so their show offers the next unwatched episode."""
+    selections = selections or {}
     movies = call("VideoLibrary.GetMovies", {"filter": IN_PROGRESS, "properties": MOVIE}).get("movies", [])
-    episodes = call("VideoLibrary.GetEpisodes", {"filter": IN_PROGRESS, "properties": EPISODE + ["playcount"]}).get("episodes", [])
+    if selections.get("movies") or selections.get("cartoons"):
+        prepared = category_paths.movie_roots(selections)
+        movies = [item for item in movies if category_paths.classify(item, prepared)]
+    shows = library.selected_show_ids(call, selections)
+    episodes = library.scoped_episodes(call, {"filter": IN_PROGRESS, "properties": EPISODE + ["playcount"]}, shows, selections)
     episodes = [item for item in episodes if not item.get("playcount")]
     following = []
     for show in call("VideoLibrary.GetInProgressTVShows", {"properties": ["lastplayed"]}).get("tvshows", []):
-        season = call("VideoLibrary.GetEpisodes", {"tvshowid": show["tvshowid"], "properties": EPISODE + ["playcount"]}).get("episodes", [])
+        if shows is not None and show["tvshowid"] not in shows:
+            continue
+        season = library.scoped_episodes(call, {"tvshowid": show["tvshowid"], "properties": EPISODE + ["playcount"]}, selections=selections)
         upcoming = titles.next_episode(season)
         if upcoming and not upcoming.get("playcount"):
             following.append((upcoming, show["lastplayed"]))

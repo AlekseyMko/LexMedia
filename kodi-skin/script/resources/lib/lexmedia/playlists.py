@@ -16,8 +16,23 @@ def listed(names):
     return sorted(found, key=lambda one: one["name"].casefold())
 
 
-def paths(text):
-    return [line.strip() for line in text.splitlines() if line.strip() and not line.startswith("#")]
+def editable_entries(text):
+    entries, pending, header = [], "", False
+    for line in text.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
+        if not line.strip():
+            continue
+        if line == "#EXTM3U" and not (header or pending or entries):
+            header = True
+        elif line.startswith("#EXTINF:") and not pending:
+            pending = line
+        elif line.startswith("#") or line != line.strip() or "\x00" in line:
+            raise ValueError("Unsupported playlist directive or path")
+        else:
+            entries.append(f"{pending}\n{line}" if pending else line)
+            pending = ""
+    if pending:
+        raise ValueError("Missing playlist entry")
+    return entries
 
 
 def text(entries):

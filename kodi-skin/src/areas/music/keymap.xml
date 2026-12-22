@@ -15,7 +15,9 @@
   <Music>
     <keyboard>
       <browser_back>LexMedia(music_back)</browser_back>
+      <browser_back mod="longpress">LexMedia(music_back)</browser_back>
       <escape>LexMedia(music_back)</escape>
+      <escape mod="longpress">LexMedia(music_back)</escape>
       <menu>LexMedia(music_menu,row)</menu>
       <c>LexMedia(music_menu,row)</c>
       <return>LexMedia(music_ok)</return>

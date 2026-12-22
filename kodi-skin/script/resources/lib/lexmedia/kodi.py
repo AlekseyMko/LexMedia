@@ -59,20 +59,24 @@ def show_sheet(window, name, rows, place=None, last=False):
 
     Kodi reads the properties of such a list once a second while it is open, so the focus waits until the new rows are in.
     """
-    stamp = str(time.time())
-    write_rows(name, [row | {"chosen": "true" if row.get("chosen") else "", "stamp": stamp} for row in rows], SHEET_FIELDS)
-    if not xbmc.getCondVisibility(f"Window.IsActive({window})"):
-        xbmc.executebuiltin(f"ActivateWindow({window})")
-    wait_for(lambda: xbmc.getInfoLabel(f"Container({SHEET_LIST}).ListItemAbsolute(0).Property(stamp)") == stamp)
-    if place is None:
-        chosen = [number for number, row in enumerate(rows) if row.get("chosen")]
-        place = (chosen[-1] if last else chosen[0]) if chosen else 0
-    xbmc.executebuiltin(f"SetFocus({SHEET_LIST},{place},absolute)")
-    for _ in range(SHEET_FOCUS_TRIES):
-        xbmc.sleep(WAIT_STEP_MS)
-        if not xbmc.getCondVisibility(f"Window.IsActive({window})") or xbmc.getCondVisibility(f"Control.HasFocus({SHEET_LIST})"):
-            break
+    home().setProperty("lm.sheet.settling", "1")
+    try:
+        stamp = str(time.time())
+        write_rows(name, [row | {"chosen": "true" if row.get("chosen") else "", "stamp": stamp} for row in rows], SHEET_FIELDS)
+        if not xbmc.getCondVisibility(f"Window.IsActive({window})"):
+            xbmc.executebuiltin(f"ActivateWindow({window})")
+        wait_for(lambda: xbmc.getInfoLabel(f"Container({SHEET_LIST}).ListItemAbsolute(0).Property(stamp)") == stamp)
+        if place is None:
+            chosen = [number for number, row in enumerate(rows) if row.get("chosen")]
+            place = (chosen[-1] if last else chosen[0]) if chosen else 0
         xbmc.executebuiltin(f"SetFocus({SHEET_LIST},{place},absolute)")
+        for _ in range(SHEET_FOCUS_TRIES):
+            xbmc.sleep(WAIT_STEP_MS)
+            if not xbmc.getCondVisibility(f"Window.IsActive({window})") or xbmc.getCondVisibility(f"Control.HasFocus({SHEET_LIST})"):
+                break
+            xbmc.executebuiltin(f"SetFocus({SHEET_LIST},{place},absolute)")
+    finally:
+        home().clearProperty("lm.sheet.settling")
 
 
 def read(picture):

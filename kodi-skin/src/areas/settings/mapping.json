@@ -300,6 +300,7 @@
   "view_mode": {
    "how": "skin",
    "kind": "choice",
+   "reload": true,
    "as_bool": true,
    "values": {
     "GRID": "",
@@ -567,7 +568,7 @@
    "how": "skin",
    "kind": "bool",
    "name": "click_pauses",
-   "then": "LexMedia(keys_changed)",
+   "click": "LexMedia(keys_changed,click_pauses)",
    "status": "works",
    "owner": "settings",
    "effect": "a click on the film, and on the empty part of the panel, plays or pauses"

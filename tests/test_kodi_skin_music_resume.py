@@ -92,37 +92,44 @@ def test_radio_resume_only_seeks_waiting_song(playing, monkeypatch):
     assert opens == [(12, 73, False), (30, 0, False)]
 
 
-@pytest.mark.parametrize("wrong_song", [False, True])
-def test_park_seeks_only_the_arrived_song(playing, monkeypatch, wrong_song):
+@pytest.mark.parametrize("wrong_song,switched_during_seek", [(False, False), (True, False), (False, True)])
+def test_park_seeks_and_pauses_only_the_arrived_song(playing, monkeypatch, wrong_song, switched_during_seek):
     area, player = playing
     player.audio = False
+    speed = 1
     calls = []
     original = area.kodi.call
 
     def call(method, params):
+        nonlocal speed
         calls.append((method, params))
         if method == "Player.GetProperties" and "time" in params["properties"] and not player.seconds:
             player.seconds = 1
         if method == "Player.GetItem":
             return {"item": {"file": player.files[player.at]}}
         if method == "Player.PlayPause":
-            monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda name: name == "Player.Paused" or player.visible(name))
-            return {"speed": 0}
+            speed = 0 if not params["play"] else 1
+            return {"speed": speed}
         if method == "Player.Open":
             player.audio = True
             player.at = params["item"]["position"] + int(wrong_song)
             player.seconds = 0
+            speed = 1
             return "OK"
         if method == "Application.GetProperties":
             return {"muted": False}
         if method == "Player.Seek":
             player.seconds = area.playback.clock_seconds(params["value"]["time"])
+            speed = 1
+            if switched_during_seek:
+                player.at += 1
+                player.seconds = 0
             return "OK"
         return original(method, params)
 
     monkeypatch.setattr(area.kodi, "call", call)
     monkeypatch.setattr(area.kodi, "wait_for", lambda check, steps: check(), raising=False)
-    monkeypatch.setattr(area, "label", lambda name: "")
+    monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda name: speed == 0 if name == "Player.Paused" else player.visible(name))
     area.park(None, 12, 73)
     seeks = [params for method, params in calls if method == "Player.Seek"]
     pauses = [params for method, params in calls if method == "Player.PlayPause"]
@@ -132,8 +139,12 @@ def test_park_seeks_only_the_arrived_song(playing, monkeypatch, wrong_song):
         assert any(method == "Player.GetProperties" and "time" in params["properties"]
                    for method, params in calls[:calls.index(("Player.Seek", seeks[0]))])
         assert seeks == [{"playerid": 0, "value": {"time": {"hours": 0, "minutes": 1, "seconds": 13, "milliseconds": 0}}}]
-        assert pauses == [{"playerid": 0, "play": False}]
-        assert saved(area) == (player.files, 12, 73)
+        if switched_during_seek:
+            assert not pauses and player.at == 13 and speed == 1
+        else:
+            assert pauses == [{"playerid": 0, "play": False}]
+            assert player.at == 12 and player.seconds == 73 and speed == 0
+            assert saved(area) == (player.files, 12, 73)
     assert calls[-1] == ("Application.SetMute", {"mute": False})
 
 

@@ -1,15 +1,18 @@
 """The library, film and show pages, the person, the item menu and the search."""
 import json
+import ntpath
+import os
 import threading
 import time
+import uuid
 from pathlib import Path
-from urllib.parse import unquote
 
 import xbmc
 import xbmcgui
 import xbmcvfs
 
-from . import area_home, kodi, library, menu, music, panel, playlists, search, titles, tree, wrap
+from . import area_home, category_paths, kodi, library, library_folders, menu, music, panel, playlists, search, titles, tree, wrap
+from .category_paths import first_file, normalized_path
 
 PAGE, SEARCH, LIBRARY = 1141, 1107, 1140
 DATA = "special://profile/addon_data/script.lexmedia/"
@@ -162,33 +165,23 @@ def read_folder(path):
 
 
 def source_paths(name):
+    selections = library_folders.load()
     if name == "shows":
-        found = kodi.call("VideoLibrary.GetEpisodes", {"properties": ["file"]}).get("episodes", [])
+        shows = library.selected_show_ids(kodi.call, selections)
+        found = library.scoped_episodes(kodi.call, {"properties": ["file"]}, shows, selections)
     else:
-        found = library.items(kodi.call, name, ["file"])
+        found = library.items(kodi.call, name, ["file"], selections)
     return {item["file"] for item in found if item.get("file")}
 
 
-def normalized_path(path):
-    normalized = path.replace("\\", "/").rstrip("/")
-    return normalized.casefold() if len(normalized) > 1 and normalized[1] == ":" else normalized
-
-
 def root_keys(root):
-    if root.startswith("multipath://"):
-        return {key for part in root.removeprefix("multipath://").split("/") if part for key in root_keys(unquote(part))}
-    return {normalized_path(root)} if root else set()
-
-
-def first_file(path):
-    return path.removeprefix("stack://").split(" , ", 1)[0] if path.startswith("stack://") else path
+    return {normalized_path(path) for path in category_paths.roots([root])}
 
 
 def source_contains(root, path):
     if root and root == path:
         return True
-    path = normalized_path(first_file(path))
-    return any(path == key or path.startswith(key + "/") for key in root_keys(root))
+    return any(category_paths.contains(candidate, path) for candidate in category_paths.roots([root]))
 
 
 def folder_index(paths):
@@ -426,7 +419,8 @@ def filters(_=""):
 def shuffle(what):
     if what == "library":
         name = current_library()
-        method, asked, key = library.question(name, [] if name == "shows" else ["file"], chosen_filters(name))
+        selections = library_folders.load()
+        method, asked, key = library.question(name, [] if name == "shows" else ["file"], chosen_filters(name), selections)
         if name == "shows":
             episodes = {"properties": ["file"], "sort": {"method": "random"}}
             shows = None
@@ -435,15 +429,12 @@ def shuffle(what):
                 if not shows:
                     nothing_to_play()
                     return
-            if shows and len(shows) > 1:
-                episodes["properties"].append("tvshowid")
-            else:
-                if shows:
-                    episodes["tvshowid"] = next(iter(shows))
+            multiple = bool(shows and len(shows) > 1)
+            if shows and not multiple:
+                episodes["tvshowid"] = next(iter(shows))
+            if not multiple and not selections.get("shows"):
                 episodes["limits"] = {"end": 200}
-            found = kodi.call("VideoLibrary.GetEpisodes", episodes).get("episodes", [])
-            if shows and len(shows) > 1:
-                found = [item for item in found if item["tvshowid"] in shows][:200]
+            found = library.scoped_episodes(kodi.call, episodes, shows if multiple else None, selections)[:200]
         else:
             found = kodi.call(method, asked).get(key, [])
         files = [item["file"] for item in found]
@@ -465,23 +456,30 @@ EPISODE_PRESS_LOCK = threading.Lock()
 EPISODE_RELEASE_MS = 200
 
 
-def is_repeat(now):
-    """A held key goes on as presses 40 ms apart, the first of them 600 to 900 ms after the press that acted (Kodi on Wayland). Anything
-    else, a quick second press included, is a press of its own."""
-    follows = now - PRESSES["last"] <= REPEAT_GAP_MS / 1000
-    first = FIRST_REPEAT_MS[0] / 1000 <= now - PRESSES["acted"] <= FIRST_REPEAT_MS[1] / 1000
-    return follows or first
+def selection_target():
+    return tuple(xbmc.getInfoLabel(field) for field in
+                 ("System.CurrentWindow", "System.CurrentControlID", "Container.FolderPath",
+                  "ListItem.FileNameAndPath", "ListItem.Label"))
 
 
 def once(act):
-    """OK acts on its first press at once and nothing waits for it. The repeats of a held key are told by their timing and let go."""
+    """Only a possible first repeat waits for the next event in a held-key burst."""
     now = time.monotonic()
     with PRESSES_LOCK:
-        repeat = is_repeat(now)
+        repeat = now - PRESSES["last"] <= REPEAT_GAP_MS / 1000
+        ambiguous = FIRST_REPEAT_MS[0] / 1000 <= now - PRESSES["acted"] <= FIRST_REPEAT_MS[1] / 1000
         PRESSES["last"] = now
-        if not repeat:
+        if not repeat and not ambiguous:
             PRESSES["acted"] = now
     try:
+        if ambiguous and not repeat:
+            target = selection_target()
+            if xbmc.Monitor().waitForAbort(REPEAT_GAP_MS / 1000) or target != selection_target():
+                return
+            with PRESSES_LOCK:
+                if PRESSES["last"] != now:
+                    return
+                PRESSES["acted"] = now
         if not repeat:
             act()
             with PRESSES_LOCK:
@@ -519,17 +517,46 @@ def episode_target(ident):
     return None
 
 
-def context_ok(_=""):
+def context_ok(mode=""):
     if not xbmc.getCondVisibility("Window.IsActive(contextmenu)"):
         return
     with EPISODE_PRESS_LOCK:
         press = EPISODE_PRESS
         if press and press["held"]:
             now = time.monotonic()
-            if now - press["last"] < EPISODE_RELEASE_MS / 1000:
+            if mode == "hold" or now - press["last"] < EPISODE_RELEASE_MS / 1000:
                 press["last"] = now
                 return
+    if mode == "hold":
+        return
     xbmc.executebuiltin("Action(Select)")
+
+
+def episode_hold(_=""):
+    global EPISODE_PRESS
+    ident = xbmc.getInfoLabel("Container(860).ListItem.DBID")
+    target = episode_target(ident)
+    if target is None:
+        if EPISODE_PRESS is None and not xbmc.getCondVisibility("Control.HasFocus(860) | System.HasActiveModalDialog"):
+            menu_command()
+        return
+    now = time.monotonic()
+    with EPISODE_PRESS_LOCK:
+        press = EPISODE_PRESS
+        if press:
+            if press["target"] == target:
+                press["last"] = now
+                press["held"] = True
+            return
+        press = {"target": target, "start": now, "last": now, "repeat": None, "held": True, "decided": True}
+        EPISODE_PRESS = press
+    try:
+        if episode_target(ident) == target:
+            menu_command("", "episode", ident)
+    finally:
+        with EPISODE_PRESS_LOCK:
+            if EPISODE_PRESS is press:
+                EPISODE_PRESS = None
 
 
 def episode_ok(ident=""):
@@ -854,11 +881,20 @@ def describe_show(page, say, faces):
     item = fetch("VideoLibrary.GetTVShowDetails", {"tvshowid": page["id"], "properties": SHOW}, "tvshowdetails", say)
     if not item:
         return
-    describe_title(item, say, faces)
-    describe_similar(item, "tvshow")
+    selections = library_folders.load()
     seasons = kodi.call("VideoLibrary.GetSeasons", {"tvshowid": page["id"], "properties": ["title", "season", "episode", "watchedepisodes"],
                                                     "sort": {"method": "season", "order": "ascending"}}).get("seasons", [])
-    episodes = kodi.call("VideoLibrary.GetEpisodes", {"tvshowid": page["id"], "properties": EPISODE}).get("episodes", [])
+    episodes = library.scoped_episodes(kodi.call, {"tvshowid": page["id"], "properties": EPISODE}, selections=selections)
+    if selections.get("shows"):
+        scoped_seasons = []
+        for season in seasons:
+            found = [episode for episode in episodes if episode["season"] == season["season"]]
+            if found:
+                scoped_seasons.append(season | {"episode": len(found), "watchedepisodes": sum(bool(episode["playcount"]) for episode in found)})
+        seasons = scoped_seasons
+        item = item | {"episode": len(episodes), "watchedepisodes": sum(bool(episode["playcount"]) for episode in episodes)}
+    describe_title(item, say, faces)
+    describe_similar(item, "tvshow")
     seasons = titles.season_order(seasons, skin_string("specials"), titles.first_aired(episodes))[:SEASONS]
     following = titles.next_episode(episodes)
     flat = titles.flattened(seasons)
@@ -938,7 +974,7 @@ def page_files():
     page = held[-1]
     if page["kind"] == "set":
         return set_details(page["id"]).get("movies", [])
-    return kodi.call("VideoLibrary.GetEpisodes", {"tvshowid": page["id"], "properties": ["file"]}).get("episodes", [])
+    return library.scoped_episodes(kodi.call, {"tvshowid": page["id"], "properties": ["file"]}, selections=library_folders.load())
 
 
 def play(_=""):
@@ -1025,7 +1061,8 @@ def menu_command(where="", kind="", ident=""):
     if where == "page" and kind == "tvshow":
         item["started"] = bool(place("p.started"))
     say = menu.texts(kodi.spoken())
-    entries = menu.entries(item, kind, where)
+    allow_delete = kind in ("movie", "episode") and menu.deletable(item.get("file", "")) and file_deletion_allowed()
+    entries = menu.entries(item, kind, where, allow_delete=allow_delete)
     native = where != "page" and kind != "season"
     put("menu.title", item["title"])
     picked = xbmcgui.Dialog().contextmenu([say[entry] for entry in entries] + ([say["more"]] if native else []))
@@ -1044,13 +1081,13 @@ def menu_pick(kind, ident, key):
 
 
 def season_files(item, ident):
-    found = kodi.call("VideoLibrary.GetEpisodes", {"tvshowid": item["tvshowid"], "season": item["season"],
-                                                   "properties": ["file", "season", "episode"], "sort": {"method": "episode", "order": "ascending"}}).get("episodes", [])
+    found = library.scoped_episodes(kodi.call, {"tvshowid": item["tvshowid"], "season": item["season"],
+                                               "properties": ["file", "season", "episode"], "sort": {"method": "episode", "order": "ascending"}}, selections=library_folders.load())
     return [one["file"] for one in found]
 
 
 def show_files(ident, specials=True):
-    found = kodi.call("VideoLibrary.GetEpisodes", {"tvshowid": ident, "properties": ["file", "season", "episode"]}).get("episodes", [])
+    found = library.scoped_episodes(kodi.call, {"tvshowid": ident, "properties": ["file", "season", "episode"]}, selections=library_folders.load())
     found = sorted(found, key=lambda one: (one["season"] or 9999, one["episode"]))
     return [one["file"] for one in found if specials or one["season"]]
 
@@ -1123,7 +1160,7 @@ def file_info(item):
 def mark(kind, ident, seen):
     if kind == "season":
         season = details("season", ident)
-        for one in kodi.call("VideoLibrary.GetEpisodes", {"tvshowid": season["tvshowid"], "season": season["season"], "properties": ["playcount"]}).get("episodes", []):
+        for one in library.scoped_episodes(kodi.call, {"tvshowid": season["tvshowid"], "season": season["season"], "properties": ["playcount"]}, selections=library_folders.load()):
             if bool(one["playcount"]) != seen:
                 kodi.call(*menu.watched_call("episode", one["episodeid"], seen))
     elif kind == "set":
@@ -1131,7 +1168,7 @@ def mark(kind, ident, seen):
             if bool(one["playcount"]) != seen:
                 kodi.call(*menu.watched_call("movie", one["movieid"], seen))
     elif kind == "tvshow":
-        for one in kodi.call("VideoLibrary.GetEpisodes", {"tvshowid": ident, "properties": ["playcount"]}).get("episodes", []):
+        for one in library.scoped_episodes(kodi.call, {"tvshowid": ident, "properties": ["playcount"]}, selections=library_folders.load()):
             if bool(one["playcount"]) != seen:
                 kodi.call(*menu.watched_call("episode", one["episodeid"], seen))
     else:
@@ -1226,9 +1263,9 @@ def show_pick(target):
     say = menu.texts(kodi.spoken())
     ADDING["target"] = target
     if target == "playlist":
-        rows = [{"label": f"{one['name']}  ·  {playlists.card(one, 0 if one['smart'] else len(playlist_entries(PLAYLIST_FOLDER + one['file'])), kodi.spoken())['subtitle']}",
+        rows = [{"label": f"{one['name']}  ·  {one['subtitle']}",
                  "file": one["file"], "smart": "1" if one["smart"] else ""}
-                for one in playlists.listed(xbmcvfs.listdir(PLAYLIST_FOLDER)[1])]
+                for one in playlist_cards()]
     else:
         found = kodi.call("VideoLibrary.GetMovieSets", {"properties": ["title"], "sort": {"method": "title", "order": "ascending"}}).get("sets", [])
         rows = [{"label": one["title"], "name": one["title"]} for one in found]
@@ -1252,8 +1289,20 @@ def pick(at="new"):
         if at == "new" and not name:
             return
         path = PLAYLIST_FOLDER + file
-        existed = xbmcvfs.exists(path)
-        playlist_store(path, [*(playlist_entries(path) if existed else []), *files_of(item, kind, ident)])
+        target = playlist_target(path)
+        if target is None:
+            playlist_notice(title, xbmc.getLocalizedString(40005))
+            return
+        if not xbmcgui.Dialog().yesno(xbmc.getLocalizedString(526), str(target)):
+            return
+        existed = target.exists()
+        previous = playlist_entries(path) if existed else []
+        if previous is None:
+            playlist_notice(title, xbmc.getLocalizedString(40005))
+            return
+        if not playlist_store(path, [*previous, *files_of(item, kind, ident)], previous):
+            playlist_notice(title, xbmc.getLocalizedString(329))
+            return
         playlist_notice(title, say["playlist_added" if existed else "playlist_created"])
     else:
         name = xbmcgui.Dialog().input(say["collection_name"]).strip() if at == "new" else place(f"pick.{at}.name")
@@ -1338,15 +1387,20 @@ def relocated(item):
     return next((one["movieid"] for one in found if one["file"] == item.get("file")), 0)
 
 
+def file_deletion_allowed():
+    setting = kodi.call("Settings.GetSettingValue", {"setting": "filelists.allowfiledeletion"})
+    return isinstance(setting, dict) and setting.get("value") is True
+
+
 def delete_item(kind, ident, item, say):
     path, title = item.get("file", ""), item.get("title", "")
-    if not menu.deletable(path) or not xbmcvfs.exists(path):
+    if kind not in ("movie", "episode") or not file_deletion_allowed() or not menu.deletable(path) or not xbmcvfs.exists(path):
         playlist_notice(title, say["delete_failed"])
         return
-    folder, name = path.rsplit("/", 1)
+    folder, name = ntpath.split(path)
     if not xbmcgui.Dialog().yesno(say[f"delete_{kind}_title"], f"{name}\n{folder}", nolabel=say["cancel"], yeslabel=say[f"delete_{kind}"]):
         return
-    if not xbmcvfs.delete(path) or kodi.call(*menu.remove_call(kind, ident)) != "OK":
+    if not file_deletion_allowed() or not xbmcvfs.delete(path) or kodi.call(*menu.remove_call(kind, ident)) != "OK":
         playlist_notice(title, say["delete_failed"])
         return
     playlist_notice(title, say["deleted"])
@@ -1361,6 +1415,7 @@ def delete_item(kind, ident, item, say):
 # playlists
 
 PLAYLIST_PAGE, PLAYLIST_CARDS, PLAYLIST_ROWS = 1143, 200, 500
+PLAYLIST_EDIT = None
 PLAYLIST_FOLDER = "special://profile/playlists/video/"
 PLAYLIST_MUSIC_FOLDER = "special://profile/playlists/music/"
 PLAYLIST_ITEM = ["title", "art", "runtime", "showtitle", "season", "episode", "duration", "artist", "year", "file"]
@@ -1372,13 +1427,43 @@ def playlist_text(name):
 
 
 def playlist_entries(path):
-    with xbmcvfs.File(path) as file:
-        return playlists.paths(bytes(file.readBytes()).decode("utf-8", "replace"))
+    target = playlist_target(path)
+    if target is None:
+        return None
+    try:
+        return playlists.editable_entries(target.read_bytes().decode("utf-8-sig"))
+    except (OSError, ValueError):
+        return None
 
 
-def playlist_store(path, entries):
-    with xbmcvfs.File(path, "w") as file:
-        file.write(bytearray(playlists.text(entries).encode("utf-8")))
+def playlist_store(path, entries, expected=None):
+    target = playlist_target(path)
+    if target is None:
+        return False
+    temp = target.with_name(f".{target.name}.{uuid.uuid4().hex}.tmp")
+    try:
+        previous = playlist_bytes(target)
+        current = playlists.editable_entries(previous.decode("utf-8-sig")) if previous is not None else []
+        if expected is not None and current != expected:
+            return False
+        data = playlists.text(entries).encode("utf-8")
+        if playlists.editable_entries(data.decode("utf-8")) != entries:
+            return False
+        with xbmcvfs.File(str(temp), "w") as file:
+            if not file.write(bytearray(data)):
+                return False
+        if temp.read_bytes() != data or playlist_target(path) != target or playlist_bytes(target) != previous:
+            return False
+        # Kodi's Windows VFS rename cannot replace an existing file.
+        temp.replace(target)
+        return True
+    except (OSError, ValueError):
+        return False
+    finally:
+        try:
+            temp.unlink(missing_ok=True)
+        except OSError:
+            xbmc.log("script.lexmedia: could not remove temporary playlist", xbmc.LOGWARNING)
 
 
 def playlist_items(path, music_files=False):
@@ -1386,14 +1471,46 @@ def playlist_items(path, music_files=False):
     return [item for item in found if item.get("filetype") != "directory"]
 
 
-def playlists_tab(kind=""):
+def playlist_bytes(target):
+    try:
+        return target.read_bytes()
+    except FileNotFoundError:
+        return None
+
+
+def playlist_target(path):
+    if not path:
+        return None
+    folder, name = path.rsplit("/", 1) if "/" in path else ("", path)
+    if folder + "/" not in (PLAYLIST_FOLDER, PLAYLIST_MUSIC_FOLDER) or any(char in name for char in playlists.FORBIDDEN + "\x00\r\n") or not name.endswith((".m3u", ".m3u8")):
+        return None
+    target = Path(xbmcvfs.translatePath(path))
+    profile = Path(xbmcvfs.translatePath("special://profile/"))
+    if not target.is_absolute() or not profile.is_absolute():
+        return None
+    try:
+        expected = profile.resolve() / path.removeprefix("special://profile/")
+        if target.is_symlink() or target.parent.resolve() != expected.parent or target.name != expected.name or target.exists() and not target.is_file():
+            return None
+        return expected
+    except (OSError, RuntimeError):
+        return None
+
+
+def playlist_cards(kind=""):
     folder = PLAYLIST_MUSIC_FOLDER if kind == "music" else PLAYLIST_FOLDER
     language = kodi.spoken()
-    names = xbmcvfs.listdir(folder)[1]
+    found = kodi.call("Files.GetDirectory", {"directory": folder, "media": "files"}).get("files", [])
+    names = [ntpath.basename(item["file"].rstrip("/\\")) for item in found if item.get("file")]
     rows = []
     for one in playlists.listed(names):
-        count = 0 if one["smart"] else len(playlist_entries(folder + one["file"]))
+        count = 0 if one["smart"] else len(playlist_items(folder + one["file"], kind == "music"))
         rows.append(playlists.card(one, count, language))
+    return rows
+
+
+def playlists_tab(kind=""):
+    rows = playlist_cards(kind)
     put_rows("plist", rows, PLAYLIST_CARDS)
     kodi.home().setProperty("lm.plist.count", str(len(rows)))
 
@@ -1413,8 +1530,7 @@ def playlist_read_rows():
 
 
 def playlist_wait_rows(stamp, count):
-    if count:
-        wait_for(f"String.IsEqual(Container(1350).ListItemAbsolute(0).Property(stamp),{stamp})", PLAYLIST_STAMPED)
+    return not count or wait_for(f"String.IsEqual(Container(1350).ListItemAbsolute(0).Property(stamp),{stamp})", PLAYLIST_STAMPED)
 
 
 def playlist_open(at, kind=""):
@@ -1425,6 +1541,7 @@ def playlist_open(at, kind=""):
 
 
 def open_playlist(at, music_files=False):
+    global PLAYLIST_EDIT
     name = place(f"plist.{at}.name")
     if not name:
         return
@@ -1433,6 +1550,7 @@ def open_playlist(at, music_files=False):
     put("pl.smart", place(f"plist.{at}.smart"))
     put("pl.music", "1" if music_files else "")
     put("pl.edit", "")
+    PLAYLIST_EDIT = None
     playlist_read_rows()
     put("return", "1")
     xbmc.executebuiltin(f"ActivateWindow({PLAYLIST_PAGE})")
@@ -1480,54 +1598,132 @@ def playlist_row_focus(row, arrow=""):
         xbmc.executebuiltin(f"SetFocus({arrow})")
 
 
+def playlist_displayed():
+    return [tuple(place(f"pl.{at}.{field}") for field in ("file", "name", "subtitle")) for at in range(min(PLAYLIST_ROWS, number(place("pl.count"))))]
+
+
+def playlist_matches_rows(path, entries):
+    target = playlist_target(path)
+    count = number(place("pl.count"))
+    if target is None or count != len(entries) or count > PLAYLIST_ROWS:
+        return False
+    files = playlist_files()
+    for entry, shown in zip(entries, files):
+        raw = entry.rsplit("\n", 1)[-1]
+        if raw == shown:
+            continue
+        if not shown or "://" in raw or "://" in shown:
+            return False
+        expected = os.path.normcase(os.path.normpath(target.parent / raw))
+        if expected != os.path.normcase(os.path.normpath(shown)):
+            return False
+    return True
+
+
+def playlist_reload_edit(entries, row=None, arrow=""):
+    global PLAYLIST_EDIT
+    path = place("pl.file")
+    PLAYLIST_EDIT = None
+    stamp, count = playlist_read_rows()
+    ready = playlist_wait_rows(stamp, count)
+    current = playlist_entries(path)
+    if ready and entries is not None and current == entries and path == place("pl.file") and playlist_matches_rows(path, entries):
+        PLAYLIST_EDIT = (path, tuple(entries))
+    if row is not None and path == place("pl.file"):
+        playlist_row_focus(row, arrow if PLAYLIST_EDIT else "")
+    return PLAYLIST_EDIT is not None
+
+
 def playlist_edit(how=""):
+    global PLAYLIST_EDIT
     if place("pl.edit"):
+        PLAYLIST_EDIT = None
         put("pl.edit", "")
         target = 1303 if how == "back" else 1301
         wait_for("Control.IsVisible(1301) + Control.IsEnabled(1303)")
         xbmc.executebuiltin(f"SetFocus({target})")
     else:
+        path = place("pl.file")
+        target = playlist_target(path)
+        if target is None:
+            playlist_notice(place("pl.name"), xbmc.getLocalizedString(40005))
+            return
+        if not xbmcgui.Dialog().yesno(xbmc.getLocalizedString(586), str(target)):
+            return
+        entries = playlist_entries(path)
+        if entries is None:
+            playlist_notice(place("pl.name"), xbmc.getLocalizedString(40005))
+            return
+        before = playlist_displayed()
+        if not playlist_reload_edit(entries):
+            playlist_notice(place("pl.name"), xbmc.getLocalizedString(329))
+            return
+        if playlist_displayed() != before:
+            playlist_notice(place("pl.name"), playlist_text("changed"))
         put("pl.edit", "1")
         wait_for("Control.IsVisible(1305)")
         xbmc.executebuiltin("SetFocus(1305)")
 
 
-def playlist_lines():
+def playlist_lines(row=0):
     """The lines of the open .m3u, only while they are the rows that show: a line Kodi could not read would shift every index."""
-    entries = playlist_entries(place("pl.file"))
-    return entries if len(entries) == number(place("pl.count")) else []
+    if not place("pl.edit"):
+        return []
+    path = place("pl.file")
+    entries = playlist_entries(path)
+    if entries is None:
+        playlist_reload_edit(entries, row)
+        playlist_notice(place("pl.name"), xbmc.getLocalizedString(40005))
+        return []
+    if PLAYLIST_EDIT != (path, tuple(entries)) or not playlist_matches_rows(path, entries):
+        refreshed = playlist_reload_edit(entries, row)
+        playlist_notice(place("pl.name"), playlist_text("changed") if refreshed else xbmc.getLocalizedString(329))
+        return []
+    return entries
 
 
-def playlist_changed(entries, row, arrow=""):
-    playlist_store(place("pl.file"), entries)
-    stamp, count = playlist_read_rows()
-    playlist_wait_rows(stamp, count)
-    playlist_row_focus(row, arrow)
+def playlist_changed(entries, row, arrow, previous):
+    if not playlist_store(place("pl.file"), entries, previous):
+        current = playlist_entries(place("pl.file"))
+        refreshed = current != previous and playlist_reload_edit(current, row)
+        playlist_notice(place("pl.name"), playlist_text("changed") if refreshed else xbmc.getLocalizedString(329))
+        return False
+    if playlist_reload_edit(entries, row, arrow):
+        return True
+    playlist_notice(place("pl.name"), xbmc.getLocalizedString(329))
+    return False
 
 
 def playlist_remove(at):
     row = number(at) - 1
-    entries = playlist_lines()
+    entries = playlist_lines(row)
     if not 0 <= row < len(entries):
         return
-    playlist_changed(playlists.removed(entries, row), row, "1351" if len(entries) > 1 else "")
-    playlist_notice(place("pl.name"), playlist_text("removed"))
+    if playlist_changed(playlists.removed(entries, row), row, "1351" if len(entries) > 1 else "", entries):
+        playlist_notice(place("pl.name"), playlist_text("removed"))
 
 
 def playlist_move(at, step):
     row, by = number(at) - 1, int(step)
-    entries = playlist_lines()
+    entries = playlist_lines(row)
     to = row + by
     if not 0 <= row < len(entries) or not 0 <= to < len(entries):
         return
     arrow = ("1353" if to < len(entries) - 1 else "1352") if by > 0 else ("1352" if to > 0 else "1353")
-    playlist_changed(playlists.moved(entries, row, by), to, arrow)
+    playlist_changed(playlists.moved(entries, row, by), to, arrow, entries)
 
 
 def playlist_delete_file(path, name):
-    if not xbmcgui.Dialog().yesno(playlist_text("confirm"), playlist_text("message").format(name), yeslabel=playlist_text("delete")):
+    target = playlist_target(path)
+    if target is None:
+        playlist_notice(name, xbmc.getLocalizedString(40005))
         return False
-    xbmcvfs.delete(path)
+    message = f"{playlist_text('message').format(name)}\n{target}"
+    if not xbmcgui.Dialog().yesno(playlist_text("confirm"), message, yeslabel=playlist_text("delete")):
+        return False
+    if playlist_target(path) != target or not xbmcvfs.delete(str(target)):
+        playlist_notice(name, menu.texts(kodi.spoken())["delete_failed"])
+        return False
     playlist_notice(name, playlist_text("deleted"))
     return True
 
@@ -1597,7 +1793,7 @@ def describe_similar(item, kind):
 
 def genres(_=""):
     name = current_library()
-    tiles = library.genre_tiles(library.items(kodi.call, name, ["genre", "art"]))
+    tiles = library.genre_tiles(library.items(kodi.call, name, ["genre", "art"], library_folders.load()))
     put_rows("genre", [{"name": one["label"], "colour": "C7" + one["colour"][2:], "thumb": one["picture"]} for one in tiles], GENRES)
     put("genre.library", name)
 
@@ -1622,19 +1818,43 @@ def search_visibility():
     return frozenset(name for name in ("movies", "cartoons", "series", "music", "radio") if flag(f"hide_{name}"))
 
 
+def search_key(query):
+    hidden = search_visibility()
+    selections = library_folders.load()
+    video_roots = tuple(tuple(selections.get(name, [])) for name in library.LIBRARIES)
+    if "music" in hidden:
+        return query, hidden, video_roots, ""
+    from . import area_music
+    return query, hidden, video_roots, (area_music.local_music_scan_key(), area_music.music_roots())
+
+
 def found_for(query):
     """Cyrillic letters are compared by case in Kodi's database, so the names are matched here."""
     hidden = search_visibility()
+    selections = library_folders.load()
     films, shows, episodes, stations, albums, songs = [], [], [], [], [], []
     if not {"movies", "cartoons"} <= hidden:
         films = kodi.call("VideoLibrary.GetMovies", {"properties": ["title", "originaltitle", "year", "genre", "mpaa", "runtime", "ratings", "plot", "art", "cast", "file", "tag"]}).get("movies", [])
-        films = [item for item in films if library.movie_library(item) not in hidden]
+        prepared = category_paths.movie_roots(selections)
+        films = [item | {"lexmedia_library": name} for item in films
+                 if (name := category_paths.classify(item, prepared)) and name not in hidden]
     if "series" not in hidden:
-        shows = kodi.call("VideoLibrary.GetTVShows", {"properties": ["title", "originaltitle", "year", "genre", "mpaa", "ratings", "plot", "art", "cast", "episode", "watchedepisodes"]}).get("tvshows", [])
-        episodes = kodi.call("VideoLibrary.GetEpisodes", {"properties": ["title", "showtitle", "season", "episode", "plot", "art", "playcount"]}).get("episodes", [])
+        shows = library.items(kodi.call, "shows", ["title", "originaltitle", "year", "genre", "mpaa", "ratings", "plot", "art", "cast", "episode", "watchedepisodes"], selections)
+        properties = ["title", "showtitle", "season", "episode", "plot", "art", "playcount"]
+        show_ids = {item["tvshowid"] for item in shows} if selections.get("shows") else None
+        episodes = library.scoped_episodes(kodi.call, {"properties": properties}, show_ids, selections)
     if "music" not in hidden:
         from . import area_music
-        albums, songs = search.music_files(query, area_music.music_roots())
+        access = area_music.local_music_access(lambda: not search_active() or typed_text().strip() != query)
+        albums, songs = search.indexed_music(query, area_music.tagged_songs({"group": "tracks"}))
+        if access.active():
+            folder_albums, files = search.music_files(query, area_music.music_roots(), access)
+            indexed_files = {song["file"] for song in songs}
+            indexed_folders = set().union(*(album["folders"] for album in albums))
+            albums.extend(album for album in folder_albums if album["folder"] not in indexed_folders)
+            songs.extend(song for song in files if song["file"] not in indexed_files)
+            albums = search.best(query, albums, lambda item: (item["title"],))
+            songs = search.best(query, songs, lambda item: (item["title"], item["artist"], f"{item['artist']} {item['title']}"))
     if "radio" not in hidden:
         stations = kodi.call("PVR.GetChannels", {"channelgroupid": "allradio", "properties": ["thumbnail"]}).get("channels", [])
     by_title = lambda item: (item["title"],)
@@ -1651,7 +1871,7 @@ def result_row(kind, item, say):
         place = "movie" if kind == "movies" else "tvshow"
         score, _ = titles.scores(item)
         facts = [titles.rating(item), str(item.get("year") or ""), titles.length(item.get("runtime", 0), say), score]
-        library_name = say["lib_shows"] if kind == "shows" else say[f"lib_{library.movie_library(item)}"]
+        library_name = say["lib_shows"] if kind == "shows" else say[f"lib_{item['lexmedia_library']}"]
         return item["title"], facts, item.get("plot", ""), item["art"].get("poster", ""), "poster", "Movie", place, item[f"{place}id"], library_name
     if kind == "episodes":
         art = item["art"]
@@ -1662,11 +1882,17 @@ def result_row(kind, item, say):
     if kind == "people":
         return item["name"], [], "", item["thumbnail"], "round", "Person", "person", item["name"], ""
     if kind == "albums":
-        tracks, folders = music.contents(item["folder"])
-        picture = music.cover(item["folder"], tracks, folders, lambda files: music.embedded(files[0]))
-        return item["title"], [], "", picture, "square", "Album", "album", music.address(item["folder"], tracks), say["lib_music"]
+        if "path" in item:
+            path, picture = item["path"], item.get("thumbnail", "")
+        else:
+            from . import area_music
+            access = area_music.local_music_access()
+            tracks, folders = music.contents(item["folder"], access)
+            picture = music.cover(item["folder"], tracks, folders, lambda files: music.embedded(files[0]), access)
+            path = music.address(item["folder"], tracks)
+        return item["title"], [], "", picture, "square", "Album", "album", path, say["lib_music"]
     if kind == "songs":
-        return (item["title"], [], "", music.embedded(item["file"]), "square", "MusicNote", "file", item["file"],
+        return (item["title"], [], "", item.get("thumbnail", ""), "square", "MusicNote", "file", item["file"],
                 " • ".join(part for part in (item["artist"], item["folder"], say["lib_music"]) if part))
     return item["label"], [], "", item.get("thumbnail", ""), "square", "Radio", "channel", item["channelid"], say["lib_radio"]
 
@@ -1678,7 +1904,7 @@ def find(_=""):
     with SEARCH_LOCK:
         while search_active():
             query = typed_text()
-            if query == place("q.done") and SEARCH_CACHE[0] == (query.strip(), search_visibility()):
+            if query == place("q.done") and SEARCH_CACHE[0] == search_key(query.strip()):
                 break
             if show_results(query) and typed_text() == query:
                 break
@@ -1695,7 +1921,7 @@ def find(_=""):
 def show_results(raw, reuse=False):
     global SEARCH_CACHE
     query = raw.strip()
-    key = query, search_visibility()
+    key = search_key(query)
     if reuse and SEARCH_CACHE[0] == key:
         found = SEARCH_CACHE[1]
     else:
@@ -1715,7 +1941,7 @@ def show_results(raw, reuse=False):
         values = (label, " • ".join(part for part in facts if part), names[kind] if first and len(present) > 1 and not only else "", "1" if row == 0 else "", "[CR]".join(lines), shape, icon,
                   where, kind_of_page, str(ident), picture, *unseen)
         rows.append(dict(zip(RESULT, values)))
-    if typed_text() != raw or not search_active() or search_visibility() != key[1]:
+    if typed_text() != raw or not search_active() or search_key(query) != key:
         return False
     SEARCH_CACHE = key, found
     put("q.only", only)
@@ -1778,7 +2004,7 @@ def season_card(chip):
         xbmc.executebuiltin(f"SetFocus({821 + chip})")
 
 
-COMMANDS = {"context_ok": context_ok, "season_card": season_card, "ok": ok, "episode_ok": episode_ok, "play_page": play_page, "opened": opened, "page_done": page_done, "page_restore": page_restore, "genre": genre, "genres": genres, "sort": sort, "order": order, "filters": filters,
+COMMANDS = {"context_ok": context_ok, "season_card": season_card, "ok": ok, "episode_ok": episode_ok, "episode_hold": episode_hold, "play_page": play_page, "opened": opened, "page_done": page_done, "page_restore": page_restore, "genre": genre, "genres": genres, "sort": sort, "order": order, "filters": filters,
             "shuffle": shuffle, "open": open_page, "person": lambda name, role="": open_page("person", name, role), "back": back, "describe_again": describe_again, "ended": ended,
             "play": play, "menu": menu_command, "episode_menu": episode_menu, "watched": watched, "lines": two_lines, "instead": instead, "info": info, "library": open_library, "switch_library": switch_library,
             "find": find, "only": only, "result": result, "clear": clear, "tree": show_tree, "tree_ok": tree_ok, "tree_play": tree_play, "grouping": grouping, "library_view": library_view,

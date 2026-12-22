@@ -23,19 +23,19 @@ def test_native_settings_matches_the_settings_pane(skin_built, canvas, scale):
 
     for ident in (7, 8, 9, 10, 12, 13, 15, 20):
         row = control(ident)
-        for tag, tint in (("texturefocus", "$VAR[LM_FocusFill]"), ("texturenofocus", "lm_surface")):
+        for tag, tint in (("texturefocus", "$VAR[LM_FocusFill]"), ("texturenofocus", "$VAR[LM_Profile_surface]")):
             texture = row.find(tag)
             assert texture.text == f"lexmedia/{canvas}/st_row_mid.png", ident
             assert float(texture.attrib["border"]) == 20 * scale
             assert texture.attrib["colordiffuse"] == tint
         assert row.findtext("focusedcolor") == "$VAR[LM_FocusInk]"
-        assert row.findtext("disabledcolor") == "lm_textFaint"
+        assert row.findtext("disabledcolor") == "$VAR[LM_Profile_textFaint]"
         if ident != 20:
             assert float(row.findtext("height")) == 56 * scale
 
     for ident, tag in ((8, "textureradioon"), (9, "textureup"), (20, "textureradioon")):
         assert control(ident).find(tag + "focus").attrib["colordiffuse"] == "$VAR[LM_FocusInk]"
-        assert control(ident).find(tag + "disabled").attrib["colordiffuse"] == "lm_textFaint"
+        assert control(ident).find(tag + "disabled").attrib["colordiffuse"] == "$VAR[LM_Profile_textFaint]"
 
     for ident in (6, 20):
         row = control(ident)

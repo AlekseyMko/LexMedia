@@ -91,14 +91,17 @@ def bake(call, folder, read, stopped):
         if gone:
             index_file.write_text(json.dumps(index), encoding="utf-8")
         return 0, 0
-    from PIL import Image
+    try:
+        from PIL import Image
+    except ImportError:
+        return 0, len(work)
     alpha, done, failed = mask(Image), 0, 0
     for name, picture in work:
         if stopped():
             break
         try:
             (folder / f"{name}.png").write_bytes(render(read(picture), alpha))
-        except (OSError, ValueError):
+        except (OSError, ValueError, ImportError):
             failed += 1
             continue
         index[name] = [VERSION, picture]

@@ -13,7 +13,9 @@ from test_kodi_skin_queue_edits import music_area
 def area(monkeypatch):
     for name in ("xbmc", "xbmcgui", "xbmcvfs"):
         monkeypatch.setitem(sys.modules, name, ModuleType(name))
-    return importlib.import_module("lexmedia.area_library")
+    module = importlib.import_module("lexmedia.area_library")
+    monkeypatch.setattr(module.library_folders, "load", lambda: {})
+    return module
 
 
 def test_cartoon_classification_uses_only_the_tag():
@@ -138,5 +140,7 @@ def test_built_movie_home_paths_use_distinct_tag_filters(skin_built):
     for name, operator in (("movies", "isnot"), ("cartoons", "is")):
         path = root.findtext(f"variable[@name='LM_MoviePath_{name}']/value")
         assert path.startswith("videodb://movies/titles/?xsp=")
-        rule = json.loads(path.split("xsp=")[1])["rules"]["and"][0]
+        scope = root.find(f"variable[@name='LM_Scope_{name}']/value[last()]").text
+        assert f"$VAR[LM_Scope_{name}]" in path
+        rule = json.loads(path.split("xsp=")[1].replace(f"$VAR[LM_Scope_{name}]", scope))["rules"]["and"][0]
         assert rule == {"field": "tag", "operator": operator, "value": ["Cartoons"]}
