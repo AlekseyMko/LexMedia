@@ -78,6 +78,7 @@ def choose(choice):
     elif action[0] == "window":
         xbmc.executebuiltin(f"ActivateWindow({action[1]})")
         if kodi.wait_for(lambda: xbmc.getCondVisibility(f"Window.IsActive({action[1]})")):
+            kodi.home().setProperty("lm.panel.row", choice)
             kodi.home().setProperty("lm.panel.back", sheet)
     elif action[0] == "action":
         kodi.wait_for(lambda: not xbmc.getCondVisibility(f"Window.IsActive({PANEL_WINDOW})"))

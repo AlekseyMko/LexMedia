@@ -179,3 +179,25 @@ def test_restart_only_the_active_shuffled_video_before_rewind(area, monkeypatch,
     seek = next(params["value"] for method, params in calls if method == "Player.Seek")
     time = seek["time"]
     assert time["hours"] * 3600 + time["minutes"] * 60 + time["seconds"] == target
+
+
+def test_closing_a_kodi_dialog_from_player_settings_reopens_the_list_on_its_row(area, monkeypatch):
+    player = importlib.import_module("lexmedia.area_player")
+    properties = {"lm.panel": "settings"}
+    home = SimpleNamespace(getProperty=lambda name: properties.get(name, ""), setProperty=properties.__setitem__,
+                           clearProperty=lambda name: properties.pop(name, None))
+    monkeypatch.setattr(player.kodi, "home", lambda: home)
+    monkeypatch.setattr(player.kodi, "wait_for", lambda ready, steps=None: ready())
+    monkeypatch.setattr(player.xbmc, "executebuiltin", lambda *args: None, raising=False)
+    monkeypatch.setattr(player.xbmc, "getCondVisibility", lambda label: label == "Window.IsActive(osdaudiosettings)", raising=False)
+    rows = player.panel.settings_rows(1.0, player.panel.texts("en"))
+    monkeypatch.setattr(player, "panel_rows", lambda kind: rows)
+    shown = []
+    monkeypatch.setattr(player.kodi, "show_sheet", lambda window, name, given, place=None: shown.append(place))
+
+    player.choose("window:osdaudiosettings")
+    assert properties["lm.panel.row"] == "window:osdaudiosettings"
+    assert properties["lm.panel.back"] == "settings"
+
+    player.show(properties.pop("lm.panel.back"))
+    assert shown == [[row["choice"] for row in rows].index("window:osdaudiosettings")]

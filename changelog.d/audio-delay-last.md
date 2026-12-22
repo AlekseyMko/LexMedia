@@ -1,0 +1,4 @@
+- The audio delay row is now the last row of the audio track list, as the subtitle delay is in the subtitle list. The list opens on the playing track as before.
+- The audio and subtitle delay rows now read the way Kodi counts the delay: a positive value plays the sound or subtitles earlier, a negative one later, as Kodi's own sliders show it.
+- The Player settings row that opens Kodi's subtitle settings is now called Subtitles.
+- Closing the Kodi dialog opened by Video, Audio, Subtitles or Information in Player settings returns to Player settings on the row you came from.
