@@ -11,6 +11,7 @@ SONGS = "plugin://script.lexmedia/tagtracks"
 SONG_FIELDS = ["file", "title", "artist", "album", "albumid", "genre", "track", "disc", "duration", "year", "thumbnail", "dateadded"]
 ALBUM_FIELDS = ["thumbnail", "displayartist"]
 BLOCK = 5000
+SINGLE_ROUNDS = 2
 # A list shows this many cards or tracks; "Load more" shows the next ones, "Back" the previous ones. Pictures are asked only for what a page shows.
 PAGE = 500
 TURN = "plugin://script.lexmedia/turn"
@@ -51,15 +52,45 @@ def opened_from(inner, outer):
     return outer.items() < inner.items()
 
 
-def covers(groups, own):
+def song_blocks(call, properties, **asked):
+    """The songs of the library, a block at a time."""
+    start = 0
+    while True:
+        result = call("AudioLibrary.GetSongs", {"properties": properties, **asked, "limits": {"start": start, "end": start + BLOCK}})
+        yield result.get("songs", [])
+        end = result.get("limits", {}).get("end", 0)
+        if end <= start or end >= result["limits"]["total"]:
+            return
+        start = end
+
+
+def covers(groups, own, library):
     """The picture of each group of songs: in the songs' order, the first song's own picture or else its album's. `own` asks Kodi for the own
-    pictures of a few songs at once (songid: picture), so a page asks only for the songs it needs."""
-    found, at = [""] * len(groups), 0
-    while wanted := [(number, songs[at]) for number, songs in enumerate(groups) if not found[number] and at < len(songs)]:
+    pictures of a few songs at once (songid: picture), so a page asks only for the songs it needs. A group without a picture after its first
+    songs takes that of any other song: asked the same way when a page has few such songs, else from `library`, which reads the pictures
+    of all songs in blocks."""
+    found = [""] * len(groups)
+    for at in range(SINGLE_ROUNDS):
+        wanted = [(number, songs[at]) for number, songs in enumerate(groups) if not found[number] and at < len(songs)]
+        if not wanted:
+            return found
         pictures = own([song["songid"] for _, song in wanted])
         for number, song in wanted:
             found[number] = pictures.get(song["songid"]) or song.get("thumbnail", "")
-        at += 1
+    left = {}
+    for number, songs in enumerate(groups):
+        if not found[number] and songs[SINGLE_ROUNDS:]:
+            found[number] = next((song["thumbnail"] for song in songs if song.get("thumbnail")), "")
+            if not found[number]:
+                left[number] = [song["songid"] for song in songs[SINGLE_ROUNDS:]]
+    songids = list(dict.fromkeys(songid for others in left.values() for songid in others))
+    for pictures in ([own(songids)] if len(songids) <= PAGE else library()) if songids else ():
+        for number, others in list(left.items()):
+            found[number] = next((pictures[songid] for songid in others if pictures.get(songid)), "")
+            if found[number]:
+                del left[number]
+        if not left:
+            break
     return found
 
 

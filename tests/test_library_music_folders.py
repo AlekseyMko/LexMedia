@@ -1,6 +1,9 @@
 import json
 from types import SimpleNamespace
 
+import pytest
+
+from fake_kodi_library import FakeKodi
 from test_kodi_skin_queue_edits import Row, music_area
 
 
@@ -168,3 +171,44 @@ def test_selecting_the_source_again_brings_its_songs_back(music_area, monkeypatc
     assert len(area.tagged_songs({"group": "tracks"})) == 6
     selections.clear()
     assert len(area.tagged_songs({"group": "tracks"})) == 6
+
+
+@pytest.mark.parametrize("group", ["artists", "albums", "genres"])
+def test_a_large_library_without_artwork_needs_few_calls(music_area, monkeypatch, group):
+    area, _ = music_area
+    own_pictures = area.own_pictures
+    kodi = FakeKodi(sources=SOURCES, songs=[
+        {"songid": n, "file": f"/music/{n:05}.mp3", "title": f"Song {n}", "artist": [f"Artist {n % 1500}"], "artistid": [n % 1500 + 1], "albumid": n % 2000 + 1,
+         "album": f"Album {n % 2000}", "genre": [f"Genre {n % 40}"], "genreid": [n % 40 + 1], "thumbnail": ""} for n in range(1, 20001)])
+    library(area, monkeypatch, {}, kodi.songs)
+    monkeypatch.setattr(area, "own_pictures", own_pictures)
+    calls = []
+
+    def call_each(method, many, size=50):
+        calls.extend([method] * -(-len(many) // size))
+        return kodi.call_each(method, many)
+
+    monkeypatch.setattr(area.kodi, "call", lambda method, params: calls.append(method) or kodi.call(method, params))
+    monkeypatch.setattr(area.kodi, "call_each", call_each, raising=False)
+    cards = [row for row in area.tagged_grid({"group": group}) if "more" not in row[1].properties]
+    assert len(cards) == {"genres": 40}.get(group, area.tag_music.PAGE) and {card.art["thumb"] for _, card, _ in cards} == {""}
+    assert len(calls) < 40
+
+
+@pytest.mark.parametrize("how", ["", "shuffled", "all"])
+def test_play_and_shuffle_take_the_whole_list(music_area, monkeypatch, how):
+    area, _ = music_area
+    songs = mixed_songs(1700)
+    library(area, monkeypatch, {"music": ("/music/",)}, songs)
+    path, count = area.tag_music.address("tracks"), area.tag_music.PAGE + 1
+    shown = {"Container.FolderPath": path, "Container(51).NumItems": str(count), f"Container(51).ListItemAbsolute({count - 1}).Property(more)": "true"}
+    monkeypatch.setattr(area, "label", lambda name: shown.get(name, ""))
+    monkeypatch.setattr(area, "say", lambda: {"music": "Music"})
+    queued = []
+    monkeypatch.setattr(area, "queue_up", lambda files, **asked: queued.append((files, asked["song_ids"], asked["shuffled"])))
+    area.play_all() if how == "all" else area.play(how)
+    kept = [song for song in songs if not song["file"].startswith("/audiobooks/")]
+    (files, numbers, shuffled), = queued
+    assert len(kept) > 2 * area.tag_music.PAGE
+    assert sorted(numbers) == [song["songid"] for song in kept] and sorted(files) == sorted(song["file"] for song in kept)
+    assert shuffled == bool(how)

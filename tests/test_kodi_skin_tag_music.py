@@ -102,8 +102,42 @@ def test_a_page_asks_only_for_the_pictures_it_needs():
 
     groups = [[{"songid": 1, "thumbnail": "album1.jpg"}], [{"songid": 3, "thumbnail": ""}, {"songid": 2, "thumbnail": ""}],
               [{"songid": 4, "thumbnail": ""}, {"songid": 5, "thumbnail": ""}], [{"songid": 3, "thumbnail": ""}]]
-    assert tag_music.covers(groups, pictures) == ["album1.jpg", "own2.jpg", "own5.jpg", ""]
+    assert tag_music.covers(groups, pictures, None) == ["album1.jpg", "own2.jpg", "own5.jpg", ""]
     assert asked == [[1, 3, 4, 3], [2, 5]]
+
+
+def picture_calls(groups, own, blocks=()):
+    """The covers, how many songs were asked singly each time, and how many blocks of the library were read."""
+    asked, read = [], []
+
+    def library():
+        for block in blocks:
+            read.append(block)
+            yield block
+
+    found = tag_music.covers(groups, lambda songids: asked.append(len(songids)) or {songid: own.get(songid, "") for songid in songids}, library)
+    return found, asked, len(read)
+
+
+def songs_without_pictures(count, first=1):
+    return [{"songid": number, "thumbnail": ""} for number in range(first, first + count)]
+
+
+def test_a_few_other_songs_are_asked_at_once_for_a_picture():
+    groups = [songs_without_pictures(12), songs_without_pictures(9, first=8)]
+    assert picture_calls(groups, {11: "own11.jpg", 12: "own12.jpg"}) == (["own11.jpg", "own11.jpg"], [2, 2, 14], 0)
+
+
+def test_an_album_picture_further_down_is_taken_without_asking():
+    groups = [[*songs_without_pictures(5000), {"songid": 9000, "thumbnail": "album.jpg"}]]
+    assert picture_calls(groups, {}) == (["album.jpg"], [1, 1], 0)
+
+
+def test_many_songs_without_pictures_are_read_from_the_library_once():
+    groups = [songs_without_pictures(4000), songs_without_pictures(4000, first=5001)]
+    blocks = [{}, {3000: "own3000.jpg", 2999: "own2999.jpg"}, {6000: "own6000.jpg"}, {7000: "own7000.jpg"}]
+    assert picture_calls(groups, {}, blocks) == (["own2999.jpg", "own6000.jpg"], [2, 2], 3)
+    assert picture_calls(groups, {}, [{}] * 4) == (["", ""], [2, 2], 4)
 
 
 def test_many_calls_go_to_kodi_in_batches(monkeypatch):
