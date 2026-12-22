@@ -12,7 +12,7 @@
 
 LexMedia started as more than two weeks of tuning Kodi for one living room: dozens of remapped remote buttons, saved views for each library, six patched skin files and a script just for the OK button. Then, in the middle of a film, pressing Left to go back a few seconds brought up a panel over half the picture. Ten seconds later it was still there.
 
-That was the last straw. The tuning became a skin of its own, so you don't have to repeat it. A skip shows only a small time label, music plays on while you browse, and films, shows, albums and radio open straight from Home.
+That was the last straw. Instead of one more patch, the whole evening on the sofa was reworked: finding something to watch, playing it, going back, putting on music or the radio. Most of what took those two weeks is now simply how the skin works.
 
 The layout takes inspiration from Plezy. The library, the player and the add-ons are Kodi's own, so your existing library works as it is.
 
