@@ -4,7 +4,7 @@ from pathlib import Path
 import xbmc
 import xbmcvfs
 
-from . import area_music, backdrops, continue_watching, kodi
+from . import area_music, backdrops, continue_watching, kodi, library_folders
 
 BACKDROPS = "special://profile/addon_data/script.lexmedia/backdrops/"
 FIELDS = ("label", "subtitle", "thumb", "dbtype", "dbid", "played", "path", "node.type")
@@ -40,7 +40,13 @@ def refresh(what=""):
         scan_library()
     hidden = {library for library, flag in HIDING.items() if xbmc.getCondVisibility(f"Skin.HasSetting({flag})")}
     unified = not xbmc.getCondVisibility("Skin.HasSetting(home_per_library)")
-    show_row("continue", [continue_watching.row(entry) for entry in continue_watching.shown(continue_watching.collect(kodi.call, kodi.spoken()), hidden)] if unified else [])
+    rows = []
+    if unified:
+        selections = library_folders.load()
+        entries = continue_watching.collect(kodi.call, kodi.spoken(), selections)
+        rows = [continue_watching.row(entry) for entry in continue_watching.shown(entries, hidden, selections)]
+    show_row("continue", rows)
+    kodi.home().setProperty("lm.continue.listed", "1")
     if what == "list":
         return
     if what or not kodi.home().getProperty("lm.albums"):

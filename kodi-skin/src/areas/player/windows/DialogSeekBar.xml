@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <window>
-	<visible>[$EXP[lm_video] + [Player.Caching | [!Window.IsActive(videoosd) + [!String.IsEmpty(Player.SeekStepSize) | Player.Paused | Skin.TimerIsRunning(lm_pause) | Skin.TimerIsRunning(lm_sign)]]]] | !String.IsEmpty(PVR.ChannelNumberInput) | !String.IsEmpty(Player.SeekNumeric) | $EXP[lm_info_card]</visible>
+	<visible>[$EXP[lm_video] + [Player.Caching | [!Window.IsActive(videoosd) + [!String.IsEmpty(Player.SeekStepSize) | Player.Paused | Skin.TimerIsRunning(lm_pause) | Skin.TimerIsRunning(lm_sign)]]]] | !String.IsEmpty(PVR.ChannelNumberInput) | !String.IsEmpty(Player.SeekNumeric) | $EXP[lm_info_card] | $EXP[lm_tv_banner]</visible>
 	<depth>DepthOSD</depth>
 	<zorder>0</zorder>
 	<animation effect="fade" start="0" end="100" time="150">WindowOpen</animation>
@@ -162,5 +162,6 @@
 			</control>
 		</control>
 		</repeat>
+		<include>LM_TvBanner</include>
 	</controls>
 </window>

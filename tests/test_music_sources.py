@@ -8,24 +8,77 @@ from lexmedia import music, tag_music
 from test_kodi_skin_queue_edits import music_area
 
 
+def test_folders_page_expands_only_configured_local_roots_via_kodi(music_area, monkeypatch):
+    area, _ = music_area
+    roots = ("/first/", "/second/", "/unreadable/", "smb://nas/music/")
+    monkeypatch.setattr(area, "music_roots", lambda: roots)
+    monkeypatch.setattr(area, "say", lambda: music.texts("en"))
+    calls = []
+    entries = {
+        "/first/": {"files": [
+            {"file": "/first/Album/", "filetype": "directory", "art": {"thumb": "image://cover/"}},
+            {"file": "/first/Disc/", "filetype": "directory", "thumbnail": "image://disc/"},
+            {"file": "/first/track.flac", "filetype": "file"},
+            {"file": "/first/Album/Nested/", "filetype": "directory"},
+            {"file": "/first/../outside/", "filetype": "directory"},
+            {"file": "/outside/", "filetype": "directory"},
+            {"file": "plugin://other/", "filetype": "directory"},
+        ]},
+        "/second/": {"files": [{"file": "/second/Album B/", "filetype": "directory"}]},
+        "/unreadable/": {},
+    }
+
+    def call(method, params):
+        assert method == "Files.GetDirectory"
+        assert params["media"] == "music"
+        calls.append(params["directory"])
+        return entries[params["directory"]]
+
+    monkeypatch.setattr(area.kodi, "call", call)
+    monkeypatch.setattr(area, "album_card", lambda tile, *_: tile)
+    monkeypatch.setattr(area.wrap, "faces", lambda: {"Regular": None}, raising=False)
+    tiles = area.albums_page({})
+    assert calls == list(roots[:3])
+    by_path = {tile["path"]: tile for tile in tiles}
+    assert set(by_path) == {"/first/", "/first/Album/", "/first/Disc/", "/second/Album B/", "/unreadable/", "smb://nas/music/"}
+    assert by_path["/first/Album/"]["cover"] == "image://cover/"
+    assert by_path["/first/Disc/"]["cover"] == "image://disc/"
+    assert not by_path["/first/"]["subtitle"]
+
+
+def test_folders_card_marks_folder_but_not_tagged_group(music_area, monkeypatch):
+    area, _ = music_area
+    class Item:
+        def __init__(self, *args, **kwargs):
+            self.properties = {}
+
+        def setArt(self, art):
+            pass
+
+        def setProperty(self, name, value):
+            self.properties[name] = value
+
+    monkeypatch.setattr(area.xbmcgui, "ListItem", Item, raising=False)
+    monkeypatch.setattr(area.wrap, "cut", lambda *args: (["Album"],), raising=False)
+    tile = {"label": "Album", "subtitle": "", "cover": "", "path": "/music/Album/"}
+    _, folder, _ = area.album_card(tile, "", "", 1, None)
+    assert folder.properties["lm_folder"] == "1"
+    _, tagged, _ = area.album_card(tile | {"tag_path": "plugin://script.lexmedia/tagtracks"}, "", "", 1, None)
+    assert "lm_folder" not in tagged.properties
+
+
+def test_station_native_fallback_honors_multiple_roots_and_explicit_override():
+    roots = ("smb://first/music/Radio/", "smb://second/music/Radio/")
+    available = {"smb://second/music/Radio/Station/", "/recordings/Other/"}
+    assert music.station_page("Station", {}, roots, native=available.__contains__) == "smb://second/music/Radio/Station/"
+    assert music.station_page("Station", {"Station": "/recordings/Other"}, roots, native=available.__contains__) == "/recordings/Other/"
+    assert music.station_page("../Other", {}, roots, native=lambda path: True).startswith(music.STATION)
+
 def test_configured_root_takes_priority_over_discovery():
     sources = [{"file": "/music-one"}, {"file": "smb://nas/music/"}, {"file": "/music-one/"}]
     assert music.source_roots("/chosen", sources) == ("/chosen/",)
     assert music.source_roots("", sources) == ("/music-one/", "smb://nas/music/")
     assert music.source_roots("", []) == ()
-
-
-def test_multiple_sources_offer_loose_tracks_and_album_folders(tmp_path):
-    a, b = tmp_path / "source-a", tmp_path / "source-b"
-    for file in (a / "song.mp3", a / "Album A" / "track.mp3", b / "Album B" / "second.mp3"):
-        file.parent.mkdir(parents=True, exist_ok=True)
-        file.touch()
-    roots = (str(a), str(b))
-    tiles = music.root_tiles(music.texts("en"), root=roots)
-    assert {tile["path"] for tile in tiles} == {f"{a}/", f"{a}/Album A/", f"{b}/Album B/"}
-    assert music.inside(str(b / "Album B"), roots)
-    assert not music.inside(str(tmp_path / "elsewhere"), roots)
-    assert len(music.own_songs(roots)) == 3
 
 
 def test_station_without_music_sources_has_its_own_page():
@@ -43,25 +96,21 @@ def test_indexed_songs_support_multiple_local_and_network_sources_and_keep_songs
     assert tag_music.scoped_songs(songs, roots) == [songs[0], songs[1], songs[4], songs[3]]
 
 
-def test_network_source_opens_native_files_page():
-    assert music.root_tiles(music.texts("en"), root=("smb://nas/music/",)) == [
+def test_indexed_songs_leave_out_sources_not_selected_and_keep_songs_from_elsewhere():
+    songs = [{"file": file} for file in ("/audiobooks/1.mp3", "/music/song.mp3", "http://server/Audio/1", "smb://nas/podcasts/1.mp3")]
+    assert tag_music.scoped_songs(songs, ("/music/",), ("/audiobooks/", "smb://nas/podcasts/")) == songs[1:3]
+
+
+def test_network_source_opens_native_files_page(music_area):
+    area, _ = music_area
+    assert area.native_root_tiles(("smb://nas/music/",)) == [
         {"label": "music", "path": "smb://nas/music/", "cover": "", "subtitle": "", "added": 0}
     ]
 
 
 def test_network_source_titles_hide_credentials_and_query():
-    root = "smb://user:password@nas/"
-    assert music.root_tiles(music.texts("en"), root=(root,))[0]["label"] == "nas"
+    assert music.path_title("smb://user:password@nas/") == "nas"
     assert music.path_title("https://user:password@nas/albums/collection?token=secret") == "collection"
-
-
-def test_same_named_tracks_from_distinct_sources_are_retained(tmp_path):
-    a, b = tmp_path / "source-a", tmp_path / "source-b"
-    a.mkdir()
-    b.mkdir()
-    for folder in (a, b):
-        (folder / "song.mp3").touch()
-    assert music.own_songs((str(a), str(b), str(a))) == [str(a / "song.mp3"), str(b / "song.mp3")]
 
 
 def test_session_safety_for_network_and_local_paths():

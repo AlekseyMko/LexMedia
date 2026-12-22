@@ -7,7 +7,7 @@ SEEK = "videoplayer.seeksteps"
 PATTERNS = ("intro_pattern", "credits_pattern")
 BOOLS = ("true", "True", "1")
 OPTIONS = "options:"
-SECTION_FIRST = {"manage_libraries": 101, "keyboard_shortcuts": 106, "general": 117, "appearance": 122,
+SECTION_FIRST = {"manage_libraries": 101, "keyboard_shortcuts": 106, "general": 193, "appearance": 122, "player_buttons": 119,
                  "video_playback": 142, "advanced": 168, "theme": 181, "custom_theme": 181, "subtitle_styling": 181}
 
 

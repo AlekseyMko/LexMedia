@@ -2,6 +2,7 @@
 <window>
 	<defaultcontrol>5000</defaultcontrol>
 	<backgroundcolor>lm_background</backgroundcolor>
+	<onload>ClearProperty(lm.continue.listed,home)</onload>
 	<onload>LexMedia(refresh)</onload>
 	<onload>ClearProperty(lm.return,home)</onload>
 	<onunload>ClearProperty(lm.menu,home)</onunload>
@@ -78,7 +79,7 @@
 					</repeat>
 				</control>
 			</control>
-			<repeat shape,id,title,up,down,window,provider,target,sortby,order,path,click,then="('poster',102,'$LOCALIZE[31953]',110,103,'Videos','videos','$VAR[LM_MoviePath_cartoons]','dateadded','descending','$VAR[LM_MoviePath_cartoons]','LexMedia(ok,$INFO[ListItem.DBTYPE],$INFO[ListItem.DBID])','noop'),('poster',103,'$LOCALIZE[31954]',102,104,'Videos','videos','$VAR[LM_MoviePath_movies]','dateadded','descending','$VAR[LM_MoviePath_movies]','LexMedia(ok,$INFO[ListItem.DBTYPE],$INFO[ListItem.DBID])','noop'),('albums',104,'$LOCALIZE[31962]',103,105,'Music','music','plugin://script.lexmedia/albums','','','','ActivateWindow(Music,$ESCINFO[ListItem.Property(path)],return)','noop'),('square',105,'$LOCALIZE[31963]',104,106,'RadioChannels','pvr','pvr://channels/radio/*/','','','pvr://channels/radio/*/','LexMedia(radio)','PlayMedia($ESCINFO[ListItem.FileNameAndPath])'),('poster',106,'$LOCALIZE[31955]',105,106,'Videos','videos','videodb://tvshows/titles/','dateadded','descending','videodb://tvshows/titles/','LexMedia(ok,$INFO[ListItem.DBTYPE],$INFO[ListItem.DBID])','noop')">
+			<repeat shape,id,title,up,down,window,provider,target,sortby,order,path,click,then="('poster',102,'$LOCALIZE[31953]',110,103,'Videos','videos','$VAR[LM_MoviePath_cartoons]','dateadded','descending','$VAR[LM_MoviePath_cartoons]','LexMedia(ok,$INFO[ListItem.DBTYPE],$INFO[ListItem.DBID])','noop'),('poster',103,'$LOCALIZE[31954]',102,104,'Videos','videos','$VAR[LM_MoviePath_movies]','dateadded','descending','$VAR[LM_MoviePath_movies]','LexMedia(ok,$INFO[ListItem.DBTYPE],$INFO[ListItem.DBID])','noop'),('albums',104,'$LOCALIZE[31962]',103,105,'Music','music','plugin://script.lexmedia/albums','','','','ActivateWindow(Music,$ESCINFO[ListItem.Property(path)],return)','noop'),('square',105,'$LOCALIZE[31963]',104,106,'RadioChannels','pvr','pvr://channels/radio/*/','','','pvr://channels/radio/*/','LexMedia(radio)','PlayMedia($ESCINFO[ListItem.FileNameAndPath])'),('poster',106,'$LOCALIZE[31955]',105,106,'Videos','videos','$VAR[LM_MoviePath_shows]','dateadded','descending','$VAR[LM_MoviePath_shows]','LexMedia(ok,$INFO[ListItem.DBTYPE],$INFO[ListItem.DBID])','noop')">
 			<repeat d="1..5">
 			<include content="LM_Row_[[shape]]_[[d]]" condition="$EXP[lm_density_[[d]]]">
 				<param name="group">[[id + 5000]]</param>
@@ -87,6 +88,7 @@
 				<param name="up">SetFocus($VAR[LM_HomeAbove_[[id]]])</param>
 				<param name="down">SetFocus($VAR[LM_HomeBelow_[[id]]])</param>
 				<param name="flag">[[row_shown(id)]]</param>
+				<param name="shown">[[ALBUMS_READY if id == 104 else "false"]]</param>
 				<param name="before">[["SetProperty(lm.from,home,home)" if id in (104, 105) else "noop"]]</param>
 				<param name="window">[[window]]</param>
 				<param name="provider">[[provider]]</param>
@@ -112,7 +114,7 @@
 			<top>{{240}}</top>
 			<width>{{1144}}</width>
 			<height>{{80}}</height>
-			<visible>String.IsEmpty(Window(home).Property(lm.continue)) + [[" + ".join(f"!Integer.IsGreater(Container({row}).NumItems,0) + !Container({row}).IsUpdating" for row in (102, 103, 104, 105, 106))]]</visible>
+			<visible>[[HOME_EMPTY]]</visible>
 			<animation effect="fade" start="0" end="100" time="200" delay="600">Visible</animation>
 			<control type="label">
 				<width>{{1144}}</width>

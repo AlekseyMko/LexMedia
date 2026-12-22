@@ -4,6 +4,7 @@
 </control>
 <control type="radiobutton" id="8">
 	<description>a row with a switch</description>
+	<textwidth>{{w-64-2*16}}</textwidth>
 	[[piece("face", canvas, h=h, radius=radius, rest=rest, native=native)]]
 	[[piece("switch", canvas, w=w, native=native)]]
 </control>

@@ -84,7 +84,7 @@ def test_background_opacity_turns_the_box_on_and_off():
     ("subtitle_position", "4.95", "90"), ("subtitle_position", "0", "100"), ("subtitle_border_size", "25", "3"),
     ("display_switch_delay", "10", "1"), ("audio_channel_limit", "8", "SURROUND_51"), ("auto_play_next_episode", "1,2", "1"),
     ("auto_play_next_episode", "", ""), ("match_refresh_rate", "0", ""), ("match_refresh_rate", "2", "1"),
-    ("subtitle_use_margins", "2", "1"), ("subtitle_use_margins", "1", ""), ("startup_section", "10025", "LIBRARIES"),
+    ("subtitle_use_margins", "2", "1"), ("subtitle_use_margins", "1", ""), ("startup_section", "10025", "LIBRARIES"), ("startup_section", "10700", "LIVE_TV"),
     ("language", "resource.language.ru_ru", "ru"), ("sub_ass_override", "3", "FORCE")])
 def test_kodi_values_become_the_original_ones(name, kodi, given):
     assert settingmap.to_original(entry(name), kodi) == given
@@ -95,7 +95,7 @@ def test_kodi_values_become_the_original_ones(name, kodi, given):
     ("display_switch_delay", "2", {"videoscreen.delayrefreshchange": "20"}), ("audio_passthrough", "1", {"audiooutput.passthrough": "true"}),
     ("audio_passthrough", "", {"audiooutput.passthrough": "false"}), ("subtitle_use_margins", "", {"subtitles.align": "1"}),
     ("auto_play_next_episode", "1", {"videoplayer.autoplaynextitem": "1,2"}), ("match_refresh_rate", "", {"videoplayer.adjustrefreshrate": "0"}),
-    ("audio_channel_limit", "STEREO", {"audiooutput.channels": "1"}), ("startup_section", "LIVE_TV", {"lookandfeel.startupwindow": "10705"})])
+    ("audio_channel_limit", "STEREO", {"audiooutput.channels": "1"}), ("startup_section", "LIVE_TV", {"lookandfeel.startupwindow": "10700"})])
 def test_original_values_become_kodis(name, given, written):
     assert settingmap.writes(entry(name), given, {}) == written
 
@@ -103,6 +103,24 @@ def test_original_values_become_kodis(name, given, written):
 def test_the_value_of_a_number_is_kept_in_its_range():
     assert settingmap.writes(entry("subtitle_font_size"), "500", {}) == {"subtitles.fontsize": "74"}
     assert settingmap.writes(entry("display_switch_delay"), "9", {}) == {"videoscreen.delayrefreshchange": "20"}
+
+
+@pytest.mark.parametrize("value, command", [("LIST", "Skin.SetBool(library_list)"), ("GRID", "Skin.Reset(library_list)")])
+def test_default_library_view_reloads_cached_item_layouts(monkeypatch, value, command):
+    from unittest.mock import Mock, call, patch
+
+    with patch.dict(sys.modules, {name: Mock() for name in ("xbmc", "xbmcaddon", "xbmcgui", "xbmcvfs")}):
+        sys.modules["xbmcgui"].WindowXMLDialog = object
+        from lexmedia import area_settings
+
+        builtin = Mock()
+        home = Mock()
+        home.getProperty.return_value = "view_mode"
+        monkeypatch.setattr(area_settings, "entries", lambda: json.loads(pages.script_map())["entries"])
+        monkeypatch.setattr(area_settings, "xbmc", Mock(executebuiltin=builtin))
+        monkeypatch.setattr(area_settings.kodi, "home", lambda: home)
+        area_settings.pick(value)
+        assert builtin.call_args_list == [call("Dialog.Close(1168)"), call(command), call("ReloadSkin()")]
 
 
 def test_themes_map_to_kodis_colour_files_and_back():

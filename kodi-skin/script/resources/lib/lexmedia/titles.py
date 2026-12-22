@@ -104,11 +104,12 @@ def similar(item, others, key):
 
 
 def next_episode(episodes):
-    """Half watched first, then the one after the last watched, then the first one. Specials wait until all else is seen."""
+    """Half watched first, then the one after the last watched, then the first one. Specials wait until all else is seen.
+    A watched episode seen again keeps a resume point, but it is not left half way."""
     ordered = sorted(episodes, key=lambda one: (one["season"] == 0, one["season"], one["episode"]))
     if not ordered:
         return None
-    started = [one for one in ordered if one.get("resume", {}).get("position")]
+    started = [one for one in ordered if one.get("resume", {}).get("position") and not one.get("playcount")]
     if started:
         return max(started, key=lambda one: one.get("lastplayed", ""))
     watched = [number for number, one in enumerate(ordered) if one.get("playcount")]

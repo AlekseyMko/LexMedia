@@ -1,0 +1,82 @@
+from xml.etree import ElementTree as ET
+
+import pytest
+
+from builder.assemble import ROOT, names
+from builder.template import fill
+
+
+def includes(area):
+    source = (ROOT / 'src/areas' / area / 'includes.xml').read_text()
+    return ET.fromstring(fill(source, names('xml'), 'xml'))
+
+
+def test_playlist_header_has_distinct_navigation_ids_including_spacers():
+    source = (ROOT / 'src/areas/library/windows/Custom_1143_LexMediaPlaylist.xml').read_text()
+    page = ET.fromstring(fill(source, names('xml'), 'xml'))
+    chips = page.findall(".//control[@id='1300']/include[@content='LM_PlaylistChip']")
+    parts = includes('library').findall("include[@name='LM_PlaylistChip']/definition/control")
+    ids = []
+    for chip in chips:
+        params = {f"$PARAM[{p.get('name')}]": p.text for p in chip.findall('param')}
+        ids.extend(params.get(part.get('id')) for part in parts)
+    assert all(ids) and len(ids) == len(set(ids)) == 15
+
+
+@pytest.mark.parametrize('name', ['LM_HeaderChip', 'LM_PlainChip'])
+def test_music_and_radio_down_cannot_also_focus_a_video_view(name):
+    chip = includes('library').find(f"include[@name='{name}']/definition")
+    moves = chip.findall('.//ondown')
+    assert [move.text for move in moves if move.get('condition') == '$PARAM[own]'] == ['$PARAM[below]']
+    video = [move for move in moves if move.text != '$PARAM[below]']
+    assert any(move.text == 'SetFocus(50,0,absolute)' for move in video)
+    assert all('![$PARAM[own]]' in move.get('condition', '') for move in video)
+
+
+@pytest.mark.parametrize('density', range(1, 6))
+def test_parent_grid_keeps_the_card_and_focus_ring(density):
+    music = includes('music')
+    grid = music.find(f"include[@name='LM_MusicGrid_{density}']/definition")
+    for layout in ('itemlayout', 'focusedlayout'):
+        card = grid.find(f'{layout}/control')
+        assert card.findtext('visible') != '!ListItem.IsParentFolder'
+        assert card.findtext('include') == f'LM_Card_square_{density}'
+        assert grid.find(f"{layout}/control/label[.='$INFO[ListItem.Label]']") is not None
+    assert grid.find("focusedlayout/control/control/texture[.='lexmedia/xml/ring12.png']") is not None
+
+
+def test_folder_grid_does_not_send_focus_to_hidden_track_play_button():
+    timers = ET.parse(ROOT / 'src/areas/music/timers.xml')
+    page = timers.find("timer[name='lm_page']")
+    play = page.find("onstart[.='SetFocus(601)']")
+    native_grid = '!String.StartsWith(Container.FolderPath,plugin://) + Container.HasFolders'
+    assert native_grid in includes('music').find("expression[@name='lm_folder_grid']").text
+    assert f'![{native_grid}]' in play.attrib['condition']
+    assert page.find("onstart[.='LexMedia(music_page)']") is not None
+
+
+def test_parent_grid_card_uses_arrow_without_folder_art():
+    shared = includes('shared')
+    icon = shared.find("variable[@name='LM_PlaceholderMusic']/value")
+    assert icon.attrib['condition'] == 'ListItem.IsParentFolder'
+    assert icon.text == 'lexmedia/icons/ArrowBack.png'
+    card = shared.find("include[@name='LM_Card_square_1']")
+    placeholder = card.find(".//control[texture='$VAR[LM_PlaceholderMusic]']")
+    assert 'ListItem.IsParentFolder' in placeholder.findtext('visible')
+    pictures = card.findall(".//control[texture='$VAR[LM_SquareArt]']")
+    assert len(pictures) == 2
+    for image in pictures:
+        assert '!ListItem.IsParentFolder' in image.findtext('visible')
+
+
+def test_parent_row_can_be_focused_and_has_only_back_content():
+    music = includes('music')
+    row = music.find("include[@name='LM_MusicRow']/definition")
+    focus = row.find("control[visible='$PARAM[focused]']")
+    assert focus is not None
+    parent = row.find("control[visible='ListItem.IsParentFolder']")
+    assert parent is not None
+    assert parent.find("control/texture[.='lexmedia/icons/ArrowBack.png']") is not None
+    assert parent.find("control/label[.='$INFO[ListItem.Label]']") is not None
+    assert parent.find('.//control[@type="button"]') is None
+    assert row.find("control[visible='!ListItem.IsParentFolder']") is not None

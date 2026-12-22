@@ -82,7 +82,12 @@ def spellings(query):
     return out
 
 
-def music_question(field, query, properties):
-    """AudioLibrary parameters for the items whose `field` contains the query, enough of them to rank."""
-    return {"filter": {"or": [{"field": field, "operator": "contains", "value": text} for text in spellings(query)]},
-            "properties": properties, "limits": {"start": 0, "end": MUSIC_ROWS}}
+def music_filter(field, query, scope=None):
+    """AudioLibrary's filter for the items whose `field` contains the query; `scope` is a rule for their folders."""
+    named = {"or": [{"field": field, "operator": "contains", "value": text} for text in spellings(query)]}
+    return {"and": [scope, named]} if scope else named
+
+
+def music_question(field, query, properties, scope=None):
+    """AudioLibrary parameters for the matching items, enough of them to rank."""
+    return {"filter": music_filter(field, query, scope), "properties": properties, "limits": {"start": 0, "end": MUSIC_ROWS}}

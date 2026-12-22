@@ -1,14 +1,31 @@
 import xbmc
+import xbmcgui
 
-from . import area_music, area_settings, keys, startup
+from . import area_livetv, area_music, area_settings, keys, kodi, library_folders, startup
 
 
 def start(value=""):
     for builtin in startup.at_start(xbmc.getCondVisibility("Skin.HasSetting(ask_profile)")):
         xbmc.executebuiltin(builtin)
     area_settings.theme_at_start()
+    library_folders.publish(kodi.home().setProperty)
     area_music.resume_session()
+    area_livetv.start()
+
+
+def files(value=""):
+    choice = xbmcgui.Dialog().select(xbmc.getLocalizedString(744), [xbmc.getLocalizedString(3), xbmc.getLocalizedString(2)])
+    if choice not in (0, 1):
+        return
+    window, path, focus = (("Videos", "sources://video/", 50), ("Music", "sources://music/", 52))[choice]
+    if window == "Music":
+        xbmc.executebuiltin("SetProperty(lm.music.files,1,home)")
+    if xbmc.getCondVisibility(f"Window.IsActive({window})"):
+        xbmc.executebuiltin(f"Container.Update({path},replace)", True)
+        xbmc.executebuiltin(f"SetFocus({focus})")
+    else:
+        xbmc.executebuiltin(f"ActivateWindow({window},{path},return)")
 
 
 PAGES = {}
-COMMANDS = {"keys": keys.handle, "start": start}
+COMMANDS = {"keys": keys.handle, "start": start, "files": files}

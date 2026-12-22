@@ -76,7 +76,7 @@ def music_area(monkeypatch, tmp_path):
     package = ModuleType("queue_edits_fixture")
     package.__path__ = [str(LIB)]
     monkeypatch.setitem(sys.modules, package.__name__, package)
-    for submodule in ("area_library", "startup", "wrap"):
+    for submodule in ("area_library", "wrap"):
         monkeypatch.setitem(sys.modules, f"{package.__name__}.{submodule}", ModuleType(submodule))
     monkeypatch.setitem(sys.modules, f"{package.__name__}.kodi", SimpleNamespace(call=player.call, home=lambda: player))
     monkeypatch.setitem(sys.modules, "xbmc", SimpleNamespace(getInfoLabel=player.label, getCondVisibility=player.visible, executebuiltin=player.builtin))
@@ -153,7 +153,7 @@ def test_indexed_queue_appends_song_ids_in_batches_and_keeps_selected_index(musi
     ("plugin://script.lexmedia/albums?group=artists", "50", False, "PreviousMenu"),
     ("plugin://script.lexmedia/tagtracks?group=tracks", "51", True, "Back"),
     ("plugin://script.lexmedia/tagtracks?group=tracks&albums=7", "601", False, "Back"),
-    ("/fixtures/Music/Classic Rock/", "601", False, "Back"),
+    ("/fixtures/Music/Classic Rock/", "601", False, "ParentDir"),
 ])
 def test_group_root_back_leaves_music_but_child_and_quick_jump_use_native_back(music_area, monkeypatch, path, button, quick, action):
     area, _ = music_area
@@ -166,7 +166,52 @@ def test_group_root_back_leaves_music_but_child_and_quick_jump_use_native_back(m
     assert builtins == [f"Action({action})"]
 
 
-@pytest.mark.parametrize("already_scanning,navigate_away", [(False, False), (True, False), (False, True)])
+@pytest.mark.parametrize("path,roots,chain", [
+    ("/music/Rock/Album/", ["/music/"], ["/music/", "/music/Rock/", "/music/Rock/Album/"]),
+    ("/music/Rock/Album", ["/radio", "/music"], ["/music/", "/music/Rock/", "/music/Rock/Album/"]),
+    ("/music/", ["/music/"], ["/music/"]),
+    ("/elsewhere/Album/", ["/music/"], []),
+])
+def test_folder_chain_runs_from_the_music_root_down(music_area, path, roots, chain):
+    area, _ = music_area
+    assert area.music.folder_chain(path, roots) == chain
+
+
+def test_restored_folder_keeps_its_parents_so_back_climbs(music_area, monkeypatch):
+    area, _ = music_area
+    builtins = []
+    shown = {"path": ""}
+
+    def builtin(action, *_):
+        builtins.append(action)
+        if action.startswith(("ActivateWindow(Music", "Container.Update")):
+            shown["path"] = action.split('"')[1]
+
+    monkeypatch.setattr(area.kodi, "home", lambda: SimpleNamespace(getProperty=lambda name: "/music/Rock/Album/"))
+    monkeypatch.setattr(area, "tell", lambda **values: None)
+    monkeypatch.setattr(area, "music_roots", lambda: ["/music/"])
+    monkeypatch.setattr(area, "label", lambda name: shown["path"] if name == "Container.FolderPath" else "")
+    monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda name: True)
+    monkeypatch.setattr(area.xbmc, "executebuiltin", builtin)
+    monkeypatch.setattr(area, "wait_for", lambda check: check())
+    area.restore("music")
+    assert builtins == [f'ActivateWindow(Music,"{area.music.ALBUMS}",return)', 'Container.Update("/music/")',
+                        'Container.Update("/music/Rock/")', 'Container.Update("/music/Rock/Album/")']
+
+
+@pytest.mark.parametrize("owner,path", [("radio", "/radio/Nightride/"), ("music", "plugin://script.lexmedia/albums?group=artists")])
+def test_station_and_plugin_pages_restore_as_before(music_area, monkeypatch, owner, path):
+    area, _ = music_area
+    builtins = []
+    monkeypatch.setattr(area.kodi, "home", lambda: SimpleNamespace(getProperty=lambda name: path))
+    monkeypatch.setattr(area, "tell", lambda **values: None)
+    monkeypatch.setattr(area, "music_roots", lambda: ["/radio/", "/music/"])
+    monkeypatch.setattr(area.xbmc, "executebuiltin", lambda action, *_: builtins.append(action))
+    area.restore(owner)
+    assert builtins == [f'ActivateWindow(Music,"{path}",return)']
+
+
+@pytest.mark.parametrize("already_scanning,navigate_away",[(False, False), (True, False), (False, True)])
 def test_music_refresh_scans_configured_root_and_refreshes_only_the_same_tagged_page(music_area, monkeypatch, already_scanning, navigate_away):
     area, _ = music_area
     path = "plugin://script.lexmedia/albums?group=artists"
@@ -200,18 +245,15 @@ def test_music_refresh_scans_configured_root_and_refreshes_only_the_same_tagged_
     assert calls == expected
 
 
-def test_folder_refresh_still_reloads_skin_for_a_changed_cover(music_area, monkeypatch):
+def test_folder_refresh_scans_and_refreshes_the_list_at_once(music_area, monkeypatch):
     area, _ = music_area
     calls = []
     labels = {"Container.FolderPath": area.music.ALBUMS, "Skin.String(music_root)": "/my/music"}
     monkeypatch.setattr(area, "label", lambda name: labels[name])
     monkeypatch.setattr(area.kodi, "call", lambda method, params: calls.append((method, params)) or "OK")
-    monkeypatch.setattr(area, "Albums", object)
-    monkeypatch.setattr(area, "albums_tiles", lambda folder, albums: [{"cover": "/my/music/folder.jpg"}])
-    monkeypatch.setattr(area, "drop_replaced_textures", lambda covers: covers == ["/my/music/folder.jpg"])
     monkeypatch.setattr(area.xbmc, "executebuiltin", lambda command, *_: calls.append((command, {})))
     area.refresh()
-    assert calls == [("AudioLibrary.Scan", {"directory": "/my/music/", "showdialogs": False}), ("ReloadSkin()", {})]
+    assert calls == [("AudioLibrary.Scan", {"directory": "/my/music/", "showdialogs": False}), ("Container.Refresh", {})]
 
 
 def test_listener_dispatches_music_scan_finished(music_area, monkeypatch):
@@ -331,7 +373,7 @@ def test_library_songs_come_in_blocks_with_their_album_cover(music_area, monkeyp
         return {"albums": [{"albumid": 1, "displayartist": "Band", "thumbnail": "cover.jpg"}]}
 
     monkeypatch.setattr(area.kodi, "call", call)
-    monkeypatch.setattr(area, "music_roots", lambda: ("/fixtures/Music/",))
+    monkeypatch.setattr(area, "music_scope", lambda: (("/fixtures/Music/",), ()))
     monkeypatch.setattr(area.tag_music, "BLOCK", 3)
     found = area.tagged_songs({"group": "tracks"})
     assert [params["limits"] for method, params in asked if method == "AudioLibrary.GetSongs"] == [{"start": 0, "end": 3}, {"start": 3, "end": 6}, {"start": 6, "end": 9}]
@@ -437,9 +479,7 @@ def test_network_source_that_does_not_open_shows_kodi_error_once(music_area, mon
     monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda _: False)
     monkeypatch.setattr(area.xbmc, "executebuiltin", lambda *_: None)
     monkeypatch.setattr(area, "xbmcgui", SimpleNamespace(NOTIFICATION_ERROR="error", Dialog=lambda: SimpleNamespace(notification=lambda *args: notes.append(args))))
-    monkeypatch.setattr(area, "Albums", lambda: SimpleNamespace(save=lambda: None))
-    monkeypatch.setattr(area, "albums_tiles", lambda folder, albums: [])
-    monkeypatch.setattr(area, "drop_replaced_textures", lambda covers: None)
+    monkeypatch.setattr(area, "music_roots", lambda: ())
     monkeypatch.setattr(area, "wrap", SimpleNamespace(faces=lambda: {"Regular": None}))
     area.select_row()
     labels["Container.FolderPath"] = shown_after

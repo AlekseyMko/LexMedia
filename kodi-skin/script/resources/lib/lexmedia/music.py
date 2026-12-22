@@ -10,7 +10,6 @@ from .translations import HELPER
 ALBUMS = "plugin://script.lexmedia/albums"
 STATION = "plugin://script.lexmedia/station"
 AUDIO = (".mp3", ".m4a", ".flac", ".ogg", ".opus", ".wav", ".wma", ".aac", ".ape", ".wv")
-COVERS = ("folder.jpg", "cover.jpg", "cover.jpeg", "folder.png", "cover.png")
 SORTS = ("name", "date")
 RADIO_SORTS = ("name", "number", "played")
 TEXT = HELPER["music"]["TEXT"]
@@ -59,6 +58,18 @@ def slash(path):
     return path if path.endswith("/") else path + "/"
 
 
+def folder_chain(path, roots):
+    """The folders from the music root down to this one, the way the Folders tab passes through them; none outside the roots."""
+    path = slash(path)
+    root = max((slash(root) for root in roots if path.startswith(slash(root))), key=len, default="")
+    if not root:
+        return []
+    chain = [root]
+    for part in path[len(root):].strip("/").split("/") if path != root else []:
+        chain.append(chain[-1] + part + "/")
+    return chain
+
+
 def path_title(path):
     if "://" not in path:
         return os.path.basename(path.rstrip("/\\"))
@@ -86,94 +97,16 @@ def is_audio(name):
     return name.lower().endswith(AUDIO)
 
 
-def contents(folder):
-    """(names of the tracks, names of the folders that lead to tracks)"""
-    try:
-        with os.scandir(folder) as found:
-            entries = sorted((entry for entry in found if not entry.name.startswith(".")), key=lambda entry: entry.name.casefold())
-    except OSError:
-        return [], []
-    return ([entry.name for entry in entries if entry.is_file() and is_audio(entry.name)],
-            [entry.name for entry in entries if entry.is_dir() and has_tracks(entry.path)])
-
-
-def has_tracks(folder):
-    return any(is_audio(name) for _, _, names in os.walk(folder, followlinks=True) for name in names)
-
-
-def embedded(file):
-    return f"image://music@{quote(file, safe='')}/"
-
-
-def cover(folder, tracks=(), folders=(), picture=lambda files: ""):
-    """The folder's own picture, else one that is inside a track, else the one of its first folder."""
-    for name in COVERS:
-        if os.path.exists(os.path.join(folder, name)):
-            return os.path.join(folder, name)
-    if tracks:
-        return picture([os.path.join(folder, name) for name in tracks])
-    if folders:
-        inside = os.path.join(folder, folders[0])
-        return cover(inside, *contents(inside), picture)
-    return ""
-
-
-def address(folder, tracks):
-    """A folder of folders is a grid of its own; one with tracks is Kodi's own listing, which plays and marks by itself."""
-    return slash(folder) if tracks else f"{ALBUMS}?path={quote(slash(folder), safe='')}"
-
-
-class NoTags:
-    """Where tags cannot be read, a tile counts its tracks and shows the folder's picture or none."""
-    artist = picture = staticmethod(lambda files: "")
-
-
-def tile(folder, say, albums=NoTags, label=None, mixed=False):
-    tracks, folders = contents(folder)
-    files = [os.path.join(folder, name) for name in tracks]
-    return {"label": label or path_title(folder), "path": address(folder, tracks), "cover": cover(folder, tracks, folders, albums.picture),
-            "subtitle": ((not mixed and albums.artist(files)) or counted(len(tracks), say, "tracks")) if tracks else counted(len(folders), say, "folders"),
-            "added": os.stat(folder).st_mtime}
-
-
-def root_tiles(say, albums=NoTags, root=()):
-    rows = []
-    for folder in as_roots(root):
-        if not os.path.isdir(folder):
-            if "://" in folder:
-                rows.append({"label": path_title(folder), "path": folder, "cover": "", "subtitle": "", "added": 0})
-            continue
-        tracks, names = contents(folder)
-        if tracks:
-            rows.append(tile(folder, say, albums))
-        rows.extend(tile(os.path.join(folder, name), say, albums) for name in names if name != "Radio")
-        recordings = os.path.join(folder, "Radio")
-        if "Radio" in names:
-            rows.extend(tile(os.path.join(recordings, name), say, albums, say["recording"].format(name), True)
-                        for name in contents(recordings)[1])
-    return sorted(rows, key=lambda row: row["label"].casefold())
-
-
-def nested_tiles(folder, say, albums=NoTags):
-    return [tile(os.path.join(folder, name), say, albums) for name in contents(folder)[1]]
-
-
-def inside(folder, root=()):
-    """A path from a list address may only lead into the music."""
-    return any(os.path.realpath(folder).startswith(os.path.realpath(place).rstrip(os.sep) + os.sep) for place in as_roots(root))
+def local_roots(roots):
+    return tuple(sorted({os.path.normpath(root) for root in ((roots,) if isinstance(roots, str) else roots)
+                         if isinstance(root, str) and os.path.isabs(root) and "://" not in root
+                         and not root.startswith(("//", "\\\\"))}))
 
 
 def arranged(tiles, field, descending):
     """By name the order is the one the tiles were made in."""
     rows = sorted(tiles, key=lambda row: row["added"]) if field == "date" else list(tiles)
     return rows[::-1] if descending else rows
-
-
-def album(files, read):
-    """(artist, picture) from a few of the tracks: the artist when the first, the middle and the last agree, the first picture found inside."""
-    found = [(file, *read(file)) for file in dict.fromkeys((files[0], files[len(files) // 2], files[-1]))]
-    artists = {artist for _, artist, _ in found}
-    return artists.pop() if len(artists) == 1 else "", next((embedded(file) for file, _, inside in found if inside), "")
 
 
 def as_roots(roots):
@@ -189,20 +122,15 @@ def roots_of(value, music_roots=()):
     return (slash(value),) if value else tuple(slash(root) + "Radio/" for root in as_roots(music_roots))
 
 
-def has_songs(tracks, folders):
-    return bool(tracks) or bool(folders)
-
-
-def holds_songs(folder):
-    return has_songs(*contents(folder))
-
-
-def songs_folder(name, overrides, roots=()):
+def songs_folder(name, overrides, roots=(), native=lambda folder: False, fallback=True):
     """The folder chosen for the station, else the one named like it in the first root that has songs, else in the first root."""
     if name in overrides:
-        return slash(overrides[name])
-    places = [slash(os.path.join(root, name)) for root in as_roots(roots)]
-    return next((place for place in places if holds_songs(place)), places[0] if places else "")
+        places = [slash(overrides[name])]
+    elif not name or name in (".", "..") or "/" in name or "\\" in name:
+        return ""
+    else:
+        places = [slash(os.path.join(root, name)) for root in as_roots(roots)]
+    return next((place for place in places if native(place)), places[0] if places and fallback else "")
 
 
 def station_of(path, overrides, roots=()):
@@ -219,50 +147,14 @@ def station_of(path, overrides, roots=()):
     return ""
 
 
-def station_page(name, overrides, roots=()):
+def station_page(name, overrides, roots=(), native=lambda folder: False):
     """The folder of the station's songs when it holds some, else the page of the station alone."""
-    folder = songs_folder(name, overrides, roots)
-    return folder if folder and holds_songs(folder) else f"{STATION}?name={quote(name, safe='')}"
-
-
-def changed_covers(known, covers, stamp):
-    """The picture files the record knows whose time has changed since."""
-    return [file for file in covers if file in known and known[file] != stamp(file)]
-
-
-def own_songs(root=()):
-    """Music from configured sources, excluding radio recordings."""
-    seen, out = set(), []
-    for place in as_roots(root):
-        names_seen = set()
-        for folder, names, files in os.walk(place):
-            if folder.rstrip("/") == place.rstrip("/"):
-                names[:] = [name for name in names if name != "Radio"]
-            names.sort()
-            for name in sorted(files):
-                song = os.path.splitext(name)[0].casefold()
-                if not is_audio(name) or song in names_seen:
-                    continue
-                names_seen.add(song)
-                file = os.path.join(folder, name)
-                identity = os.path.realpath(file)
-                if identity not in seen:
-                    seen.add(identity)
-                    out.append(file)
-    return out
-
-
-def folder_songs(folder):
-    """Every song below a folder, files before folders, each sorted by name."""
-    out = []
-    for place, names, files in os.walk(folder):
-        names.sort()
-        out += [os.path.join(place, name) for name in sorted(files) if is_audio(name)]
-    return out
+    folder = songs_folder(name, overrides, roots, native, fallback=False)
+    return folder or f"{STATION}?name={quote(name, safe='')}"
 
 
 def folder_of(path):
-    """The folder a tile or a page address stands for; the inverse of `address`."""
+    """The folder a page address stands for; nothing for a list of the skin's own without one."""
     if path.startswith(ALBUMS):
         found = parse_qs(urlsplit(path).query).get("path", [""])[0]
         return slash(found) if found else ""

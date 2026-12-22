@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window type="window" id="[[TV_HINT]]">
+	<defaultcontrol always="true">1171</defaultcontrol>
+	<backgroundcolor>lm_background</backgroundcolor>
+	<onunload>ClearProperty(lm.menu,home)</onunload>
+	<animation effect="fade" start="0" end="100" time="220" condition="![$EXP[lm_reduced]]">WindowOpen</animation>
+	<controls>
+		<control type="group" id="5000">
+			<defaultcontrol always="true">1171</defaultcontrol>
+			<control type="image">
+				<left>{{632}}</left>
+				<top>{{216}}</top>
+				<width>{{56}}</width>
+				<height>{{56}}</height>
+				<texture colordiffuse="lm_textFaint">lexmedia/icons/LiveTv.png</texture>
+			</control>
+			<control type="label">
+				<left>{{88}}</left>
+				<top>{{288}}</top>
+				<width>{{1144}}</width>
+				<height>{{32}}</height>
+				<align>center</align>
+				<aligny>center</aligny>
+				<font>lm_header</font>
+				<textcolor>lm_text</textcolor>
+				<label>$LOCALIZE[31180]</label>
+			</control>
+			<control type="label">
+				<left>{{240}}</left>
+				<top>{{328}}</top>
+				<width>{{840}}</width>
+				<height>{{24}}</height>
+				<align>center</align>
+				<aligny>center</aligny>
+				<font>lm_body</font>
+				<textcolor>lm_textMuted</textcolor>
+				<label>$LOCALIZE[31181]</label>
+			</control>
+			<include content="LM_StatePill">
+				<param name="id">1171</param>
+				<param name="left">{{510}}</param>
+				<param name="top">{{376}}</param>
+				<param name="down">1172</param>
+				<param name="last">false</param>
+				<param name="label">$LOCALIZE[31182]</param>
+				<param name="icon">lexmedia/icons/Add.png</param>
+				<param name="click">LexMedia(live_tv_addons)</param>
+				<param name="visible">true</param>
+			</include>
+			<include content="LM_StatePill">
+				<param name="id">1172</param>
+				<param name="left">{{510}}</param>
+				<param name="top">{{424}}</param>
+				<param name="up">1171</param>
+				<param name="label">$LOCALIZE[31184]</param>
+				<param name="icon">lexmedia/icons/VisibilityOff.png</param>
+				<param name="click">Skin.SetBool(no_menu_live_tv)</param>
+				<param name="then">ReplaceWindow(Home)</param>
+				<param name="visible">true</param>
+			</include>
+			<control type="label">
+				<left>{{88}}</left>
+				<top>{{480}}</top>
+				<width>{{1144}}</width>
+				<height>{{24}}</height>
+				<align>center</align>
+				<aligny>center</aligny>
+				<font>lm_body</font>
+				<textcolor>lm_textMuted</textcolor>
+				<label>$LOCALIZE[31185]</label>
+			</control>
+		</control>
+		<include content="LM_SideMenu">
+			<param name="content">5000</param>
+		</include>
+	</controls>
+</window>

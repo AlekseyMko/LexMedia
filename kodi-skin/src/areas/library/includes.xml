@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <includes>
+	<expression name="lm_native_detail_return">String.IsEmpty(Window(home).Property(lm.return)) + [ [Window.Next(1140) + String.IsEqual(Window(home).Property(lm.from),library)] | [Window.Next(1107) + String.IsEqual(Window(home).Property(lm.from),search)] | [Window.Next(home) + String.IsEqual(Window(home).Property(lm.from),home)] ]</expression>
 	<expression name="lm_lib_movies">String.IsEmpty(Skin.String(library)) | String.IsEqual(Skin.String(library),movies)</expression>
 	<expression name="lm_lib_cartoons">String.IsEqual(Skin.String(library),cartoons)</expression>
 	<expression name="lm_lib_shows">String.IsEqual(Skin.String(library),shows)</expression>
@@ -39,24 +40,38 @@
 		</repeat>
 	</variable>
 	<repeat lib,op="('movies','isnot'),('cartoons','is')">
+	<variable name="LM_Scope_[[lib]]">
+		<value condition="!String.IsEmpty(Window(home).Property(lm.scope.[[lib]]))">$INFO[Window(home).Property(lm.scope.[[lib]])]</value>
+		<value>{"field":"tag","operator":"[[op]]","value":["Cartoons"]}</value>
+	</variable>
 	<variable name="LM_MoviePath_[[lib]]">
-		<value>videodb://movies/titles/?xsp={"rules":{"and":[{"field":"tag","operator":"[[op]]","value":["Cartoons"]}]},"type":"movies"}</value>
+		<value>videodb://movies/titles/?xsp={"rules":{"and":[$VAR[LM_Scope_[[lib]]]]},"type":"movies"}</value>
 	</variable>
 	<variable name="LM_Rules_[[lib]]">
-		<value>{"rules":{"and":[{"field":"tag","operator":"[[op]]","value":["Cartoons"]}$INFO[Window(home).Property(lm.where.[[lib]])]]},"type":"movies"}</value>
+		<value>{"rules":{"and":[$VAR[LM_Scope_[[lib]]]$INFO[Window(home).Property(lm.where.[[lib]])]]},"type":"movies"}</value>
 	</variable>
 	</repeat>
+	<variable name="LM_Scope_shows">
+		<value condition="!String.IsEmpty(Window(home).Property(lm.scope.shows))">$INFO[Window(home).Property(lm.scope.shows)]</value>
+		<value>{"field":"title","operator":"isnot","value":["-"]}</value>
+	</variable>
+	<variable name="LM_MoviePath_shows">
+		<value condition="String.IsEmpty(Window(home).Property(lm.scope.shows))">videodb://tvshows/titles/</value>
+		<value>videodb://tvshows/titles/?xsp={"rules":{"and":[$VAR[LM_Scope_shows]]},"type":"tvshows"}</value>
+	</variable>
 	<variable name="LM_Rules_shows">
-		<value>{"rules":{"and":[{"field":"title","operator":"isnot","value":["-"]}$INFO[Window(home).Property(lm.where.shows)]]},"type":"tvshows"}</value>
+		<value>{"rules":{"and":[$VAR[LM_Scope_shows]$INFO[Window(home).Property(lm.where.shows)]]},"type":"tvshows"}</value>
 	</variable>
 	<variable name="LM_LibraryPath">
 		<value condition="$EXP[lm_tab_recommended]">videodb://musicvideos/titles/</value>
-		<repeat lib,op="('movies','isnot'),('cartoons','is')">
-		<value condition="$EXP[lm_lib_[[lib]]] + $EXP[lm_tab_collections]">videodb://movies/sets/?xsp={"rules":{"and":[{"field":"tag","operator":"[[op]]","value":["Cartoons"]}]},"type":"movies"}</value>
+		<repeat lib="'movies','cartoons'">
+		<value condition="$EXP[lm_lib_[[lib]]] + $EXP[lm_tab_collections]">videodb://movies/sets/?xsp={"rules":{"and":[$VAR[LM_Scope_[[lib]]]]},"type":"movies"}</value>
 		<value condition="$EXP[lm_lib_[[lib]]]">videodb://movies/titles/?xsp=$VAR[LM_Rules_[[lib]]]$VAR[LM_LetterFilter]</value>
 		</repeat>
 		<value condition="$EXP[lm_tab_collections]">videodb://musicvideos/titles/</value>
+		<value condition="$EXP[lm_by_seasons] + !String.IsEmpty(Window(home).Property(lm.scope.shows))">videodb://tvshows/titles/-1/?xsp={"rules":{"and":[$VAR[LM_Scope_shows]]},"type":"tvshows"}</value>
 		<value condition="$EXP[lm_by_seasons]">videodb://tvshows/titles/-1/</value>
+		<value condition="$EXP[lm_by_episodes] + !String.IsEmpty(Window(home).Property(lm.scope.shows))">videodb://tvshows/titles/-1/-1/?xsp={"rules":{"and":[$VAR[LM_Scope_shows]]},"type":"episodes"}</value>
 		<value condition="$EXP[lm_by_episodes]">videodb://tvshows/titles/-1/-1/</value>
 		<value>videodb://tvshows/titles/?xsp=$VAR[LM_Rules_shows]$VAR[LM_LetterFilter]</value>
 	</variable>
@@ -239,15 +254,15 @@
 				<onleft>noop</onleft>
 				<onright>noop</onright>
 				<ondown condition="$PARAM[own]">$PARAM[below]</ondown>
-				<ondown condition="$EXP[lm_folders] + Integer.IsGreater(Container(55).NumItems,0)">SetFocus(55,0,absolute)</ondown>
+				<ondown condition="![$PARAM[own]] + $EXP[lm_folders] + Integer.IsGreater(Container(55).NumItems,0)">SetFocus(55,0,absolute)</ondown>
 				<include content="LM_DownToMiniPlayer"><param name="when">![$PARAM[own]] + $EXP[lm_folders] + !Integer.IsGreater(Container(55).NumItems,0)</param></include>
-				<ondown condition="$EXP[lm_folders]">noop</ondown>
-				<ondown condition="$EXP[lm_tab_playlists] + Integer.IsGreater(Window(home).Property(lm.plist.count),0)">SetFocus(75,0,absolute)</ondown>
+				<ondown condition="![$PARAM[own]] + $EXP[lm_folders]">noop</ondown>
+				<ondown condition="![$PARAM[own]] + $EXP[lm_tab_playlists] + Integer.IsGreater(Window(home).Property(lm.plist.count),0)">SetFocus(75,0,absolute)</ondown>
 				<include content="LM_DownToMiniPlayer"><param name="when">![$PARAM[own]] + $EXP[lm_tab_playlists] + !Integer.IsGreater(Window(home).Property(lm.plist.count),0)</param></include>
-				<ondown condition="$EXP[lm_tab_playlists]">noop</ondown>
-				<ondown condition="!$EXP[lm_tab_recommended] + !$EXP[lm_tab_genres] + !$EXP[lm_folders]">SetFocus(50,0,absolute)</ondown>
-				<ondown condition="$EXP[lm_tab_genres]">SetFocus(70,0,absolute)</ondown>
-				<ondown condition="$EXP[lm_tab_recommended]">5060</ondown>
+				<ondown condition="![$PARAM[own]] + $EXP[lm_tab_playlists]">noop</ondown>
+				<ondown condition="![$PARAM[own]] + !$EXP[lm_tab_recommended] + !$EXP[lm_tab_genres] + !$EXP[lm_folders]">SetFocus(50,0,absolute)</ondown>
+				<ondown condition="![$PARAM[own]] + $EXP[lm_tab_genres]">SetFocus(70,0,absolute)</ondown>
+				<ondown condition="![$PARAM[own]] + $EXP[lm_tab_recommended]">5060</ondown>
 				<onfocus>ClearProperty(lm.menu,home)</onfocus>
 				<onfocus>SetProperty(lm.at,header,home)</onfocus>
 				<onclick>$PARAM[click]</onclick>
@@ -282,15 +297,15 @@
 				<onleft>noop</onleft>
 				<onright>noop</onright>
 				<ondown condition="$PARAM[own]">$PARAM[below]</ondown>
-				<ondown condition="$EXP[lm_folders] + Integer.IsGreater(Container(55).NumItems,0)">SetFocus(55,0,absolute)</ondown>
+				<ondown condition="![$PARAM[own]] + $EXP[lm_folders] + Integer.IsGreater(Container(55).NumItems,0)">SetFocus(55,0,absolute)</ondown>
 				<include content="LM_DownToMiniPlayer"><param name="when">![$PARAM[own]] + $EXP[lm_folders] + !Integer.IsGreater(Container(55).NumItems,0)</param></include>
-				<ondown condition="$EXP[lm_folders]">noop</ondown>
-				<ondown condition="$EXP[lm_tab_playlists] + Integer.IsGreater(Window(home).Property(lm.plist.count),0)">SetFocus(75,0,absolute)</ondown>
+				<ondown condition="![$PARAM[own]] + $EXP[lm_folders]">noop</ondown>
+				<ondown condition="![$PARAM[own]] + $EXP[lm_tab_playlists] + Integer.IsGreater(Window(home).Property(lm.plist.count),0)">SetFocus(75,0,absolute)</ondown>
 				<include content="LM_DownToMiniPlayer"><param name="when">![$PARAM[own]] + $EXP[lm_tab_playlists] + !Integer.IsGreater(Window(home).Property(lm.plist.count),0)</param></include>
-				<ondown condition="$EXP[lm_tab_playlists]">noop</ondown>
-				<ondown condition="!$EXP[lm_tab_recommended] + !$EXP[lm_tab_genres] + !$EXP[lm_folders]">SetFocus(50,0,absolute)</ondown>
-				<ondown condition="$EXP[lm_tab_genres]">SetFocus(70,0,absolute)</ondown>
-				<ondown condition="$EXP[lm_tab_recommended]">5060</ondown>
+				<ondown condition="![$PARAM[own]] + $EXP[lm_tab_playlists]">noop</ondown>
+				<ondown condition="![$PARAM[own]] + !$EXP[lm_tab_recommended] + !$EXP[lm_tab_genres] + !$EXP[lm_folders]">SetFocus(50,0,absolute)</ondown>
+				<ondown condition="![$PARAM[own]] + $EXP[lm_tab_genres]">SetFocus(70,0,absolute)</ondown>
+				<ondown condition="![$PARAM[own]] + $EXP[lm_tab_recommended]">5060</ondown>
 				<onfocus>ClearProperty(lm.menu,home)</onfocus>
 				<onfocus>SetProperty(lm.at,header,home)</onfocus>
 				<onclick>$PARAM[click]</onclick>
@@ -1164,10 +1179,15 @@
 	</repeat>
 
 	<include name="LM_StatePill">
-		<description>The one button under the text of a page or a library that has nothing to show: 300 by 40 dp, centred.</description>
+		<description>A 300 by 40 dp action on an empty page. Down from the last action reaches the mini player.</description>
+		<param name="left">{{490}}</param>
+		<param name="up">noop</param>
+		<param name="down">noop</param>
+		<param name="last">true</param>
+		<param name="then">noop</param>
 		<definition>
 			<control type="group">
-				<left>{{490}}</left>
+				<left>$PARAM[left]</left>
 				<top>$PARAM[top]</top>
 				<width>{{300}}</width>
 				<height>{{40}}</height>
@@ -1184,14 +1204,15 @@
 					<texturefocus border="{{8}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/pill28.png</texturefocus>
 					<texturenofocus border="{{8}}" colordiffuse="lm_tonalRest">lexmedia/[[canvas]]/pill28.png</texturenofocus>
 					<label>$PARAM[label]</label>
-					<onup>noop</onup>
-					<include content="LM_DownToMiniPlayer"/>
-					<ondown>noop</ondown>
+					<onup>$PARAM[up]</onup>
+					<include content="LM_DownToMiniPlayer"><param name="when">$PARAM[last]</param></include>
+					<ondown>$PARAM[down]</ondown>
 					<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
 					<onleft>9000</onleft>
 					<onright>noop</onright>
 					<onfocus>ClearProperty(lm.menu,home)</onfocus>
 					<onclick>$PARAM[click]</onclick>
+					<onclick>$PARAM[then]</onclick>
 				</control>
 				<repeat c,colour="('!','lm_text'),('','$VAR[LM_FocusInk]')">
 				<control type="image">
@@ -1706,6 +1727,7 @@
 	</variable>
 	</repeat>
 	<variable name="LM_EpisodesPath">
+		<value condition="$EXP[lm_page_show] + !String.IsEmpty(Window(home).Property(lm.season)) + !String.IsEmpty(Window(home).Property(lm.scope.shows))">videodb://tvshows/titles/$INFO[Window(home).Property(lm.p.id)]/$INFO[Window(home).Property(lm.season)]/?xsp={"rules":{"and":[$VAR[LM_Scope_shows]]},"type":"episodes"}</value>
 		<value condition="$EXP[lm_page_show] + !String.IsEmpty(Window(home).Property(lm.season))">videodb://tvshows/titles/$INFO[Window(home).Property(lm.p.id)]/$INFO[Window(home).Property(lm.season)]/</value>
 		<value>videodb://musicvideos/titles/</value>
 	</variable>
@@ -2032,7 +2054,7 @@
 				<onfocus>ClearProperty(lm.menu,home)</onfocus>
 				<onclick>$PARAM[click]</onclick>
 			</control>
-			<control type="group">
+			<control type="group" id="$PARAM[after]">
 				<width>{{47.67}}</width>
 				<height>{{40}}</height>
 				<visible>$PARAM[visible]</visible>

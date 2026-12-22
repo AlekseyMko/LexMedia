@@ -1,0 +1,559 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<includes>
+	<expression name="lm_tv">Window.IsActive(tvchannels)</expression>
+	<expression name="lm_tv_guide">Window.IsActive(tvguide) | Window.IsActive(radioguide)</expression>
+	<expression name="lm_menu_live_tv">!Skin.HasSetting(no_menu_live_tv)</expression>
+	<!-- The placeholder of a channel without a logo. Kodi 21 hands every channel's icon over as image://pvrchannel_tv@<path>/, also when the
+	     add-on has no logo for it (IPTV Simple then gives the channel's name), so the icon is never empty: a logo is a path or an address,
+	     whose slashes stand encoded in it. -->
+	<repeat name,icon="('lm_tv_no_logo','ListItem.Icon'),('lm_tv_selected_no_logo','Container(' + str(TV_LIST) + ').ListItem.Icon'),('lm_tv_banner_no_logo','Player.Icon')">
+	<expression name="[[name]]">String.IsEmpty([[icon]]) | [!String.Contains([[icon]],%2f) + !String.Contains([[icon]],%252f)]</expression>
+	</repeat>
+	<expression name="lm_tv_banner">$EXP[lm_video] + VideoPlayer.Content(LiveTV) + Player.ShowInfo + ![Window.IsActive(videoosd) | Window.IsActive(pvrosdchannels) | Window.IsActive(pvrchannelguide) | Window.IsActive(pvrguideinfo)]</expression>
+	<variable name="LM_TvTabName">
+		<value condition="$EXP[lm_tv_guide]">$LOCALIZE[19069]</value>
+		<value>$LOCALIZE[19019]</value>
+	</variable>
+	<variable name="LM_TvGroupName">
+		<value condition="$EXP[lm_tv_guide] + !String.IsEmpty(Control.GetLabel(30))">$INFO[Control.GetLabel(30)]</value>
+		<value condition="!$EXP[lm_tv_guide] + !String.IsEmpty(Control.GetLabel(29))">$INFO[Control.GetLabel(29)]</value>
+		<value>$LOCALIZE[19141]</value>
+	</variable>
+	<variable name="LM_TvBelow">
+		<value condition="$EXP[lm_tv_guide]">[[TV_GRID]]</value>
+		<value>[[TV_LIST]]</value>
+	</variable>
+	<variable name="LM_TvLogo">
+		<value condition="!String.IsEmpty(ListItem.Art(thumb))">$INFO[ListItem.Art(thumb)]</value>
+		<value>$INFO[ListItem.ActualIcon]</value>
+	</variable>
+	<variable name="LM_TvNext">
+		<value condition="!String.IsEmpty(Container([[TV_LIST]]).ListItem.NextTitle)">$INFO[Container([[TV_LIST]]).ListItem.NextStartTime,, ]$INFO[Container([[TV_LIST]]).ListItem.NextTitle]</value>
+	</variable>
+	<repeat colour="'lm_text','lm_textMuted','lm_accent'">
+	<variable name="LM_TvFocus_[[colour]]">
+		<value condition="Control.HasFocus([[TV_LIST]])">$VAR[LM_FocusInk]</value>
+		<value>[[colour]]</value>
+	</variable>
+	</repeat>
+
+	<repeat page,below="('channels',TV_LIST),('guide',TV_GRID)">
+	<include name="LM_TvHead_[[page]]">
+		<description>The head of the Live TV pages: the chip of the page, which opens the sheet of Channels and Guide, the chip of the channel group, which opens Kodi's choice of groups, then the round buttons of the page at the right.</description>
+		<control type="grouplist" id="549">
+			<left>{{88}}</left>
+			<top>{{8}}</top>
+			<width>{{1040}}</width>
+			<height>{{40}}</height>
+			<orientation>horizontal</orientation>
+			<itemgap>{{-20}}</itemgap>
+			<defaultcontrol>541</defaultcontrol>
+			<onup>noop</onup>
+			<ondown condition="Integer.IsGreater(Container([[below]]).NumItems,0)">[[below]]</ondown>
+			<ondown>noop</ondown>
+			<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
+			<onleft>9000</onleft>
+			<onright>[[TV_GUIDE_BUTTONS[0][0] if page == 'guide' else 'noop']]</onright>
+			<repeat id,style,icon,label,click="TV_HEAD_CHIPS">
+			<repeat s="(1,) if style == 'plain' else ()">
+			<include content="LM_PlainChip">
+				<param name="id">[[id]]</param>
+				<param name="after">[[id]]2</param>
+				<param name="label">[[label]]</param>
+				<param name="own">true</param>
+				<param name="below">SetFocus([[below]])</param>
+				<param name="click">[[click]]</param>
+				<param name="then">noop</param>
+			</include>
+			</repeat>
+			<repeat s="(1,) if style == 'icon' else ()">
+			<include content="LM_HeaderChip">
+				<param name="id">[[id]]</param>
+				<param name="before">[[id]]1</param>
+				<param name="after">[[id]]2</param>
+				<param name="icon">[[icon]]</param>
+				<param name="label">[[label]]</param>
+				<param name="own">true</param>
+				<param name="below">SetFocus([[below]])</param>
+				<param name="click">[[click]]</param>
+				<param name="then">noop</param>
+			</include>
+			</repeat>
+			</repeat>
+		</control>
+		<repeat id,left,icon,click="TV_GUIDE_BUTTONS if page == 'guide' else ()">
+		<include content="LM_RoundButton">
+			<param name="id">[[id]]</param>
+			<param name="left">{{left}}</param>
+			<param name="top">{{8}}</param>
+			<param name="icon">lexmedia/icons/[[icon]].png</param>
+			<param name="prev">549</param>
+			<param name="next">noop</param>
+			<param name="up">noop</param>
+			<param name="down">[[below]]</param>
+			<param name="click">[[click]]</param>
+		</include>
+		</repeat>
+	</include>
+	</repeat>
+
+	<include name="LM_TvChannels">
+		<description>The TV channels in the window that Kodi shares with the radio: the list at the left, the selected channel with what is on at the right.</description>
+		<control type="group">
+			<visible>$EXP[lm_tv]</visible>
+			<control type="list" id="[[TV_LIST]]">
+				<viewtype label="19019">list</viewtype>
+				<left>{{88}}</left>
+				<top>{{58}}</top>
+				<width>{{544}}</width>
+				<height>{{656}}</height>
+				<orientation>vertical</orientation>
+				<onup>549</onup>
+				<ondown>SetProperty(lm.before.bar,[[TV_LIST]],home)</ondown>
+				<ondown>8000</ondown>
+				<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
+				<onleft>9000</onleft>
+				<onright>noop</onright>
+				<onfocus>ClearProperty(lm.menu,home)</onfocus>
+				<scrolltime tween="cubic" easing="out">200</scrolltime>
+				<preloaditems>3</preloaditems>
+				<repeat layout="'item','focused'">
+				<[[layout]]layout width="{{544}}" height="{{TV_ROW}}" infoupdate="5000">
+					<repeat f="(1,) if layout == 'focused' else ()">
+					<control type="image">
+						<width>{{544}}</width>
+						<height>{{78}}</height>
+						<texture border="{{12}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/box12.png</texture>
+						<visible>Control.HasFocus([[TV_LIST]])</visible>
+					</control>
+					</repeat>
+					<control type="group">
+						<left>{{10}}</left>
+						<top>{{10}}</top>
+						<control type="image">
+							<width>{{58}}</width>
+							<height>{{58}}</height>
+							<texture border="{{6}}" colordiffuse="lm_surfaceHigh">lexmedia/[[canvas]]/box6.png</texture>
+						</control>
+						<control type="image">
+							<left>{{15}}</left>
+							<top>{{15}}</top>
+							<width>{{28}}</width>
+							<height>{{28}}</height>
+							<texture colordiffuse="lm_textMuted">lexmedia/icons/LiveTv.png</texture>
+							<visible>$EXP[lm_tv_no_logo]</visible>
+						</control>
+						<control type="image">
+							<left>{{4}}</left>
+							<top>{{4}}</top>
+							<width>{{50}}</width>
+							<height>{{50}}</height>
+							<aspectratio>keep</aspectratio>
+							<texture background="true">$VAR[LM_TvLogo]</texture>
+						</control>
+					</control>
+					<control type="label">
+						<left>{{82}}</left>
+						<top>{{12}}</top>
+						<width>{{418}}</width>
+						<height>{{28}}</height>
+						<aligny>center</aligny>
+						<font>lm_music_bar</font>
+						<textcolor>[['lm_accent' if layout == 'item' else '$VAR[LM_TvFocus_lm_accent]']]</textcolor>
+						<selectedcolor>[['lm_accent' if layout == 'item' else '$VAR[LM_TvFocus_lm_accent]']]</selectedcolor>
+						<label>$INFO[ListItem.ChannelNumberLabel,,  ]$INFO[ListItem.ChannelName]</label>
+						<visible>ListItem.IsPlaying</visible>
+					</control>
+					<control type="label">
+						<left>{{82}}</left>
+						<top>{{12}}</top>
+						<width>{{418}}</width>
+						<height>{{28}}</height>
+						<aligny>center</aligny>
+						<font>lm_music_bar</font>
+						<textcolor>[['lm_text' if layout == 'item' else '$VAR[LM_TvFocus_lm_text]']]</textcolor>
+						<selectedcolor>[['lm_text' if layout == 'item' else '$VAR[LM_TvFocus_lm_text]']]</selectedcolor>
+						<label>$INFO[ListItem.ChannelNumberLabel,,  ]$INFO[ListItem.ChannelName]</label>
+						<visible>!ListItem.IsPlaying</visible>
+					</control>
+					<control type="label">
+						<left>{{82}}</left>
+						<top>{{40}}</top>
+						<width>{{418}}</width>
+						<height>{{22}}</height>
+						<aligny>center</aligny>
+						<font>lm_body</font>
+						<textcolor>[['lm_textMuted' if layout == 'item' else '$VAR[LM_TvFocus_lm_textMuted]']]</textcolor>
+						<selectedcolor>[['lm_textMuted' if layout == 'item' else '$VAR[LM_TvFocus_lm_textMuted]']]</selectedcolor>
+						<label>$INFO[ListItem.Title]</label>
+					</control>
+					<control type="progress">
+						<left>{{82}}</left>
+						<top>{{66}}</top>
+						<width>{{418}}</width>
+						<height>{{3}}</height>
+						<texturebg colordiffuse="lm_outline">lexmedia/white.png</texturebg>
+						<lefttexture/>
+						<midtexture colordiffuse="[['lm_accent' if layout == 'item' else '$VAR[LM_TvFocus_lm_accent]']]">lexmedia/white.png</midtexture>
+						<righttexture/>
+						<overlaytexture/>
+						<info>ListItem.Progress</info>
+						<visible>ListItem.HasEpg</visible>
+					</control>
+					<control type="group">
+						<left>{{514}}</left>
+						<top>{{30}}</top>
+						<visible>ListItem.IsPlaying</visible>
+						<include content="LM_Bars"><param name="ink">[['lm_accent' if layout == 'item' else '$VAR[LM_TvFocus_lm_accent]']]</param></include>
+					</control>
+				</[[layout]]layout>
+				</repeat>
+			</control>
+			<control type="group">
+				<left>{{672}}</left>
+				<top>{{64}}</top>
+				<visible>Integer.IsGreater(Container([[TV_LIST]]).NumItems,0)</visible>
+				<control type="image">
+					<left>{{140}}</left>
+					<width>{{280}}</width>
+					<height>{{158}}</height>
+					<texture border="{{16}}" colordiffuse="lm_surfaceHigh">lexmedia/[[canvas]]/box16.png</texture>
+				</control>
+				<control type="image">
+					<left>{{240}}</left>
+					<top>{{39}}</top>
+					<width>{{80}}</width>
+					<height>{{80}}</height>
+					<texture colordiffuse="lm_textMuted">lexmedia/icons/LiveTv.png</texture>
+					<visible>$EXP[lm_tv_selected_no_logo]</visible>
+				</control>
+				<control type="image">
+					<left>{{164}}</left>
+					<top>{{16}}</top>
+					<width>{{232}}</width>
+					<height>{{126}}</height>
+					<aspectratio>keep</aspectratio>
+					<texture background="true">$INFO[Container([[TV_LIST]]).ListItem.Icon]</texture>
+				</control>
+				<control type="label">
+					<top>{{174}}</top>
+					<width>{{560}}</width>
+					<height>{{40}}</height>
+					<align>center</align>
+					<aligny>center</aligny>
+					<font>lm_music_title</font>
+					<textcolor>lm_text</textcolor>
+					<label>$INFO[Container([[TV_LIST]]).ListItem.ChannelName]</label>
+				</control>
+				<control type="label">
+					<top>{{222}}</top>
+					<width>{{560}}</width>
+					<height>{{28}}</height>
+					<align>center</align>
+					<aligny>center</aligny>
+					<font>lm_title</font>
+					<textcolor>lm_text</textcolor>
+					<label>$INFO[Container([[TV_LIST]]).ListItem.Title]</label>
+				</control>
+				<control type="label">
+					<top>{{252}}</top>
+					<width>{{560}}</width>
+					<height>{{24}}</height>
+					<align>center</align>
+					<aligny>center</aligny>
+					<font>lm_body</font>
+					<textcolor>lm_textMuted</textcolor>
+					<label>$INFO[Container([[TV_LIST]]).ListItem.StartTime]$INFO[Container([[TV_LIST]]).ListItem.EndTime, – ]$INFO[Container([[TV_LIST]]).ListItem.Genre, · ]</label>
+				</control>
+				<control type="progress">
+					<left>{{140}}</left>
+					<top>{{286}}</top>
+					<width>{{280}}</width>
+					<height>{{4}}</height>
+					<texturebg colordiffuse="lm_outline">lexmedia/white.png</texturebg>
+					<lefttexture/>
+					<midtexture colordiffuse="lm_accent">lexmedia/white.png</midtexture>
+					<righttexture/>
+					<overlaytexture/>
+					<info>Container([[TV_LIST]]).ListItem.Progress</info>
+					<visible>Container([[TV_LIST]]).ListItem.HasEpg</visible>
+				</control>
+				<control type="textbox">
+					<top>{{306}}</top>
+					<width>{{560}}</width>
+					<height>{{216}}</height>
+					<align>center</align>
+					<font>lm_body</font>
+					<textcolor>lm_text</textcolor>
+					<label>$INFO[Container([[TV_LIST]]).ListItem.Plot]</label>
+					<autoscroll delay="4000" repeat="5000" time="3000">true</autoscroll>
+				</control>
+				<control type="label">
+					<top>{{534}}</top>
+					<width>{{560}}</width>
+					<height>{{24}}</height>
+					<align>center</align>
+					<aligny>center</aligny>
+					<font>lm_body</font>
+					<textcolor>lm_textMuted</textcolor>
+					<label>$VAR[LM_TvNext]</label>
+				</control>
+			</control>
+			<control type="group">
+				<visible>!Container([[TV_LIST]]).IsUpdating + !Integer.IsGreater(Container([[TV_LIST]]).NumItems,0)</visible>
+				<animation effect="fade" start="0" end="100" time="120" delay="300">Visible</animation>
+				<control type="image">
+					<left>{{636}}</left>
+					<top>{{320}}</top>
+					<width>{{48}}</width>
+					<height>{{48}}</height>
+					<texture colordiffuse="lm_textFaint">lexmedia/icons/LiveTv.png</texture>
+				</control>
+				<control type="label">
+					<left>{{88}}</left>
+					<top>{{384}}</top>
+					<width>{{1144}}</width>
+					<height>{{24}}</height>
+					<align>center</align>
+					<aligny>center</aligny>
+					<font>lm_body</font>
+					<textcolor>lm_textMuted</textcolor>
+					<label>$LOCALIZE[31183]</label>
+				</control>
+			</control>
+			<include>LM_TvHead_channels</include>
+		</control>
+	</include>
+
+	<include name="LM_TvGuide">
+		<description>Kodi's programme grid: the channels in a column at the left, the hours across, the selected programme below.</description>
+		<control type="epggrid" id="[[TV_GRID]]">
+			<viewtype label="19069">list</viewtype>
+			<left>{{88}}</left>
+			<top>{{TV_GUIDE_TOP}}</top>
+			<width>{{TV_WIDTH}}</width>
+			<height>{{TV_GUIDE_HEIGHT}}</height>
+			<orientation>vertical</orientation>
+			<scrolltime tween="cubic" easing="out">200</scrolltime>
+			<timeblocks>36</timeblocks>
+			<rulerunit>6</rulerunit>
+			<onup>549</onup>
+			<ondown>SetProperty(lm.before.bar,[[TV_GRID]],home)</ondown>
+			<ondown>8000</ondown>
+			<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
+			<onleft>9000</onleft>
+			<onright>noop</onright>
+			<progresstexture border="0,0,{{2}},0" colordiffuse="lm_accent">lexmedia/[[canvas]]/now_line.png</progresstexture>
+			<rulerlayout width="{{TV_CHANNEL}}" height="{{TV_RULER}}">
+				<control type="label" id="1">
+					<left>{{8}}</left>
+					<width>{{168}}</width>
+					<height>{{TV_RULER}}</height>
+					<aligny>center</aligny>
+					<font>lm_caption</font>
+					<textcolor>lm_textMuted</textcolor>
+					<label>$INFO[ListItem.Label]</label>
+				</control>
+			</rulerlayout>
+			<repeat layout,ink="('channel','lm_text'),('focusedchannel','$VAR[LM_FocusInk]')">
+			<[[layout]]layout width="{{TV_CHANNEL}}" height="{{TV_GUIDE_ROW}}">
+				<repeat f="(1,) if layout == 'focusedchannel' else ()">
+				<control type="image">
+					<top>{{2}}</top>
+					<width>{{TV_CHANNEL - 8}}</width>
+					<height>{{TV_GUIDE_ROW - 4}}</height>
+					<texture border="{{10}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/box10.png</texture>
+				</control>
+				</repeat>
+				<control type="image">
+					<left>{{8}}</left>
+					<top>{{8}}</top>
+					<width>{{40}}</width>
+					<height>{{40}}</height>
+					<aspectratio>keep</aspectratio>
+					<texture background="true">$INFO[ListItem.Icon]</texture>
+				</control>
+				<control type="label">
+					<left>{{56}}</left>
+					<width>{{TV_CHANNEL - 72}}</width>
+					<height>{{TV_GUIDE_ROW}}</height>
+					<aligny>center</aligny>
+					<font>lm_title</font>
+					<textcolor>[[ink if layout == 'focusedchannel' else 'lm_text']]</textcolor>
+					<label>$INFO[ListItem.ChannelNumberLabel,, ]$INFO[ListItem.ChannelName]</label>
+				</control>
+			</[[layout]]layout>
+			</repeat>
+			<repeat layout="'item','focused'">
+			<[[layout]]layout width="{{60}}" height="{{TV_GUIDE_ROW}}">
+				<control type="image" id="2">
+					<top>{{2}}</top>
+					<width>{{56}}</width>
+					<height>{{TV_GUIDE_ROW - 4}}</height>
+					<texture border="{{6}}" colordiffuse="[['$VAR[LM_TvBlockFill]' if layout == 'focused' else 'lm_surfaceHigh']]">lexmedia/[[canvas]]/box6.png</texture>
+				</control>
+				<control type="label" id="1">
+					<left>{{10}}</left>
+					<top>{{2}}</top>
+					<width>{{42}}</width>
+					<height>{{TV_GUIDE_ROW - 4}}</height>
+					<aligny>center</aligny>
+					<font>lm_body</font>
+					<textcolor>[['$VAR[LM_TvBlockInk]' if layout == 'focused' else 'lm_text']]</textcolor>
+					<label>$INFO[ListItem.Label]</label>
+				</control>
+			</[[layout]]layout>
+			</repeat>
+		</control>
+		<control type="group">
+			<left>{{88}}</left>
+			<top>{{TV_DETAIL_TOP}}</top>
+			<visible>Control.HasFocus([[TV_GRID]]) + !String.IsEmpty(ListItem.Title)</visible>
+			<control type="label">
+				<width>{{TV_WIDTH - 260}}</width>
+				<height>{{32}}</height>
+				<aligny>center</aligny>
+				<font>lm_header</font>
+				<textcolor>lm_text</textcolor>
+				<label>$INFO[ListItem.Title]</label>
+			</control>
+			<control type="label">
+				<left>{{TV_WIDTH - 250}}</left>
+				<width>{{250}}</width>
+				<height>{{32}}</height>
+				<align>right</align>
+				<aligny>center</aligny>
+				<font>lm_body</font>
+				<textcolor>lm_textMuted</textcolor>
+				<label>$INFO[ListItem.StartTime]$INFO[ListItem.EndTime, – ]</label>
+			</control>
+			<control type="label">
+				<top>{{34}}</top>
+				<width>{{TV_WIDTH}}</width>
+				<height>{{24}}</height>
+				<aligny>center</aligny>
+				<font>lm_body</font>
+				<textcolor>lm_textMuted</textcolor>
+				<label>$INFO[ListItem.ChannelName]$INFO[ListItem.Genre, · ]$INFO[ListItem.EpisodeName, · ]</label>
+			</control>
+			<control type="textbox">
+				<top>{{62}}</top>
+				<width>{{TV_WIDTH}}</width>
+				<height>{{120}}</height>
+				<font>lm_body</font>
+				<textcolor>lm_text</textcolor>
+				<label>$INFO[ListItem.Plot]</label>
+				<autoscroll delay="4000" repeat="5000" time="3000">true</autoscroll>
+			</control>
+		</control>
+		<control type="group">
+			<visible>!Container([[TV_GRID]]).IsUpdating + !Integer.IsGreater(Container([[TV_GRID]]).NumItems,0)</visible>
+			<animation effect="fade" start="0" end="100" time="120" delay="300">Visible</animation>
+			<control type="image">
+				<left>{{636}}</left>
+				<top>{{320}}</top>
+				<width>{{48}}</width>
+				<height>{{48}}</height>
+				<texture colordiffuse="lm_textFaint">lexmedia/icons/LiveTv.png</texture>
+			</control>
+			<control type="label">
+				<left>{{88}}</left>
+				<top>{{384}}</top>
+				<width>{{1144}}</width>
+				<height>{{24}}</height>
+				<align>center</align>
+				<aligny>center</aligny>
+				<font>lm_body</font>
+				<textcolor>lm_textMuted</textcolor>
+				<label>$LOCALIZE[31183]</label>
+			</control>
+		</control>
+		<include>LM_TvHead_guide</include>
+	</include>
+	<variable name="LM_TvBlockFill">
+		<value condition="Control.HasFocus([[TV_GRID]])">$VAR[LM_FocusFill]</value>
+		<value>lm_surfaceHighest</value>
+	</variable>
+	<variable name="LM_TvBlockInk">
+		<value condition="Control.HasFocus([[TV_GRID]])">$VAR[LM_FocusInk]</value>
+		<value>lm_text</value>
+	</variable>
+	<include name="LM_TvBanner">
+		<description>The channel over live TV while Kodi shows its info: after a switch, and while Up and Down choose a channel that OK then switches to. The seek bar carries it; the menu and the channel list of the player are left free.</description>
+		<control type="group">
+			<left>{{48}}</left>
+			<top>{{552}}</top>
+			<visible>$EXP[lm_tv_banner]</visible>
+			<animation effect="fade" time="150">VisibleChange</animation>
+			<control type="image">
+				<width>{{640}}</width>
+				<height>{{120}}</height>
+				<texture border="{{12}}" colordiffuse="B3000000">lexmedia/[[canvas]]/box12.png</texture>
+			</control>
+			<control type="image">
+				<left>{{16}}</left>
+				<top>{{16}}</top>
+				<width>{{88}}</width>
+				<height>{{88}}</height>
+				<texture border="{{6}}" colordiffuse="1AFFFFFF">lexmedia/[[canvas]]/box6.png</texture>
+			</control>
+			<control type="image">
+				<left>{{40}}</left>
+				<top>{{40}}</top>
+				<width>{{40}}</width>
+				<height>{{40}}</height>
+				<texture colordiffuse="B3FFFFFF">lexmedia/icons/LiveTv.png</texture>
+				<visible>$EXP[lm_tv_banner_no_logo]</visible>
+			</control>
+			<control type="image">
+				<left>{{22}}</left>
+				<top>{{22}}</top>
+				<width>{{76}}</width>
+				<height>{{76}}</height>
+				<aspectratio>keep</aspectratio>
+				<texture background="true">$INFO[Player.Icon]</texture>
+			</control>
+			<control type="label">
+				<left>{{120}}</left>
+				<top>{{14}}</top>
+				<width>{{500}}</width>
+				<height>{{36}}</height>
+				<aligny>center</aligny>
+				<font>lm_header</font>
+				<textcolor>FFFFFFFF</textcolor>
+				<label>$INFO[VideoPlayer.ChannelNumberLabel,,  ]$INFO[VideoPlayer.ChannelName]</label>
+			</control>
+			<control type="label">
+				<left>{{120}}</left>
+				<top>{{50}}</top>
+				<width>{{500}}</width>
+				<height>{{24}}</height>
+				<aligny>center</aligny>
+				<font>lm_body</font>
+				<textcolor>B3FFFFFF</textcolor>
+				<label>$INFO[VideoPlayer.Title]$INFO[VideoPlayer.StartTime, · ]$INFO[VideoPlayer.EndTime, – ]</label>
+			</control>
+			<control type="group">
+				<description>Kodi has chosen this channel with Up or Down: OK switches to it</description>
+				<left>{{120}}</left>
+				<top>{{80}}</top>
+				<visible>Player.ChannelPreviewActive</visible>
+				<control type="image">
+					<top>{{3}}</top>
+					<width>{{20}}</width>
+					<height>{{20}}</height>
+					<texture>lexmedia/icons/SkipNext.png</texture>
+				</control>
+				<control type="label">
+					<left>{{28}}</left>
+					<width>{{472}}</width>
+					<height>{{26}}</height>
+					<aligny>center</aligny>
+					<font>lm_menu</font>
+					<textcolor>FFFFFFFF</textcolor>
+					<label>$LOCALIZE[186] · $LOCALIZE[19165]</label>
+				</control>
+			</control>
+		</control>
+	</include>
+</includes>

@@ -2,7 +2,7 @@ import os
 from collections import defaultdict
 from urllib.parse import urlencode, urlsplit, parse_qsl
 
-from . import music
+from . import category_paths, music
 
 GROUPS = ("artists", "albums", "tracks", "genres")
 SONGS = "plugin://script.lexmedia/tagtracks"
@@ -66,8 +66,9 @@ def source_relative(path, root):
         return []
 
 
-def scoped_songs(songs, root):
-    """Library songs without the radio recordings and hidden folders of the music sources. Songs from elsewhere, such as a media server, stay."""
+def scoped_songs(songs, root, left_out=()):
+    """Library songs without the radio recordings and hidden folders of the music folders, and without the sources left out in Manage
+    Libraries. Songs from elsewhere, such as a media server, stay."""
     roots = music.as_roots(root)
     paths, seen = [], set()
     for song in sorted(songs, key=lambda row: row.get("file", "")):
@@ -76,6 +77,8 @@ def scoped_songs(songs, root):
             continue
         if "://" not in path:
             path = os.path.normpath(path)
+        if not category_paths.in_scope(path, (roots, left_out)):
+            continue
         inside = [relative for relative in (source_relative(path, place) for place in roots) if relative and relative[0] != os.pardir]
         if inside and not any(not any(part.startswith(".") for part in relative) and relative[0].casefold() != "radio" for relative in inside):
             continue

@@ -6,4 +6,6 @@
 
 - Browsing music by artist, album, genre or track includes library songs outside the configured music sources, such as music from a media server. Radio recordings and hidden folders inside the sources stay out.
 
+- Music and Search follow the music folders selected in Manage Libraries. A music source left out there, such as audiobooks or podcasts, stays out of both. Songs that belong to no music source, such as a media server's, always show.
+
 - Music lists by artist, album, genre and track load faster in large libraries. They show up to 500 cards or tracks at a time. Load more at the end opens the next ones, and Back returns to the previous page. Counts, order and Play cover the whole list. Songs take their album artist from their album.

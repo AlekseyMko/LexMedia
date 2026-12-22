@@ -11,7 +11,11 @@ Choose **Install from repository > LexMedia Repository > Look and feel > Skin > 
 
 **Already installed the two ZIPs?**
 
-In **Add-ons > My add-ons**, open **Services > LexMedia helper > Versions** and choose **LexMedia Repository**, even if the version number matches. Repeat for **Look and feel > Skin > LexMedia > Versions**.
+Choose the repository for both add-ons, even if the version numbers match.
+
+1. In **Add-ons > My add-ons**, open **Services > LexMedia helper > Versions** and choose **LexMedia Repository**. If the repository is missing, check for updates and reopen **Versions**.
+2. Switch to **Estuary** and confirm the change. Kodi can crash if you reinstall the skin you are using.
+3. In **My add-ons > Look and feel > Skin > LexMedia > Versions**, choose **LexMedia Repository**, then switch back to LexMedia. Check your theme in **Appearance**, especially on version 0.1.0.
 
 Leave automatic updates enabled in Kodi to receive new releases of the skin and helper.
 

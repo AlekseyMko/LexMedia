@@ -1,0 +1,1 @@
+- In Music and the music queue, holding Enter opens the menu of the focused album, track or queue row, as the Menu key does. A short press still opens or plays it.

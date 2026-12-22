@@ -30,6 +30,7 @@ def keyboard(monkeypatch):
                            executebuiltin=builtin, sleep=waits.append)
     kodi = SimpleNamespace(call=lambda method, params: calls.append((method, params)), spoken=lambda: "ru")
     monkeypatch.setitem(sys.modules, "xbmc", xbmc)
+    monkeypatch.setitem(sys.modules, "xbmcgui", ModuleType("xbmcgui"))
     monkeypatch.setitem(sys.modules, "xbmcvfs", SimpleNamespace(File=file))
     monkeypatch.setitem(sys.modules, f"{package.__name__}.kodi", kodi)
     for submodule in ("area_music", "area_settings"):

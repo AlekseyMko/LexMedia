@@ -50,7 +50,7 @@ def delay_text(seconds, language):
     if value == 0:
         return say["zero_delay"]
     shown = f"{value:.3f}".rstrip("0").rstrip(".").replace(".", say["point"])
-    return say["later" if seconds > 0 else "earlier"].format(shown)
+    return say["earlier" if seconds > 0 else "later"].format(shown)
 
 
 def delay_detail(label, language):
@@ -60,7 +60,7 @@ def delay_detail(label, language):
 
 
 def audio_rows(streams, current, language, say, delay=None):
-    out = [row(say["audio_sync"], delay, "action:AudioDelay")] if delay is not None else []
+    out = []
     for stream in streams:
         name = language(stream.get("language", ""))
         codec = codec_name(stream.get("codec", ""))
@@ -69,6 +69,8 @@ def audio_rows(streams, current, language, say, delay=None):
         out.append(row(name or given or f"#{stream['index'] + 1}",
                        details([given if name and given != name else "", codec, channels, say["default"] if stream.get("isdefault") else ""]),
                        f"audio:{stream['index']}", stream["index"] == current))
+    if delay is not None:
+        out.append(row(say["audio_sync"], delay, "action:AudioDelay"))
     return out
 
 

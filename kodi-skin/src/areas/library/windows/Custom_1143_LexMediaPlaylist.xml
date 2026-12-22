@@ -66,6 +66,7 @@
 				<include content="LM_PlaylistChip">
 					<param name="id">1301</param>
 					<param name="before">1321</param>
+					<param name="after">1331</param>
 					<param name="icon">lexmedia/icons/PlayArrow.png</param>
 					<param name="label">$LOCALIZE[31268]</param>
 					<param name="tint">lm_primaryRest</param>
@@ -75,6 +76,7 @@
 				<include content="LM_PlaylistChip">
 					<param name="id">1302</param>
 					<param name="before">1322</param>
+					<param name="after">1332</param>
 					<param name="icon">lexmedia/icons/Shuffle.png</param>
 					<param name="label">$LOCALIZE[31269]</param>
 					<param name="visible">!$EXP[lm_pl_editing]</param>
@@ -83,6 +85,7 @@
 				<include content="LM_PlaylistChip">
 					<param name="id">1303</param>
 					<param name="before">1323</param>
+					<param name="after">1333</param>
 					<param name="icon">lexmedia/icons/Edit.png</param>
 					<param name="label">$LOCALIZE[31270]</param>
 					<param name="visible">String.IsEmpty(Window(home).Property(lm.pl.smart))</param>
@@ -92,6 +95,7 @@
 				<include content="LM_PlaylistChip">
 					<param name="id">1304</param>
 					<param name="before">1324</param>
+					<param name="after">1334</param>
 					<param name="icon">lexmedia/icons/Delete.png</param>
 					<param name="label">$LOCALIZE[31271]</param>
 					<param name="visible">String.IsEmpty(Window(home).Property(lm.pl.smart))</param>
@@ -101,6 +105,7 @@
 				<include content="LM_PlaylistChip">
 					<param name="id">1305</param>
 					<param name="before">1325</param>
+					<param name="after">1335</param>
 					<param name="icon">lexmedia/icons/Check.png</param>
 					<param name="label">$LOCALIZE[31272]</param>
 					<param name="tint">lm_primaryRest</param>
