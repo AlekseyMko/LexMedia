@@ -16,7 +16,7 @@ Ten of the changes below come from [@Xitee1](https://github.com/Xitee1). Thank y
 - **Library folders.** Pick one or more folders for each library in Manage Libraries. ([#43](https://github.com/AlekseyMko/LexMedia/pull/43))
 - **Updates through Kodi.** Install from the LexMedia Repository and Kodi keeps the skin and helper up to date.
 - **CoreELEC.** Reboot to Android from the power menu and open the CoreELEC settings from Advanced. ([#17](https://github.com/AlekseyMko/LexMedia/pull/17) by @Xitee1)
-- **Windows.** LexMedia works in Kodi 21 for Windows. Before, title pages, Continue Watching, search, the player panels, music and the settings did not respond there. ([#52](https://github.com/AlekseyMko/LexMedia/issues/52))
+- **Windows.** LexMedia works in Kodi 21 for Windows. Before, title pages, Continue Watching, search, the player panels, music and the settings did not respond there. Films on a shared folder such as `\\server\films` start too. ([#54](https://github.com/AlekseyMko/LexMedia/pull/54))
 - **Nightly builds.** Testers can follow `main` through the LexMedia Nightly Repository. See [Nightly builds](CONTRIBUTING.md#nightly-builds). ([#44](https://github.com/AlekseyMko/LexMedia/pull/44))
 
 ### Improved
@@ -33,6 +33,7 @@ Ten of the changes below come from [@Xitee1](https://github.com/Xitee1). Thank y
 - A music source that cannot be reached no longer freezes the interface. ([#4](https://github.com/AlekseyMko/LexMedia/pull/4) by @Xitee1)
 - After a restart, the music queue stays paused at its saved position. ([#43](https://github.com/AlekseyMko/LexMedia/pull/43))
 - Switching back to LexMedia from another skin restores your theme, even if Kodi restarts in between. ([#43](https://github.com/AlekseyMko/LexMedia/pull/43), [#53](https://github.com/AlekseyMko/LexMedia/pull/53))
+- With Restart shuffled items on, a film whose file name has a comma no longer keeps jumping back to its beginning. ([#54](https://github.com/AlekseyMko/LexMedia/pull/54))
 - Left from the buttons beside the on-screen keyboard reaches the keys. ([#19](https://github.com/AlekseyMko/LexMedia/pull/19) by @Xitee1)
 - Notifications are centered at every text length. ([#2](https://github.com/AlekseyMko/LexMedia/pull/2) by @Xitee1)
 
