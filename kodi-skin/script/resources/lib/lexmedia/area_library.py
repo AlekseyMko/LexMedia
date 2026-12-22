@@ -1897,11 +1897,10 @@ def build_names(_=""):
         return
     try:
         try:
-            written = write_names()
+            write_names()
         finally:
             NAMES_LOCK.release()
-        if written:
-            show_names()
+        show_names()
     finally:
         put("q.building", "")
 

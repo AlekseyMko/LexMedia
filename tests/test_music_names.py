@@ -275,6 +275,22 @@ def test_a_file_finished_while_a_result_was_open_is_used_when_search_comes_back(
     assert area.props["q.kinds"] == kinds
 
 
+def test_a_file_finished_while_a_result_was_open_is_used_once_the_focus_leaves_the_results(area, menu, monkeypatch):
+    module, waits = area.module, []
+    menu.clear()
+    area.field[0] = "cat whiskerton"
+    module.find()
+    with monkeypatch.context() as away:
+        away.setattr(module, "search_open", lambda: False)
+        module.build_names()
+    menu.add(module.ON_A_RESULT)
+    module.find("open")
+    assert area.builtins[-1] == module.BUILD_NAMES and area.props["q.kinds"] == "artists"
+    monkeypatch.setattr(module.xbmc, "Monitor", lambda: SimpleNamespace(waitForAbort=lambda seconds: waits.append(seconds) or len(waits) == 3 and menu.clear()))
+    module.build_names()
+    assert area.props["q.kinds"] == "artists albums songs" and len(waits) == 3 and not area.props["q.building"]
+
+
 @pytest.fixture
 def building(area, monkeypatch):
     """Builds the first names file. `at` gives what happens at a pause of the build, by its number; `playing` holds the conditions of a video."""
