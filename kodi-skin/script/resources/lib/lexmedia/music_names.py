@@ -1,0 +1,142 @@
+"""The names of the music library in one file, simplified for the search, so a library of any size stays out of memory.
+
+The first line tells which library the names are from. Then a line for each song, album and artist: kind, number and a check of the exact
+spelling, the simplified name, the simplified artists. The last line proves that the file is whole.
+"""
+import bisect
+import hashlib
+import json
+import threading
+import zlib
+from pathlib import Path
+from time import monotonic
+
+from . import search, tag_music
+from .profile_files import staged
+
+FILE = "music-names.txt"
+FORMAT = 2
+# Not songsmodified: Kodi 21.3 changes it with every play.
+CHANGES = ["librarylastupdated", "librarylastcleaned", "artistlinksupdated", "songslastadded", "albumsmodified", "artistsmodified"]
+FIELDS = ["file", "title", "artist", "artistid", "album", "albumid"]
+KINDS = {"S": "songs", "L": "albums", "A": "artists"}
+END = "."
+PARTS = "".join(KINDS) + END
+LAST_LINE = f"\n{END}\n".encode()
+CHUNK = 256 * 1024
+LOOK_EVERY_S = 0.1
+# Simplified text has no capitals, so numbers written with them are never taken for text.
+AS_CAPITALS, AS_DIGITS = bytes.maketrans(b"0123456789", b"ABCDEFGHIJ"), bytes.maketrans(b"ABCDEFGHIJ", b"0123456789")
+# Windows does not replace a file that is being read.
+READING = threading.Lock()
+
+
+def selection(scope):
+    """What the first line begins with: the format and the music folders, hashed because the address of a source can have a password."""
+    return f"{FORMAT} {hashlib.sha256(json.dumps(scope).encode()).hexdigest()}\t".encode()
+
+
+def stamp(call, scope):
+    """The first line of a file with the names of the library as it is now, nothing when Kodi does not tell."""
+    changes = call("AudioLibrary.GetProperties", {"properties": CHANGES})
+    songs = tag_music.library_size(call)
+    if not changes or songs is None:
+        return b""
+    return selection(scope) + f"{json.dumps([songs, changes], sort_keys=True)}\n".encode()
+
+
+def usable(path, scope):
+    """The first line of a whole file for these music folders, though maybe with the names of an older library; nothing without one."""
+    try:
+        with READING, path.open("rb") as file:
+            first = file.readline()
+            file.seek(-len(LAST_LINE), 2)
+            return first if first.startswith(selection(scope)) and file.read() == LAST_LINE else b""
+    except OSError:
+        return b""
+
+
+def spelling(name):
+    return (b":%d" % (zlib.crc32(name.encode("utf-8", "replace")) & 0xFFFF)).translate(AS_CAPITALS)
+
+
+def line(kind, number, name, artists=()):
+    head = kind.encode() + (b"%d" % number).translate(AS_CAPITALS) + spelling(name)
+    return head + f"\t{search.simplified(name)}\t{search.simplified(' '.join(artists))}\n".encode()
+
+
+def build(path, stamp, answers, scope):
+    """Writes the names of the songs the music lists show, with their albums and artists. False when `answers` ended before the last song.
+    Each answer is emptied before the next one is read, so there is never more than one in memory."""
+    for left in path.parent.glob(f"{path.name}.*"):
+        left.unlink()
+    reached, groups = {}, {"L": {}, "A": {}}
+    with staged(path) as file:
+        file.write(stamp)
+        for answer in answers:
+            reached = answer.get("limits", {})
+            for _, song in tag_music.shown_songs(answer.pop("songs", []), *scope):
+                if song["title"]:
+                    file.write(line("S", song["songid"], song["title"], song["artist"]))
+                for kind, artists in (("L", song["artist"]), ("A", ())):
+                    for number, name in tag_music.song_groups(song, KINDS[kind]):
+                        if number and name and number not in groups[kind]:
+                            groups[kind][number] = line(kind, number, name, artists)
+        if not reached or reached["end"] < reached["total"]:
+            return False
+        for lines in groups.values():
+            file.writelines(lines[number] for number in sorted(lines))
+        file.write(f"{END}\n".encode())
+        file.close()
+        with READING:
+            Path(file.name).replace(path)
+    return True
+
+
+def find(path, typed, stopped):
+    """The numbers of the best songs, albums and artists, or None when `stopped` says so. Once a kind has enough results, only better ones
+    are looked for, so a single letter does not read every name."""
+    query = search.asked(typed)
+    found = {kind: [] for kind in KINDS}
+    limit = {**dict.fromkeys(KINDS, search.NO_RANK), END: 0}
+    look = monotonic() + LOOK_EVERY_S
+    with READING, path.open("rb") as file:
+        file.readline()
+        rest = b"\n"
+        while chunk := file.read(CHUNK):
+            if monotonic() >= look:
+                if stopped():
+                    return None
+                look = monotonic() + LOOK_EVERY_S
+            if b"\0" in chunk:
+                raise ValueError("a part of the file was never written")
+            chunk = rest + chunk
+            cut = chunk.rfind(b"\n")
+            chunk, rest = chunk[:cut + 1], chunk[cut:]
+            if cut:
+                first, last = chr(chunk[1]), chr(chunk[chunk.rfind(b"\n", 0, cut) + 1])
+                wanted = max(limit[kind] for kind in PARTS[PARTS.index(first):PARTS.index(last) + 1])
+                for kind, number, score in matches(chunk, query, wanted):
+                    if score < limit[kind]:
+                        bisect.insort(found[kind], (score, number))
+                        del found[kind][search.ROWS:]
+                        if len(found[kind]) == search.ROWS:
+                            limit[kind] = found[kind][-1][0]
+    return {KINDS[kind]: [number for _, number in rows] for kind, rows in found.items()}
+
+
+def matches(chunk, query, wanted):
+    """(kind, number, rank) of the lines that match, those with a rank below `wanted` for certain, in the order of the file."""
+    exact, starts = spelling(query.typed), set()
+    for text, needle in zip((chunk.translate(None, b" "), chunk), map(str.encode, search.traces(query, wanted))):
+        at, start = text.find(needle) if needle else -1, 0
+        while at >= 0:
+            line_at = text.rfind(b"\n", 0, at)
+            start = chunk.index(text[line_at:text.index(b"\t", line_at) + 1], start)
+            starts.add(start)
+            at = text.find(needle, text.index(b"\n", at))
+    for start in sorted(starts):
+        head, name, artists = chunk[start:chunk.index(b"\n", start + 1)].split(b"\t")
+        score = search.rank(query, name.decode(), head.endswith(exact), artists.decode())
+        if score is not None:
+            yield chr(head[1]), int(head[2:head.index(b":")].translate(AS_DIGITS)), score

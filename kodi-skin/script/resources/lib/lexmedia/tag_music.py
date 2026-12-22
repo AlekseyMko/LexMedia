@@ -11,6 +11,9 @@ SONGS = "plugin://script.lexmedia/tagtracks"
 SONG_FIELDS = ["file", "title", "artist", "album", "albumid", "genre", "track", "disc", "duration", "year", "thumbnail", "dateadded"]
 ALBUM_FIELDS = ["thumbnail", "displayartist"]
 BLOCK = 5000
+SINGLE_ROUNDS = 2
+# Pictures are asked song by song for up to this part of the library, and read with the whole library for more.
+SINGLE_SHARE = 0.01
 # A list shows this many cards or tracks; "Load more" shows the next ones, "Back" the previous ones. Pictures are asked only for what a page shows.
 PAGE = 500
 TURN = "plugin://script.lexmedia/turn"
@@ -51,15 +54,50 @@ def opened_from(inner, outer):
     return outer.items() < inner.items()
 
 
-def covers(groups, own):
+def library_size(call):
+    """How many songs the library has, None when Kodi does not tell."""
+    return call("AudioLibrary.GetSongs", {"properties": [], "limits": {"start": 0, "end": 1}}).get("limits", {}).get("total")
+
+
+def song_blocks(call, properties, **asked):
+    """Kodi's answers with the songs of the library, a block at a time. An answer without `limits` is a call that failed, and the last."""
+    start = 0
+    while True:
+        answer = call("AudioLibrary.GetSongs", {"properties": properties, **asked, "limits": {"start": start, "end": start + BLOCK}})
+        yield answer
+        end = answer.get("limits", {}).get("end", 0)
+        if end <= start or end >= answer["limits"]["total"]:
+            return
+        start = end
+
+
+def covers(groups, own, others):
     """The picture of each group of songs: in the songs' order, the first song's own picture or else its album's. `own` asks Kodi for the own
-    pictures of a few songs at once (songid: picture), so a page asks only for the songs it needs."""
-    found, at = [""] * len(groups), 0
-    while wanted := [(number, songs[at]) for number, songs in enumerate(groups) if not found[number] and at < len(songs)]:
+    pictures of a few songs at once (songid: picture), so a page asks only for the songs it needs. A group without a picture after its first
+    songs takes that of any other song; `others` gives the pictures of many songs in parts."""
+    found = [""] * len(groups)
+    for at in range(SINGLE_ROUNDS):
+        wanted = [(number, songs[at]) for number, songs in enumerate(groups) if not found[number] and at < len(songs)]
+        if not wanted:
+            return found
         pictures = own([song["songid"] for _, song in wanted])
         for number, song in wanted:
             found[number] = pictures.get(song["songid"]) or song.get("thumbnail", "")
-        at += 1
+    left = {}
+    for number, songs in enumerate(groups):
+        if not found[number] and songs[SINGLE_ROUNDS:]:
+            found[number] = next((song["thumbnail"] for song in songs if song.get("thumbnail")), "")
+            if not found[number]:
+                left[number] = [song["songid"] for song in songs[SINGLE_ROUNDS:]]
+    if not left:
+        return found
+    for pictures in others(list(dict.fromkeys(songid for songids in left.values() for songid in songids))):
+        for number, songids in list(left.items()):
+            found[number] = next((pictures[songid] for songid in songids if pictures.get(songid)), "")
+            if found[number]:
+                del left[number]
+        if not left:
+            break
     return found
 
 
@@ -79,24 +117,30 @@ def hidden(path, roots):
     return bool(inside) and all(any(part.startswith(".") for part in relative) for relative in inside)
 
 
-def scoped_songs(songs, root, left_out=()):
-    """Library songs without the hidden folders of the music folders, and without the sources left out in Manage Libraries. Songs from
-    elsewhere, such as a media server, stay."""
-    roots = music.as_roots(root)
-    paths, seen = [], set()
-    for song in sorted(songs, key=lambda row: row.get("file", "")):
+def shown_songs(songs, root, left_out=()):
+    """(path, song) of library songs without the hidden folders of the music folders, and without the sources left out in Manage Libraries.
+    Songs from elsewhere, such as a media server, stay. The songs of a folder stay or go together, but for a file that is hidden itself."""
+    roots, stays = music.as_roots(root), {}
+    for song in songs:
         path = song.get("file", "")
-        if not path or not (os.path.isabs(path) or "://" in path):
-            continue
         if "://" not in path:
+            if not os.path.isabs(path):
+                continue
             path = os.path.normpath(path)
-        if not category_paths.in_scope(path, (roots, left_out)) or hidden(path, roots):
-            continue
-        if path in seen:
-            continue
-        paths.append(song)
-        seen.add(path)
-    return paths
+        name = category_paths.file_name(path)
+        place = path if name.startswith(".") else path[:len(path) - len(name)]
+        if place not in stays:
+            stays[place] = category_paths.in_scope(path, (roots, left_out)) and not hidden(path, roots)
+        if stays[place]:
+            yield path, song
+
+
+def scoped_songs(songs, root, left_out=()):
+    """The songs of a music list, the first one of each path."""
+    first = {}
+    for path, song in shown_songs(sorted(songs, key=lambda row: row.get("file", "")), root, left_out):
+        first.setdefault(path, song)
+    return list(first.values())
 
 
 def album_index(albums, linked):
@@ -119,6 +163,8 @@ def with_albums(songs, albums):
 
 
 def song_groups(song, group):
+    if group == "songs":
+        return [(song["songid"], song["title"])]
     if group == "artists":
         return list(zip(song.get("artistid", []), song.get("artist", [])))
     if group == "albums":

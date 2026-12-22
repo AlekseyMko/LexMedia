@@ -1,6 +1,8 @@
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "kodi-skin/script/resources/lib"))
 
 from lexmedia import music, tag_music
@@ -102,8 +104,19 @@ def test_a_page_asks_only_for_the_pictures_it_needs():
 
     groups = [[{"songid": 1, "thumbnail": "album1.jpg"}], [{"songid": 3, "thumbnail": ""}, {"songid": 2, "thumbnail": ""}],
               [{"songid": 4, "thumbnail": ""}, {"songid": 5, "thumbnail": ""}], [{"songid": 3, "thumbnail": ""}]]
-    assert tag_music.covers(groups, pictures) == ["album1.jpg", "own2.jpg", "own5.jpg", ""]
+    assert tag_music.covers(groups, pictures, None) == ["album1.jpg", "own2.jpg", "own5.jpg", ""]
     assert asked == [[1, 3, 4, 3], [2, 5]]
+
+
+@pytest.mark.parametrize("roots, left_out, kept", [
+    (("/fixtures/Music/",), ("/fixtures/Books/",), ["/fixtures/Music/A/1.mp3", "/fixtures/Music/A/3.mp3", "/fixtures/Music/4.mp3", "http://server/A/.8.mp3"]),
+    (("/fixtures/Music/.old/",), ("/fixtures/Music/",), ["/fixtures/Music/.old/5.mp3", "/fixtures/Books/A/7.mp3", "http://server/A/.8.mp3"])])
+def test_a_hidden_file_goes_alone_and_a_hidden_folder_with_all_its_songs(roots, left_out, kept):
+    """In whatever order Kodi gives them."""
+    songs = [{"file": file} for file in ("/fixtures/Music/A/.2.mp3", "/fixtures/Music/A/1.mp3", "/fixtures/Music/A/3.mp3", "/fixtures/Music/4.mp3", "/fixtures/Music/.old/5.mp3",
+                                         "/fixtures/Music/.old/.6.mp3", "/fixtures/Books/A/7.mp3", "http://server/A/.8.mp3")]
+    for order in (songs, songs[::-1]):
+        assert sorted(song["file"] for _, song in tag_music.shown_songs(order, roots, left_out)) == sorted(kept)
 
 
 def test_many_calls_go_to_kodi_in_batches(monkeypatch):
