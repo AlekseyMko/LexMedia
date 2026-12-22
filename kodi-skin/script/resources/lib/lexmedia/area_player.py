@@ -11,7 +11,7 @@ RESTART_AFTER_S = 3
 TIME_STEPS = 120
 SLIDER_TRIES = 6
 SLIDER_STEPS = 8
-PANEL_WINDOW = 1131
+PANEL_WINDOW = prompt.SHEET
 PANEL_LIST = 50
 FIT_CYCLE = ("contain", "cover", "fill")
 FIT_VIEW_MODES = {"contain": "normal", "cover": "zoom", "fill": "stretch16x9"}
@@ -50,10 +50,11 @@ def toggle_setting(name):
     if name == "info":
         xbmc.executebuiltin("Skin.ToggleSetting(playback_info)", True)
     else:
+        held_back = prompt.held_back()
         area_settings.toggle("auto_play_next_episode")
         next_episode.decide()
     show(kodi.home().getProperty("lm.panel"), place)
-    if name != "info":
+    if name != "info" and held_back:
         prompt.near_end_again()
 
 
@@ -91,14 +92,12 @@ def choose(choice):
                 kodi.home().setProperty("lm.panel.row", choice)
                 kodi.home().setProperty("lm.panel.back", sheet)
                 break
-    elif action[0] == "sleep":
-        sleep_timer(action[1])
+    elif action[0] in ("sleep", "sleep_extend"):
+        held_back = prompt.held_back()
+        sleep_timer(action[1] if action[0] == "sleep" else (sleep_left() or 0) + panel.EXTEND_MINUTES)
         next_episode.decide()
-        prompt.near_end_again()
-    elif action[0] == "sleep_extend":
-        sleep_timer((sleep_left() or 0) + panel.EXTEND_MINUTES)
-        next_episode.decide()
-        prompt.near_end_again()
+        if held_back:
+            prompt.near_end_again()
     elif action[0] == "sleep_video":
         with video_sleep.lock:
             sleep_timer(0)

@@ -2,6 +2,7 @@
 
 It is a small dialog that takes the focus, so OK presses it and needs no script on the way of any other key: Left and Right still seek,
 Up and Down open the panel, Back puts it away. Every key but OK ends the countdown. With the panel open the button stands above it.
+The sheet of the panel hides the button, so its keys and the one that closes it end nothing.
 A playlist and an episode on repeat go on by themselves, so they get no button for the next one.
 """
 import os
@@ -12,7 +13,7 @@ import xbmc
 from . import area_settings, kodi, segments, video_sleep
 from .text import quoted
 
-WINDOW = 1132
+WINDOW, SHEET = 1132, 1131
 BESIDE_ICON = " " * 6
 AHEAD_STEPS, EARLY_S = 1200, 0.3
 TICK_S, FOCUS_STEPS = 0.25, 40
@@ -92,16 +93,21 @@ def chapter(_=""):
         withdraw()
 
 
-def near_end(_=""):
+def held_back():
+    return not plays_on() or video_sleep.blocks_next()
+
+
+def near_end(_="", at_once=False):
     """The last seconds of an episode without a chapter for its credits. One that does not play on is left alone: next_episode has its page."""
-    if plays_on() and not video_sleep.blocks_next() and get("") != "next" and (after := upcoming()):
-        offer("next", after)
+    if not held_back() and get("") != "next" and (after := upcoming()):
+        offer("next", after, at_once)
 
 
 def near_end_again():
-    """Something that kept near_end() from offering was switched off after the skin's timer had called it, and the timer does not call twice."""
-    if xbmc.getCondVisibility("Skin.TimerIsRunning(lm_near_end)") and (video_sleep.remaining() or 0) <= max(1, countdown()):
-        near_end()
+    """What held the next episode back was switched off after the skin's timer had called near_end(), and the timer does not call twice."""
+    left = video_sleep.remaining() or 0
+    if xbmc.getCondVisibility("Skin.TimerIsRunning(lm_near_end)") and left <= max(1, countdown()):
+        near_end(at_once=left <= segments.EARLY_S)
 
 
 def countdown():
@@ -118,11 +124,11 @@ def open_window():
 
 
 def focus_in_panel():
-    if kodi.wait_for(lambda: xbmc.getCondVisibility("Control.IsVisible(620)"), FOCUS_STEPS):
+    if xbmc.getCondVisibility("Window.IsActive(videoosd)") and kodi.wait_for(lambda: xbmc.getCondVisibility("Control.IsVisible(620)"), FOCUS_STEPS):
         xbmc.executebuiltin("SetFocus(620)")
 
 
-def offer(kind, after=None):
+def offer(kind, after=None, at_once=False):
     file = playing_file()
     if kind == "next" and (get(".cancelled") == file or video_sleep.blocks_next()):
         return
@@ -131,7 +137,7 @@ def offer(kind, after=None):
     if kind != "next" and not segments.counts_down(segments.skip_key(kind, kodi.home().getProperty("lm.chapter")), skipped()):
         left = None
     if left and kind == "next":
-        left = segments.before_the_end(left, xbmc.getInfoLabel("Player.TimeRemaining(secs)"))
+        left = 0 if at_once else segments.before_the_end(left, xbmc.getInfoLabel("Player.TimeRemaining(secs)"))
     text, shown = BESIDE_ICON + segments.text_of(kind, kodi.spoken(), after), 0
     put(".stop", "")
     put(".token", token)
@@ -141,21 +147,29 @@ def offer(kind, after=None):
     if left == 0:
         press()
         return
-    if xbmc.getCondVisibility("Window.IsActive(videoosd)"):
+    under_sheet = xbmc.getCondVisibility(f"Window.IsActive({SHEET})")
+    if not under_sheet:
         focus_in_panel()
-    elif xbmc.getCondVisibility(FREE):
-        open_window()
+        if xbmc.getCondVisibility(FREE):
+            open_window()
     next_second = time.monotonic() + 1
+    keys_from = next_second + (TICK_S if under_sheet else 0)
     while not monitor.waitForAbort(TICK_S) and get(".token") == token:
         if kind == "next" and video_sleep.blocks_next():
             withdraw()
             return
-        if time.monotonic() < next_second:
-            continue
-        next_second += 1
-        if left is not None and (get(".stop") or xbmc.getCondVisibility(KEY_IN_PANEL)):
+        now = time.monotonic()
+        if xbmc.getCondVisibility(f"Window.IsActive({SHEET})"):
+            under_sheet, keys_from = True, now + 1 + TICK_S
+        elif under_sheet:
+            under_sheet = False
+            focus_in_panel()
+        if left is not None and (get(".stop") or (now >= keys_from and xbmc.getCondVisibility(KEY_IN_PANEL))):
             left = None
             put(".text", text)
+        if now < next_second:
+            continue
+        next_second += 1
         if get("") and not get(".open") and xbmc.getCondVisibility(FREE):
             open_window()
         if left is not None:

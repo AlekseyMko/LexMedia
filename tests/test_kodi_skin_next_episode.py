@@ -45,6 +45,7 @@ class Kodi:
         self.slow_window, self.later, self.wanted = False, [], {}
         self.coming, self.covered_for, self.covers = {}, 0, []
         self.opens_file, self.start_fails, self.counted_before = False, False, False
+        self.pressed = -10
 
     getProperty = lambda self, name: self.properties.get(name, "")
     setProperty = lambda self, name, value: self.properties.__setitem__(name, value)
@@ -75,7 +76,8 @@ class Kodi:
         return {"Player.HasVideo": bool(self.film), "Player.HasMedia": bool(self.film) or self.opens_file, "Integer.IsGreater(Playlist.Length(video),1)": self.entries > 1,
                 "Skin.TimerIsRunning(lm_next_ahead)": bool(self.film) and self.left <= 15 and "fullscreenvideo" in self.windows,
                 "Skin.TimerIsRunning(lm_near_end)": bool(self.film) and (self.left <= 5 or self.counted_before) and "fullscreenvideo" in self.windows,
-                "System.HasActiveModalDialog": bool(self.windows - {"fullscreenvideo", "1141"}),
+                "System.HasActiveModalDialog": bool(self.windows - {"fullscreenvideo", "1141"}), "System.IdleTime(1)": self.now - self.pressed >= 1,
+                "Control.IsVisible(620)": self.windows & {"videoosd", "1131"} == {"videoosd"} and bool(self.getProperty("lm.prompt")),
                 "String.IsEmpty(Window(home).Property(lm.next.ready))": not self.getProperty("lm.next.ready")}.get(condition, False)
 
     def label(self, name):
@@ -389,6 +391,71 @@ def test_a_sleep_timer_taken_back_in_the_seconds_of_the_countdown_plays_the_next
     assert NEXT_BUTTON in kodi.done and kodi.done[-1] == PLAY
 
 
+@pytest.fixture
+def in_the_sheet(kodi, switched_on):
+    """The sheet stands over the panel, and its keys are pressed at the given moments; the last one is Back, which closes it."""
+    kodi.windows |= {"videoosd", "1131"}
+
+    def press(at, closes=False):
+        def happens():
+            kodi.pressed = kodi.now
+            if closes:
+                kodi.windows.discard("1131")
+        kodi.later.append((at, happens))
+
+    def keys(*moments, then=()):
+        for at in moments:
+            press(at, closes=at == moments[-1])
+        for at in then:
+            press(at)
+    return keys
+
+
+def starts_the_countdown(kodi, switched_on, how):
+    if how == "switched on in the sheet":
+        kodi.pressed = kodi.now
+        switched_on()
+    else:
+        kodi.plays_on = [1, 2]
+        kodi.call("near_end")
+
+
+STARTS = ["switched on in the sheet", "by itself under the sheet"]
+
+
+@pytest.mark.parametrize("how", STARTS)
+@pytest.mark.parametrize("moments", [(0.4, 0.9, 1.4), (0.1,), (2.4,)])
+def test_the_keys_of_the_sheet_and_the_one_that_closes_it_leave_the_countdown_alone(kodi, switched_on, in_the_sheet, how, moments):
+    kodi.left = 5
+    in_the_sheet(*moments)
+    starts_the_countdown(kodi, switched_on, how)
+    assert kodi.done[-1] == PLAY and kodi.now < 3.5
+    assert "SetFocus(620)" in kodi.done, "with the sheet gone OK presses the button on the panel"
+
+
+@pytest.mark.parametrize("how", STARTS)
+def test_a_key_after_the_sheet_was_closed_stops_the_countdown(kodi, switched_on, in_the_sheet, how):
+    kodi.left = 5
+    in_the_sheet(0.3, then=[0.9])
+    starts_the_countdown(kodi, switched_on, how)
+    assert PLAY not in kodi.done and kodi.getProperty("lm.prompt") == ""
+
+
+@pytest.mark.parametrize("left", [1, 2])
+def test_continue_to_next_episode_switched_on_with_the_end_at_hand_plays_the_next_one_at_once(kodi, switched_on, left):
+    kodi.left = left
+    kodi.windows |= {"videoosd", "1131"}
+    switched_on()
+    assert kodi.done[-1] == PLAY and kodi.now == 0
+
+
+@pytest.mark.parametrize("choice", ["sleep:0", "sleep:30", "sleep:extend"])
+def test_a_sleep_timer_that_held_nothing_back_starts_no_countdown_that_was_stopped(kodi, choice):
+    kodi.left, kodi.plays_on = 4, [1, 2]
+    kodi.call("choose", choice)
+    assert NEXT_BUTTON not in kodi.done and PLAY not in kodi.done
+
+
 @pytest.mark.parametrize("left, counted_before", [(12, False), (40, True)])
 def test_continue_to_next_episode_switched_on_before_the_countdown_leaves_it_to_its_time(kodi, switched_on, left, counted_before):
     kodi.left, kodi.counted_before = left, counted_before
@@ -477,6 +544,25 @@ def test_a_film_started_before_the_skin_sees_the_end_has_an_end_of_its_own(kodi,
     assert shows == [1]
 
 
+MOVIE = {"type": "movie", "title": "A film", "file": "/films/a.mkv"}
+
+
+def test_a_film_after_the_page_has_an_end_of_its_own_when_the_skin_sees_it_first(kodi, shows):
+    on_the_page(kodi)
+    kodi.film, kodi.windows = MOVIE, kodi.windows - {"1133"}
+    ends(kodi, by_itself=False, told="late")
+    assert shows == [1]
+
+
+def test_a_film_that_kodi_tells_stopped_forgets_the_page_the_skin_never_asked_about(kodi, shows):
+    kodi.call("next_ahead")
+    kodi.film = None
+    kodi.call("film_over", "1")
+    kodi.film, kodi.windows = MOVIE, kodi.windows - {"1133"}
+    ends(kodi, by_itself=False)
+    assert shows == [1]
+
+
 def test_kodi_tells_the_end_while_the_page_is_written_and_the_page_still_opens(kodi, monkeypatch):
     page = kodi.module("next_episode")
     put, told = page.put, threading.Thread(target=lambda: kodi.call("film_over", "1"))
@@ -562,7 +648,7 @@ def test_play_works_again_after_a_start_that_failed_but_not_for_the_key_still_he
 
 @pytest.mark.parametrize("away", ["next_show", "next_home"])
 @pytest.mark.parametrize("when", ["before", "during"])
-def test_a_page_whose_film_is_there_is_left_to_it(kodi, monkeypatch, away, when):
+def test_a_page_whose_film_has_the_screen_is_left_to_it(kodi, monkeypatch, away, when):
     opened = []
     monkeypatch.setattr(kodi.module("area_library"), "open_page", lambda *_, **__: opened.append(1))
     on_the_page(kodi)
@@ -570,6 +656,7 @@ def test_a_page_whose_film_is_there_is_left_to_it(kodi, monkeypatch, away, when)
 
     def film_is_there():
         kodi.film = kodi.episodes[1]
+        kodi.windows.add("fullscreenvideo")
     if when == "before":
         film_is_there()
     else:
@@ -577,6 +664,84 @@ def test_a_page_whose_film_is_there_is_left_to_it(kodi, monkeypatch, away, when)
     kodi.call(away)
     assert kodi.film and opened == [] and kodi.done == [PAGE, "SetFocus(1201)"] and not shown(kodi, "ready")
     assert kodi.now - at < 0.1, "nobody waits for a cover that cannot stand"
+
+
+STOP = "PlayerControl(Stop)"
+AWAY = {"next_show": "the show", "next_home": "ActivateWindow(Home)"}
+
+
+@pytest.fixture
+def leaves(kodi, monkeypatch):
+    monkeypatch.setattr(kodi.module("area_library"), "open_page", lambda *_, **__: kodi.done.append("the show"))
+
+
+@pytest.mark.parametrize("away", AWAY)
+def test_a_video_of_somebody_else_that_has_not_the_screen_keeps_nobody_on_the_page(kodi, leaves, away):
+    on_the_page(kodi)
+    kodi.film, at = MOVIE, kodi.now
+    kodi.call(away)
+    assert kodi.done == [PAGE, "Dialog.Close(1133,true)", AWAY[away]] and kodi.film == MOVIE
+    assert not shown(kodi, "ready") and kodi.now - at < 0.1
+
+
+@pytest.mark.parametrize("away", AWAY)
+@pytest.mark.parametrize("picture", [False, True])
+def test_a_film_play_has_started_but_that_does_not_take_the_screen_is_stopped_on_the_way_out(kodi, leaves, shows, monkeypatch, away, picture):
+    on_the_page(kodi)
+    stalled, on_the_way = threading.Event(), threading.Event()
+    builtin, wait = kodi.builtin, kodi.wait
+
+    def arrives(_):
+        kodi.film = kodi.episodes[1] if picture else None
+        stalled.set()
+
+    def player(command, wait=False):
+        builtin(command, wait)
+        if command == STOP:
+            kodi.film, kodi.opens_file = None, False
+            kodi.later = [(kodi.now + 0.1, lambda: kodi.call("film_over", "")), *([(kodi.now + 0.5, lambda: kodi.call("ended"))] if picture else [])]
+
+    def waits(seconds):
+        """The clock belongs to the call of Play while that one runs; the way out only gives it time."""
+        if threading.current_thread() is not playing and playing.is_alive():
+            on_the_way.set()
+            playing.join(0.05)
+            return False
+        if stalled.is_set():
+            on_the_way.wait(10)
+        return wait(seconds)
+    kodi.arrives = arrives
+    monkeypatch.setattr(sys.modules["xbmc"], "executebuiltin", player)
+    monkeypatch.setattr(sys.modules["xbmc"], "Monitor", lambda: SimpleNamespace(waitForAbort=waits))
+    playing = threading.Thread(target=lambda: kodi.call("next_play"))
+    playing.start()
+    assert stalled.wait(10)
+    kodi.call(away)
+    on_the_way.set()
+    playing.join(10)
+    assert not playing.is_alive() and kodi.film is None
+    assert kodi.done == [PAGE, PLAY, STOP, "Dialog.Close(1133,true)", AWAY[away]] and not shown(kodi, "ready")
+    assert shows == [], "the end of the stopped film takes no focus from what has opened"
+
+
+def test_a_film_that_comes_after_the_page_was_left_is_stopped_all_the_same(kodi):
+    on_the_page(kodi)
+    page = kodi.module("next_episode")
+
+    def left():
+        kodi.windows.discard("1133")
+        page.called_off.set()
+    kodi.later = [(kodi.now + 1, left), (kodi.now + 3, lambda: setattr(kodi, "opens_file", True))]
+    sys.modules["xbmc"].executebuiltin = lambda command, wait=False: (kodi.done.append(command), command == STOP and setattr(kodi, "opens_file", False))
+    kodi.call("next_play")
+    assert kodi.done == [PAGE, PLAY, STOP] and kodi.later == [] and not kodi.opens_file
+
+
+def test_a_film_called_off_once_can_be_started_again(kodi):
+    on_the_page(kodi)
+    kodi.module("next_episode").called_off.set()
+    kodi.call("next_play")
+    assert kodi.done == [PAGE, PLAY] and kodi.film == kodi.episodes[1]
 
 
 def test_home_closes_the_page_and_opens_home_under_the_cover(kodi):
