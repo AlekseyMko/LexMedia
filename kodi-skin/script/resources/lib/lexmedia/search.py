@@ -80,6 +80,14 @@ def asked(typed):
     form = NAMES.__getitem__ if text else str.casefold
     text = text or typed.casefold()
     words = text.split()
+def across_words(packed, text):
+    """Whether a query without spaces is in the text, over the end of a word only from the start of one: "cat" is not in "Magic Attic"."""
+    if packed not in text.replace(" ", ""):
+        return False
+    words = text.split()
+    return packed in text or any("".join(words[at:]).startswith(packed) for at in range(len(words)))
+
+
     return Asked(typed, text, words, "".join(words), form)
 
 
@@ -93,12 +101,11 @@ def rank(query, name, exact=False, artists=""):
         return STARTS
     if f" {query.text}" in name:
         return WORD_STARTS
-    if query.packed in packed or all(word in name for word in query.words):
+    if all(word in name for word in query.words) or across_words(query.packed, name):
         return INSIDE
-    if artists:
-        whole, others = f"{name} {artists}", artists.replace(" ", "")
-        if all(word in whole for word in query.words) or query.packed in packed + others or query.packed in others + packed:
-            return WITH_ARTISTS
+    whole = f"{name} {artists}"
+    if artists and (all(word in whole for word in query.words) or across_words(query.packed, whole) or across_words(query.packed, f"{artists} {name}")):
+        return WITH_ARTISTS
     return None
 
 

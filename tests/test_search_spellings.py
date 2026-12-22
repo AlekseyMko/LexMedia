@@ -78,16 +78,25 @@ def test_a_title_is_found_however_it_is_typed(variant):
     ("zolta lodka", "Żółta łódka"), ("duong", "Đường Tím"), ("smorrebrod", "Smørrebrød Blues"), ("isilti", "IŞILTI"), ("ISILTI", "ışıltı"),
     ("strasse", "Straße"), ("oeuvre", "OEUVRE"), ("ёжик", "Ежик"), ("ґава", "Гава"), ("ガラス", "がらす"), ("からす", "カラス"), ("ﾗﾝﾌﾟ", "ランプ"),
     ("its", "It's a Kettle"), ("it's", "Its a Kettle"), ("it´s", "Its a Kettle"), ("п'ята", "Пʼята"), ("abcde", "Ab-Cd E"), ("ab cd", "Abcde"),
-    ("kettle a", "It's a Kettle"), ("ΣΑΛΙΓΚΑΡΟΣ", "Σαλιγκάρος")])
+    ("kettle a", "It's a Kettle"), ("bcde", "A Bc-De F"), ("cat dog", "Bobcat Dogma"), ("ΣΑΛΙΓΚΑΡΟΣ", "Σαλιγκάρος")])
 def test_letters_that_are_typed_alike_match(typed, name):
     assert search.best(typed, [name], lambda item: (item,)) == [name]
 
 
 @pytest.mark.parametrize("typed, name", [
     ("cat", "Act"), ("cats", "Cat"), ("cat dog", "Cat"), ("кот", "Ток"), ("か", "ガ"), ("ज़", "ज"), ("कया", "क्या"), ("고양", "고영"), ("蓝", "蓬"),
-    ("ab ce", "Ab-Cd E"), ("+", "Plus"), ("???", "What?"), ("", "Cat"), ("  ", "Cat")])
+    ("ab ce", "Ab-Cd E"), ("cat", "Magic Attic"), ("tcat", "Bobcat Catnip"), ("下茶", "月下 茶壶"), ("+", "Plus"), ("???", "What?"), ("", "Cat"), ("  ", "Cat")])
 def test_other_names_do_not_match(typed, name):
     assert search.best(typed, [name], lambda item: (item,)) == []
+
+
+@pytest.mark.parametrize("typed, title, artists, found", [
+    ("paperfoxesgreenkettle", "Green Kettle", "The Paper Foxes", True), ("greenkettlethepaper", "Green Kettle", "The Paper Foxes", True),
+    ("foxesgreen", "Green Kettle", "The Paper Foxes", True), ("paper kettle", "Green Kettle", "The Paper Foxes", True), ("oxesgreen", "Green Kettle", "The Paper Foxes", False),
+    ("cat", "Magic", "Attic", False), ("cat", "Attic", "Magic", False), ("greenfoxes", "Green Kettle", "The Paper Foxes", False)])
+def test_a_title_and_its_artist_match_together_from_the_start_of_a_word(typed, title, artists, found):
+    score = search.rank(search.asked(typed), search.simplified(title), False, search.simplified(artists))
+    assert score == (search.WITH_ARTISTS if found else None)
 
 
 def test_a_query_of_signs_is_compared_as_typed():
