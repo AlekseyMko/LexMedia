@@ -1,7 +1,11 @@
+import importlib
 import sys
 from pathlib import Path
+from types import ModuleType, SimpleNamespace
 
 import pytest
+
+from fake_kodi_library import FakeKodi, SCOPE
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "kodi-skin"))
 
@@ -32,3 +36,79 @@ def skin_out(tmp_path_factory):
 @pytest.fixture(scope="session")
 def skin_built(skin_out):
     return skin_out / "skin.lexmedia"
+
+
+@pytest.fixture
+def area(monkeypatch, tmp_path):
+    """The open search with "cat" typed, over a small library with a cat of every kind."""
+    for name in ("xbmc", "xbmcgui", "xbmcvfs"):
+        monkeypatch.setitem(sys.modules, name, ModuleType(name))
+    module = importlib.import_module("lexmedia.area_library")
+    monkeypatch.setattr(module.library_folders, "load", lambda: {})
+    hidden = set()
+    props, calls, builtins = {}, [], []
+    field = ["cat"]
+    cast = lambda name: [{"name": f"Cat {name}", "thumbnail": ""}, {"name": "Cat Shared", "thumbnail": ""}]
+    movies = [{"movieid": 1, "title": "Cat movie", "file": "/media/films/Cat.mkv", "tag": [], "cast": cast("Movie"), "art": {}},
+              {"movieid": 2, "title": "Cat cartoon", "file": "/media/films/Another Cat.mkv", "tag": ["Cartoons"], "cast": cast("Cartoon"), "art": {}}]
+    shows = [{"tvshowid": 3, "title": "Cat show", "cast": cast("Show"), "art": {}}]
+    episodes = [{"episodeid": 4, "title": "Cat episode", "showtitle": "Cat show", "season": 1, "episode": 1,
+                 "file": "/fixtures/Video/TV Shows/Cat/S1E1.mkv", "art": {}}]
+    stations = [{"channelid": 5, "label": "Cat FM"}]
+    songs = [{"songid": 8, "title": "Cat song", "artist": ["Cat Whiskerton"], "artistid": [6], "album": "Cat album", "albumid": 7, "thumbnail": "",
+              "file": "/media/music/Cat.mp3"}]
+    library = FakeKodi(movies, shows, episodes, stations, songs)
+
+    def call(method, params):
+        calls.append(method)
+        return library.call(method, params)
+
+    monkeypatch.setattr(module, "flag", hidden.__contains__)
+    monkeypatch.setattr(module, "place", lambda key: props.get(key, ""))
+    monkeypatch.setattr(module, "put", lambda key, value: props.__setitem__(key, value or ""))
+    monkeypatch.setattr(module, "typed_text", lambda: field[0])
+    monkeypatch.setattr(module.kodi, "call", call)
+    monkeypatch.setattr(module.kodi, "call_each", lambda method, many: [module.kodi.call(method, params) for params in many])
+    monkeypatch.setattr(module.kodi, "spoken", lambda: "en")
+    monkeypatch.setattr(module.xbmcvfs, "translatePath", lambda path: str(tmp_path), raising=False)
+    monkeypatch.setattr(module.xbmc, "Monitor", lambda: SimpleNamespace(waitForAbort=lambda seconds: False), raising=False)
+    monkeypatch.setattr(module.xbmc, "log", lambda *_: None, raising=False)
+    monkeypatch.setattr(module.xbmc, "LOGWARNING", 2, raising=False)
+    monkeypatch.setattr(module.xbmc, "sleep", lambda milliseconds: None, raising=False)
+    from lexmedia import area_music
+    monkeypatch.setattr(area_music, "music_scope", lambda: SCOPE)
+    monkeypatch.setattr(module.wrap, "faces", lambda: {"Regular": module.wrap.Face({})})
+    monkeypatch.setattr(module.xbmc, "getCondVisibility", lambda condition: condition == "Window.IsActive(1107)", raising=False)
+    monkeypatch.setattr(module.xbmc, "executebuiltin", builtins.append, raising=False)
+    monkeypatch.setattr(module, "skin_string", lambda name: "")
+    monkeypatch.setattr(module, "SEARCH_CACHE", (None, b"", {}))
+    monkeypatch.setattr(module, "SEARCH_INDEX", {})
+    monkeypatch.setattr(module, "SEARCH_DETAILS", {})
+    return SimpleNamespace(module=module, hidden=hidden, props=props, calls=calls, asked=library.asked, field=field, builtins=builtins, episodes=episodes,
+                           library=library, music=area_music, names=lambda: module.usable_names(module.search_key("")))
+
+
+@pytest.fixture
+def menu(area, monkeypatch):
+    """The item menu over the results: Kodi looks controls up in the dialog on top, so the search field reads as empty."""
+    opened = {"System.HasVisibleModalDialog"}
+    monkeypatch.setattr(area.module.xbmc, "getCondVisibility", lambda condition: condition == "Window.IsActive(1107)" or condition in opened)
+    monkeypatch.setattr(area.module, "typed_text", lambda: "" if "System.HasVisibleModalDialog" in opened else area.field[0])
+    return opened
+
+
+@pytest.fixture
+def names(tmp_path, monkeypatch):
+    """Writes the names file for these songs, read by threes, and searches it."""
+    from lexmedia import music_names, tag_music
+    monkeypatch.setattr(tag_music, "BLOCK", 3)
+    path = tmp_path / music_names.FILE
+
+    def write(songs, scope=SCOPE):
+        library = FakeKodi(songs=songs)
+        stamp = music_names.stamp(library.call, scope)
+        assert music_names.build(path, stamp, tag_music.song_blocks(library.call, music_names.FIELDS), scope)
+        assert music_names.usable(path, scope) == stamp
+        return library
+
+    return SimpleNamespace(path=path, write=write, find=lambda typed: music_names.find(path, typed, lambda: False))

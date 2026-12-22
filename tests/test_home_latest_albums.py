@@ -86,7 +86,7 @@ class Library:
 
 def track(number, album, date, file="", name=None, artist="Band"):
     return {"songid": number, "albumid": album, "album": f"Album {album:03}" if name is None else name, "dateadded": date, "artist": [artist] if artist else [],
-            "file": file or f"/music/{album:03}/{number:05}.mp3", "title": f"Song {number}"}
+            "file": file or f"/music/{album:03}/{number:05}.mp3", "title": f"Song {number}", "thumbnail": f"song{number}.jpg" if number % 2 else ""}
 
 
 def day(number):
@@ -123,11 +123,9 @@ def expected(area, count):
     """The cards worked out from every song of the library."""
     entries = area.tag_music.entries(every_song(area, {"group": "albums"}, pictures=False), "albums")
     entries.sort(key=lambda row: max(song["dateadded"] for song in row[2]), reverse=True)
-    cards = []
-    for key, name, tracks in entries[:count]:
-        own = next((f"song{song['songid']}.jpg" if song["songid"] % 2 else song["thumbnail"] for song in tracks if song["songid"] % 2 or song["thumbnail"]), "")
-        cards.append({"label": name, "subtitle": ", ".join(tracks[0]["albumartist"]), "thumb": own, "path": area.tag_music.address("tracks", albums=key, title=name)})
-    return cards
+    shown = entries[:count]
+    return [{"label": name, "subtitle": ", ".join(tracks[0]["albumartist"]), "thumb": cover, "path": area.tag_music.address("tracks", albums=key, title=name)}
+            for (key, name, tracks), cover in zip(shown, area.covers([tracks for *_, tracks in shown]))]
 
 
 def test_a_large_library_is_asked_only_for_its_newest_songs(home):
