@@ -1,30 +1,4 @@
 {
- "local_music_scan": {
-  "en": {"ask":"Allow LexMedia to read music files and cover art in these folders and their subfolders? Turn this off in General at any time.","empty":"Add a local music source in Kodi first.","changed":"Music sources changed. Check the folders and try again."},
-  "ru": {"ask":"Разрешить LexMedia читать музыкальные файлы и обложки в этих папках и вложенных папках? Это можно отключить в любое время в разделе \"Общие\".","empty":"Сначала добавьте локальный источник музыки в Kodi.","changed":"Источники музыки изменились. Проверьте папки и попробуйте снова."},
-  "az": {"ask":"LexMedia-ya bu qovluqlardakı və alt qovluqlardakı musiqi fayllarını və üz qabıqlarını oxumağa icazə verilsinmi? Bunu Ümumi ayarlarda istənilən vaxt söndürə bilərsiniz.","empty":"Əvvəlcə Kodi-də yerli musiqi mənbəyi əlavə edin.","changed":"Musiqi mənbələri dəyişib. Qovluqları yoxlayıb yenidən cəhd edin."},
-  "bg": {"ask":"Да се разреши ли на LexMedia да чете музикални файлове и обложки в тези папки и подпапките им? Можете да изключите това по всяко време в общите настройки.","empty":"Първо добавете локален музикален източник в Kodi.","changed":"Музикалните източници са променени. Проверете папките и опитайте отново."},
-  "cs": {"ask":"Povolit LexMedia čtení hudebních souborů a obalů v těchto složkách a jejich podsložkách? Tuto volbu můžete kdykoli vypnout v obecných nastaveních.","empty":"Nejprve přidejte místní zdroj hudby v Kodi.","changed":"Zdroje hudby se změnily. Zkontrolujte složky a zkuste to znovu."},
-  "da": {"ask":"Tillad LexMedia at læse musikfiler og omslagsbilleder i disse mapper og deres undermapper? Du kan til enhver tid slå det fra under Generelt.","empty":"Tilføj først en lokal musikkilde i Kodi.","changed":"Musikkilderne er ændret. Kontrollér mapperne, og prøv igen."},
-  "de": {"ask":"Darf LexMedia Musikdateien und Coverbilder in diesen Ordnern und deren Unterordnern lesen? Du kannst dies jederzeit unter Allgemein deaktivieren.","empty":"Füge zuerst eine lokale Musikquelle in Kodi hinzu.","changed":"Die Musikquellen wurden geändert. Prüfe die Ordner und versuche es erneut."},
-  "es": {"ask":"¿Permitir que LexMedia lea archivos de música y carátulas en estas carpetas y sus subcarpetas? Puedes desactivarlo en cualquier momento en General.","empty":"Añade primero una fuente de música local en Kodi.","changed":"Las fuentes de música han cambiado. Comprueba las carpetas y vuelve a intentarlo."},
-  "fr": {"ask":"Autoriser LexMedia à lire les fichiers musicaux et les pochettes dans ces dossiers et leurs sous-dossiers ? Vous pouvez désactiver cette option à tout moment dans les réglages généraux.","empty":"Ajoutez d'abord une source musicale locale dans Kodi.","changed":"Les sources musicales ont changé. Vérifiez les dossiers et réessayez."},
-  "hu": {"ask":"Engedélyezed, hogy a LexMedia zenei fájlokat és borítóképeket olvasson ezekben a mappákban és almappáikban? Az Általános beállításoknál bármikor kikapcsolhatod.","empty":"Először adj hozzá egy helyi zeneforrást a Kodiban.","changed":"A zeneforrások megváltoztak. Ellenőrizd a mappákat, és próbálkozz újra."},
-  "it": {"ask":"Consentire a LexMedia di leggere i file musicali e le copertine in queste cartelle e nelle relative sottocartelle? Puoi disattivare questa opzione in qualsiasi momento in Generale.","empty":"Aggiungi prima una sorgente musicale locale in Kodi.","changed":"Le sorgenti musicali sono cambiate. Controlla le cartelle e riprova."},
-  "ja": {"ask":"LexMedia がこれらのフォルダーとそのサブフォルダー内の音楽ファイルとカバーアートを読み取ることを許可しますか？この機能は一般設定でいつでも無効にできます。","empty":"先に Kodi でローカルの音楽ソースを追加してください。","changed":"音楽ソースが変更されました。フォルダーを確認してからもう一度お試しください。"},
-  "kk": {"ask":"LexMedia қолданбасына осы қалталар мен олардың ішкі қалталарындағы музыка файлдары мен мұқабаларды оқуға рұқсат бересіз бе? Мұны жалпы параметрлерден кез келген уақытта өшіруге болады.","empty":"Алдымен Kodi жүйесінде жергілікті музыка көзін қосыңыз.","changed":"Музыка көздері өзгерді. Қалталарды тексеріп, қайталап көріңіз."},
-  "ko": {"ask":"LexMedia가 이 폴더와 하위 폴더의 음악 파일 및 커버 아트를 읽도록 허용하시겠습니까? 일반 설정에서 언제든지 끌 수 있습니다.","empty":"먼저 Kodi에 로컬 음악 소스를 추가하세요.","changed":"음악 소스가 변경되었습니다. 폴더를 확인하고 다시 시도하세요."},
-  "nb": {"ask":"Tillat LexMedia å lese musikkfiler og omslagsbilder i disse mappene og undermappene deres? Du kan når som helst slå av dette under Generelt.","empty":"Legg først til en lokal musikkilde i Kodi.","changed":"Musikkildene er endret. Kontroller mappene og prøv igjen."},
-  "nl": {"ask":"Mag LexMedia muziekbestanden en hoesafbeeldingen in deze mappen en hun submappen lezen? Je kunt dit op elk moment uitschakelen onder Algemeen.","empty":"Voeg eerst een lokale muziekbron toe in Kodi.","changed":"De muziekbronnen zijn gewijzigd. Controleer de mappen en probeer het opnieuw."},
-  "pl": {"ask":"Zezwolić LexMedia na odczyt plików muzycznych i okładek w tych folderach oraz ich podfolderach? Możesz to wyłączyć w dowolnym momencie w ustawieniach ogólnych.","empty":"Najpierw dodaj lokalne źródło muzyki w Kodi.","changed":"Źródła muzyki uległy zmianie. Sprawdź foldery i spróbuj ponownie."},
-  "pt": {"ask":"Permitir que o LexMedia leia arquivos de música e capas nestas pastas e subpastas? Você pode desativar isso a qualquer momento em Geral.","empty":"Adicione primeiro uma fonte de música local no Kodi.","changed":"As fontes de música mudaram. Confira as pastas e tente novamente."},
-  "pt-PT": {"ask":"Permitir que o LexMedia leia ficheiros de música e capas nestas pastas e subpastas? Pode desativar esta opção a qualquer momento em Geral.","empty":"Adicione primeiro uma fonte de música local no Kodi.","changed":"As fontes de música foram alteradas. Verifique as pastas e tente novamente."},
-  "sv": {"ask":"Tillåta LexMedia att läsa musikfiler och omslagsbilder i dessa mappar och deras undermappar? Du kan när som helst stänga av detta under Allmänt.","empty":"Lägg först till en lokal musikkälla i Kodi.","changed":"Musikkällorna har ändrats. Kontrollera mapparna och försök igen."},
-  "tr": {"ask":"LexMedia'nın bu klasörlerdeki ve alt klasörlerindeki müzik dosyalarını ve kapak resimlerini okumasına izin verilsin mi? Bunu Genel ayarlardan istediğiniz zaman kapatabilirsiniz.","empty":"Önce Kodi'de yerel bir müzik kaynağı ekleyin.","changed":"Müzik kaynakları değişti. Klasörleri kontrol edip tekrar deneyin."},
-  "uz": {"ask":"LexMedia'ga ushbu jildlar va ularning ichki jildlaridagi musiqa fayllari hamda muqovalarni o‘qishga ruxsat berilsinmi? Buni Umumiy sozlamalarda istalgan vaqtda o‘chirib qo‘yish mumkin.","empty":"Avval Kodi'ga mahalliy musiqa manbasini qo‘shing.","changed":"Musiqa manbalari o‘zgardi. Jildlarni tekshirib, qayta urinib ko‘ring."},
-  "zh": {"ask":"允许 LexMedia 读取这些文件夹及其子文件夹中的音乐文件和封面图片吗？你可以随时在常规设置中关闭此功能。","empty":"请先在 Kodi 中添加本地音乐源。","changed":"音乐源已更改。请检查文件夹后重试。"},
-  "zh-Hant": {"ask":"允許 LexMedia 讀取這些資料夾及其子資料夾中的音樂檔案和封面圖片嗎？你可以隨時在一般設定中關閉此功能。","empty":"請先在 Kodi 中新增本機音樂來源。","changed":"音樂來源已變更。請檢查資料夾後再試一次。"}
- },
  "artwork": {
   "TEXT": {
    "en": {
@@ -3279,16 +3253,11 @@
  "music": {
   "TEXT": {
    "en": {
-    "recording": "Recording: {}",
     "hours": "{} h {} min",
     "minutes": "{} min",
     "tracks": [
      "{} track",
      "{} tracks"
-    ],
-    "folders": [
-     "{} folder",
-     "{} folders"
     ],
     "from": "From {}",
     "sleep": [
@@ -3324,21 +3293,17 @@
     "root_default": "Restore automatic discovery",
     "cartoons": "Cartoons",
     "movies": "Movies",
-    "shows": "TV shows"
+    "shows": "TV shows",
+    "back": "Back",
+    "load_more": "Load more"
    },
    "ru": {
-    "recording": "Запись: {}",
     "hours": "{} ч {} мин",
     "minutes": "{} мин",
     "tracks": [
      "{} трек",
      "{} трека",
      "{} треков"
-    ],
-    "folders": [
-     "{} папка",
-     "{} папки",
-     "{} папок"
     ],
     "from": "Из {}",
     "sleep": [
@@ -3375,19 +3340,16 @@
     "root_default": "Восстановить автоматический поиск",
     "cartoons": "Мультфильмы",
     "movies": "Фильмы",
-    "shows": "Сериалы"
+    "shows": "Сериалы",
+    "back": "Назад",
+    "load_more": "Загрузить ещё"
    },
    "az": {
-    "recording": "Yazı: {}",
     "hours": "{} saat {} dəq",
     "minutes": "{} dəq",
     "tracks": [
      "{} trek",
      "{} trek"
-    ],
-    "folders": [
-     "{} qovluq",
-     "{} qovluq"
     ],
     "from": "Mənbə: {}",
     "sleep": [
@@ -3423,19 +3385,16 @@
     "root_default": "Avtomatik axtarışı bərpa et",
     "cartoons": "Cizgi filmləri",
     "movies": "Filmlər",
-    "shows": "Seriallar"
+    "shows": "Seriallar",
+    "back": "Geri",
+    "load_more": "Daha çox yüklə"
    },
    "bg": {
-    "recording": "Запис: {}",
     "hours": "{} ч {} мин",
     "minutes": "{} мин",
     "tracks": [
      "{} песен",
      "{} песни"
-    ],
-    "folders": [
-     "{} папка",
-     "{} папки"
     ],
     "from": "От {}",
     "sleep": [
@@ -3471,21 +3430,17 @@
     "root_default": "Възстановяване на автоматичното откриване",
     "cartoons": "Анимационни филми",
     "movies": "Филми",
-    "shows": "Сериали"
+    "shows": "Сериали",
+    "back": "Назад",
+    "load_more": "Зареди още"
    },
    "cs": {
-    "recording": "Nahrávka: {}",
     "hours": "{} h {} min",
     "minutes": "{} min",
     "tracks": [
      "{} skladba",
      "{} skladby",
      "{} skladeb"
-    ],
-    "folders": [
-     "{} složka",
-     "{} složky",
-     "{} složek"
     ],
     "from": "Z {}",
     "sleep": [
@@ -3522,19 +3477,16 @@
     "root_default": "Obnovit automatické vyhledávání",
     "cartoons": "Animované filmy",
     "movies": "Filmy",
-    "shows": "Seriály"
+    "shows": "Seriály",
+    "back": "Zpět",
+    "load_more": "Načíst další"
    },
    "da": {
-    "recording": "Optagelse: {}",
     "hours": "{} t {} min",
     "minutes": "{} min",
     "tracks": [
      "{} nummer",
      "{} numre"
-    ],
-    "folders": [
-     "{} mappe",
-     "{} mapper"
     ],
     "from": "Fra {}",
     "sleep": [
@@ -3570,19 +3522,16 @@
     "root_default": "Gendan automatisk søgning",
     "cartoons": "Tegnefilm",
     "movies": "Film",
-    "shows": "Tv-serier"
+    "shows": "Tv-serier",
+    "back": "Tilbage",
+    "load_more": "Indlæs flere"
    },
    "de": {
-    "recording": "Aufnahme: {}",
     "hours": "{} Std. {} Min.",
     "minutes": "{} Min.",
     "tracks": [
      "{} Titel",
      "{} Titel"
-    ],
-    "folders": [
-     "{} Ordner",
-     "{} Ordner"
     ],
     "from": "Von {}",
     "sleep": [
@@ -3618,19 +3567,16 @@
     "root_default": "Automatische Erkennung wiederherstellen",
     "cartoons": "Zeichentrick",
     "movies": "Filme",
-    "shows": "Serien"
+    "shows": "Serien",
+    "back": "Zurück",
+    "load_more": "Weitere laden"
    },
    "es": {
-    "recording": "Grabación: {}",
     "hours": "{} h {} min",
     "minutes": "{} min",
     "tracks": [
      "{} pista",
      "{} pistas"
-    ],
-    "folders": [
-     "{} carpeta",
-     "{} carpetas"
     ],
     "from": "De {}",
     "sleep": [
@@ -3666,19 +3612,16 @@
     "root_default": "Restablecer la detección automática",
     "cartoons": "Dibujos animados",
     "movies": "Películas",
-    "shows": "Series"
+    "shows": "Series",
+    "back": "Atrás",
+    "load_more": "Cargar más"
    },
    "fr": {
-    "recording": "Enregistrement : {}",
     "hours": "{} h {} min",
     "minutes": "{} min",
     "tracks": [
      "{} morceau",
      "{} morceaux"
-    ],
-    "folders": [
-     "{} dossier",
-     "{} dossiers"
     ],
     "from": "De {}",
     "sleep": [
@@ -3714,19 +3657,16 @@
     "root_default": "Rétablir la détection automatique",
     "cartoons": "Dessins animés",
     "movies": "Films",
-    "shows": "Séries"
+    "shows": "Séries",
+    "back": "Retour",
+    "load_more": "Charger plus"
    },
    "hu": {
-    "recording": "Felvétel: {}",
     "hours": "{} ó {} perc",
     "minutes": "{} perc",
     "tracks": [
      "{} zeneszám",
      "{} zeneszám"
-    ],
-    "folders": [
-     "{} mappa",
-     "{} mappa"
     ],
     "from": "Forrás: {}",
     "sleep": [
@@ -3762,19 +3702,16 @@
     "root_default": "Automatikus felismerés visszaállítása",
     "cartoons": "Rajzfilmek",
     "movies": "Filmek",
-    "shows": "Sorozatok"
+    "shows": "Sorozatok",
+    "back": "Vissza",
+    "load_more": "Továbbiak betöltése"
    },
    "it": {
-    "recording": "Registrazione: {}",
     "hours": "{} h {} min",
     "minutes": "{} min",
     "tracks": [
      "{} brano",
      "{} brani"
-    ],
-    "folders": [
-     "{} cartella",
-     "{} cartelle"
     ],
     "from": "Da {}",
     "sleep": [
@@ -3810,17 +3747,15 @@
     "root_default": "Ripristina il rilevamento automatico",
     "cartoons": "Cartoni animati",
     "movies": "Film",
-    "shows": "Serie TV"
+    "shows": "Serie TV",
+    "back": "Indietro",
+    "load_more": "Carica altri"
    },
    "ja": {
-    "recording": "録音: {}",
     "hours": "{} 時間 {} 分",
     "minutes": "{} 分",
     "tracks": [
      "{} 曲"
-    ],
-    "folders": [
-     "{} フォルダー"
     ],
     "from": "{} から",
     "sleep": [
@@ -3855,19 +3790,16 @@
     "root_default": "自動検出を復元",
     "cartoons": "アニメ",
     "movies": "映画",
-    "shows": "テレビ番組"
+    "shows": "テレビ番組",
+    "back": "戻る",
+    "load_more": "さらに読み込む"
    },
    "kk": {
-    "recording": "Жазба: {}",
     "hours": "{} сағ {} мин",
     "minutes": "{} мин",
     "tracks": [
      "{} трек",
      "{} трек"
-    ],
-    "folders": [
-     "{} қалта",
-     "{} қалта"
     ],
     "from": "Дереккөз: {}",
     "sleep": [
@@ -3903,17 +3835,15 @@
     "root_default": "Автоматты іздеуді қалпына келтіру",
     "cartoons": "Мультфильмдер",
     "movies": "Фильмдер",
-    "shows": "Телехикаялар"
+    "shows": "Телехикаялар",
+    "back": "Артқа",
+    "load_more": "Тағы жүктеу"
    },
    "ko": {
-    "recording": "녹음: {}",
     "hours": "{}시간 {}분",
     "minutes": "{}분",
     "tracks": [
      "{}곡"
-    ],
-    "folders": [
-     "폴더 {}개"
     ],
     "from": "{}에서",
     "sleep": [
@@ -3948,19 +3878,16 @@
     "root_default": "자동 검색 복원",
     "cartoons": "애니메이션",
     "movies": "영화",
-    "shows": "TV 프로그램"
+    "shows": "TV 프로그램",
+    "back": "뒤로",
+    "load_more": "더 불러오기"
    },
    "nb": {
-    "recording": "Opptak: {}",
     "hours": "{} t {} min",
     "minutes": "{} min",
     "tracks": [
      "{} spor",
      "{} spor"
-    ],
-    "folders": [
-     "{} mappe",
-     "{} mapper"
     ],
     "from": "Fra {}",
     "sleep": [
@@ -3996,19 +3923,16 @@
     "root_default": "Gjenopprett automatisk oppdagelse",
     "cartoons": "Tegnefilmer",
     "movies": "Filmer",
-    "shows": "TV-serier"
+    "shows": "TV-serier",
+    "back": "Tilbake",
+    "load_more": "Last inn flere"
    },
    "nl": {
-    "recording": "Opname: {}",
     "hours": "{} u {} min",
     "minutes": "{} min",
     "tracks": [
      "{} nummer",
      "{} nummers"
-    ],
-    "folders": [
-     "{} map",
-     "{} mappen"
     ],
     "from": "Van {}",
     "sleep": [
@@ -4044,21 +3968,17 @@
     "root_default": "Automatische detectie herstellen",
     "cartoons": "Tekenfilms",
     "movies": "Films",
-    "shows": "Series"
+    "shows": "Series",
+    "back": "Terug",
+    "load_more": "Meer laden"
    },
    "pl": {
-    "recording": "Nagranie: {}",
     "hours": "{} godz. {} min",
     "minutes": "{} min",
     "tracks": [
      "{} utwór",
      "{} utwory",
      "{} utworów"
-    ],
-    "folders": [
-     "{} folder",
-     "{} foldery",
-     "{} folderów"
     ],
     "from": "Z {}",
     "sleep": [
@@ -4095,19 +4015,16 @@
     "root_default": "Przywróć automatyczne wykrywanie",
     "cartoons": "Filmy animowane",
     "movies": "Filmy",
-    "shows": "Seriale"
+    "shows": "Seriale",
+    "back": "Wstecz",
+    "load_more": "Wczytaj więcej"
    },
    "pt": {
-    "recording": "Gravação: {}",
     "hours": "{} h {} min",
     "minutes": "{} min",
     "tracks": [
      "{} faixa",
      "{} faixas"
-    ],
-    "folders": [
-     "{} pasta",
-     "{} pastas"
     ],
     "from": "De {}",
     "sleep": [
@@ -4143,19 +4060,16 @@
     "root_default": "Restaurar a detecção automática",
     "cartoons": "Desenhos animados",
     "movies": "Filmes",
-    "shows": "Séries"
+    "shows": "Séries",
+    "back": "Voltar",
+    "load_more": "Carregar mais"
    },
    "pt-PT": {
-    "recording": "Gravação: {}",
     "hours": "{} h {} min",
     "minutes": "{} min",
     "tracks": [
      "{} faixa",
      "{} faixas"
-    ],
-    "folders": [
-     "{} pasta",
-     "{} pastas"
     ],
     "from": "De {}",
     "sleep": [
@@ -4191,19 +4105,16 @@
     "root_default": "Repor a deteção automática",
     "cartoons": "Desenhos animados",
     "movies": "Filmes",
-    "shows": "Séries"
+    "shows": "Séries",
+    "back": "Voltar",
+    "load_more": "Carregar mais"
    },
    "sv": {
-    "recording": "Inspelning: {}",
     "hours": "{} tim {} min",
     "minutes": "{} min",
     "tracks": [
      "{} spår",
      "{} spår"
-    ],
-    "folders": [
-     "{} mapp",
-     "{} mappar"
     ],
     "from": "Från {}",
     "sleep": [
@@ -4239,19 +4150,16 @@
     "root_default": "Återställ automatisk identifiering",
     "cartoons": "Tecknade filmer",
     "movies": "Filmer",
-    "shows": "Tv-serier"
+    "shows": "Tv-serier",
+    "back": "Tillbaka",
+    "load_more": "Läs in fler"
    },
    "tr": {
-    "recording": "Kayıt: {}",
     "hours": "{} sa {} dk",
     "minutes": "{} dk",
     "tracks": [
      "{} parça",
      "{} parça"
-    ],
-    "folders": [
-     "{} klasör",
-     "{} klasör"
     ],
     "from": "Kaynak: {}",
     "sleep": [
@@ -4287,19 +4195,16 @@
     "root_default": "Otomatik bulmayı geri yükle",
     "cartoons": "Çizgi filmler",
     "movies": "Filmler",
-    "shows": "Diziler"
+    "shows": "Diziler",
+    "back": "Geri",
+    "load_more": "Daha fazla yükle"
    },
    "uz": {
-    "recording": "Yozuv: {}",
     "hours": "{} soat {} daq",
     "minutes": "{} daq",
     "tracks": [
      "{} trek",
      "{} trek"
-    ],
-    "folders": [
-     "{} jild",
-     "{} jild"
     ],
     "from": "Manba: {}",
     "sleep": [
@@ -4335,17 +4240,15 @@
     "root_default": "Avtomatik qidiruvni tiklash",
     "cartoons": "Multfilmlar",
     "movies": "Filmlar",
-    "shows": "Seriallar"
+    "shows": "Seriallar",
+    "back": "Orqaga",
+    "load_more": "Yana yuklash"
    },
    "zh": {
-    "recording": "录音：{}",
     "hours": "{} 小时 {} 分钟",
     "minutes": "{} 分钟",
     "tracks": [
      "{} 首曲目"
-    ],
-    "folders": [
-     "{} 个文件夹"
     ],
     "from": "来自 {}",
     "sleep": [
@@ -4380,17 +4283,15 @@
     "root_default": "恢复自动查找",
     "cartoons": "动画",
     "movies": "电影",
-    "shows": "剧集"
+    "shows": "剧集",
+    "back": "返回",
+    "load_more": "加载更多"
    },
    "zh-Hant": {
-    "recording": "錄音：{}",
     "hours": "{} 小時 {} 分",
     "minutes": "{} 分",
     "tracks": [
      "{} 首曲目"
-    ],
-    "folders": [
-     "{} 個資料夾"
     ],
     "from": "來自 {}",
     "sleep": [
@@ -4425,7 +4326,9 @@
     "root_default": "還原自動搜尋",
     "cartoons": "動畫",
     "movies": "電影",
-    "shows": "影集"
+    "shows": "影集",
+    "back": "返回",
+    "load_more": "載入更多"
    }
   }
  },
@@ -6675,6 +6578,7 @@
     "movies": "Movies",
     "shows": "TV shows",
     "episodes": "Episodes",
+    "artists": "Artists",
     "albums": "Albums",
     "songs": "Songs",
     "people": "People",
@@ -6684,6 +6588,7 @@
     "movies": "Фильмы",
     "shows": "Сериалы",
     "episodes": "Эпизоды",
+    "artists": "Исполнители",
     "albums": "Альбомы",
     "songs": "Песни",
     "people": "Люди",
@@ -6693,6 +6598,7 @@
     "movies": "Filmlər",
     "shows": "Seriallar",
     "episodes": "Epizodlar",
+    "artists": "İfaçılar",
     "albums": "Albomlar",
     "songs": "Mahnılar",
     "people": "Şəxslər",
@@ -6702,6 +6608,7 @@
     "movies": "Филми",
     "shows": "Сериали",
     "episodes": "Епизоди",
+    "artists": "Изпълнители",
     "albums": "Албуми",
     "songs": "Песни",
     "people": "Хора",
@@ -6711,6 +6618,7 @@
     "movies": "Filmy",
     "shows": "Seriály",
     "episodes": "Epizody",
+    "artists": "Umělci",
     "albums": "Alba",
     "songs": "Písně",
     "people": "Osoby",
@@ -6720,6 +6628,7 @@
     "movies": "Film",
     "shows": "Tv-serier",
     "episodes": "Episoder",
+    "artists": "Kunstnere",
     "albums": "Album",
     "songs": "Sange",
     "people": "Personer",
@@ -6729,6 +6638,7 @@
     "movies": "Filme",
     "shows": "Serien",
     "episodes": "Episoden",
+    "artists": "Interpreten",
     "albums": "Alben",
     "songs": "Lieder",
     "people": "Personen",
@@ -6738,6 +6648,7 @@
     "movies": "Películas",
     "shows": "Series",
     "episodes": "Episodios",
+    "artists": "Artistas",
     "albums": "Álbumes",
     "songs": "Canciones",
     "people": "Personas",
@@ -6747,6 +6658,7 @@
     "movies": "Films",
     "shows": "Séries",
     "episodes": "Épisodes",
+    "artists": "Artistes",
     "albums": "Albums",
     "songs": "Chansons",
     "people": "Personnes",
@@ -6756,6 +6668,7 @@
     "movies": "Filmek",
     "shows": "Sorozatok",
     "episodes": "Epizódok",
+    "artists": "Előadók",
     "albums": "Albumok",
     "songs": "Dalok",
     "people": "Személyek",
@@ -6765,6 +6678,7 @@
     "movies": "Film",
     "shows": "Serie TV",
     "episodes": "Episodi",
+    "artists": "Artisti",
     "albums": "Album",
     "songs": "Canzoni",
     "people": "Persone",
@@ -6774,6 +6688,7 @@
     "movies": "映画",
     "shows": "テレビ番組",
     "episodes": "エピソード",
+    "artists": "アーティスト",
     "albums": "アルバム",
     "songs": "曲",
     "people": "人物",
@@ -6783,6 +6698,7 @@
     "movies": "Фильмдер",
     "shows": "Телехикаялар",
     "episodes": "Бөлімдер",
+    "artists": "Орындаушылар",
     "albums": "Альбомдар",
     "songs": "Әндер",
     "people": "Адамдар",
@@ -6792,6 +6708,7 @@
     "movies": "영화",
     "shows": "TV 프로그램",
     "episodes": "에피소드",
+    "artists": "아티스트",
     "albums": "앨범",
     "songs": "곡",
     "people": "인물",
@@ -6801,6 +6718,7 @@
     "movies": "Filmer",
     "shows": "TV-serier",
     "episodes": "Episoder",
+    "artists": "Artister",
     "albums": "Album",
     "songs": "Sanger",
     "people": "Personer",
@@ -6810,6 +6728,7 @@
     "movies": "Films",
     "shows": "Series",
     "episodes": "Afleveringen",
+    "artists": "Artiesten",
     "albums": "Albums",
     "songs": "Liedjes",
     "people": "Personen",
@@ -6819,6 +6738,7 @@
     "movies": "Filmy",
     "shows": "Seriale",
     "episodes": "Odcinki",
+    "artists": "Wykonawcy",
     "albums": "Albumy",
     "songs": "Utwory",
     "people": "Osoby",
@@ -6828,6 +6748,7 @@
     "movies": "Filmes",
     "shows": "Séries",
     "episodes": "Episódios",
+    "artists": "Artistas",
     "albums": "Álbuns",
     "songs": "Músicas",
     "people": "Pessoas",
@@ -6837,6 +6758,7 @@
     "movies": "Filmes",
     "shows": "Séries",
     "episodes": "Episódios",
+    "artists": "Artistas",
     "albums": "Álbuns",
     "songs": "Canções",
     "people": "Pessoas",
@@ -6846,6 +6768,7 @@
     "movies": "Filmer",
     "shows": "Tv-serier",
     "episodes": "Avsnitt",
+    "artists": "Artister",
     "albums": "Album",
     "songs": "Låtar",
     "people": "Personer",
@@ -6855,6 +6778,7 @@
     "movies": "Filmler",
     "shows": "Diziler",
     "episodes": "Bölümler",
+    "artists": "Sanatçılar",
     "albums": "Albümler",
     "songs": "Şarkılar",
     "people": "Kişiler",
@@ -6864,6 +6788,7 @@
     "movies": "Filmlar",
     "shows": "Seriallar",
     "episodes": "Qismlar",
+    "artists": "Ijrochilar",
     "albums": "Albomlar",
     "songs": "Qo‘shiqlar",
     "people": "Shaxslar",
@@ -6873,6 +6798,7 @@
     "movies": "电影",
     "shows": "剧集",
     "episodes": "分集",
+    "artists": "艺术家",
     "albums": "专辑",
     "songs": "歌曲",
     "people": "人物",
@@ -6882,6 +6808,7 @@
     "movies": "電影",
     "shows": "影集",
     "episodes": "集數",
+    "artists": "演出者",
     "albums": "專輯",
     "songs": "歌曲",
     "people": "人物",

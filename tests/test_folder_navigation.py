@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from test_kodi_skin_queue_edits import music_area
@@ -93,6 +95,19 @@ def test_escape_leaves_only_the_open_folder(music_area, monkeypatch, path, contr
     monkeypatch.setattr(area.xbmc, "executebuiltin", calls.append, raising=False)
     area.music_back()
     assert calls == [f"Action({action})"]
+
+
+def test_back_jumps_to_the_top_by_the_same_rule_as_the_skin(music_area, monkeypatch):
+    """The first entry below "Back" counts as the top of a later page, with and without the optional key map."""
+    area, _ = music_area
+    asked = []
+    monkeypatch.setattr(area, "label", lambda name: "51" if name == "System.CurrentControlID" else "")
+    monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda name: asked.append(name) or False)
+    monkeypatch.setattr(area.xbmc, "executebuiltin", lambda *_: None)
+    area.music_back()
+    includes = (Path(__file__).resolve().parents[1] / "kodi-skin/src/areas/music/includes.xml").read_text(encoding="utf-8")
+    assert f'<expression name="lm_quick_folder">{asked[0]}</expression>' in includes
+    assert "String.IsEmpty(Container(51).ListItemNoWrap(-1).Property(back))" in asked[0]
 
 
 @pytest.mark.parametrize("mode", ["ordered", "shuffled"])

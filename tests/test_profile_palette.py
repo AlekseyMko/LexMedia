@@ -86,6 +86,7 @@ def test_only_confirmed_skin_return_restores_once(settings, monkeypatch):
         observer.running = []
         observer.waitForAbort.side_effect = [False] * 5 + [True]
         monkeypatch.setattr(listener, "Listener", lambda: observer)
+        monkeypatch.setattr(listener, "kodi", Mock())
         monkeypatch.setattr(listener, "time", Mock(monotonic=Mock(side_effect=range(5))))
         monkeypatch.setattr(listener.xbmc, "getSkinDir", Mock(side_effect=[
             "skin.estuary", "skin.lexmedia", "skin.estuary", "skin.lexmedia", "skin.lexmedia", "skin.lexmedia"]))

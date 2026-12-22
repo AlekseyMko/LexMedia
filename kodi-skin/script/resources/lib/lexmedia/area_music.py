@@ -12,9 +12,7 @@ import xbmc
 import xbmcgui
 import xbmcvfs
 
-from .profile_files import replace_contents
-
-from . import area_library, kodi, library_folders, music, playback, queue, startup, tag_music, video_sleep, wrap
+from . import area_library, category_paths, kodi, library_folders, music, playback, queue, startup, tag_music, video_sleep, wrap
 from .text import quoted
 
 PLAYER = 0
@@ -68,54 +66,6 @@ def give_focus(control):
     wait_for(there)
 
 
-def tags(file):
-    """(artist, whether a picture is inside). Kodi reads no tags for a script; without mutagen a tile counts its tracks and shows the folder's picture or none."""
-    try:
-        import mutagen
-    except ImportError:
-        return "", False
-    try:
-        easy, plain = mutagen.File(file, easy=True) or {}, mutagen.File(file)
-    except (mutagen.MutagenError, OSError, ValueError):
-        return "", False
-    names = (plain.tags or {}).keys() if plain is not None else ()
-    return (easy.get("albumartist") or easy.get("artist") or [""])[0], bool(getattr(plain, "pictures", None)) or any(name.startswith(("APIC", "covr")) for name in names)
-
-
-class Albums:
-    """What the tags say of each folder, kept with the folder's time so that only a changed one is read again."""
-    def __init__(self, access=None):
-        self.access = access if access is not None else local_music_access()
-        self.file = Path(xbmcvfs.translatePath(DATA)) / "albums.json"
-        try:
-            self.known = json.loads(self.file.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            self.known = {}
-        self.changed = False
-
-    def entry(self, files):
-        if not files:
-            return "", ""
-        folder = os.path.dirname(files[0])
-        if not self.access.allowed(folder) or not all(self.access.allowed(file) for file in files):
-            return "", ""
-        stamp = music.file_stamp(folder, self.access)
-        if self.known.get(folder, [None])[0] != stamp:
-            self.known[folder], self.changed = [stamp, *music.album(files, lambda file: tags(file) if self.access.allowed(file) else ("", False))], True
-        return self.known[folder][1:]
-
-    def artist(self, files):
-        return self.entry(files)[0]
-
-    def picture(self, files):
-        return self.entry(files)[1]
-
-    def save(self):
-        if self.changed and self.access.active():
-            self.file.parent.mkdir(parents=True, exist_ok=True)
-            self.file.write_text(json.dumps(self.known, ensure_ascii=False), encoding="utf-8")
-
-
 def data_file(name):
     return Path(xbmcvfs.translatePath(DATA)) / name
 
@@ -141,63 +91,10 @@ def music_roots():
     return music.source_roots(chosen, sources)
 
 
-def configured_local_music_roots():
-    return music.local_roots(music_roots())
-
-
-def local_music_grant():
-    grant = read_json("local-music-scan.json")
-    if not grant:
-        return {}
-    roots = configured_local_music_roots()
-    if not isinstance(grant, dict) or grant.get("roots") != list(roots) or not roots or not grant.get("token"):
-        disable_local_music_scan()
-        return {}
-    return grant
-
-
-def local_music_scan_enabled():
-    return bool(local_music_grant())
-
-
-def enable_local_music_scan(roots):
-    if not roots or tuple(roots) != configured_local_music_roots():
-        return False
-    file = data_file("local-music-scan.json")
-    grant = json.dumps({"roots": list(roots), "token": uuid.uuid4().hex}).encode("utf-8")
-    return replace_contents(file, grant, verify=lambda: tuple(roots) == configured_local_music_roots())
-
-
-def disable_local_music_scan():
-    data_file("local-music-scan.json").unlink(missing_ok=True)
-
-
-def local_music_scan_key():
-    return local_music_grant().get("token", "")
-
-
-def local_music_access(cancelled=lambda: False):
-    grant = local_music_grant()
-    if not grant:
-        return music.NO_ACCESS
-    roots = tuple(grant["roots"])
-    monitor = xbmc.Monitor()
-    last_verified = time.monotonic()
-
-    def active(force=False):
-        nonlocal last_verified
-        if cancelled() or monitor.abortRequested() or read_json("local-music-scan.json") != grant:
-            return False
-        now = time.monotonic()
-        if force or now - last_verified >= 0.25:
-            if configured_local_music_roots() != roots:
-                if read_json("local-music-scan.json") == grant:
-                    disable_local_music_scan()
-                return False
-            last_verified = now
-        return True
-
-    return music.LocalAccess(roots, active, lambda: active(force=True))
+def music_scope():
+    """The music folders and the sources left out of them in Manage Libraries."""
+    sources = kodi.call("Files.GetSources", {"media": "music"}).get("sources", [])
+    return category_paths.scope(music_roots(), [source.get("file", "") for source in sources])
 
 
 def station_roots():
@@ -206,26 +103,6 @@ def station_roots():
         return selected
     chosen = label("Skin.String(station_songs)")
     return music.roots_of(chosen, () if chosen else music_roots())
-
-
-def local_covers(tiles):
-    return [tile["cover"] for tile in tiles if os.path.isabs(tile["cover"])]
-
-
-def drop_replaced_textures(covers):
-    """Kodi keeps a picture by its path, so a folder.jpg that was replaced would show the old one until the cache forgets it. The record keeps the time each picture had when it was listed."""
-    access = local_music_access()
-    stamps = {file: music.file_stamp(file, access) for file in covers if access.allowed(file)}
-    if not stamps or not access.verify():
-        return False
-    known = read_json("covers.json")
-    replaced = music.changed_covers(known, stamps, stamps.get)
-    for file in replaced:
-        for texture in kodi.call("Textures.GetTextures", {"filter": {"field": "url", "operator": "is", "value": file}}).get("textures", []):
-            kodi.call("Textures.RemoveTexture", {"textureid": texture["textureid"]})
-    if any(known.get(file) != stamp for file, stamp in stamps.items()):
-        write_json("covers.json", {**known, **stamps})
-    return bool(replaced)
 
 
 def native_folder_tile(folder, entry=None, subtitle=""):
@@ -261,16 +138,6 @@ def native_root_tiles(roots):
     return sorted(rows, key=lambda row: row["label"].casefold())
 
 
-def albums_tiles(folder, albums, native=False):
-    access = albums.access
-    if folder:
-        return music.nested_tiles(folder, say(), albums, access)
-    roots = music_roots()
-    if native and not access.active():
-        return native_root_tiles(roots)
-    return music.root_tiles(say(), albums, roots, access)
-
-
 def album_card(tile, order, heading, density, face):
     item = xbmcgui.ListItem(tile["label"], tile["subtitle"], path=tile["path"])
     item.setArt({"thumb": tile["cover"], "icon": "lexmedia/clear.png"})
@@ -282,6 +149,9 @@ def album_card(tile, order, heading, density, face):
     item.setProperty("heading", heading)
     if tile.get("tag_path"):
         item.setProperty("tag_path", tile["tag_path"])
+    elif tile.get("more"):
+        item.setProperty("more", "true")
+        item.setProperty("back", tile["back"])
     else:
         item.setProperty("lm_folder", "1")
     return tile["path"], item, True
@@ -307,18 +177,11 @@ def warn_unreachable():
 def albums_page(options):
     if options.get("group") in tag_music.GROUPS:
         return tagged_grid(options)
-    folder, albums = options.get("path", ""), Albums()
-    if not folder:
-        warn_unreachable()
-    if folder and not albums.access.allowed(folder):
-        return []
-    tiles = albums_tiles(folder, albums, native=not options.get("group"))
-    albums.save()
-    drop_replaced_textures(local_covers(tiles))
+    warn_unreachable()
     rows, density, face = [], int(label("Skin.String(density)") or 1), wrap.faces()["Regular"]
     order = options.get("sort") or label("Skin.String(music_sort)")
-    for tile in music.arranged(tiles, *music.sort_of(order)):
-        rows.append(album_card(tile, order, music.path_title(folder), density, face))
+    for tile in music.arranged(native_root_tiles(music_roots()), *music.sort_of(order)):
+        rows.append(album_card(tile, order, "", density, face))
     return rows
 
 
@@ -329,8 +192,14 @@ def group_name(group):
     return label(f"$LOCALIZE[{GROUP_LABELS[group]}]")
 
 
-def tagged_songs(options):
-    params = {"properties": tag_music.fields(options), "limits": {"start": 0, "end": 1000}}
+def library_albums():
+    albums = kodi.call("AudioLibrary.GetAlbums", {"properties": tag_music.ALBUM_FIELDS}).get("albums", [])
+    return tag_music.album_index(albums, kodi.call("AudioLibrary.GetAlbums", {"properties": ["artist"]}).get("albums", []))
+
+
+def tagged_songs(options, pictures=True):
+    """The songs of a grouping. Without `pictures` a song has its album's picture only: asking every song for its own takes seconds."""
+    params = {"properties": tag_music.fields(options, pictures), "limits": {"start": 0, "end": tag_music.BLOCK}}
     for group, field in (("albums", "albumid"), ("artists", "artistid"), ("genres", "genreid")):
         if options.get(group, "").isdigit():
             params["filter"] = {field: int(options[group])}
@@ -342,13 +211,61 @@ def tagged_songs(options):
         end = result.get("limits", {}).get("end", 0)
         if not end or end >= result["limits"]["total"] or end <= params["limits"]["start"]:
             break
-        params["limits"] = {"start": end, "end": end + 1000}
-    return tag_music.selected(tag_music.scoped_songs(songs, music_roots()), options)
+        params["limits"] = {"start": end, "end": end + tag_music.BLOCK}
+    return tag_music.with_albums(tag_music.selected(tag_music.scoped_songs(songs, *music_scope()), options), library_albums())
+
+
+def own_pictures(songids):
+    found = kodi.call_each("AudioLibrary.GetSongDetails", [{"songid": songid, "properties": ["thumbnail"]} for songid in songids])
+    return {songid: answer.get("songdetails", {}).get("thumbnail", "") for songid, answer in zip(songids, found)}
+
+
+def pages_shown():
+    """The page of each list that is past its first, by list. The address of a list stays the same on every page, so the Back key works on
+    all of them as on the first and finds the page again from an artist or album opened there."""
+    return json.loads(kodi.home().getProperty("lm.music.pages") or "{}")
+
+
+def to_first_page(options):
+    """Whether the list was past its first page."""
+    pages = pages_shown()
+    later = pages.pop(tag_music.list_key(options), 1) > 1
+    tell(music_pages=json.dumps(pages))
+    return later
+
+
+def page_shown(options):
+    """A list opened anew starts at its first page; coming back from a list opened there and loading it again keep the page."""
+    before = tag_music.options(label("Container.FolderPath"))
+    if before != options and not tag_music.opened_from(before, options):
+        to_first_page(options)
+    return pages_shown().get(tag_music.list_key(options), 1)
+
+
+def turn(options):
+    """OK or a click on "Load more" or "Back". Both are folders, so Kodi never queues them as songs. This one cannot be opened: Kodi goes back
+    to the list on screen and loads it again, now at the other page, without a new step in its history. After "Load more" it would select
+    "Back"; the skin's timer lm_music_turned puts the focus on the first new entry below it. A script must not ask for the entries
+    meanwhile: Kodi 21.3 crashes when it is asked for a list it is just filling."""
+    shown, before = tag_music.options(label("Container.FolderPath")), int(options["before"])
+    if shown.get("group") not in tag_music.GROUPS:
+        return
+    view = GRID if label("Container.FolderPath").startswith(music.ALBUMS) else ROWS
+    forward = int(label(f"Container({view}).ListItemAbsolute({first_music_item(view)}).Property(back)") or 1) < before
+    pages = {**pages_shown(), tag_music.list_key(shown): before if forward else before - 1}
+    tell(music_pages=json.dumps(pages), music_turned=str(before) if forward else "")
+
+
+def turns(page, more, make):
+    """The rows around a page: "Back" over it and "Load more" under it, made by `make` from (text, address, page shown or nothing)."""
+    return ([make(say()["back"], tag_music.turn_address(page), str(page))] if page > 1 else [],
+            [make(say()["load_more"], tag_music.turn_address(page + 1), "")] if more else [])
 
 
 def tagged_grid(options):
+    """All songs are grouped and sorted first, so counts and order are the whole library's; a page then shows its cards with their pictures."""
     group = options["group"]
-    songs, words = tagged_songs(options), say()
+    songs, words = tagged_songs(options, pictures=False), say()
     order = label("Skin.String(music_sort)")
     density, face = int(label("Skin.String(density)") or 1), wrap.faces()["Regular"]
     entries = tag_music.entries(songs, group)
@@ -357,27 +274,38 @@ def tagged_grid(options):
         entries.sort(key=lambda row: max(song.get("dateadded", "") for song in row[2]))
     if descending:
         entries.reverse()
-    rows = []
-    def card(path, name, subtitle, tracks):
-        tile = {"label": name, "subtitle": subtitle, "path": path, "tag_path": path,
-                "cover": next((song["thumbnail"] for song in tracks if song.get("thumbnail")), "")}
-        rows.append(album_card(tile, order, options.get("title", ""), density, face))
+    cards = []
     filters = {kind: options[kind] for kind in ("artists", "albums", "genres") if kind in options}
     if group == "albums" and "artists" in filters and songs:
-        path = tag_music.address("tracks", **filters, title=options.get("title", ""))
-        card(path, group_name("tracks"), music.counted(len(songs), words, "tracks"), songs)
+        cards.append((tag_music.address("tracks", **filters, title=options.get("title", "")), group_name("tracks"), music.counted(len(songs), words, "tracks"), songs))
     for key, name, tracks in entries:
         target = "albums" if group == "artists" else "tracks"
-        path = tag_music.address(target, **{**filters, group: key}, title=name)
         subtitle = ", ".join(tracks[0].get("albumartist", [])) if group == "albums" else music.counted(len(tracks), words, "tracks")
-        card(path, name, subtitle, tracks)
-    return rows
+        cards.append((tag_music.address(target, **{**filters, group: key}, title=name), name, subtitle, tracks))
+    shown, page, more = tag_music.paged(cards, page_shown(options))
+    rows = [album_card({"label": name, "subtitle": subtitle, "path": path, "tag_path": path, "cover": cover}, order, options.get("title", ""), density, face)
+            for (path, name, subtitle, _), cover in zip(shown, tag_music.covers([tracks for *_, tracks in shown], own_pictures))]
+    back, onward = turns(page, more, lambda text, path, back: album_card({"label": text, "subtitle": "", "path": path, "cover": "", "more": True, "back": back},
+                                                                         order, options.get("title", ""), density, face))
+    return back + rows + onward
+
+
+def sorted_tagged(options):
+    return tag_music.sorted_tracks(tagged_songs(options, pictures=False), label("Skin.String(music_sort)"), "albums" in options)
+
+
+def turn_row(text, path, back):
+    item = xbmcgui.ListItem(text, path=path)
+    item.setProperty("more", "true")
+    item.setProperty("back", back)
+    return path, item, True
 
 
 def tagged_tracks(options):
-    songs = tag_music.sorted_tracks(tagged_songs(options), label("Skin.String(music_sort)"), "albums" in options)
+    songs = sorted_tagged(options)
+    shown, page, more = tag_music.paged(songs, page_shown(options))
     rows = []
-    for song in songs:
+    for song, picture in zip(shown, tag_music.covers([[song] for song in shown], own_pictures)):
         item = xbmcgui.ListItem(song.get("title", ""), path=song["file"])
         info = item.getMusicInfoTag()
         info.setDbId(song["songid"], "song")
@@ -390,25 +318,24 @@ def tagged_tracks(options):
         info.setDisc(song.get("disc", 0))
         info.setDuration(song.get("duration", 0))
         info.setYear(song.get("year", 0))
-        item.setArt({"thumb": song.get("thumbnail", "")})
+        item.setArt({"thumb": picture})
         item.setProperty("IsPlayable", "true")
         rows.append((song["file"], item, False))
-    return rows
+    if rows:
+        rows[0][1].setProperty("total", str(len(songs)))
+        rows[0][1].setProperty("seconds", str(sum(song.get("duration", 0) for song in songs)))
+    back, onward = turns(page, more, turn_row)
+    return back + rows + onward
 
 
 def newest(count):
     """The cards of the row on home."""
-    albums = Albums()
-    if not albums.access.active():
-        songs = tagged_songs({"group": "albums"})
-        entries = tag_music.entries(songs, "albums")
-        entries.sort(key=lambda row: max(song.get("dateadded", "") for song in row[2]), reverse=True)
-        return [{"label": name, "subtitle": ", ".join(tracks[0].get("albumartist", [])),
-                 "thumb": next((song["thumbnail"] for song in tracks if song.get("thumbnail")), ""),
-                 "path": tag_music.address("tracks", albums=key, title=name)} for key, name, tracks in entries[:count]]
-    tiles = music.arranged(music.root_tiles(say(), albums, music_roots(), albums.access), *music.sort_of("date,desc"))[:count]
-    albums.save()
-    return [{"label": tile["label"], "subtitle": tile["subtitle"], "thumb": tile["cover"], "path": tile["path"]} for tile in tiles]
+    entries = tag_music.entries(tagged_songs({"group": "albums"}, pictures=False), "albums")
+    entries.sort(key=lambda row: max(song.get("dateadded", "") for song in row[2]), reverse=True)
+    shown = entries[:count]
+    return [{"label": name, "subtitle": ", ".join(tracks[0].get("albumartist", [])), "thumb": cover,
+             "path": tag_music.address("tracks", albums=key, title=name)}
+            for (key, name, tracks), cover in zip(shown, tag_music.covers([tracks for *_, tracks in shown], own_pictures))]
 
 
 def station_list(options):
@@ -432,11 +359,15 @@ def page(value=""):
         wait_for(lambda: label("Container.FolderPath") != path or label(f"Container({ROWS}).NumItems") not in ("", "0"))
         if label("Container.FolderPath") != path:
             return
-        first = f"Container({ROWS}).ListItemAbsolute({music_rows().start})"
+        start = music_rows().start
+        start += bool(label(f"Container({ROWS}).ListItemAbsolute({start}).Property(back)"))
+        first = f"Container({ROWS}).ListItemAbsolute({start})"
         artist = label(f"{first}.Artist") if "albums" in options else ""
         cover = label(f"{first}.Art(thumb)") if "albums" in options else ""
-        facts = music.facts("", int(label(f"Container({ROWS}).NumItems") or 0), label("Container.TotalTime"), words)
-        tell(page_path=path, page_title=heading, page_station="", page_artist=artist, page_facts=facts, page_cover=cover, page_text="", page_songs="", page_collection="", left_music=path)
+        seconds = int(label(f"{first}.Property(seconds)") or 0)
+        clock = f"{seconds // 3600}:{seconds // 60 % 60:02}:{seconds % 60:02}" if seconds else label("Container.TotalTime")
+        facts = music.facts("", int(label(f"{first}.Property(total)") or label(f"Container({ROWS}).NumItems") or 0), clock, words)
+        tell(page_path=path, page_title=heading, page_station="", page_artist=artist, page_facts=facts, page_cover=cover, page_text="", page_songs="", left_music=path)
         return
     opened = kodi.home().getProperty("lm.station.open")
     station = music.station_of(path, station_overrides(), station_roots()) if path == opened or path.startswith(music.STATION) else ""
@@ -445,14 +376,9 @@ def page(value=""):
     if not station and folder_grid():
         give_focus(GRID)
         tell(page_path=path, page_title=music.path_title(path), page_station="", page_facts="", page_cover="",
-             page_songs="", page_artist="", page_text="", page_collection="")
+             page_songs="", page_artist="", page_text="")
         return
-    folder = xbmcvfs.translatePath(path)
-    albums = Albums()
-    direct = albums.access.allowed(folder)
-    tracks, folders = music.contents(folder, albums.access) if direct else ([], [])
-    files = [os.path.join(folder, name) for name in tracks]
-    native_page = not direct and not path.startswith("plugin://")
+    native_page = not path.startswith("plugin://")
     if native_page:
         wait_for(lambda: label("Container.FolderPath") != path or label(f"Container({ROWS}).NumItems") not in ("", "0"))
         if label("Container.FolderPath") != path:
@@ -461,21 +387,17 @@ def page(value=""):
     native_folders = native_page and any(xbmc.getCondVisibility(f"Container({ROWS}).ListItemAbsolute({row}).IsFolder")
                                          for row in music_rows())
     artists = {song["artist"] for song in native}
-    artist = "" if station else (albums.artist(files) if direct else (artists.pop() if len(artists) == 1 else ""))
-    collection = bool(tracks and not station and not artist)
+    artist = "" if station else (artists.pop() if len(artists) == 1 else "")
     tell(page_path=path, page_title=station or music.path_title(path), page_station=station, page_facts="", page_artist=artist,
-         page_collection="1" if collection else "",
-         page_songs="1" if station and (music.has_songs(tracks, folders) or native or native_folders) else "",
+         page_songs="1" if station and (native or native_folders) else "",
          page_text=entry.get("broadcastnow", {}).get("plot", "") if station else "",
-         page_cover=entry.get("thumbnail") or (music.cover(folder, tracks, folders, albums.picture, albums.access) if direct else next((song["cover"] for song in native if song["cover"]), "")))
-    albums.save()
-    if station and not music.has_songs(tracks, folders) and not native and not native_folders:
+         page_cover=entry.get("thumbnail") or next((song["cover"] for song in native if song["cover"]), ""))
+    if station and not native and not native_folders:
         give_focus(LISTEN)
         return
-    wait_for(lambda: label("Container.FolderPath") != path or not tracks or label(f"Container({ROWS}).NumItems") not in ("", "0"))
     if label("Container.FolderPath") != path:
         return
-    tell(page_facts=music.facts("" if station or collection else label(f"Container({ROWS}).ListItemAbsolute({music_rows().start}).Year"), len(tracks) if direct else len(native), label("Container.TotalTime"), words))
+    tell(page_facts=music.facts("" if station else label(f"Container({ROWS}).ListItemAbsolute({music_rows().start}).Year"), len(native), label("Container.TotalTime"), words))
 
 
 def restore(owner=""):
@@ -566,6 +488,20 @@ def listed_songs():
     return [{"file": file, "title": label(f"{at}.Title"), "artist": label(f"{at}.Artist"), "album": label(f"{at}.Album"), "cover": label(f"{at}.Art(thumb)"), **({"songid": dbid} if dbid else {})} for at, file, dbid in audio_rows()]
 
 
+def shows_part():
+    """A tag list with "Back" at its start or "Load more" at its end."""
+    rows = music_rows()
+    return label("Container.FolderPath").startswith(tag_music.SONGS) and len(rows) > 0 and any(
+        label(f"Container({ROWS}).ListItemAbsolute({row}).Property(more)") for row in (rows[0], rows[-1]))
+
+
+def page_songs():
+    """The songs of the page's menu: all of a tag list that shows only a page of them, else the rows as they stand."""
+    if shows_part():
+        return [{**song, "artist": ", ".join(song.get("artist", [])), "cover": song.get("thumbnail", "")} for song in sorted_tagged(tag_music.options(label("Container.FolderPath")))]
+    return listed_songs()
+
+
 def listed():
     return [file for _, file, _ in audio_rows()]
 
@@ -595,9 +531,6 @@ def play(how=""):
         tagged_selection(shuffled=True)
         return
     files = listed()
-    if not files and not path.startswith("plugin://"):
-        tracks = music.contents(xbmcvfs.translatePath(path), local_music_access())[0]
-        files = [os.path.join(xbmcvfs.translatePath(path), name) for name in tracks]
     if files:
         queue_up(files, shuffled=True)
         return
@@ -628,13 +561,7 @@ def play_all(value=""):
     """Every song in the current grouping in a random order."""
     path = label("Container.FolderPath")
     options = tag_music.options(path)
-    if options.get("group") not in tag_music.GROUPS:
-        access = local_music_access()
-        if access.active():
-            queue_up(music.own_songs(music_roots(), access), shuffled=True, source=say()["music"])
-            return
-        options = {"group": "tracks"}
-    songs = tagged_songs(options)
+    songs = tagged_songs(options if options.get("group") in tag_music.GROUPS else {"group": "tracks"}, pictures=False)
     queue_up([song["file"] for song in songs], shuffled=True, source=say()["music"], song_ids=[song["songid"] for song in songs])
 
 
@@ -649,12 +576,8 @@ def play_folder(how, slot):
         return
     folder = music.folder_of(path)
     if folder:
-        access = local_music_access()
-        if access.allowed(folder):
-            queue_up(music.folder_songs(folder, access), shuffled=how == "shuffled", source=title)
-        else:
-            remember_source(title)
-            kodi.call("Player.Open", {"item": {"directory": folder, "recursive": True, "media": "music"}, "options": {"shuffled": how == "shuffled"}})
+        remember_source(title)
+        kodi.call("Player.Open", {"item": {"directory": folder, "recursive": True, "media": "music"}, "options": {"shuffled": how == "shuffled"}})
 
 
 def shuffle(value=""):
@@ -702,7 +625,7 @@ def native_music_files(folder, properties=None):
 
 
 def station_page(name):
-    return music.station_page(name, station_overrides(), station_roots(), local_music_access(), native_music_files)
+    return music.station_page(name, station_overrides(), station_roots(), native_music_files)
 
 
 def open_station(name):
@@ -718,7 +641,7 @@ def browse(title, current=""):
 
 def choose_station_folder(name):
     overrides = station_overrides()
-    chosen = browse(f"{say()['songs_folder']}: {name}", overrides.get(name) or music.songs_folder(name, overrides, station_roots(), local_music_access(), native_music_files))
+    chosen = browse(f"{say()['songs_folder']}: {name}", overrides.get(name) or music.songs_folder(name, overrides, station_roots(), native_music_files))
     if chosen and music.slash(chosen) != music.slash(overrides.get(name, "")):
         write_json("stations.json", {**overrides, name: music.slash(chosen)})
         reopen_station(name)
@@ -849,6 +772,8 @@ def open_menu(kind="row"):
         if not path or kodi.home().getProperty("lm.page.station"):
             return
         entry = {"kind": "page", "file": music.folder_of(path), "title": kodi.home().getProperty("lm.page.title")}
+    elif xbmc.getCondVisibility(f"!String.IsEmpty(Container({GRID if button == str(GRID) else ROWS}).ListItem.Property(more))"):
+        return
     elif button in {str(ROWS), *map(str, DOTS)}:
         folder = xbmc.getCondVisibility(f"Container({ROWS}).ListItem.IsFolder")
         entry = {"kind": "folder" if folder else "track", "file": label(f"Container({ROWS}).ListItem.FileNameAndPath"),
@@ -863,7 +788,7 @@ def open_menu(kind="row"):
     tell(menu_row=label(f"Container({ROWS}).CurrentItem"), menu_file=entry["file"], menu_kind=entry["kind"],
          menu_title=entry["title"], menu_artist=label(f"Container({ROWS}).ListItem.Artist"), menu_album=label(f"Container({ROWS}).ListItem.Album"), menu_cover=label(f"Container({ROWS}).ListItem.Art(thumb)"),
          menu_folder="1" if entry["kind"] != "track" else "", menu_button=button)
-    PAGE_SONGS[:] = listed_songs() if entry["kind"] == "page" else []
+    PAGE_SONGS[:] = (page_songs() if entry["kind"] == "page" else [])
     tell(sheet="track", sheet_title=entry["title"])
     _, rows = music.sheet("track", say())
     kodi.show_sheet(SHEET, "sheet", rows, last=True)
@@ -876,10 +801,6 @@ def menu_songs():
         return list(PAGE_SONGS)
     if kind == "folder":
         folder = home.getProperty("lm.menu.file")
-        access = local_music_access()
-        if access.allowed(folder):
-            songs = [{"file": file, **file_tags(file, access)} for file in music.folder_songs(folder, access)]
-            return songs if access.active() else []
         return [{**song, "artist": ", ".join(song.get("artist", [])), "cover": song.get("thumbnail", "")}
                 for song in tagged_songs({"group": "tracks"}) if (relative := tag_music.source_relative(song["file"], folder))
                 and not any(part.startswith(".") for part in relative)]
@@ -888,21 +809,6 @@ def menu_songs():
         return [{**song, "artist": ", ".join(song.get("artist", [])), "cover": song.get("thumbnail", "")} for song in tag_music.sorted_tracks(tagged_songs(options), "", "albums" in options)]
     return [{"file": home.getProperty("lm.menu.file"), "title": home.getProperty("lm.menu.title"), "artist": home.getProperty("lm.menu.artist"),
              "album": home.getProperty("lm.menu.album"), "cover": home.getProperty("lm.menu.cover")}]
-
-
-def file_tags(file, access=music.NO_ACCESS):
-    """What the file's own tags say; without mutagen or a readable tag the song enters the queue untagged."""
-    if not access.allowed(file):
-        return {}
-    try:
-        import mutagen
-    except ImportError:
-        return {}
-    try:
-        found = mutagen.File(file, easy=True) or {}
-    except (mutagen.MutagenError, OSError, ValueError):
-        return {}
-    return {**{key: (found.get(key) or [""])[0] for key in ("title", "artist", "album")}, "cover": music.embedded(file)}
 
 
 def put(songs, position):
@@ -1117,7 +1023,8 @@ def music_back(value=""):
     path = label("Container.FolderPath")
     options = tag_music.options(path)
     button = int(label("System.CurrentControlID") or 0)
-    quick = button == ROWS and xbmc.getCondVisibility("!Skin.HasSetting(no_quick_jumps) + Integer.IsGreater(Container(51).CurrentItem,1)")
+    quick = button == ROWS and xbmc.getCondVisibility("!Skin.HasSetting(no_quick_jumps) + Integer.IsGreater(Container(51).CurrentItem,1)"
+                                                      " + String.IsEmpty(Container(51).ListItemNoWrap(-1).Property(back))")
     root = set(options) == {"group"} and options["group"] in tag_music.GROUPS
     folder = (path and not path.startswith("plugin://") and path != kodi.home().getProperty("lm.station.open")
               and not kodi.home().getProperty("lm.music.files")) or (path.startswith(music.ALBUMS) and "path" in options)
@@ -1129,7 +1036,11 @@ def music_back(value=""):
 
 
 def tagged_selection(file="", shuffled=False):
-    entries = [(path, dbid) for _, path, dbid in audio_rows()]
+    """A page shows part of the list; the queue takes all of it in the same order."""
+    if shows_part():
+        entries = [(song["file"], song["songid"]) for song in sorted_tagged(tag_music.options(label("Container.FolderPath")))]
+    else:
+        entries = [(path, dbid) for _, path, dbid in audio_rows()]
     files = [path for path, _ in entries]
     if not files or file and file not in files:
         return False
@@ -1145,6 +1056,9 @@ def select_row():
         xbmc.executebuiltin("Action(ParentDir)")
         return
     if control == str(GRID) and label(f"Container({GRID}).ListItem.Property(tag_path)"):
+        xbmc.executebuiltin("Action(Select)")
+        return
+    if control == str(ROWS) and label(f"Container({ROWS}).ListItem.Property(more)"):
         xbmc.executebuiltin("Action(Select)")
         return
     if control == str(ROWS) and label("Container.FolderPath").startswith(tag_music.SONGS):
@@ -1196,8 +1110,12 @@ def rearrange(**change):
     field, descending = change.get("field", field), change.get("descending", descending)
     order = f"{field},{'desc' if descending else 'asc'}"
     xbmc.executebuiltin(f'Skin.SetString(music_sort,"{order}")', True)
+    later = to_first_page(tag_music.options(label("Container.FolderPath")))
+    tracks = label("Container.FolderPath").startswith(tag_music.SONGS)
+    if later and tracks:
+        xbmc.executebuiltin(f"SetFocus({ROWS},1,absolute)", True)
     xbmc.executebuiltin("Container.Refresh")
-    if label("Container.FolderPath").startswith(tag_music.SONGS):
+    if tracks:
         give_focus(SORT_CHIPS[field])
         return
     wait_for(lambda: label(f"Container({GRID}).ListItemAbsolute({first_music_item(GRID)}).Property(order)") == order)
@@ -1234,6 +1152,8 @@ def radio_choose(field="", descending=None):
 
 
 def music_tab(name):
+    """The window is opened anew at the list of the tab, in its own place: Kodi then takes that list for the window's first one, and the
+    Back key leaves Music from it with any key map. Container.Update would put addresses above it that show a list without the tabs."""
     path = tag_music.address(name) if name in tag_music.GROUPS else music.ALBUMS
     if name == "playlists":
         area_library.playlists_tab("music")
@@ -1241,7 +1161,9 @@ def music_tab(name):
     else:
         xbmc.executebuiltin("Skin.Reset(music_tab)", True)
     if label("Container.FolderPath").rstrip("/") != path:
-        xbmc.executebuiltin(f'Container.Update("{path}",replace)')
+        to_first_page(tag_music.options(path))
+        tell(music_tab_chosen="1")
+        xbmc.executebuiltin(f'ReplaceWindow(Music,"{path}",return)')
         if not wait_for(lambda: label("Container.FolderPath").rstrip("/") == path):
             return
     give_focus(512)
@@ -1338,10 +1260,9 @@ def pick(value=""):
 
 
 def refresh():
-    """Kodi keeps a loaded picture while a card uses it, so a replaced folder.jpg shows only after the skin has let go of it."""
+    """Kodi scans the music folders; a grouped list is filled anew once the scan is over, any other list at once."""
     path = label("Container.FolderPath")
-    group = tag_music.options(path).get("group")
-    tagged = group in tag_music.GROUPS
+    tagged = tag_music.options(path).get("group") in tag_music.GROUPS
     if tagged:
         kodi.home().setProperty("lm.music.refresh", path)
     if not xbmc.getCondVisibility("Library.IsScanningMusic"):
@@ -1358,9 +1279,6 @@ def refresh():
             if tagged and started != "OK":
                 music_scanned()
     if tagged:
-        return
-    if path.startswith(music.ALBUMS) and not group and drop_replaced_textures(local_covers(albums_tiles(music.folder_of(path), Albums()))):
-        xbmc.executebuiltin("ReloadSkin()")
         return
     xbmc.executebuiltin("Container.Refresh")
 
@@ -1399,10 +1317,8 @@ def now(value=""):
     """Once per track while the playing screen or the queue is open: the blurred cover behind it and where the track comes from."""
     path, folder, name = label("Player.FilenameAndPath"), playing_folder(), current_station()
     picture = label("Player.Art(thumb)") or label("Player.Icon")
-    if not picture.startswith("image://") and not os.path.isabs(picture):
-        picture = music.cover(folder, access=local_music_access()) if folder else ""
     named = name or kept_source(path) or music.path_title(folder)
-    tell(now_path=path, now_source=say()["from"].format(named) if name or folder else "", now_blur=blur(picture) if picture else "")
+    tell(now_path=path, now_source=say()["from"].format(named) if name or folder else "", now_blur=blur(picture) if picture.startswith("image://") or os.path.isabs(picture) else "")
 
 
 def kept_source(path):
@@ -1523,7 +1439,7 @@ def blur(picture):
     return str(file)
 
 
-PAGES = {"albums": albums_page, "tagtracks": tagged_tracks, "station": station_list}
+PAGES = {"albums": albums_page, "tagtracks": tagged_tracks, "station": station_list, "turn": turn}
 def radio_builtin():
     wanted = xbmc.getCondVisibility("Skin.HasSetting(radio_favourites)")
     groups = startup.channel_groups(RADIO_GROUPS, xbmcvfs.listdir(RADIO_GROUPS)[0]) if wanted else []

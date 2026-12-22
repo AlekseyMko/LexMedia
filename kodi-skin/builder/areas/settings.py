@@ -190,9 +190,7 @@ def synthetic(page):
         return [{"id": "station_songs", "shape": "text", "page": "general", "order": [9, 1], "title": own("station_songs"), "description": own("station_songs_note"),
                  "icon": "folder", "click": "LexMedia(library_folders,radio)", "synthetic": True},
                 {"id": "cache_art", "shape": "switch", "page": "general", "order": [9, 2], "title": own("cache_art"),
-                 "icon": "video-library", "state": "Skin.HasSetting(cache_art)", "click": "Skin.ToggleSetting(cache_art)", "synthetic": True},
-                {"id": "local_music_scan", "shape": "switch", "page": "general", "order": [9, 3], "title": own("local_music_scan"),
-                 "icon": "folder", "state": "String.IsEqual(Window(home).Property(lm.local_music_scan),1)", "click": "LexMedia(local_music_scan)", "synthetic": True}]
+                 "icon": "video-library", "state": "Skin.HasSetting(cache_art)", "click": "Skin.ToggleSetting(cache_art)", "synthetic": True}]
     if page == "hub":
         return [{"id": "advanced", "shape": "page", "page": "hub", "order": [7, 99], "title": own("advanced"), "description": own("advanced_note"),
                  "icon": "advanced", "opens": "advanced", "sectionTitle": own("advanced"), "how": "page", "synthetic": True},

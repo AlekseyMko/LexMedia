@@ -10,7 +10,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "kodi-skin/script/resources/lib"))
 
-from lexmedia import category_paths, music, search  # noqa: E402
+from lexmedia import category_paths, music, tag_music  # noqa: E402
 
 WINDOWS = SimpleNamespace(path=ntpath, sep="\\", altsep="/", pardir="..")
 
@@ -93,18 +93,10 @@ def test_music_folders_of_a_drive_are_the_cards_of_the_folders_tab(areas, monkey
     assert [(tile["label"], tile["path"]) for tile in tiles] == [("Jazz", "C:\\Music\\Jazz\\"), ("Music", "C:\\Music\\"), ("Русский альбом", "C:\\Music\\Русский альбом\\")]
 
 
-def test_the_music_folder_itself_is_not_an_album_in_the_search(monkeypatch):
-    monkeypatch.setattr(music, "os", WINDOWS)
-    monkeypatch.setattr(search, "os", WINDOWS)
-    monkeypatch.setattr(music, "own_songs", lambda root, access: ["C:\\Music\\Music one.mp3", "C:\\Music\\Music box\\two.mp3"])
-    albums, songs = search.music_files("music", ["C:\\Music\\"])
-    assert [album["title"] for album in albums] == ["Music box"] and len(songs) == 1
-
-
-def test_a_picture_beside_the_music_is_known_as_a_file(areas, monkeypatch):
-    monkeypatch.setattr(areas.music, "os", WINDOWS)
-    covers = ["C:\\Music\\Jazz\\folder.jpg", "image://music@x/", "smb://server/a.jpg", ""]
-    assert areas.music.local_covers([{"cover": cover} for cover in covers]) == covers[:1]
+def test_library_songs_of_a_drive_follow_the_selected_folders(monkeypatch):
+    monkeypatch.setattr(tag_music, "os", WINDOWS)
+    songs = [{"file": file} for file in ("C:\\Books\\1.mp3", "C:\\Music\\.trash\\2.mp3", "C:\\Music\\Jazz\\3.mp3", "http://server/Audio/4")]
+    assert tag_music.scoped_songs(songs, ("C:\\Music\\",), ("C:\\Books\\",)) == songs[2:]
 
 
 def test_similar_films_are_asked_for_by_the_name_of_the_file(areas, monkeypatch):
