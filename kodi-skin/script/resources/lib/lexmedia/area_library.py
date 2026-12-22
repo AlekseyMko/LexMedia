@@ -12,7 +12,8 @@ import xbmcgui
 import xbmcvfs
 
 from . import area_home, category_paths, kodi, library, library_folders, menu, panel, playlists, search, tag_music, titles, tree, wrap
-from .category_paths import first_file, normalized_path
+from .category_paths import file_name, first_file, normalized_path
+from .text import quoted, without_prefix
 
 PAGE, SEARCH, LIBRARY = 1141, 1107, 1140
 DATA = "special://profile/addon_data/script.lexmedia/"
@@ -205,7 +206,7 @@ def scoped_folder(entries, indexed):
 
 def video_sources(indexed):
     found = kodi.call("Files.GetSources", {"media": "video"}).get("sources", [])
-    return scoped_folder([entry | {"filetype": "directory"} for entry in found], indexed)
+    return scoped_folder([{**entry, "filetype": "directory"} for entry in found], indexed)
 
 
 def shown(row, say):
@@ -283,7 +284,7 @@ def open_row(at):
     elif item.get("type") in ("movie", "episode") and item.get("id"):
         open_page(item["type"], str(item["id"]))
     else:
-        xbmc.executebuiltin(f'PlayMedia("{row["path"]}")')
+        xbmc.executebuiltin(f'PlayMedia({quoted(row["path"])})')
 
 
 def tree_play(position, action):
@@ -314,7 +315,7 @@ def tree_menu():
     elif item.get("type") in ("movie", "episode") and item.get("id"):
         menu_command("", item["type"], str(item["id"]))
     elif xbmcgui.Dialog().contextmenu([say["play"]]) == 0:
-        xbmc.executebuiltin(f'PlayMedia("{row["path"]}")')
+        xbmc.executebuiltin(f'PlayMedia({quoted(row["path"])})')
 
 
 def genre(title):
@@ -349,7 +350,7 @@ def two_lines(_=""):
     """Names of the cards whose title takes two lines: the skin cannot measure a text and puts the year under it."""
     density = skin_string("density") or "1"
     face = wrap.Face(wrap.faces()["Regular"].widths)
-    named = [(item["file"].rsplit("/", 1)[-1], item["title"]) for item in kodi.call("VideoLibrary.GetMovies", {"properties": ["title", "file"]}).get("movies", [])]
+    named = [(file_name(item["file"]), item["title"]) for item in kodi.call("VideoLibrary.GetMovies", {"properties": ["title", "file"]}).get("movies", [])]
     for method, key in (("GetTVShows", "tvshows"), ("GetMovieSets", "sets")):
         named += [(item["title"], item["title"]) for item in kodi.call(f"VideoLibrary.{method}", {"properties": ["title"]}).get(key, [])]
     for end, widths in CARD.items():
@@ -613,14 +614,14 @@ def play_page(_=""):
     if place("p.kind") == "tvshow" and not place("p.file"):
         once(lambda: xbmc.executebuiltin(f'Notification("{place("p.name").replace(chr(34), "")}","{titles.texts(kodi.spoken())["no_episodes"]}",3000)'))
         return
-    once(lambda: place("p.file") and xbmc.executebuiltin(f'PlayMedia("{place("p.file")}",resume)'))
+    once(lambda: place("p.file") and xbmc.executebuiltin(f'PlayMedia({quoted(place("p.file"))},resume)'))
 
 
 def remember_focus():
     """A page that a film is started from comes back with the focus where it was."""
     pages = stack()
     if pages and page_is_open():
-        keep_pages(json.dumps([*pages[:-1], pages[-1] | {"focus": focused()}]))
+        keep_pages(json.dumps([*pages[:-1], {**pages[-1], "focus": focused()}]))
 
 
 def play_title(kind, ident, resume):
@@ -629,7 +630,7 @@ def play_title(kind, ident, resume):
     if item.get("file"):
         put("return", "1")
         remember_focus()
-        xbmc.executebuiltin(f'PlayMedia("{item["file"]}",{"resume" if resume else "noresume"})')
+        xbmc.executebuiltin(f'PlayMedia({quoted(item["file"])},{"resume" if resume else "noresume"})')
 
 
 # pages of a film, a show, a person and a collection
@@ -890,9 +891,9 @@ def describe_show(page, say, faces):
         for season in seasons:
             found = [episode for episode in episodes if episode["season"] == season["season"]]
             if found:
-                scoped_seasons.append(season | {"episode": len(found), "watchedepisodes": sum(bool(episode["playcount"]) for episode in found)})
+                scoped_seasons.append({**season, "episode": len(found), "watchedepisodes": sum(bool(episode["playcount"]) for episode in found)})
         seasons = scoped_seasons
-        item = item | {"episode": len(episodes), "watchedepisodes": sum(bool(episode["playcount"]) for episode in episodes)}
+        item = {**item, "episode": len(episodes), "watchedepisodes": sum(bool(episode["playcount"]) for episode in episodes)}
     describe_title(item, say, faces)
     describe_similar(item, "tvshow")
     seasons = titles.season_order(seasons, skin_string("specials"), titles.first_aired(episodes))[:SEASONS]
@@ -939,7 +940,7 @@ SET_QUESTION = {"properties": ["title", "plot", "art"], "movies": {"properties":
 
 
 def set_details(number):
-    return kodi.call("VideoLibrary.GetMovieSetDetails", SET_QUESTION | {"setid": number}).get("setdetails", {})
+    return kodi.call("VideoLibrary.GetMovieSetDetails", {**SET_QUESTION, "setid": number}).get("setdetails", {})
 
 
 def describe_person(page, say, faces):
@@ -954,7 +955,7 @@ def describe_person(page, say, faces):
 
 
 def describe_set(page, say, faces):
-    item = fetch("VideoLibrary.GetMovieSetDetails", SET_QUESTION | {"setid": page["id"]}, "setdetails", say)
+    item = fetch("VideoLibrary.GetMovieSetDetails", {**SET_QUESTION, "setid": page["id"]}, "setdetails", say)
     if not item:
         return
     films = item.get("movies", [])
@@ -1139,7 +1140,7 @@ def act(entry, item, kind, ident):
     elif entry == "series":
         open_page("tvshow", item["tvshowid"])
     elif entry == "trailer":
-        xbmc.executebuiltin(f'PlayMedia("{item["trailer"]}")')
+        xbmc.executebuiltin(f'PlayMedia({quoted(item["trailer"])})')
     elif entry == "file":
         file_info(item)
 
@@ -1373,7 +1374,7 @@ def fix_match(kind, ident, item):
     held = stack()
     if held and page_is_open() and (held[-1]["kind"], held[-1]["id"]) == (kind, ident) and now != ident:
         if now:
-            keep_pages(json.dumps([*held[:-1], held[-1] | {"id": now}]))
+            keep_pages(json.dumps([*held[:-1], {**held[-1], "id": now}]))
         else:
             back()
             return
@@ -1382,7 +1383,7 @@ def fix_match(kind, ident, item):
 
 def relocated(item):
     """A film that Kodi read anew has a new number in the library: found again by its file."""
-    name = item.get("file", "").rsplit("/", 1)[-1]
+    name = file_name(item.get("file", ""))
     found = kodi.call("VideoLibrary.GetMovies", {"filter": {"field": "filename", "operator": "is", "value": name}, "properties": ["file"]}).get("movies", [])
     return next((one["movieid"] for one in found if one["file"] == item.get("file")), 0)
 
@@ -1489,7 +1490,7 @@ def playlist_target(path):
     if not target.is_absolute() or not profile.is_absolute():
         return None
     try:
-        expected = profile.resolve() / path.removeprefix("special://profile/")
+        expected = profile.resolve() / without_prefix(path, "special://profile/")
         if target.is_symlink() or target.parent.resolve() != expected.parent or target.name != expected.name or target.exists() and not target.is_file():
             return None
         return expected
@@ -1523,7 +1524,7 @@ def playlist_read_rows():
     """Writes the rows of the open playlist and tells their stamp; the list takes them within a second."""
     stamp = str(time.time())
     language = kodi.spoken()
-    rows = [playlists.row(item, language) | {"stamp": stamp} for item in playlist_items(place("pl.file"), bool(place("pl.music")))]
+    rows = [{**playlists.row(item, language), "stamp": stamp} for item in playlist_items(place("pl.file"), bool(place("pl.music")))]
     put_rows("pl", rows, PLAYLIST_ROWS)
     kodi.home().setProperty("lm.pl.count", str(len(rows)))
     return stamp, len(rows)
@@ -1787,7 +1788,7 @@ def describe_cast(item):
 def describe_similar(item, kind):
     method, key, wanted, field = {"movie": ("GetMovies", "movies", BRIEF, "filename"), "tvshow": ("GetTVShows", "tvshows", SHOW_BRIEF, "title")}[kind]
     found = titles.similar(item, kodi.call(f"VideoLibrary.{method}", {"properties": wanted}).get(key, []), f"{kind}id")
-    names = [one["file"].rsplit("/", 1)[-1] if field == "filename" else one["title"] for one in found]
+    names = [file_name(one["file"]) if field == "filename" else one["title"] for one in found]
     put("p.similar", library.address(key, [{"field": field, "operator": "is", "value": names}]) if names else "")
 
 
@@ -1843,7 +1844,7 @@ def indexed(kind, selections):
             show_ids = {item["tvshowid"] for item in indexed("shows", selections)} if selections.get("shows") else None
             found = library.scoped_episodes(kodi.call, {"properties": properties}, show_ids, selections)
         else:
-            found = kodi.call(method, {"properties": properties} | ({"channelgroupid": "allradio"} if kind == "stations" else {})).get(key, [])
+            found = kodi.call(method, {"properties": properties, **({"channelgroupid": "allradio"} if kind == "stations" else {})}).get(key, [])
         SEARCH_INDEX[kind] = found
     return SEARCH_INDEX[kind]
 
@@ -1860,7 +1861,7 @@ def music_found(kind, query, scope, hidden):
     """`scope` is the rule for the folders selected in Manage Libraries, `hidden` the songs in hidden folders. Kodi holds an artist or album
     against each source left out on its own, so one with songs in two of them would pass; the matching songs that count tell which stay."""
     method, key, field, properties = MUSIC[kind]
-    asked = search.music_question(field, query, properties, scope, len(hidden)) | ({"albumartistsonly": False} if kind == "artists" else {})
+    asked = {**search.music_question(field, query, properties, scope, len(hidden)), **({"albumartistsonly": False} if kind == "artists" else {})}
     found = kodi.call(method, asked).get(key, [])
     if kind == "songs":
         found = [item for item in found if item["songid"] not in hidden]
@@ -1889,7 +1890,7 @@ def found_for(query):
     films, shows, episodes, stations, music = [], [], [], [], {kind: [] for kind in MUSIC}
     if not {"movies", "cartoons"} <= hidden:
         prepared = category_paths.movie_roots(selections)
-        films = [item | {"lexmedia_library": name} for item in indexed("movies", selections)
+        films = [{**item, "lexmedia_library": name} for item in indexed("movies", selections)
                  if (name := category_paths.classify(item, prepared)) and name not in hidden]
     if "series" not in hidden:
         shows, episodes = indexed("shows", selections), indexed("episodes", selections)
@@ -1915,7 +1916,7 @@ def described(kind, item):
     method, field, key, properties = DETAILS[kind]
     if (kind, item[field]) not in SEARCH_DETAILS:
         SEARCH_DETAILS[kind, item[field]] = kodi.call(method, {field: item[field], "properties": properties}).get(key, {})
-    return item | SEARCH_DETAILS[kind, item[field]]
+    return {**item, **SEARCH_DETAILS[kind, item[field]]}
 
 
 def result_row(kind, item, say):
@@ -2038,7 +2039,7 @@ def result(row):
     elif kind == "song":
         kodi.call("Player.Open", {"item": {"songid": number(ident)}})
     elif kind in ("artist", "album"):
-        xbmc.executebuiltin(f'ActivateWindow(Music,"{ident}",return)')
+        xbmc.executebuiltin(f"ActivateWindow(Music,{quoted(ident)},return)")
     elif kind == "channel":
         kodi.call("Player.Open", {"item": {"channelid": number(ident)}})
 

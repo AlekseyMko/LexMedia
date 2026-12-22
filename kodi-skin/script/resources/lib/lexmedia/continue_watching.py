@@ -14,8 +14,8 @@ def entry(kind, item, lastplayed=None, language="en"):
             "position": position.get("position", 0), "total": position.get("total", 0) or item.get("runtime", 0),
             "lastplayed": lastplayed or item.get("lastplayed", "")}
     if kind == "movie":
-        return base | {"label": item["title"], "subtitle": str(item.get("year") or ""), "tag": item.get("tag", [])}
-    return base | {"label": item["showtitle"], "subtitle": f"{titles.episode_code(item['season'], item['episode'], language)} · {item['title']}"}
+        return {**base, "label": item["title"], "subtitle": str(item.get("year") or ""), "tag": item.get("tag", [])}
+    return {**base, "label": item["showtitle"], "subtitle": f"{titles.episode_code(item['season'], item['episode'], language)} · {item['title']}"}
 
 
 def row(item):

@@ -133,7 +133,7 @@ def test_continue_watching_filters_movies_and_shows_before_limit():
     movies.append({"movieid": 26, "title": "Film", "file": "/movies/film.mkv", "lastplayed": "2026-02-01"})
     episodes = [{"episodeid": n, "tvshowid": n, "title": "Episode", "showtitle": "Show", "season": 1,
                  "episode": 1, "file": f"/shows/{n}/episode.mkv", "lastplayed": "2026-01-01"} for n in (1, 2)]
-    episodes.append(episodes[1] | {"episodeid": 3, "file": "/other/episode.mkv"})
+    episodes.append({**episodes[1], "episodeid": 3, "file": "/other/episode.mkv"})
 
     def call(method, params):
         if method == "VideoLibrary.GetMovies":

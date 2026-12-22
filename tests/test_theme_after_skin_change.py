@@ -1,0 +1,245 @@
+import json
+import sys
+from itertools import count
+from pathlib import Path
+from unittest.mock import Mock
+
+import pytest
+
+LEXMEDIA, ESTUARY = "skin.lexmedia", "skin.estuary"
+THEMES = [("forest", "forest"), ("system", "dark"), ("custom", "custom")]
+QUESTION = "Window.IsActive(yesnodialog)"
+
+
+class Kodi:
+    """How Kodi 21.3 changes a skin: the setting and the colours at once, the load and the question later on its own thread, behind what is queued there."""
+
+    def __init__(self, theme, colours):
+        self.skin = self.loaded = LEXMEDIA
+        self.theme = theme
+        self.colours = self.saved_colours = colours
+        self.asking = self.stopped = self.reloaded_under_question = False
+        self.queue = []
+        self.notify = Mock()
+
+    def work(self):
+        """Kodi's own thread goes through its queue; what a notification makes the helper queue waits for the next time."""
+        queued, self.queue = self.queue, []
+        for run in queued:
+            run()
+
+    def change_skin(self, skin):
+        self.skin, self.colours = skin, "SKINDEFAULT"
+        self.queue.append(self.load_skin)
+
+    def load_skin(self):
+        self.loaded, self.asking = self.skin, True
+
+    def leave(self):
+        self.change_skin(ESTUARY)
+
+    def come_back(self):
+        self.change_skin(LEXMEDIA)
+
+    def confirm(self):
+        self.work()
+        self.asking = False
+
+    def pick(self, colours):
+        self.colours = colours
+
+    def quit(self):
+        self.saved_colours, self.stopped = self.colours, True
+        self.queue.clear()
+
+    def start_again(self):
+        self.colours, self.loaded = self.saved_colours, self.skin
+        self.stopped = self.asking = False
+        self.queue.clear()
+
+    def set_theme(self, theme):
+        if self.loaded == LEXMEDIA:
+            self.theme = theme
+        self.saved_colours = self.colours
+
+    def info_label(self, name):
+        return self.theme if name == "Skin.String(k_theme)" and self.loaded == LEXMEDIA else ""
+
+    def builtin(self, text, *_):
+        name, _, arguments = text.rstrip(")").partition("(")
+        first, _, value = arguments.partition(",")
+        if self.stopped:
+            return
+        if name == "Skin.SetString" and first == "k_theme":
+            self.queue.append(lambda: self.set_theme(value))
+        elif name == "NotifyAll":
+            self.queue.append(lambda: self.notify(first, f"Other.{value}", "null"))
+
+    def json_rpc(self, text):
+        request = json.loads(text)
+        result = {}
+        if request["method"] == "Settings.GetSettingValue":
+            result = {"value": self.colours}
+        elif request["method"] == "Settings.SetSettingValue":
+            self.colours = request["params"]["value"]
+            self.reloaded_under_question |= self.asking
+        return json.dumps({"id": 1, "result": result})
+
+
+@pytest.fixture
+def helper(monkeypatch, tmp_path):
+    """Runs the service from its start to its end: every step happens in Kodi just before the service looks."""
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "kodi-skin/script/resources/lib"))
+    (tmp_path / "custom_theme.json").write_text(json.dumps(dict.fromkeys(
+        ("background", "surface", "outline", "text", "textMuted", "accent"), "FF101010")))
+
+    def run(kodi, *steps):
+        for name in [name for name in sys.modules if name.partition(".")[0] == "lexmedia"]:
+            monkeypatch.delitem(sys.modules, name)
+        for name in ("xbmc", "xbmcaddon", "xbmcgui", "xbmcplugin", "xbmcvfs"):
+            monkeypatch.setitem(sys.modules, name, Mock())
+        xbmc = sys.modules["xbmc"]
+        ahead = iter(steps)
+
+        class Monitor:
+            def __init__(self):
+                kodi.notify = lambda *told: self.onNotification(*told)
+
+            def waitForAbort(self, _):
+                step = next(ahead, None)
+                if step is None:
+                    return True
+                step()
+                return False
+
+        xbmc.Monitor = Monitor
+        xbmc.getSkinDir = lambda: kodi.skin
+        xbmc.getInfoLabel = kodi.info_label
+        xbmc.getCondVisibility = lambda condition: condition == QUESTION and kodi.asking
+        xbmc.executebuiltin = kodi.builtin
+        xbmc.executeJSONRPC = lambda text: kodi.json_rpc(text)
+        sys.modules["xbmcgui"].WindowXMLDialog = object
+        sys.modules["xbmcvfs"].translatePath = lambda _: str(tmp_path)
+        from lexmedia import area_settings, listener
+
+        monkeypatch.setattr(area_settings, "desktop_theme", lambda: "dark")
+        monkeypatch.setattr(listener, "time", Mock(monotonic=count().__next__))
+        commands = {**area_settings.COMMANDS, "start": area_settings.theme_at_start, "refresh": lambda: None}
+        monkeypatch.setattr(listener.Listener, "start", lambda _, arguments: commands[arguments[0]]())
+        run.settings = area_settings
+        listener.serve()
+        kodi.notify = Mock()
+
+    run.open_settings = lambda: run.settings.sync_theme()
+    return run
+
+
+def round_trip(kodi):
+    return [kodi.leave, kodi.work, kodi.confirm, kodi.work, kodi.come_back, kodi.work, kodi.confirm, kodi.work, kodi.work, kodi.work]
+
+
+def settings_page(kodi, helper):
+    return [kodi.work, kodi.work, kodi.work, helper.open_settings, kodi.work]
+
+
+def assert_kept(kodi, theme, colours):
+    assert (kodi.theme, kodi.colours) == (theme, colours)
+    assert not kodi.reloaded_under_question
+
+
+@pytest.mark.parametrize("theme,colours", THEMES)
+def test_return_noticed_before_the_skin_is_loaded_keeps_the_choice(helper, theme, colours):
+    kodi = Kodi(theme, colours)
+    helper(kodi, *round_trip(kodi), *settings_page(kodi, helper))
+    assert_kept(kodi, theme, colours)
+
+
+@pytest.mark.parametrize("missed", [0, 1])
+@pytest.mark.parametrize("cut", range(11))
+@pytest.mark.parametrize("theme,colours", THEMES)
+def test_helper_restart_at_any_step_keeps_the_choice(helper, theme, colours, cut, missed):
+    kodi = Kodi(theme, colours)
+    steps = round_trip(kodi)
+    helper(kodi, *steps[:cut])
+    for step in steps[cut:cut + missed]:
+        step()
+    helper(kodi, *steps[cut + missed:], kodi.confirm, *settings_page(kodi, helper))
+    assert_kept(kodi, theme, colours)
+
+
+@pytest.mark.parametrize("cut", range(11))
+@pytest.mark.parametrize("theme,colours", THEMES)
+def test_kodi_restart_at_any_step_keeps_the_choice(helper, theme, colours, cut):
+    kodi = Kodi(theme, colours)
+    helper(kodi, *round_trip(kodi)[:cut], kodi.quit)
+    kodi.start_again()
+    helper(kodi, kodi.work)
+    if kodi.skin == ESTUARY:
+        helper(kodi, *round_trip(kodi)[4:])
+    helper(kodi, *settings_page(kodi, helper))
+    assert_kept(kodi, theme, colours)
+
+
+@pytest.mark.parametrize("theme,colours", THEMES)
+def test_power_cut_after_the_theme_is_back_keeps_the_choice(helper, theme, colours):
+    kodi = Kodi(theme, colours)
+    helper(kodi, *round_trip(kodi)[:6])
+    kodi.confirm()
+    kodi.quit()
+    kodi.start_again()
+    helper(kodi, kodi.work, kodi.work, kodi.work)
+    assert_kept(kodi, theme, colours)
+    kodi.start_again()
+    helper(kodi, *settings_page(kodi, helper))
+    assert_kept(kodi, theme, colours)
+
+
+@pytest.mark.parametrize("theme,colours", THEMES)
+def test_kodi_quitting_during_the_restore_keeps_the_choice(helper, theme, colours):
+    kodi = Kodi(theme, colours)
+    answer = kodi.json_rpc
+
+    def quit_before_the_colours_are_written(text):
+        if "SetSettingValue" in text and not kodi.stopped:
+            kodi.quit()
+        return answer(text)
+
+    kodi.json_rpc = quit_before_the_colours_are_written
+    helper(kodi, *round_trip(kodi))
+    kodi.json_rpc = answer
+    kodi.start_again()
+    helper(kodi, *settings_page(kodi, helper))
+    assert_kept(kodi, theme, colours)
+
+
+def test_leaving_again_before_the_theme_is_saved_keeps_the_choice(helper):
+    kodi = Kodi("forest", "forest")
+    helper(kodi, *round_trip(kodi)[:8], *round_trip(kodi), *settings_page(kodi, helper))
+    assert_kept(kodi, "forest", "forest")
+
+
+def test_settings_opened_under_the_question_wait_for_the_answer(helper):
+    kodi = Kodi("forest", "forest")
+    helper(kodi, *round_trip(kodi)[:6], helper.open_settings, kodi.work)
+    assert_kept(kodi, "forest", "SKINDEFAULT")
+    helper(kodi, kodi.confirm, *settings_page(kodi, helper))
+    assert_kept(kodi, "forest", "forest")
+
+
+@pytest.mark.parametrize("picked,theme", [("paper", "paper"), ("SKINDEFAULT", "oled")])
+@pytest.mark.parametrize("restart", [False, True])
+def test_colours_picked_in_kodi_win_after_a_return(helper, picked, theme, restart):
+    kodi = Kodi("forest", "forest")
+    steps = [*round_trip(kodi), lambda: kodi.pick(picked)]
+    if restart:
+        helper(kodi, *steps)
+        steps = []
+    helper(kodi, *steps, *settings_page(kodi, helper))
+    assert_kept(kodi, theme, picked)
+
+
+def test_chosen_oled_stays_oled(helper):
+    kodi = Kodi("oled", "SKINDEFAULT")
+    helper(kodi, *round_trip(kodi))
+    helper(kodi, *settings_page(kodi, helper))
+    assert_kept(kodi, "oled", "SKINDEFAULT")

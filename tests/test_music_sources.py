@@ -63,7 +63,7 @@ def test_folders_card_marks_folder_but_not_tagged_group(music_area, monkeypatch)
     tile = {"label": "Album", "subtitle": "", "cover": "", "path": "/music/Album/"}
     _, folder, _ = area.album_card(tile, "", "", 1, None)
     assert folder.properties["lm_folder"] == "1"
-    _, tagged, _ = area.album_card(tile | {"tag_path": "plugin://script.lexmedia/tagtracks"}, "", "", 1, None)
+    _, tagged, _ = area.album_card({**tile, "tag_path": "plugin://script.lexmedia/tagtracks"},"", "", 1, None)
     assert "lm_folder" not in tagged.properties
 
 

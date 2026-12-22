@@ -73,7 +73,7 @@ def show_sheet(window, name, rows, place=None, last=False):
     home().setProperty("lm.sheet.settling", "1")
     try:
         stamp = str(time.time())
-        write_rows(name, [row | {"chosen": "true" if row.get("chosen") else "", "stamp": stamp} for row in rows], SHEET_FIELDS)
+        write_rows(name, [{**row, "chosen": "true" if row.get("chosen") else "", "stamp": stamp} for row in rows], SHEET_FIELDS)
         if not xbmc.getCondVisibility(f"Window.IsActive({window})"):
             xbmc.executebuiltin(f"ActivateWindow({window})")
         wait_for(lambda: xbmc.getInfoLabel(f"Container({SHEET_LIST}).ListItemAbsolute(0).Property(stamp)") == stamp)

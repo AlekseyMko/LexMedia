@@ -9,13 +9,18 @@ import pytest
 SKIN = Path(__file__).parents[1] / "kodi-skin"
 sys.path[:0] = [str(SKIN), str(SKIN / "script/resources/lib")]
 
-from builder.areas import library as built  # noqa: E402
-from builder.assemble import widths  # noqa: E402
 from lexmedia import filter_rows, library, menu, search, titles, wrap  # noqa: E402
 
 
 @pytest.fixture(scope="module")
+def built():
+    from builder.areas import library as built
+    return built
+
+
+@pytest.fixture(scope="module")
 def faces():
+    from builder.assemble import widths
     return {name: wrap.Face(table) for name, table in widths().items()}
 
 
@@ -182,7 +187,7 @@ def test_search_groups_and_chips():
     assert len(search.grouped({"movies": list(range(99)), "songs": list(range(99))}, "movies")) == search.ROWS
 
 
-def test_the_skin_draws_as_many_results_as_the_script_gives():
+def test_the_skin_draws_as_many_results_as_the_script_gives(built):
     assert built.RESULTS == search.ROWS
 
 
@@ -211,19 +216,19 @@ def test_file_sizes():
     assert menu.size(913 * 1024 ** 2, "ru") == "913 МиБ" and menu.size(24051816858, "en") == "22.4 GiB" and menu.size(24051816858, "ru") == "22,4 ГиБ"
 
 
-def test_cards_of_the_grid_have_the_sizes_of_the_original():
+def test_cards_of_the_grid_have_the_sizes_of_the_original(built):
     assert [round(1.5 * value) for value in built.card(1, True)] == [256, 384] and [round(1.5 * value) for value in built.card(1, False)] == [266, 399]
     assert [round(1.5 * built.step(density, True)) for density in range(1, 6)] == [507, 717, 687, 687, 897]
 
 
-def test_page_ways_lead_to_the_season_chips_only_when_a_season_is_there():
+def test_page_ways_lead_to_the_season_chips_only_when_a_season_is_there(built):
     ways = {name: steps for name, _, steps in built.page_ways()}
     for name in ("Below_title", "Above_similar", "Above_cast", "Above_facts"):
         assert [when for control, when in ways[name] if control == 820] == ["$EXP[lm_has_seasons]"]
     assert [control for control, _ in ways["Above_similar"]] == [875, 880, 860, 820]
 
 
-def test_every_cyrillic_letter_stands_under_one_latin_one():
+def test_every_cyrillic_letter_stands_under_one_latin_one(built):
     letters = "".join(built.CYRILLIC.values())
     assert sorted(letters) == sorted(set("АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЫЭЮЯ"))
     assert json.loads(f"[{built.titles_with('C')}]") == ["C", "Ц", "Ч", "ц", "ч"]

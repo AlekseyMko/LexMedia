@@ -90,12 +90,10 @@ def serve():
 
     listener = Listener()
     kodi.home().setProperty(LISTENING, "1")
-    active = xbmc.getSkinDir() == SKIN
-    if active:  # another skin may have a list of its own under the same number
+    if xbmc.getSkinDir() == SKIN:  # another skin may have a list of its own under the same number
         listener.start(["refresh"])
         listener.start(["start"])
-    else:
-        area_settings.THEME_PENDING.set()
+    away, returning = False, True
     check = 0
     while not listener.waitForAbort(HEARS_EVERY_S):  # Kodi hands the calls over only between two waits, which are 100 ms long by themselves
         now = time.monotonic()
@@ -103,12 +101,15 @@ def serve():
             continue
         check = now + 1
         if xbmc.getSkinDir() != SKIN:
-            if active:
-                area_settings.THEME_PENDING.set()
-            active = False
-        elif not active and not xbmc.getCondVisibility("Window.IsActive(yesnodialog)"):
-            active = True
-            listener.start(["restore_theme"])
+            if not away:
+                area_settings.expect_theme_reset()
+            away = returning = True
+        else:
+            away = False
+            if returning and not area_settings.skin_in_question():
+                returning = area_settings.theme_pending().exists()
+                if returning:
+                    area_settings.ask_after_queue("restore_theme")
         if listener.art.due is None:
             continue
         enabled = art_enabled()

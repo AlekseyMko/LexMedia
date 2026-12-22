@@ -63,7 +63,8 @@ def whole(six):
     light = luminance(background) > 0.5
     rest = PRIMARY_REST_LIGHT if light else PRIMARY_REST_DARK
     on_accent = background if contrast(background, accent) >= contrast(WHITE, accent) else WHITE
-    return dict(six) | {
+    return {
+        **six,
         "dark": not light,
         "onAccent": on_accent,
         "surfaceHigh": pack(255, mixed(text, background, SURFACE_HIGH)),
@@ -82,8 +83,8 @@ def whole(six):
 def file(stock, six, roles):
     """The colour file of a theme: every name of stock, `lm_<role>` for every role, and the names of roles (stock name -> role) replaced."""
     made = whole(six)
-    given = dict(stock) | {f"lm_{name}": value for name, value in made.items() if isinstance(value, str)}
-    given |= {name: made[role] for name, role in roles.items()}
+    given = {**stock, **{f"lm_{name}": value for name, value in made.items() if isinstance(value, str)},
+             **{name: made[role] for name, role in roles.items()}}
     return "<colors>\n" + "".join(f'\t<color name="{name}">{value}</color>\n' for name, value in given.items()) + "</colors>\n"
 
 

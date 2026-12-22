@@ -4,7 +4,7 @@ import os
 import re
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
-from . import languages
+from . import category_paths, languages
 from .translations import HELPER
 
 ALBUMS = "plugin://script.lexmedia/albums"
@@ -55,7 +55,10 @@ def facts(year, tracks, clock, say):
 
 
 def slash(path):
-    return path if path.endswith("/") else path + "/"
+    ending = category_paths.separator(path)
+    if ending == "\\":
+        return path.rstrip("/\\") + ending
+    return path if path.endswith(ending) else path + ending
 
 
 def folder_chain(path, roots):
@@ -65,14 +68,16 @@ def folder_chain(path, roots):
     if not root:
         return []
     chain = [root]
-    for part in path[len(root):].strip("/").split("/") if path != root else []:
-        chain.append(chain[-1] + part + "/")
+    between = category_paths.separator(path)
+    for part in path[len(root):].strip(between).split(between) if path != root else []:
+        chain.append(chain[-1] + part + between)
     return chain
 
 
 def path_title(path):
     if "://" not in path:
-        return os.path.basename(path.rstrip("/\\"))
+        folder = path.rstrip("/\\")
+        return os.path.basename(folder) or folder
     try:
         parts = urlsplit(path.split("|", 1)[0])
         if parts.scheme in ("multipath", "stack"):
@@ -119,7 +124,7 @@ def source_roots(value, sources):
 
 def roots_of(value, music_roots=()):
     """The chosen station songs folder, or Radio subfolders of configured music sources."""
-    return (slash(value),) if value else tuple(slash(root) + "Radio/" for root in as_roots(music_roots))
+    return (slash(value),) if value else tuple(slash(slash(root) + "Radio") for root in as_roots(music_roots))
 
 
 def songs_folder(name, overrides, roots=(), native=lambda folder: False, fallback=True):
@@ -143,7 +148,7 @@ def station_of(path, overrides, roots=()):
             return name
     for root in as_roots(roots):
         if inside_path.startswith(slash(root)) and inside_path != slash(root):
-            return inside_path[len(slash(root)):].split("/")[0]
+            return inside_path[len(slash(root)):].split(category_paths.separator(path))[0]
     return ""
 
 

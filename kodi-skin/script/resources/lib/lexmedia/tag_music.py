@@ -102,7 +102,7 @@ def scoped_songs(songs, root, left_out=()):
 def album_index(albums, linked):
     """Albums by number with their artists. Kodi leaves out albums without linked artists when asked for `artist`, so `linked` adds the
     artists to the full list and the others keep the name Kodi shows."""
-    out = {album["albumid"]: album | {"artist": [album["displayartist"]] if album.get("displayartist") else []} for album in albums}
+    out = {album["albumid"]: {**album, "artist": [album["displayartist"]] if album.get("displayartist") else []} for album in albums}
     for album in linked:
         if album["albumid"] in out:
             out[album["albumid"]]["artist"] = album["artist"]
@@ -114,7 +114,7 @@ def with_albums(songs, albums):
     out = []
     for song in songs:
         album = albums.get(song.get("albumid"), {})
-        out.append(song | {"albumartist": album.get("artist", []), "thumbnail": song.get("thumbnail") or album.get("thumbnail", "")})
+        out.append({**song, "albumartist": album.get("artist", []), "thumbnail": song.get("thumbnail") or album.get("thumbnail", "")})
     return out
 
 

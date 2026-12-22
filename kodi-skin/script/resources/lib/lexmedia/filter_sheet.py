@@ -15,7 +15,7 @@ class Sheet(xbmcgui.WindowXMLDialog):
         self.say = filter_rows.texts(kodi.spoken())
         found = library.items(kodi.call, name, list(filter_rows.VALUE_PAGES), library_folders.load())
         self.offered = {field: library.values(found, field) for field in filter_rows.VALUE_PAGES}
-        self.offered |= {field: [field] for field in filter_rows.PAGES if field not in filter_rows.VALUE_PAGES}
+        self.offered.update({field: [field] for field in filter_rows.PAGES if field not in filter_rows.VALUE_PAGES})
 
     def onInit(self):
         self.fill()

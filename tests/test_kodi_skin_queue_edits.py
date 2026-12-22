@@ -400,7 +400,7 @@ def test_overview_shows_a_page_of_cards_with_their_pictures_and_load_more(music_
     songs = [{"songid": n, "file": f"http://server/Audio/{n:05}", "albumid": n, "artistid": [n // 2 + 1], "artist": [f"Artist {n // 2:04}"], "title": f"Song {n}"}
              for n in range(2402)]
     asked = []
-    monkeypatch.setattr(area, "tagged_songs", lambda options, pictures=True: asked.append(("songs", pictures)) or [song | {"thumbnail": ""} for song in songs])
+    monkeypatch.setattr(area, "tagged_songs", lambda options, pictures=True: asked.append(("songs", pictures)) or [{**song, "thumbnail": ""} for song in songs])
     monkeypatch.setattr(area, "own_pictures", lambda songids: asked.append(("pictures", len(songids))) or {songid: f"{songid}.jpg" for songid in songids})
     monkeypatch.setattr(area.xbmcgui, "ListItem", Card, raising=False)
     monkeypatch.setattr(area.wrap, "faces", lambda: {"Regular": None}, raising=False)
