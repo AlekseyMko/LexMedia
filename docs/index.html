@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LexMedia | A living room skin for Kodi 21</title>
-<meta name="description" content="A free Kodi 21 skin for people who'd rather be watching. Films, music and radio in one place, easy to reach with a remote. And when you rewind, you still see the film.">
+<meta name="description" content="A free Kodi 21 skin for people who'd rather be watching. Films, music and radio in one place, easy to reach with a remote.">
 <link rel="stylesheet" href="style.css">
 <link rel="icon" href="images/icon.png">
 </head>
 <body>
 <header>
 <a class="brand" href="#top"><img src="images/icon.png" width="38" height="38" alt="">LexMedia</a>
-<nav><a href="#story">Story</a><a href="#tour">Gallery</a><a href="#features">Features</a><a href="#questions">Questions</a><a href="#install">Install</a></nav>
+<nav><a href="#story">About</a><a href="#tour">Gallery</a><a href="#features">Features</a><a href="#questions">Questions</a><a href="#install">Install</a></nav>
 <a class="github" href="https://github.com/AlekseyMko/LexMedia">GitHub ↗</a>
 </header>
 <main id="top">
@@ -20,66 +20,67 @@
 <div class="eyebrow">Free Kodi 21 skin &nbsp; / &nbsp; Beta</div>
 <h1>For people who'd<br><span>rather be watching.</span></h1>
 <p>Films, music and radio in one place,<br>easy to reach with a remote.</p>
-<div class="actions"><a class="cta" href="#install">Try it in Kodi ↓</a><a href="#story">Why I built it</a></div>
+<div class="actions"><a class="cta" href="#install">Try it in Kodi ↓</a><a href="#story">Why LexMedia</a></div>
 </div>
 <a class="tv" href="images/showcase/playing.png"><img src="images/showcase/playing.png" width="1280" height="720" alt="Kodi Home with film posters, albums and a song playing in the bar below"></a>
 </section>
 <section id="story">
 <div>
-<div class="eyebrow">Why I built it</div>
-<h2>It started with the left arrow</h2>
-<p>I just wanted to rewind a few seconds. I pressed Left on the remote, and on my setup a panel covered half the film. Ten seconds later it was still there. I had to press Back just to see the scene I'd rewound for.</p>
-<p>So I tried other apps. I liked how Plezy handled films, but music and radio matter just as much to me. So I kept Kodi, with its library and player, and built the screens I was missing.</p>
-<p>If you've ever argued with your remote, this one is for you.</p>
+<div class="eyebrow">Why LexMedia</div>
+<h2>Less time in settings</h2>
+<p>LexMedia started as more than two weeks of tuning Kodi for one living room: dozens of remapped remote buttons, saved views for each library, six patched skin files and a script just for the OK button. Then, in the middle of a film, pressing Left to go back a few seconds brought up a panel over half the picture. Ten seconds later it was still there.</p>
+<p>That was the last straw. Instead of one more patch, the whole evening on the sofa was reworked: finding something to watch, playing it, going back, putting on music or the radio. Most of what took those two weeks is now simply how the skin works.</p>
+<p>The layout takes inspiration from Plezy. The library, the player and the add-ons are Kodi's own, so your existing library works as it is.</p>
 </div>
 <figure>
-<a href="images/showcase/rewind.jpg"><img loading="lazy" src="images/showcase/rewind.jpg" width="1280" height="720" alt="Big Buck Bunny playing in LexMedia during a rewind, with only two small labels at the left edge"></a>
-<figcaption>Going back a whole minute. Those two small labels are all you get.</figcaption>
+<a href="images/showcase/rewind.jpg"><img loading="lazy" src="images/showcase/rewind.jpg" width="1280" height="720" alt="Big Buck Bunny playing in LexMedia during a skip back, with two small labels at the left edge"></a>
+<figcaption>A one-minute skip back. The labels on the left show how far you went and where you are.</figcaption>
 </figure>
 </section>
 <section id="tour">
 <div class="eyebrow">Gallery</div>
-<h2>Movie night. Music all day.</h2>
+<h2>What it looks like</h2>
 <div class="tabs" aria-label="Choose a Kodi screen" role="group">
-<button aria-pressed="true" data-id="showcase/movies" data-text="Posters, filters and sorting on one screen. Prefer a list? Switch it.">Movies</button>
-<button aria-pressed="false" data-id="showcase/home" data-text="What's new in your library, as soon as you sit down.">Home</button>
-<button aria-pressed="false" data-id="showcase/records" data-text="Albums that look like albums, not like files.">Albums</button>
-<button aria-pressed="false" data-id="showcase/songs" data-text="Scroll through a long track list and the controls stay put.">Tracks</button>
-<button aria-pressed="false" data-id="showcase/playing" data-text="Something's playing? Pause it right here on Home.">Mini player</button>
-<button aria-pressed="false" data-id="appearance" data-text="Pick the colours. Make the cards bigger or fit more on the screen.">Appearance</button>
-<button aria-pressed="false" data-id="libraries" data-text="Put your favourite library first and hide the ones you never open.">Libraries</button>
+<button aria-pressed="true" data-id="showcase/movies" data-text="Movies in a grid, with filters, sorting and shuffle at the top. You can switch to a list.">Movies</button>
+<button aria-pressed="false" data-id="showcase/home" data-text="New films and albums. Your libraries are at the top and in the side menu.">Home</button>
+<button aria-pressed="false" data-id="showcase/records" data-text="Music by album. You can also browse by artist, genre, track or folder.">Albums</button>
+<button aria-pressed="false" data-id="showcase/songs" data-text="All tracks in one list. The toolbar stays at the top while you scroll.">Tracks</button>
+<button aria-pressed="false" data-id="showcase/playing" data-text="Music keeps playing while you browse. The controls are at the bottom of Home.">Mini player</button>
+<button aria-pressed="false" data-id="showcase/radio" data-text="Stations in a list, with artwork for the selected one on the right.">Radio</button>
+<button aria-pressed="false" data-id="appearance" data-text="Change the theme, the size of the cards and what the side menu shows.">Appearance</button>
+<button aria-pressed="false" data-id="libraries" data-text="Reorder your libraries, hide the ones you don't use and choose their folders.">Libraries</button>
 </div>
 <figure>
 <a id="zoom" href="images/showcase/movies.png"><img id="screen" loading="lazy" src="images/showcase/movies.png" width="1280" height="720" alt="Blender films in the movie grid"></a>
-<figcaption id="caption" aria-live="polite">Posters, filters and sorting on one screen. Prefer a list? Switch it.</figcaption>
+<figcaption id="caption" aria-live="polite">Movies in a grid, with filters, sorting and shuffle at the top. You can switch to a list.</figcaption>
 </figure>
 </section>
 <section id="features">
 <div class="eyebrow">Features</div>
-<h2>Small things you notice every evening</h2>
+<h2>Made for a remote</h2>
 <div class="features">
-<article><h3>Straight to your library</h3><p>Movies, shows, music and radio open straight from Home. No list of categories to get through first.</p></article>
-<article><h3>Back takes you back</h3><p>Press Back and you're on the title you came from, not at the top of the list.</p></article>
-<article><h3>Find the pause button</h3><p>Whatever is playing sits at the bottom of Home. Pause it, skip it or carry on browsing.</p></article>
-<article><h3>Radio you can read</h3><p>Your stations in a plain list, with the current one's artwork and details beside it.</p></article>
-<article><h3>The next episode, ready</h3><p>Continue Watching shows each series once and skips what you've already seen.</p></article>
-<article><h3>OK does what you want</h3><p>Pause or open the menu? Volume or chapters on Up and Down? You choose what the buttons do during a film.</p></article>
+<article><h3>Libraries open from Home</h3><p>Movies, TV shows, music and radio have their own buttons on Home and in the side menu.</p></article>
+<article><h3>Back keeps your place</h3><p>Open a film and press Back. You return to the same film in the list.</p></article>
+<article><h3>Mini player</h3><p>Pause or skip music from Home without opening the full player.</p></article>
+<article><h3>Grid or list</h3><p>Choose the view separately for movies and TV shows, and set the size of the cards.</p></article>
+<article><h3>Continue Watching</h3><p>Each series appears once, with the next episode you haven't seen.</p></article>
+<article><h3>Player buttons</h3><p>Set OK, Up and Down to open the menu, pause, change the volume or jump between chapters.</p></article>
 </div>
-<p class="also">Also in there: Live TV (beta) with a guide, playing from a USB drive or any Kodi source, music folders with shuffle, Kodi's favourites, colour themes and 24 languages.</p>
+<p class="also">Also included: Live TV (beta) with a guide, playback from USB drives and other Kodi sources, music folders with shuffle, Kodi's favourites, colour themes and 24 languages.</p>
 </section>
 <section id="questions">
 <div class="eyebrow">Questions</div>
-<h2>Fair questions</h2>
+<h2>Before you install</h2>
 <div class="features">
-<article><h3>Do I need a server?</h3><p>No. If your films are in Kodi, you're ready. LexMedia uses Kodi's own library and player. It isn't a Plex or Jellyfin client.</p></article>
-<article><h3>What about Jellyfin?</h3><p>Movies and shows that an add-on puts into the Kodi library appear like any others. Separate server libraries aren't supported yet.</p></article>
-<article><h3>Will it run on my device?</h3><p>Tested on Linux with Kodi 21.3 and on a CoreELEC box with a TV remote. Reports from Android and LibreELEC are welcome. Windows isn't supported yet.</p></article>
-<article><h3>Is it finished?</h3><p>Not yet. It's a beta with some rough corners, and it isn't in the official Kodi repository. If a button does something odd, <a href="https://github.com/AlekseyMko/LexMedia/issues">tell me</a> which remote you use.</p></article>
+<article><h3>Do I need a server?</h3><p>No. LexMedia uses Kodi's own library and player, so films you already have in Kodi will be there.</p></article>
+<article><h3>Does it work with Plex or Jellyfin?</h3><p>It isn't a client for either. Movies and shows that an add-on has put into the Kodi library appear like any others. Separate server libraries aren't supported yet.</p></article>
+<article><h3>Which devices does it run on?</h3><p>It's tested on Linux with Kodi 21.3 and on a CoreELEC box with a TV remote. It also runs in Kodi for Windows, with less testing so far. Reports from Windows, Android and LibreELEC are welcome.</p></article>
+<article><h3>Is it stable?</h3><p>It's a beta, so expect some bugs. It isn't in the official Kodi repository yet. If something doesn't work, <a href="https://github.com/AlekseyMko/LexMedia/issues">open an issue</a> and mention your device and remote.</p></article>
 </div>
 </section>
 <section id="install">
-<div><div class="eyebrow">Installation</div><h2>Give it an evening</h2>
-<p>Kodi's own skin stays installed, so you can switch back whenever you like. To be extra careful, try LexMedia in a separate Kodi profile. New versions arrive through Kodi if automatic updates are on.</p>
+<div><div class="eyebrow">Installation</div><h2>Install LexMedia</h2>
+<p>Kodi's default skin stays installed, so you can switch back at any time. You can also try LexMedia in a separate Kodi profile first. With automatic updates on, Kodi installs new versions for you.</p>
 <a class="cta" href="kodi/repository.lexmedia.zip" download>Download repository ZIP ↓</a></div>
 <div>
 <ol>
