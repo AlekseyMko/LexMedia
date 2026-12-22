@@ -1,12 +1,20 @@
 """A library that answers as Kodi 21.3 does: only the fields asked for, an empty result for a missing item, Latin letters alone without case.
 
-A song without an artist is counted but never returned when its artist is asked, because Kodi joins the two tables."""
+Kodi joins songs with their artists. So a song without one is counted but not returned when its artist is asked, and it has no details."""
+import re
 import string
 
 NOCASE = str.maketrans(string.ascii_uppercase, string.ascii_lowercase)
 JOINED = {"artist", "artistid"}
 CHANGES = ("librarylastupdated", "librarylastcleaned", "artistlinksupdated", "songslastadded", "albumsmodified", "artistsmodified")
 ALWAYS = {"label", "movieid", "tvshowid", "episodeid", "channelid", "songid"}
+
+
+def like(value, text):
+    """SQLite's LIKE; Kodi leaves the % and _ of a text as they are."""
+    if not set("%_") & set(value):
+        return value in text
+    return re.search("".join({"%": ".*", "_": "."}.get(letter, re.escape(letter)) for letter in value), text, re.DOTALL) is not None
 
 
 class FakeKodi:
@@ -47,7 +55,7 @@ class FakeKodi:
         else:
             text = item["title" if kind == "albums" else field]
             texts = text if isinstance(text, list) else [text]
-        compare = {"contains": lambda text: value.translate(NOCASE) in text.translate(NOCASE), "startswith": lambda text: text.startswith(value),
+        compare = {"contains": lambda text: like(value.translate(NOCASE), text.translate(NOCASE)), "startswith": lambda text: text.startswith(value),
                    "lessthan": lambda text: text < value, "greaterthan": lambda text: text > value}[rule["operator"]]
         return any(compare(text) for text in texts)
 
@@ -85,7 +93,7 @@ class FakeKodi:
             kind = name[3:-7]
             items = kinds[kind]() if kind in kinds else self.video[kind]
             field = f"{kind.lower()}id"
-            found = [item for item in items if item[field] == params[field]]
+            found = [item for item in items if item[field] == params[field] and (kind != "Song" or item.get("artist"))]
             return {f"{kind.lower()}details": self.answered(found[0], params, f"{kind.lower()}s")} if found else {}
         kind = name[3:-1]
         return self.listed(f"{kind.lower()}s", kinds[kind]() if kind in kinds else list(self.video[kind]), params)

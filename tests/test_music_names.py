@@ -195,7 +195,7 @@ def test_the_search_of_the_file_ends_when_the_text_changes(names, monkeypatch):
 
 
 def asked_for_songs(area):  # noqa: F811
-    return [params for method, params in area.asked if method == "AudioLibrary.GetSongs" and params["properties"] == music_names.FIELDS and "limits" in params]
+    return [params for method, params in area.asked if method == "AudioLibrary.GetSongs" and params["properties"] == music_names.FIELDS and "filter" not in params]
 
 
 def test_the_file_is_written_when_search_opens_and_not_again_after_a_play(area):  # noqa: F811

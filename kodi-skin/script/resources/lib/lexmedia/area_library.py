@@ -1827,8 +1827,8 @@ DETAILS = {"movies": ("VideoLibrary.GetMovieDetails", "movieid", "moviedetails",
            "artists": ("AudioLibrary.GetArtistDetails", "artistid", "artistdetails", ["thumbnail"]),
            "albums": ("AudioLibrary.GetAlbumDetails", "albumid", "albumdetails", ["title", "artist", "thumbnail"]),
            "songs": ("AudioLibrary.GetSongDetails", "songid", "songdetails", ["title", "artist", "album", "thumbnail"])}
-# What songs are asked for while there is no names file: (field that contains the text, fields to ask for).
-MUSIC = {"artists": ("artist", ["file", "artist", "artistid"]), "albums": ("album", ["file", "album", "albumid"]), "songs": ("title", ["file", "title"])}
+# The field of a song that Kodi compares with the text while there is no names file.
+MUSIC = {"artists": "artist", "albums": "album", "songs": "title"}
 
 
 def typed_text():
@@ -1937,8 +1937,8 @@ def show_names():
 
 def music_found(kind, query, scope):
     """The numbers of what Kodi's own filter finds: songs, and the artists and albums of songs, so each of them has one that the music lists show."""
-    field, properties = MUSIC[kind]
-    songs = kodi.call("AudioLibrary.GetSongs", search.music_question(field, query, properties, category_paths.scope_rule(scope))).get("songs", [])
+    asked = search.music_question(MUSIC[kind], query, music_names.FIELDS, category_paths.scope_rule(scope))
+    songs = kodi.call("AudioLibrary.GetSongs", asked).get("songs", [])
     names = {}
     for _, song in tag_music.shown_songs(songs, *scope):
         for number, name in tag_music.song_groups(song, kind):

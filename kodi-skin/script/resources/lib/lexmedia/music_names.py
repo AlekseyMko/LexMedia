@@ -58,12 +58,12 @@ def fits(first, stamp):
 
 
 def spelling(name):
-    return zlib.crc32(name.encode("utf-8", "replace")) & 0xFFFF
+    return (b":%d\t" % (zlib.crc32(name.encode("utf-8", "replace")) & 0xFFFF)).translate(AS_CAPITALS)
 
 
 def line(kind, number, name, artists=()):
-    head = kind.encode() + (b"%d:%d" % (number, spelling(name))).translate(AS_CAPITALS)
-    return head + f"\t{search.simplified(name)}\t{search.simplified(' '.join(artists))}\n".encode()
+    head = kind.encode() + (b"%d" % number).translate(AS_CAPITALS) + spelling(name)
+    return head + f"{search.simplified(name)}\t{search.simplified(' '.join(artists))}\n".encode()
 
 
 def build(path, stamp, answers, scope):
@@ -144,8 +144,7 @@ def matches(chunk, query, wanted):
         head = packed[start:packed.index(b"\t", start) + 1]
         line_at = chunk.index(head, line_at)
         name, artists = chunk[line_at + len(head):chunk.index(b"\n", line_at + 1)].decode().split("\t")
-        number, spelled = map(int, head[2:-1].translate(AS_DIGITS).split(b":"))
-        score = search.rank(query, name, spelled == exact, artists)
+        score = search.rank(query, name, head.endswith(exact), artists)
         if score is not None:
-            yield chr(head[1]), number, score
+            yield chr(head[1]), int(head[2:head.index(b":")].translate(AS_DIGITS)), score
         at = packed.find(needle, packed.index(b"\n", at))
