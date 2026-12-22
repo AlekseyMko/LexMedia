@@ -645,6 +645,16 @@ def test_play_starts_the_next_episode_from_its_beginning_under_the_page(kodi):
     assert kodi.done == [PAGE, PLAY]
 
 
+def test_the_page_goes_with_the_first_picture_and_does_not_wait_for_the_skins_timer(kodi):
+    on_the_page(kodi)
+    arrives = kodi.arrives
+    kodi.arrives = lambda what: (arrives(what), kodi.windows.add("1133"))
+    came = []
+    kodi.later = [(kodi.now + 0.5, lambda: came.append("the timer"))]
+    kodi.call("next_play")
+    assert kodi.done == [PAGE, PLAY, "Dialog.Close(1133,true)"] and came == []
+
+
 def test_play_pressed_again_while_the_film_is_opened_starts_it_once(kodi):
     on_the_page(kodi)
     kodi.later = [(kodi.now + 2, lambda: kodi.call("next_play")), (kodi.now + 4, lambda: kodi.arrives("film"))]

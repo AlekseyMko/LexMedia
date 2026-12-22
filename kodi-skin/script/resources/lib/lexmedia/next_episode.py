@@ -130,7 +130,7 @@ def play(_=""):
 
 
 def start():
-    """The page stays until the film is on the screen; the skin's timer lm_next_gone takes it away then. Until that or a failure it is started once."""
+    """The page stays until the film is on the screen. Until that or a failure it is started once. For a film that somebody else starts, the skin's timer lm_next_gone takes the page away."""
     if not starting.acquire(blocking=False):
         return
     file = get("file")
@@ -141,10 +141,12 @@ def start():
         kodi.wait_for(lambda: end_told.is_set() or xbmc.getCondVisibility("Player.HasMedia"), START_STEPS)
         if not xbmc.getCondVisibility("Player.HasMedia"):
             return
-        kodi.wait_for(lambda: called_off.is_set() or xbmc.getCondVisibility(f"!Player.HasMedia | !Window.IsActive({WINDOW})"), OPEN_STEPS)
+        kodi.wait_for(lambda: called_off.is_set() or xbmc.getCondVisibility(ON_SCREEN) or xbmc.getCondVisibility(f"!Player.HasMedia | !Window.IsActive({WINDOW})"), OPEN_STEPS)
         if called_off.is_set():
             stop(file)
         elif xbmc.getCondVisibility("Player.HasVideo"):
+            if xbmc.getCondVisibility(f"Window.IsActive({WINDOW})"):
+                xbmc.executebuiltin(f"Dialog.Close({WINDOW},true)")
             led_to_page.clear()
     finally:
         starting.release()
