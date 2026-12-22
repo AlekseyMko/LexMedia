@@ -45,7 +45,7 @@ class Listener(xbmc.Monitor):
 
     def onNotification(self, sender, method, data):
         if method in ("VideoLibrary.OnUpdate", "VideoLibrary.OnRemove"):
-            area_library.invalidate_trees()
+            area_library.invalidate_trees(items=method == "VideoLibrary.OnRemove")
         if xbmc.getSkinDir() == SKIN and method in ("Player.OnAVStart", "Player.OnSeek", "Player.OnPause"):
             self.start(["music_keep"])
         if xbmc.getSkinDir() == SKIN and method == "Player.OnStop":

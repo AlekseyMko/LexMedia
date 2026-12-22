@@ -240,7 +240,7 @@
 				<height>{{24}}</height>
 				<texture colordiffuse="lm_text">lexmedia/spinner.png</texture>
 				<animation effect="rotate" start="0" end="-360" center="auto" time="1300" loop="true" condition="true">Conditional</animation>
-				<visible>!String.IsEmpty(Control.GetLabel(2).index(1)) + !String.IsEqual(Control.GetLabel(2).index(1),Window(home).Property(lm.q.done))</visible>
+				<visible>!String.IsEmpty(Control.GetLabel(2).index(1)) + [!String.IsEqual(Control.GetLabel(2).index(1),Window(home).Property(lm.q.done)) | [String.IsEqual(Window(home).Property(lm.q.found),none) + !String.IsEmpty(Window(home).Property(lm.q.building))]]</visible>
 			</control>
 			<include content="LM_RoundButton">
 				<param name="id">3</param>
@@ -300,7 +300,7 @@
 			</control>
 			<repeat empty,icon,one,two="(1,'Search',31251,31252),(0,'SearchOff',31253,31254)">
 			<control type="group">
-				<visible>[["String.IsEmpty(Control.GetLabel(2).index(1))" if empty else "!String.IsEmpty(Control.GetLabel(2).index(1)) + String.IsEqual(Window(home).Property(lm.q.found),none)"]]</visible>
+				<visible>[["String.IsEmpty(Control.GetLabel(2).index(1))" if empty else "!String.IsEmpty(Control.GetLabel(2).index(1)) + String.IsEqual(Window(home).Property(lm.q.found),none) + String.IsEmpty(Window(home).Property(lm.q.building))"]]</visible>
 				<control type="image">
 					<left>{{636}}</left>
 					<top>{{335}}</top>

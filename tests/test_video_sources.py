@@ -117,7 +117,7 @@ def test_video_library_events_invalidate_without_rebuilding(music_area, monkeypa
     monkeypatch.setitem(sys.modules, f"{package}.main", ModuleType("main"))
     monkeypatch.setitem(sys.modules, f"{package}.artcache", SimpleNamespace(Schedule=lambda: None))
     video_area = sys.modules[f"{package}.area_library"]
-    monkeypatch.setattr(video_area, "invalidate_trees", lambda: invalidated.append(True), raising=False)
+    monkeypatch.setattr(video_area, "invalidate_trees", lambda items=True: invalidated.append(items), raising=False)
     monkeypatch.setattr(area.xbmc, "Monitor", object, raising=False)
     monkeypatch.setattr(area.xbmc, "getSkinDir", lambda: "skin.lexmedia", raising=False)
     module = importlib.import_module(f"{package}.listener")
@@ -128,7 +128,7 @@ def test_video_library_events_invalidate_without_rebuilding(music_area, monkeypa
     listener.onCleanFinished("video")
     listener.onNotification("xbmc", "VideoLibrary.OnUpdate", "{}")
     listener.onNotification("xbmc", "VideoLibrary.OnRemove", "{}")
-    assert len(invalidated) == 4
+    assert invalidated == [True, True, False, True]
     assert player.calls == calls
     listener.onCleanFinished("music")
     assert len(invalidated) == 4
