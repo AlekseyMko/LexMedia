@@ -17,8 +17,17 @@ def test_all_reference_languages_have_skin_strings():
             assert set(translations) == PLEZY_LANGUAGES, (path, string_id)
 
 
-@pytest.mark.parametrize("installed, installation_succeeds", [(True, False), (False, True), (False, False)])
-def test_language_setting_waits_for_an_uninstalled_pack(monkeypatch, installed, installation_succeeds):
+def test_reinstallation_guidance_names_estuary_and_lexmedia_in_every_language():
+    translations = json.loads((SKIN / "src/areas/dialogs/strings.json").read_text())["31791"]
+    assert translations["en"] == "Switch to Estuary before reinstalling LexMedia."
+    for language, text in translations.items():
+        assert "Estuary" in text and "LexMedia" in text, language
+        if language != "en":
+            assert text != translations["en"], language
+
+
+@pytest.mark.parametrize("installed", [True, False])
+def test_language_setting_routes_uninstalled_pack_to_native_settings(monkeypatch, installed):
     monkeypatch.syspath_prepend(str(SKIN / "script/resources/lib"))
     with patch.dict(sys.modules, {name: Mock() for name in ("xbmc", "xbmcaddon", "xbmcgui", "xbmcvfs")}):
         sys.modules["xbmcgui"].WindowXMLDialog = object
@@ -31,21 +40,14 @@ def test_language_setting_waits_for_an_uninstalled_pack(monkeypatch, installed, 
         monkeypatch.setattr(area_settings, "write_kodi", Mock())
         monkeypatch.setattr(area_settings, "mirror", Mock())
 
-        def wait_for(ready, steps):
-            calls.getCondVisibility.return_value = installation_succeeds
-            return ready()
-
-        monkeypatch.setattr(area_settings.kodi, "wait_for", wait_for)
         entry = area_settings.entries()["language"]
         area_settings.apply(entry, "fr")
 
         if installed:
             calls.executebuiltin.assert_not_called()
-        else:
-            calls.executebuiltin.assert_called_once_with("InstallAddon(resource.language.fr_fr)")
-        if installed or installation_succeeds:
             area_settings.write_kodi.assert_called_once_with("locale.language", "resource.language.fr_fr")
             area_settings.mirror.assert_called_once_with("k_language", "fr")
         else:
+            calls.executebuiltin.assert_called_once_with("ActivateWindow(InterfaceSettings,locale.language)")
             area_settings.write_kodi.assert_not_called()
             area_settings.mirror.assert_not_called()

@@ -2,20 +2,54 @@
 <window>
 	<defaultcontrol>512</defaultcontrol>
 	<backgroundcolor>lm_background</backgroundcolor>
-	<views>50,51</views>
+	<views>50,51,52</views>
+	<onload condition="String.IsEqual(Window(home).Property(lm.music.files),1)">SetFocus(52)</onload>
+	<onunload condition="!Window.Next(musicplaylist) + !Window.Next(visualisation) + !Window.Next(videos)">ClearProperty(lm.music.files,home)</onunload>
 	<onload condition="String.IsEmpty(Window(home).Property(lm.return))">Skin.Reset(music_tab)</onload>
 	<onload condition="String.IsEqual(Skin.String(music_tab),playlists) + !String.IsEmpty(Window(home).Property(lm.return))">LexMedia(music_tab_sync)</onload>
 	<onload condition="String.IsEqual(Skin.String(music_tab),playlists) + !String.IsEmpty(Window(home).Property(lm.return))">SetFocus(76,0,absolute)</onload>
 	<onload>ClearProperty(lm.return,home)</onload>
 	<onunload>ClearProperty(lm.menu,home)</onunload>
+	<onunload>ClearProperty(lm.opening,home)</onunload>
 	<animation effect="fade" start="0" end="100" time="220" condition="![$EXP[lm_reduced]]">WindowOpen</animation>
 	<controls>
 		<control type="group" id="5000">
 
 			<include>LM_HideWhenCovered</include>
+			<include content="LM_FilesList">
+				<param name="id">52</param>
+				<param name="visible">$EXP[lm_music_files]</param>
+				<param name="icon">MusicNote</param>
+			</include>
 			<repeat d="1..5">
 			<include condition="$EXP[lm_density_[[d]]]">LM_AlbumsView_[[d]]</include>
 			</repeat>
+			<control type="group">
+				<visible>$EXP[lm_folder_grid]</visible>
+				<repeat id,x,icon,click,prev,next="(617,88,'ArrowBack','Action(ParentDir)',9000,618),(618,1128,'PlayArrow','LexMedia(music_play,ordered)',617,619),(619,1186,'Shuffle','LexMedia(music_play,shuffled)',618,'noop')">
+				<include content="LM_MusicCircle">
+					<param name="id">[[id]]</param>
+					<param name="x">{{x}}</param>
+					<param name="y">{{6}}</param>
+					<param name="icon">lexmedia/icons/[[icon]].png</param>
+					<param name="click">[[click]]</param>
+					<param name="up">noop</param>
+					<param name="down">50</param>
+					<param name="prev">[[prev]]</param>
+					<param name="next">[[next]]</param>
+				</include>
+				</repeat>
+				<control type="label">
+					<left>{{150}}</left>
+					<top>{{6}}</top>
+					<width>{{960}}</width>
+					<height>{{48}}</height>
+					<aligny>center</aligny>
+					<font>lm_section</font>
+					<textcolor>lm_text</textcolor>
+					<label>$INFO[Container.FolderName]</label>
+				</control>
+			</control>
 			<control type="label">
 				<left>{{88}}</left>
 				<top>{{12}}</top>
@@ -92,7 +126,7 @@
 			</control>
 
 			<control type="group">
-				<visible>![$EXP[lm_albums]]</visible>
+				<visible>![$EXP[lm_albums]] + ![$EXP[lm_music_files]] + ![$EXP[lm_folder_grid]]</visible>
 				<include content="LM_PlayerScroll"><param name="when">Integer.IsEqual(Container(51).CurrentItem,6) + !ControlGroup(5200).HasFocus + !$EXP[lm_tracks_root]</param><param name="offset">{{720 - MINI_HEIGHT - HEAD - 6*ROW}}</param></include>
 				<include content="LM_PlayerScroll"><param name="when">Container(51).Position(9) + $EXP[lm_page_down] + !$EXP[lm_tracks_root]</param></include>
 				<include content="LM_PlayerScroll"><param name="when">[Container(51).Position(8) | Container(51).Position(9)] + $EXP[lm_page_down] + $EXP[lm_tracks_root]</param><param name="offset">{{-ROW}}</param></include>
@@ -149,7 +183,7 @@
 					<onfocus>ClearProperty(lm.menu,home)</onfocus>
 					<scrolltime tween="cubic" easing="out">200</scrolltime>
 					<preloaditems>3</preloaditems>
-					<visible>![$EXP[lm_albums]] + !String.StartsWith(Container.FolderPath,plugin://script.lexmedia/station)</visible>
+					<visible>![$EXP[lm_music_files]] + ![$EXP[lm_albums]] + ![$EXP[lm_folder_grid]] + !String.StartsWith(Container.FolderPath,plugin://script.lexmedia/station)</visible>
 					<itemlayout width="{{1168}}" height="{{ROW}}">
 						<include content="LM_MusicRow">
 							<param name="focused">false</param>

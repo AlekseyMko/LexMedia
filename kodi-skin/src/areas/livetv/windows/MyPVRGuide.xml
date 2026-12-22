@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+	<defaultcontrol always="true">[[TV_GRID]]</defaultcontrol>
+	<backgroundcolor>lm_background</backgroundcolor>
+	<views>[[TV_GRID]]</views>
+	<onunload>ClearProperty(lm.menu,home)</onunload>
+	<animation effect="fade" start="0" end="100" time="220" condition="![$EXP[lm_reduced]]">WindowOpen</animation>
+	<controls>
+		<control type="group" id="5000">
+			<include>LM_HideWhenCovered</include>
+			<include>LM_TvGuide</include>
+		</control>
+		<include content="LM_SideMenu">
+			<param name="content">5000</param>
+		</include>
+		<control type="label" id="29">
+			<width>1</width>
+			<height>1</height>
+			<visible>false</visible>
+		</control>
+		<control type="label" id="30">
+			<width>1</width>
+			<height>1</height>
+			<visible>false</visible>
+		</control>
+	</controls>
+</window>

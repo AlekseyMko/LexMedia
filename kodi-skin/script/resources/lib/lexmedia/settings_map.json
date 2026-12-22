@@ -373,7 +373,7 @@
    "values": {
     "DISCOVER": "10000",
     "LIBRARIES": "10025",
-    "LIVE_TV": "10705"
+    "LIVE_TV": "10700"
    }
   },
   "sub_ass_override": {
@@ -495,9 +495,14 @@
    "default": "on in TV form, off elsewhere",
    "how": "skin",
    "id": "video_player_navigation",
-   "invert": true,
-   "kind": "bool",
-   "name": "no_player_arrows"
+   "keymap": true,
+   "kind": "choice",
+   "name": "player_arrows",
+   "values": {
+    "CHAPTERS": "chapters",
+    "MENU": "",
+    "VOLUME": "volume"
+   }
   },
   "view_mode": {
    "as_bool": true,
@@ -506,6 +511,7 @@
    "id": "view_mode",
    "kind": "choice",
    "name": "library_list",
+   "reload": true,
    "values": {
     "GRID": "",
     "LIST": "1"

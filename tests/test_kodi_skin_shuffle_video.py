@@ -14,6 +14,7 @@ def area(monkeypatch):
         monkeypatch.setitem(sys.modules, name, ModuleType(name))
     sys.modules["xbmcgui"].WindowXMLDialog = object
     area = importlib.import_module("lexmedia.area_library")
+    monkeypatch.setattr(area.library_folders, "load", lambda: {})
     monkeypatch.setattr(area, "put", lambda *args: None)
     monkeypatch.setattr(area.kodi, "spoken", lambda: "en")
     monkeypatch.setattr(area, "nothing_to_play", lambda: None)
@@ -90,6 +91,39 @@ def test_single_matching_show_only_requests_its_episodes(area, monkeypatch):
     monkeypatch.setattr(area.kodi, "call", call)
     area.shuffle("library")
     assert files_added(calls) == ["pilot.mkv"]
+
+
+def test_show_shuffle_uses_configured_folders_without_panel_filters(area, monkeypatch):
+    monkeypatch.setattr(area, "current_library", lambda: "shows")
+    monkeypatch.setattr(area, "chosen_filters", lambda name: {})
+    monkeypatch.setattr(area.library_folders, "load", lambda: {"shows": ["/selected"]})
+    calls = []
+
+    def call(method, params):
+        calls.append((method, params))
+        if method == "VideoLibrary.GetTVShows":
+            assert params["filter"] == {"field": "path", "operator": "startswith", "value": "/selected/"}
+            return {"tvshows": [{"tvshowid": 42}]}
+        if method == "VideoLibrary.GetEpisodes":
+            assert params["tvshowid"] == 42
+            assert "limits" not in params
+            return {"episodes": [{"file": "/selected/pilot.mkv", "tvshowid": 42}, {"file": "/other/leak.mkv", "tvshowid": 42}]}
+        return {}
+
+    monkeypatch.setattr(area.kodi, "call", call)
+    area.shuffle("library")
+    assert files_added(calls) == ["/selected/pilot.mkv"]
+
+
+def test_show_and_season_actions_stay_inside_selected_episode_paths(area, monkeypatch):
+    monkeypatch.setattr(area.library_folders, "load", lambda: {"shows": ["/selected"]})
+    episodes = [{"file": "/selected/pilot.mkv", "season": 1, "episode": 1},
+                {"file": "/other/leak.mkv", "season": 1, "episode": 2}]
+    monkeypatch.setattr(area.kodi, "call", lambda method, params: {"episodes": episodes})
+    monkeypatch.setattr(area, "stack", lambda: [{"kind": "tvshow", "id": 42}])
+    assert area.show_files(42) == ["/selected/pilot.mkv"]
+    assert area.season_files({"tvshowid": 42, "season": 1}, 7) == ["/selected/pilot.mkv"]
+    assert [item["file"] for item in area.page_files()] == ["/selected/pilot.mkv"]
 
 
 def test_no_matching_shows_does_not_play_any_unfiltered_episode(area, monkeypatch):
@@ -179,3 +213,25 @@ def test_restart_only_the_active_shuffled_video_before_rewind(area, monkeypatch,
     seek = next(params["value"] for method, params in calls if method == "Player.Seek")
     time = seek["time"]
     assert time["hours"] * 3600 + time["minutes"] * 60 + time["seconds"] == target
+
+
+def test_closing_a_kodi_dialog_from_player_settings_reopens_the_list_on_its_row(area, monkeypatch):
+    player = importlib.import_module("lexmedia.area_player")
+    properties = {"lm.panel": "settings"}
+    home = SimpleNamespace(getProperty=lambda name: properties.get(name, ""), setProperty=properties.__setitem__,
+                           clearProperty=lambda name: properties.pop(name, None))
+    monkeypatch.setattr(player.kodi, "home", lambda: home)
+    monkeypatch.setattr(player.kodi, "wait_for", lambda ready, steps=None: ready())
+    monkeypatch.setattr(player.xbmc, "executebuiltin", lambda *args: None, raising=False)
+    monkeypatch.setattr(player.xbmc, "getCondVisibility", lambda label: label == "Window.IsActive(osdaudiosettings)", raising=False)
+    rows = player.panel.settings_rows(1.0, player.panel.texts("en"))
+    monkeypatch.setattr(player, "panel_rows", lambda kind: rows)
+    shown = []
+    monkeypatch.setattr(player.kodi, "show_sheet", lambda window, name, given, place=None: shown.append(place))
+
+    player.choose("window:osdaudiosettings")
+    assert properties["lm.panel.row"] == "window:osdaudiosettings"
+    assert properties["lm.panel.back"] == "settings"
+
+    player.show(properties.pop("lm.panel.back"))
+    assert shown == [[row["choice"] for row in rows].index("window:osdaudiosettings")]

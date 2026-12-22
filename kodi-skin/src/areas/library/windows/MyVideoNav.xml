@@ -6,76 +6,10 @@
 	<onunload>ClearProperty(lm.menu,home)</onunload>
 	<animation effect="fade" start="0" end="100" time="220">WindowOpen</animation>
 	<controls>
-		<control type="label">
-			<left>{{88}}</left>
-			<top>{{12}}</top>
-			<width>{{1100}}</width>
-			<height>{{28}}</height>
-			<aligny>center</aligny>
-			<font>lm_section</font>
-			<textcolor>lm_text</textcolor>
-			<label>$INFO[Container.FolderName]</label>
-		</control>
 		<control type="group" id="5000">
-
-			<control type="list" id="50">
-				<include content="LM_PlayerScroll"><param name="when">Container(50).Position(9)</param><param name="offset">{{-54}}</param></include>
-				<left>{{88}}</left>
-				<top>{{68}}</top>
-				<width>{{1144}}</width>
-				<height>{{640}}</height>
-				<orientation>vertical</orientation>
-				<viewtype label="535">list</viewtype>
-				<onup>noop</onup>
-				<include content="LM_DownToMiniPlayer"/>
-				<ondown>noop</ondown>
-				<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
-				<onleft>9000</onleft>
-				<onright>noop</onright>
-				<onfocus>ClearProperty(lm.menu,home)</onfocus>
-				<scrolltime tween="cubic" easing="out">200</scrolltime>
-				<repeat look,ink,muted="('item','lm_text','lm_textMuted'),('focused','$VAR[LM_ListInk]','$VAR[LM_ListMuted]')">
-				<[[look]]layout width="{{1144}}" height="{{64}}">
-					<repeat f="(1,) if look == 'focused' else ()">
-					<control type="image">
-						<width>{{1144}}</width>
-						<height>{{62}}</height>
-						<texture border="{{12}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/box12.png</texture>
-						<visible>Control.HasFocus(50)</visible>
-					</control>
-					</repeat>
-					<repeat icon,seen="('Folder','ListItem.IsFolder'),('Movie','!ListItem.IsFolder')">
-					<control type="image">
-						<left>{{20}}</left>
-						<top>{{19}}</top>
-						<width>{{24}}</width>
-						<height>{{24}}</height>
-						<texture colordiffuse="[[muted]]">lexmedia/icons/[[icon]].png</texture>
-						<visible>[[seen]]</visible>
-					</control>
-					</repeat>
-					<control type="label">
-						<left>{{64}}</left>
-						<width>{{860}}</width>
-						<height>{{62}}</height>
-						<aligny>center</aligny>
-						<font>lm_body</font>
-						<textcolor>[[ink]]</textcolor>
-						<label>$INFO[ListItem.Label]</label>
-					</control>
-					<control type="label">
-						<left>{{928}}</left>
-						<width>{{200}}</width>
-						<height>{{62}}</height>
-						<align>right</align>
-						<aligny>center</aligny>
-						<font>lm_plain</font>
-						<textcolor>[[muted]]</textcolor>
-						<label>$INFO[ListItem.Label2]</label>
-					</control>
-				</[[look]]layout>
-				</repeat>
-			</control>
+			<include content="LM_FilesList">
+				<param name="id">50</param>
+			</include>
 		</control>
 		<include>LM_SideMenu</include>
 	</controls>

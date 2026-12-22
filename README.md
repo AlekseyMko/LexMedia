@@ -2,7 +2,7 @@
 
 **A Kodi 21 skin for the living room.** Browse your movies, TV shows, music and radio stations from the sofa. Use a keyboard or a compatible Kodi remote.
 
-[Releases](https://github.com/AlekseyMko/LexMedia/releases) · [Installation](#try-it-in-kodi) · [Screenshots](#a-closer-look) · [Contributing](CONTRIBUTING.md) · [Changes](CHANGELOG.md)
+[Live gallery](https://alekseymko.github.io/LexMedia/) · [Installation](#try-it-in-kodi) · [Screenshots](#a-closer-look) · [Contributing](CONTRIBUTING.md) · [Changes](CHANGELOG.md)
 
 ![LexMedia Home in Kodi with Blender films and independent music](docs/images/showcase/home.png)
 
@@ -13,6 +13,7 @@
 - **Movies and TV.** Choose Grid or List separately for movies and TV shows. The Folders view shows a directory tree. Open the three-dot menu on an episode to mark just that episode as watched. With the optional keyboard shortcuts, hold Enter to open the same menu.
 - **Music.** Browse scanned tracks by artist, album or genre. Play or shuffle a local folder. On Home, use the mini player to pause or resume music without opening Now Playing.
 - **Radio.** Switch to List to see details beside the selected station. Descriptions, artwork and program information depend on your Kodi PVR provider.
+- **Live TV (beta).** Watch TV channels from a Kodi PVR add-on. Browse the channel list or the guide, and pick a channel group. Without TV channels, Live TV leads to Kodi's PVR add-ons.
 - **Appearance.** Pick a palette and change card density in Appearance. Reorder libraries in Manage Libraries. Advanced settings use Kodi's own categories. On CoreELEC, Advanced also opens the CoreELEC settings.
 
 ## Try it in Kodi
@@ -28,7 +29,11 @@ Choose **Install from repository > LexMedia Repository > Look and feel > Skin > 
 
 **Already installed the two ZIPs?**
 
-In **Add-ons > My add-ons**, open **Services > LexMedia helper > Versions** and choose **LexMedia Repository**, even if the version number matches. Repeat for **Look and feel > Skin > LexMedia > Versions**.
+Choose the repository for both add-ons, even if the version numbers match.
+
+1. In **Add-ons > My add-ons**, open **Services > LexMedia helper > Versions** and choose **LexMedia Repository**. If the repository is missing, check for updates and reopen **Versions**.
+2. Switch to **Estuary** and confirm the change. Kodi can crash if you reinstall the skin you are using.
+3. In **My add-ons > Look and feel > Skin > LexMedia > Versions**, choose **LexMedia Repository**, then switch back to LexMedia. Check your theme in **Appearance**, especially on version 0.1.0.
 
 Leave automatic updates enabled in Kodi to receive new releases of the skin and helper.
 
@@ -36,7 +41,7 @@ If the switch times out, go to **Settings > Interface > Skin > Skin > LexMedia**
 
 ### Optional keyboard shortcuts
 
-For keyboards and remotes that send keyboard events, download `lexmedia.xml` from [Releases](https://github.com/AlekseyMko/LexMedia/releases/latest). Back up your keymaps, check for conflicts and copy the file to the active profile's `keymaps/` directory. Restart Kodi. These shortcuts affect other skins too. Kodi does not update this file.
+For keyboards and remotes that send keyboard events, download `lexmedia.xml` from [Releases](https://github.com/AlekseyMko/LexMedia/releases/latest). Back up your keymaps, check for conflicts and copy the file to the active profile's `keymaps/` directory. Restart Kodi. On Home, title pages, library pages, playlists and search, hold Enter to open the LexMedia menu for the selected item, as the Menu key does. These shortcuts affect other skins too. Kodi does not update this file.
 
 ### Manual installation
 
@@ -44,7 +49,7 @@ For manual updates, download both add-on ZIPs from the same [release](https://gi
 
 ### Uninstall LexMedia
 
-To undo, switch back to Estuary, remove only the LexMedia keymap you installed, restore your previous mappings and restart. In **Add-ons > My add-ons**, uninstall **LexMedia** under **Look and feel > Skin** first, then **LexMedia helper** under **Services**. When Kodi asks about related data, select **No** to keep your settings.
+To undo, switch back to Estuary. Move `lexmedia.xml` (optional shortcuts) and `zz-lexmedia-choices.xml` (custom shortcuts) out of the active profile's `keymaps/` directory if present. Restore your previous mappings and restart Kodi. In **Add-ons > My add-ons**, uninstall **LexMedia** under **Look and feel > Skin** first, then **LexMedia helper** under **Services**. When Kodi asks about related data, select **No** to keep your settings.
 
 If you also want to remove the update source, go to **My add-ons > Add-on repository > LexMedia Repository > Uninstall**.
 

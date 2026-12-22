@@ -187,6 +187,41 @@ def test_keymap_pauses_on_ok_and_opens_the_panel_on_up_and_down():
     assert short["browser_back"] == short["escape"] == "Stop"
 
 
+def test_music_held_back_and_escape_dispatch_once_instead_of_repeating():
+    keys = ET.fromstring(assemble.keymap()).find("Music/keyboard")
+    for key in ("escape", "browser_back"):
+        assert {k.get("mod"): k.text for k in keys.findall(key)} == {
+            None: "NotifyAll(script.lexmedia,music_back)", "longpress": "NotifyAll(script.lexmedia,music_back)"}
+
+
+def test_keymap_opens_the_home_menu_on_a_held_ok_and_leaves_a_short_one_to_kodi():
+    keys = ET.fromstring(assemble.keymap()).find("Home/keyboard")
+    menu = keys.find("menu").text
+    held = {node.tag: node.text for node in keys if node.get("mod") == "longpress"}
+    assert held["return"] == held["enter"] == menu
+    assert not [node.tag for node in keys if node.tag in ("return", "enter") and not node.get("mod")]
+
+
+@pytest.mark.parametrize("window", ["window1140", "window1143", "window1107"])
+def test_keymap_opens_the_page_menu_on_a_held_ok_and_never_a_click(window):
+    keys = ET.fromstring(assemble.keymap()).find(f"{window}/keyboard")
+    menu = keys.find("menu").text
+    held = {node.tag: node.text for node in keys if node.get("mod") == "longpress"}
+    short = {node.tag: node.text for node in keys if not node.get("mod")}
+    assert held["return"] == held["enter"] == menu
+    assert short["return"] == short["enter"] == "Select"
+
+
+@pytest.mark.parametrize("window", ["Music", "MusicPlaylist"])
+def test_keymap_opens_the_music_menu_on_a_held_enter_and_keeps_the_short_press(window):
+    keys = ET.fromstring(assemble.keymap()).find(f"{window}/keyboard")
+    held = {node.tag: node.text for node in keys if node.get("mod") == "longpress"}
+    short = {node.tag: node.text for node in keys if not node.get("mod")}
+    assert held["return"] == held["enter"] == short["menu"]
+    assert short["return"] == short["enter"]
+    assert short["return"].endswith({"Music": "music_ok)", "MusicPlaylist": "queue_select)"}[window])
+
+
 def test_keymap_keeps_every_rule_of_the_deployed_one():
     theirs = ET.parse(Path(__file__).parent / "fixtures/legacy-keymap.xml").getroot()
     ours = ET.fromstring(assemble.keymap())

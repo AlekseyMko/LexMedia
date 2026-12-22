@@ -28,10 +28,11 @@
 		<value condition="$EXP[lm_pointer]">B3FFFFFF</value>
 		<value>D9000000</value>
 	</variable>
-	<expression name="lm_section_9001">Window.IsActive(home) | $EXP[lm_from_home] | [ [Window.IsActive(music) | Window.IsActive(radiochannels)] + String.IsEqual(Window(home).Property(lm.from),home) ]</expression>
+	<expression name="lm_section_9008">Window.IsActive(videos) | [Window.IsActive(music) + $EXP[lm_music_files]]</expression>
+	<expression name="lm_section_9001">![$EXP[lm_section_9008]] + [Window.IsActive(home) | $EXP[lm_from_home] | [ [Window.IsActive(music) | Window.IsActive(radiochannels)] + String.IsEqual(Window(home).Property(lm.from),home) ]]</expression>
 	<repeat k,flag,here="('cartoons','hide_cartoons','[Window.IsActive(1140) | [Window.IsActive(1141) + !$EXP[lm_from_home] + !$EXP[lm_from_search]]] + $EXP[lm_lib_cartoons]'),('movies','hide_movies','[Window.IsActive(1140) | [Window.IsActive(1141) + !$EXP[lm_from_home] + !$EXP[lm_from_search]]] + $EXP[lm_lib_movies]'),('music','hide_music','Window.IsActive(music) + !$EXP[lm_station_page] + !String.IsEqual(Window(home).Property(lm.from),home)'),('radio','hide_radio','[Window.IsActive(radiochannels) | [Window.IsActive(music) + $EXP[lm_station_page]]] + !String.IsEqual(Window(home).Property(lm.from),home)'),('series','hide_series','[Window.IsActive(1140) | [Window.IsActive(1141) + !$EXP[lm_from_home] + !$EXP[lm_from_search]]] + $EXP[lm_lib_shows]')">
 	<expression name="lm_menulib_[[k]]">!Skin.HasSetting(no_menu_libraries) + !Skin.HasSetting([[flag]])</expression>
-	<expression name="lm_menulib_here_[[k]]">$EXP[lm_menulib_[[k]]] + [[here]]</expression>
+	<expression name="lm_menulib_here_[[k]]">$EXP[lm_menulib_[[k]]] + ![$EXP[lm_section_9008]] + [[here]]</expression>
 	</repeat>
 	<expression name="lm_section_9021">$EXP[lm_menulib_here_cartoons]</expression>
 	<expression name="lm_section_9022">$EXP[lm_menulib_here_movies]</expression>
@@ -39,10 +40,13 @@
 	<expression name="lm_section_9024">$EXP[lm_menulib_here_radio]</expression>
 	<expression name="lm_section_9025">$EXP[lm_menulib_here_series]</expression>
 	<expression name="lm_menu_libs">!Skin.HasSetting(no_menu_libraries)</expression>
-	<expression name="lm_section_9003">[Window.IsActive(videos) | Window.IsActive(music) | Window.IsActive(radiochannels) | Window.IsActive(1140) | [Window.IsActive(1141) + !$EXP[lm_from_home] + !$EXP[lm_from_search]]] + !String.IsEqual(Window(home).Property(lm.from),home) + Skin.HasSetting(no_menu_libraries)</expression>
+	<expression name="lm_menu_favourites">Skin.HasSetting(menu_favourites)</expression>
+	<expression name="lm_section_9007">Window.IsActive(favouritesbrowser) + $EXP[lm_menu_favourites]</expression>
+	<expression name="lm_section_9003">![$EXP[lm_section_9008]] + [Window.IsActive(music) | Window.IsActive(radiochannels) | Window.IsActive(1140) | [Window.IsActive(1141) + !$EXP[lm_from_home] + !$EXP[lm_from_search]]] + !String.IsEqual(Window(home).Property(lm.from),home) + Skin.HasSetting(no_menu_libraries)</expression>
+	<expression name="lm_section_9004">Window.IsActive(tvchannels) | Window.IsActive(tvguide) | Window.IsActive([[TV_HINT]])</expression>
 	<expression name="lm_menu_last_here">String.IsEqual(Window(home).Property(lm.menu.last.in),Window.Property(xmlfile))</expression>
 	<expression name="lm_menu_last_shown">$EXP[lm_menu_last_here] + [$EXP[lm_menu_last_any]]</expression>
-	<expression name="lm_menu_last_any">[String.IsEqual(Window(home).Property(lm.menu.last),9001) + Control.IsVisible(9101)] | [String.IsEqual(Window(home).Property(lm.menu.last),9002) + Control.IsVisible(9102)] | [String.IsEqual(Window(home).Property(lm.menu.last),9003) + Control.IsVisible(9103)] | [String.IsEqual(Window(home).Property(lm.menu.last),9005) + Control.IsVisible(9105)] | [String.IsEqual(Window(home).Property(lm.menu.last),9006) + Control.IsVisible(9106)] | [String.IsEqual(Window(home).Property(lm.menu.last),9021) + Control.IsVisible(9121)] | [String.IsEqual(Window(home).Property(lm.menu.last),9022) + Control.IsVisible(9122)] | [String.IsEqual(Window(home).Property(lm.menu.last),9023) + Control.IsVisible(9123)] | [String.IsEqual(Window(home).Property(lm.menu.last),9024) + Control.IsVisible(9124)] | [String.IsEqual(Window(home).Property(lm.menu.last),9025) + Control.IsVisible(9125)]</expression>
+	<expression name="lm_menu_last_any">[String.IsEqual(Window(home).Property(lm.menu.last),9001) + Control.IsVisible(9101)] | [String.IsEqual(Window(home).Property(lm.menu.last),9002) + Control.IsVisible(9102)] | [String.IsEqual(Window(home).Property(lm.menu.last),9003) + Control.IsVisible(9103)] | [String.IsEqual(Window(home).Property(lm.menu.last),9004) + Control.IsVisible(9104)] | [String.IsEqual(Window(home).Property(lm.menu.last),9007) + Control.IsVisible(9107)] | [String.IsEqual(Window(home).Property(lm.menu.last),9005) + Control.IsVisible(9105)] | [String.IsEqual(Window(home).Property(lm.menu.last),9006) + Control.IsVisible(9106)] | [String.IsEqual(Window(home).Property(lm.menu.last),9008) + Control.IsVisible(9108)] | [String.IsEqual(Window(home).Property(lm.menu.last),9021) + Control.IsVisible(9121)] | [String.IsEqual(Window(home).Property(lm.menu.last),9022) + Control.IsVisible(9122)] | [String.IsEqual(Window(home).Property(lm.menu.last),9023) + Control.IsVisible(9123)] | [String.IsEqual(Window(home).Property(lm.menu.last),9024) + Control.IsVisible(9124)] | [String.IsEqual(Window(home).Property(lm.menu.last),9025) + Control.IsVisible(9125)]</expression>
 	<expression name="lm_section_9005">Window.IsActive(1107) | $EXP[lm_from_search]</expression>
 	<expression name="lm_section_9006">Window.IsActive(settings) | Window.IsActive(1160) | Window.IsActive(1161) | Window.IsActive(1162) | Window.IsActive(1163) | Window.IsActive(1164) | Window.IsActive(1165) | Window.IsActive(1166) | Window.IsActive(1167)</expression>
 	<expression name="lm_from_bar">!String.IsEmpty(Window(home).Property(lm.bar.in)) + Player.HasAudio + !String.IsEmpty(Window(home).Property(lm.before.bar))</expression>
@@ -108,7 +112,11 @@
 		<value condition="String.IsEqual(ListItem.DBType,album)">lexmedia/icons/Album.png</value>
 		<value>lexmedia/icons/Movie.png</value>
 	</variable>
+	<expression name="lm_music_folder_card">String.IsEqual(ListItem.Property(lm_folder),1) | [Window.IsActive(music) + $EXP[lm_folder_grid] + ListItem.IsFolder]</expression>
 	<variable name="LM_PlaceholderMusic">
+		<value condition="ListItem.IsParentFolder">lexmedia/icons/ArrowBack.png</value>
+		<value condition="Window.IsActive(favouritesbrowser)">lexmedia/icons/Star.png</value>
+		<value condition="$EXP[lm_music_folder_card]">lexmedia/icons/Folder.png</value>
 		<value condition="!String.IsEmpty(ListItem.Property(plist))">lexmedia/icons/PlaylistPlay.png</value>
 		<value condition="$EXP[lm_station_page]">lexmedia/icons/LiveTv.png</value>
 		<value condition="String.IsEqual(ListItem.DBType,artist)">lexmedia/icons/Mic.png</value>
@@ -116,7 +124,8 @@
 		<value>lexmedia/icons/Album.png</value>
 	</variable>
 	<variable name="LM_SquareArt">
-		<value condition="!String.IsEmpty(ListItem.Art(thumb))">$INFO[ListItem.Art(thumb)]</value>
+		<value condition="!String.IsEmpty(ListItem.Art(thumb)) | Window.IsActive(favouritesbrowser)">$INFO[ListItem.Art(thumb)]</value>
+		<value condition="$EXP[lm_music_folder_card]">$INFO[ListItem.FolderPath]folder.jpg</value>
 		<value>$INFO[ListItem.Icon]</value>
 	</variable>
 
@@ -140,13 +149,13 @@
 					<width>{{min(w,h)/3}}</width>
 					<height>{{min(w,h)/3}}</height>
 					<texture colordiffuse="lm_textMuted">[["$VAR[LM_PlaceholderMusic]" if shape == "square" else "$VAR[LM_PlaceholderVideo]"]]</texture>
-					<visible>String.IsEmpty(ListItem.Art([["thumb" if shape == "square" else "poster" if shape == "poster" else "fanart"]]))</visible>
+					<visible>String.IsEmpty(ListItem.Art([["thumb" if shape == "square" else "poster" if shape == "poster" else "fanart"]]))[[' | ListItem.IsParentFolder' if shape == 'square' else '']]</visible>
 				</control>
 				<control type="image">
 					<width>{{w}}</width>
 					<height>{{h}}</height>
 					<aspectratio scalediffuse="false">scale</aspectratio>
-					<visible>[["!$EXP[lm_station_art]" if shape == "square" else "true"]]</visible>
+					<visible>[["!$EXP[lm_station_art] + !ListItem.IsParentFolder" if shape == "square" else "true"]]</visible>
 					<texture background="true" diffuse="lexmedia/[[canvas]]/mask_[[shape]]_[[d]].png">$VAR[[[art]]]</texture>
 				</control>
 				<repeat v="(1,) if shape == 'square' else ()">
@@ -154,7 +163,7 @@
 					<width>{{w}}</width>
 					<height>{{h}}</height>
 					<aspectratio scalediffuse="false">keep</aspectratio>
-					<visible>$EXP[lm_station_art]</visible>
+					<visible>$EXP[lm_station_art] + !ListItem.IsParentFolder</visible>
 					<texture background="true" diffuse="lexmedia/[[canvas]]/mask_[[shape]]_[[d]].png">$VAR[[[art]]]</texture>
 				</control>
 				</repeat>
@@ -274,8 +283,10 @@
 		<param name="d5if">false</param><param name="d5to">noop</param>
 		<param name="u6if">false</param><param name="u6to">noop</param>
 		<param name="u7if">false</param><param name="u7to">noop</param>
+		<param name="u8if">false</param><param name="u8to">noop</param>
 		<param name="d6if">false</param><param name="d6to">noop</param>
 		<param name="d7if">false</param><param name="d7to">noop</param>
+		<param name="d8if">false</param><param name="d8to">noop</param>
 		<param name="then">noop</param>
 		<param name="thenif">false</param>
 		<param name="inside">noop</param>
@@ -341,13 +352,13 @@
 					<onclick condition="![$PARAM[plain]]">ActivateWindow(MusicPlaylist)</onclick>
 					<onup>SetProperty(lm.menu,open,home)</onup>
 					<onup condition="$PARAM[upif]">$PARAM[upto]</onup>
-					<repeat n="1..7">
+					<repeat n="1..8">
 					<onup condition="$PARAM[u[[n]]if]">$PARAM[u[[n]]to]</onup>
 					</repeat>
 					<onup>$PARAM[up]</onup>
 					<ondown>SetProperty(lm.menu,open,home)</ondown>
 					<ondown condition="$PARAM[downif]">$PARAM[downto]</ondown>
-					<repeat n="1..7">
+					<repeat n="1..8">
 					<ondown condition="$PARAM[d[[n]]if]">$PARAM[d[[n]]to]</ondown>
 					</repeat>
 					<ondown>$PARAM[down]</ondown>
@@ -408,7 +419,7 @@
 	<repeat id="[*range(9001, 9011), *range(9021, 9026)]">
 	<variable name="LM_MenuColour_[[id]]">
 		<value condition="[["Control.HasFocus(9010)" if id == 9010 else "Control.HasFocus(" + str(id) + ") + $EXP[lm_menu_open]"]]">$VAR[LM_FocusInk]</value>
-		<value condition="[["$EXP[lm_section_" + str(id) + "]" if id in (9001, 9003, 9005, 9006, 9021, 9022, 9023, 9024, 9025) else "true" if id == 9010 else "false"]]">lm_text</value>
+		<value condition="[["$EXP[lm_section_" + str(id) + "]" if id in (9001, 9003, 9004, 9005, 9006, 9007, 9008, 9021, 9022, 9023, 9024, 9025) else "true" if id == 9010 else "false"]]">lm_text</value>
 		<value>lm_textMuted</value>
 	</variable>
 	</repeat>
@@ -419,7 +430,7 @@
 
 	<repeat digits="ORDERS">
 	<include name="LM_MenuLibs_[[digits]]">
-		<description>The entries of the menu in a grouplist. With the libraries in the menu they stand in the order of the libraries and replace Libraries; without them Libraries stands for every library, Radio included. Up and Down pass over the ones that are not shown. Home and the music entry lead down to the first library that is shown, or to Search when every library is hidden.</description>
+		<description>Library shortcuts replace Libraries and follow the library order. Without shortcuts, Libraries includes Radio. Live TV and Favourites follow the libraries before Search. Up and Down skip hidden entries.</description>
 		<param name="home">ActivateWindow(Home)</param>
 		<param name="libraries">ActivateWindow(1140)</param>
 		<param name="search">ActivateWindow(1107)</param>
@@ -436,8 +447,12 @@
 				<param name="d[[n]]if">[[pair[0] ]]</param>
 				<param name="d[[n]]to">[[pair[1] ]]</param>
 				</repeat>
-				<param name="d6if">$EXP[lm_menu_libs]</param>
-				<param name="d6to">9005</param>
+				<param name="d6if">$EXP[lm_menu_libs] + $EXP[lm_menu_live_tv]</param>
+				<param name="d6to">9004</param>
+				<param name="d7if">$EXP[lm_menu_libs] + $EXP[lm_menu_favourites]</param>
+				<param name="d7to">9007</param>
+				<param name="d8if">$EXP[lm_menu_libs]</param>
+				<param name="d8to">9005</param>
 				<param name="icon">Home</param>
 				<param name="label">$LOCALIZE[31940]</param>
 				<param name="click">$PARAM[home]</param>
@@ -463,8 +478,12 @@
 				<param name="d[[n]]if">[[pair[0] ]]</param>
 				<param name="d[[n]]to">[[pair[1] ]]</param>
 				</repeat>
-				<param name="d6if">$EXP[lm_menu_libs]</param>
-				<param name="d6to">9005</param>
+				<param name="d6if">$EXP[lm_menu_libs] + $EXP[lm_menu_live_tv]</param>
+				<param name="d6to">9004</param>
+				<param name="d7if">$EXP[lm_menu_libs] + $EXP[lm_menu_favourites]</param>
+				<param name="d7to">9007</param>
+				<param name="d8if">$EXP[lm_menu_libs]</param>
+				<param name="d8to">9005</param>
 				<param name="icon">Home</param>
 				<param name="label">$LOCALIZE[31944]</param>
 				<param name="click">noop</param>
@@ -478,6 +497,10 @@
 				<param name="upto">9002</param>
 				<param name="up">9001</param>
 				<param name="down">9005</param>
+				<param name="downif">$EXP[lm_menu_live_tv]</param>
+				<param name="downto">9004</param>
+				<param name="d1if">$EXP[lm_menu_favourites]</param>
+				<param name="d1to">9007</param>
 				<param name="icon">VideoLibrary</param>
 				<param name="label">$LOCALIZE[31941]</param>
 				<param name="click">$PARAM[libraries]</param>
@@ -537,24 +560,27 @@
 				<param name="d[[n]]if">[[pair[0] ]]</param>
 				<param name="d[[n]]to">[[pair[1] ]]</param>
 				</repeat>
+				<param name="d6if">$EXP[lm_menu_live_tv]</param>
+				<param name="d6to">9004</param>
+				<param name="d7if">$EXP[lm_menu_favourites]</param>
+				<param name="d7to">9007</param>
 			</include>
 			</repeat>
 			<include content="LM_MenuItem">
-				<param name="group">9105</param>
-				<param name="id">9005</param>
-				<param name="current">$EXP[lm_section_9005]</param>
+				<param name="group">9104</param>
+				<param name="id">9004</param>
+				<param name="visible">$EXP[lm_menu_live_tv]</param>
+				<param name="current">$EXP[lm_section_9004]</param>
 				<param name="up">9003</param>
-				<param name="down">9006</param>
-				<param name="icon">Search</param>
-				<param name="label">$LOCALIZE[137]</param>
-				<param name="click">$PARAM[search]</param>
-				<param name="leftif">![$EXP[lm_section_9005]] + !String.IsEmpty(Window(home).Property(lm.pages.search))</param>
-				<param name="left">LexMedia(page_restore,search)</param>
-				<param name="popif">Window.IsActive(1141)</param>
-				<param name="pop">ClearProperty(lm.pages.search,home)</param>
-				<param name="topif">Window.IsActive(1107)</param>
-				<param name="top">SetFocus(2)</param>
-				<param name="top2">LexMedia(clear)</param>
+				<param name="downif">$EXP[lm_menu_favourites]</param>
+				<param name="downto">9007</param>
+				<param name="down">9005</param>
+				<param name="icon">LiveTv</param>
+				<param name="label">$LOCALIZE[31942]</param>
+				<param name="click">LexMedia(live_tv)</param>
+				<param name="topif">Window.IsActive(tvchannels) | Window.IsActive(tvguide)</param>
+				<param name="top">SetFocus($VAR[LM_TvBelow],0,absolute)</param>
+				<param name="top2">SetFocus(541)</param>
 				<repeat n,pair="[*enumerate(menu_ways(digits, len(menu_libraries(digits)))[0], 1)]">
 				<param name="u[[n]]if">[[pair[0] ]]</param>
 				<param name="u[[n]]to">[[pair[1] ]]</param>
@@ -565,10 +591,72 @@
 				<param name="u7to">9001</param>
 			</include>
 			<include content="LM_MenuItem">
+				<param name="group">9107</param>
+				<param name="id">9007</param>
+				<param name="visible">$EXP[lm_menu_favourites]</param>
+				<param name="current">$EXP[lm_section_9007]</param>
+				<param name="upif">$EXP[lm_menu_live_tv]</param>
+				<param name="upto">9004</param>
+				<param name="up">9003</param>
+				<param name="down">9005</param>
+				<param name="icon">Star</param>
+				<param name="label">$LOCALIZE[1036]</param>
+				<param name="click">ActivateWindow(favouritesbrowser)</param>
+				<param name="topif">Window.IsActive(favouritesbrowser)</param>
+				<param name="top">SetFocus(50,0,absolute)</param>
+				<repeat n,pair="[*enumerate(menu_ways(digits, len(menu_libraries(digits)))[0], 1)]">
+				<param name="u[[n]]if">[[pair[0] ]]</param>
+				<param name="u[[n]]to">[[pair[1] ]]</param>
+				</repeat>
+				<param name="u6if">$EXP[lm_menu_libs] + Player.HasAudio</param>
+				<param name="u6to">9002</param>
+				<param name="u7if">$EXP[lm_menu_libs]</param>
+				<param name="u7to">9001</param>
+			</include>
+			<include content="LM_MenuItem">
+				<param name="group">9105</param>
+				<param name="id">9005</param>
+				<param name="current">$EXP[lm_section_9005]</param>
+				<param name="upif">$EXP[lm_menu_favourites]</param>
+				<param name="upto">9007</param>
+				<param name="up">9003</param>
+				<param name="down">9008</param>
+				<param name="icon">Search</param>
+				<param name="label">$LOCALIZE[137]</param>
+				<param name="click">$PARAM[search]</param>
+				<param name="leftif">![$EXP[lm_section_9005]] + !String.IsEmpty(Window(home).Property(lm.pages.search))</param>
+				<param name="left">LexMedia(page_restore,search)</param>
+				<param name="popif">Window.IsActive(1141)</param>
+				<param name="pop">ClearProperty(lm.pages.search,home)</param>
+				<param name="topif">Window.IsActive(1107)</param>
+				<param name="top">SetFocus(2)</param>
+				<param name="top2">LexMedia(clear)</param>
+				<param name="u1if">$EXP[lm_menu_live_tv]</param>
+				<param name="u1to">9004</param>
+				<repeat n,pair="[*enumerate(menu_ways(digits, len(menu_libraries(digits)))[0], 2)]">
+				<param name="u[[n]]if">[[pair[0] ]]</param>
+				<param name="u[[n]]to">[[pair[1] ]]</param>
+				</repeat>
+				<param name="u7if">$EXP[lm_menu_libs] + Player.HasAudio</param>
+				<param name="u7to">9002</param>
+				<param name="u8if">$EXP[lm_menu_libs]</param>
+				<param name="u8to">9001</param>
+			</include>
+			<include content="LM_MenuItem">
+				<param name="group">9108</param>
+				<param name="id">9008</param>
+				<param name="current">$EXP[lm_section_9008]</param>
+				<param name="up">9005</param>
+				<param name="down">9006</param>
+				<param name="icon">Folder</param>
+				<param name="label">$LOCALIZE[744]</param>
+				<param name="click">LexMedia(files)</param>
+			</include>
+			<include content="LM_MenuItem">
 				<param name="group">9106</param>
 				<param name="id">9006</param>
 				<param name="current">$EXP[lm_section_9006]</param>
-				<param name="up">9005</param>
+				<param name="up">9008</param>
 				<param name="down">9010</param>
 				<param name="icon">Settings</param>
 				<param name="label">$LOCALIZE[5]</param>
@@ -641,7 +729,7 @@
 		</definition>
 	</include>
 	<include name="LM_SideMenu">
-		<description>The side menu of a window. content: where Right leads. Which entry is the current one follows from lm_section_9001 to 9006. home, libraries, search: what these entries do; the section on screen gives the focus back to itself.</description>
+		<description>The side menu of a window. content: where Right leads. The lm_section expressions identify which entry is current. home, libraries, search: what these entries do; the section on screen gives the focus back to itself.</description>
 		<param name="content">5000</param>
 		<param name="home">ActivateWindow(Home)</param>
 		<param name="libraries">ActivateWindow(1140)</param>
@@ -683,22 +771,23 @@
 					<label/>
 					<onfocus condition="$EXP[lm_from_bar]">SetFocus($INFO[Window(home).Property(lm.before.bar)])</onfocus>
 					<onfocus condition="![$EXP[lm_from_bar]]">SetProperty(lm.menu,open,home)</onfocus>
-					<repeat id="(9001,9002,9003,9021,9022,9023,9024,9025,9005,9006)">
+					<repeat id="(9001,9002,9003,9021,9022,9023,9024,9025,9004,9007,9005,9008,9006)">
 					<onfocus condition="String.IsEqual(Window(home).Property(lm.menu.last),[[id]]) + $EXP[lm_menu_last_here] + Control.IsVisible([[id + 100]]) +![$EXP[lm_from_bar]]">SetFocus([[id]])</onfocus>
 					</repeat>
-					<repeat id="(9003,9021,9022,9023,9024,9025,9005,9006)">
+					<repeat id="(9003,9021,9022,9023,9024,9025,9004,9007,9005,9008,9006)">
 					<onfocus condition="$EXP[lm_section_[[id]]] + ![$EXP[lm_from_bar]] + !$EXP[lm_menu_last_shown]">SetFocus([[id]])</onfocus>
 					</repeat>
-					<onfocus condition="![$EXP[lm_menu_last_shown] | $EXP[lm_section_9003] |$EXP[lm_section_9021] | $EXP[lm_section_9022] | $EXP[lm_section_9023] | $EXP[lm_section_9024] | $EXP[lm_section_9025] | $EXP[lm_section_9005] | $EXP[lm_section_9006] | $EXP[lm_from_bar]]">SetFocus(9001)</onfocus>
+					<onfocus condition="![$EXP[lm_menu_last_shown] | $EXP[lm_section_9003] |$EXP[lm_section_9021] | $EXP[lm_section_9022] | $EXP[lm_section_9023] | $EXP[lm_section_9024] | $EXP[lm_section_9025] | $EXP[lm_section_9004] | $EXP[lm_section_9007] | $EXP[lm_section_9005] | $EXP[lm_section_9008] | $EXP[lm_section_9006] | $EXP[lm_from_bar]]">SetFocus(9001)</onfocus>
 					<onup>9001</onup>
 					<ondown>9001</ondown>
 					<onleft>9001</onleft>
 					<onright>$PARAM[content]</onright>
 				</control>
 				<control type="grouplist" id="9100">
-					<top>{{75}}</top>
+					<top>{{28}}</top>
 					<width>{{224}}</width>
-					<height>{{570}}</height>
+					<height>{{608}}</height>
+					<animation effect="slide" end="0,{{28}}" time="0" condition="![Player.HasAudio + $EXP[lm_menulib_cartoons] + $EXP[lm_menulib_movies] + $EXP[lm_menulib_music] + $EXP[lm_menulib_radio] + $EXP[lm_menulib_series]]">Conditional</animation>
 					<orientation>vertical</orientation>
 					<align>center</align>
 					<itemgap>{{8}}</itemgap>
@@ -766,6 +855,112 @@
 						<label>$LOCALIZE[31943]</label>
 						<visible>$EXP[lm_menu_open]</visible>
 					</control>
+				</control>
+			</control>
+		</definition>
+	</include>
+	<variable name="LM_FilesHeading">
+		<value condition="String.IsEqual(Container.FolderPath,sources://video/)">$LOCALIZE[744]  /  $LOCALIZE[3]</value>
+		<value condition="String.IsEqual(Container.FolderPath,sources://music/)">$LOCALIZE[744]  /  $LOCALIZE[2]</value>
+		<value>$LOCALIZE[744]$INFO[Container.FolderName,  /  ,]</value>
+	</variable>
+	<variable name="LM_FilesInk">
+		<value condition="Control.HasFocus(50) | Control.HasFocus(52)">$VAR[LM_FocusInk]</value>
+		<value>lm_text</value>
+	</variable>
+	<variable name="LM_FilesMuted">
+		<value condition="[Control.HasFocus(50) | Control.HasFocus(52)] + !$EXP[lm_pointer]">$VAR[LM_FocusInk]</value>
+		<value>lm_textMuted</value>
+	</variable>
+	<include name="LM_FilesList">
+		<param name="visible">true</param>
+		<param name="icon">Movie</param>
+		<definition>
+			<control type="list" id="$PARAM[id]">
+				<include content="LM_PlayerScroll"><param name="when">Container($PARAM[id]).Position(9)</param><param name="offset">{{720-MINI_HEIGHT-68-640}}</param></include>
+				<left>{{88}}</left>
+				<top>{{68}}</top>
+				<width>{{1144}}</width>
+				<height>{{640}}</height>
+				<orientation>vertical</orientation>
+				<viewtype label="535">list</viewtype>
+				<visible>$PARAM[visible]</visible>
+				<onup>noop</onup>
+				<include content="LM_DownToMiniPlayer"/>
+				<ondown>noop</ondown>
+				<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
+				<onleft>9000</onleft>
+				<onright>noop</onright>
+				<onfocus>ClearProperty(lm.menu,home)</onfocus>
+				<scrolltime tween="cubic" easing="out">200</scrolltime>
+				<repeat look,ink,muted="('item','lm_text','lm_textMuted'),('focused','$VAR[LM_FilesInk]','$VAR[LM_FilesMuted]')">
+				<[[look]]layout width="{{1144}}" height="{{64}}">
+					<control type="image">
+						<width>{{1144}}</width>
+						<height>{{62}}</height>
+						<texture border="{{12}}" colordiffuse="lm_surface">lexmedia/[[canvas]]/box12.png</texture>
+					</control>
+					<repeat f="(1,) if look == 'focused' else ()">
+					<control type="image">
+						<width>{{1144}}</width>
+						<height>{{62}}</height>
+						<texture border="{{12}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/box12.png</texture>
+						<visible>Control.HasFocus($PARAM[id])</visible>
+					</control>
+					</repeat>
+					<repeat icon,seen="('Folder','ListItem.IsFolder'),('$PARAM[icon]','!ListItem.IsFolder')">
+					<control type="image">
+						<left>{{20}}</left>
+						<top>{{19}}</top>
+						<width>{{24}}</width>
+						<height>{{24}}</height>
+						<texture colordiffuse="[[muted]]">lexmedia/icons/[[icon]].png</texture>
+						<visible>[[seen]]</visible>
+					</control>
+					</repeat>
+					<control type="label">
+						<left>{{64}}</left>
+						<width>{{860}}</width>
+						<height>{{62}}</height>
+						<aligny>center</aligny>
+						<font>lm_body</font>
+						<textcolor>[[ink]]</textcolor>
+						<selectedcolor>[[ink]]</selectedcolor>
+						<label>$INFO[ListItem.Label]</label>
+					</control>
+					<control type="label">
+						<left>{{928}}</left>
+						<width>{{200}}</width>
+						<height>{{62}}</height>
+						<align>right</align>
+						<aligny>center</aligny>
+						<font>lm_plain</font>
+						<textcolor>[[muted]]</textcolor>
+						<selectedcolor>[[muted]]</selectedcolor>
+						<label>$INFO[ListItem.Label2]</label>
+					</control>
+				</[[look]]layout>
+				</repeat>
+			</control>
+			<control type="group">
+				<visible>$PARAM[visible]</visible>
+				<left>{{72}}</left>
+				<width>{{1208}}</width>
+				<height>{{68}}</height>
+				<control type="image">
+					<width>{{1208}}</width>
+					<height>{{68}}</height>
+					<texture colordiffuse="lm_background">lexmedia/white.png</texture>
+				</control>
+				<control type="label">
+					<left>{{16}}</left>
+					<top>{{12}}</top>
+					<width>{{1144}}</width>
+					<height>{{48}}</height>
+					<aligny>center</aligny>
+					<font>lm_section</font>
+					<textcolor>lm_text</textcolor>
+					<label>$VAR[LM_FilesHeading]</label>
 				</control>
 			</control>
 		</definition>

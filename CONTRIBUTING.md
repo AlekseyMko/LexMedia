@@ -6,7 +6,9 @@ Open an issue before making a substantial interface or architectural change. For
 
 ## Build and test
 
-Install Python 3.12 or later and uv. From the repository root, run:
+Install Python 3.12 or later and uv. The first build needs an internet connection to download pinned Noto fonts. The builder checks their SHA-256 hashes and caches them in `kodi-skin/build/.cache/fonts/` or `$LEXMEDIA_CACHE/fonts/` if configured.
+
+From the repository root, run:
 
 ```sh
 uv sync --locked

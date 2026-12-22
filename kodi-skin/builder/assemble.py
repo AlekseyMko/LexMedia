@@ -13,7 +13,7 @@ from .template import SCALE, fill
 from .tokens import ROOT, tokens
 
 sys.path.insert(0, str(ROOT / "script/resources/lib"))
-from lexmedia import languages, translations  # noqa: E402
+from lexmedia import languages, palette, translations  # noqa: E402
 
 ADDON = "skin.lexmedia"
 MODIFICATION = "Modified for LexMedia on 2026-12-19."
@@ -112,6 +112,35 @@ def inside(text, tag):
     return text[text.index(f"<{tag}>") + len(tag) + 2:text.rindex(f"</{tag}>")].strip("\n") + "\n"
 
 
+SHEET_SETTLING = "!String.IsEmpty(Window(home).Property(lm.sheet.settling))"
+
+
+def with_ready(timers):
+    """Timers that place a first focus say with <pending> when they still will; lm.ready stands while none will.
+
+    `start`, alone or leading `start | ...`, stands for the timer's own start condition. Kodi does not know <pending>, so it is left out of the output."""
+    pending = []
+    for block in re.findall(r"<timer>.*?</timer>", timers, re.S):
+        condition = re.search(r"<pending>(.*?)</pending>", block, re.S)
+        if condition:
+            start = re.search(r"<start>(.*?)</start>", block, re.S).group(1)
+            text = condition.group(1)
+            pending.append(start if text == "start" else re.sub(r"^start \|", lambda _: f"[{start}] |", text))
+    pending.append(SHEET_SETTLING)
+    settled = " + ".join(f"![{condition}]" for condition in pending)
+    busy = " | ".join(f"[{condition}]" for condition in pending)
+    ready = ("\t<timer>\n\t\t<name>lm_ready</name>\n"
+             "\t\t<description>No first focus is still to come: a key now lands where the screen shows</description>\n"
+             f"\t\t<start>{settled}</start>\n\t\t<stop>{busy}</stop>\n"
+             "\t\t<onstart>SetProperty(lm.ready,1,home)</onstart>\n"
+             "\t\t<onstart>SetProperty(lm.signals,1,home)</onstart>\n\t</timer>\n"
+             "\t<timer>\n\t\t<name>lm_busy</name>\n"
+             "\t\t<description>A first focus is still to come; set on start, since Kodi drops timers without their onstop on a reload</description>\n"
+             f"\t\t<start>{busy}</start>\n\t\t<stop>{settled}</stop>\n"
+             "\t\t<onstart>ClearProperty(lm.ready,home)</onstart>\n\t</timer>\n")
+    return re.sub(r"[ \t]*<pending>.*?</pending>\n", "", timers, flags=re.S) + ready
+
+
 def keymap():
     """One keymap of the areas' sections. A window belongs to one area: Kodi would merge two sections of it without a word."""
     sections = merged("keymap section", ((area, dict(re.findall(r"^  <(\w+)>\n(.*?)^  </\1>\n", text, re.S | re.M)))
@@ -137,6 +166,25 @@ def colours(palette):
 def colour_file(stock, palette):
     given = dict(re.findall(r'<color name="([^"]+)">([^<]+)</color>', stock)) | colours(palette)
     return f"<!-- {MODIFICATION} -->\n<colors>\n" + "".join(f'\t<color name="{name}">{value}</color>\n' for name, value in given.items()) + "</colors>\n"
+
+
+def profile_colours(target, defaults):
+    roles = {name: name.removeprefix("lm_") for name in colours(defaults) if name.startswith("lm_")} | STOCK_COLOURS
+    names = "|".join(roles)
+    token = re.compile(rf'(<(?:\w*color|colordiffuse|value|param)\b[^<>]*>|colordiffuse=")({names})(?=<|")')
+    variables = "".join(
+        f'<variable name="LM_Profile_{role}">\n'
+        f'\t<value condition="String.IsEqual(Skin.CurrentColourTheme,custom) + !String.IsEmpty(Skin.String(custom_{role}))">'
+        f'$INFO[Skin.String(custom_{role})]</value>\n\t<value>lm_{role}</value>\n</variable>\n'
+        for role in sorted(set(roles.values())))
+    for canvas in CANVASES:
+        for file in (target / canvas).glob("*.xml"):
+            text = file.read_text()
+            updated = token.sub(lambda m: f"{m[1]}$VAR[LM_Profile_{roles[m[2]]}]", text)
+            if file.name == include_file("shared"):
+                updated = insert(updated, "</includes>", variables)
+            if updated != text:
+                file.write_text(updated)
 
 
 def font_entries():
@@ -207,8 +255,8 @@ def patch(target):
 
 def addon_xml(stock):
     text = re.sub(r'<addon id="skin.estuary"[^>]*>',
-                  f'<addon id="{ADDON}" version="0.1.0" name="LexMedia" provider-name="Alex (Oleksii Mykhailenko)">', stock, count=1)
-    text = insert(text, "\t</requires>", '\t\t<import addon="script.lexmedia" version="0.2.0"/>\n')
+                  f'<addon id="{ADDON}" version="0.1.1" name="LexMedia" provider-name="Alex (Oleksii Mykhailenko)">', stock, count=1)
+    text = insert(text, "\t</requires>", '\t\t<import addon="script.lexmedia" version="0.2.1"/>\n')
     text = insert(text, '\t\t<res width="1920" height="1440"',
                   '\t\t<res width="3840" height="2160" aspect="16:9" default="false" folder="uhd" />\n')
     head, _ = text.split('<extension point="xbmc.addon.metadata">')
@@ -277,7 +325,7 @@ def build(out):
         stock_fonts = stock_fonts.replace(f"<filename>{name}</filename>", f"<filename>{FONT_FILES[face]}</filename>")
     (xml / "Font.xml").write_text(insert(stock_fonts, "\t</fontset>", font_entries(), -1))
     timers = (fill(text, names(DEFAULT), DEFAULT) if area == "shared" else text for area, text in area_files("timers.xml"))
-    (xml / "Timers.xml").write_text(insert((xml / "Timers.xml").read_text(), "</timers>", calls.written("".join(inside(text, "timers") for text in timers))))
+    (xml / "Timers.xml").write_text(insert((xml / "Timers.xml").read_text(), "</timers>", calls.written(with_ready("".join(inside(text, "timers") for text in timers)))))
     windows = merged("window", ((area, {file.name: file for file in sorted((ROOT / f"src/areas/{area}/windows").glob("*.xml"))}) for area in AREAS))
     for canvas in CANVASES:
         (target / canvas).mkdir(exist_ok=True)
@@ -287,6 +335,7 @@ def build(out):
             text = calls.written(fill(file.read_text(), names(canvas), canvas))
             (target / canvas / name).write_text(stand_in(text) if name.startswith("Custom") and canvas != DEFAULT else text)
 
+    profile_colours(target, palettes["oled"])
     mark_modified_xml(target / "addon.xml")
     for canvas in CANVASES:
         for file in (target / canvas).glob("*.xml"):
@@ -309,5 +358,6 @@ def build(out):
     (script / "resources/lib/lexmedia/widths.json").write_text(json.dumps(widths(), ensure_ascii=False))
     finished = dict(re.findall(r'<color name="([^"]+)">([^<]+)</color>', (target / "colors/defaults.xml").read_text()))
     six = {theme: {role: palettes[theme][role] for role in SIX} for theme in THEMES}
-    (script / "resources/lib/lexmedia/colours.json").write_text(json.dumps({"stock": finished, "roles": STOCK_COLOURS, "themes": six}))
+    (target / "colors/custom.xml").write_text(palette.file(finished, six["oled"], STOCK_COLOURS))
+    (script / "resources/lib/lexmedia/colours.json").write_text(json.dumps({"themes": six}))
     return target

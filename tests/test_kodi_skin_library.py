@@ -131,7 +131,8 @@ def episode(season, number, playcount=0, position=0, lastplayed=""):
     ([episode(1, 1, 1), episode(1, 2)], (1, 2)),
     ([episode(1, 1), episode(1, 2, 1), episode(2, 1)], (2, 1)),
     ([episode(1, 1, 1), episode(1, 2, 0, 60, "2"), episode(1, 3, 0, 60, "1")], (1, 2)),
-    ([episode(1, 1, 1), episode(1, 2, 1)], (1, 1))])
+    ([episode(1, 1, 1), episode(1, 2, 1)], (1, 1)),
+    ([episode(1, 1, 1), episode(1, 2, 1, 60, "2"), episode(1, 3)], (1, 3))])
 def test_the_episode_to_open_on(episodes, wanted):
     found = titles.next_episode(episodes)
     assert (found["season"], found["episode"]) == wanted
@@ -238,7 +239,8 @@ def test_music_is_found_by_the_names_of_folders_and_files(tmp_path):
         file = tmp_path / name
         file.parent.mkdir(parents=True, exist_ok=True)
         file.touch()
-    albums, songs = search.music_files("cat", f"{tmp_path}/")
+    from lexmedia import music
+    albums, songs = search.music_files("cat", f"{tmp_path}/", music.LocalAccess(str(tmp_path), lambda: True))
     assert [album["title"] for album in albums] == ["Album of Cats"]
     assert [(song["artist"], song["title"]) for song in songs] == [("Cat Stevens", "Wild World"), ("Dio", "Cat Dance")]
     assert search.song_of("/fixtures/Music/Jazz/Solo.mp3")["title"] == "Solo"

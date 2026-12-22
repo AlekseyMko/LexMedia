@@ -1,5 +1,6 @@
 import importlib
 import sys
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 
@@ -9,11 +10,30 @@ LIB = Path(__file__).resolve().parents[1] / "kodi-skin/script/resources/lib"
 sys.path.insert(0, str(LIB))
 
 
+@pytest.mark.parametrize("canvas", ["xml", "uhd"])
+def test_fresh_sidebar_search_focuses_input_without_overriding_detail_return(canvas):
+    from builder.assemble import names
+    from builder.template import fill
+
+    template = LIB.parents[2] / "src/areas/library/windows/Custom_1107_SearchDialog.xml"
+    root = ET.fromstring(fill(template.read_text(), names(canvas), canvas))
+    assert root.findtext("defaultcontrol[@always='true']") == "2"
+    actions = root.findall("onload")
+    restore = next(node for node in actions if node.text == "SetFocus($INFO[Window(home).Property(lm.search.focus)])")
+    assert "!String.IsEmpty(Window(home).Property(lm.return))" in restore.get("condition")
+    assert actions.index(restore) < [node.text for node in actions].index("ClearProperty(lm.return,home)")
+    for row in (1000, 1001, 1047):
+        clicks = root.findall(f".//control[@id='{row}']/onclick")
+        assert clicks[0].text == f"SetProperty(lm.search.focus,{row},home)"
+        assert clicks[1].text == f"LexMedia(result,{row - 1000})"
+
+
 @pytest.fixture
 def area(monkeypatch):
     for name in ("xbmc", "xbmcgui", "xbmcvfs"):
         monkeypatch.setitem(sys.modules, name, ModuleType(name))
     module = importlib.import_module("lexmedia.area_library")
+    monkeypatch.setattr(module.library_folders, "load", lambda: {})
     hidden = set()
     props, calls, builtins = {}, [], []
     field = ["cat"]
@@ -25,14 +45,15 @@ def area(monkeypatch):
                  "file": "/fixtures/Video/TV Shows/Cat/S1E1.mkv", "art": {}}]
     stations = [{"channelid": 5, "label": "Cat FM"}]
     data = {"VideoLibrary.GetMovies": ("movies", movies), "VideoLibrary.GetTVShows": ("tvshows", shows),
-            "VideoLibrary.GetEpisodes": ("episodes", episodes), "PVR.GetChannels": ("channels", stations)}
+            "VideoLibrary.GetEpisodes": ("episodes", episodes), "PVR.GetChannels": ("channels", stations),
+            "Settings.GetSettingValue": ("value", False)}
 
     def call(method, params):
         calls.append(method)
         key, value = data[method]
         return {key: value}
 
-    def music_files(query, roots):
+    def music_files(query, roots, access):
         assert roots == ("/media/music/",)
         calls.append("music")
         return [{"title": "Cat album", "folder": "/fixtures/Music/Cat"}], [{"title": "Cat song", "artist": "", "folder": "", "file": "/fixtures/Music/Cat/song.mp3"}]
@@ -46,7 +67,10 @@ def area(monkeypatch):
     monkeypatch.setattr(module.search, "music_files", music_files)
     from lexmedia import area_music
     monkeypatch.setattr(area_music, "music_roots", lambda: ("/media/music/",))
-    monkeypatch.setattr(module.music, "contents", lambda folder: ([], []))
+    monkeypatch.setattr(area_music, "local_music_access", lambda *args: module.music.LocalAccess(("/media/music/",), lambda: True))
+    monkeypatch.setattr(area_music, "local_music_scan_key", lambda: "fixture-access")
+    monkeypatch.setattr(area_music, "tagged_songs", lambda options: [])
+    monkeypatch.setattr(module.music, "contents", lambda *args: ([], []))
     monkeypatch.setattr(module.music, "cover", lambda *args: "")
     monkeypatch.setattr(module.music, "embedded", lambda *args: "")
     monkeypatch.setattr(module.wrap, "faces", lambda: {"Regular": module.wrap.Face({})})
@@ -72,6 +96,88 @@ def test_hide_cartoons_does_not_hide_movies(area):
     found = area.module.found_for("cat")
     assert [item["movieid"] for item in found["movies"]] == [1]
     assert "Cat Cartoon" not in [item["name"] for item in found["people"]]
+
+
+def test_search_uses_configured_categories_and_invalidates_cached_results(area, monkeypatch):
+    module = area.module
+    selections = {"movies": ["/media/films"], "cartoons": ["/media/cartoons"]}
+    monkeypatch.setattr(module.library_folders, "load", lambda: selections)
+    area.hidden.update({"hide_music", "hide_radio", "hide_series"})
+    original_key = module.search_key("cat")
+    found = module.found_for("cat")
+    assert [item["movieid"] for item in found["movies"]] == [1, 2]
+    assert all(module.result_row("movies", item, module.titles.texts("en"))[-1] == "Movies" for item in found["movies"])
+    selections["movies"] = ["/other"]
+    assert module.search_key("cat") != original_key
+    found = module.found_for("cat")
+    assert not found["movies"] and not found["people"]
+
+
+def test_series_folder_view_uses_episodes_of_selected_shows(area, monkeypatch):
+    module = area.module
+    selections = {"shows": ["/selected"]}
+    monkeypatch.setattr(module.library_folders, "load", lambda: selections)
+
+    def call(method, params):
+        if method == "VideoLibrary.GetTVShows":
+            assert params["filter"] == {"field": "path", "operator": "startswith", "value": "/selected/"}
+            return {"tvshows": [{"tvshowid": 12}]}
+        return {"episodes": [{"file": "/selected/one.mkv", "tvshowid": 12},
+                             {"file": "/other/shared.mkv", "tvshowid": 12},
+                             {"file": "/other/one.mkv", "tvshowid": 13}]}
+
+    monkeypatch.setattr(module.kodi, "call", call)
+    assert module.source_paths("shows") == {"/selected/one.mkv"}
+
+
+def test_search_uses_episodes_from_selected_shows(area, monkeypatch):
+    module = area.module
+    selections = {"shows": ["/selected"]}
+    monkeypatch.setattr(module.library_folders, "load", lambda: selections)
+    area.hidden.update({"hide_movies", "hide_cartoons", "hide_music", "hide_radio"})
+
+    def call(method, params):
+        if method == "VideoLibrary.GetTVShows":
+            assert params["filter"] == {"field": "path", "operator": "startswith", "value": "/selected/"}
+            return {"tvshows": [{"tvshowid": 12, "title": "Cat show", "cast": [], "art": {}}]}
+        return {"episodes": [area.episodes[0] | {"tvshowid": 12, "file": "/selected/episode.mkv"},
+                             area.episodes[0] | {"tvshowid": 12, "episodeid": 6, "file": "/other/shared.mkv"},
+                             area.episodes[0] | {"tvshowid": 13, "episodeid": 5}]}
+
+    monkeypatch.setattr(module.kodi, "call", call)
+    found = module.found_for("cat")
+    assert [item["tvshowid"] for item in found["shows"]] == [12]
+    assert [item["episodeid"] for item in found["episodes"]] == [4]
+
+
+def test_genres_are_read_from_selected_library_folders(area, monkeypatch):
+    module = area.module
+    monkeypatch.setattr(module.library_folders, "load", lambda: {"movies": ["/selected"]})
+    monkeypatch.setattr(module, "current_library", lambda: "movies")
+    rows = []
+
+    def call(method, params):
+        assert method == "VideoLibrary.GetMovies"
+        assert params["filter"] == {"field": "path", "operator": "startswith", "value": "/selected/"}
+        return {"movies": [{"genre": ["Comedy"], "art": {}}]}
+
+    monkeypatch.setattr(module.kodi, "call", call)
+    monkeypatch.setattr(module, "put_rows", lambda name, items, count: rows.extend(items))
+    module.genres()
+    assert [row["name"] for row in rows] == ["Comedy"]
+
+
+def test_search_without_consent_uses_indexed_metadata(area, monkeypatch):
+    module = area.module
+    from lexmedia import area_music
+    monkeypatch.setattr(area_music, "local_music_access", lambda *args: module.music.NO_ACCESS)
+    monkeypatch.setattr(area_music, "local_music_scan_key", lambda: "")
+    monkeypatch.setattr(module.search, "music_files", lambda *args: pytest.fail("direct scan without consent"))
+    monkeypatch.setattr(area_music, "tagged_songs", lambda options: [{"albumid": 7, "album": "Cat album", "title": "Cat song", "artist": ["Artist"], "file": "smb://nas/music/track.mp3"}])
+    found = module.found_for("cat")
+    assert found["albums"][0]["title"] == "Cat album"
+    assert found["albums"][0]["path"].startswith(area_music.tag_music.SONGS)
+    assert found["songs"][0]["file"] == "smb://nas/music/track.mp3"
 
 
 def test_search_episode_keeps_the_id_and_uses_details_preference(area, monkeypatch):

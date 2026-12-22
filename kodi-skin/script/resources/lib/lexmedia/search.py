@@ -80,10 +80,22 @@ def song_of(file):
     return {"title": title if dash else name, "artist": artist if dash else "", "file": file, "folder": os.path.basename(os.path.dirname(file))}
 
 
-def music_files(query, root):
+def music_files(query, root, access=music.NO_ACCESS):
     """Albums and songs whose names match in the configured music folders."""
-    songs = [song_of(file) for file in music.own_songs(root)]
+    songs = [song_of(file) | {"thumbnail": music.embedded(file)} for file in music.own_songs(root, access)]
     folders = {os.path.dirname(song["file"]) for song in songs} - {place.rstrip("/") for place in music.as_roots(root)}
     albums = [{"title": os.path.basename(folder), "folder": folder} for folder in sorted(folders)]
     return (best(query, albums, lambda album: (album["title"],)),
             best(query, songs, lambda song: (song["title"], song["artist"], f"{song['artist']} {song['title']}")))
+
+
+def indexed_music(query, songs):
+    from . import tag_music
+    albums = [{"title": title, "path": tag_music.address("tracks", albums=key, title=title),
+               "folders": {os.path.dirname(song["file"]) for song in tracks},
+               "thumbnail": next((song["thumbnail"] for song in tracks if song.get("thumbnail")), "")}
+              for key, title, tracks in tag_music.entries(songs, "albums")]
+    rows = [{"title": song.get("title", ""), "artist": ", ".join(song.get("artist", [])), "folder": song.get("album", ""),
+             "file": song["file"], "thumbnail": song.get("thumbnail", "")} for song in songs]
+    return (best(query, albums, lambda album: (album["title"],)),
+            best(query, rows, lambda song: (song["title"], song["artist"], f"{song['artist']} {song['title']}")))

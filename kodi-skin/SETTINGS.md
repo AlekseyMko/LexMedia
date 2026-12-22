@@ -20,7 +20,7 @@ The status `works` marks an implemented setting. A `table` entry stores a settin
 | `download_on_wifi_only` | server | hub | Require Wi-Fi | dropped | dropped | downloads |
 | `auto_remove_watched_downloads` | server | hub | Remove watched copies | dropped | dropped | downloads |
 | `video_player_controls` | interface | hub | Player controls | opens page `keyboard_shortcuts` | nearest | a read-only page listing the player keys of this skin; Kodi's keymap cannot be edited from a skin |
-| `video_player_navigation` | interface | hub | Player navigation | skin setting `no_player_arrows` (unset = on) | works | off: Up and Down change the volume instead of opening the panel |
+| `video_player_navigation` | interface | player_buttons | Up and Down during playback | skin setting `player_arrows` (MENU=unset, VOLUME=volume, CHAPTERS=chapters) | works | Up and Down in the full-screen video open the panel, change the volume or jump to the next or previous chapter as in Kodi |
 | `cast_allow` | server | hub | Allow casting | dropped | dropped | casting |
 | `watch_together_relay` | server | hub | Group viewing relay | dropped | dropped | watch together |
 | `crash_reporting` | server | hub | Send crash reports | dropped | dropped | telemetry of the app |
@@ -34,7 +34,7 @@ The status `works` marks an implemented setting. A `table` entry stores a settin
 | `import_settings` | server | hub | Load preferences | dropped | dropped | backup is the repo's job |
 | `about` | server | hub | App information | dropped | dropped | Kodi's system information is in Advanced |
 | `language` | interface | general | Interface language | Kodi setting `locale.language` | works | every language Kodi has a pack for, in the order of the original's language list (Kazakh has no Kodi pack); a pack that is not installed is fetched from Kodi's repository when it is chosen |
-| `startup_section` | interface | general | Open on launch | Kodi setting `lookandfeel.startupwindow` | nearest | Kodi's startup windows are a fixed list: Home, Videos and the radio list; Search and Explore are not in it |
+| `startup_section` | interface | general | Open on launch | Kodi setting `lookandfeel.startupwindow` | nearest | Kodi's startup windows are a fixed list (Home, Videos, the TV and radio channels and guides among them); Search and Explore are not in it. Live TV (beta) opens the TV channels, and Home when there are none once the PVR is ready |
 | `force_tv_mode` | interface | general | Use TV layout | dropped | dropped | a Kodi skin is always the television form |
 | `start_in_fullscreen` | interface | general | Launch full screen | dropped | dropped | Kodi on this box always starts full screen; a window has no use on a television |
 | `theme` | interface | appearance | Theme | opens page `theme` | works | built in and ready themes; System follows the desktop's light or dark side |
@@ -52,7 +52,7 @@ The status `works` marks an implemented setting. A `table` entry stores a settin
 | `show_server_name_on_hubs` | interface | appearance | Identify servers | skin setting `hub_server` (set = on) | works | the headings of the rows on home end with the name of this Kodi |
 | `group_libraries_by_server` | interface | appearance | Organize libraries by server | dropped | dropped | there are no servers to group by |
 | `show_unwatched_count` | interface | appearance | Unwatched totals | skin setting `hide_unwatched_count` (unset = on) | works | the number of unwatched episodes on show and season cards |
-| `live_tv_default_favorites` | interface | appearance | Open favorites first | skin setting `radio_favourites` (set = on) | works | the radio opens on the group Favourites when Kodi has one |
+| `live_tv_default_favorites` | interface | appearance | Open favorites first | skin setting `radio_favourites` (set = on) | works | the TV channels and the radio open on the group Favourites when Kodi has one |
 | `mpv_config` | page | video_playback | mpv options | dropped | dropped | engine file of the original, Kodi has no counterpart |
 | `hardware_decoding` | player | video_playback | Hardware acceleration | Kodi setting `videoplayer.usevaapi` | works |  |
 | `enable_hdr` | player | video_playback | HDR output | dropped | dropped | on Linux Kodi has no HDR switch (allowedhdrformats is Android only) |

@@ -86,17 +86,29 @@ def art_enabled():
 
 
 def serve():
+    from . import area_settings
+
     listener = Listener()
     kodi.home().setProperty(LISTENING, "1")
-    if xbmc.getSkinDir() == SKIN:  # another skin may have a list of its own under the same number
+    active = xbmc.getSkinDir() == SKIN
+    if active:  # another skin may have a list of its own under the same number
         listener.start(["refresh"])
         listener.start(["start"])
+    else:
+        area_settings.THEME_PENDING.set()
     check = 0
     while not listener.waitForAbort(HEARS_EVERY_S):  # Kodi hands the calls over only between two waits, which are 100 ms long by themselves
         now = time.monotonic()
         if now < check:
             continue
         check = now + 1
+        if xbmc.getSkinDir() != SKIN:
+            if active:
+                area_settings.THEME_PENDING.set()
+            active = False
+        elif not active and not xbmc.getCondVisibility("Window.IsActive(yesnodialog)"):
+            active = True
+            listener.start(["restore_theme"])
         if listener.art.due is None:
             continue
         enabled = art_enabled()
