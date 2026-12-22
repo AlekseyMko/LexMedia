@@ -1,6 +1,7 @@
+import json
 from types import SimpleNamespace
 
-from test_kodi_skin_queue_edits import music_area
+from test_kodi_skin_queue_edits import Row, music_area
 
 
 def configured(area, monkeypatch, selections, labels=None):
@@ -61,25 +62,6 @@ def test_refresh_scans_each_selected_music_folder_before_refreshing_tagged_page(
     assert builtins == ["Container.Refresh"]
 
 
-def test_music_folder_selection_cannot_widen_existing_local_scan_consent(music_area, monkeypatch, tmp_path):
-    area, _ = music_area
-    original, added = tmp_path / "original", tmp_path / "added"
-    original.mkdir()
-    added.mkdir()
-    selections = {"music": (str(original) + "/",)}
-    configured(area, monkeypatch, selections)
-    monkeypatch.setattr(area.kodi, "call", lambda method, params: {"sources": []})
-    monkeypatch.setattr(area.xbmc, "Monitor", lambda: SimpleNamespace(abortRequested=lambda: False), raising=False)
-    assert area.configured_local_music_roots() == (str(original),)
-    assert area.enable_local_music_scan(area.configured_local_music_roots())
-    access = area.local_music_access()
-    assert access.allowed(str(original))
-    selections["music"] += (str(added) + "/",)
-    assert not access.verify()
-    assert not area.local_music_scan_enabled()
-    assert not area.local_music_access().allowed(str(added))
-
-
 def test_refresh_does_not_scan_newly_selected_roots_during_an_existing_scan(music_area, monkeypatch):
     area, _ = music_area
     selections = {"music": ("/first/", "/second/")}
@@ -91,3 +73,98 @@ def test_refresh_does_not_scan_newly_selected_roots_during_an_existing_scan(musi
     selections["music"] = ("/first/", "/new/")
     area.music_scanned()
     assert calls == [("AudioLibrary.Scan", {"directory": "/first/", "showdialogs": False})]
+
+
+SOURCES = ("/music/", "/audiobooks/")
+
+
+def library(area, monkeypatch, selections, songs):
+    """Kodi with two music sources and a library that also holds a media server's songs."""
+    configured(area, monkeypatch, selections)
+
+    def call(method, params):
+        if method == "Files.GetSources":
+            return {"sources": [{"file": source} for source in SOURCES]}
+        if method == "AudioLibrary.GetSongs":
+            start, end = params["limits"]["start"], min(params["limits"]["end"], len(songs))
+            return {"songs": songs[start:end], "limits": {"start": start, "end": end, "total": len(songs)}}
+        return {"albums": []}
+
+    monkeypatch.setattr(area.kodi, "call", call)
+    monkeypatch.setattr(area, "own_pictures", lambda songids: {})
+    monkeypatch.setattr(area.xbmcgui, "ListItem", Row, raising=False)
+    monkeypatch.setattr(area.wrap, "faces", lambda: {"Regular": None}, raising=False)
+    monkeypatch.setattr(area.wrap, "cut", lambda face, text, *rest: ([text], 0), raising=False)
+    monkeypatch.setattr(area, "say", lambda: {"load_more": "Load more", "back": "Back", "tracks": ""})
+    monkeypatch.setattr(area.music, "counted", lambda number, words, key: str(number))
+
+
+def mixed_songs(count):
+    """Every third song an audiobook, every third a song of a media server."""
+    places = ("/music/{:04}.mp3", "/audiobooks/{:04}.mp3", "http://server/Audio/{:04}")
+    return [{"songid": n + 1, "file": places[n % 3].format(n), "title": f"Song {n:04}", "artistid": [n + 1], "artist": [f"Artist {n:04}"]} for n in range(count)]
+
+
+def every_page(area, build, options):
+    """The rows of all pages as "Load more" opens them, and the size of each page."""
+    rows, sizes, number, key = [], [], 1, area.tag_music.list_key(options)
+    area.label = lambda name: area.tag_music.address(**options) if name == "Container.FolderPath" else ""
+    while True:
+        area.tell(music_pages=json.dumps({key: number}))
+        shown = build(options)
+        songs = [row for row in shown if "more" not in row[1].properties]
+        rows += songs
+        sizes.append(len(songs))
+        assert (shown[0][1].label == "Back") == (number > 1)
+        if shown[-1][1].label != "Load more":
+            return rows, sizes
+        number += 1
+
+
+def test_pages_stay_full_and_complete_when_a_source_is_left_out(music_area, monkeypatch):
+    area, _ = music_area
+    songs = mixed_songs(30)
+    library(area, monkeypatch, {"music": ("/music/",)}, songs)
+    monkeypatch.setattr(area.tag_music, "PAGE", 8)
+    kept = [song for song in songs if not song["file"].startswith("/audiobooks/")]
+    rows, sizes = every_page(area, area.tagged_tracks, {"group": "tracks"})
+    assert [row[1].label for row in rows] == [song["title"] for song in kept]
+    assert rows[0][1].properties["total"] == "20"
+    assert sizes == [8, 8, 4]
+    rows, sizes = every_page(area, area.tagged_grid, {"group": "artists"})
+    assert [row[1].label for row in rows] == [song["artist"][0] for song in kept]
+    assert sizes == [8, 8, 4]
+
+
+def test_new_albums_on_home_ask_only_for_the_pictures_they_show(music_area, monkeypatch):
+    area, _ = music_area
+    songs = [{"songid": n, "file": f"/music/{n:02}.mp3", "albumid": n // 2, "album": f"Album {n // 2:02}", "dateadded": f"2026-01-{n // 2 + 1:02}"} for n in range(2, 22)]
+    asked, pictures = [], []
+
+    def call(method, params):
+        if method == "AudioLibrary.GetSongs":
+            asked.append(params["properties"])
+            return {"songs": songs}
+        if method == "AudioLibrary.GetAlbums":
+            return {} if params["properties"] == ["artist"] else {"albums": [{"albumid": n, "displayartist": f"Band {n}", "thumbnail": f"album{n}.jpg"} for n in range(1, 11) if n != 9]}
+        return {"sources": [{"file": "/music/"}]}
+
+    configured(area, monkeypatch, {})
+    monkeypatch.setattr(area.kodi, "call", call)
+    monkeypatch.setattr(area, "own_pictures", lambda songids: pictures.append(songids) or {19: "own19.jpg", 16: "own16.jpg"})
+    cards = area.newest(3)
+    assert [(card["label"], card["subtitle"], card["thumb"]) for card in cards] == [
+        ("Album 10", "Band 10", "album10.jpg"), ("Album 09", "", "own19.jpg"), ("Album 08", "Band 8", "own16.jpg")]
+    assert cards[0]["path"] == area.tag_music.address("tracks", albums=10, title="Album 10")
+    assert "thumbnail" not in asked[0] and pictures == [[20, 18, 16], [19]]
+
+
+def test_selecting_the_source_again_brings_its_songs_back(music_area, monkeypatch):
+    area, _ = music_area
+    songs, selections = mixed_songs(6), {"music": ("/music/",)}
+    library(area, monkeypatch, selections, songs)
+    assert len(area.tagged_songs({"group": "tracks"})) == 4
+    selections["music"] = SOURCES
+    assert len(area.tagged_songs({"group": "tracks"})) == 6
+    selections.clear()
+    assert len(area.tagged_songs({"group": "tracks"})) == 6

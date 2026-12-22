@@ -88,42 +88,8 @@ def sync(_=""):
     sync_theme()
     custom_sync()
     library_folders.publish(kodi.home().setProperty)
-    music_scan_state()
     xbmc.Monitor().waitForAbort(0.3)
     xbmc.executebuiltin("SetProperty(lm.synced,1,home)")
-
-
-def music_scan_state():
-    from . import area_music
-    try:
-        enabled = area_music.local_music_scan_enabled()
-    except OSError:
-        kodi.home().setProperty("lm.local_music_scan", "")
-        return False
-    kodi.home().setProperty("lm.local_music_scan", "1" if enabled else "")
-    return True
-
-
-def local_music_scan(*_):
-    from . import area_music
-    texts = translations.HELPER["local_music_scan"]
-    say = texts.get(kodi.spoken(), texts["en"])
-    dialog = xbmcgui.Dialog()
-    failed = False
-    try:
-        if area_music.local_music_scan_enabled():
-            area_music.disable_local_music_scan()
-        else:
-            roots = area_music.configured_local_music_roots()
-            if not roots:
-                dialog.ok("LexMedia", say["empty"])
-            elif dialog.yesno("LexMedia", say["ask"] + "\n\n" + "\n".join(roots)):
-                if not area_music.enable_local_music_scan(roots):
-                    dialog.ok("LexMedia", say["changed"])
-    except OSError:
-        failed = True
-    if not music_scan_state() or failed:
-        dialog.ok("LexMedia", xbmc.getLocalizedString(329))
 
 
 def apply(entry, given):
@@ -632,7 +598,6 @@ def choose_folders(name):
             put("lm.page.facts", "")
             if name == "music":
                 put("lm.albums", "")
-                music_scan_state()
 
 
 def order_library(name, way):
@@ -648,4 +613,4 @@ def order_library(name, way):
 
 PAGES = {}
 COMMANDS = {"restore_theme": restore_pending_theme, "theme_saved": theme_saved, "manage_libraries": manage_libraries, "order_library": order_library, "keys_reset": keys_reset, "keys_changed": keys_changed, "rebind": rebind, "sync": sync, "toggle": toggle, "text": text, "choice": choice, "number": number, "pick_row": pick_row, "theme": theme,
-            "library_folders": choose_folders, "local_music_scan": local_music_scan, "custom_colour": custom_colour, "custom_from": custom_from, "custom_sync": custom_sync, "custom_choose": custom_choose, "custom_start": custom_start}
+            "library_folders": choose_folders, "custom_colour": custom_colour, "custom_from": custom_from, "custom_sync": custom_sync, "custom_choose": custom_choose, "custom_start": custom_start}

@@ -1,4 +1,5 @@
 import importlib
+import json
 import sys
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
@@ -245,18 +246,15 @@ def test_music_refresh_scans_configured_root_and_refreshes_only_the_same_tagged_
     assert calls == expected
 
 
-def test_folder_refresh_still_reloads_skin_for_a_changed_cover(music_area, monkeypatch):
+def test_folder_refresh_scans_and_refreshes_the_list_at_once(music_area, monkeypatch):
     area, _ = music_area
     calls = []
     labels = {"Container.FolderPath": area.music.ALBUMS, "Skin.String(music_root)": "/my/music"}
     monkeypatch.setattr(area, "label", lambda name: labels[name])
     monkeypatch.setattr(area.kodi, "call", lambda method, params: calls.append((method, params)) or "OK")
-    monkeypatch.setattr(area, "Albums", object)
-    monkeypatch.setattr(area, "albums_tiles", lambda folder, albums: [{"cover": "/my/music/folder.jpg"}])
-    monkeypatch.setattr(area, "drop_replaced_textures", lambda covers: covers == ["/my/music/folder.jpg"])
     monkeypatch.setattr(area.xbmc, "executebuiltin", lambda command, *_: calls.append((command, {})))
     area.refresh()
-    assert calls == [("AudioLibrary.Scan", {"directory": "/my/music/", "showdialogs": False}), ("ReloadSkin()", {})]
+    assert calls == [("AudioLibrary.Scan", {"directory": "/my/music/", "showdialogs": False}), ("Container.Refresh", {})]
 
 
 def test_listener_dispatches_music_scan_finished(music_area, monkeypatch):
@@ -361,6 +359,229 @@ def test_radio_play_next_persists_waiting_queue(music_area):
     assert saved(area) == (player.files, 12, 0)
 
 
+def test_library_songs_come_in_blocks_with_their_album_cover(music_area, monkeypatch):
+    area, _ = music_area
+    asked = []
+    songs = [{"songid": n, "file": f"http://server/Audio/{n}", "albumid": n % 2, "title": f"Song {n}"} for n in range(7)]
+
+    def call(method, params):
+        asked.append((method, dict(params)))
+        if method == "AudioLibrary.GetSongs":
+            start, end = params["limits"]["start"], params["limits"]["end"]
+            return {"songs": songs[start:end], "limits": {"start": start, "end": min(end, len(songs)), "total": len(songs)}}
+        if params["properties"] == ["artist"]:
+            return {"albums": [{"albumid": 1, "artist": ["Band"]}]}
+        return {"albums": [{"albumid": 1, "displayartist": "Band", "thumbnail": "cover.jpg"}]}
+
+    monkeypatch.setattr(area.kodi, "call", call)
+    monkeypatch.setattr(area, "music_scope", lambda: (("/fixtures/Music/",), ()))
+    monkeypatch.setattr(area.tag_music, "BLOCK", 3)
+    found = area.tagged_songs({"group": "tracks"})
+    assert [params["limits"] for method, params in asked if method == "AudioLibrary.GetSongs"] == [{"start": 0, "end": 3}, {"start": 3, "end": 6}, {"start": 6, "end": 9}]
+    assert [method for method, _ in asked].count("AudioLibrary.GetAlbums") == 2
+    assert len(found) == 7
+    assert [(song["thumbnail"], song["albumartist"]) for song in found if song["albumid"] == 1] == [("cover.jpg", ["Band"])] * 3
+    assert {song["thumbnail"] for song in found if song["albumid"] == 0} == {""}
+
+
+class Card:
+    def __init__(self, label, label2="", path=""):
+        self.label, self.path, self.properties, self.art = label, path, {}, {}
+
+    def setArt(self, art):
+        self.art.update(art)
+
+    def setProperty(self, name, value):
+        self.properties[name] = value
+
+
+def test_overview_shows_a_page_of_cards_with_their_pictures_and_load_more(music_area, monkeypatch):
+    area, _ = music_area
+    songs = [{"songid": n, "file": f"http://server/Audio/{n:05}", "albumid": n, "artistid": [n // 2 + 1], "artist": [f"Artist {n // 2:04}"], "title": f"Song {n}"}
+             for n in range(2402)]
+    asked = []
+    monkeypatch.setattr(area, "tagged_songs", lambda options, pictures=True: asked.append(("songs", pictures)) or [{**song, "thumbnail": ""} for song in songs])
+    monkeypatch.setattr(area, "own_pictures", lambda songids: asked.append(("pictures", len(songids))) or {songid: f"{songid}.jpg" for songid in songids})
+    monkeypatch.setattr(area.xbmcgui, "ListItem", Card, raising=False)
+    monkeypatch.setattr(area.wrap, "faces", lambda: {"Regular": None}, raising=False)
+    monkeypatch.setattr(area.wrap, "cut", lambda face, text, *rest: ([text], 0), raising=False)
+    monkeypatch.setattr(area, "say", lambda: {"load_more": "Load more", "back": "Back"})
+    monkeypatch.setattr(area.music, "counted", lambda number, words, key: f"{number} tracks")
+    monkeypatch.setattr(area, "label", lambda name: area.tag_music.address("artists") if name == "Container.FolderPath" else "")
+    rows = area.tagged_grid({"group": "artists"})
+    assert len(rows) == area.tag_music.PAGE + 1
+    assert rows[0][1].label == "Artist 0000" and rows[0][1].art["thumb"] == "0.jpg" and rows[0][1].properties["subtitle"] == "2 tracks"
+    assert rows[-1][1].properties["more"] == "true" and "tag_path" not in rows[-1][1].properties
+    assert rows[-1][0] == area.tag_music.turn_address(2) and rows[-1][2] is True
+    assert asked == [("songs", False), ("pictures", area.tag_music.PAGE)]
+    area.tell(music_pages=json.dumps({area.tag_music.list_key({"group": "artists"}): 3}))
+    last = area.tagged_grid({"group": "artists"})
+    assert [row[1].label for row in last][:2] == ["Back", "Artist 1000"] and len(last) == 202 and "more" not in last[-1][1].properties
+    assert last[0][0] == area.tag_music.turn_address(3) and last[0][2] is True
+    assert (last[0][1].properties["more"], last[0][1].properties["back"]) == ("true", "3")
+    assert "tag_path" not in last[0][1].properties and "lm_folder" not in last[0][1].properties
+
+
+class Tags:
+    def __getattr__(self, name):
+        return lambda *args: None
+
+
+class Row(Card):
+    def getMusicInfoTag(self):
+        return Tags()
+
+
+def test_track_list_shows_a_page_counts_the_whole_list_and_loads_more(music_area, monkeypatch):
+    area, _ = music_area
+    songs = [{"songid": n, "file": f"http://server/Audio/{n:05}", "albumid": 1, "title": f"Song {n:05}", "duration": 10, "thumbnail": "album.jpg"} for n in range(1, 1203)]
+    monkeypatch.setattr(area, "tagged_songs", lambda options, pictures=True: songs)
+    monkeypatch.setattr(area, "own_pictures", lambda songids: {songid: "" if songid % 2 else f"{songid}.jpg" for songid in songids})
+    monkeypatch.setattr(area.xbmcgui, "ListItem", Row, raising=False)
+    monkeypatch.setattr(area, "say", lambda: {"load_more": "Load more", "back": "Back"})
+    monkeypatch.setattr(area, "label", lambda name: area.tag_music.address("tracks") if name == "Container.FolderPath" else "")
+    rows = area.tagged_tracks({"group": "tracks"})
+    assert len(rows) == area.tag_music.PAGE + 1
+    assert [row[1].art["thumb"] for row in rows[:2]] == ["album.jpg", "2.jpg"]
+    assert rows[0][1].properties["total"] == "1202" and rows[0][1].properties["seconds"] == "12020"
+    assert rows[-1][2] is True and rows[-1][1].properties["more"] == "true" and rows[-1][0] == area.tag_music.turn_address(2)
+    area.tell(music_pages=json.dumps({area.tag_music.list_key({"group": "tracks"}): 2}))
+    middle = area.tagged_tracks({"group": "tracks"})
+    assert [(row[1].label, row[0]) for row in (middle[0], middle[-1])] == [("Back", area.tag_music.turn_address(2)), ("Load more", area.tag_music.turn_address(3))]
+    assert middle[0][2] is True and "total" not in middle[0][1].properties
+    assert middle[1][1].label == "Song 00501" and middle[1][1].properties["total"] == "1202" and middle[1][1].properties["seconds"] == "12020"
+    area.tell(music_pages=json.dumps({area.tag_music.list_key({"group": "tracks"}): 3}))
+    last = area.tagged_tracks({"group": "tracks"})
+    assert len(last) == 203 and last[1][1].label == "Song 01001" and last[-1][2] is False
+
+
+@pytest.fixture
+def turning(music_area, monkeypatch):
+    """A track list on screen: `show` puts another list or page there."""
+    area, player = music_area
+    labels, builtins = {}, []
+
+    def show(path, back="", view=51):
+        labels.clear()
+        labels.update({"Container.FolderPath": path, f"Container({view}).ListItemAbsolute(0).Property(back)": back})
+
+    monkeypatch.setattr(area, "label", lambda name: labels.get(name, ""))
+    monkeypatch.setattr(area.xbmc, "executebuiltin", lambda command, *_: builtins.append(command))
+    monkeypatch.setattr(area, "wait_for", lambda ready: ready())
+    monkeypatch.setattr(area, "say", lambda: {"load_more": "Load more", "back": "Back"})
+    show(area.tag_music.address("tracks"))
+    return SimpleNamespace(area=area, home=player, show=show, builtins=builtins)
+
+
+@pytest.mark.parametrize("group,view", [("tracks", 51), ("artists", 50)])
+def test_load_more_and_back_change_the_page_under_the_same_address(turning, group, view):
+    area, options = turning.area, {"group": group}
+    path = area.tag_music.address(group)
+    turning.show(path, view=view)
+    assert area.turn({"before": "2"}) is None
+    assert area.page_shown(options) == 2
+    assert turning.home.getProperty("lm.music.turned") == "2"
+    turning.show(path, "2", view)
+    area.turn({"before": "3"})
+    assert area.page_shown(options) == 3 and turning.home.getProperty("lm.music.turned") == "3"
+    turning.show(path, "3", view)
+    area.turn({"before": "3"})
+    assert area.page_shown(options) == 2 and turning.home.getProperty("lm.music.turned") == ""
+    back, onward = area.turns(2, True, lambda *row: row)
+    assert onward[0][1] == area.tag_music.turn_address(3), "Kodi selects the entry that was pressed"
+    assert not turning.builtins, "asking for the list or its focus while Kodi fills it crashes Kodi 21.3"
+    turning.show(path, "2", view)
+    area.turn({"before": "2"})
+    assert area.page_shown(options) == 1
+
+
+def test_a_page_survives_a_visit_to_an_artist_and_starts_anew_from_another_list(turning):
+    area, artists = turning.area, {"group": "artists"}
+    turning.show(area.tag_music.address("artists"), view=50)
+    area.turn({"before": "2"})
+    turning.show(area.tag_music.address("albums", artists=6, title="Band"), view=50)
+    assert area.page_shown(artists) == 2
+    turning.show(area.tag_music.address("genres"), view=50)
+    assert area.page_shown(artists) == 1
+    turning.show(area.tag_music.address("artists"), view=50)
+    assert area.page_shown(artists) == 1
+
+
+def test_sorting_a_later_page_starts_at_the_first(turning, monkeypatch):
+    area = turning.area
+    area.turn({"before": "2"})
+    turning.builtins.clear()
+    monkeypatch.setattr(area, "give_focus", turning.builtins.append)
+    area.rearrange(field="date")
+    assert area.page_shown({"group": "tracks"}) == 1
+    assert turning.builtins == ['Skin.SetString(music_sort,"date,asc")', "SetFocus(51,1,absolute)", "Container.Refresh", area.SORT_CHIPS["date"]]
+
+
+def test_playing_a_later_page_queues_all_songs_and_neither_entry(turning, monkeypatch):
+    area, songs = turning.area, [{"songid": n, "file": f"/music/{n}.mp3", "title": str(n)} for n in range(1, 4)]
+    turning.show(area.tag_music.address("tracks"), "2")
+    shown = area.label
+    extra = {"Container(51).NumItems": "3", "Container(51).ListItemAbsolute(0).Property(more)": "true"}
+    monkeypatch.setattr(area, "label", lambda name: extra.get(name) or shown(name))
+    monkeypatch.setattr(area, "sorted_tagged", lambda options: songs)
+    queued = []
+    monkeypatch.setattr(area, "queue_up", lambda files, **how: queued.append((files, how["first"], how["song_ids"])))
+    assert area.tagged_selection("/music/3.mp3")
+    assert queued == [(["/music/1.mp3", "/music/2.mp3", "/music/3.mp3"], 2, [1, 2, 3])]
+    assert [song["songid"] for song in area.page_songs()] == [1, 2, 3]
+
+
+@pytest.mark.parametrize("name", ["tracks", "artists", "albums", "genres", "folders", "playlists"])
+def test_a_tab_becomes_the_first_list_of_the_window_so_back_leaves_music(turning, monkeypatch, name):
+    area = turning.area
+    path = area.tag_music.address(name) if name in area.tag_music.GROUPS else area.music.ALBUMS
+    turning.home.setProperty("lm.music.pages", json.dumps({area.tag_music.list_key(area.tag_music.options(path)): 3}))
+    turning.show(area.tag_music.address("genres" if name == "tracks" else "tracks"))
+    monkeypatch.setattr(area.area_library, "playlists_tab", lambda kind: turning.builtins.append(f"playlists of {kind}"), raising=False)
+    monkeypatch.setattr(area, "wait_for", lambda ready: turning.show(path) or ready())
+    monkeypatch.setattr(area, "give_focus", turning.builtins.append)
+    area.music_tab(name)
+    chosen = ["playlists of music", "Skin.SetString(music_tab,playlists)"] if name == "playlists" else ["Skin.Reset(music_tab)"]
+    assert turning.builtins == [*chosen, f'ReplaceWindow(Music,"{path}",return)', 512]
+    assert turning.home.getProperty("lm.music.tab.chosen") == "1"
+    assert area.pages_shown() == {}, "a tab starts at its first page"
+
+
+def test_the_tab_on_screen_is_not_opened_again(turning, monkeypatch):
+    monkeypatch.setattr(turning.area, "give_focus", turning.builtins.append)
+    turning.area.music_tab("tracks")
+    assert turning.builtins == ["Skin.Reset(music_tab)", 512]
+    assert not turning.home.getProperty("lm.music.tab.chosen")
+
+
+def test_opening_music_at_a_tab_keeps_the_playlists_tab():
+    window = (LIB.parents[3] / "src/areas/music/windows/MyMusicNav.xml").read_text(encoding="utf-8")
+    assert ('<onload condition="String.IsEmpty(Window(home).Property(lm.return)) + String.IsEmpty(Window(home).Property(lm.music.tab.chosen))">'
+            "Skin.Reset(music_tab)</onload>\n\t<onload>ClearProperty(lm.music.tab.chosen,home)</onload>") in window
+
+
+def test_turning_outside_a_music_list_changes_nothing(turning):
+    turning.show("/music/")
+    assert turning.area.turn({"before": "2"}) is None
+    assert turning.area.pages_shown() == {}
+
+
+def test_a_list_that_cannot_be_opened_is_reported_to_kodi(monkeypatch):
+    ended = []
+    plugin = SimpleNamespace(addDirectoryItems=lambda *_: ended.append("items"), endOfDirectory=lambda handle, **how: ended.append(how))
+    for name in ("xbmc", "xbmcgui", "xbmcvfs", "xbmcaddon"):
+        monkeypatch.setitem(sys.modules, name, SimpleNamespace(WindowXMLDialog=object, Monitor=object, Player=object))
+    monkeypatch.setitem(sys.modules, "xbmcplugin", plugin)
+    package = ModuleType("main_fixture")
+    package.__path__ = [str(LIB)]
+    monkeypatch.setitem(sys.modules, package.__name__, package)
+    for area in ("edit", "home", "library", "livetv", "music", "player", "settings", "shared"):
+        monkeypatch.setitem(sys.modules, f"main_fixture.area_{area}", SimpleNamespace(PAGES={"turn": lambda options: None} if area == "music" else {}, COMMANDS={}))
+    importlib.import_module("main_fixture.main").directory("plugin://script.lexmedia/turn", 1, "?before=2")
+    sys.modules.pop("main_fixture.main")
+    assert ended == [{"succeeded": False}]
+
+
 @pytest.mark.parametrize("button,path,tag_path", [
     ("50", "plugin://script.lexmedia/albums", ""),
     ("51", "/fixtures/Music/Classic Rock/", ""),
@@ -398,9 +619,7 @@ def test_network_source_that_does_not_open_shows_kodi_error_once(music_area, mon
     monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda _: False)
     monkeypatch.setattr(area.xbmc, "executebuiltin", lambda *_: None)
     monkeypatch.setattr(area, "xbmcgui", SimpleNamespace(NOTIFICATION_ERROR="error", Dialog=lambda: SimpleNamespace(notification=lambda *args: notes.append(args))))
-    monkeypatch.setattr(area, "Albums", lambda: SimpleNamespace(save=lambda: None))
-    monkeypatch.setattr(area, "albums_tiles", lambda folder, albums, **_: [])
-    monkeypatch.setattr(area, "drop_replaced_textures", lambda covers: None)
+    monkeypatch.setattr(area, "music_roots", lambda: ())
     monkeypatch.setattr(area, "wrap", SimpleNamespace(faces=lambda: {"Regular": None}))
     area.select_row()
     labels["Container.FolderPath"] = shown_after

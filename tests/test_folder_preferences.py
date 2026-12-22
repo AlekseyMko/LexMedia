@@ -70,7 +70,6 @@ def test_changed_roots_drop_previous_track_count_even_at_same_url(profile, monke
         api.home.return_value = props
         api.call.return_value = {"sources": [{"label": "Audio", "file": "/album/"}]}
         monkeypatch.setattr(area_settings, "kodi", api)
-        monkeypatch.setattr(area_settings, "music_scan_state", Mock())
         gui = Mock()
         gui.Dialog.return_value.multiselect.return_value = [0]
         monkeypatch.setattr(area_settings, "xbmcgui", gui)

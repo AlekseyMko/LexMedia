@@ -11,7 +11,7 @@ import xbmc
 import xbmcgui
 import xbmcvfs
 
-from . import area_home, category_paths, kodi, library, library_folders, menu, music, panel, playlists, search, titles, tree, wrap
+from . import area_home, category_paths, kodi, library, library_folders, menu, panel, playlists, search, tag_music, titles, tree, wrap
 from .category_paths import file_name, first_file, normalized_path
 from .text import quoted, without_prefix
 
@@ -1804,7 +1804,22 @@ def genres(_=""):
 ROW_WIDTH, ROW_LINES = 1044, 2
 SEARCH_LOCK = threading.Lock()
 SEARCH_CACHE = (None, {})
-SEARCH_SETTLE_MS = 300
+SEARCH_INDEX, SEARCH_DETAILS = {}, {}
+SEARCH_SETTLE_MS, SEARCH_POLL_MS = 300, 50
+SEARCH_TIMER = "Skin.TimerIsRunning(lm_search)"
+# What a kind keeps in memory while the search is open: (method, key of the answer, fields to match and group by).
+INDEXED = {"movies": ("VideoLibrary.GetMovies", "movies", ["title", "originaltitle", "cast", "file", "tag"]),
+           "shows": ("VideoLibrary.GetTVShows", "tvshows", ["title", "originaltitle", "cast"]),
+           "episodes": ("VideoLibrary.GetEpisodes", "episodes", ["title"]),
+           "stations": ("PVR.GetChannels", "channels", ["thumbnail"])}
+# What a shown row asks for: (method, its number, key of the answer, fields of the line).
+DETAILS = {"movies": ("VideoLibrary.GetMovieDetails", "movieid", "moviedetails", ["year", "mpaa", "runtime", "ratings", "plot", "art"]),
+           "shows": ("VideoLibrary.GetTVShowDetails", "tvshowid", "tvshowdetails", ["year", "mpaa", "ratings", "plot", "art", "episode", "watchedepisodes"]),
+           "episodes": ("VideoLibrary.GetEpisodeDetails", "episodeid", "episodedetails", ["showtitle", "season", "episode", "plot", "art", "playcount"])}
+# Music is filtered by Kodi on every search: (method, key of the answer, field that contains the text, fields of the line).
+MUSIC = {"artists": ("AudioLibrary.GetArtists", "artists", "artist", ["thumbnail"]),
+         "albums": ("AudioLibrary.GetAlbums", "albums", "album", ["title", "artist", "thumbnail"]),
+         "songs": ("AudioLibrary.GetSongs", "songs", "title", ["title", "artist", "album", "thumbnail"])}
 
 
 def typed_text():
@@ -1819,6 +1834,45 @@ def search_visibility():
     return frozenset(name for name in ("movies", "cartoons", "series", "music", "radio") if flag(f"hide_{name}"))
 
 
+def indexed(kind, selections):
+    """The names of a kind, asked once while the search is open."""
+    if kind not in SEARCH_INDEX:
+        method, key, properties = INDEXED[kind]
+        if kind == "shows":
+            found = library.items(kodi.call, "shows", properties, selections)
+        elif kind == "episodes":
+            show_ids = {item["tvshowid"] for item in indexed("shows", selections)} if selections.get("shows") else None
+            found = library.scoped_episodes(kodi.call, {"properties": properties}, show_ids, selections)
+        else:
+            found = kodi.call(method, {"properties": properties, **({"channelgroupid": "allradio"} if kind == "stations" else {})}).get(key, [])
+        SEARCH_INDEX[kind] = found
+    return SEARCH_INDEX[kind]
+
+
+def hidden_songs(roots):
+    """The numbers of the songs in hidden folders, which the music lists leave out too, asked once while the search is open."""
+    if "hidden" not in SEARCH_INDEX:
+        songs = kodi.call("AudioLibrary.GetSongs", {"filter": search.DOTTED, "properties": ["file"]}).get("songs", [])
+        SEARCH_INDEX["hidden"] = {song["songid"] for song in songs if tag_music.hidden(song["file"], roots)}
+    return SEARCH_INDEX["hidden"]
+
+
+def music_found(kind, query, scope, hidden):
+    """`scope` is the rule for the folders selected in Manage Libraries, `hidden` the songs in hidden folders. Kodi holds an artist or album
+    against each source left out on its own, so one with songs in two of them would pass; the matching songs that count tell which stay."""
+    method, key, field, properties = MUSIC[kind]
+    asked = {**search.music_question(field, query, properties, scope, len(hidden)), **({"albumartistsonly": False} if kind == "artists" else {})}
+    found = kodi.call(method, asked).get(key, [])
+    if kind == "songs":
+        found = [item for item in found if item["songid"] not in hidden]
+    elif scope or hidden:
+        ident = "artistid" if kind == "artists" else "albumid"
+        songs = kodi.call("AudioLibrary.GetSongs", {"filter": search.music_filter(field, query, scope), "properties": [ident]}).get("songs", [])
+        kept = {number for song in songs if song["songid"] not in hidden for number in (song[ident] if kind == "artists" else [song[ident]])}
+        found = [item for item in found if item[ident] in kept]
+    return search.best(query, found, lambda item: (item[field if kind == "artists" else "title"],))
+
+
 def search_key(query):
     hidden = search_visibility()
     selections = library_folders.load()
@@ -1826,48 +1880,47 @@ def search_key(query):
     if "music" in hidden:
         return query, hidden, video_roots, ""
     from . import area_music
-    return query, hidden, video_roots, (area_music.local_music_scan_key(), area_music.music_roots())
+    return query, hidden, video_roots, area_music.music_scope()
 
 
 def found_for(query):
-    """Cyrillic letters are compared by case in Kodi's database, so the names are matched here."""
+    """Cyrillic letters are compared by case in Kodi's database, so video names are matched here; music comes filtered by Kodi."""
     hidden = search_visibility()
     selections = library_folders.load()
-    films, shows, episodes, stations, albums, songs = [], [], [], [], [], []
+    films, shows, episodes, stations, music = [], [], [], [], {kind: [] for kind in MUSIC}
     if not {"movies", "cartoons"} <= hidden:
-        films = kodi.call("VideoLibrary.GetMovies", {"properties": ["title", "originaltitle", "year", "genre", "mpaa", "runtime", "ratings", "plot", "art", "cast", "file", "tag"]}).get("movies", [])
         prepared = category_paths.movie_roots(selections)
-        films = [{**item, "lexmedia_library": name} for item in films
+        films = [{**item, "lexmedia_library": name} for item in indexed("movies", selections)
                  if (name := category_paths.classify(item, prepared)) and name not in hidden]
     if "series" not in hidden:
-        shows = library.items(kodi.call, "shows", ["title", "originaltitle", "year", "genre", "mpaa", "ratings", "plot", "art", "cast", "episode", "watchedepisodes"], selections)
-        properties = ["title", "showtitle", "season", "episode", "plot", "art", "playcount"]
-        show_ids = {item["tvshowid"] for item in shows} if selections.get("shows") else None
-        episodes = library.scoped_episodes(kodi.call, {"properties": properties}, show_ids, selections)
+        shows, episodes = indexed("shows", selections), indexed("episodes", selections)
     if "music" not in hidden:
         from . import area_music
-        access = area_music.local_music_access(lambda: not search_active() or typed_text().strip() != query)
-        albums, songs = search.indexed_music(query, area_music.tagged_songs({"group": "tracks"}))
-        if access.active():
-            folder_albums, files = search.music_files(query, area_music.music_roots(), access)
-            indexed_files = {song["file"] for song in songs}
-            indexed_folders = set().union(*(album["folders"] for album in albums))
-            albums.extend(album for album in folder_albums if album["folder"] not in indexed_folders)
-            songs.extend(song for song in files if song["file"] not in indexed_files)
-            albums = search.best(query, albums, lambda item: (item["title"],))
-            songs = search.best(query, songs, lambda item: (item["title"], item["artist"], f"{item['artist']} {item['title']}"))
+        scope = area_music.music_scope()
+        rule, dotted = category_paths.scope_rule(scope), hidden_songs(scope[0])
+        music = {kind: music_found(kind, query, rule, dotted) for kind in MUSIC}
     if "radio" not in hidden:
-        stations = kodi.call("PVR.GetChannels", {"channelgroupid": "allradio", "properties": ["thumbnail"]}).get("channels", [])
+        stations = indexed("stations", selections)
     by_title = lambda item: (item["title"],)
     return {"movies": search.best(query, films, lambda item: (item["title"], item.get("originaltitle"))),
             "shows": search.best(query, shows, lambda item: (item["title"], item.get("originaltitle"))),
             "episodes": search.best(query, episodes, by_title),
-            "albums": albums, "songs": songs,
+            **music,
             "people": search.people(query, [*films, *shows]), "stations": search.best(query, stations, lambda item: (item["label"],))}
 
 
+def described(kind, item):
+    """A shown film, show or episode with the fields of its line, asked once while the search is open."""
+    if kind not in DETAILS:
+        return item
+    method, field, key, properties = DETAILS[kind]
+    if (kind, item[field]) not in SEARCH_DETAILS:
+        SEARCH_DETAILS[kind, item[field]] = kodi.call(method, {field: item[field], "properties": properties}).get(key, {})
+    return {**item, **SEARCH_DETAILS[kind, item[field]]}
+
+
 def result_row(kind, item, say):
-    """(label, facts, text, picture, shape, icon, kind for a page, its number or file)"""
+    """(label, facts, text, picture, shape, icon, kind for a page, its number or address, where it is)"""
     if kind in ("movies", "shows"):
         place = "movie" if kind == "movies" else "tvshow"
         score, _ = titles.scores(item)
@@ -1882,33 +1935,41 @@ def result_row(kind, item, say):
                 "poster", "Tv", "episode", item["episodeid"], say["lib_shows"])
     if kind == "people":
         return item["name"], [], "", item["thumbnail"], "round", "Person", "person", item["name"], ""
+    if kind == "artists":
+        return (item["artist"], [], "", item.get("thumbnail", ""), "round", "Mic", "artist",
+                tag_music.address("albums", artists=item["artistid"], title=item["artist"]), say["lib_music"])
     if kind == "albums":
-        if "path" in item:
-            path, picture = item["path"], item.get("thumbnail", "")
-        else:
-            from . import area_music
-            access = area_music.local_music_access()
-            tracks, folders = music.contents(item["folder"], access)
-            picture = music.cover(item["folder"], tracks, folders, lambda files: music.embedded(files[0]), access)
-            path = music.address(item["folder"], tracks)
-        return item["title"], [], "", picture, "square", "Album", "album", path, say["lib_music"]
+        return (item["title"], [], "", item.get("thumbnail", ""), "square", "Album", "album",
+                tag_music.address("tracks", albums=item["albumid"], title=item["title"]), music_place(item, say))
     if kind == "songs":
-        return (item["title"], [], "", item.get("thumbnail", ""), "square", "MusicNote", "file", item["file"],
-                " • ".join(part for part in (item["artist"], item["folder"], say["lib_music"]) if part))
+        return item["title"], [], "", item.get("thumbnail", ""), "square", "MusicNote", "song", item["songid"], music_place(item, say)
     return item["label"], [], "", item.get("thumbnail", ""), "square", "Radio", "channel", item["channelid"], say["lib_radio"]
+
+
+def music_place(item, say):
+    return " • ".join(part for part in (", ".join(item.get("artist", [])), item.get("album", ""), say["lib_music"]) if part)
 
 
 RESULT = ("name", "facts", "head", "first", "plot", "shape", "icon", "where", "kind", "ident", "thumb", "count", "digits")
 
 
-def find(_=""):
+def find(moment=""):
+    """The text is searched once it rests. Kodi starts the lm_search timer once and stops it when it sees the text searched, so the
+    search goes on until then: text typed after the results came but before the timer stopped is searched too."""
     with SEARCH_LOCK:
+        if moment == "open":
+            SEARCH_INDEX.clear()
+            SEARCH_DETAILS.clear()
         while search_active():
             query = typed_text()
             if query == place("q.done") and SEARCH_CACHE[0] == search_key(query.strip()):
-                break
-            if show_results(query) and typed_text() == query:
-                break
+                if not xbmc.getCondVisibility(SEARCH_TIMER):
+                    break
+                xbmc.sleep(SEARCH_POLL_MS)
+                if typed_text() == query:
+                    continue
+            elif show_results(query) and typed_text() == query:
+                continue
             xbmc.sleep(SEARCH_SETTLE_MS)
             while typed_text() != query and search_active():
                 query = typed_text()
@@ -1935,6 +1996,7 @@ def show_results(raw, reuse=False):
         only = ""
     say, names, face, rows = titles.texts(kodi.spoken()), search.texts(kodi.spoken()), wrap.faces()["Regular"], []
     for row, (kind, first, item) in enumerate(search.grouped(found, only)):
+        item = described(kind, item)
         label, facts, text, picture, shape, icon, kind_of_page, ident, where = result_row(kind, item, say)
         lines, _ = wrap.cut(face, text, 12, ROW_WIDTH, ROW_LINES, 1.06)
         left = item.get("episode", 0) - item.get("watchedepisodes", 0) if kind == "shows" and not flag("hide_unwatched_count") else 0
@@ -1974,9 +2036,9 @@ def result(row):
             open_page(kind, ident)
         else:
             play_title(kind, number(ident), True)
-    elif kind == "file":
-        xbmc.executebuiltin(f"PlayMedia({quoted(ident)},resume)")
-    elif kind == "album":
+    elif kind == "song":
+        kodi.call("Player.Open", {"item": {"songid": number(ident)}})
+    elif kind in ("artist", "album"):
         xbmc.executebuiltin(f"ActivateWindow(Music,{quoted(ident)},return)")
     elif kind == "channel":
         kodi.call("Player.Open", {"item": {"channelid": number(ident)}})

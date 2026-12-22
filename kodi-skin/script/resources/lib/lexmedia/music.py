@@ -10,7 +10,6 @@ from .translations import HELPER
 ALBUMS = "plugin://script.lexmedia/albums"
 STATION = "plugin://script.lexmedia/station"
 AUDIO = (".mp3", ".m4a", ".flac", ".ogg", ".opus", ".wav", ".wma", ".aac", ".ape", ".wv")
-COVERS = ("folder.jpg", "cover.jpg", "cover.jpeg", "folder.png", "cover.png")
 SORTS = ("name", "date")
 RADIO_SORTS = ("name", "number", "played")
 TEXT = HELPER["music"]["TEXT"]
@@ -109,157 +108,10 @@ def local_roots(roots):
                          and not root.startswith(("//", "\\\\"))}))
 
 
-class LocalAccess:
-    def __init__(self, roots=(), active=lambda: False, verify=None):
-        self.roots = local_roots(roots)
-        self.active = active
-        self.verify = verify if verify is not None else active
-
-    def allowed(self, path):
-        if not self.roots or not local_roots((path,)) or not self.active():
-            return False
-        if os.pardir in path.replace(os.altsep or os.sep, os.sep).split(os.sep):
-            return False
-        path = os.path.normpath(path)
-        for root in self.roots:
-            try:
-                if os.path.commonpath((root, path)) != root:
-                    continue
-            except ValueError:
-                continue
-            return os.path.realpath(path) == path
-        return False
-
-
-NO_ACCESS = LocalAccess()
-
-
-def entries(folder, access):
-    if not access.allowed(folder):
-        return []
-    try:
-        with os.scandir(folder) as found:
-            entries = []
-            for entry in found:
-                if not access.active():
-                    return []
-                if not entry.name.startswith(".") and not entry.is_symlink():
-                    entries.append(entry)
-            return entries
-    except OSError:
-        return []
-
-
-def contents(folder, access=NO_ACCESS):
-    """(names of the tracks, names of the folders that lead to tracks)"""
-    found = sorted(entries(folder, access), key=lambda entry: entry.name.casefold())
-    tracks = [entry.name for entry in found if entry.is_file(follow_symlinks=False) and is_audio(entry.name)]
-    folders = [entry.name for entry in found if entry.is_dir(follow_symlinks=False) and has_tracks(entry.path, access)]
-    return (tracks, folders) if access.active() else ([], [])
-
-
-def walk_tracks(folder, access, exclude_radio=False):
-    pending = [folder]
-    while pending and access.active():
-        place = pending.pop()
-        found = sorted(entries(place, access), key=lambda entry: entry.name)
-        for entry in found:
-            if not access.active():
-                return
-            if entry.is_file(follow_symlinks=False) and is_audio(entry.name):
-                yield entry.path
-        pending.extend(entry.path for entry in reversed(found)
-                       if entry.is_dir(follow_symlinks=False) and not (exclude_radio and place == folder and entry.name == "Radio"))
-
-
-def has_tracks(folder, access=NO_ACCESS):
-    return next(walk_tracks(folder, access), None) is not None
-
-
-def embedded(file):
-    return f"image://music@{quote(file, safe='')}/"
-
-
-def cover(folder, tracks=(), folders=(), picture=lambda files: "", access=NO_ACCESS):
-    """The folder's own picture, else one that is inside a track, else the one of its first folder."""
-    for name in COVERS:
-        file = os.path.join(folder, name)
-        if access.allowed(file) and os.path.isfile(file):
-            return file
-    if tracks:
-        files = [file for name in tracks if access.allowed(file := os.path.join(folder, name))]
-        return picture(files) if files else ""
-    if folders:
-        inside = os.path.join(folder, folders[0])
-        return cover(inside, *contents(inside, access), picture, access)
-    return ""
-
-
-def file_stamp(file, access):
-    if not access.allowed(file):
-        return 0
-    try:
-        return os.stat(file).st_mtime
-    except OSError:
-        return 0
-
-
-def address(folder, tracks):
-    """A folder of folders is a grid of its own; one with tracks is Kodi's own listing, which plays and marks by itself."""
-    return slash(folder) if tracks else f"{ALBUMS}?path={quote(slash(folder), safe='')}"
-
-
-class NoTags:
-    """Where tags cannot be read, a tile counts its tracks and shows the folder's picture or none."""
-    artist = picture = staticmethod(lambda files: "")
-
-
-def tile(folder, say, albums=NoTags, label=None, mixed=False, access=NO_ACCESS):
-    tracks, folders = contents(folder, access)
-    files = [os.path.join(folder, name) for name in tracks]
-    added = file_stamp(folder, access)
-    return {"label": label or path_title(folder), "path": address(folder, tracks), "cover": cover(folder, tracks, folders, albums.picture, access),
-            "subtitle": ((not mixed and albums.artist(files)) or counted(len(tracks), say, "tracks")) if tracks else counted(len(folders), say, "folders"),
-            "added": added}
-
-
-def root_tiles(say, albums=NoTags, root=(), access=NO_ACCESS):
-    roots = as_roots(root)
-    direct = access.active()
-    rows = []
-    for folder in roots:
-        if not access.allowed(folder) or not os.path.isdir(folder):
-            rows.append({"label": path_title(folder), "path": slash(folder), "cover": "", "subtitle": "", "added": 0})
-            continue
-        tracks, names = contents(folder, access)
-        if tracks:
-            rows.append(tile(folder, say, albums, access=access))
-        rows.extend(tile(os.path.join(folder, name), say, albums, access=access) for name in names if name != "Radio")
-        recordings = os.path.join(folder, "Radio")
-        if "Radio" in names:
-            rows.extend(tile(os.path.join(recordings, name), say, albums, say["recording"].format(name), True, access)
-                        for name in contents(recordings, access)[1])
-    if direct and not access.verify():
-        return root_tiles(say, root=roots)
-    return sorted(rows, key=lambda row: row["label"].casefold())
-
-
-def nested_tiles(folder, say, albums=NoTags, access=NO_ACCESS):
-    tiles = [tile(os.path.join(folder, name), say, albums, access=access) for name in contents(folder, access)[1]]
-    return tiles if access.verify() else []
-
-
 def arranged(tiles, field, descending):
     """By name the order is the one the tiles were made in."""
     rows = sorted(tiles, key=lambda row: row["added"]) if field == "date" else list(tiles)
     return rows[::-1] if descending else rows
-
-
-def album(files, read):
-    """(artist, picture) from a few of the tracks: the artist when the first, the middle and the last agree, the first picture found inside."""
-    found = [(file, *read(file)) for file in dict.fromkeys((files[0], files[len(files) // 2], files[-1]))]
-    artists = {artist for _, artist, _ in found}
-    return artists.pop() if len(artists) == 1 else "", next((embedded(file) for file, _, inside in found if inside), "")
 
 
 def as_roots(roots):
@@ -275,15 +127,7 @@ def roots_of(value, music_roots=()):
     return (slash(value),) if value else tuple(slash(slash(root) + "Radio") for root in as_roots(music_roots))
 
 
-def has_songs(tracks, folders):
-    return bool(tracks) or bool(folders)
-
-
-def holds_songs(folder, access=NO_ACCESS):
-    return has_songs(*contents(folder, access))
-
-
-def songs_folder(name, overrides, roots=(), access=NO_ACCESS, native=lambda folder: False, fallback=True):
+def songs_folder(name, overrides, roots=(), native=lambda folder: False, fallback=True):
     """The folder chosen for the station, else the one named like it in the first root that has songs, else in the first root."""
     if name in overrides:
         places = [slash(overrides[name])]
@@ -291,7 +135,7 @@ def songs_folder(name, overrides, roots=(), access=NO_ACCESS, native=lambda fold
         return ""
     else:
         places = [slash(os.path.join(root, name)) for root in as_roots(roots)]
-    return next((place for place in places if holds_songs(place, access) or native(place)), places[0] if places and fallback else "")
+    return next((place for place in places if native(place)), places[0] if places and fallback else "")
 
 
 def station_of(path, overrides, roots=()):
@@ -308,42 +152,14 @@ def station_of(path, overrides, roots=()):
     return ""
 
 
-def station_page(name, overrides, roots=(), access=NO_ACCESS, native=lambda folder: False):
+def station_page(name, overrides, roots=(), native=lambda folder: False):
     """The folder of the station's songs when it holds some, else the page of the station alone."""
-    folder = songs_folder(name, overrides, roots, access, native, fallback=False)
+    folder = songs_folder(name, overrides, roots, native, fallback=False)
     return folder or f"{STATION}?name={quote(name, safe='')}"
 
 
-def changed_covers(known, covers, stamp):
-    """The picture files the record knows whose time has changed since."""
-    return [file for file in covers if file in known and known[file] != stamp(file)]
-
-
-def own_songs(root=(), access=NO_ACCESS):
-    """Music from configured sources, excluding radio recordings."""
-    seen, out = set(), []
-    for place in as_roots(root):
-        names_seen = set()
-        for file in walk_tracks(place, access, exclude_radio=True):
-            song = os.path.splitext(os.path.basename(file))[0].casefold()
-            if song in names_seen:
-                continue
-            names_seen.add(song)
-            identity = os.path.normcase(os.path.normpath(file))
-            if identity not in seen:
-                seen.add(identity)
-                out.append(file)
-    return out if access.verify() else []
-
-
-def folder_songs(folder, access=NO_ACCESS):
-    """Every song below a folder, files before folders, each sorted by name."""
-    out = list(walk_tracks(folder, access))
-    return out if access.verify() else []
-
-
 def folder_of(path):
-    """The folder a tile or a page address stands for; the inverse of `address`."""
+    """The folder a page address stands for; nothing for a list of the skin's own without one."""
     if path.startswith(ALBUMS):
         found = parse_qs(urlsplit(path).query).get("path", [""])[0]
         return slash(found) if found else ""

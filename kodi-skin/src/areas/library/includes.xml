@@ -1743,7 +1743,7 @@
 		<value condition="!String.IsEmpty(Window(home).Property(lm.menu.title))">$INFO[Window(home).Property(lm.menu.title)]</value>
 		<value>$INFO[ListItem.Label]</value>
 	</variable>
-	<repeat id,kind="(321,''),(322,'movies'),(323,'shows'),(324,'episodes'),(326,'albums'),(327,'songs'),(328,'people'),(329,'stations')">
+	<repeat id,kind="(321,''),(322,'movies'),(323,'shows'),(324,'episodes'),(325,'artists'),(326,'albums'),(327,'songs'),(328,'people'),(329,'stations')">
 	<variable name="LM_KindFill_[[id]]">
 		<value condition="[["String.IsEqual(Window(home).Property(lm.q.only)," + kind + ")" if kind else "String.IsEmpty(Window(home).Property(lm.q.only))"]]">lm_accentRest</value>
 		<value>lm_surfaceHigh</value>

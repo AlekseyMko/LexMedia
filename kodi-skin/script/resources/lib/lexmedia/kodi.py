@@ -29,6 +29,17 @@ def call(method, params):
     return ask(method, params)[0]
 
 
+def call_each(method, many, size=50):
+    """The results of one method for many parameter sets, in their order; Kodi answers a batch of calls at once."""
+    out = []
+    for start in range(0, len(many), size):
+        batch = [{"jsonrpc": "2.0", "id": number, "method": method, "params": params} for number, params in enumerate(many[start:start + size])]
+        answers = json.loads(xbmc.executeJSONRPC(json.dumps(batch)))
+        found = {answer.get("id"): answer.get("result", {}) for answer in answers} if isinstance(answers, list) else {}
+        out += [found.get(number, {}) for number in range(len(batch))]
+    return out
+
+
 def home():
     return xbmcgui.Window(HOME)
 
