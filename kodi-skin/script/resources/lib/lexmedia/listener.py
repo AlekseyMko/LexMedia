@@ -9,7 +9,7 @@ import traceback
 
 import xbmc
 
-from . import area_library, artcache, calls, kodi, main, next_episode
+from . import area_library, artcache, calls, kodi, main
 
 SKIN = "skin.lexmedia"
 STOP_WITHIN_S = 4
@@ -89,7 +89,7 @@ def art_enabled():
 
 
 def serve():
-    from . import area_settings
+    from . import area_settings, next_episode
 
     next_episode.forget()
     listener = Listener()
