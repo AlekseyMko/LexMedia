@@ -22,6 +22,17 @@ jobs:
         with:
           ref: main
           persist-credentials: false
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - name: Build the nightly from main
+        run: |
+          uv sync --locked
+          uv run --locked python package.py "$GITHUB_RUN_NUMBER"
+          (cd dist && sha256sum --check SHA256SUMS)
+          skin=$(basename dist/skin.lexmedia-*.zip .zip)
+          uv run --locked python repository.py dist docs/kodi-nightly "v${skin#skin.lexmedia-}" nightly
+          rm -rf dist
       - name: Fetch the latest published release
         env:
           GH_TOKEN: ${{ github.token }}

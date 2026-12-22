@@ -30,12 +30,24 @@ def archive(addon, output):
     return target
 
 
-def main():
+def stamp(build, number):
+    """A nightly is X.Y.Z+N: newer than X.Y.Z and earlier nightlies, older than the next release. Kodi updates an add-on only from
+    the repository it came from, so changing channel is a manual step."""
+    for name in ("script.lexmedia", "skin.lexmedia"):
+        path = build / name / "addon.xml"
+        tree = ET.parse(path)
+        tree.getroot().set("version", f"{tree.getroot().get('version')}+{int(number)}")
+        tree.write(path, encoding="utf-8", xml_declaration=True)
+
+
+def main(number=None):
     output = ROOT / "dist"
     output.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory() as folder:
         build = Path(folder)
         subprocess.run([sys.executable, str(ROOT / "kodi-skin/build.py"), folder], check=True)
+        if number is not None:
+            stamp(build, number)
         files = [archive(build / name, build) for name in ("script.lexmedia", "skin.lexmedia")]
         files.append(build / "lexmedia.xml")
         sums = []
@@ -46,4 +58,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main(*sys.argv[1:2])
