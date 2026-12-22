@@ -17,6 +17,12 @@ uv run python kodi-skin/build.py
 uv run python package.py
 ```
 
+The helper in `kodi-skin/script` also has to run on Python 3.8, which Kodi 21 for Windows embeds. Its tests run there too, without the ones that need the build tools:
+
+```sh
+uv run --no-project --python 3.8 --with pytest --with pillow pytest -q
+```
+
 Edit the source and build inputs in `kodi-skin/`. The builder produces the Kodi skin and its companion script add-on.
 
 `package.py` writes both add-on ZIPs, the optional keyboard map and `SHA256SUMS` to `dist/`. Install the helper ZIP first and the skin ZIP second in a Kodi test profile. For interface changes, walk through the affected task using the relevant input devices. Check focus, scrolling, Back navigation, and playback where applicable. Follow the [translation guide](TRANSLATIONS.md) to add a label or correct a translation.
