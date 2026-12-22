@@ -7,7 +7,7 @@ import xbmc
 import xbmcgui
 import xbmcvfs
 
-from . import area_home, area_library, artwork, edit, kodi, tags
+from . import area_home, area_library, artwork, edit, kodi, menu, tags
 
 WINDOW = 1144
 SHEET = 1142
@@ -172,6 +172,8 @@ def record_recent(field, added):
 
 
 def tag_title(field):
+    if field == "label":
+        return menu.texts(kodi.spoken())["quicktag"]
     return say()[edit.LABELS[field]]
 
 

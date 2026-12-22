@@ -19,14 +19,14 @@ The status `works` marks an implemented setting. A `table` entry stores a settin
 | `download_location` | server | hub | - | dropped | dropped | downloads |
 | `download_on_wifi_only` | server | hub | Require Wi-Fi | dropped | dropped | downloads |
 | `auto_remove_watched_downloads` | server | hub | Remove watched copies | dropped | dropped | downloads |
-| `video_player_controls` | interface | hub | Player controls | opens page `keyboard_shortcuts` | nearest | a read-only page listing the player keys of this skin; Kodi's keymap cannot be edited from a skin |
+| `video_player_controls` | interface | hub | Key bindings | opens page `keyboard_shortcuts` | nearest | a read-only page listing the player keys of this skin; Kodi's keymap cannot be edited from a skin |
 | `video_player_navigation` | interface | player_buttons | Up and Down during playback | skin setting `player_arrows` (MENU=unset, VOLUME=volume, CHAPTERS=chapters) | works | Up and Down in the full-screen video open the panel, change the volume or jump to the next or previous chapter as in Kodi |
 | `cast_allow` | server | hub | Allow casting | dropped | dropped | casting |
 | `watch_together_relay` | server | hub | Group viewing relay | dropped | dropped | watch together |
 | `crash_reporting` | server | hub | Send crash reports | dropped | dropped | telemetry of the app |
 | `debug_logging` | server | hub | Detailed logging | dropped | dropped | Kodi's debug log is in Advanced, System, Logging |
-| `show_playback_info` | interface | hub | Playback statistics | skin setting `playback_info` (set = on) | works | a card with the stream details over the film |
-| `auto_hide_playback_info` | interface | hub | Hide statistics after a delay | skin setting `playback_info_stays` (unset = on) | works | the card shows only with the panel; off keeps it on screen |
+| `show_playback_info` | interface | hub | Playback information | skin setting `playback_info` (set = on) | works | a card with the stream details over the film |
+| `auto_hide_playback_info` | interface | hub | Hide information after a delay | skin setting `playback_info_stays` (unset = on) | works | the card shows only with the panel; off keeps it on screen |
 | `view_logs` | server | hub | Open logs | dropped | dropped | Kodi's event log is in Advanced |
 | `clear_image_cache` | server | hub | Empty artwork cache | dropped | dropped | Kodi manages its own cache |
 | `reset_settings` | server | hub | Reset preferences | dropped | dropped | Kodi's own reset in Advanced |
@@ -39,7 +39,7 @@ The status `works` marks an implemented setting. A `table` entry stores a settin
 | `start_in_fullscreen` | interface | general | Launch full screen | dropped | dropped | Kodi on this box always starts full screen; a window has no use on a television |
 | `theme` | interface | appearance | Theme | opens page `theme` | works | built in and ready themes; System follows the desktop's light or dark side |
 | `view_mode` | interface | appearance | Browse as | skin setting `library_list` (GRID=unset, LIST=1) | table | default layout for libraries without a saved choice in Grouping |
-| `library_density` | interface | appearance | Card density | skin setting `density` (number) | works | card size in grids and rows |
+| `library_density` | interface | appearance | Card size | skin setting `density` (number) | works | card size in grids and rows |
 | `grid_spacing` | interface | appearance | Space between cards | skin setting `grid_spacing` (TIGHT=tight, NORMAL=unset, SPACIOUS=spacious) | works | the gap between cards in the rows of home and in the library grid: Tight 8 dp, Normal 16, Spacious 24 |
 | `episode_poster_mode` | interface | appearance | Artwork for episodes | skin setting `episode_poster` (SERIES_POSTER=series, SEASON_POSTER=season, EPISODE_THUMBNAIL=unset) | table | picture on an episode's card |
 | `show_episode_number_on_cards` | interface | appearance | Episode numbers | skin setting `hide_episode_number` (unset = on) | table | S2E3 in the second line of an episode card |
