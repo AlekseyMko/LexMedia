@@ -73,6 +73,24 @@ def excluded(paths):
     return rules
 
 
+def scope(selected, sources):
+    """The selected folders and the sources left out. A path in neither belongs to no source, such as a media server's."""
+    selected = tuple(roots(selected))
+    return selected, tuple(source for source in roots(sources) if not any(contains(root, source) for root in selected))
+
+
+def in_scope(path, scope):
+    selected, left_out = scope
+    return not any(contains(root, path) for root in left_out) or any(contains(root, path) for root in selected)
+
+
+def scope_rule(scope):
+    """The rule for paths in scope: none in a source left out, but those in a selected folder inside one."""
+    selected, left_out = scope
+    inside = [root for root in selected if any(contains(source, root) for source in left_out)]
+    return group("or", [rule for rule in (included(inside), group("and", excluded(left_out))) if rule])
+
+
 def tag_rule(name):
     return {"field": "tag", "operator": "is" if name == "cartoons" else "isnot", "value": CARTOON_TAG}
 

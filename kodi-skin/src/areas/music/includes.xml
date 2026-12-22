@@ -46,8 +46,8 @@
 	</variable>
 	<expression name="lm_station_page">[!String.IsEmpty(Window(home).Property(lm.station.open)) + String.IsEqual(Window(home).Property(lm.station.open),Container.FolderPath)] | String.StartsWith(Container.FolderPath,plugin://script.lexmedia/station)</expression>
 	<expression name="lm_station_art">$EXP[lm_station_page] | Window.IsActive(radiochannels)</expression>
-	<expression name="lm_quick_folder">!Skin.HasSetting(no_quick_jumps) + Integer.IsGreater(Container(51).CurrentItem,1)</expression>
-	<expression name="lm_collection">[String.IsEqual(Container.FolderPath,Window(home).Property(lm.page.path)) + !String.IsEmpty(Window(home).Property(lm.page.collection))] | $EXP[lm_station_page] | [$EXP[lm_tag_tracks] + !String.Contains(Container.FolderPath,albums=)]</expression>
+	<expression name="lm_quick_folder">!Skin.HasSetting(no_quick_jumps) + Integer.IsGreater(Container(51).CurrentItem,1) + String.IsEmpty(Container(51).ListItemNoWrap(-1).Property(back))</expression>
+	<expression name="lm_collection">$EXP[lm_station_page] | [$EXP[lm_tag_tracks] + !String.Contains(Container.FolderPath,albums=)]</expression>
 	<expression name="lm_folder_plays">Player.HasAudio + !$EXP[lm_station_page] + !PVR.IsPlayingRadio + String.IsEqual(Player.Folderpath,Container.FolderPath)</expression>
 	<expression name="lm_station_plays">$EXP[lm_station_page] + PVR.IsPlayingRadio + String.IsEqual(MusicPlayer.ChannelName,Window(home).Property(lm.page.station))</expression>
 	<expression name="lm_page_plays">$EXP[lm_folder_plays] | $EXP[lm_station_plays]</expression>
@@ -56,7 +56,13 @@
 	<expression name="lm_queue_first">Integer.IsEqual(Playlist.Position(music),1) + !Playlist.IsRepeat</expression>
 	<expression name="lm_queue_last">String.IsEqual(Playlist.Position(music),Playlist.Length(music)) + !Playlist.IsRepeat</expression>
 
+	<variable name="LM_RowPlaceholder">
+		<value condition="!String.IsEmpty(ListItem.Property(back))">lexmedia/icons/ChevronLeft.png</value>
+		<value condition="!String.IsEmpty(ListItem.Property(more))">lexmedia/icons/ChevronRight.png</value>
+		<value>lexmedia/icons/MusicNote.png</value>
+	</variable>
 	<variable name="LM_RowCover">
+		<value condition="!String.IsEmpty(ListItem.Property(more))"></value>
 		<value condition="!String.IsEmpty(ListItem.Art(thumb))">$INFO[ListItem.Art(thumb)]</value>
 		<value condition="!ListItem.IsFolder">$INFO[ListItem.Path]folder.jpg</value>
 		<value>$INFO[ListItem.FolderPath]folder.jpg</value>
@@ -275,7 +281,7 @@
 					<top>{{25}}</top>
 					<width>{{22}}</width>
 					<height>{{22}}</height>
-					<texture colordiffuse="lm_textMuted">lexmedia/icons/MusicNote.png</texture>
+					<texture colordiffuse="lm_textMuted">$VAR[LM_RowPlaceholder]</texture>
 				</control>
 				<control type="image">
 					<left>{{12}}</left>
@@ -386,6 +392,7 @@
 				<width>{{24}}</width>
 				<height>{{24}}</height>
 				<texture colordiffuse="$PARAM[ink]">lexmedia/icons/MoreVert.png</texture>
+				<visible>String.IsEmpty(ListItem.Property(more))</visible>
 			</control>
 			<repeat x,icon="(1024,'PlayArrow'),(1072,'Shuffle')">
 			<control type="image">
@@ -394,7 +401,7 @@
 				<width>{{24}}</width>
 				<height>{{24}}</height>
 				<texture colordiffuse="$PARAM[ink]">lexmedia/icons/[[icon]].png</texture>
-				<visible>ListItem.IsFolder</visible>
+				<visible>ListItem.IsFolder + String.IsEmpty(ListItem.Property(more))</visible>
 			</control>
 			</repeat>
 		</control>

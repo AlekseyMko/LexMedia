@@ -44,19 +44,27 @@ def area(monkeypatch):
     episodes = [{"episodeid": 4, "title": "Cat episode", "showtitle": "Cat show", "season": 1, "episode": 1,
                  "file": "/fixtures/Video/TV Shows/Cat/S1E1.mkv", "art": {}}]
     stations = [{"channelid": 5, "label": "Cat FM"}]
+    artists = [{"artistid": 6, "artist": "Cat Stevens", "thumbnail": ""}]
+    albums = [{"albumid": 7, "title": "Cat album", "artist": ["Cat Stevens"], "thumbnail": ""}]
+    songs = [{"songid": 8, "title": "Cat song", "artist": ["Cat Stevens"], "album": "Cat album", "thumbnail": "", "file": "/media/music/Cat.mp3"}]
     data = {"VideoLibrary.GetMovies": ("movies", movies), "VideoLibrary.GetTVShows": ("tvshows", shows),
             "VideoLibrary.GetEpisodes": ("episodes", episodes), "PVR.GetChannels": ("channels", stations),
+            "AudioLibrary.GetArtists": ("artists", artists), "AudioLibrary.GetAlbums": ("albums", albums), "AudioLibrary.GetSongs": ("songs", songs),
             "Settings.GetSettingValue": ("value", False)}
+    details = {"VideoLibrary.GetMovieDetails": ("movieid", "moviedetails", movies), "VideoLibrary.GetTVShowDetails": ("tvshowid", "tvshowdetails", shows),
+               "VideoLibrary.GetEpisodeDetails": ("episodeid", "episodedetails", episodes)}
+    asked = []
 
     def call(method, params):
         calls.append(method)
+        asked.append((method, params))
+        if method in details:
+            field, key, items = details[method]
+            return {key: next(item for item in items if item[field] == params[field])}
+        if method == "Player.Open":
+            return "OK"
         key, value = data[method]
         return {key: value}
-
-    def music_files(query, roots, access):
-        assert roots == ("/media/music/",)
-        calls.append("music")
-        return [{"title": "Cat album", "folder": "/fixtures/Music/Cat"}], [{"title": "Cat song", "artist": "", "folder": "", "file": "/fixtures/Music/Cat/song.mp3"}]
 
     monkeypatch.setattr(module, "flag", hidden.__contains__)
     monkeypatch.setattr(module, "place", lambda key: props.get(key, ""))
@@ -64,21 +72,16 @@ def area(monkeypatch):
     monkeypatch.setattr(module, "typed_text", lambda: field[0])
     monkeypatch.setattr(module.kodi, "call", call)
     monkeypatch.setattr(module.kodi, "spoken", lambda: "en")
-    monkeypatch.setattr(module.search, "music_files", music_files)
     from lexmedia import area_music
-    monkeypatch.setattr(area_music, "music_roots", lambda: ("/media/music/",))
-    monkeypatch.setattr(area_music, "local_music_access", lambda *args: module.music.LocalAccess(("/media/music/",), lambda: True))
-    monkeypatch.setattr(area_music, "local_music_scan_key", lambda: "fixture-access")
-    monkeypatch.setattr(area_music, "tagged_songs", lambda options: [])
-    monkeypatch.setattr(module.music, "contents", lambda *args: ([], []))
-    monkeypatch.setattr(module.music, "cover", lambda *args: "")
-    monkeypatch.setattr(module.music, "embedded", lambda *args: "")
+    monkeypatch.setattr(area_music, "music_scope", lambda: (("/media/music/",), ()))
     monkeypatch.setattr(module.wrap, "faces", lambda: {"Regular": module.wrap.Face({})})
     monkeypatch.setattr(module.xbmc, "getCondVisibility", lambda condition: condition == "Window.IsActive(1107)", raising=False)
     monkeypatch.setattr(module.xbmc, "executebuiltin", builtins.append, raising=False)
     monkeypatch.setattr(module, "skin_string", lambda name: "")
     monkeypatch.setattr(module, "SEARCH_CACHE", (None, {}))
-    return SimpleNamespace(module=module, hidden=hidden, props=props, calls=calls, field=field, builtins=builtins, episodes=episodes)
+    monkeypatch.setattr(module, "SEARCH_INDEX", {})
+    monkeypatch.setattr(module, "SEARCH_DETAILS", {})
+    return SimpleNamespace(module=module, hidden=hidden, props=props, calls=calls, asked=asked, field=field, builtins=builtins, episodes=episodes)
 
 
 @pytest.fixture
@@ -193,19 +196,6 @@ def test_genres_are_read_from_selected_library_folders(area, monkeypatch):
     assert [row["name"] for row in rows] == ["Comedy"]
 
 
-def test_search_without_consent_uses_indexed_metadata(area, monkeypatch):
-    module = area.module
-    from lexmedia import area_music
-    monkeypatch.setattr(area_music, "local_music_access", lambda *args: module.music.NO_ACCESS)
-    monkeypatch.setattr(area_music, "local_music_scan_key", lambda: "")
-    monkeypatch.setattr(module.search, "music_files", lambda *args: pytest.fail("direct scan without consent"))
-    monkeypatch.setattr(area_music, "tagged_songs", lambda options: [{"albumid": 7, "album": "Cat album", "title": "Cat song", "artist": ["Artist"], "file": "smb://nas/music/track.mp3"}])
-    found = module.found_for("cat")
-    assert found["albums"][0]["title"] == "Cat album"
-    assert found["albums"][0]["path"].startswith(area_music.tag_music.SONGS)
-    assert found["songs"][0]["file"] == "smb://nas/music/track.mp3"
-
-
 def test_search_episode_keeps_the_id_and_uses_details_preference(area, monkeypatch):
     module = area.module
     row = module.result_row("episodes", area.episodes[0], module.titles.texts("en"))
@@ -296,3 +286,151 @@ def test_search_reopens_with_updated_visibility(area):
     assert area.props["q.found"] == "none"
     assert not area.props["r.0.name"]
     assert not area.calls
+
+
+def test_video_names_are_asked_once_while_the_search_is_open(area):
+    module = area.module
+    module.show_results("cat")
+    area.field[0] = "ca"
+    module.show_results("ca")
+    index = [method for method in area.calls if method in ("VideoLibrary.GetMovies", "VideoLibrary.GetTVShows", "VideoLibrary.GetEpisodes", "PVR.GetChannels")]
+    assert index == ["VideoLibrary.GetMovies", "VideoLibrary.GetTVShows", "VideoLibrary.GetEpisodes", "PVR.GetChannels"]
+    assert dict(area.asked)["VideoLibrary.GetEpisodes"] == {"properties": ["title"]}
+    area.calls.clear()
+    area.field[0] = "cat"
+    module.find("open")
+    assert "VideoLibrary.GetEpisodes" in area.calls
+
+
+def test_only_shown_rows_ask_for_their_details(area, monkeypatch):
+    module = area.module
+    area.episodes[:] = [{"episodeid": n, "title": f"Cat episode {n}", "showtitle": "Cat show", "season": 1, "episode": n, "art": {}} for n in range(20)]
+    module.show_results("cat")
+    assert area.calls.count("VideoLibrary.GetEpisodeDetails") == module.search.LIMIT["episodes"]
+    assert dict(area.asked)["VideoLibrary.GetEpisodeDetails"]["properties"] == module.DETAILS["episodes"][3]
+    module.only("episodes")
+    assert area.calls.count("VideoLibrary.GetEpisodeDetails") == 20
+    module.only("")
+    assert area.calls.count("VideoLibrary.GetEpisodeDetails") == 20
+
+
+def test_music_comes_from_the_library_filtered_by_kodi(area):
+    module = area.module
+    module.show_results("cat")
+    assert module.search.present(module.SEARCH_CACHE[1]) == ["movies", "shows", "episodes", "artists", "albums", "songs", "people", "stations"]
+    songs = dict(area.asked)["AudioLibrary.GetSongs"]
+    assert songs["filter"] == {"or": [{"field": "title", "operator": "contains", "value": "cat"}]}
+    assert songs["limits"] == {"start": 0, "end": module.search.MUSIC_ROWS}
+    assert dict(area.asked)["AudioLibrary.GetArtists"]["albumartistsonly"] is False
+    rows = {area.props[f"r.{n}.kind"]: (area.props[f"r.{n}.ident"], area.props[f"r.{n}.where"]) for n in range(module.search.ROWS) if area.props.get(f"r.{n}.kind")}
+    assert rows["artist"][0] == module.tag_music.address("albums", artists=6, title="Cat Stevens")
+    assert rows["album"] == (module.tag_music.address("tracks", albums=7, title="Cat album"), "Cat Stevens • Music")
+    assert rows["song"] == ("8", "Cat Stevens • Cat album • Music")
+
+
+def test_music_in_sources_left_out_is_not_found(area, monkeypatch):
+    """Kodi holds an artist against each source on its own, so number 6 with songs in two sources left out comes back; its songs do not."""
+    module = area.module
+    from lexmedia import area_music
+    scope = (("/media/music/",), ("/media/books/", "/media/podcasts/"))
+    monkeypatch.setattr(area_music, "music_scope", lambda: scope)
+    rule = module.category_paths.scope_rule(scope)
+    asked = []
+
+    def call(method, params):
+        if params["filter"] == module.search.DOTTED:
+            return {}
+        asked.append((method, params))
+        assert params["filter"]["and"][0] == rule
+        if method == "AudioLibrary.GetArtists":
+            return {"artists": [{"artistid": number, "artist": f"Cat {number}"} for number in (6, 7, 9)]}
+        if method == "AudioLibrary.GetAlbums":
+            return {"albums": [{"albumid": number, "title": f"Cat {number}"} for number in (6, 7, 9)]}
+        return {"songs": [{"songid": number, "title": f"Cat {number}", "artistid": [number, 1], "albumid": number} for number in (7, 9)]}
+
+    monkeypatch.setattr(module.kodi, "call", call)
+    area.hidden.update({"hide_movies", "hide_cartoons", "hide_series", "hide_radio"})
+    results = module.found_for("cat")
+    assert [item["artistid"] for item in results["artists"]] == [7, 9]
+    assert [item["albumid"] for item in results["albums"]] == [7, 9]
+    assert [item["songid"] for item in results["songs"]] == [7, 9]
+    named = [params["filter"]["and"][1]["or"][0]["field"] for _, params in asked]
+    assert named == ["artist", "artist", "album", "album", "title"]
+
+
+def test_music_in_hidden_folders_is_not_found(area, monkeypatch):
+    """Number 6 has songs in a hidden folder only, 7 there and elsewhere, 8 is a radio recording and 9 a media server's song."""
+    module = area.module
+    songs = [{"songid": songid, "title": f"Cat {songid}", "artistid": [number], "albumid": number, "file": file} for songid, number, file in (
+        (61, 6, "/media/music/.trash/1.mp3"), (71, 7, "/media/music/.trash/2.mp3"), (72, 7, "/media/music/2.mp3"),
+        (81, 8, "/media/music/Radio/Station/1.mp3"), (91, 9, "http://server/.cache/1.mp3"))]
+    asked = []
+
+    def call(method, params):
+        asked.append((method, params))
+        if method == "AudioLibrary.GetArtists":
+            return {"artists": [{"artistid": number, "artist": f"Cat {number}"} for number in (6, 7, 8, 9)]}
+        if method == "AudioLibrary.GetAlbums":
+            return {"albums": [{"albumid": number, "title": f"Cat {number}"} for number in (6, 7, 8, 9)]}
+        return {"songs": [song for song in songs if params["filter"] != module.search.DOTTED or "/." in song["file"]]}
+
+    monkeypatch.setattr(module.kodi, "call", call)
+    area.hidden.update({"hide_movies", "hide_cartoons", "hide_series", "hide_radio"})
+    results = module.found_for("cat")
+    assert [item["artistid"] for item in results["artists"]] == [7, 8, 9]
+    assert [item["albumid"] for item in results["albums"]] == [7, 8, 9]
+    assert [item["songid"] for item in results["songs"]] == [72, 81, 91]
+    assert all(params["limits"]["end"] == module.search.MUSIC_ROWS + 2 for _, params in asked if "limits" in params)
+    module.found_for("cat")
+    assert [params["filter"] for _, params in asked].count(module.search.DOTTED) == 1
+
+
+def test_search_starts_anew_when_the_music_folders_change(area, monkeypatch):
+    from lexmedia import area_music
+    area.module.show_results("cat")
+    before = area.module.search_key("cat")
+    monkeypatch.setattr(area_music, "music_scope", lambda: (("/media/music/",), ("/media/books/",)))
+    assert area.module.search_key("cat") != before
+
+
+def test_hidden_music_is_not_asked(area):
+    area.hidden.add("hide_music")
+    found = area.module.found_for("cat")
+    assert not (found["artists"] or found["albums"] or found["songs"])
+    assert not [method for method in area.calls if method.startswith("AudioLibrary.")]
+
+
+def test_music_results_open_the_library_pages_or_play_the_song(area):
+    module = area.module
+    page = module.tag_music.address("albums", artists=6, title="Cat Stevens")
+    area.props.update({"r.0.kind": "artist", "r.0.ident": page, "r.1.kind": "song", "r.1.ident": "8"})
+    module.result("0")
+    assert area.builtins[-1] == f'ActivateWindow(Music,"{page}",return)'
+    module.result("1")
+    assert area.asked[-1] == ("Player.Open", {"item": {"songid": 8}})
+
+
+def test_text_typed_before_the_timer_stopped_is_searched(area, monkeypatch):
+    """Kodi stops lm_search only when it sees the searched text. Text typed in between was left unsearched for good."""
+    module = area.module
+    queries, running = [], [True]
+
+    def found_for(query):
+        queries.append(query)
+        return {}
+
+    def sleep(milliseconds):
+        if area.field[0] == "cat":
+            area.field[0] = "cats"
+        elif queries[-1] == "cats":
+            running[0] = False
+
+    def visible(condition):
+        return condition == "Window.IsActive(1107)" or (condition == module.SEARCH_TIMER and running[0])
+
+    monkeypatch.setattr(module, "found_for", found_for)
+    monkeypatch.setattr(module.xbmc, "sleep", sleep, raising=False)
+    monkeypatch.setattr(module.xbmc, "getCondVisibility", visible, raising=False)
+    module.find()
+    assert queries == ["cat", "cats"]
+    assert area.props["q.done"] == "cats"

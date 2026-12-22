@@ -28,7 +28,7 @@ The layout takes inspiration from Plezy. The library, the player and the add-ons
 
 ## Before you install
 
-- **Do I need a media server?** No. LexMedia uses Kodi's own library and player. It isn't a Plex or Jellyfin client. Movies and shows that an add-on such as Jellyfin for Kodi puts into the Kodi library appear like any others. [Separate server libraries](https://github.com/AlekseyMko/LexMedia/issues/49) aren't supported yet, and synced music may be missing from Music and Search.
+- **Do I need a media server?** No. LexMedia uses Kodi's own library and player. It isn't a Plex or Jellyfin client. Movies and shows that an add-on such as Jellyfin for Kodi puts into the Kodi library appear like any others. Music synced to Kodi's library appears in Music and Search. [Separate server libraries](https://github.com/AlekseyMko/LexMedia/issues/49) aren't supported yet.
 - **Will it run on my device?** It's tested with Kodi 21.3 on Linux and Windows 10, and on a CoreELEC box with a TV remote. Reports from Android, Google TV and LibreELEC are welcome. Portrait mode on phones isn't supported yet.
 - **Is it in the official Kodi repository?** Not yet. The LexMedia Repository gives you automatic updates in the meantime.
 
@@ -71,7 +71,7 @@ If you also want to remove the update source, go to **My add-ons > Add-on reposi
 
 ### Set up your library
 
-Add your video and music sources in Kodi and scan them. The optional Cartoons section uses the Kodi movie tag `Cartoons`. Hide unused sections under Manage Libraries. For a grid without a `..` tile, disable Kodi's parent directory items. Folder shuffle requires a path the operating system can read. For network shares, mount the share on the device or browse scanned songs in Kodi's music library.
+Add your video and music sources in Kodi and scan them. The optional Cartoons section uses the Kodi movie tag `Cartoons`. Hide unused sections under Manage Libraries. For a grid without a `..` tile, disable Kodi's parent directory items. To play or shuffle a folder, make sure Kodi can read it.
 
 ## A closer look
 

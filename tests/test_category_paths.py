@@ -148,3 +148,37 @@ def test_continue_watching_filters_movies_and_shows_before_limit():
     entries = continue_watching.collect(call, selections=selections)
     assert [entry["dbid"] for entry in entries] == [26, 2]
     assert [entry["dbid"] for entry in continue_watching.shown(entries, {"movies"}, selections)] == [2]
+
+
+def test_music_scope_keeps_selected_folders_and_paths_outside_every_source():
+    sources = ["/media/music", "/media/audiobooks", "smb://nas/podcasts"]
+    scope = category_paths.scope(["/media/music/"], sources)
+    assert scope == (("/media/music/",), ("/media/audiobooks/", "smb://nas/podcasts/"))
+    kept = ["/media/music/song.mp3", "/media/audiobooks-old/song.mp3", "http://server/Audio/1/stream"]
+    assert all(category_paths.in_scope(path, scope) for path in kept)
+    assert not any(category_paths.in_scope(path, scope) for path in ("/media/audiobooks/1.mp3", "smb://nas/podcasts/show/1.mp3"))
+
+
+def test_music_scope_selects_a_folder_inside_a_source():
+    scope = category_paths.scope(["/media/music/Rock"], ["/media/music"])
+    assert category_paths.in_scope("/media/music/Rock/song.mp3", scope)
+    assert not category_paths.in_scope("/media/music/Pop/song.mp3", scope)
+
+
+@pytest.mark.parametrize("sources", [["/one", "/two"], ["multipath://%2fone/%2ftwo/"], []])
+def test_music_scope_leaves_nothing_out_when_every_source_is_selected(sources):
+    scope = category_paths.scope(sources, sources)
+    assert scope[1] == ()
+    assert category_paths.scope_rule(scope) == {}
+    assert category_paths.in_scope("/one/song.mp3", scope)
+
+
+def test_music_scope_rule_leaves_out_the_sources_not_selected():
+    def outside(path, after):
+        return {"or": [{"field": "path", "operator": "lessthan", "value": path}, {"field": "path", "operator": "greaterthan", "value": after}]}
+
+    books, podcasts = outside("/books/", "/books0"), outside("smb://nas/podcasts/", "smb://nas/podcasts0")
+    assert category_paths.scope_rule(category_paths.scope(["/music"], ["/music", "/books"])) == books
+    assert category_paths.scope_rule(category_paths.scope(["/music"], ["/music", "/books", "smb://nas/podcasts"])) == {"and": [books, podcasts]}
+    assert category_paths.scope_rule(category_paths.scope(["/books/Songs"], ["/books"])) == {"or": [
+        {"field": "path", "operator": "startswith", "value": "/books/Songs/"}, books]}

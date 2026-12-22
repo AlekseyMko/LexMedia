@@ -16,6 +16,9 @@ def found(attribute, name):
 def directory(address, handle, query):
     page = found("PAGES", urlsplit(address).path.strip("/"))
     items = page(dict(parse_qsl(query.lstrip("?")))) if page else []
+    if items is None:
+        xbmcplugin.endOfDirectory(handle, succeeded=False)
+        return
     xbmcplugin.addDirectoryItems(handle, items, len(items))
     xbmcplugin.endOfDirectory(handle, cacheToDisc=False)
 

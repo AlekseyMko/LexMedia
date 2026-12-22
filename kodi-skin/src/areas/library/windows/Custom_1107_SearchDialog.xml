@@ -5,7 +5,7 @@
 	<onload condition="!String.IsEmpty(Window(home).Property(lm.return)) + !String.IsEmpty(Window(home).Property(lm.search.focus))">SetFocus($INFO[Window(home).Property(lm.search.focus)])</onload>
 	<onload>ClearProperty(lm.search.focus,home)</onload>
 	<onload>ClearProperty(lm.return,home)</onload>
-	<onload>LexMedia(find)</onload>
+	<onload>LexMedia(find,open)</onload>
 	<onunload>ClearProperty(lm.menu,home)</onunload>
 	<animation effect="fade" start="0" end="100" time="220" condition="!$EXP[lm_reduced]">WindowOpen</animation>
 	<animation effect="fade" start="100" end="0" time="180" condition="!$EXP[lm_reduced]">WindowClose</animation>
@@ -260,7 +260,7 @@
 				<onleft>9000</onleft>
 				<onright>noop</onright>
 				<visible>!String.IsEmpty(Window(home).Property(lm.q.many)) + !String.IsEmpty(Control.GetLabel(2).index(1))</visible>
-				<repeat id,kind,name="(321,'',31255),(322,'movies',31224),(323,'shows',31225),(324,'episodes',31256),(326,'albums',31258),(327,'songs',31259),(328,'people',31264),(329,'stations',31265)">
+				<repeat id,kind,name="(321,'',31255),(322,'movies',31224),(323,'shows',31225),(324,'episodes',31256),(325,'artists',133),(326,'albums',31258),(327,'songs',31259),(328,'people',31264),(329,'stations',31265)">
 				<control type="button" id="[[id]]">
 					<width min="{{40}}" max="{{300}}">auto</width>
 					<height>{{40}}</height>

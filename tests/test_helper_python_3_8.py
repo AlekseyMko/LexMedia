@@ -97,22 +97,14 @@ def test_playlist_rows_carry_their_stamp(areas, monkeypatch):
     assert count == 1 and rows[0]["name"] == "Film" and rows[0]["stamp"] == stamp
 
 
-def test_replaced_covers_keep_the_record_of_the_others(areas, monkeypatch):
-    kept = []
-    monkeypatch.setattr(areas.music, "local_music_access", lambda: SimpleNamespace(allowed=lambda file: True, verify=lambda: True))
-    monkeypatch.setattr(areas.music.music, "file_stamp", lambda file, access: 5)
-    monkeypatch.setattr(areas.music, "read_json", lambda name: {"/a.jpg": 1})
-    monkeypatch.setattr(areas.music, "write_json", lambda name, value: kept.append(value))
-    assert not areas.music.drop_replaced_textures(["/b.jpg"])
-    assert kept == [{"/a.jpg": 1, "/b.jpg": 5}]
-
-
 def test_an_artist_leads_to_the_albums_of_the_same_choice(areas, monkeypatch):
     cards = []
     song = {"file": "/a.mp3", "artist": ["A"], "artistid": [3], "genre": ["Jazz"], "genreid": [2]}
     monkeypatch.setattr(areas.music, "label", lambda name: "")
     monkeypatch.setattr(areas.music, "say", lambda: areas.music.music.texts("en"))
-    monkeypatch.setattr(areas.music, "tagged_songs", lambda options: [song])
+    monkeypatch.setattr(areas.music, "tagged_songs", lambda options, pictures: [{**song, "songid": 1}])
+    monkeypatch.setattr(areas.music, "own_pictures", lambda songids: {})
+    monkeypatch.setattr(areas.music.kodi, "home", Properties)
     monkeypatch.setattr(areas.music, "album_card", lambda tile, *more: cards.append(tile))
     monkeypatch.setattr(areas.music.wrap, "faces", lambda: {"Regular": None})
     areas.music.tagged_grid({"group": "artists", "genres": "2"})
@@ -136,15 +128,12 @@ def test_a_station_folder_is_added_to_the_others(areas, monkeypatch):
     assert kept == [{"One": "/one/", "Two": "/new/"}]
 
 
-@pytest.mark.parametrize("kind, allowed", [("folder", True), ("folder", False), ("tagged", False)])
-def test_the_item_menu_queues_songs_with_their_tags(areas, monkeypatch, kind, allowed):
+@pytest.mark.parametrize("kind", ["folder", "tagged"])
+def test_the_item_menu_queues_songs_with_their_tags(areas, monkeypatch, kind):
     song = {"file": "/music/a.mp3", "title": "Song", "artist": ["A", "B"], "thumbnail": "t"}
     home = Properties({"lm.menu.kind": kind, "lm.menu.file": "/music/"})
     monkeypatch.setattr(areas.music.kodi, "home", lambda: home)
-    monkeypatch.setattr(areas.music, "local_music_access", lambda: SimpleNamespace(allowed=lambda file: allowed, active=lambda: True))
-    monkeypatch.setattr(areas.music.music, "folder_songs", lambda folder, access: ["/music/a.mp3"])
     monkeypatch.setattr(areas.music, "tagged_songs", lambda options: [song])
-    monkeypatch.setitem(sys.modules, "mutagen", SimpleNamespace(File=lambda file, easy: {"title": ["Song"], "artist": ["A, B"]}, MutagenError=ValueError))
     queued, = areas.music.menu_songs()
     assert (queued["file"], queued["title"], queued["artist"]) == ("/music/a.mp3", "Song", "A, B")
     assert queued["cover"]

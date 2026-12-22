@@ -25,6 +25,18 @@
 		<onstart>ClearProperty(lm.left.music,home)</onstart>
 	</timer>
 	<timer>
+		<name>lm_music_turned</name>
+		<description>Load more has shown the next page: the focus goes on with its first entry, below Back</description>
+		<start>Window.IsActive(music) + !String.IsEmpty(Window(home).Property(lm.music.turned)) + [[Control.IsVisible(50) + String.IsEqual(Container(50).ListItemAbsolute(0).Property(back),Window(home).Property(lm.music.turned))] | [Control.IsVisible(50) + String.IsEqual(Container(50).ListItemAbsolute(1).Property(back),Window(home).Property(lm.music.turned))] | [Control.IsVisible(51) + String.IsEqual(Container(51).ListItemAbsolute(0).Property(back),Window(home).Property(lm.music.turned))] | [Control.IsVisible(51) + String.IsEqual(Container(51).ListItemAbsolute(1).Property(back),Window(home).Property(lm.music.turned))]]</start>
+		<pending>start</pending>
+		<stop>String.IsEmpty(Window(home).Property(lm.music.turned))</stop>
+		<onstart condition="[Control.IsVisible(50) + String.IsEqual(Container(50).ListItemAbsolute(0).Property(back),Window(home).Property(lm.music.turned))]">SetFocus(50,1,absolute)</onstart>
+		<onstart condition="[Control.IsVisible(50) + String.IsEqual(Container(50).ListItemAbsolute(1).Property(back),Window(home).Property(lm.music.turned))]">SetFocus(50,2,absolute)</onstart>
+		<onstart condition="[Control.IsVisible(51) + String.IsEqual(Container(51).ListItemAbsolute(0).Property(back),Window(home).Property(lm.music.turned))]">SetFocus(51,1,absolute)</onstart>
+		<onstart condition="[Control.IsVisible(51) + String.IsEqual(Container(51).ListItemAbsolute(1).Property(back),Window(home).Property(lm.music.turned))]">SetFocus(51,2,absolute)</onstart>
+		<onstart>ClearProperty(lm.music.turned,home)</onstart>
+	</timer>
+	<timer>
 		<name>lm_music_first_focus</name>
 		<description>Another section was opened: the album grid takes its first focus on the tab next time; the folder or the station page kept for Music and Radio stays</description>
 		<start>Window.IsActive(home) | Window.IsActive(videos) | Window.IsActive(radiochannels)</start>
