@@ -793,6 +793,7 @@ def test_the_end_of_a_video_that_play_replaced_is_no_failed_start(kodi, nothing_
 def test_a_page_left_while_the_row_to_continue_is_read_keeps_the_focus_of_what_has_opened(kodi, shows, monkeypatch):
     on_the_page(kodi)
     page, told = kodi.module("next_episode"), []
+    page.end_seen.clear()
 
     def slow(_):
         told.append(page.end_seen.is_set())
