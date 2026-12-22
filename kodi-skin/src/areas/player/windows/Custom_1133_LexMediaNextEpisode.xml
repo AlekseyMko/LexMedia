@@ -9,6 +9,10 @@
 			<texturefocus/>
 			<texturenofocus/>
 			<label/>
+			<onup>1201</onup>
+			<ondown>1201</ondown>
+			<onleft>1201</onleft>
+			<onright>1201</onright>
 			<onfocus>LexMedia(next_show)</onfocus>
 		</control>
 		<control type="image">
