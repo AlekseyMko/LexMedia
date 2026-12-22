@@ -31,31 +31,29 @@ AS_CAPITALS, AS_DIGITS = bytes.maketrans(b"0123456789", b"ABCDEFGHIJ"), bytes.ma
 READING = threading.Lock()
 
 
+def selection(scope):
+    """What the first line begins with: the format and the music folders, hashed because the address of a source can have a password."""
+    return f"{FORMAT} {hashlib.sha256(json.dumps(scope).encode()).hexdigest()}\t".encode()
+
+
 def stamp(call, scope):
-    """The first line of a file with the names of the library as it is now, nothing when Kodi does not tell. The scope is hashed because
-    the address of a source can have a password."""
+    """The first line of a file with the names of the library as it is now, nothing when Kodi does not tell."""
     changes = call("AudioLibrary.GetProperties", {"properties": CHANGES})
     songs = tag_music.library_size(call)
     if not changes or songs is None:
         return b""
-    selection = hashlib.sha256(json.dumps(scope).encode()).hexdigest()
-    return f"{FORMAT} {selection}\t{json.dumps([songs, changes], sort_keys=True)}\n".encode()
+    return selection(scope) + f"{json.dumps([songs, changes], sort_keys=True)}\n".encode()
 
 
-def kept(path):
-    """The first line of the file, nothing when the file is not whole."""
+def usable(path, scope):
+    """The first line of a whole file for these music folders, though maybe with the names of an older library; nothing without one."""
     try:
         with READING, path.open("rb") as file:
             first = file.readline()
             file.seek(-len(LAST_LINE), 2)
-            return first if file.read() == LAST_LINE else b""
+            return first if first.startswith(selection(scope)) and file.read() == LAST_LINE else b""
     except OSError:
         return b""
-
-
-def fits(first, stamp):
-    """Whether a file with this first line has the format and the music folders of `stamp`, though maybe the names of an older library."""
-    return bool(stamp) and first.partition(b"\t")[0] == stamp.partition(b"\t")[0]
 
 
 def spelling(name):

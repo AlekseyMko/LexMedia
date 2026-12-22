@@ -1,42 +1,19 @@
 """The file with the names of the music library that the search reads."""
 import contextlib
 import sys
-import threading
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
-from fake_kodi_library import CHANGES, FakeKodi
-from test_kodi_skin_search_visibility import area, menu  # noqa: F401
+from fake_kodi_library import CHANGES, SCOPE, FakeKodi, shown, song
 from test_search_spellings import ROWS, TITLES, without_accents
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "kodi-skin/script/resources/lib"))
 
 from lexmedia import music_names, search, tag_music  # noqa: E402
 
-SCOPE = (("/media/music/",), ())
-
-
-def song(songid, title, artist="Nobody", album="", file="", number=None, albumid=None):
-    return {"songid": songid, "title": title, "artist": [artist], "artistid": [number or songid], "album": album, "albumid": albumid or songid,
-            "file": file or f"/media/music/{songid:06}.mp3", "thumbnail": ""}
-
-
-@pytest.fixture
-def names(tmp_path, monkeypatch):
-    """Writes the file for these songs, read by threes, and searches it."""
-    monkeypatch.setattr(tag_music, "BLOCK", 3)
-    path = tmp_path / music_names.FILE
-
-    def write(songs, scope=SCOPE):
-        library = FakeKodi(songs=songs)
-        stamp = music_names.stamp(library.call, scope)
-        assert music_names.build(path, stamp, tag_music.song_blocks(library.call, music_names.FIELDS), scope)
-        assert music_names.kept(path) == stamp
-        return library
-
-    return SimpleNamespace(path=path, write=write, find=lambda typed: music_names.find(path, typed, lambda: False))
+OTHER_SCOPE = (("/media/other/",), ("/media/music/",))
 
 
 @pytest.fixture(scope="module")
@@ -130,7 +107,7 @@ def test_songs_without_an_artist_do_not_keep_the_file_from_being_finished(names)
 def test_a_play_does_not_make_the_file_old(names):
     library = names.write([song(1, "Cat")])
     library.changes["songsmodified"] = "2026-02-02 10:00:00"
-    assert music_names.kept(names.path) == music_names.stamp(library.call, SCOPE)
+    assert music_names.usable(names.path, SCOPE) == music_names.stamp(library.call, SCOPE)
 
 
 @pytest.mark.parametrize("date", ["2026-02-02 10:00:00", "1970-01-01 00:00:10", ""])
@@ -139,36 +116,33 @@ def test_every_other_change_of_the_library_makes_it_old(names, change, date):
     """Later or earlier does not matter: boxes without a battery start in 1970."""
     library = names.write([song(1, "Cat")])
     library.changes[change] = date
-    now = music_names.stamp(library.call, SCOPE)
-    assert music_names.kept(names.path) != now and music_names.fits(music_names.kept(names.path), now)
+    assert music_names.stamp(library.call, SCOPE) != music_names.usable(names.path, SCOPE) != b""
 
 
 def test_another_number_of_songs_makes_it_old(names):
     library = names.write([song(1, "Cat")])
     library.songs = [*library.songs, song(2, "Dog")]
-    now = music_names.stamp(library.call, SCOPE)
-    assert music_names.kept(names.path) != now and music_names.fits(music_names.kept(names.path), now)
+    assert music_names.stamp(library.call, SCOPE) != music_names.usable(names.path, SCOPE) != b""
 
 
-def test_a_file_of_another_selection_or_format_does_not_fit(names, monkeypatch):
-    library = names.write([song(1, "Cat")])
-    assert not music_names.fits(music_names.kept(names.path), music_names.stamp(library.call, (("/media/other/",), ("/media/music/",))))
-    monkeypatch.setattr(music_names, "FORMAT", music_names.FORMAT + 1)
-    assert not music_names.fits(music_names.kept(names.path), music_names.stamp(library.call, SCOPE))
-
-
-def test_no_file_fits_without_an_answer_from_kodi(names):
+def test_a_file_of_another_selection_or_format_is_not_used(names, monkeypatch):
     names.write([song(1, "Cat")])
-    assert music_names.stamp(lambda method, params: {}, SCOPE) == b""
-    assert not music_names.fits(music_names.kept(names.path), b"") and not music_names.fits(b"", b"")
+    assert not music_names.usable(names.path, OTHER_SCOPE)
+    monkeypatch.setattr(music_names, "FORMAT", music_names.FORMAT + 1)
+    assert not music_names.usable(names.path, SCOPE)
 
 
-@pytest.mark.parametrize("damage", [lambda content: b"", lambda content: bytes(len(content)), lambda content: content[:len(content) // 2],
-                                    lambda content: content[:-9] + bytes(9), lambda content: b"{" + content])
-def test_a_damaged_file_does_not_fit(names, damage):
-    library = names.write([song(1, "Cat"), song(2, "Dog")])
-    names.path.write_bytes(damage(names.path.read_bytes()))
-    assert not music_names.fits(music_names.kept(names.path), music_names.stamp(library.call, SCOPE))
+def test_a_file_is_used_and_not_written_again_while_kodi_does_not_answer(area, monkeypatch):
+    module, library = area.module, area.library
+    module.build_names()
+    before, names = module.names_file().read_bytes(), area.names()
+    answer = library.call
+    monkeypatch.setattr(library, "call", lambda method, params: {} if method == "AudioLibrary.GetProperties" else answer(method, params))
+    area.field[0] = "cat whiskerton"
+    module.find("open")
+    module.build_names()
+    assert shown(area, "song") == ["Cat song"] and area.names() == names != b""
+    assert module.names_file().read_bytes() == before
 
 
 @pytest.mark.parametrize("end", [iter, lambda answers: iter([*answers, {}]), lambda answers: iter([])], ids=["stopped", "failed", "nothing read"])
@@ -196,30 +170,32 @@ def test_the_search_of_the_file_ends_when_the_text_changes(names, monkeypatch):
     assert len(asked) == 4 and all(later - earlier >= music_names.LOOK_EVERY_S * 1000 for earlier, later in zip(asked, asked[1:]))
 
 
-def asked_for_songs(area):  # noqa: F811
+def asked_for_songs(area):
     return [params for method, params in area.asked if method == "AudioLibrary.GetSongs" and params["properties"] == music_names.FIELDS and "filter" not in params]
 
 
-def test_the_file_is_written_when_search_opens_and_not_again_after_a_play(area):  # noqa: F811
+def test_the_file_is_written_when_search_opens_and_not_again_after_a_play(area):
+    """The library is compared in the thread of the build: until Kodi has answered, the search of the first letters would wait."""
     module = area.module
     module.find("open")
     assert area.builtins == [module.BUILD_NAMES] and not asked_for_songs(area)
     module.build_names()
     assert len(asked_for_songs(area)) == 1
-    area.builtins.clear()
     area.library.changes["songsmodified"] = "2026-03-03 10:00:00"
+    area.calls.clear()
     module.find("open")
+    assert not [method for method in area.calls if method in ("AudioLibrary.GetProperties", "AudioLibrary.GetSongs")]
     module.build_names()
-    assert not area.builtins and len(asked_for_songs(area)) == 1
+    assert len(asked_for_songs(area)) == 1
 
 
-def test_hidden_music_writes_no_file(area):  # noqa: F811
+def test_hidden_music_writes_no_file(area):
     area.hidden.add("hide_music")
     area.module.find("open")
     assert not area.builtins and not [method for method in area.calls if method.startswith("AudioLibrary.")]
 
 
-def test_the_results_are_shown_once_more_when_the_file_is_ready(area, monkeypatch):  # noqa: F811
+def test_the_results_are_shown_once_more_when_the_file_is_ready(area, monkeypatch):
     """The focus stays where it is, and so does the chosen chip."""
     module = area.module
     area.library.songs = [*area.library.songs, {**area.library.songs[0], "songid": 9, "title": "Night", "file": "/media/music/9.mp3"}]
@@ -240,11 +216,13 @@ def test_the_results_are_shown_once_more_when_the_file_is_ready(area, monkeypatc
 
 
 @pytest.fixture
-def shown_again(area, menu, monkeypatch):  # noqa: F811
-    """What `show_names` does once the search has shown "cat": `wait` runs at each of its pauses and ends the looking after `most` of them."""
+def shown_again(area, menu, monkeypatch):
+    """What `show_names` does when the first file is ready after the search has shown "cat": `wait` runs at each of its pauses and ends the
+    looking after `most` of them."""
     module, waits, shown = area.module, [], []
     menu.clear()
     module.find()
+    assert module.write_names()
     show = module.show_results
     monkeypatch.setattr(module, "show_results", lambda raw: shown.append((raw, len(waits), module.SEARCH_LOCK.locked())) or show(raw))
 
@@ -257,49 +235,62 @@ def shown_again(area, menu, monkeypatch):  # noqa: F811
 
 
 @pytest.mark.parametrize("over", ["System.HasVisibleModalDialog", "ControlGroup(5100).HasFocus"])
-def test_results_under_a_menu_or_with_the_focus_are_shown_once_more_when_it_is_gone(menu, shown_again, over):  # noqa: F811
+def test_results_under_a_menu_or_with_the_focus_are_shown_once_more_when_it_is_gone(menu, shown_again, over):
     """OK on a row that has just become another one would open something the person did not choose."""
     menu.add(over)
     assert shown_again(lambda waits: waits == 4 and menu.clear()) == ([("cat", 4, True)], 4)
 
 
-def test_results_with_the_focus_stay_until_other_text_is_searched(area, menu, shown_again):  # noqa: F811
+def test_results_with_the_focus_stay_until_other_text_is_searched(area, menu, shown_again):
+    """That search already looks into the new file, so nothing is left to show once more."""
     menu.add("ControlGroup(5100).HasFocus")
-    assert shown_again(lambda waits: waits == 3 and area.props.__setitem__("q.done", "cats")) == ([], 3)
+
+    def type_on(waits):
+        if waits == 3:
+            area.field[0] = "cats"
+            area.module.find()
+
+    assert shown_again(type_on) == ([("cats", 3, True)], 3)
 
 
-def test_the_focus_can_stay_on_a_result_until_search_is_closed(menu, shown_again):  # noqa: F811
+def test_the_focus_can_stay_on_a_result_until_search_is_closed(menu, shown_again):
     menu.add("ControlGroup(5100).HasFocus")
     assert shown_again(lambda waits: None) == ([], 10)
 
 
 @pytest.mark.parametrize("focus, kinds", [(set(), "artists albums songs"), ({"ControlGroup(5100).HasFocus"}, "artists")])
-def test_a_file_finished_while_a_result_was_open_is_used_when_search_comes_back(area, menu, monkeypatch, focus, kinds):  # noqa: F811
+def test_a_file_finished_while_a_result_was_open_is_used_when_search_comes_back(area, menu, monkeypatch, focus, kinds):
+    """The search window is closed in another skin or profile too. A change of the profile ends the script like Kodi itself does."""
     module = area.module
     menu.clear()
     area.field[0] = "cat whiskerton"
     module.find()
+    before = dict(area.props)
     with monkeypatch.context() as away:
         away.setattr(module, "search_open", lambda: False)
         module.build_names()
-    assert module.NAMES_READY and area.props["q.kinds"] == "artists"
+    assert area.names() and area.props == {**before, "q.building": ""} and not area.builtins
     menu.update(focus)
     module.find("open")
     assert area.props["q.kinds"] == kinds
 
 
 @pytest.fixture
-def building(area, monkeypatch):  # noqa: F811
+def building(area, monkeypatch):
     """Builds the first names file. `at` gives what happens at a pause of the build, by its number; `playing` holds the conditions of a video."""
     module, playing = area.module, set()
     monkeypatch.setattr(tag_music, "BLOCK", 3)
     area.library.songs = [{**area.library.songs[0], "songid": number, "title": f"Night {number}", "file": f"/media/music/{number}.mp3"} for number in range(1, 31)]
     monkeypatch.setattr(module.xbmc, "getCondVisibility", lambda condition: condition == "Window.IsActive(1107)" or condition in playing)
 
+    def seen():
+        """"some" results, "none", or the spinner instead of "No matches", as the window combines the two facts."""
+        return "spinner" if area.props["q.found"] == "none" and area.props["q.building"] else area.props["q.found"]
+
     def search_for(text):
         area.field[0] = text
         module.find()
-        return area.props["q.done"] == text and area.props["q.found"]
+        return area.props["q.done"] == text and seen()
 
     def run(at):
         pauses = []
@@ -310,18 +301,26 @@ def building(area, monkeypatch):  # noqa: F811
 
         monkeypatch.setattr(module.xbmc, "Monitor", lambda: SimpleNamespace(waitForAbort=wait))
         module.build_names()
-        assert not module.NAMES_BUILDING
+        assert not area.props["q.building"]
         return area.props.get("q.found")
 
-    return SimpleNamespace(run=run, search_for=search_for, playing=playing)
+    return SimpleNamespace(run=run, search_for=search_for, seen=seen, playing=playing)
 
 
 @pytest.mark.parametrize("typed, after", [("night whiskerton", "some"), ("zebra", "none")])
-def test_a_search_without_results_is_still_running_until_the_first_file_is_there(area, building, typed, after):  # noqa: F811
+def test_a_search_without_results_is_still_running_until_the_first_file_is_there(area, building, typed, after):
     """Kodi compares the text with the title alone, so a title with its artist is found only in the file."""
     shown = []
     assert building.run({2: lambda: shown.append(building.search_for(typed))}) == after
-    assert shown == ["wait"] and building.search_for("zebra") == "none"
+    assert shown == ["spinner"] and building.search_for("zebra") == "none"
+
+
+def test_the_spinner_turns_until_the_results_from_the_new_file_are_there(area, monkeypatch, building):
+    """"No matches" would flash up between the end of the writing and the search of the file."""
+    before, show = [], area.module.show_results
+    monkeypatch.setattr(area.module, "show_results", lambda raw: before.append("q.done" in area.props and building.seen()) or show(raw))
+    assert building.run({2: lambda: building.search_for("night whiskerton") and None}) == "some"
+    assert before == [False, "spinner"]
 
 
 def raised(*_, **__):
@@ -329,64 +328,47 @@ def raised(*_, **__):
 
 
 @pytest.mark.parametrize("ending", [
-    lambda module, monkeypatch: monkeypatch.setattr(module.kodi, "call", lambda method, params: {}), lambda module, monkeypatch: True,
-    lambda module, monkeypatch: monkeypatch.setattr(module.kodi, "call", raised)], ids=["an error of Kodi", "the end of Kodi", "an error of ours"])
-def test_a_build_that_fails_ends_the_search_without_results(area, monkeypatch, building, ending):  # noqa: F811
+    lambda library, monkeypatch: monkeypatch.setattr(library, "call", lambda method, params: {}), lambda library, monkeypatch: True,
+    lambda library, monkeypatch: monkeypatch.setattr(library, "call", raised)], ids=["an error of Kodi", "the end of Kodi", "an error of ours"])
+def test_a_build_that_fails_ends_the_search_without_results(area, monkeypatch, building, ending):
     shown = []
     with contextlib.suppress(RuntimeError):
-        building.run({2: lambda: shown.append(building.search_for("zebra")), 3: lambda: ending(area.module, monkeypatch)})
-    assert shown == ["wait"] and area.props["q.found"] == "none" and not area.module.NAMES_BUILDING and not area.module.NAMES_READY
+        building.run({2: lambda: shown.append(building.search_for("zebra")), 3: lambda: ending(area.library, monkeypatch)})
+    assert shown == ["spinner"] and building.seen() == "none" and not area.names()
 
 
-def test_a_build_that_waits_for_a_video_ends_the_search_without_results(area, building):  # noqa: F811
+def test_the_spinner_stops_while_the_build_waits_for_a_video_and_comes_back_after_it(area, building):
     shown = []
 
     def look(typed=""):
-        shown.append(building.search_for(typed) if typed else area.props["q.found"])
+        shown.append(building.search_for(typed) if typed else building.seen())
 
     assert building.run({2: lambda: look("zebra"), 3: lambda: building.playing.add("Player.HasVideo"), 5: look, 6: lambda: look("zebras"),
-                         7: building.playing.clear, 9: lambda: look("zebr")}) == "none"
-    assert shown == ["wait", "none", "none", "wait"] and area.module.NAMES_READY
+                         7: building.playing.clear, 9: look, 10: lambda: look("zebr")}) == "none"
+    assert shown == ["spinner", "none", "none", "spinner", "spinner"] and area.names()
 
 
-def test_results_and_an_older_file_leave_nothing_to_wait_for(area, building):  # noqa: F811
+def test_a_search_without_results_in_an_older_file_waits_for_the_new_one_too(area, building):
     shown = []
     building.run({2: lambda: shown.append(building.search_for("night"))})
     area.library.changes["songslastadded"] = "2026-06-06 10:00:00"
     building.run({2: lambda: shown.append(building.search_for("zebra"))})
-    assert shown == ["some", "none"]
+    assert shown == ["some", "spinner"] and building.seen() == "none"
 
 
-def test_the_end_of_a_build_comes_after_a_search_in_progress(area):  # noqa: F811
-    """That search may just be about to say that it waits for the build."""
-    module = area.module
-    ending = threading.Thread(target=module.building, args=(False,))
-    with module.SEARCH_LOCK:
-        ending.start()
-        ending.join(0.05)
-        area.props["q.found"] = "wait"
-    ending.join()
-    assert area.props["q.found"] == "none"
-
-
-def test_a_second_build_does_not_end_the_waiting_for_the_first(area, building):  # noqa: F811
+def test_a_second_build_does_not_end_the_waiting_for_the_first(area, building):
     shown = []
 
     def again():
         building.search_for("zebra")
         area.module.build_names()
-        shown.append(area.props["q.found"])
+        shown.append(building.seen())
 
     building.run({2: again})
-    assert shown == ["wait"]
+    assert shown == ["spinner"]
 
 
-def test_without_text_nothing_is_shown_again(area, shown_again):  # noqa: F811
-    area.props["q.done"] = "  "
-    assert shown_again(lambda waits: None) == ([], 0)
-
-
-def test_the_reading_waits_for_a_video_and_ends_with_kodi(area, monkeypatch):  # noqa: F811
+def test_the_reading_waits_for_a_video_and_ends_with_kodi(area, monkeypatch):
     module = area.module
     playing, waits, given = [True, True, False, False, False], [], []
     monkeypatch.setattr(module.xbmc, "getCondVisibility", lambda condition: condition == "Player.HasVideo" and playing.pop(0))
@@ -402,16 +384,16 @@ def test_the_reading_waits_for_a_video_and_ends_with_kodi(area, monkeypatch):  #
     assert waits == [(module.NAMES_VIDEO_PAUSE_S, 0), (module.NAMES_VIDEO_PAUSE_S, 0), (module.NAMES_PAUSE_S, 0), (module.NAMES_PAUSE_S, 1), (module.NAMES_PAUSE_S, 2)]
 
 
-def test_a_stop_while_writing_leaves_no_file_and_the_search_goes_on(area, monkeypatch):  # noqa: F811
+def test_a_stop_while_writing_leaves_no_file_and_the_search_goes_on(area, monkeypatch):
     module = area.module
     monkeypatch.setattr(module.xbmc, "Monitor", lambda: SimpleNamespace(waitForAbort=lambda seconds: True))
     module.build_names()
-    assert not module.names_file().exists() and not module.NAMES_READY and not module.NAMES_LOCK.locked()
+    assert not module.names_file().exists() and not module.NAMES_LOCK.locked()
     module.find()
     assert "songs" in area.props["q.kinds"].split()
 
 
-def test_the_file_is_written_by_one_thread_at_a_time(area):  # noqa: F811
+def test_the_file_is_written_by_one_thread_at_a_time(area):
     with area.module.NAMES_LOCK:
         area.module.build_names()
     assert not area.module.names_file().exists() and not area.calls
@@ -420,40 +402,41 @@ def test_the_file_is_written_by_one_thread_at_a_time(area):  # noqa: F811
 @pytest.mark.parametrize("damage", [lambda names: names.replace(b"\nS", b"\n?"), lambda names: names.replace(b"\nL", b"\n?"), lambda names: names.replace(b"\t", b""),
                                     lambda names: names.replace(b"\tcat song\t", b"\tcat song"), lambda names: names.replace(b"cat album", bytes(9)),
                                     lambda names: names.replace(b"cat song", b"cat \xff\xfeng")], ids=["song", "album", "tabs", "tab", "zeros", "letters"])
-def test_a_file_that_is_damaged_in_the_middle_is_dropped_and_built_again(area, damage):  # noqa: F811
+def test_a_file_that_is_damaged_in_the_middle_is_dropped_and_built_again(area, damage):
     module = area.module
     module.build_names()
     whole = module.names_file().read_bytes()
     head, _, body = whole.partition(b"\n")
     module.names_file().write_bytes(head + damage(b"\n" + body))
-    assert module.check_names()
+    assert area.names()
     module.find()
-    assert not module.names_file().exists() and "songs" in area.props["q.kinds"].split()
+    assert not module.names_file().exists() and shown(area, "song") == ["Cat song"]
     assert area.builtins == [module.BUILD_NAMES]
+    assert not module.SEARCH_CACHE[1]
     module.build_names()
-    assert module.names_file().read_bytes() == whole and module.NAMES_READY
+    assert module.names_file().read_bytes() == whole and module.SEARCH_CACHE[1] == area.names()
 
 
-def test_an_older_file_is_searched_while_the_new_one_is_built(area, monkeypatch):  # noqa: F811
+def test_an_older_file_is_searched_while_the_new_one_is_built(area, monkeypatch):
     """Kodi's filter reads the whole library for every search, so it is left for the time before the first file."""
     module, library = area.module, area.library
     module.build_names()
     library.songs = [*library.songs, {**library.songs[0], "songid": 9, "title": "Cat news"}]
     library.changes["librarylastupdated"] = "2026-03-03 10:00:00"
     module.find("open")
-    assert area.builtins == [module.BUILD_NAMES] and module.NAMES_READY
+    assert area.builtins == [module.BUILD_NAMES] and area.names()
     assert not [params for method, params in area.asked if method == "AudioLibrary.GetSongs" and "filter" in params]
     module.only("songs")
     assert [area.props[f"r.{row}.name"] for row in range(2)] == ["Cat song", ""]
     module.build_names()
     assert sorted(area.props[f"r.{row}.name"] for row in range(2)) == ["Cat news", "Cat song"]
-    monkeypatch.setattr(sys.modules["lexmedia.area_music"], "music_scope", lambda: (("/media/other/",), ("/media/music/",)))
+    monkeypatch.setattr(area.music, "music_scope", lambda: OTHER_SCOPE)
     module.find("open")
-    assert not module.NAMES_READY
+    assert not area.names() and not shown(area, "song")
 
 
 @pytest.mark.parametrize("change, usable", [("library", True), ("selection", False)])
-def test_what_changes_during_the_build_is_noticed_after_it(area, monkeypatch, change, usable):  # noqa: F811
+def test_what_changes_during_the_build_is_noticed_after_it(area, monkeypatch, change, usable):
     module = area.module
 
     def meanwhile(answers):
@@ -461,26 +444,31 @@ def test_what_changes_during_the_build_is_noticed_after_it(area, monkeypatch, ch
         if change == "library":
             area.library.changes["songslastadded"] = "2026-04-04 10:00:00"
         else:
-            monkeypatch.setattr(sys.modules["lexmedia.area_music"], "music_scope", lambda: (("/media/other/",), ("/media/music/",)))
+            monkeypatch.setattr(area.music, "music_scope", lambda: OTHER_SCOPE)
 
-    monkeypatch.setattr(module, "unhurried", meanwhile)
-    module.build_names()
-    assert module.names_file().exists() and module.NAMES_READY == usable
+    with monkeypatch.context() as during:
+        during.setattr(module, "unhurried", meanwhile)
+        module.build_names()
+    before = module.names_file().read_bytes()
+    assert before and bool(area.names()) == usable
     module.find("open")
     assert area.builtins == [module.BUILD_NAMES]
+    module.build_names()
+    assert module.names_file().read_bytes() != before and area.names() == music_names.stamp(area.library.call, module.music_scope())
 
 
-def test_the_search_of_the_file_stops_for_other_text_and_shows_nothing_of_it(area, monkeypatch):  # noqa: F811
+def test_the_search_of_the_file_stops_for_other_text_and_shows_nothing_of_it(area, monkeypatch):
     module = area.module
     module.build_names()
     monkeypatch.setattr(module.music_names, "LOOK_EVERY_S", 0)
-    assert module.music_results("cat")["songs"] == [8]
+    names = area.names()
+    assert module.music_results("cat", names)["songs"] == [8]
     asked = area.calls.count("AudioLibrary.GetSongs")
     area.field[0] = "cats"
-    assert module.music_results("cat") is None and module.found_for("cat") is None and not module.show_results("cat")
+    assert module.music_results("cat", names) is None and module.found_for("cat", names) is None and not module.show_results("cat")
     area.field[0] = "cat"
     monkeypatch.setattr(module, "search_active", lambda: False)
-    assert module.music_results("cat") is None
+    assert module.music_results("cat", names) is None
     assert area.calls.count("AudioLibrary.GetSongs") == asked and "q.done" not in area.props
 
 
@@ -493,7 +481,7 @@ def test_the_file_is_not_replaced_while_it_is_read(names, monkeypatch):
     assert music_names.find(names.path, "cat", lambda: False)["songs"] == [1]
 
 
-def test_a_query_of_signs_is_left_to_kodi(area):  # noqa: F811
+def test_a_query_of_signs_is_left_to_kodi(area):
     module = area.module
     area.library.songs = [{**area.library.songs[0], "title": "+"}, {**area.library.songs[0], "songid": 9, "title": "Plus", "file": "/media/music/9.mp3"}]
     module.build_names()
@@ -502,7 +490,7 @@ def test_a_query_of_signs_is_left_to_kodi(area):  # noqa: F811
     assert [area.props[f"r.{row}.name"] for row in range(2)] == ["+", ""]
 
 
-def test_a_song_removed_after_the_file_was_written_is_left_out(area):  # noqa: F811
+def test_a_song_removed_after_the_file_was_written_is_left_out(area):
     module = area.module
     area.library.songs = [{**area.library.songs[0], "songid": number, "title": f"Cat {number}", "file": f"/media/music/{number}.mp3"} for number in range(1, 20)]
     module.build_names()

@@ -157,7 +157,9 @@ def invalidate_trees(items=True):
     """The video library has changed. `items` tells whether some may be new or gone, so that the search asks for all names again."""
     global TREE_REVISION, ITEMS_REVISION
     TREE_REVISION += 1
-    ITEMS_REVISION += items
+    if items:
+        ITEMS_REVISION += 1
+        search.simplified_once.cache_clear()
 
 
 def tree_state(name):
@@ -662,7 +664,7 @@ def open_page(kind, ident, role="", season=None):
         put("season.of", page["id"] if season is not None else "")
         if season is not None:
             put("season", str(season))
-        put("from", "home" if xbmc.getCondVisibility("Window.IsActive(home)") else "search" if xbmc.getCondVisibility(f"Window.IsActive({SEARCH})") else "library")
+        put("from", "home" if xbmc.getCondVisibility("Window.IsActive(home)") else "search" if search_open() else "library")
     keep_pages(json.dumps(titles.pushed(under, page, focused())))
     show(page, not under)
 
@@ -1052,7 +1054,7 @@ def menu_command(where="", kind="", ident=""):
         return
     if where == "page" and stack():
         kind, ident = stack()[-1]["kind"], stack()[-1]["id"]
-    elif not kind and xbmc.getCondVisibility(f"Window.IsActive({SEARCH})"):
+    elif not kind and search_open():
         row = number(xbmc.getInfoLabel("System.CurrentControlID")) - 1000
         kind, ident = result_property(row, "kind"), result_property(row, "ident")
     elif not kind:
@@ -1806,12 +1808,11 @@ def genres(_=""):
 
 ROW_WIDTH, ROW_LINES = 1044, 2
 SEARCH_LOCK = threading.Lock()
-SEARCH_CACHE = (None, {})
+SEARCH_CACHE = None, b"", {}
 SEARCH_INDEX, SEARCH_DETAILS = {}, {}
-SEARCH_REVISION = 0, 0
 SEARCH_SETTLE_MS, SEARCH_POLL_MS = 300, 50
 SEARCH_TIMER = "Skin.TimerIsRunning(lm_search)"
-NAMES_READY, NAMES_BUILDING, NAMES_LOCK = False, False, threading.Lock()
+NAMES_LOCK = threading.Lock()
 NAMES_PAUSE_S, NAMES_VIDEO_PAUSE_S, NAMES_SHOW_PAUSE_S = 0.1, 2, 0.5
 BUILD_NAMES = "NotifyAll(script.lexmedia,music_names)"
 ON_A_RESULT = "ControlGroup(5100).HasFocus"
@@ -1852,8 +1853,9 @@ def search_visibility():
 
 
 def indexed(kind, selections):
-    """The names of a kind, asked once while the search is open."""
-    if kind not in SEARCH_INDEX:
+    """The names of a kind, asked once while the search is open and no item comes or goes."""
+    revision = ITEMS_REVISION
+    if SEARCH_INDEX.get(kind, (None, []))[0] != revision:
         method, key, properties = INDEXED[kind]
         if kind == "shows":
             found = library.items(kodi.call, "shows", properties, selections)
@@ -1862,44 +1864,25 @@ def indexed(kind, selections):
             found = library.scoped_episodes(kodi.call, {"properties": properties}, show_ids, selections)
         else:
             found = kodi.call(method, {"properties": properties, **({"channelgroupid": "allradio"} if kind == "stations" else {})}).get(key, [])
-        SEARCH_INDEX[kind] = found
-    return SEARCH_INDEX[kind]
+        SEARCH_INDEX[kind] = revision, found
+    return SEARCH_INDEX[kind][1]
 
 
-def forget_library():
-    SEARCH_INDEX.clear()
-    SEARCH_DETAILS.clear()
-    search.simplified_once.cache_clear()
+def music_scope():
+    from . import area_music
+    return area_music.music_scope()
 
 
 def names_file():
     return Path(xbmcvfs.translatePath(DATA)) / music_names.FILE
 
 
-def check_names():
-    """Whether the names file has the music library as it is now. The search also takes one of an older library until the new one is there."""
-    global NAMES_READY
-    from . import area_music
-    first, stamp = music_names.kept(names_file()), music_names.stamp(kodi.call, area_music.music_scope())
-    NAMES_READY = music_names.fits(first, stamp)
-    return NAMES_READY and first == stamp
-
-
-def building(running):
-    """Whether the names file is really being written now. When it no longer is, a search that waits for it has found nothing."""
-    global NAMES_BUILDING
-    NAMES_BUILDING = running
-    if not running:
-        with SEARCH_LOCK:
-            if place("q.found") == "wait":
-                put("q.found", "none")
-
-
 def unhurried(blocks):
-    """The blocks with a pause before each. They wait while a video plays and end when Kodi does."""
+    """The blocks with a pause before each. They wait while a video plays and end when Kodi does. The window reads q.building: a search
+    that finds nothing goes on turning while the names file is really being written."""
     monitor = xbmc.Monitor()
     while not monitor.waitForAbort(NAMES_VIDEO_PAUSE_S if (playing := xbmc.getCondVisibility("Player.HasVideo")) else NAMES_PAUSE_S):
-        building(not playing)
+        put("q.building", "" if playing else "1")
         if playing:
             continue
         try:
@@ -1909,46 +1892,40 @@ def unhurried(blocks):
 
 
 def build_names(_=""):
-    """Writes the names file for the library as it is now; the search calls this when it opens and the file is an older one's."""
+    """Writes the names file when it is not the one of the library as it is now, and shows what the open search finds there."""
     if not NAMES_LOCK.acquire(blocking=False):
         return
     try:
-        if write_names():
-            check_names()
-            if NAMES_READY:
-                show_names()
+        try:
+            written = write_names()
+        finally:
+            NAMES_LOCK.release()
+        if written:
+            show_names()
     finally:
-        building(False)
+        put("q.building", "")
 
 
 def write_names():
-    """Whether the names file has been written now. Gives NAMES_LOCK back."""
+    """Whether the names file has been written now."""
     try:
-        from . import area_music
-        scope = area_music.music_scope()
+        scope = music_scope()
         stamp = music_names.stamp(kodi.call, scope)
-        if not stamp or stamp == music_names.kept(names_file()):
+        if not stamp or stamp == music_names.usable(names_file(), scope):
             return False
         return music_names.build(names_file(), stamp, unhurried(tag_music.song_blocks(kodi.call, music_names.FIELDS)), scope)
     except OSError:
         xbmc.log("script.lexmedia: the names of the music library cannot be written", xbmc.LOGWARNING)
         return False
-    finally:
-        NAMES_LOCK.release()
 
 
 def show_names():
-    """Shows the results on screen once more, now from the names file. The rows stay while one of them has the focus, or OK could open
-    another item than the one seen, and under a dialog, where the typed text reads as empty. Other text is searched in the file anyway."""
-    monitor = xbmc.Monitor()
-    with SEARCH_LOCK:
-        raw = place("q.done")
-    while raw.strip() and search_open() and place("q.done") == raw:
-        if not search_covered() and not xbmc.getCondVisibility(ON_A_RESULT):
-            with SEARCH_LOCK:
-                if typed_text() == raw and show_results(raw):
-                    return
-        if monitor.waitForAbort(NAMES_SHOW_PAUSE_S):
+    """Runs the search until its results come from the new names file: it holds them back under a dialog, where the typed text reads as
+    empty, and while one has the focus. Other text is searched in the file anyway."""
+    names, monitor = usable_names(search_key("")), xbmc.Monitor()
+    while search_open() and (typed_text() == place("q.done") or search_covered()):
+        find()
+        if SEARCH_CACHE[1] == names or monitor.waitForAbort(NAMES_SHOW_PAUSE_S):
             return
 
 
@@ -1960,37 +1937,53 @@ def music_found(kind, query, scope):
     for _, song in tag_music.shown_songs(songs, *scope):
         for number, name in tag_music.song_groups(song, kind):
             names.setdefault(number, name)
-    return [number for number, _ in search.best(query, names.items(), lambda named: named[1:])[:search.ROWS]]
+    return [number for number, _ in search.best(query, names.items(), lambda named: named[1:])]
 
 
-def music_results(query):
-    """The music that matches, from the names file, or filtered by Kodi while there is none. None when the text has changed meanwhile."""
-    global NAMES_READY
-    if NAMES_READY and search.simplified(query):
+def music_results(query, names):
+    """The music that matches, from the names file with the first line `names`, or filtered by Kodi without one. None when the text has
+    changed meanwhile."""
+    stopped = lambda: typed_text().strip() != query or not search_active()
+    if names and search.simplified(query):
         try:
-            return music_names.find(names_file(), query, lambda: typed_text().strip() != query or not search_active())
+            return music_names.find(names_file(), query, stopped)
         except (OSError, ValueError, KeyError):
             xbmc.log("script.lexmedia: the names of the music library cannot be read", xbmc.LOGWARNING)
-            NAMES_READY = False
             with contextlib.suppress(OSError):
                 names_file().unlink()
             xbmc.executebuiltin(BUILD_NAMES)
-    from . import area_music
-    scope = area_music.music_scope()
-    return {kind: music_found(kind, query, scope) for kind in MUSIC}
+    scope, found = music_scope(), {}
+    for kind in MUSIC:
+        if stopped():
+            return None
+        found[kind] = music_found(kind, query, scope)
+    return found
 
 
 def search_key(query):
+    """What the results of a query depend on, but for the names file."""
     hidden = search_visibility()
     selections = library_folders.load()
     video_roots = tuple(tuple(selections.get(name, [])) for name in library.LIBRARIES)
     if "music" in hidden:
         return query, hidden, video_roots, ""
-    from . import area_music
-    return query, hidden, video_roots, area_music.music_scope()
+    return query, hidden, video_roots, music_scope()
 
 
-def found_for(query):
+def usable_names(key):
+    """The first line of the names file for the music folders of a search key, nothing without such a file."""
+    return music_names.usable(names_file(), key[-1])
+
+
+def up_to_date(raw):
+    """Whether the results on screen are those of this text. When only the names file is another one they stay while a result has the
+    focus, or OK could open another item than the one seen."""
+    key, names, _ = SEARCH_CACHE
+    return (raw == place("q.done") and key == search_key(raw.strip())
+            and (names == usable_names(key) or xbmc.getCondVisibility(ON_A_RESULT)))
+
+
+def found_for(query, names=b""):
     """What matches by kind, None when the text has changed meanwhile. Kodi's database tells letters apart by case and accent, so names are
     compared here."""
     hidden = search_visibility()
@@ -2003,7 +1996,7 @@ def found_for(query):
     if "series" not in hidden:
         shows, episodes = indexed("shows", selections), indexed("episodes", selections)
     if "music" not in hidden:
-        music = music_results(query)
+        music = music_results(query, names)
         if music is None:
             return None
     if "radio" not in hidden:
@@ -2021,9 +2014,10 @@ def described(kind, item):
     if kind not in DETAILS:
         return item
     method, field, key, properties = DETAILS[kind]
-    if (kind, item[field]) not in SEARCH_DETAILS:
-        SEARCH_DETAILS[kind, item[field]] = kodi.call(method, {field: item[field], "properties": properties}).get(key, {})
-    details = SEARCH_DETAILS[kind, item[field]]
+    shown_as = TREE_REVISION, kind, item[field]
+    if shown_as not in SEARCH_DETAILS:
+        SEARCH_DETAILS[shown_as] = kodi.call(method, {field: item[field], "properties": properties}).get(key, {})
+    details = SEARCH_DETAILS[shown_as]
     return {**item, **details} if details else None
 
 
@@ -2039,8 +2033,8 @@ def shown_rows(found, only):
         for kind, item in gone:
             found[kind].remove(item)
             if kind in SEARCH_INDEX:
-                field = DETAILS[kind][1]
-                SEARCH_INDEX[kind] = [other for other in SEARCH_INDEX[kind] if other[field] != item[field]]
+                field, (_, items) = DETAILS[kind][1], SEARCH_INDEX[kind]
+                items[:] = [other for other in items if other[field] != item[field]]
 
 
 def result_row(kind, item, say):
@@ -2084,25 +2078,22 @@ def find(moment=""):
     global SEARCH_CACHE
     with SEARCH_LOCK:
         if moment == "open":
-            forget_library()
+            SEARCH_INDEX.clear()
+            SEARCH_DETAILS.clear()
             if not xbmc.getCondVisibility(ON_A_RESULT):
-                SEARCH_CACHE = None, {}
-            if "music" not in search_visibility() and not check_names():
+                SEARCH_CACHE = None, b"", {}
+            if "music" not in search_visibility():
                 xbmc.executebuiltin(BUILD_NAMES)
+        done = None
         while search_open():
-            if search_covered():
+            covered, query = search_covered(), typed_text()
+            if covered or query == done:
                 if not xbmc.getCondVisibility(SEARCH_TIMER):
                     break
                 xbmc.sleep(SEARCH_POLL_MS)
-                continue
-            query = typed_text()
-            if query == place("q.done") and SEARCH_CACHE[0] == search_key(query.strip()):
-                if not xbmc.getCondVisibility(SEARCH_TIMER):
-                    break
-                xbmc.sleep(SEARCH_POLL_MS)
-                if typed_text() == query:
-                    continue
-            elif show_results(query) and typed_text() == query:
+            elif up_to_date(query) or show_results(query):
+                done = query
+            if covered or typed_text() == query == done:
                 continue
             xbmc.sleep(SEARCH_SETTLE_MS)
             while typed_text() != query and search_active():
@@ -2115,19 +2106,16 @@ def find(moment=""):
 
 
 def show_results(raw, reuse=False):
-    global SEARCH_CACHE, SEARCH_REVISION
-    revision = ITEMS_REVISION, TREE_REVISION
-    if SEARCH_REVISION[0] != revision[0]:
-        forget_library()
-    elif SEARCH_REVISION != revision:
-        SEARCH_DETAILS.clear()
-    SEARCH_REVISION = revision
+    """Whether the results are on screen. They do not count as those of a names file that was dropped or replaced meanwhile."""
+    global SEARCH_CACHE
     query = raw.strip()
     key = search_key(query)
     if reuse and SEARCH_CACHE[0] == key:
-        found = SEARCH_CACHE[1]
+        _, names, found = SEARCH_CACHE
     else:
-        found = found_for(query) if query else {}
+        names = usable_names(key)
+        found = found_for(query, names) if query else {}
+        names = names if names == usable_names(key) else b""
         if found is None:
             return False
         found = {kind: items[:search.ROWS] for kind, items in found.items()}
@@ -2135,23 +2123,22 @@ def show_results(raw, reuse=False):
         return False
     only, shown = shown_rows(found, place("q.only"))
     present = search.present(found)
-    say, names, face, rows = titles.texts(kodi.spoken()), search.texts(kodi.spoken()), wrap.faces()["Regular"], []
+    say, heads, face, rows = titles.texts(kodi.spoken()), search.texts(kodi.spoken()), wrap.faces()["Regular"], []
     for row, (kind, first, item) in enumerate(shown):
         label, facts, text, picture, shape, icon, kind_of_page, ident, where = result_row(kind, item, say)
         lines, _ = wrap.cut(face, text, 12, ROW_WIDTH, ROW_LINES, 1.06)
         left = item.get("episode", 0) - item.get("watchedepisodes", 0) if kind == "shows" and not flag("hide_unwatched_count") else 0
         unseen = (str(left), str(min(3, len(str(left))))) if left > 0 else ("", "")
-        values = (label, " • ".join(part for part in facts if part), names[kind] if first and len(present) > 1 and not only else "", "1" if row == 0 else "", "[CR]".join(lines), shape, icon,
+        values = (label, " • ".join(part for part in facts if part), heads[kind] if first and len(present) > 1 and not only else "", "1" if row == 0 else "", "[CR]".join(lines), shape, icon,
                   where, kind_of_page, str(ident), picture, *unseen)
         rows.append(dict(zip(RESULT, values)))
     if typed_text() != raw or not search_active() or search_key(query) != key:
         return False
-    SEARCH_CACHE = key, found
+    SEARCH_CACHE = key, names, found
     put("q.only", only)
     put("q.kinds", " ".join(present))
     put("q.many", "1" if len(present) > 1 else "")
-    missing = "wait" if NAMES_BUILDING and not NAMES_READY else "none"
-    put("q.found", ("some" if present else missing) if query else "")
+    put("q.found", ("some" if present else "none") if query else "")
     put_rows("r", rows, search.ROWS)
     put("q.done", raw)
     return True

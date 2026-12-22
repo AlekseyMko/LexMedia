@@ -8,6 +8,17 @@ NOCASE = str.maketrans(string.ascii_uppercase, string.ascii_lowercase)
 JOINED = {"artist", "artistid"}
 CHANGES = ("librarylastupdated", "librarylastcleaned", "artistlinksupdated", "songslastadded", "albumsmodified", "artistsmodified")
 ALWAYS = {"label", "movieid", "tvshowid", "episodeid", "channelid", "songid"}
+SCOPE = (("/media/music/",), ())
+
+
+def song(songid, title, artist="Nobody", album="", file="", number=None, albumid=None):
+    return {"songid": songid, "title": title, "artist": [artist], "artistid": [number or songid], "album": album, "albumid": albumid or songid,
+            "file": file or f"/media/music/{songid:06}.mp3", "thumbnail": ""}
+
+
+def shown(area, kind):
+    """The names of a kind on screen."""
+    return [area.props[f"r.{row}.name"] for row in range(area.module.search.ROWS) if area.props.get(f"r.{row}.kind") == kind]
 
 
 def like(value, text):
