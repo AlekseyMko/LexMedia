@@ -57,9 +57,9 @@ def write(seen, after):
     put("play", say["play"])
     put("open", menu_texts(language)["series"])
     put("file", after["file"])
-    put("ident", after["episodeid"])
     put("show.ident", after["tvshowid"])
     put("season", after["season"])
+    put("episode", after["episode"])
 
 
 def wait_for_window(number):
@@ -85,6 +85,6 @@ def open_show(_=""):
     try:
         wait_for_window(COVER)
         xbmc.executebuiltin(f"Dialog.Close({WINDOW},true)", True)
-        area_library.open_episode(get("show.ident"), get("season"), get("ident"))
+        area_library.open_episode(get("show.ident"), get("season"), get("episode"))
     finally:
         put("ready", "")

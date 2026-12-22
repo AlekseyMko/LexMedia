@@ -38,6 +38,13 @@
     <mouse>
       <rightclick>SetFocus(9990)</rightclick>
     </mouse>
+    <keyboard>
+      <browser_back>SetFocus(9990)</browser_back>
+      <browser_back mod="longpress">SetFocus(9990)</browser_back>
+      <escape>SetFocus(9990)</escape>
+      <escape mod="longpress">SetFocus(9990)</escape>
+      <backspace>SetFocus(9990)</backspace>
+    </keyboard>
   </window1133>
   <FullscreenGame>
     <keyboard>

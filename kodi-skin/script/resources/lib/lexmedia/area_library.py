@@ -664,9 +664,9 @@ def open_page(kind, ident, role="", season=None):
     show(page, not under)
 
 
-def open_episode(show_ident, season, ident):
+def open_episode(show_ident, season, episode):
     """The page of a show with the focus on one of its episodes; the open page serves when it is of this show."""
-    put("land", ident)
+    put("land", episode)
     held = stack() if page_is_open() else []
     if held and (held[-1]["kind"], held[-1]["id"]) == ("tvshow", number(show_ident)):
         put("season", season)
@@ -939,7 +939,7 @@ def describe_show(page, say, faces):
     put("season", str(chosen))
     put("season.of", page["id"])
     same = sorted((one for one in episodes if one["season"] == chosen), key=lambda one: one["episode"])
-    landing = next((one for one in same if str(one["episodeid"]) == place("land")), following)
+    landing = next((one for one in same if str(one["episode"]) == place("land")), following)
     put("land", "")
     put("p.row", same.index(landing) if landing in same else max(0, titles.season_card(same, None) - 1))
 

@@ -256,7 +256,7 @@ def test_the_show_opens_on_the_next_episode_under_the_cover(kodi, monkeypatch):
     opened = []
     monkeypatch.setattr(kodi.module("area_library"), "open_episode", lambda *where: opened.append((*where, shown(kodi, "ready"), "1133" in kodi.windows)))
     kodi.module("next_episode").open_show()
-    assert opened == [("7", "1", "12", "1", False)] and not shown(kodi, "ready")
+    assert opened == [("7", "1", "2", "1", False)] and not shown(kodi, "ready")
 
 
 def test_a_show_that_cannot_be_read_leaves_no_cover(kodi, monkeypatch):
@@ -277,9 +277,9 @@ def test_the_page_of_the_show_lands_on_the_asked_episode(kodi, monkeypatch, open
     if open_already:
         kodi.windows.add("1141")
         kodi.properties["lm.pages"] = json.dumps([{"kind": "tvshow", "id": 7}])
-    library.open_episode("7", "2", "21")
+    library.open_episode("7", "2", "1")
     assert (shows, pages) == (([(7, False)], []) if open_already else ([], [("tvshow", "7", "2")]))
-    assert kodi.getProperty("lm.land") == "21"
+    assert kodi.getProperty("lm.land") == "1"
     if open_already:
         assert (kodi.getProperty("lm.season"), kodi.getProperty("lm.season.of")) == ("2", "7")
 
@@ -294,7 +294,7 @@ def test_the_asked_episode_is_the_row_of_the_focus_once(kodi, monkeypatch):
     monkeypatch.setattr(library.kodi, "call", lambda *_: {"seasons": [{"season": 1, "seasonid": 3, "title": "Season 1"}]})
     monkeypatch.setattr(library, "describe_title", lambda *_: None)
     monkeypatch.setattr(library, "describe_similar", lambda *_: None)
-    library.put("land", "13")
+    library.put("land", "3")
     rows = []
     for _ in range(2):
         library.describe_show({"kind": "tvshow", "id": 7}, library.titles.texts("en"), None)
@@ -348,6 +348,13 @@ def test_the_page_has_two_buttons_and_back_goes_to_the_show(skin_built, canvas):
     assert set(icons) == {"lexmedia/icons/PlayArrow.png", "lexmedia/icons/List.png"} and (skin_built / "media/lexmedia/icons/List.png").exists()
     assert (skin_built / f"media/lexmedia/{canvas}/mask_still.png").exists()
     assert not re.search(r"\[\[|\{\{", ET.tostring(root, encoding="unicode"))
+
+
+def test_every_back_key_and_the_right_button_go_to_the_show(skin_out):
+    keys = ET.parse(skin_out / "lexmedia.xml").getroot().find("window1133")
+    backs = {(key.tag, key.get("mod")) for key in keys.find("keyboard")}
+    assert backs == {("browser_back", None), ("browser_back", "longpress"), ("escape", None), ("escape", "longpress"), ("backspace", None)}
+    assert {key.text for section in keys for key in section} == {"SetFocus(9990)"} and keys.find("mouse/rightclick") is not None
 
 
 def test_the_page_is_written_only_for_an_episode_that_plays_on_its_own(skin_built):
