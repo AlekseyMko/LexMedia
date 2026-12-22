@@ -10,9 +10,9 @@
 
 ## Why LexMedia
 
-LexMedia grew out of more than two weeks of tuning Kodi for one living room: remote buttons, list views, settings, skin files. The last straw was the Left button. After all that work, skipping back a few seconds still covered half the film with a panel.
+LexMedia started as more than two weeks of tuning Kodi for one living room: dozens of remapped remote buttons, saved views for each library, six patched skin files and a script just for the OK button. Then, in the middle of a film, pressing Left to go back a few seconds brought up a panel over half the picture. Ten seconds later it was still there.
 
-So the tuning became a skin. A skip shows only a small time label. Music keeps playing while you browse, radio stations sit in a clear list, and films, shows and albums open straight from Home.
+That was the last straw. The tuning became a skin of its own, so you don't have to repeat it. A skip shows only a small time label, music plays on while you browse, and films, shows, albums and radio open straight from Home.
 
 The layout takes inspiration from Plezy. The library, the player and the add-ons are Kodi's own, so your existing library works as it is.
 
