@@ -1,1 +1,56 @@
-{}
+{
+ "DENSITY_WORD": {
+  "en": "Card size",
+  "ru": "Размер карточек",
+  "az": "Kart ölçüsü",
+  "bg": "Размер на картите",
+  "cs": "Velikost karet",
+  "da": "Kortstørrelse",
+  "de": "Kartengröße",
+  "es": "Tamaño de las tarjetas",
+  "fr": "Taille des cartes",
+  "hu": "Kártyaméret",
+  "it": "Dimensione delle schede",
+  "ja": "カードサイズ",
+  "kk": "Карточка өлшемі",
+  "ko": "카드 크기",
+  "nb": "Kortstørrelse",
+  "nl": "Kaartgrootte",
+  "pl": "Rozmiar kart",
+  "pt": "Tamanho dos cartões",
+  "pt-PT": "Tamanho dos cartões",
+  "sv": "Kortstorlek",
+  "tr": "Kart boyutu",
+  "uz": "Kartochka o‘lchami",
+  "zh": "卡片大小",
+  "zh-Hant": "卡片大小"
+ },
+ "ADVANCED": {
+  "skinsettings": {
+   "en": "LexMedia",
+   "ru": "LexMedia",
+   "az": "LexMedia",
+   "bg": "LexMedia",
+   "cs": "LexMedia",
+   "da": "LexMedia",
+   "de": "LexMedia",
+   "es": "LexMedia",
+   "fr": "LexMedia",
+   "hu": "LexMedia",
+   "it": "LexMedia",
+   "ja": "LexMedia",
+   "kk": "LexMedia",
+   "ko": "LexMedia",
+   "nb": "LexMedia",
+   "nl": "LexMedia",
+   "pl": "LexMedia",
+   "pt": "LexMedia",
+   "pt-PT": "LexMedia",
+   "sv": "LexMedia",
+   "tr": "LexMedia",
+   "uz": "LexMedia",
+   "zh": "LexMedia",
+   "zh-Hant": "LexMedia"
+  }
+ }
+}

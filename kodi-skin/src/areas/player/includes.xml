@@ -133,6 +133,7 @@
 	<variable name="LM_PanelTitle">
 		<value condition="String.IsEqual(Window(home).Property(lm.panel),audio)">$LOCALIZE[31970]</value>
 		<value condition="String.IsEqual(Window(home).Property(lm.panel),subtitles)">$LOCALIZE[31971]</value>
+		<value condition="String.IsEqual(Window(home).Property(lm.panel),speed)">$LOCALIZE[31978]</value>
 		<value condition="String.IsEqual(Window(home).Property(lm.panel),sleep)">$LOCALIZE[31976]</value>
 		<value condition="String.IsEqual(Window(home).Property(lm.panel),queue)">$LOCALIZE[31977]</value>
 		<value>$LOCALIZE[31972]</value>

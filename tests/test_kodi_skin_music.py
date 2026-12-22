@@ -26,10 +26,12 @@ def test_russian_counts(number, words):
     assert music.counted(number, RU, "tracks") == words
 
 
-def test_facts_are_worded_as_in_the_original():
+def test_facts_count_tracks_and_show_the_duration():
     assert music.facts("", 266, "18:36:48", RU) == "266 треков · 18 ч 37 мин"
     assert music.facts("2001", 9, "36:51", RU) == "2001 · 9 треков · 37 мин"
     assert music.facts("0", 1, "", EN) == "1 track"
+    assert music.facts("", 1, "", music.texts("de")) == "1 Track"
+    assert music.facts("", 12, "", music.texts("de")) == "12 Tracks"
     assert music.facts("", 0, "", EN) == ""
 
 

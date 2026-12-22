@@ -24,7 +24,7 @@ The layout takes inspiration from Plezy. The library, the player and the add-ons
 - **Music.** Browse by artist, album, genre, track or folder. Play or shuffle a local folder, including its subfolders.
 - **Radio and Live TV (beta).** Listen to stations and watch channels from a Kodi PVR add-on. Live TV has a channel list and a guide. Station and programme details depend on your provider.
 - **Files.** Play from a connected drive or add a source to your library.
-- **Appearance.** Pick a theme and card density, reorder or hide libraries, choose their folders, and add Kodi's favourites to the side menu. The interface comes in 24 languages.
+- **Appearance.** Pick a theme and card size, reorder or hide libraries, choose their folders, and add Kodi's favourites to the side menu. The interface comes in 24 languages.
 
 ## Before you install
 
