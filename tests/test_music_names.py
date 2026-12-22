@@ -84,9 +84,10 @@ def test_the_whole_title_comes_first_among_hundreds_that_begin_with_it(names):
 
 def test_a_better_title_is_found_after_enough_others(names, monkeypatch):
     monkeypatch.setattr(music_names, "CHUNK", 200)
-    names.write([*(song(number, f"Over{number} kettle", "Owls", file=f"/media/music/{999 - number}.mp3") for number in range(1, 101)),
-                 song(101, "The Teakettle"), song(102, "Kettledrum"), song(103, "Kettle"), *(song(number, "Teapot") for number in range(104, 140))])
-    assert names.find("kettle")["songs"][:5] == [103, 102, 1, 2, 3]
+    names.write([song(1, "Teapot"), *(song(number, f"Over{number} kettle", "Owls", file=f"/media/music/{999 - number}.mp3") for number in range(2, 102)),
+                 song(102, "The Teakettle"), song(103, "Kettledrum"), song(104, "Kettle"), *(song(number, "Teapot") for number in range(105, 140))])
+    assert names.find("kettle")["songs"][:5] == [104, 103, 2, 3, 4]
+    assert names.find("owls kettle")["songs"] == [*range(2, 50)]
 
 
 def test_results_are_the_same_whatever_the_chunks_are(names, monkeypatch):
