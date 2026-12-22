@@ -228,6 +228,11 @@ def test_page_ways_lead_to_the_season_chips_only_when_a_season_is_there(built):
     assert [control for control, _ in ways["Above_similar"]] == [875, 880, 860, 820]
 
 
+def test_down_from_the_buttons_leads_to_the_episodes_of_a_show_without_season_chips(built):
+    below = next(steps for name, _, steps in built.page_ways() if name == "Below_title")
+    assert below[:3] == ((820, "$EXP[lm_has_seasons]"), (860, "$EXP[lm_has_episodes]"), (880, "$EXP[lm_has_cast]"))
+
+
 def test_every_cyrillic_letter_stands_under_one_latin_one(built):
     letters = "".join(built.CYRILLIC.values())
     assert sorted(letters) == sorted(set("АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЫЭЮЯ"))

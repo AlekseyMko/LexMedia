@@ -1,0 +1,1 @@
+- The progress box of a background task stays visible while the sound is muted and while the volume is shown.

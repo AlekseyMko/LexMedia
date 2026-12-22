@@ -98,7 +98,7 @@ def page_ways():
     """Where Up and Down lead between the parts of a page. A part may be missing, and Kodi does not pass over a hidden control, so each way names the
     first part that is there. ((name of the variable, the part itself, ((control, when it is there), ...)), ...)"""
     facts = tuple((890 + count, f"String.IsEqual(Window(home).Property(lm.p.facts),{count})") for count in (1, 2, 3))
-    below = {"episodes": ((820, "$EXP[lm_has_seasons]"),), "cast": ((880, "$EXP[lm_has_cast]"),), "set": ((875, "$EXP[lm_has_set]"),),
+    below = {"episodes": ((820, "$EXP[lm_has_seasons]"), (860, "$EXP[lm_has_episodes]")), "cast": ((880, "$EXP[lm_has_cast]"),), "set": ((875, "$EXP[lm_has_set]"),),
              "similar": ((870, "$EXP[lm_has_similar]"),), "facts": facts}
     above = below | {"episodes": ((860, "$EXP[lm_has_episodes]"), (820, "$EXP[lm_has_seasons]"))}
     order, own = ("episodes", "cast", "set", "similar", "facts"), {"episodes": 860, "cast": 880, "set": 875, "similar": 870}

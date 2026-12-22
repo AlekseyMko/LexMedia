@@ -123,6 +123,75 @@ def test_settings_sections_switch_in_place():
         assert any(f"Property(lm.settings.section),{row['opens']})" in node.text for node in root.iter("visible"))
 
 
+KODI_VALUE = r"((?:Skin\.String|Window\(home\)\.Property)\([\w.]+\))"
+
+
+def actions(button, tag, values):
+    """What Kodi runs for a press or for the focus: it checks every condition before it runs the first action."""
+    def holds(condition):
+        text = re.sub(rf"String\.IsEqual\({KODI_VALUE},([^)]*)\)", lambda found: str(values.get(found[1], "") == found[2]), condition)
+        text = re.sub(rf"String\.IsEmpty\({KODI_VALUE}\)", lambda found: str(not values.get(found[1])), text)
+        for sign, word in (("!", " not "), ("[", "("), ("]", ")"), ("|", " or "), ("+", " and ")):
+            text = text.replace(sign, word)
+        return eval(text.strip(), {"__builtins__": {}})
+    return [node.text for node in button.findall(tag) if holds(node.get("condition", "True"))]
+
+
+def give_focus(button, values):
+    for action in actions(button, "onfocus", values):
+        name, value = re.fullmatch(r"SetProperty\(([\w.]+),(\w+),home\)", action).groups()
+        values[f"Window(home).Property({name})"] = value
+    return tuple(values.get(f"Window(home).Property(lm.settings.{name})") for name in ("section", "row"))
+
+
+def buttons_of(xml):
+    import xml.etree.ElementTree as ET
+    return {node.get("id"): node for node in ET.fromstring(f"<controls>{xml}</controls>").iter("control") if node.get("type") == "button"}
+
+
+@pytest.mark.parametrize("density, left, right", [("", None, 2), ("1", None, 2), ("3", 2, 4), ("5", 4, None)])
+def test_one_press_changes_the_card_density_and_applies_it(density, left, right):
+    row = next(row for row in pages.page_rows("appearance") if row["id"] == "library_density")
+    button = buttons_of(pages.detail_xml(pages.Canvas("xml"), "appearance"))[str(row["control"])]
+    for tag, target in (("onleft", left), ("onright", right)):
+        wanted = ["noop"] if target is None else [f"Skin.SetString(density,{target})", "ReloadSkin()", f"SetFocus({row['control']})"]
+        assert actions(button, tag, {"Skin.String(density)": density}) == wanted
+
+
+@pytest.mark.parametrize("page", [page for page in pages.PAGES if page != "hub"])
+def test_a_control_that_gets_the_focus_opens_its_page(page):
+    """A reload of the skin clears the properties of Home, then Kodi gives the focus back to the control that had it."""
+    if page == "manage_libraries":
+        buttons = buttons_of(pages.library_rows_xml("1342", "xml") + pages.library_stops_xml("1342", "xml") + pages.library_circles_xml("1342", "xml"))
+        assert {"101", "105", "401", "405", "202", "301"} <= set(buttons)
+    else:
+        found = buttons_of(pages.detail_xml(pages.Canvas("xml"), page))
+        buttons = {str(row["control"]): found[str(row["control"])] for row in pages.page_rows(page)}
+    for ident, button in buttons.items():
+        assert give_focus(button, {}) == (page, ident)
+        assert give_focus(button, {"Window(home).Property(lm.settings.section)": "general"}) == (page, ident)
+
+
+def test_right_leads_back_to_the_row_until_another_section_is_chosen():
+    import xml.etree.ElementTree as ET
+    pane = {node.get("id"): node for node in hub_pane().iter("control") if node.get("type") == "button"}
+    general, appearance = pane[str(pages.section_control("general"))], pane[str(pages.section_control("appearance"))]
+    first = {page: str(pages.page_rows(page)[0]["control"]) for page in ("general", "appearance")}
+    rows = buttons_of(pages.detail_xml(pages.Canvas("xml"), "appearance"))
+    lower = str(pages.page_rows("appearance")[9]["control"])
+    values = {"Window(home).Property(lm.settings.section)": "general"}
+    assert give_focus(general, values) == ("general", first["general"])
+    assert give_focus(appearance, values) == ("appearance", first["appearance"])
+    assert give_focus(rows[lower], values) == ("appearance", lower)
+    assert give_focus(appearance, values) == ("appearance", lower)
+    assert give_focus(general, values) == ("general", first["general"])
+    assert give_focus(appearance, values) == ("appearance", first["appearance"])
+    assert appearance.findtext("onright") == "SetFocus($INFO[Window(home).Property(lm.settings.row)])"
+    for page in pages.PAGES:
+        window = ET.fromstring(pages.page_window(page, "xml"))
+        assert "ClearProperty(lm.settings.row,home)" in [node.text for node in window.findall("onunload")]
+
+
 def test_direct_settings_entry_does_not_reset_the_section_on_native_return():
     import xml.etree.ElementTree as ET
 
