@@ -165,6 +165,19 @@ def test_stream_without_a_language_has_a_name():
     assert panel.audio_rows([stream(1, "", "ac3", 2)], 0, lambda code: "", SAY)[0]["label"] == "#2"
 
 
+@pytest.mark.parametrize("seconds, said", [(0.05, "0.05 s earlier"), (-0.2, "0.2 s later"), (0, "0 s")])
+def test_delay_reads_as_kodi_counts_it_a_positive_delay_plays_ahead(seconds, said):
+    assert panel.delay_text(seconds, "en") == said
+
+
+def test_delay_is_the_last_row_of_both_track_lists():
+    tracks = [stream(0, "", "ac3", 6), stream(1, "", "ac3", 2)]
+    audio = panel.audio_rows(tracks, 0, lambda code: "Russian", SAY, delay="0 s")
+    subtitles = panel.subtitle_rows([{"index": 0, "language": "eng", "name": "Full"}], 0, True, lambda code: "English", SAY, delay="0 s")
+    assert [row["choice"] for row in audio] == ["audio:0", "audio:1", "action:AudioDelay"]
+    assert [row["choice"] for row in subtitles] == ["subtitles:off", "subtitles:0", "action:SubtitleDelay"]
+
+
 def test_subtitles_off_is_first_and_chosen_when_they_are_off():
     streams = [{"index": 0, "language": "eng", "name": "Full"}]
     off = panel.subtitle_rows(streams, 0, False, lambda code: "English", SAY)
