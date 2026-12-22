@@ -1,1 +1,174 @@
-{}
+{
+ "palette": {
+  "WORDS": {
+   "custom": {"en":"Custom colours","ru":"Свои цвета","az":"Fərdi rənglər","bg":"Персонализирани цветове","cs":"Vlastní barvy","da":"Brugerdefinerede farver","de":"Eigene Farben","es":"Colores personalizados","fr":"Couleurs personnalisées","hu":"Egyéni színek","it":"Colori personalizzati","ja":"カスタムカラー","kk":"Жеке түстер","ko":"사용자 지정 색상","nb":"Egendefinerte farger","nl":"Aangepaste kleuren","pl":"Własne kolory","pt":"Cores personalizadas","pt-PT":"Cores personalizadas","sv":"Anpassade färger","tr":"Özel renkler","uz":"Shaxsiy ranglar","zh":"自定义颜色","zh-Hant":"自訂色彩"}
+  },
+  "THEME_NAMES": {
+   "oled": {"en":"OLED","ru":"OLED","az":"OLED","bg":"OLED","cs":"OLED","da":"OLED","de":"OLED","es":"OLED","fr":"OLED","hu":"OLED","it":"OLED","ja":"OLED","kk":"OLED","ko":"OLED","nb":"OLED","nl":"OLED","pl":"OLED","pt":"OLED","pt-PT":"OLED","sv":"OLED","tr":"OLED","uz":"OLED","zh":"OLED","zh-Hant":"OLED"}
+  }
+ },
+ "music": {
+  "TEXT": {
+   "en": {"date":"Added","root_title":"Radio recordings","songs_folder":"Choose folder for station tracks"},
+   "ru": {"date":"Добавлено","root_title":"Записи радио","name":"Название","songs_folder":"Выберите папку треков станции"},
+   "az": {"date":"Əlavə edilmə tarixi","root_title":"Radio yazıları","songs_folder":"Stansiyanın trek qovluğunu seç"},
+   "bg": {"date":"Добавено","root_title":"Радиозаписи"},
+   "cs": {"date":"Přidáno","root_title":"Rozhlasové nahrávky","name":"Název"},
+   "da": {"date":"Tilføjet","root_title":"Radiooptagelser","songs_folder":"Vælg mappe med stationens numre"},
+   "de": {"tracks":["{} Track","{} Tracks"],"date":"Hinzugefügt","root_title":"Radioaufnahmen"},
+   "es": {"date":"Añadido","root_title":"Grabaciones de radio","songs_folder":"Elegir carpeta de pistas de la emisora"},
+   "fr": {"date":"Ajouté","root_title":"Enregistrements radio"},
+   "hu": {"date":"Hozzáadva","root_title":"Rádiófelvételek"},
+   "it": {"date":"Aggiunto","root_title":"Registrazioni radio"},
+   "ja": {"date":"追加日","root_title":"ラジオ録音"},
+   "kk": {"date":"Қосылған күні","root_title":"Радиожазбалар","songs_folder":"Станцияның тректер қалтасын таңдау"},
+   "ko": {"date":"추가 날짜","root_title":"라디오 녹음"},
+   "nb": {"date":"Lagt til","root_title":"Radioopptak","songs_folder":"Velg mappe med stasjonens spor"},
+   "nl": {"date":"Toegevoegd","root_title":"Radio-opnamen"},
+   "pl": {"date":"Dodano","root_title":"Nagrania radiowe"},
+   "pt": {"date":"Adicionado","root_title":"Gravações de rádio","songs_folder":"Escolher pasta de faixas da estação"},
+   "pt-PT": {"date":"Adicionado","root_title":"Gravações de rádio","songs_folder":"Escolher pasta de faixas da estação"},
+   "sv": {"date":"Tillagd","root_title":"Radioinspelningar","songs_folder":"Välj mapp med stationens spår"},
+   "tr": {"date":"Eklenme tarihi","root_title":"Radyo kayıtları","songs_folder":"İstasyonun parça klasörünü seç"},
+   "uz": {"date":"Qo‘shilgan sana","root_title":"Radio yozuvlari","songs_folder":"Stansiyaning treklar jildini tanlash"},
+   "zh": {"date":"添加日期","root_title":"电台录音","songs_folder":"选择电台曲目文件夹"},
+   "zh-Hant": {"date":"新增日期","root_title":"廣播錄音","songs_folder":"選擇電台曲目資料夾"}
+  }
+ },
+ "menu": {
+  "TEXT": {
+   "en": {"collection":"Collection","select_collection":"Collection","collection_created":"Collection created","collection_added":"Added to collection","collection_name":"Collection name","removeset":"Remove from collection","remove_confirm":"Remove \"{}\" from its collection?","removed":"Removed from collection","remove_failed":"Couldn't remove from collection"},
+   "ru": {"collection":"Коллекция","select_collection":"Коллекция","collection_created":"Коллекция создана","collection_added":"Добавлено в коллекцию","collection_name":"Название коллекции","removeset":"Удалить из коллекции","remove_confirm":"Удалить «{}» из коллекции?","removed":"Удалено из коллекции","remove_failed":"Не удалось удалить из коллекции"},
+   "az": {"collection":"Kolleksiya","select_collection":"Kolleksiya","collection_created":"Kolleksiya yaradıldı","collection_added":"Kolleksiyaya əlavə edildi","collection_name":"Kolleksiyanın adı","removeset":"Kolleksiyadan çıxar","remove_confirm":"\"{}\" kolleksiyadan çıxarılsın?","removed":"Kolleksiyadan çıxarıldı","remove_failed":"Kolleksiyadan çıxarmaq mümkün olmadı"},
+   "bg": {"collection":"Колекция","select_collection":"Колекция","collection_created":"Колекцията е създадена","collection_added":"Добавено в колекцията","collection_name":"Име на колекцията","removeset":"Премахване от колекция","remove_confirm":"Да се премахне ли „{}“ от колекцията?","removed":"Премахнато от колекцията","remove_failed":"Не можа да бъде премахнато от колекцията"},
+   "cs": {"collection":"Kolekce","select_collection":"Kolekce","collection_created":"Kolekce vytvořena","collection_added":"Přidáno do kolekce","collection_name":"Název kolekce","removeset":"Odebrat z kolekce","remove_confirm":"Odebrat „{}“ z kolekce?","removed":"Odebráno z kolekce","remove_failed":"Nepodařilo se odebrat z kolekce"},
+   "da": {"collection":"Samling","select_collection":"Samling","collection_created":"Samling oprettet","collection_added":"Føjet til samling","collection_name":"Samlingens navn","removeset":"Fjern fra samling","remove_confirm":"Fjern \"{}\" fra samlingen?","removed":"Fjernet fra samling","remove_failed":"Kunne ikke fjerne fra samling"},
+   "de": {"collection":"Sammlung","select_collection":"Sammlung","collection_created":"Sammlung erstellt","collection_added":"Zur Sammlung hinzugefügt","collection_name":"Name der Sammlung","removeset":"Aus Sammlung entfernen","remove_confirm":"„{}“ aus der Sammlung entfernen?","removed":"Aus der Sammlung entfernt","remove_failed":"Konnte nicht aus der Sammlung entfernt werden"},
+   "es": {"collection":"Colección","select_collection":"Colección","collection_created":"Colección creada","collection_added":"Añadido a la colección","collection_name":"Nombre de la colección","removeset":"Quitar de la colección","remove_confirm":"¿Quitar «{}» de su colección?","removed":"Quitado de la colección","remove_failed":"No se pudo quitar de la colección"},
+   "fr": {"collection":"Collection","select_collection":"Collection","collection_created":"Collection créée","collection_added":"Ajouté à la collection","collection_name":"Nom de la collection","removeset":"Retirer de la collection","remove_confirm":"Retirer « {} » de sa collection ?","removed":"Retiré de la collection","remove_failed":"Impossible de retirer de la collection"},
+   "hu": {"collection":"Gyűjtemény","select_collection":"Gyűjtemény","collection_created":"Gyűjtemény létrehozva","collection_added":"Hozzáadva a gyűjteményhez","collection_name":"Gyűjtemény neve","removeset":"Eltávolítás a gyűjteményből","remove_confirm":"Eltávolítod a(z) „{}” címet a gyűjteményből?","removed":"Eltávolítva a gyűjteményből","remove_failed":"A gyűjteményből való eltávolítás sikertelen"},
+   "it": {"collection":"Raccolta","select_collection":"Raccolta","collection_created":"Raccolta creata","collection_added":"Aggiunto alla raccolta","collection_name":"Nome della raccolta","removeset":"Rimuovi dalla raccolta","remove_confirm":"Rimuovere «{}» dalla sua raccolta?","removed":"Rimosso dalla raccolta","remove_failed":"Impossibile rimuovere dalla raccolta"},
+   "ja": {"collection":"コレクション","select_collection":"コレクション","collection_created":"コレクションを作成しました","collection_added":"コレクションに追加しました","collection_name":"コレクション名","removeset":"コレクションから削除","remove_confirm":"「{}」をコレクションから削除しますか？","removed":"コレクションから削除しました","remove_failed":"コレクションから削除できませんでした"},
+   "kk": {"collection":"Жинақ","select_collection":"Жинақ","collection_created":"Жинақ жасалды","collection_added":"Жинаққа қосылды","collection_name":"Жинақтың атауы","removeset":"Жинақтан шығару","remove_confirm":"\"{}\" туындысы жинақтан шығарылсын ба?","removed":"Жинақтан шығарылды","remove_failed":"Жинақтан шығару мүмкін болмады"},
+   "ko": {"collection":"컬렉션","select_collection":"컬렉션","collection_created":"컬렉션 생성됨","collection_added":"컬렉션에 추가됨","collection_name":"컬렉션 이름","removeset":"컬렉션에서 제거","remove_confirm":"\"{}\"을(를) 컬렉션에서 제거할까요?","removed":"컬렉션에서 제거됨","remove_failed":"컬렉션에서 제거할 수 없습니다"},
+   "nb": {"collection":"Samling","select_collection":"Samling","collection_created":"Samling opprettet","collection_added":"Lagt til i samling","collection_name":"Samlingens navn","removeset":"Fjern fra samling","remove_confirm":"Fjerne «{}» fra samlingen?","removed":"Fjernet fra samling","remove_failed":"Kunne ikke fjerne fra samling"},
+   "nl": {"collection":"Collectie","select_collection":"Collectie","collection_created":"Collectie gemaakt","collection_added":"Aan de collectie toegevoegd","collection_name":"Naam van de collectie","removeset":"Uit collectie verwijderen","remove_confirm":"‘{}’ uit de collectie verwijderen?","removed":"Uit de collectie verwijderd","remove_failed":"Kon niet uit de collectie worden verwijderd"},
+   "pl": {"collection":"Kolekcja","select_collection":"Kolekcja","collection_created":"Utworzono kolekcję","collection_added":"Dodano do kolekcji","collection_name":"Nazwa kolekcji","removeset":"Usuń z kolekcji","remove_confirm":"Usunąć „{}” z kolekcji?","removed":"Usunięto z kolekcji","remove_failed":"Nie udało się usunąć z kolekcji"},
+   "pt": {"collection":"Coleção","select_collection":"Coleção","collection_created":"Coleção criada","collection_added":"Adicionado à coleção","collection_name":"Nome da coleção","removeset":"Remover da coleção","remove_confirm":"Remover “{}” de sua coleção?","removed":"Removido da coleção","remove_failed":"Não foi possível remover da coleção"},
+   "pt-PT": {"collection":"Coleção","select_collection":"Coleção","collection_created":"Coleção criada","collection_added":"Adicionado à coleção","collection_name":"Nome da coleção","removeset":"Remover da coleção","remove_confirm":"Remover «{}» da sua coleção?","removed":"Removido da coleção","remove_failed":"Não foi possível remover da coleção"},
+   "sv": {"collection":"Samling","select_collection":"Samling","collection_created":"Samlingen skapades","collection_added":"Tillagd i samling","collection_name":"Samlingens namn","removeset":"Ta bort från samling","remove_confirm":"Ta bort ”{}” från samlingen?","removed":"Borttagen från samling","remove_failed":"Det gick inte att ta bort från samlingen"},
+   "tr": {"collection":"Koleksiyon","select_collection":"Koleksiyon","collection_created":"Koleksiyon oluşturuldu","collection_added":"Koleksiyona eklendi","collection_name":"Koleksiyonun adı","removeset":"Koleksiyondan kaldır","remove_confirm":"\"{}\" koleksiyondan kaldırılsın mı?","removed":"Koleksiyondan kaldırıldı","remove_failed":"Koleksiyondan kaldırılamadı"},
+   "uz": {"collection":"To‘plam","select_collection":"To‘plam","collection_created":"To‘plam yaratildi","collection_added":"To‘plamga qo‘shildi","collection_name":"To‘plam nomi","removeset":"To‘plamdan olib tashlash","remove_confirm":"\"{}\" to‘plamdan olib tashlansinmi?","removed":"To‘plamdan olib tashlandi","remove_failed":"To‘plamdan olib tashlab bo‘lmadi"},
+   "zh": {"collection":"合集","select_collection":"合集","collection_created":"已创建合集","collection_added":"已添加到合集","collection_name":"合集名称","removeset":"从合集中移除","remove_confirm":"将“{}”从所属合集中移除？","removed":"已从合集中移除","remove_failed":"无法从合集中移除"},
+   "zh-Hant": {"collection":"系列","select_collection":"系列","collection_created":"已建立系列","collection_added":"已新增至系列","collection_name":"系列名稱","removeset":"從系列移除","remove_confirm":"從所屬系列移除「{}」？","removed":"已從系列移除","remove_failed":"無法從系列移除"}
+  }
+ },
+ "filter_rows": {
+  "TEXT": {
+   "en": {"mpaa":"Age rating"},
+   "ru": {"mpaa":"Возрастной рейтинг"},
+   "az": {"mpaa":"Yaş məhdudiyyəti"},
+   "bg": {"mpaa":"Възрастова категория"},
+   "cs": {"mpaa":"Věkové hodnocení"},
+   "da": {"mpaa":"Aldersgrænse"},
+   "de": {"mpaa":"Altersfreigabe"},
+   "es": {"mpaa":"Clasificación por edad"},
+   "fr": {"mpaa":"Classification par âge"},
+   "hu": {"mpaa":"Korhatár-besorolás"},
+   "it": {"mpaa":"Classificazione per età"},
+   "ja": {"mpaa":"年齢制限"},
+   "kk": {"mpaa":"Жас шектеуі"},
+   "ko": {"mpaa":"연령 등급"},
+   "nb": {"mpaa":"Aldersgrense"},
+   "nl": {"mpaa":"Leeftijdsclassificatie"},
+   "pl": {"mpaa":"Kategoria wiekowa"},
+   "pt": {"mpaa":"Classificação etária"},
+   "pt-PT": {"mpaa":"Classificação etária"},
+   "sv": {"mpaa":"Åldersgräns"},
+   "tr": {"mpaa":"Yaş sınırı"},
+   "uz": {"mpaa":"Yosh cheklovi"},
+   "zh": {"mpaa":"年龄分级"},
+   "zh-Hant": {"mpaa":"年齡分級"}
+  }
+ },
+ "panel": {
+  "TEXT": {
+   "en": {"show_info":"Playback information","autoplay":"Continue to next episode","queue":"Queue"},
+   "ru": {"show_info":"Сведения о воспроизведении","autoplay":"Продолжать со следующего эпизода","queue":"Очередь"},
+   "az": {"show_info":"Oynatma məlumatı","autoplay":"Növbəti epizoda davam et","queue":"Növbə"},
+   "bg": {"show_info":"Данни за възпроизвеждането","autoplay":"Продължаване към следващия епизод","queue":"Опашка"},
+   "cs": {"show_info":"Informace o přehrávání","autoplay":"Pokračovat další epizodou","queue":"Fronta"},
+   "da": {"show_info":"Afspilningsoplysninger","autoplay":"Fortsæt til næste episode","queue":"Kø"},
+   "de": {"show_info":"Wiedergabeinformationen","autoplay":"Mit nächster Episode fortfahren","queue":"Warteschlange"},
+   "es": {"show_info":"Información de reproducción","autoplay":"Continuar al siguiente episodio","queue":"Cola"},
+   "fr": {"show_info":"Informations de lecture","autoplay":"Passer à l’épisode suivant","queue":"File d’attente"},
+   "hu": {"show_info":"Lejátszási információk","autoplay":"Folytatás a következő epizóddal","queue":"Lejátszási sor"},
+   "it": {"show_info":"Informazioni di riproduzione","autoplay":"Continua con l’episodio successivo","queue":"Coda"},
+   "ja": {"show_info":"再生情報","autoplay":"次のエピソードへ","queue":"キュー"},
+   "kk": {"show_info":"Ойнату ақпараты","autoplay":"Келесі бөлімге өту","queue":"Кезек"},
+   "ko": {"show_info":"재생 정보","autoplay":"다음 에피소드 이어보기","queue":"재생 대기열"},
+   "nb": {"show_info":"Avspillingsinformasjon","autoplay":"Fortsett til neste episode","queue":"Kø"},
+   "nl": {"show_info":"Afspeelinformatie","autoplay":"Doorgaan naar volgende aflevering","queue":"Wachtrij"},
+   "pl": {"show_info":"Informacje o odtwarzaniu","autoplay":"Kontynuuj od następnego odcinka","queue":"Kolejka"},
+   "pt": {"show_info":"Informações da reprodução","autoplay":"Continuar no próximo episódio","queue":"Fila"},
+   "pt-PT": {"show_info":"Informações da reprodução","autoplay":"Continuar no episódio seguinte","queue":"Fila de reprodução"},
+   "sv": {"show_info":"Uppspelningsinformation","autoplay":"Fortsätt till nästa avsnitt","queue":"Kö"},
+   "tr": {"show_info":"Oynatma bilgileri","autoplay":"Sonraki bölüme geç","queue":"Kuyruk"},
+   "uz": {"show_info":"Ijro ma’lumotlari","autoplay":"Keyingi qismga davom etish","queue":"Navbat"},
+   "zh": {"show_info":"播放信息","autoplay":"继续播放下一集","queue":"播放队列"},
+   "zh-Hant": {"show_info":"播放資訊","autoplay":"繼續播放下一集","queue":"播放佇列"}
+  }
+ },
+ "search": {
+  "TEXT": {
+   "en": {"songs":"Tracks"},
+   "ru": {"songs":"Треки"},
+   "az": {"songs":"Treklər"},
+   "cs": {"songs":"Skladby"},
+   "da": {"songs":"Numre"},
+   "de": {"songs":"Tracks"},
+   "es": {"songs":"Pistas"},
+   "fr": {"songs":"Morceaux"},
+   "hu": {"songs":"Zeneszámok"},
+   "it": {"songs":"Brani"},
+   "kk": {"songs":"Тректер"},
+   "nb": {"songs":"Spor"},
+   "nl": {"songs":"Nummers"},
+   "pt": {"songs":"Faixas"},
+   "pt-PT": {"songs":"Faixas"},
+   "sv": {"songs":"Spår"},
+   "tr": {"songs":"Parçalar"},
+   "uz": {"songs":"Treklar"},
+   "zh": {"songs":"曲目"},
+   "zh-Hant": {"songs":"曲目"}
+  }
+ },
+ "edit": {
+  "TEXT": {
+   "en": {"contentRating":"Age rating","label":"Tags","collection":"Collection"},
+   "ru": {"label":"Теги","collection":"Коллекция"},
+   "az": {"contentRating":"Yaş məhdudiyyəti","label":"Teqlər","collection":"Kolleksiya"},
+   "bg": {"label":"Етикети","collection":"Колекция"},
+   "cs": {"label":"Štítky","collection":"Kolekce"},
+   "da": {"label":"Mærkater","collection":"Samling"},
+   "de": {"contentRating":"Altersfreigabe","label":"Tags","collection":"Sammlung"},
+   "es": {"contentRating":"Clasificación por edad","label":"Etiquetas","collection":"Colección"},
+   "fr": {"contentRating":"Classification par âge","label":"Étiquettes","collection":"Collection"},
+   "hu": {"contentRating":"Korhatár-besorolás","label":"Címkék","collection":"Gyűjtemény"},
+   "it": {"contentRating":"Classificazione per età","label":"Tag","collection":"Raccolta"},
+   "ja": {"contentRating":"年齢制限","label":"タグ","collection":"コレクション"},
+   "kk": {"contentRating":"Жас шектеуі","label":"Тегтер","collection":"Жинақ"},
+   "ko": {"contentRating":"연령 등급","label":"태그","collection":"컬렉션"},
+   "nb": {"label":"Etiketter","collection":"Samling"},
+   "nl": {"contentRating":"Leeftijdsclassificatie","label":"Tags","collection":"Collectie"},
+   "pl": {"label":"Tagi","collection":"Kolekcja"},
+   "pt": {"contentRating":"Classificação etária","label":"Tags","collection":"Coleção"},
+   "pt-PT": {"contentRating":"Classificação etária","label":"Etiquetas","collection":"Coleção"},
+   "sv": {"label":"Taggar","collection":"Samling"},
+   "tr": {"contentRating":"Yaş sınırı","label":"Etiketler","collection":"Koleksiyon"},
+   "uz": {"contentRating":"Yosh cheklovi","label":"Teglar","collection":"To‘plam"},
+   "zh": {"contentRating":"年龄分级","collection":"合集"},
+   "zh-Hant": {"contentRating":"年齡分級","collection":"系列"}
+  }
+ }
+}
