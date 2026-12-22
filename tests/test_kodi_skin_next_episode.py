@@ -441,6 +441,27 @@ def test_a_key_after_the_sheet_was_closed_stops_the_countdown(kodi, switched_on,
     assert PLAY not in kodi.done and kodi.getProperty("lm.prompt") == ""
 
 
+def test_continue_to_next_episode_switched_off_in_the_sheet_ends_the_countdown_and_brings_the_page(kodi, monkeypatch):
+    player = kodi.module("area_player")
+    monkeypatch.setattr(player, "show", lambda *_: None)
+    monkeypatch.setattr(player.area_settings, "toggle", lambda name: setattr(kodi, "plays_on", []))
+    kodi.plays_on, kodi.left, seen = [1, 2], 5, []
+    kodi.windows |= {"videoosd", "1131"}
+
+    def switched_off():
+        seen.append(kodi.getProperty("lm.prompt.text"))
+        kodi.pressed = kodi.now
+        kodi.call("choose", "toggle:autoplay")
+    kodi.later = [(1.5, switched_off)]
+    kodi.call("next_ahead")
+    kodi.call("near_end")
+    assert re.search(r"  \d$", seen[0]), "the countdown was running"
+    assert PLAY not in kodi.done and kodi.getProperty("lm.prompt") == "" and kodi.now < 2
+    kodi.windows -= {"videoosd", "1131"}
+    ends(kodi)
+    assert kodi.done[-1] == PAGE
+
+
 @pytest.mark.parametrize("left", [1, 2])
 def test_continue_to_next_episode_switched_on_with_the_end_at_hand_plays_the_next_one_at_once(kodi, switched_on, left):
     kodi.left = left
@@ -720,6 +741,8 @@ def test_a_film_play_has_started_but_that_does_not_take_the_screen_is_stopped_on
     on_the_way.set()
     playing.join(10)
     assert not playing.is_alive() and kodi.film is None
+    while kodi.later:
+        kodi.wait(0.1)
     assert kodi.done == [PAGE, PLAY, STOP, "Dialog.Close(1133,true)", AWAY[away]] and not shown(kodi, "ready")
     assert shows == [], "the end of the stopped film takes no focus from what has opened"
 
@@ -735,6 +758,48 @@ def test_a_film_that_comes_after_the_page_was_left_is_stopped_all_the_same(kodi)
     sys.modules["xbmc"].executebuiltin = lambda command, wait=False: (kodi.done.append(command), command == STOP and setattr(kodi, "opens_file", False))
     kodi.call("next_play")
     assert kodi.done == [PAGE, PLAY, STOP] and kodi.later == [] and not kodi.opens_file
+
+
+@pytest.fixture
+def nothing_plays(kodi):
+    """Kodi takes the call of Play, and no film comes of it."""
+    on_the_page(kodi)
+    sys.modules["xbmc"].executebuiltin = lambda command, wait=False: kodi.done.append(command)
+
+
+@pytest.mark.parametrize("asked, plays, stops", [
+    ("/shows/1-2.mkv", "/films/a.mkv", False), ("/shows/1-2.mkv", "/shows/1-2.mkv", True), ("stack:///shows/1-2a.avi , /shows/1-2b.avi", "/shows/1-2a.avi", True)])
+def test_only_the_film_that_play_asked_for_is_stopped(kodi, nothing_plays, asked, plays, stops):
+    kodi.properties["lm.next.file"] = asked
+    kodi.later = [(kodi.now + 1, kodi.module("next_episode").called_off.set), (kodi.now + 3, lambda: setattr(kodi, "film", {**MOVIE, "file": plays}))]
+    kodi.call("next_play")
+    assert kodi.later == [] and (STOP in kodi.done) is stops
+
+
+def test_a_start_that_kodi_tells_failed_is_over_at_once(kodi, nothing_plays):
+    at = kodi.now
+    kodi.later = [(at + 0.2, lambda: kodi.call("film_over", ""))]
+    kodi.call("next_play")
+    assert kodi.now - at < 0.5 and not kodi.module("next_episode").starting.locked()
+
+
+def test_the_end_of_a_video_that_play_replaced_is_no_failed_start(kodi, nothing_plays):
+    at, kodi.opens_file = kodi.now, True
+    kodi.later = [(at + 0.2, lambda: kodi.call("film_over", "")), (at + 4, lambda: kodi.arrives("film"))]
+    kodi.call("next_play")
+    assert kodi.now - at >= 4 and kodi.film == kodi.episodes[1]
+
+
+def test_a_page_left_while_the_row_to_continue_is_read_keeps_the_focus_of_what_has_opened(kodi, shows, monkeypatch):
+    on_the_page(kodi)
+    page, told = kodi.module("next_episode"), []
+
+    def slow(_):
+        told.append(page.end_seen.is_set())
+        kodi.windows.discard("1133")
+    monkeypatch.setattr(kodi.module("area_home"), "refresh", slow)
+    kodi.call("ended")
+    assert shows == [] and told == [True], "the way out does not wait for the row"
 
 
 def test_a_film_called_off_once_can_be_started_again(kodi):

@@ -21,7 +21,7 @@ DETAILS = ["title", "season", "episode", "tvshowid", "showtitle", "plot", "art",
 lock = threading.RLock()
 starting = threading.Lock()
 led_to_page = threading.Event()  # the last film did, and ended() has not come for it yet
-called_off, end_seen = threading.Event(), threading.Event()  # the film that Play starts; ended() has come for it
+called_off, end_told, end_seen = threading.Event(), threading.Event(), threading.Event()  # the film that Play starts; film_over() and ended() have come for it
 
 
 def get(name):
@@ -95,6 +95,7 @@ def forget():
 
 def film_over(ran_out=""):
     """Kodi tells how the film ended: `ran_out` when it came to its end by itself. The page opens at once, before the skin's timers see the film gone."""
+    end_told.set()
     with lock:
         if not (ran_out and get("ready")):
             forget()
@@ -117,10 +118,11 @@ def ended(_=""):
         led_to_page.clear()
         if not page:
             put("ready", "")
-    area_home.refresh("list")
-    if not page and not xbmc.getCondVisibility(f"Window.IsActive({WINDOW})"):
-        area_library.after_film()
+    below = not page and not xbmc.getCondVisibility(f"Window.IsActive({WINDOW})")
     end_seen.set()
+    area_home.refresh("list")
+    if below:
+        area_library.after_film()
 
 
 def play(_=""):
@@ -131,21 +133,30 @@ def start():
     """The page stays until the film is on the screen; the skin's timer lm_next_gone takes it away then. Until that or a failure it is started once."""
     if not starting.acquire(blocking=False):
         return
+    file = get("file")
     try:
         called_off.clear()
-        xbmc.executebuiltin(f"PlayMedia({quoted(get('file'))},noresume)")
-        if area_library.wait_for("Player.HasMedia", START_STEPS):
-            kodi.wait_for(lambda: called_off.is_set() or xbmc.getCondVisibility(f"!Player.HasMedia | !Window.IsActive({WINDOW})"), OPEN_STEPS)
+        end_told.clear()
+        xbmc.executebuiltin(f"PlayMedia({quoted(file)},noresume)")
+        kodi.wait_for(lambda: end_told.is_set() or xbmc.getCondVisibility("Player.HasMedia"), START_STEPS)
+        if not xbmc.getCondVisibility("Player.HasMedia"):
+            return
+        kodi.wait_for(lambda: called_off.is_set() or xbmc.getCondVisibility(f"!Player.HasMedia | !Window.IsActive({WINDOW})"), OPEN_STEPS)
         if called_off.is_set():
-            stop()
+            stop(file)
         elif xbmc.getCondVisibility("Player.HasVideo"):
             led_to_page.clear()
     finally:
         starting.release()
 
 
-def stop():
-    """The page waits until the skin has seen the end of this film too: ended() would take the focus from whatever opens next."""
+def stop(file):
+    """Kodi names the film once it knows it, of a stack only the part that plays; another one is left alone.
+
+    The page waits until the skin has seen the end of this film too: ended() would take the focus from whatever opens next.
+    """
+    if xbmc.getInfoLabel("Player.FilenameAndPath") not in file:
+        return
     pictured = xbmc.getCondVisibility("Player.HasVideo")
     end_seen.clear()
     xbmc.executebuiltin("PlayerControl(Stop)")

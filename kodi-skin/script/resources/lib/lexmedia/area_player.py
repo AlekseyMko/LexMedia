@@ -52,6 +52,8 @@ def toggle_setting(name):
     else:
         held_back = prompt.held_back()
         area_settings.toggle("auto_play_next_episode")
+        if prompt.get("") == "next" and prompt.held_back():
+            prompt.withdraw()
         next_episode.decide()
     show(kodi.home().getProperty("lm.panel"), place)
     if name != "info" and held_back:
