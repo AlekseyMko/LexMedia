@@ -50,7 +50,7 @@ def delay_text(seconds, language):
     if value == 0:
         return say["zero_delay"]
     shown = f"{value:.3f}".rstrip("0").rstrip(".").replace(".", say["point"])
-    return say["later" if seconds > 0 else "earlier"].format(shown)
+    return say["earlier" if seconds > 0 else "later"].format(shown)
 
 
 def delay_detail(label, language):
