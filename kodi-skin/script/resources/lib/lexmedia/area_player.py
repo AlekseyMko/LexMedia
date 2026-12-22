@@ -3,7 +3,7 @@ import time
 
 import xbmc
 
-from . import area_settings, kodi, music, panel, playback, prompt, video_sleep
+from . import area_settings, kodi, music, next_episode, panel, playback, prompt, video_sleep
 from .area_music import sleep_timer
 
 RESTART_AFTER_S = 3
@@ -99,6 +99,7 @@ def choose(choice):
         if token:
             if prompt.get("") == "next":
                 prompt.withdraw()
+            next_episode.put("ready", "")
             video_sleep.watch(token)
     elif action[0] == "speed":
         steps = panel.tempo_steps(tempo(), action[1])
@@ -196,4 +197,5 @@ def panel_rows(kind):
 
 
 PAGES = {}
-COMMANDS = {"film_started": film_started, "fit": fit, "previous": previous, "panel": open_panel, "choose": choose, "chapter": prompt.chapter, "near_end": prompt.near_end, "prompt": prompt.press, "prompt_away": prompt.withdraw, "prompt_dismiss": prompt.dismiss}
+COMMANDS = {"film_started": film_started, "fit": fit, "previous": previous, "panel": open_panel, "choose": choose, "chapter": prompt.chapter, "near_end": prompt.near_end, "prompt": prompt.press, "prompt_away": prompt.withdraw, "prompt_dismiss": prompt.dismiss,
+            "next_ahead": next_episode.ahead, "film_over": next_episode.film_over, "next_play": next_episode.play, "next_show": next_episode.open_show}

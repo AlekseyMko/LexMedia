@@ -2,6 +2,7 @@
 
 A script of its own for every call would bring Kodi 21.3 on Python 3.14 down: interpreters that start and end together crash it.
 """
+import json
 import threading
 import time
 import traceback
@@ -47,6 +48,8 @@ class Listener(xbmc.Monitor):
             area_library.invalidate_trees()
         if xbmc.getSkinDir() == SKIN and method in ("Player.OnAVStart", "Player.OnSeek", "Player.OnPause"):
             self.start(["music_keep"])
+        if xbmc.getSkinDir() == SKIN and method == "Player.OnStop":
+            self.start(["film_over", "1" if json.loads(data).get("end") else ""])
         arguments = calls.arguments(sender, method)
         if arguments is not None:
             self.start(arguments)

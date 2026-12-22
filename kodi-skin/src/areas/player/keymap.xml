@@ -34,6 +34,11 @@
       <backspace>SetFocus(9990)</backspace>
     </keyboard>
   </VideoOSD>
+  <window1133>
+    <mouse>
+      <rightclick>SetFocus(9990)</rightclick>
+    </mouse>
+  </window1133>
   <FullscreenGame>
     <keyboard>
       <browser_back>OSD</browser_back>

@@ -15,7 +15,7 @@ from . import area_home, category_paths, kodi, library, library_folders, menu, p
 from .category_paths import file_name, first_file, normalized_path
 from .text import quoted, without_prefix
 
-PAGE, SEARCH, LIBRARY = 1141, 1107, 1140
+PAGE, SEARCH, LIBRARY, NEXT_EPISODE = 1141, 1107, 1140, 1133
 DATA = "special://profile/addon_data/script.lexmedia/"
 PLOT_WIDTH, NAME_WIDTH, SIDE_WIDTH = 720, 720, 720
 STRETCH = 1.032
@@ -664,6 +664,18 @@ def open_page(kind, ident, role="", season=None):
     show(page, not under)
 
 
+def open_episode(show_ident, season, ident):
+    """The page of a show with the focus on one of its episodes; the open page serves when it is of this show."""
+    put("land", ident)
+    held = stack() if page_is_open() else []
+    if held and (held[-1]["kind"], held[-1]["id"]) == ("tvshow", number(show_ident)):
+        put("season", season)
+        put("season.of", show_ident)
+        show(held[-1], False)
+    else:
+        open_page("tvshow", show_ident, season=season)
+
+
 def focused():
     control = number(xbmc.getInfoLabel("System.CurrentControlID"))
     return [control, number(xbmc.getInfoLabel(f"Container({control}).CurrentItem"))]
@@ -731,8 +743,10 @@ def describe_again(_=""):
 
 def ended(_=""):
     """A film has ended: the row to continue has changed, and so has the page it was started from."""
+    wait_for("String.IsEmpty(Window(home).Property(lm.next.ready))")
+    covered = xbmc.getCondVisibility(f"Window.IsActive({NEXT_EPISODE})")
     area_home.refresh("list")
-    held = stack()
+    held = stack() if not covered else []  # the page of the next episode would lose its focus, and it opens the show's page anew by itself
     if held and wait_for(f"Window.IsActive({PAGE})", 20):
         show(held[-1], False, held[-1].get("focus") or ([802, 0] if held[-1]["kind"] in ("movie", "tvshow") else None))
 
@@ -925,7 +939,9 @@ def describe_show(page, say, faces):
     put("season", str(chosen))
     put("season.of", page["id"])
     same = sorted((one for one in episodes if one["season"] == chosen), key=lambda one: one["episode"])
-    put("p.row", same.index(following) if following in same else max(0, titles.season_card(same, None) - 1))
+    landing = next((one for one in same if str(one["episodeid"]) == place("land")), following)
+    put("land", "")
+    put("p.row", same.index(landing) if landing in same else max(0, titles.season_card(same, None) - 1))
 
 
 def films_of(name):

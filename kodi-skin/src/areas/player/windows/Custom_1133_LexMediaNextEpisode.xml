@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window type="dialog" id="1133">
+	<defaultcontrol always="true">1201</defaultcontrol>
+	<controls>
+		<control type="button" id="9990">
+			<description>Back comes here: a call alone would not keep Kodi from closing the page before the cover stands.</description>
+			<width>1</width>
+			<height>1</height>
+			<texturefocus/>
+			<texturenofocus/>
+			<label/>
+			<onfocus>LexMedia(next_show)</onfocus>
+		</control>
+		<control type="image">
+			<width>{{1280}}</width>
+			<height>{{720}}</height>
+			<texture colordiffuse="lm_background">lexmedia/white.png</texture>
+		</control>
+		<control type="group">
+			<animation effect="fade" start="0" end="100" time="220" condition="!$EXP[lm_reduced]">WindowOpen</animation>
+			<control type="image">
+				<width>{{1280}}</width>
+				<height>{{720}}</height>
+				<aspectratio scalediffuse="false">scale</aspectratio>
+				<fadetime>280</fadetime>
+				<texture background="true">$INFO[Window(home).Property(lm.next.fanart)]</texture>
+			</control>
+			<repeat shade="'page_left','page_bottom'">
+			<control type="image">
+				<width>{{1280}}</width>
+				<height>{{720}}</height>
+				<texture colordiffuse="lm_background">lexmedia/[[shade]].png</texture>
+			</control>
+			</repeat>
+			<control type="image">
+				<width>{{1280}}</width>
+				<height>{{720}}</height>
+				<texture colordiffuse="lm_background">lexmedia/white.png</texture>
+				<animation effect="fade" start="45" end="45" time="0" condition="true">Conditional</animation>
+			</control>
+			<control type="image">
+				<left>{{712}}</left>
+				<top>{{190}}</top>
+				<width>{{480}}</width>
+				<height>{{270}}</height>
+				<aspectratio scalediffuse="false">scale</aspectratio>
+				<fadetime>280</fadetime>
+				<texture background="true" diffuse="lexmedia/[[canvas]]/mask_still.png">$INFO[Window(home).Property(lm.next.still)]</texture>
+			</control>
+			<control type="grouplist" id="1200">
+				<left>{{88}}</left>
+				<top>{{186}}</top>
+				<width>{{600}}</width>
+				<height>{{520}}</height>
+				<orientation>vertical</orientation>
+				<itemgap>0</itemgap>
+				<control type="label">
+					<width>{{560}}</width>
+					<height>{{24}}</height>
+					<aligny>center</aligny>
+					<font>lm_body</font>
+					<textcolor>lm_textMuted</textcolor>
+					<label>$INFO[Window(home).Property(lm.next.seen)]</label>
+				</control>
+				<repeat n="1..2">
+				<control type="textbox">
+					<width>{{600}}</width>
+					<height>{{40*n}}</height>
+					<font>lm_display</font>
+					<textcolor>lm_text</textcolor>
+					<label>$INFO[Window(home).Property(lm.next.show)]</label>
+					<visible>String.IsEqual(Window(home).Property(lm.next.show.count),[[n]])</visible>
+				</control>
+				</repeat>
+				<control type="group">
+					<width>{{560}}</width>
+					<height>{{56}}</height>
+					<control type="label">
+						<top>{{32}}</top>
+						<width>{{560}}</width>
+						<height>{{24}}</height>
+						<aligny>center</aligny>
+						<font>lm_menu</font>
+						<textcolor>lm_text</textcolor>
+						<label>$INFO[Window(home).Property(lm.next.label)]</label>
+					</control>
+				</control>
+				<repeat n="1..2">
+				<control type="textbox">
+					<width>{{600}}</width>
+					<height>{{30*n}}</height>
+					<font>lm_section</font>
+					<textcolor>lm_text</textcolor>
+					<label>$INFO[Window(home).Property(lm.next.title)]</label>
+					<visible>String.IsEqual(Window(home).Property(lm.next.title.count),[[n]])</visible>
+				</control>
+				</repeat>
+				<control type="group">
+					<width>{{560}}</width>
+					<height>{{4}}</height>
+				</control>
+				<control type="label">
+					<width>{{560}}</width>
+					<height>{{28}}</height>
+					<aligny>center</aligny>
+					<font>lm_body</font>
+					<textcolor>lm_textMuted</textcolor>
+					<label>$INFO[Window(home).Property(lm.next.length)]</label>
+					<visible>!String.IsEmpty(Window(home).Property(lm.next.length))</visible>
+				</control>
+				<repeat n="1..2">
+				<control type="textbox">
+					<width>{{600}}</width>
+					<height>{{20*n + 1}}</height>
+					<font>lm_text</font>
+					<textcolor>lm_textMuted</textcolor>
+					<label>$INFO[Window(home).Property(lm.next.plot)]</label>
+					<visible>String.IsEqual(Window(home).Property(lm.next.plot.count),[[n]])</visible>
+				</control>
+				</repeat>
+				<control type="group">
+				<width>{{600}}</width>
+				<height>{{80}}</height>
+				<control type="grouplist" id="1210">
+					<left>{{-8}}</left>
+					<top>{{16}}</top>
+					<width>{{1100}}</width>
+					<height>{{64}}</height>
+					<orientation>horizontal</orientation>
+					<itemgap>{{-20}}</itemgap>
+					<onleft>noop</onleft>
+					<onright>noop</onright>
+					<repeat id,icon,text,call,rest="(1201,'PlayArrow','play','next_play','lm_primaryRest'),(1202,'List','open','next_show','lm_surfaceHigh')">
+					<control type="group" id="[[id + 10]]">
+						<width>{{28}}</width>
+						<height>{{64}}</height>
+						<repeat c,tint,ink="('!',rest,'lm_text'),('','$VAR[LM_FocusFill]','$VAR[LM_FocusInk]')">
+						<control type="group">
+							<visible>[[c]]Control.HasFocus([[id]])</visible>
+							<control type="image">
+								<left>{{8}}</left>
+								<top>{{8}}</top>
+								<width>{{48}}</width>
+								<height>{{48}}</height>
+								<texture colordiffuse="[[tint]]">lexmedia/uhd/play_start.png</texture>
+							</control>
+							<control type="image">
+								<left>{{28}}</left>
+								<top>{{20}}</top>
+								<width>{{24}}</width>
+								<height>{{24}}</height>
+								<texture colordiffuse="[[ink]]">lexmedia/icons/[[icon]].png</texture>
+							</control>
+						</control>
+						</repeat>
+					</control>
+					<control type="button" id="[[id]]">
+						<width min="{{150}}" max="{{500}}">auto</width>
+						<height>{{64}}</height>
+						<font>lm_strong</font>
+						<textcolor>lm_text</textcolor>
+						<focusedcolor>$VAR[LM_FocusInk]</focusedcolor>
+						<textoffsetx>{{50}}</textoffsetx>
+						<aligny>center</aligny>
+						<texturefocus border="{{48}},0,{{54}},0" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/play_end.png</texturefocus>
+						<texturenofocus border="{{48}},0,{{54}},0" colordiffuse="[[rest]]">lexmedia/[[canvas]]/play_end.png</texturenofocus>
+						<label>$INFO[Window(home).Property(lm.next.[[text]])]</label>
+						<onup>noop</onup>
+						<ondown>noop</ondown>
+						<onback>9990</onback>
+						<onclick>LexMedia([[call]])</onclick>
+					</control>
+					</repeat>
+				</control>
+				</control>
+			</control>
+		</control>
+	</controls>
+</window>

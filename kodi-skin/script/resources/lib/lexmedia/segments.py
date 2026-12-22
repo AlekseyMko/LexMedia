@@ -7,6 +7,7 @@ from .translations import HELPER
 INTRO = r"(?:^|\b)(?:intro(?:duction)?|opening)(?:\b|$)|^op(?:\s?\d+)?$"
 CREDITS = r"(?:^|\b)(?:outro|credits?|ending)(?:\b|$)|^ed(?:\s?\d+)?$"
 TEXTS = HELPER["segments"]["TEXTS"]
+PAGE = HELPER["segments"]["PAGE"]
 SHOWN_S = {"intro": 7, "credits": 7, "next": 8}
 EARLY_S = 2
 

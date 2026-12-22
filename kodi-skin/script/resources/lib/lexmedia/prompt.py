@@ -2,7 +2,7 @@
 
 It is a small dialog that takes the focus, so OK presses it and needs no script on the way of any other key: Left and Right still seek,
 Up and Down open the panel, Back puts it away. Every key but OK ends the countdown. With the panel open the button stands above it.
-An episode with a next one that does not play on waits paused on its last frame with the panel and the button.
+A playlist plays on by itself, so its films get no button for the next one.
 """
 import os
 import time
@@ -16,7 +16,6 @@ WINDOW = 1132
 BESIDE_ICON = " " * 6
 AHEAD_STEPS, EARLY_S = 1200, 0.3
 TICK_S, FOCUS_STEPS = 0.25, 40
-LAST_S = 1
 EPISODE = ["season", "episode", "tvshowid", "title"]
 FREE = "Window.IsActive(fullscreenvideo) + !System.HasActiveModalDialog"
 KEY_IN_PANEL = "Window.IsActive(videoosd) + !System.IdleTime(1)"
@@ -38,31 +37,18 @@ def number(name, usual):
     return int(text) if text.isdigit() else usual
 
 
-def remaining():
-    text = xbmc.getInfoLabel("Player.TimeRemaining(secs)")
-    return int(text) if text.isdigit() else None
-
-
 def playing_file():
     return xbmc.getInfoLabel("Player.Filenameandpath")
 
 
-def queued():
-    """The next entry of Kodi's video playlist, when the film plays from one."""
-    state = kodi.call("Player.GetProperties", {"playerid": 1, "properties": ["playlistid", "position"]})
-    place, playlist = state.get("position", -1), state.get("playlistid", -1)
-    if place < 0 or playlist < 0:
-        return None
-    items = kodi.call("Playlist.GetItems", {"playlistid": playlist, "properties": [*EPISODE, "file"], "limits": {"start": place + 1, "end": place + 2}}).get("items", [])
-    if not items:
-        return None
-    return {**items[0], "title": items[0].get("title") or items[0].get("label", ""), "playlist": True}
+def plays_on():
+    return "2" in area_settings.read_kodi("videoplayer.autoplaynextitem").split(",")
 
 
 def upcoming():
-    """The next entry of the playlist, else the next episode of the show that plays; None for a film and for a list that has an order of its own."""
-    if after := queued():
-        return after
+    """The next episode of the show that plays; None for a film and in a playlist, which has an order of its own."""
+    if xbmc.getCondVisibility("Integer.IsGreater(Playlist.Length(video),1)"):
+        return None
     playing = kodi.call("Player.GetItem", {"playerid": 1, "properties": EPISODE}).get("item", {})
     if playing.get("type") != "episode" or playing.get("tvshowid", -1) < 1:
         return None
@@ -106,8 +92,8 @@ def chapter(_=""):
 
 
 def near_end(_=""):
-    """The last seconds of an episode without a chapter for its credits."""
-    if not video_sleep.blocks_next() and get("") != "next" and (after := upcoming()):
+    """The last seconds of an episode without a chapter for its credits. One that does not play on is left alone: next_episode has its page."""
+    if plays_on() and not video_sleep.blocks_next() and get("") != "next" and (after := upcoming()):
         offer("next", after)
 
 
@@ -130,19 +116,15 @@ def offer(kind, after=None):
     if kind == "next" and (get(".cancelled") == file or video_sleep.blocks_next()):
         return
     token, monitor = os.urandom(8).hex(), xbmc.Monitor()
-    plays_on = "2" in area_settings.read_kodi("videoplayer.autoplaynextitem").split(",")
-    left = segments.wait_of(kind, {name: mode(name) for name in ("intro", "credits")}, number("skip_delay", 5), number("next_countdown", 5), plays_on)
+    left = segments.wait_of(kind, {name: mode(name) for name in ("intro", "credits")}, number("skip_delay", 5), number("next_countdown", 5), plays_on())
     if kind != "next" and not segments.counts_down(segments.skip_key(kind, kodi.home().getProperty("lm.chapter")), skipped()):
         left = None
     if left and kind == "next":
         left = segments.before_the_end(left, xbmc.getInfoLabel("Player.TimeRemaining(secs)"))
     text, shown = BESIDE_ICON + segments.text_of(kind, kodi.spoken(), after), 0
     put(".stop", "")
-    put(".end", "")
     put(".token", token)
-    put(".file", after["file"] if after and not after.get("playlist") else "")
-    put(".playlist", "1" if after and after.get("playlist") else "")
-    put(".plain", text)
+    put(".file", after["file"] if after else "")
     put(".text", text if left is None else f"{text}  {left}")
     put("", kind)
     if left == 0:
@@ -156,9 +138,6 @@ def offer(kind, after=None):
     while not monitor.waitForAbort(TICK_S) and get(".token") == token:
         if kind == "next" and video_sleep.blocks_next():
             withdraw()
-            return
-        if kind == "next" and left is None and (last := remaining()) is not None and last <= LAST_S:
-            finish(text, get(".file"), get(".playlist"))
             return
         if time.monotonic() < next_second:
             continue
@@ -186,35 +165,12 @@ def offer(kind, after=None):
             put("", "")
 
 
-def finish(text, file, playlist):
-    """The last second of an episode that does not play on: paused on the last frame, the panel open, the button plain with the focus."""
-    if video_sleep.blocks_next():
-        return
-    kodi.call("Player.PlayPause", {"playerid": 1, "play": False})
-    put(".token", os.urandom(8).hex())
-    put(".text", text)
-    put(".file", file)
-    put(".playlist", playlist)
-    put(".end", "1")
-    put("", "next")
-    close()
-    if not xbmc.getCondVisibility("Window.IsActive(videoosd)"):
-        xbmc.executebuiltin("ActivateWindow(videoosd)")
-    focus_in_panel()
-
-
 def dismiss(_=""):
-    """Back with Up Next on the panel: no countdown for the rest of the film, it waits for the end as the plain button does."""
-    kind, text, file, playlist, film = get(""), get(".plain"), get(".file"), get(".playlist"), playing_file()
+    """Back with the next episode on the panel: it is not offered again in this film."""
+    kind, film = get(""), playing_file()
     withdraw()
-    if kind != "next":
-        return
-    put(".cancelled", film)
-    monitor = xbmc.Monitor()
-    while not monitor.waitForAbort(TICK_S) and xbmc.getCondVisibility("Player.HasVideo") and playing_file() == film:
-        if (last := remaining()) is not None and last <= LAST_S:
-            finish(text, file, playlist)
-            return
+    if kind == "next":
+        put(".cancelled", film)
 
 
 def refocus():
@@ -232,7 +188,7 @@ def close(at_once=False):
 
 def withdraw(_="", at_once=False):
     refocus()
-    for name in (".token", "", ".text", ".plain", ".file", ".playlist", ".stop", ".end"):
+    for name in (".token", "", ".text", ".file", ".stop"):
         put(name, "")
     close(at_once)
 
@@ -242,16 +198,14 @@ def skipped():
 
 
 def press(_=""):
-    kind, file, playlist = get(""), get(".file"), get(".playlist")
+    kind, file = get(""), get(".file")
     if kind in ("next", "credits") and video_sleep.blocks_next():
         withdraw()
         return
     if kind in ("intro", "credits"):
         put(".skipped", ",".join(skipped() | {segments.skip_key(kind, kodi.home().getProperty("lm.chapter"))}))
     withdraw(at_once=True)
-    if kind == "next" and playlist:
-        xbmc.executebuiltin("PlayerControl(Next)")
-    elif kind == "next" and file:
+    if kind == "next" and file:
         xbmc.executebuiltin(f"PlayMedia({quoted(file)},noresume)")
     elif kind:
         xbmc.executebuiltin("Action(ChapterOrBigStepForward)")

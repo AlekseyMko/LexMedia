@@ -1117,6 +1117,104 @@
   }
  },
  "segments": {
+  "PAGE": {
+   "en": {
+    "next": "Next episode",
+    "watched": "{}, watched"
+   },
+   "ru": {
+    "next": "Следующий эпизод",
+    "watched": "{}, просмотрено"
+   },
+   "az": {
+    "next": "Növbəti epizod",
+    "watched": "{}, izlənilib"
+   },
+   "bg": {
+    "next": "Следващ епизод",
+    "watched": "{}, гледано"
+   },
+   "cs": {
+    "next": "Další epizoda",
+    "watched": "{}, zhlédnuto"
+   },
+   "da": {
+    "next": "Næste episode",
+    "watched": "{}, set"
+   },
+   "de": {
+    "next": "Nächste Episode",
+    "watched": "{}, gesehen"
+   },
+   "es": {
+    "next": "Siguiente episodio",
+    "watched": "{}, visto"
+   },
+   "fr": {
+    "next": "Épisode suivant",
+    "watched": "{}, vu"
+   },
+   "hu": {
+    "next": "Következő epizód",
+    "watched": "{}, megtekintve"
+   },
+   "it": {
+    "next": "Episodio successivo",
+    "watched": "{}, visto"
+   },
+   "ja": {
+    "next": "次のエピソード",
+    "watched": "{}、視聴済み"
+   },
+   "kk": {
+    "next": "Келесі бөлім",
+    "watched": "{}, көрілді"
+   },
+   "ko": {
+    "next": "다음 에피소드",
+    "watched": "{}, 시청함"
+   },
+   "nb": {
+    "next": "Neste episode",
+    "watched": "{}, sett"
+   },
+   "nl": {
+    "next": "Volgende aflevering",
+    "watched": "{}, bekeken"
+   },
+   "pl": {
+    "next": "Następny odcinek",
+    "watched": "{}, obejrzany"
+   },
+   "pt": {
+    "next": "Próximo episódio",
+    "watched": "{}, assistido"
+   },
+   "pt-PT": {
+    "next": "Episódio seguinte",
+    "watched": "{}, visto"
+   },
+   "sv": {
+    "next": "Nästa avsnitt",
+    "watched": "{}, sett"
+   },
+   "tr": {
+    "next": "Sonraki bölüm",
+    "watched": "{}, izlendi"
+   },
+   "uz": {
+    "next": "Keyingi qism",
+    "watched": "{}, ko‘rilgan"
+   },
+   "zh": {
+    "next": "下一集",
+    "watched": "{}，已观看"
+   },
+   "zh-Hant": {
+    "next": "下一集",
+    "watched": "{}，已觀看"
+   }
+  },
   "TEXTS": {
    "en": {
     "intro": "Skip intro",

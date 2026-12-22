@@ -198,6 +198,9 @@ def synthetic(page):
     if page == "player_buttons":
         return [{"id": "ok_menu", "shape": "switch", "page": "player_buttons", "order": [1, 2], "title": own("ok_menu"), "description": own("ok_menu_note"),
                  "icon": "tune", "state": "Skin.HasSetting(ok_menu)", "click": "LexMedia(keys_changed,ok_menu)", "synthetic": True}]
+    if page == "video_playback":
+        return [{"id": "next_episode", "shape": "switch", "page": "video_playback", "order": [7, 1.5], "title": own("next_episode"), "description": own("next_episode_note"),
+                 "icon": "queue-play-next", "late": True, "state": "!Skin.HasSetting(no_next_episode)", "click": "Skin.ToggleSetting(no_next_episode)", "synthetic": True}]
     if page == "appearance":
         return [{"id": "quick_jumps", "shape": "switch", "page": "appearance", "order": [1, 3.5], "title": own("quick_jumps"), "description": own("quick_jumps_note"),
                  "icon": "speed", "late": True, "state": "!Skin.HasSetting(no_quick_jumps)", "click": "Skin.ToggleSetting(no_quick_jumps)", "synthetic": True},

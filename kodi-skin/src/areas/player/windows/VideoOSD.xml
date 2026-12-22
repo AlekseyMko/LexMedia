@@ -28,10 +28,9 @@
 			<texturefocus/>
 			<texturenofocus/>
 			<label/>
-			<onfocus condition="!String.IsEmpty(Window(home).Property(lm.prompt.end))">PlayerControl(Stop)</onfocus>
-			<onfocus condition="String.IsEmpty(Window(home).Property(lm.prompt.end)) + $EXP[lm_prompt]">LexMedia(prompt_dismiss)</onfocus>
-			<onfocus condition="String.IsEmpty(Window(home).Property(lm.prompt.end)) + $EXP[lm_prompt]">SetFocus(604)</onfocus>
-			<onfocus condition="String.IsEmpty(Window(home).Property(lm.prompt.end)) + !$EXP[lm_prompt]">Dialog.Close(videoosd)</onfocus>
+			<onfocus condition="$EXP[lm_prompt]">LexMedia(prompt_dismiss)</onfocus>
+			<onfocus condition="$EXP[lm_prompt]">SetFocus(604)</onfocus>
+			<onfocus condition="!$EXP[lm_prompt]">Dialog.Close(videoosd)</onfocus>
 		</control>
 		<control type="image">
 			<width>{{1280}}</width>
