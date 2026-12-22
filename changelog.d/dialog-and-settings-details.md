@@ -1,10 +1,10 @@
 - In a dialog with several choices, the last entry stays readable when you move on to the buttons.
 - The buttons below the add-on settings and the add-on information fit in every language instead of being cut off at the right edge.
-- Everything you switch on and off has the switch of the settings instead of a check: "Auto-update" in the add-on information, the two filters of the add-on list, "Show controls when paused" in the skin settings, "Autoplay" and "Show playback information" in the player menu, and "Exclude" in the library filters.
+- Everything you switch on and off has the switch of the settings instead of a check: "Auto-update" in the add-on information, the two filters of the add-on list, "Show controls when paused" in the skin settings, "Continue to next episode" and "Playback information" in the player menu, and "Exclude" in the library filters.
 - In the list of add-on categories, the icon of the focused row is visible, and icon and name are centred in the row.
 - In Settings, the outer corners of every group are equally large, also on the main page, below the profile tile and in the list of categories on Kodi's own pages.
 - In the event log, "Show higher levels" no longer runs under its switch, the order row looks like the other rows, and an event stays readable when the focus leaves it.
 - A focused row of a list stays readable when you change between the mouse and the keyboard. Before, it could be white on white or black on grey.
 - With a light theme, the row under the mouse pointer is visible in dialogs and Kodi's own lists.
-- With a light theme, the icon, the description and the value of the focused row are visible in Settings, the library filters, the library lists, the metadata editor and the music lists. Before, they were black on black.
+- With a light theme, the icon, the description and the value of the focused row are visible in Settings, the library filters, the library lists, "Edit details" and the music lists. Before, they were black on black.
 - In input fields, the cursor is as tall below the letters as above them and no longer tears a word apart. In the search, the text you type starts where the placeholder did.
