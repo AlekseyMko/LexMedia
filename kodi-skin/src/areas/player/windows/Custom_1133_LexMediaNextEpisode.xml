@@ -64,7 +64,7 @@
 				<repeat n="1..2">
 				<control type="textbox">
 					<width>{{600}}</width>
-					<height>{{40*n}}</height>
+					<height>{{40*n + 6}}</height>
 					<font>lm_display</font>
 					<textcolor>lm_text</textcolor>
 					<label>$INFO[Window(home).Property(lm.next.title)]</label>
@@ -73,8 +73,9 @@
 				</repeat>
 				<control type="group">
 					<width>{{600}}</width>
-					<height>{{30}}</height>
+					<height>{{24}}</height>
 					<control type="label">
+						<top>{{-6}}</top>
 						<width>{{600}}</width>
 						<height>{{24}}</height>
 						<aligny>center</aligny>

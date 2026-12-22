@@ -1,6 +1,7 @@
 """The end of an episode: the page of the next one when it does not play on, the button with its countdown when it does, and nothing at all in a playlist."""
 import importlib
 import json
+import math
 import re
 import struct
 import sys
@@ -1026,6 +1027,37 @@ def test_the_texts_end_right_above_the_buttons_and_the_still_stands_beside_them(
     assert abs(top + high - (pill + 48 * scale)) <= 12 * scale
     mask = (skin_built / "media" / still.find("texture").get("diffuse")).read_bytes()
     assert struct.unpack(">II", mask[16:24]) == (wide, high)
+
+
+@pytest.mark.parametrize("canvas, scale", [("xml", 1), ("uhd", 2)])
+def test_every_line_of_the_page_has_room_for_the_tails_of_its_letters(skin_built, canvas, scale):
+    """Kodi sets the first baseline a whole ascender below the top of the box and cuts a text box off at its height. Both canvases share the Font.xml of the 1080 one."""
+    from fontTools.ttLib import TTFont
+    root = window(skin_built, canvas, "Custom_1133_LexMediaNextEpisode.xml")
+    fonts = {font.findtext("name"): font for font in ET.parse(skin_built / "xml/Font.xml").getroot().iter("font")}
+    short = {}
+    for name in ("label", "title", "info", "plot"):
+        for lines, node in enumerate(shows_property(root, name), 1):
+            font = fonts[node.findtext("font")]
+            size, metrics = float(font.findtext("size")) * scale, TTFont(skin_built / "fonts" / font.findtext("filename"))["hhea"]
+            ascent, descent = (math.ceil(size * value / 1000) for value in (metrics.ascent, -metrics.descent))
+            line = size * (metrics.ascent - metrics.descent) / 1000 * float(font.findtext("linespacing", "1"))
+            missing = ascent + descent + (lines - 1) * line - float(node.findtext("height"))
+            if missing > 0.1:
+                short[name, lines] = missing
+    assert short == {}
+
+
+@pytest.mark.parametrize("canvas, scale", [("xml", 1.5), ("uhd", 3)])
+def test_the_room_below_the_title_moves_no_line(skin_built, canvas, scale):
+    root = window(skin_built, canvas, "Custom_1133_LexMediaNextEpisode.xml")
+    texts = next(node for node in root.iter("control") if node.findtext("align") == "bottom")
+    gap = float(texts.findtext("itemgap"))
+    [info] = shows_property(root, "info")
+    row = next(node for node in texts if info in list(node))
+    for lines, title in enumerate(shows_property(root, "title"), 1):
+        assert box(title)[3] + gap + box(info)[1] == (40 * lines + 6) * scale, "from the top of the title to the line below it"
+        assert box(title)[3] + gap + box(row)[3] == (40 * lines + 36) * scale, "from the top of the title to the end of that line"
 
 
 @pytest.mark.parametrize("canvas", ["xml", "uhd"])
