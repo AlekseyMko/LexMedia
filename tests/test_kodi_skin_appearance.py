@@ -159,13 +159,21 @@ def test_an_event_is_readable_with_and_without_the_focus(skin_built, canvas):
 @pytest.mark.parametrize("canvas", ["xml", "uhd"])
 def test_the_fill_of_a_focused_row_keeps_up_with_its_text(skin_built, canvas):
     """Text follows the mouse pointer at once, a picture in a list only with infoupdate: without it a row is white on white."""
+    parts = {part.get("name"): part for file in (skin_built / canvas).glob("Includes_LexMedia_*.xml") for part in ET.parse(file).iter("include") if part.get("name")}
+
+    def follows_the_pointer(node):
+        if any(re.fullmatch(r"\$VAR\[LM_(?!Profile_)\w*Fill\]", texture.get("colordiffuse", "")) for texture in node.iter("texture")):
+            return True
+        used = {part.get("content") or part.text for part in node.iter("include") if part is not node}
+        return any(follows_the_pointer(parts[name]) for name in used if name in parts)
+
     checked = set()
     for file in (skin_built / canvas).glob("*.xml"):
         for row in ET.parse(file).iter("focusedlayout"):
-            if any(re.fullmatch(r"\$VAR\[LM_(?!Profile_)\w*Fill\]", node.get("colordiffuse", "")) for node in row.iter("texture")):
+            if follows_the_pointer(row):
                 assert row.get("infoupdate") == "50", file.name
                 checked.add(file.name)
-    assert {"EventLog.xml", "AddonBrowser.xml", "Includes_LexMedia_Dialogs.xml", "Includes_LexMedia_Library.xml", "MyPlaylist.xml"} <= checked
+    assert {"EventLog.xml", "AddonBrowser.xml", "Includes_LexMedia_Dialogs.xml", "Includes_LexMedia_Library.xml", "MyPlaylist.xml", "MyMusicNav.xml"} <= checked
 
 
 @pytest.mark.parametrize("canvas", ["xml", "uhd"])
