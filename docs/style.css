@@ -15,11 +15,12 @@ a:hover{color:#ffa585}
 .hero{grid-template-columns:37% 60%;gap:3%;padding:clamp(4rem,8vw,8rem) 0}
 .eyebrow{font-size:.76rem;text-transform:uppercase;letter-spacing:.16em;font-weight:720;color:#ffa486}
 h1,h2,h3{line-height:1.04;letter-spacing:-.06em;margin:.3em 0}
-h1{font-size:clamp(2.4rem,4.2vw,4rem)}
+h1{font-size:clamp(2.4rem,4.2vw,4rem);text-wrap:balance}
 h1 span{color:#ffa380}
 p,li,figcaption,footer,nav{color:#bebcc2}
 p{margin:.85rem 0;max-width:38ch}
 .actions{margin-top:1.9rem;gap:1.25rem;font-weight:600;flex-wrap:wrap}
+.hero p{text-wrap:balance}
 .cta{width:fit-content;background:#ffab87;color:#241611;border-radius:3rem;padding:.82rem 1.34rem;font-weight:720}
 .cta:hover{background:#ffc2a8;color:#241611}
 .tv{position:relative;display:block;padding:7px;border-radius:16px;background:linear-gradient(145deg,#58535a,#222228 45%,#403a3d);box-shadow:0 28px 60px #0009,0 -10px 90px #ff89511a}

@@ -1,6 +1,6 @@
 # LexMedia
 
-**A Kodi 21 skin for the sofa.** Rewind without a panel over the film, press Back without losing your place, and keep music and radio as close as your movies.
+**A Kodi 21 skin for people who'd rather be watching.** Films, music and radio in one place, easy to reach with a remote. And when you rewind, you still see the film.
 
 [Live gallery](https://alekseymko.github.io/LexMedia/) · [Installation](#try-it-in-kodi) · [Screenshots](#a-closer-look) · [Contributing](CONTRIBUTING.md) · [Changes](CHANGELOG.md)
 
