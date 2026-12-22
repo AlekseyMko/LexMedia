@@ -1,0 +1,1 @@
+- The row of new albums on Home needs much less memory in large music libraries. It asks Kodi for the newest songs first and no longer holds the whole library in memory after every start. The row shows the same albums in the same order.
