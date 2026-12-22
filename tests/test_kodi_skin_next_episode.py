@@ -2,6 +2,7 @@
 import importlib
 import json
 import re
+import struct
 import sys
 import threading
 import xml.etree.ElementTree as ET
@@ -15,7 +16,7 @@ SKIN = Path(__file__).resolve().parents[1] / "kodi-skin"
 LIB = SKIN / "script/resources/lib/lexmedia"
 sys.path[:0] = [str(SKIN), str(SKIN / "script/resources/lib")]
 
-from lexmedia import languages, segments  # noqa: E402
+from lexmedia import languages, menu, segments, titles, wrap  # noqa: E402
 
 PACKAGE = "next_episode_fixture"
 NEXT_BUTTON = "ActivateWindow(1132)"
@@ -202,28 +203,44 @@ def test_an_episode_that_does_not_play_on_leads_to_the_page_of_the_next_one(kodi
     assert kodi.done == [], "nothing shows over the film"
     ends(kodi)
     assert kodi.done == [PAGE]
-    assert (shown(kodi, "seen"), shown(kodi, "show"), shown(kodi, "label")) == ("S1 E1, watched", "Paper Cities", "Next episode")
-    assert (shown(kodi, "title"), shown(kodi, "length"), shown(kodi, "plot")) == ("S1 E2 · Part 2", "42 min", "A plan is made.")
+    assert (shown(kodi, "label"), shown(kodi, "title"), shown(kodi, "title.count")) == ("Next episode", "Part 2", "1")
+    assert (shown(kodi, "info"), shown(kodi, "plot")) == ("Paper Cities · S1 E2 · 42 min", "A plan is made.")
     assert (shown(kodi, "still"), shown(kodi, "fanart")) == ("image://still/", "image://fanart/")
     assert (shown(kodi, "play"), shown(kodi, "open")) == ("Play", "Open TV show")
 
 
+@pytest.mark.parametrize("show, runtime, line", [
+    ("Paper Cities", 0, "Paper Cities · S1 E2"), ("", 2520, "S1 E2 · 42 min"), ("", 0, "S1 E2"), ("Paper " * 30, 2520, "Paper Paper Paper Paper Paper Paper… · S1 E2 · 42 min")])
+def test_the_line_below_the_title_has_no_empty_place_and_keeps_the_number_of_the_episode(kodi, show, runtime, line):
+    kodi.episodes[1] |= {"showtitle": show, "runtime": runtime}
+    kodi.call("next_ahead")
+    assert shown(kodi, "info") == line
+
+
 @pytest.mark.parametrize("hides, seen, plot, still", [
-    (True, 0, "", "image://fanart/"), (True, 1, "A plan is made.", "image://still/"), (False, 0, "A plan is made.", "image://still/")])
+    (True, 0, "", ""), (True, 1, "A plan is made.", "image://still/"), (False, 0, "A plan is made.", "image://still/")])
 def test_an_unseen_next_episode_keeps_its_secrets_when_the_library_does(kodi, hides, seen, plot, still):
     kodi.episodes[1]["playcount"] = seen
     if hides:
         kodi.stored["hide_spoilers"] = True
     kodi.call("next_ahead")
-    assert shown(kodi, "ready") and (shown(kodi, "plot"), shown(kodi, "still"), shown(kodi, "title")) == (plot, still, "S1 E2 · Part 2")
+    assert shown(kodi, "ready") and (shown(kodi, "plot"), shown(kodi, "still"), shown(kodi, "title")) == (plot, still, "Part 2")
     assert shown(kodi, "plot.count") == ("1" if plot else ""), "an empty plot takes no line"
+    assert shown(kodi, "fanart") == "image://fanart/"
     assert "playcount" in kodi.wanted["VideoLibrary.GetEpisodeDetails"]
+
+
+def test_an_episode_without_a_still_and_a_plot_leaves_nothing_of_another_one(kodi):
+    kodi.properties |= {"lm.next.still": "image://old/", "lm.next.plot": "Old.", "lm.next.plot.count": "1", "lm.next.fanart": "image://old/"}
+    kodi.episodes[1] |= {"art": {}, "plot": ""}
+    kodi.call("next_ahead")
+    assert shown(kodi, "ready") and [shown(kodi, name) for name in ("still", "plot", "plot.count", "fanart")] == [""] * 4
 
 
 def test_the_next_season_follows_the_last_episode_of_one(kodi):
     kodi.film = kodi.episodes[1]
     kodi.call("next_ahead")
-    assert shown(kodi, "title") == "S2 E1 · Part 1" and shown(kodi, "season") == "2"
+    assert shown(kodi, "info").startswith("Paper Cities · S2 E1") and shown(kodi, "season") == "2"
 
 
 def test_an_episode_with_the_number_zero_is_a_place_to_land_on(kodi):
@@ -749,8 +766,53 @@ def test_the_page_has_two_buttons_and_back_goes_to_the_show(skin_built, canvas):
     assert buttons["9990"].findtext("onfocus") == "NotifyAll(script.lexmedia,next_show)"
     icons = [picture.text for picture in root.iter("texture") if picture.text and "/icons/" in picture.text]
     assert set(icons) == {"lexmedia/icons/PlayArrow.png", "lexmedia/icons/SetListAll.png"} and all((skin_built / "media" / icon).exists() for icon in icons)
-    assert (skin_built / f"media/lexmedia/{canvas}/mask_still.png").exists()
     assert not re.search(r"\[\[|\{\{", ET.tostring(root, encoding="unicode"))
+
+
+def box(node):
+    return [float(node.findtext(side, "0")) for side in ("left", "top", "width", "height")]
+
+
+def shows_property(root, name):
+    return [node for node in root.iter("control") if f"$INFO[Window(home).Property(lm.next.{name})]" in (node.findtext("texture"), node.findtext("label"))]
+
+
+@pytest.mark.parametrize("canvas, scale", [("xml", 1.5), ("uhd", 3)])
+def test_the_texts_end_right_above_the_buttons_and_the_still_stands_beside_them(skin_built, canvas, scale):
+    root = window(skin_built, canvas, "Custom_1133_LexMediaNextEpisode.xml")
+    lists = {node.findtext("orientation"): node for node in root.iter("control") if node.get("type") == "grouplist"}
+    texts, buttons = lists["vertical"], lists["horizontal"]
+    assert texts.findtext("align") == "bottom", "with a line less the others move down"
+    assert not [node for node in texts.iter("control") if node.get("type") == "button"]
+    x, y, width, height = box(texts)
+    row = box(buttons)
+    pill = row[1] + 8 * scale
+    assert (x, row[0] + 8 * scale, pill) == (88 * scale, 88 * scale, 564 * scale)
+    assert 0 < pill - (y + height) <= 24 * scale
+    [still] = shows_property(root, "still")
+    left, top, wide, high = box(still)
+    assert (left + wide, wide, high) == (1192 * scale, 376 * scale, 212 * scale) and x + width < left
+    assert abs(top + high - (pill + 48 * scale)) <= 12 * scale
+    mask = (skin_built / "media" / still.find("texture").get("diffuse")).read_bytes()
+    assert struct.unpack(">II", mask[16:24]) == (wide, high)
+
+
+@pytest.mark.parametrize("canvas", ["xml", "uhd"])
+def test_the_page_shows_its_texts_once_and_only_the_shades_of_the_show_page_over_the_backdrop(skin_built, canvas):
+    root = window(skin_built, canvas, "Custom_1133_LexMediaNextEpisode.xml")
+    fonts = {name: [node.findtext("font") for node in shows_property(root, name)] for name in ("label", "title", "info", "plot", "seen", "show", "length")}
+    assert fonts == {"label": ["lm_menu"], "title": ["lm_display"] * 2, "info": ["lm_body"], "plot": ["lm_text"] * 2, "seen": [], "show": [], "length": []}
+    pictures = [texture.text for texture in root.find("controls").iter("texture") if texture.text]
+    behind = pictures[:pictures.index("$INFO[Window(home).Property(lm.next.still)]")]
+    assert behind == ["lexmedia/white.png", "$INFO[Window(home).Property(lm.next.fanart)]", "lexmedia/page_left.png", "lexmedia/page_bottom.png"]
+
+
+@pytest.mark.parametrize("code", languages.CODES)
+def test_the_buttons_end_before_the_still_in_every_language(skin_out, code):
+    widths = json.loads((skin_out / "script.lexmedia/resources/lib/lexmedia/widths.json").read_text())
+    bold = wrap.Face(widths["Bold"])
+    texts = (titles.texts(code)["play"], menu.texts(code)["series"])
+    assert 88 + sum(max(150, 50 + bold.width(text, 14, 1.013) + 54) for text in texts) < 816
 
 
 def test_the_keys_that_leave_the_page_go_to_the_show_or_home(skin_out):
@@ -826,6 +888,6 @@ def test_the_table_of_settings_says_when_the_countdown_offers_the_next_episode(s
 @pytest.mark.parametrize("code", languages.CODES)
 def test_the_words_of_the_page_and_the_switch_are_there_in_every_language(code):
     from builder.areas import settings
-    assert segments.PAGE[code]["next"] and segments.PAGE[code]["watched"].count("{}") == 1
+    assert segments.PAGE[code]["next"]
     assert settings.own("next_episode")[code]
     assert settings.entries()["auto_play_next_episode"]["title"][code] in settings.own("next_episode_note")[code]

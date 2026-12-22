@@ -37,34 +37,29 @@
 			</control>
 			</repeat>
 			<control type="image">
-				<width>{{1280}}</width>
-				<height>{{720}}</height>
-				<texture colordiffuse="lm_background">lexmedia/white.png</texture>
-				<animation effect="fade" start="45" end="45" time="0" condition="true">Conditional</animation>
-			</control>
-			<control type="image">
-				<left>{{712}}</left>
-				<top>{{190}}</top>
-				<width>{{480}}</width>
-				<height>{{270}}</height>
+				<left>{{816}}</left>
+				<top>{{412}}</top>
+				<width>{{376}}</width>
+				<height>{{212}}</height>
 				<aspectratio scalediffuse="false">scale</aspectratio>
 				<fadetime>280</fadetime>
 				<texture background="true" diffuse="lexmedia/[[canvas]]/mask_still.png">$INFO[Window(home).Property(lm.next.still)]</texture>
 			</control>
-			<control type="grouplist" id="1200">
+			<control type="grouplist">
 				<left>{{88}}</left>
-				<top>{{186}}</top>
+				<top>{{144}}</top>
 				<width>{{600}}</width>
-				<height>{{520}}</height>
+				<height>{{400}}</height>
 				<orientation>vertical</orientation>
-				<itemgap>0</itemgap>
+				<align>bottom</align>
+				<itemgap>{{6}}</itemgap>
 				<control type="label">
-					<width>{{560}}</width>
+					<width>{{600}}</width>
 					<height>{{24}}</height>
 					<aligny>center</aligny>
-					<font>lm_body</font>
+					<font>lm_menu</font>
 					<textcolor>lm_textMuted</textcolor>
-					<label>$INFO[Window(home).Property(lm.next.seen)]</label>
+					<label>$INFO[Window(home).Property(lm.next.label)]</label>
 				</control>
 				<repeat n="1..2">
 				<control type="textbox">
@@ -72,45 +67,21 @@
 					<height>{{40*n}}</height>
 					<font>lm_display</font>
 					<textcolor>lm_text</textcolor>
-					<label>$INFO[Window(home).Property(lm.next.show)]</label>
-					<visible>String.IsEqual(Window(home).Property(lm.next.show.count),[[n]])</visible>
-				</control>
-				</repeat>
-				<control type="group">
-					<width>{{560}}</width>
-					<height>{{56}}</height>
-					<control type="label">
-						<top>{{32}}</top>
-						<width>{{560}}</width>
-						<height>{{24}}</height>
-						<aligny>center</aligny>
-						<font>lm_menu</font>
-						<textcolor>lm_text</textcolor>
-						<label>$INFO[Window(home).Property(lm.next.label)]</label>
-					</control>
-				</control>
-				<repeat n="1..2">
-				<control type="textbox">
-					<width>{{600}}</width>
-					<height>{{30*n}}</height>
-					<font>lm_section</font>
-					<textcolor>lm_text</textcolor>
 					<label>$INFO[Window(home).Property(lm.next.title)]</label>
 					<visible>String.IsEqual(Window(home).Property(lm.next.title.count),[[n]])</visible>
 				</control>
 				</repeat>
 				<control type="group">
-					<width>{{560}}</width>
-					<height>{{4}}</height>
-				</control>
-				<control type="label">
-					<width>{{560}}</width>
-					<height>{{28}}</height>
-					<aligny>center</aligny>
-					<font>lm_body</font>
-					<textcolor>lm_textMuted</textcolor>
-					<label>$INFO[Window(home).Property(lm.next.length)]</label>
-					<visible>!String.IsEmpty(Window(home).Property(lm.next.length))</visible>
+					<width>{{600}}</width>
+					<height>{{30}}</height>
+					<control type="label">
+						<width>{{600}}</width>
+						<height>{{24}}</height>
+						<aligny>center</aligny>
+						<font>lm_body</font>
+						<textcolor>lm_text</textcolor>
+						<label>$INFO[Window(home).Property(lm.next.info)]</label>
+					</control>
 				</control>
 				<repeat n="1..2">
 				<control type="textbox">
@@ -122,31 +93,27 @@
 					<visible>String.IsEqual(Window(home).Property(lm.next.plot.count),[[n]])</visible>
 				</control>
 				</repeat>
-				<control type="group">
-				<width>{{600}}</width>
-				<height>{{80}}</height>
-				<control type="grouplist" id="1210">
-					<left>{{-8}}</left>
-					<top>{{16}}</top>
-					<width>{{1100}}</width>
-					<height>{{64}}</height>
-					<orientation>horizontal</orientation>
-					<itemgap>{{-20}}</itemgap>
-					<onleft>noop</onleft>
-					<onright>noop</onright>
-					<repeat id,icon,text,call,rest="(1201,'PlayArrow','play','next_play','lm_primaryRest'),(1202,'SetListAll','open','next_show','lm_surfaceHigh')">
-					<include content="LM_PageButton">
-						<param name="id">[[id]]</param>
-						<param name="group">[[id + 10]]</param>
-						<param name="icon">[[icon]]</param>
-						<param name="rest">[[rest]]</param>
-						<param name="label">$INFO[Window(home).Property(lm.next.[[text]])]</param>
-						<onback>9990</onback>
-						<onclick>LexMedia([[call]])</onclick>
-					</include>
-					</repeat>
-				</control>
-				</control>
+			</control>
+			<control type="grouplist" id="1210">
+				<left>{{80}}</left>
+				<top>{{556}}</top>
+				<width>{{1100}}</width>
+				<height>{{64}}</height>
+				<orientation>horizontal</orientation>
+				<itemgap>{{-20}}</itemgap>
+				<onleft>noop</onleft>
+				<onright>noop</onright>
+				<repeat id,icon,text,call,rest="(1201,'PlayArrow','play','next_play','lm_primaryRest'),(1202,'SetListAll','open','next_show','lm_surfaceHigh')">
+				<include content="LM_PageButton">
+					<param name="id">[[id]]</param>
+					<param name="group">[[id + 10]]</param>
+					<param name="icon">[[icon]]</param>
+					<param name="rest">[[rest]]</param>
+					<param name="label">$INFO[Window(home).Property(lm.next.[[text]])]</param>
+					<onback>9990</onback>
+					<onclick>LexMedia([[call]])</onclick>
+				</include>
+				</repeat>
 			</control>
 		</control>
 	</controls>

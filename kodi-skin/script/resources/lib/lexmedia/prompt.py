@@ -47,14 +47,14 @@ def plays_on():
 
 
 def upcoming():
-    """(the episode that plays, the next one of its show). The next one is None for a film and where Kodi goes on by itself: in a playlist and on repeat."""
+    """The next episode of the show that plays; None for a film and where Kodi goes on by itself: in a playlist and on repeat."""
     if xbmc.getCondVisibility(ORDER_OF_ITS_OWN):
-        return {}, None
+        return None
     playing = kodi.call("Player.GetItem", {"playerid": 1, "properties": EPISODE}).get("item", {})
     if playing.get("type") != "episode" or playing.get("tvshowid", -1) < 1:
-        return playing, None
+        return None
     episodes = kodi.call("VideoLibrary.GetEpisodes", {"tvshowid": playing["tvshowid"], "properties": [*EPISODE, "file"]}).get("episodes", [])
-    return playing, segments.following(episodes, playing["season"], playing["episode"])
+    return segments.following(episodes, playing["season"], playing["episode"])
 
 
 def arrived(number_now):
@@ -84,7 +84,7 @@ def chapter(_=""):
         return
     if kind == "credits" and video_sleep.blocks_next():
         withdraw()
-    elif kind == "credits" and segments.next_at_credits(mode("credits")) and (after := upcoming()[1]):
+    elif kind == "credits" and segments.next_at_credits(mode("credits")) and (after := upcoming()):
         offer("next", after)
     elif kind and mode(kind) != "off":
         offer(kind)
@@ -94,7 +94,7 @@ def chapter(_=""):
 
 def near_end(_=""):
     """The last seconds of an episode without a chapter for its credits. One that does not play on is left alone: next_episode has its page."""
-    if plays_on() and not video_sleep.blocks_next() and get("") != "next" and (after := upcoming()[1]):
+    if plays_on() and not video_sleep.blocks_next() and get("") != "next" and (after := upcoming()):
         offer("next", after)
 
 

@@ -12,7 +12,7 @@ from .menu import texts as menu_texts
 from .text import quoted
 
 WINDOW, COVER, PLAY = 1133, 1134, 1201
-WIDTH = 560
+WIDTH, INFO_STRETCH = 560, 1.045
 LAST_SECONDS = "Skin.TimerIsRunning(lm_next_ahead)"
 START_STEPS, OPEN_STEPS = 200, 4800
 # Kodi may take the runtime from the stream details
@@ -41,40 +41,42 @@ def decide(_=""):
         film = ending()
         if not film:
             return
-        seen, after = follows()
+        after = follows()
         if after:
-            write(seen, after)
+            write(after)
         put("ready", "1" if after else "")
         if ending() != film:  # it stopped or jumped back meanwhile, and nobody else would take the cover away
             put("ready", "")
 
 
 def follows():
-    """(the episode that plays, all the page says about the next one), the second None when the page is not to come."""
+    """All the page says about the next episode, None when the page is not to come."""
     if area_library.flag("no_next_episode") or prompt.plays_on() or video_sleep.blocks_next():
-        return {}, None
-    seen, after = prompt.upcoming()
-    if after is None:
-        return seen, None
-    return seen, kodi.call("VideoLibrary.GetEpisodeDetails", {"episodeid": after["episodeid"], "properties": DETAILS}).get("episodedetails")
+        return None
+    after = prompt.upcoming()
+    return after and kodi.call("VideoLibrary.GetEpisodeDetails", {"episodeid": after["episodeid"], "properties": DETAILS}).get("episodedetails")
 
 
-def write(seen, after):
+def info_line(after, face, language):
+    """The show, the number of the episode and its length; a long name of the show is cut, so that the rest stays."""
+    rest = [part for part in (titles.episode_code(after["season"], after["episode"], language), titles.length(after["runtime"], titles.texts(language))) if part]
+    room = WIDTH - face.width(" · ".join(["", *rest]), 16, INFO_STRETCH)
+    return " · ".join([*wrap.cut(face, after["showtitle"], 16, room, 1, INFO_STRETCH)[0], *rest])
+
+
+def write(after):
     language, faces, art = kodi.spoken(), wrap.faces(), after["art"]
-    say, words = titles.texts(language), languages.said(segments.PAGE, language)
     secret = area_library.flag("hide_spoilers") and not after["playcount"]
-    texts = {"show": (faces["Bold"], after["showtitle"], 32, 1), "title": (faces["Bold"], segments.text_of("next", language, after), 22, 1),
-             "plot": (faces["Regular"], "" if secret else after["plot"], 14, area_library.STRETCH)}
+    texts = {"title": (faces["Bold"], after["title"], 32, 1), "plot": (faces["Regular"], "" if secret else after["plot"], 14, area_library.STRETCH)}
     for name, (face, text, size, stretch) in texts.items():
         lines, _ = wrap.cut(face, text, size, WIDTH, 2, stretch)
         put(name, "[CR]".join(lines))
         put(f"{name}.count", len(lines))
-    put("seen", words["watched"].format(titles.episode_code(seen["season"], seen["episode"], language)))
-    put("label", words["next"])
-    put("length", titles.length(after["runtime"], say))
-    put("still", art.get("tvshow.fanart" if secret else "thumb"))
+    put("label", languages.said(segments.PAGE, language)["next"])
+    put("info", info_line(after, faces["Regular"], language))
+    put("still", "" if secret else art.get("thumb"))
     put("fanart", art.get("tvshow.fanart"))
-    put("play", say["play"])
+    put("play", titles.texts(language)["play"])
     put("open", menu_texts(language)["series"])
     put("file", after["file"])
     put("show.ident", after["tvshowid"])

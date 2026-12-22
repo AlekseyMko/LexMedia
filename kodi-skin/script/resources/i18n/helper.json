@@ -1119,100 +1119,76 @@
  "segments": {
   "PAGE": {
    "en": {
-    "next": "Next episode",
-    "watched": "{}, watched"
+    "next": "Next episode"
    },
    "ru": {
-    "next": "Следующий эпизод",
-    "watched": "{}, просмотрено"
+    "next": "Следующий эпизод"
    },
    "az": {
-    "next": "Növbəti epizod",
-    "watched": "{}, izlənilib"
+    "next": "Növbəti epizod"
    },
    "bg": {
-    "next": "Следващ епизод",
-    "watched": "{}, гледано"
+    "next": "Следващ епизод"
    },
    "cs": {
-    "next": "Další epizoda",
-    "watched": "{}, zhlédnuto"
+    "next": "Další epizoda"
    },
    "da": {
-    "next": "Næste episode",
-    "watched": "{}, set"
+    "next": "Næste episode"
    },
    "de": {
-    "next": "Nächste Episode",
-    "watched": "{}, gesehen"
+    "next": "Nächste Episode"
    },
    "es": {
-    "next": "Siguiente episodio",
-    "watched": "{}, visto"
+    "next": "Siguiente episodio"
    },
    "fr": {
-    "next": "Épisode suivant",
-    "watched": "{}, vu"
+    "next": "Épisode suivant"
    },
    "hu": {
-    "next": "Következő epizód",
-    "watched": "{}, megtekintve"
+    "next": "Következő epizód"
    },
    "it": {
-    "next": "Episodio successivo",
-    "watched": "{}, visto"
+    "next": "Episodio successivo"
    },
    "ja": {
-    "next": "次のエピソード",
-    "watched": "{}、視聴済み"
+    "next": "次のエピソード"
    },
    "kk": {
-    "next": "Келесі бөлім",
-    "watched": "{}, көрілді"
+    "next": "Келесі бөлім"
    },
    "ko": {
-    "next": "다음 에피소드",
-    "watched": "{}, 시청함"
+    "next": "다음 에피소드"
    },
    "nb": {
-    "next": "Neste episode",
-    "watched": "{}, sett"
+    "next": "Neste episode"
    },
    "nl": {
-    "next": "Volgende aflevering",
-    "watched": "{}, bekeken"
+    "next": "Volgende aflevering"
    },
    "pl": {
-    "next": "Następny odcinek",
-    "watched": "{}, obejrzany"
+    "next": "Następny odcinek"
    },
    "pt": {
-    "next": "Próximo episódio",
-    "watched": "{}, assistido"
+    "next": "Próximo episódio"
    },
    "pt-PT": {
-    "next": "Episódio seguinte",
-    "watched": "{}, visto"
+    "next": "Episódio seguinte"
    },
    "sv": {
-    "next": "Nästa avsnitt",
-    "watched": "{}, sett"
+    "next": "Nästa avsnitt"
    },
    "tr": {
-    "next": "Sonraki bölüm",
-    "watched": "{}, izlendi"
+    "next": "Sonraki bölüm"
    },
    "uz": {
-    "next": "Keyingi qism",
-    "watched": "{}, ko‘rilgan"
+    "next": "Keyingi qism"
    },
    "zh": {
-    "next": "下一集",
-    "watched": "{}，已观看"
+    "next": "下一集"
    },
    "zh-Hant": {
-    "next": "下一集",
-    "watched": "{}，已觀看"
+    "next": "下一集"
    }
   },
   "TEXTS": {

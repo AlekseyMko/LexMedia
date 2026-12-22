@@ -28,7 +28,7 @@ def canvas_textures(scale, px):
     put |= {f"thumb{thumb}": shapes.rounded(px(thumb), px(thumb), px(thumb) / 2) for thumb in (12, 16)}
     put |= {f"prompt_{name}": prompt(px, path) for name, path in (("skip", SKIP), ("next", NEXT))}
     put["mask_chapter"] = shapes.rounded(px(96), px(54), px(6))
-    put["mask_still"] = shapes.rounded(px(480), px(270), px(12))
+    put["mask_still"] = shapes.rounded(px(376), px(212), px(12))
     halo, thumb = shapes.rounded(px(32), px(32), px(32) / 2) * 0.24, shapes.rounded(px(20), px(20), px(20) / 2)
     edge = (px(32) - px(20)) // 2
     inside = slice(edge, edge + px(20))
