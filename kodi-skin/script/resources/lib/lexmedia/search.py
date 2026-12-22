@@ -82,8 +82,8 @@ def song_of(file):
 
 def music_files(query, root, access=music.NO_ACCESS):
     """Albums and songs whose names match in the configured music folders."""
-    songs = [song_of(file) | {"thumbnail": music.embedded(file)} for file in music.own_songs(root, access)]
-    folders = {os.path.dirname(song["file"]) for song in songs} - {place.rstrip("/") for place in music.as_roots(root)}
+    songs = [{**song_of(file), "thumbnail": music.embedded(file)} for file in music.own_songs(root, access)]
+    folders = {os.path.dirname(song["file"]) for song in songs} - {place.rstrip("/\\") for place in music.as_roots(root)}
     albums = [{"title": os.path.basename(folder), "folder": folder} for folder in sorted(folders)]
     return (best(query, albums, lambda album: (album["title"],)),
             best(query, songs, lambda song: (song["title"], song["artist"], f"{song['artist']} {song['title']}")))

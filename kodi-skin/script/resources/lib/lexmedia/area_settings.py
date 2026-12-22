@@ -2,7 +2,7 @@
 import json
 import subprocess
 from pathlib import Path
-from threading import Event, Lock
+from threading import Lock
 
 import xbmc
 import xbmcgui
@@ -10,12 +10,12 @@ import xbmcvfs
 
 from . import key_window, kodi, languages, library_folders, order, palette, settingmap, shortcuts, translations
 from .profile_files import replace_contents
+from .text import quoted
 
 SHEET_WINDOW = 1168
 MAP = Path(__file__).with_name("settings_map.json")
 CHOICES = translations.ROOT / "choices.json"
 COLOURS = "lookandfeel.skincolors"
-THEME_PENDING = Event()
 THEME_LOCK = Lock()
 
 
@@ -133,8 +133,7 @@ def apply(entry, given):
         if entry.get("as_bool"):
             xbmc.executebuiltin(f"Skin.SetBool({entry['name']})" if value else f"Skin.Reset({entry['name']})")
         elif entry["kind"] == "text" and value:
-            quoted = value.replace('"', '\\"')
-            xbmc.executebuiltin(f'Skin.SetString({entry["name"]},"{quoted}")')
+            xbmc.executebuiltin(f"Skin.SetString({entry['name']},{quoted(value)})")
         else:
             mirror(entry["name"], value)
         return
@@ -328,17 +327,52 @@ def theme(value):
 
 
 def sync_theme():
-    restore_pending_theme()
+    if theme_pending().exists():
+        return
     in_use = settingmap.theme_from_kodi(read_kodi(COLOURS))
     if not (skin_string("k_theme") == "system" and in_use in ("dark", "light")):
         mirror("k_theme", in_use)
 
 
-def restore_pending_theme(_=""):
+def theme_pending():
+    """This file exists from the moment another skin is active until the theme is back, across restarts of Kodi and of the helper."""
+    return saved_path().with_name("theme_pending")
+
+
+def expect_theme_reset():
     with THEME_LOCK:
-        if THEME_PENDING.is_set():
-            THEME_PENDING.clear()
+        try:
+            replace_contents(theme_pending(), b"")
+        except OSError:
+            xbmc.log("script.lexmedia: the skin change could not be recorded", xbmc.LOGWARNING)
+
+
+def ask_after_queue(command):
+    """Kodi calls back with the command once its own thread is through with what is queued there now, such as the load of a skin or a save.
+
+    Waiting for that thread instead would hang when Kodi stops the helper: it holds a lock that the thread needs.
+    """
+    xbmc.executebuiltin(f"NotifyAll(script.lexmedia,{command})")
+
+
+def skin_in_question():
+    return xbmc.getCondVisibility("Window.IsActive(yesnodialog)")
+
+
+def restore_pending_theme(_=""):
+    """A colour change while Kodi asks whether to keep the skin would refuse the skin."""
+    with THEME_LOCK:
+        if theme_pending().exists() and xbmc.getSkinDir() == "skin.lexmedia" and not skin_in_question():
+            chosen = skin_string("k_theme")
             restore_theme()
+            mirror("k_theme", chosen)  # Kodi saves its settings with a skin string, not with a change over JSON-RPC
+            ask_after_queue("theme_saved")
+
+
+def theme_saved(_=""):
+    with THEME_LOCK:
+        if xbmc.getSkinDir() == "skin.lexmedia":
+            theme_pending().unlink(missing_ok=True)
 
 
 def restore_theme():
@@ -346,7 +380,7 @@ def restore_theme():
         return
     chosen = skin_string("k_theme")
     if chosen == "system":
-        theme_at_start()
+        write_kodi(COLOURS, settingmap.theme_to_kodi(desktop_theme()))
     elif chosen == "custom":
         saved = saved_six()
         if saved:
@@ -357,6 +391,8 @@ def restore_theme():
 
 
 def theme_at_start():
+    if theme_pending().exists():
+        return
     chosen, in_use = skin_string("k_theme"), read_kodi(COLOURS)
     if chosen == "system":
         wanted = settingmap.theme_to_kodi(desktop_theme())
@@ -372,7 +408,7 @@ def custom_colour(role="", given="", *_):
     code = palette.colour(given)
     if role not in palette.SIX or code is None:
         return
-    apply_custom((saved_six() or starting_six()) | {role: code}, CUSTOM_FIRST_ROW + palette.SIX.index(role))
+    apply_custom({**(saved_six() or starting_six()), role: code}, CUSTOM_FIRST_ROW + palette.SIX.index(role))
 
 
 def custom_from(name="", *_):
@@ -453,7 +489,7 @@ def bound_keys():
 
 
 def key_choices():
-    return {ARROWS: skin_string(ARROWS)} | {name: xbmc.getCondVisibility(f"Skin.HasSetting({name})") for name in SWITCHES}
+    return {ARROWS: skin_string(ARROWS), **{name: xbmc.getCondVisibility(f"Skin.HasSetting({name})") for name in SWITCHES}}
 
 
 def key_text(bound, choices):
@@ -462,7 +498,7 @@ def key_text(bound, choices):
 
 def owned_texts(bound, choices):
     """The file as LexMedia last wrote it: for these choices, or by the Up and Down on/off switch that the arrows choice replaced."""
-    switch_era = {key_text(bound, choices | {ARROWS: arrows, "ok_menu": False}) for arrows in SWITCH_ARROWS}
+    switch_era = {key_text(bound, {**choices, ARROWS: arrows, "ok_menu": False}) for arrows in SWITCH_ARROWS}
     return {key_text(bound, choices)} | switch_era
 
 
@@ -525,7 +561,7 @@ def apply_keys(previous_bound, previous, bound, choices):
 def change_choices(changed):
     with KEY_LOCK:
         bound, choices = bound_keys(), key_choices()
-        if apply_keys(bound, choices, bound, choices | changed(choices)):
+        if apply_keys(bound, choices, bound, {**choices, **changed(choices)}):
             xbmc.executebuiltin("Action(reloadkeymaps)")
 
 
@@ -550,7 +586,7 @@ def bind_key(name, code):
     if any(other != name and value == code for other, value in bound.items()):
         xbmcgui.Dialog().ok("LexMedia", key_prompt("duplicate"))
         return
-    if not apply_keys(bound, choices, bound | {name: code}, choices):
+    if not apply_keys(bound, choices, {**bound, name: code}, choices):
         return
     mirror(f"key_{name}", shortcuts.name_of(code))
     for other in languages.CODES[1:]:
@@ -611,5 +647,5 @@ def order_library(name, way):
 
 
 PAGES = {}
-COMMANDS = {"restore_theme": restore_pending_theme, "manage_libraries": manage_libraries, "order_library": order_library, "keys_reset": keys_reset, "keys_changed": keys_changed, "rebind": rebind, "sync": sync, "toggle": toggle, "text": text, "choice": choice, "number": number, "pick_row": pick_row, "theme": theme,
+COMMANDS = {"restore_theme": restore_pending_theme, "theme_saved": theme_saved, "manage_libraries": manage_libraries, "order_library": order_library, "keys_reset": keys_reset, "keys_changed": keys_changed, "rebind": rebind, "sync": sync, "toggle": toggle, "text": text, "choice": choice, "number": number, "pick_row": pick_row, "theme": theme,
             "library_folders": choose_folders, "local_music_scan": local_music_scan, "custom_colour": custom_colour, "custom_from": custom_from, "custom_sync": custom_sync, "custom_choose": custom_choose, "custom_start": custom_start}

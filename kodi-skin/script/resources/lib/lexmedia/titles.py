@@ -1,5 +1,6 @@
 """What the pages of a film, a show, a person and a collection say, and the way back through them."""
 from . import languages, music
+from .text import without_prefix
 from .translations import HELPER
 
 TEXT = HELPER["titles"]["TEXT"]
@@ -39,7 +40,7 @@ def length(seconds, say):
 
 
 def rating(item):
-    return item.get("mpaa", "").removeprefix("Rated ").strip()
+    return without_prefix(item.get("mpaa", ""), "Rated ").strip()
 
 
 def info_line(item, say):
@@ -176,7 +177,7 @@ def season_state(season):
 def pushed(stack, page, focus):
     """The page under the new one remembers what had the focus."""
     if stack:
-        stack = [*stack[:-1], stack[-1] | {"focus": focus}]
+        stack = [*stack[:-1], {**stack[-1], "focus": focus}]
     return [*stack, page]
 
 

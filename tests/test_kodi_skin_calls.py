@@ -9,21 +9,26 @@ import pytest
 SKIN = Path(__file__).parents[1] / "kodi-skin"
 sys.path[:0] = [str(SKIN), str(SKIN / "script/resources/lib")]
 
-from builder import calls  # noqa: E402
 from lexmedia import calls as heard  # noqa: E402
 
 
-def test_a_call_becomes_a_message_with_its_values_in_one_piece():
+@pytest.fixture
+def calls():
+    from builder import calls
+    return calls
+
+
+def test_a_call_becomes_a_message_with_its_values_in_one_piece(calls):
     assert calls.written("<onclick>LexMedia(ok,$INFO[ListItem.DBTYPE],12,play)</onclick>") == \
         "<onclick>NotifyAll(script.lexmedia,ok|$INFO[ListItem.DBTYPE]|12|play)</onclick>"
 
 
-def test_a_bracket_inside_a_value_does_not_end_the_call():
+def test_a_bracket_inside_a_value_does_not_end_the_call(calls):
     assert calls.written("LexMedia(person,$ESCINFO[Window(home).Property(a)],x);") == "NotifyAll(script.lexmedia,person|$ESCINFO[Window(home).Property(a)]|x);"
 
 
 @pytest.mark.parametrize("text", ["LexMedia(ok,12", "LexMedia(ok,a|b)"])
-def test_a_broken_call_stops_the_build(text):
+def test_a_broken_call_stops_the_build(calls, text):
     with pytest.raises(calls.CallError):
         calls.written(text)
 

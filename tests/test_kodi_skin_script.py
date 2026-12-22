@@ -13,7 +13,7 @@ from lexmedia import backdrops, continue_watching, panel  # noqa: E402
 
 def movie(number, played, **more):
     return {"movieid": number, "title": f"Film {number}", "year": 2000, "file": f"/{number}.mkv", "lastplayed": played,
-            "resume": {"position": 60, "total": 600}} | more
+            "resume": {"position": 60, "total": 600}, **more}
 
 
 def episode(number, show, played, position=0):
@@ -53,8 +53,8 @@ def test_collect_asks_for_the_next_episode_of_every_show_in_progress():
 
 
 def test_collect_offers_the_episode_after_the_last_watched_not_the_first_unwatched():
-    season = [episode(1, 8, "") | {"playcount": 0}] + [episode(n, 8, "2026-02-01") | {"playcount": 1} for n in (2, 3, 4)] + [
-        episode(5, 8, "") | {"playcount": 0}]
+    season = [{**episode(1, 8, ""), "playcount": 0}] + [{**episode(n, 8, "2026-02-01"), "playcount": 1} for n in (2, 3, 4)] + [
+        {**episode(5, 8, ""), "playcount": 0}]
 
     def call(method, params):
         if method.endswith("GetInProgressTVShows"):
@@ -64,8 +64,8 @@ def test_collect_offers_the_episode_after_the_last_watched_not_the_first_unwatch
 
 
 def test_collect_offers_the_next_unwatched_episode_instead_of_a_watched_one_seen_again():
-    again = episode(2, 8, "2026-03-01", 30) | {"playcount": 1}
-    season = [episode(1, 8, "2026-02-01") | {"playcount": 1}, again, episode(3, 8, "") | {"playcount": 0}]
+    again = {**episode(2, 8, "2026-03-01", 30), "playcount": 1}
+    season = [{**episode(1, 8, "2026-02-01"), "playcount": 1}, again, {**episode(3, 8, ""), "playcount": 0}]
 
     def call(method, params):
         if method.endswith("GetInProgressTVShows"):
@@ -77,7 +77,7 @@ def test_collect_offers_the_next_unwatched_episode_instead_of_a_watched_one_seen
 
 
 def test_collect_leaves_out_a_show_with_nothing_left_to_watch():
-    seen = [episode(n, 8, "2026-02-01") | {"playcount": 1} for n in (1, 2)]
+    seen = [{**episode(n, 8, "2026-02-01"), "playcount": 1} for n in (1, 2)]
 
     def call(method, params):
         if method.endswith("GetInProgressTVShows"):
@@ -147,7 +147,7 @@ SAY = panel.texts("ru")
 
 
 def stream(index, name, codec, channels, **more):
-    return {"index": index, "name": name, "language": "rus", "codec": codec, "channels": channels} | more
+    return {"index": index, "name": name, "language": "rus", "codec": codec, "channels": channels, **more}
 
 
 @pytest.mark.parametrize("name, codec, channels, detail", [
@@ -211,7 +211,7 @@ def test_tempo_steps():
 
 def test_a_card_to_continue_has_the_steps_of_its_bar():
     films = continue_watching.merge([movie(1, "2026-01-01")], [], [(episode(2, 7, ""), "2025-01-01")])
-    begun, following = (continue_watching.row(one | {"art": {"thumb": "t"}}) for one in films)
+    begun, following = (continue_watching.row({**one, "art": {"thumb": "t"}}) for one in films)
     assert begun["played"] == 5 and begun["dbtype"] == "movie" and begun["dbid"] == 1
     assert following["played"] == "" and following["thumb"] == "t"
 
