@@ -53,6 +53,12 @@ def test_a_window_keeps_the_controls_kodi_expects(skin, window):
         assert KEPT_IDS[window] <= ids, (canvas, KEPT_IDS[window] - ids)
 
 
+def test_the_background_progress_stays_while_the_volume_is_shown(skin):
+    """Kodi keeps the volume bar open for as long as the sound is muted."""
+    for canvas in ("xml", "uhd"):
+        assert ET.parse(skin / canvas / "DialogExtendedProgressBar.xml").find(".//visible") is None
+
+
 def test_reboot_to_android_requires_an_android_partition(skin):
     import xml.etree.ElementTree as ET
 
