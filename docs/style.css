@@ -25,7 +25,7 @@ p{margin:.85rem 0;max-width:38ch}
 .tv{position:relative;display:block;padding:7px;border-radius:16px;background:linear-gradient(145deg,#58535a,#222228 45%,#403a3d);box-shadow:0 28px 60px #0009,0 -10px 90px #ff89511a}
 .tv:after{content:"";position:absolute;top:100%;left:28%;width:44%;height:14px;background:linear-gradient(#121215 32%,#47444a 85%,#141416);clip-path:polygon(25% 0,75% 0,100% 80%,100% 100%,0 100%,0 80%)}
 main img{display:block;width:100%;height:auto;border-radius:10px}
-#tour,#features,#install{border-top:1px solid #ffffff1f;padding:clamp(3rem,6vw,5rem) 0}
+#tour,#features,#questions,#install{border-top:1px solid #ffffff1f;padding:clamp(3rem,6vw,5rem) 0}
 #tour{text-align:center}
 h2{font-size:clamp(2.25rem,4vw,3.8rem)}
 .tabs{justify-content:center;flex-wrap:wrap;gap:.48rem;margin:1.6rem 0}
@@ -37,7 +37,7 @@ figure{margin:auto;max-width:min(100%,max(820px,112svh))}
 #zoom{display:block;cursor:zoom-in}
 #screen{outline:1px solid #ffffff26;box-shadow:0 16px 48px #0006}
 figcaption{margin-top:1.3rem}
-.features{grid-template-columns:1fr 1fr;gap:2rem 6%;margin-top:2.4rem}
+.features{grid-template-columns:1fr 1fr;align-items:start;gap:2rem 6%;margin-top:2.4rem}
 article{border-left:2px solid #ff996c88;padding-left:1.3rem}
 h3{font-size:1.52rem;letter-spacing:-.04em}
 article p{max-width:47ch;margin-bottom:0}

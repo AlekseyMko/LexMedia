@@ -255,7 +255,7 @@ def patch(target):
 
 def addon_xml(stock):
     text = re.sub(r'<addon id="skin.estuary"[^>]*>',
-                  f'<addon id="{ADDON}" version="0.1.1" name="LexMedia" provider-name="Alex (Oleksii Mykhailenko)">', stock, count=1)
+                  f'<addon id="{ADDON}" version="0.2.0" name="LexMedia" provider-name="Alex (Oleksii Mykhailenko)">', stock, count=1)
     text = insert(text, "\t</requires>", '\t\t<import addon="script.lexmedia" version="0.2.1"/>\n')
     text = insert(text, '\t\t<res width="1920" height="1440"',
                   '\t\t<res width="3840" height="2160" aspect="16:9" default="false" folder="uhd" />\n')

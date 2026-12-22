@@ -1,4 +1,30 @@
-LexMedia is a beta for Kodi 21, tested on Linux with Kodi 21.3. Try it in a separate profile with your own media.
+The first big update: Live TV, Files, Favourites, your choice of player buttons, and a lot of fixes for moving around with a remote.
+
+## Thank you, @Xitee1
+
+Ten of the changes in this release come from [@Xitee1](https://github.com/Xitee1), who tried LexMedia on a real TV box and fixed what got in the way. Live TV, Player buttons, Favourites, a better Continue Watching and the CoreELEC settings are all their work, along with 30 detailed reports that will shape the next releases. Thank you!
+
+## What's new
+
+- **Live TV (beta).** A channel list, a guide and channel preview for Kodi's TV channels. Tested with IPTV Simple, so reports with other PVR add-ons help a lot.
+- **Files.** Play from a connected drive or add it to your library.
+- **Player buttons.** Choose what OK, Up and Down do during a film.
+- **Favourites.** Add Kodi's favourites to the side menu under Settings > Appearance.
+- **Music folders.** Artwork, Play and Shuffle for folders, and your place is kept when you go back up.
+- **Library folders.** Pick the folders each library shows in Manage Libraries.
+- **Continue Watching.** Each series appears once, without episodes you have already watched.
+- **Steadier navigation.** The focus stays where you left it on Home, in Search, in Music and after movie details.
+- **Updates through Kodi.** Install from the LexMedia Repository once and Kodi does the rest.
+
+See the [full list of changes](https://github.com/AlekseyMko/LexMedia/blob/main/CHANGELOG.md).
+
+## Updating from 0.1.0
+
+- If you use the optional `lexmedia.xml` keyboard shortcuts, download the file again below. Kodi does not update it.
+- If you had turned off Player navigation, choose what Up and Down do again under Settings > Player buttons.
+- If you installed the two ZIPs, follow **Already installed the two ZIPs?** below once to get automatic updates.
+
+LexMedia is a beta for Kodi 21, tested on Linux with Kodi 21.3. If you're new, try it in a separate profile with your own media.
 
 ## Install with automatic updates
 
@@ -23,8 +49,6 @@ The optional `lexmedia.xml` keyboard shortcuts are managed separately. See the [
 
 For [manual installation](https://github.com/AlekseyMko/LexMedia#manual-installation), use the two add-on ZIPs under Assets. To switch back, choose Estuary under **Settings > Interface > Skin**.
 
-## What to try
-
-Browse movies and TV shows in separate layouts, open an episode menu, or pause and resume music from Home. Radio List shows artwork and descriptions when your PVR provider supplies them.
+## Something not right?
 
 Physical remote support varies by device. If a button behaves unexpectedly, [report the steps](https://github.com/AlekseyMko/LexMedia/issues) with your Kodi version, device and input method. Remove personal data from logs and screenshots.

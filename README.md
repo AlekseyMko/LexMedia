@@ -1,6 +1,6 @@
 # LexMedia
 
-**A Kodi 21 skin for the living room.** Browse your movies, TV shows, music and radio stations from the sofa. Use a keyboard or a compatible Kodi remote.
+**A Kodi 21 skin for the sofa.** Rewind without a panel over the film, press Back without losing your place, and keep music and radio as close as your movies.
 
 [Live gallery](https://alekseymko.github.io/LexMedia/) · [Installation](#try-it-in-kodi) · [Screenshots](#a-closer-look) · [Contributing](CONTRIBUTING.md) · [Changes](CHANGELOG.md)
 
@@ -8,13 +8,32 @@
 
 > **Beta for Kodi 21.** Tested on Linux with Kodi 21.3. [Download the repository ZIP](https://alekseymko.github.io/LexMedia/kodi/repository.lexmedia.zip) for automatic updates.
 
+## Why I made it
+
+I wanted to hear one line of a film again. I pressed Left on the remote, and on my setup the controls covered half the picture and stayed there. I tried other apps and liked how Plezy handled films, but I also listen to a lot of music and radio, and I wanted those to be just as easy. So I kept Kodi's library and player and built the interface I was missing.
+
+| What bothered me | What LexMedia does |
+| --- | --- |
+| Controls cover the film when you skip back a few seconds | A small badge shows how far you jumped. The picture stays visible. |
+| Back takes you somewhere unexpected | Back is meant to return you to the item you came from. If it doesn't, that's a bug worth reporting. |
+| Too many presses to reach a library | Libraries open straight from Home or the side menu. |
+| Music is playing and you have to hunt for the controls | A mini player sits at the bottom of Home. |
+| Radio is a full-screen picture instead of a list | Radio List shows your stations with details beside them. |
+
 ## What you can do
 
-- **Movies and TV.** Choose Grid or List separately for movies and TV shows. The Folders view shows a directory tree. Open the three-dot menu on an episode to mark just that episode as watched. With the optional keyboard shortcuts, hold Enter to open the same menu.
-- **Music.** Browse scanned tracks by artist, album or genre. Play or shuffle a local folder. On Home, use the mini player to pause or resume music without opening Now Playing.
-- **Radio.** Switch to List to see details beside the selected station. Descriptions, artwork and program information depend on your Kodi PVR provider.
-- **Live TV (beta).** Watch TV channels from a Kodi PVR add-on. Browse the channel list or the guide, and pick a channel group. Without TV channels, Live TV leads to Kodi's PVR add-ons.
-- **Appearance.** Pick a palette and change card density in Appearance. Reorder libraries in Manage Libraries. Advanced settings use Kodi's own categories. On CoreELEC, Advanced also opens the CoreELEC settings.
+- **Movies and TV.** Choose Grid or List separately for movies and TV shows. Continue Watching offers the next episode you haven't seen. Open an episode's menu to mark just that episode as watched.
+- **Music.** Browse by artist, album, genre or folder. Play or shuffle a local folder, including its subfolders.
+- **Radio and Live TV (beta).** Listen to stations and watch channels from a Kodi PVR add-on. Live TV has a channel list and a guide. Station and programme details depend on your provider.
+- **Files.** Play from a connected drive or add a source to your library.
+- **Your buttons.** Choose what OK, Up and Down do during a film: open the menu, pause, change the volume or jump between chapters.
+- **Your layout.** Pick a palette and card density, reorder or hide libraries, choose their folders, and add Kodi's favourites to the side menu.
+
+## Before you install
+
+- **Do I need a media server?** No. LexMedia uses Kodi's own library and player. It isn't a Plex or Jellyfin client. Movies and shows that an add-on such as Jellyfin for Kodi puts into the Kodi library appear like any others. [Separate server libraries](https://github.com/AlekseyMko/LexMedia/issues/49) aren't supported yet, and synced music may be missing from Music and Search.
+- **Will it run on my device?** I test on Linux with Kodi 21.3, and the main contributor tests on a CoreELEC box with a TV remote. Reports from Android, Google TV, LibreELEC and Windows are very welcome. Portrait mode on phones isn't supported.
+- **Is it in the official Kodi repository?** Not yet. The LexMedia Repository gives you automatic updates in the meantime.
 
 ## Try it in Kodi
 
@@ -70,5 +89,7 @@ The demo library uses silent tracks and [Creative Commons artwork](NOTICE.md#gal
 ## Help improve LexMedia
 
 Open an issue with your Kodi version, device and exact steps. A short recording helps with scrolling or focus problems. [Pull requests](CONTRIBUTING.md) are welcome. Please [report security issues privately](SECURITY.md).
+
+Special thanks to [@Xitee1](https://github.com/Xitee1), who built Live TV, Player buttons, Favourites and much more, and tested it all on a real TV box.
 
 LexMedia builds on Estuary and takes design inspiration from Plezy. It is independent of both projects. Original code is [GPLv2](LICENSE). See [credits and third-party terms](NOTICE.md).
