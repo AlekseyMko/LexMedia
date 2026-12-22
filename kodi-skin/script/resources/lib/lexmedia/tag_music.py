@@ -13,7 +13,7 @@ ALBUM_FIELDS = ["thumbnail", "displayartist"]
 BLOCK = 5000
 SINGLE_ROUNDS = 2
 # Pictures are asked song by song for up to this part of the library, and read with the whole library for more.
-SINGLE_SHARE = 0.1
+SINGLE_SHARE = 0.01
 # A list shows this many cards or tracks; "Load more" shows the next ones, "Back" the previous ones. Pictures are asked only for what a page shows.
 PAGE = 500
 TURN = "plugin://script.lexmedia/turn"
@@ -71,11 +71,10 @@ def song_blocks(call, properties, **asked):
         start = end
 
 
-def covers(groups, own, library, size):
+def covers(groups, own, others):
     """The picture of each group of songs: in the songs' order, the first song's own picture or else its album's. `own` asks Kodi for the own
     pictures of a few songs at once (songid: picture), so a page asks only for the songs it needs. A group without a picture after its first
-    songs takes that of any other song: asked the same way when they are a small part of the library, which has `size()` songs, else from
-    `library`, which reads the pictures of all songs in blocks."""
+    songs takes that of any other song; `others` gives the pictures of many songs in parts."""
     found = [""] * len(groups)
     for at in range(SINGLE_ROUNDS):
         wanted = [(number, songs[at]) for number, songs in enumerate(groups) if not found[number] and at < len(songs)]
@@ -90,10 +89,11 @@ def covers(groups, own, library, size):
             found[number] = next((song["thumbnail"] for song in songs if song.get("thumbnail")), "")
             if not found[number]:
                 left[number] = [song["songid"] for song in songs[SINGLE_ROUNDS:]]
-    songids = list(dict.fromkeys(songid for others in left.values() for songid in others))
-    for pictures in ([own(songids)] if len(songids) <= size() * SINGLE_SHARE else library()) if songids else ():
-        for number, others in list(left.items()):
-            found[number] = next((pictures[songid] for songid in others if pictures.get(songid)), "")
+    if not left:
+        return found
+    for pictures in others(list(dict.fromkeys(songid for songids in left.values() for songid in songids))):
+        for number, songids in list(left.items()):
+            found[number] = next((pictures[songid] for songid in songids if pictures.get(songid)), "")
             if found[number]:
                 del left[number]
         if not left:
@@ -119,15 +119,19 @@ def hidden(path, roots):
 
 def shown_songs(songs, root, left_out=()):
     """(path, song) of library songs without the hidden folders of the music folders, and without the sources left out in Manage Libraries.
-    Songs from elsewhere, such as a media server, stay."""
-    roots = music.as_roots(root)
+    Songs from elsewhere, such as a media server, stay. The songs of a folder stay or go together, but for a file that is hidden itself."""
+    roots, stays = music.as_roots(root), {}
     for song in songs:
         path = song.get("file", "")
         if "://" not in path:
             if not os.path.isabs(path):
                 continue
             path = os.path.normpath(path)
-        if category_paths.in_scope(path, (roots, left_out)) and not hidden(path, roots):
+        name = category_paths.file_name(path)
+        place = path if name.startswith(".") else path[:len(path) - len(name)]
+        if place not in stays:
+            stays[place] = category_paths.in_scope(path, (roots, left_out)) and not hidden(path, roots)
+        if stays[place]:
             yield path, song
 
 

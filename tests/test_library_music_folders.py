@@ -3,7 +3,6 @@ from types import SimpleNamespace
 
 import pytest
 
-from fake_kodi_library import FakeKodi
 from test_kodi_skin_queue_edits import Row, music_area
 
 
@@ -176,23 +175,78 @@ def test_selecting_the_source_again_brings_its_songs_back(music_area, monkeypatc
 @pytest.mark.parametrize("group", ["artists", "albums", "genres"])
 def test_a_large_library_without_artwork_needs_few_calls(music_area, monkeypatch, group):
     area, _ = music_area
-    own_pictures = area.own_pictures
-    kodi = FakeKodi(sources=SOURCES, songs=[
+    own_pictures, calls = area.own_pictures, []
+    library(area, monkeypatch, {}, [
         {"songid": n, "file": f"/music/{n:05}.mp3", "title": f"Song {n}", "artist": [f"Artist {n % 1500}"], "artistid": [n % 1500 + 1], "albumid": n % 2000 + 1,
          "album": f"Album {n % 2000}", "genre": [f"Genre {n % 40}"], "genreid": [n % 40 + 1], "thumbnail": ""} for n in range(1, 20001)])
-    library(area, monkeypatch, {}, kodi.songs)
     monkeypatch.setattr(area, "own_pictures", own_pictures)
-    calls = []
 
     def call_each(method, many, size=50):
         calls.extend([method] * -(-len(many) // size))
-        return kodi.call_each(method, many)
+        return [{"songdetails": {"thumbnail": ""}} for _ in many]
 
-    monkeypatch.setattr(area.kodi, "call", lambda method, params: calls.append(method) or kodi.call(method, params))
+    monkeypatch.setattr(area.kodi, "call", lambda method, params, answer=area.kodi.call: calls.append(method) or answer(method, params))
     monkeypatch.setattr(area.kodi, "call_each", call_each, raising=False)
     cards = [row for row in area.tagged_grid({"group": group}) if "more" not in row[1].properties]
     assert len(cards) == {"genres": 40}.get(group, area.tag_music.PAGE) and {card.art["thumb"] for _, card, _ in cards} == {""}
-    assert len(calls) < 40
+    assert "AudioLibrary.GetSongDetails" in calls and len(calls) < 40
+
+
+@pytest.fixture
+def picture_calls(music_area, monkeypatch):
+    """The covers, how many songs were asked singly each time, and how many blocks of the library were read."""
+    area, _ = music_area
+
+    def run(groups, own, blocks=(), size=0):
+        asked, read = [], []
+
+        def song_blocks(call, properties):
+            for block in blocks:
+                read.append(block)
+                yield {"songs": [{"songid": songid, "thumbnail": picture} for songid, picture in block.items()]}
+
+        monkeypatch.setattr(area, "own_pictures", lambda songids: asked.append(len(songids)) or {songid: own.get(songid, "") for songid in songids})
+        monkeypatch.setattr(area.tag_music, "song_blocks", song_blocks)
+        monkeypatch.setattr(area.tag_music, "library_size", lambda call: size)
+        return area.covers(groups), asked, len(read)
+
+    return run
+
+
+def songs_without_pictures(count, first=1):
+    return [{"songid": number, "thumbnail": ""} for number in range(first, first + count)]
+
+
+def test_a_few_other_songs_are_asked_at_once_for_a_picture(picture_calls):
+    groups = [songs_without_pictures(12), songs_without_pictures(9, first=8)]
+    assert picture_calls(groups, {11: "own11.jpg", 12: "own12.jpg"}, size=1400) == (["own11.jpg", "own11.jpg"], [2, 2, 14], 0)
+
+
+@pytest.mark.parametrize("size, asked, read", [(150000, [1, 1, 598], 0), (59800, [1, 1, 598], 0), (59799, [1, 1], 2), (600, [1, 1], 2), (None, [1, 1], 2)])
+def test_one_genre_without_artwork_does_not_read_a_library_of_many_more_songs(picture_calls, size, asked, read):
+    """598 songs are left after the first two rounds, up to a hundredth of the library is asked singly."""
+    assert picture_calls([songs_without_pictures(600)], {}, [{}] * 2, size) == ([""], asked, read)
+
+
+def test_an_album_picture_further_down_is_taken_without_asking(picture_calls):
+    groups = [[*songs_without_pictures(5000), {"songid": 9000, "thumbnail": "album.jpg"}]]
+    assert picture_calls(groups, {}) == (["album.jpg"], [1, 1], 0)
+
+
+def test_many_songs_without_pictures_are_read_from_the_library_once(picture_calls):
+    groups = [songs_without_pictures(4000), songs_without_pictures(4000, first=5001)]
+    blocks = [{}, {3000: "own3000.jpg", 2999: "own2999.jpg"}, {6000: "own6000.jpg"}, {7000: "own7000.jpg"}]
+    assert picture_calls(groups, {}, blocks) == (["own2999.jpg", "own6000.jpg"], [2, 2], 3)
+    assert picture_calls(groups, {}, [{}] * 4) == (["", ""], [2, 2], 4)
+
+
+@pytest.mark.parametrize("chosen, roots", [("", ("/music/", "/audiobooks/")), ("/legacy/", ("/legacy/",))])
+def test_the_music_folders_and_what_is_left_out_take_one_question(music_area, monkeypatch, chosen, roots):
+    area, _ = music_area
+    configured(area, monkeypatch, {}, {"Skin.String(music_root)": chosen})
+    asked = []
+    monkeypatch.setattr(area.kodi, "call", lambda method, params: asked.append(method) or {"sources": [{"file": source} for source in SOURCES]})
+    assert area.music_scope() == (roots, SOURCES if chosen else ()) and asked == ["Files.GetSources"]
 
 
 @pytest.mark.parametrize("how", ["", "shuffled", "all"])

@@ -82,19 +82,19 @@ def write_json(name, value):
     data_file(name).write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
 
 
-def music_roots():
-    selected = library_folders.selected("music")
-    if selected:
-        return selected
+def music_sources():
+    return kodi.call("Files.GetSources", {"media": "music"}).get("sources", [])
+
+
+def music_roots(sources=None):
     chosen = label("Skin.String(music_root)")
-    sources = [] if chosen else kodi.call("Files.GetSources", {"media": "music"}).get("sources", [])
-    return music.source_roots(chosen, sources)
+    return library_folders.selected("music") or music.source_roots(chosen, music_sources() if sources is None and not chosen else sources)
 
 
 def music_scope():
     """The music folders and the sources left out of them in Manage Libraries."""
-    sources = kodi.call("Files.GetSources", {"media": "music"}).get("sources", [])
-    return category_paths.scope(music_roots(), [source.get("file", "") for source in sources])
+    sources = music_sources()
+    return category_paths.scope(music_roots(sources), [source.get("file", "") for source in sources])
 
 
 def station_roots():
@@ -213,14 +213,18 @@ def own_pictures(songids):
     return {songid: answer.get("songdetails", {}).get("thumbnail", "") for songid, answer in zip(songids, found)}
 
 
-def library_pictures():
-    """The pictures of all songs that have one, a block at a time. Kodi finds a song's picture faster when its album is asked too."""
+def other_pictures(songids):
+    """The pictures of many songs in parts: only theirs when they are a small part of the library, else those of all songs, a block at a
+    time. Kodi finds a song's picture faster when its album is asked too."""
+    if len(songids) <= (tag_music.library_size(kodi.call) or 0) * tag_music.SINGLE_SHARE:
+        yield own_pictures(songids)
+        return
     for answer in tag_music.song_blocks(kodi.call, ["albumid", "thumbnail"]):
         yield {song["songid"]: song["thumbnail"] for song in answer.get("songs", []) if song.get("thumbnail")}
 
 
 def covers(groups):
-    return tag_music.covers(groups, own_pictures, library_pictures, lambda: tag_music.library_size(kodi.call) or 0)
+    return tag_music.covers(groups, own_pictures, other_pictures)
 
 
 def pages_shown():
