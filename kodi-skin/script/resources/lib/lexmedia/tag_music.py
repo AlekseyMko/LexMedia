@@ -57,7 +57,7 @@ def song_blocks(call, properties, **asked):
     start = 0
     while True:
         result = call("AudioLibrary.GetSongs", {"properties": properties, **asked, "limits": {"start": start, "end": start + BLOCK}})
-        yield result.get("songs", [])
+        yield result.pop("songs", [])
         end = result.get("limits", {}).get("end", 0)
         if end <= start or end >= result["limits"]["total"]:
             return
