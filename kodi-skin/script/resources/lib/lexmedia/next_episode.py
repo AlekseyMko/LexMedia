@@ -11,13 +11,15 @@ from . import area_home, area_library, kodi, languages, prompt, segments, titles
 from .menu import texts as menu_texts
 from .text import quoted
 
-WINDOW, COVER = 1133, 1134
+WINDOW, COVER, PLAY = 1133, 1134, 1201
 WIDTH = 560
 LAST_SECONDS = "Skin.TimerIsRunning(lm_next_ahead)"
-WRITTEN, RAN_OUT = "1", "ended"
+START_STEPS, OPEN_STEPS = 200, 4800
 # Kodi may take the runtime from the stream details
-DETAILS = ["title", "season", "episode", "tvshowid", "showtitle", "plot", "art", "runtime", "streamdetails", "file"]
+DETAILS = ["title", "season", "episode", "tvshowid", "showtitle", "plot", "art", "playcount", "runtime", "streamdetails", "file"]
 lock = threading.RLock()
+starting = threading.Lock()
+led_to_page = threading.Event()  # the last film did, and ended() has not come for it yet
 
 
 def get(name):
@@ -42,7 +44,7 @@ def decide(_=""):
         seen, after = follows()
         if after:
             write(seen, after)
-        put("ready", WRITTEN if after else "")
+        put("ready", "1" if after else "")
         if ending() != film:  # it stopped or jumped back meanwhile, and nobody else would take the cover away
             put("ready", "")
 
@@ -60,8 +62,9 @@ def follows():
 def write(seen, after):
     language, faces, art = kodi.spoken(), wrap.faces(), after["art"]
     say, words = titles.texts(language), languages.said(segments.PAGE, language)
+    secret = area_library.flag("hide_spoilers") and not after["playcount"]
     texts = {"show": (faces["Bold"], after["showtitle"], 32, 1), "title": (faces["Bold"], segments.text_of("next", language, after), 22, 1),
-             "plot": (faces["Regular"], after["plot"], 14, area_library.STRETCH)}
+             "plot": (faces["Regular"], "" if secret else after["plot"], 14, area_library.STRETCH)}
     for name, (face, text, size, stretch) in texts.items():
         lines, _ = wrap.cut(face, text, size, WIDTH, 2, stretch)
         put(name, "[CR]".join(lines))
@@ -69,7 +72,7 @@ def write(seen, after):
     put("seen", words["watched"].format(titles.episode_code(seen["season"], seen["episode"], language)))
     put("label", words["next"])
     put("length", titles.length(after["runtime"], say))
-    put("still", art.get("thumb"))
+    put("still", art.get("tvshow.fanart" if secret else "thumb"))
     put("fanart", art.get("tvshow.fanart"))
     put("play", say["play"])
     put("open", menu_texts(language)["series"])
@@ -79,48 +82,88 @@ def write(seen, after):
     put("episode", str(after["episode"]))
 
 
-def film_over(ran_out=""):
-    """Kodi tells how the film ended, before or after the skin sees it gone: `ran_out` when it came to its end by itself."""
+def forget():
+    """Nothing written before leads to the page any more, and no cover stands."""
     with lock:
-        put("ready", RAN_OUT if ran_out and get("ready") else "")
-
-
-def comes():
-    """Whether the film that has gone leads to the page. Without word from Kodi it does not, and a late word finds nothing ready."""
-    kodi.wait_for(lambda: get("ready") != WRITTEN)
-    with lock:
-        if get("ready") == RAN_OUT:
-            return True
+        led_to_page.clear()
         put("ready", "")
-        return False
+
+
+def film_over(ran_out=""):
+    """Kodi tells how the film ended: `ran_out` when it came to its end by itself. The page opens at once, before the skin's timers see the film gone."""
+    with lock:
+        if not (ran_out and get("ready")):
+            forget()
+            return
+        led_to_page.set()
+    xbmc.executebuiltin(f"ActivateWindow({WINDOW})")
+    area_library.wait_for(f"Window.IsActive({WINDOW})", kodi.WAIT_STEPS)
+    put("ready", "")
 
 
 def ended(_=""):
-    """A film has gone: first the page of the next episode, then the row to continue, then the page below.
+    """The skin sees the film gone, before or after Kodi tells its end. With the question of the page settled: the row to continue, then the page below.
 
-    The page below would take the focus, so it stays as it is under a page that was asked for, even one Kodi is slow to open.
+    The page below would take the focus, so it stays as it is when the film led to the page, even to one that Kodi is slow to open or that has been left.
+    Without word from Kodi there is no page, and a late word finds nothing ready.
     """
-    page = comes()
-    if page:
-        xbmc.executebuiltin(f"ActivateWindow({WINDOW})")
-        area_library.wait_for(f"Window.IsActive({WINDOW})", kodi.WAIT_STEPS)
-        put("ready", "")
+    kodi.wait_for(lambda: not get("ready"))
+    with lock:
+        page = led_to_page.is_set()
+        led_to_page.clear()
+        if not page:
+            put("ready", "")
     area_home.refresh("list")
     if not page and not xbmc.getCondVisibility(f"Window.IsActive({WINDOW})"):
         area_library.after_film()
 
 
 def play(_=""):
-    """The page stays until the film is on the screen; the skin's timer lm_next_gone takes it away then."""
-    xbmc.executebuiltin(f"PlayMedia({quoted(get('file'))},noresume)")
+    area_library.once(start)
+
+
+def start():
+    """The page stays until the film is on the screen; the skin's timer lm_next_gone takes it away then. Until that or a failure it is started once."""
+    if not starting.acquire(blocking=False):
+        return
+    try:
+        xbmc.executebuiltin(f"PlayMedia({quoted(get('file'))},noresume)")
+        if area_library.wait_for("Player.HasMedia", START_STEPS):
+            area_library.wait_for(f"!Player.HasMedia | !Window.IsActive({WINDOW})", OPEN_STEPS)
+        if xbmc.getCondVisibility("Player.HasVideo"):
+            led_to_page.clear()
+    finally:
+        starting.release()
 
 
 def open_show(_=""):
-    """The cover stands while the page goes and the show's page is read."""
-    put("ready", WRITTEN)
+    leave(lambda: area_library.open_page("tvshow", get("show.ident"), season=area_library.number(get("season")), episode=area_library.number(get("episode"))))
+
+
+def open_home(_=""):
+    """Kodi opens no window under a page like this one, so the page goes first."""
+    leave(lambda: xbmc.executebuiltin("ActivateWindow(Home)", True))
+
+
+def leave(onward):
+    """The cover stands while the page goes and what comes after it opens."""
+    if stays():
+        return
+    put("ready", "1")
     try:
-        area_library.wait_for(f"Window.IsActive({COVER})", kodi.WAIT_STEPS)
-        xbmc.executebuiltin(f"Dialog.Close({WINDOW},true)", True)
-        area_library.open_page("tvshow", get("show.ident"), season=area_library.number(get("season")), episode=area_library.number(get("episode")))
+        area_library.wait_for(f"Window.IsActive({COVER}) | Player.HasVideo", kodi.WAIT_STEPS)
+        if not stays():
+            xbmc.executebuiltin(f"Dialog.Close({WINDOW},true)", True)
+            onward()
     finally:
         put("ready", "")
+
+
+def stays():
+    """Nobody leaves a page that has gone, or one whose film is there: no cover stands over a film. Back works by focus, so Play gets it again."""
+    if not xbmc.getCondVisibility(f"Window.IsActive({WINDOW})"):
+        return True
+    if xbmc.getCondVisibility("Player.HasVideo"):
+        xbmc.executebuiltin(f"SetFocus({PLAY})")
+        return True
+    return False

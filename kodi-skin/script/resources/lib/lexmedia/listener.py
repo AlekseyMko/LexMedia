@@ -9,7 +9,7 @@ import traceback
 
 import xbmc
 
-from . import area_library, artcache, calls, kodi, main
+from . import area_library, artcache, calls, kodi, main, next_episode
 
 SKIN = "skin.lexmedia"
 STOP_WITHIN_S = 4
@@ -91,6 +91,7 @@ def art_enabled():
 def serve():
     from . import area_settings
 
+    next_episode.forget()
     listener = Listener()
     kodi.home().setProperty(LISTENING, "1")
     if xbmc.getSkinDir() == SKIN:  # another skin may have a list of its own under the same number
@@ -108,6 +109,8 @@ def serve():
                 area_settings.expect_theme_reset()
             away = returning = True
         else:
+            if away:
+                next_episode.forget()
             away = False
             if returning and not area_settings.skin_in_question():
                 returning = area_settings.theme_pending().exists()

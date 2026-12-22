@@ -40,11 +40,19 @@
     </mouse>
     <keyboard>
       <browser_back>SetFocus(9990)</browser_back>
-      <browser_back mod="longpress">SetFocus(9990)</browser_back>
+      <browser_back mod="longpress">LexMedia(next_home)</browser_back>
       <escape>SetFocus(9990)</escape>
-      <escape mod="longpress">SetFocus(9990)</escape>
+      <escape mod="longpress">LexMedia(next_home)</escape>
       <backspace>SetFocus(9990)</backspace>
+      <f4 mod="alt">SetFocus(9990)</f4>
+      <browser_home>LexMedia(next_home)</browser_home>
+      <homepage>LexMedia(next_home)</homepage>
     </keyboard>
+    <remote>
+      <contentsmenu>SetFocus(9990)</contentsmenu>
+      <rootmenu>SetFocus(9990)</rootmenu>
+      <start>SetFocus(9990)</start>
+    </remote>
   </window1133>
   <FullscreenGame>
     <keyboard>

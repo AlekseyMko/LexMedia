@@ -3,6 +3,7 @@ import importlib
 import json
 import re
 import sys
+import threading
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
@@ -19,6 +20,8 @@ from lexmedia import languages, segments  # noqa: E402
 PACKAGE = "next_episode_fixture"
 NEXT_BUTTON = "ActivateWindow(1132)"
 PAGE = "ActivateWindow(1133)"
+PLAY = 'PlayMedia("/shows/1-2.mkv",noresume)'
+LATE = 3
 
 
 def episode(season, number, show=7):
@@ -29,7 +32,8 @@ def episode(season, number, show=7):
 
 
 class Kodi:
-    """One film that plays, its playlist, the settings and the windows. Every wait of the helper takes a quarter of a second of the film."""
+    """One film that plays, its playlist, the settings and the windows. Time goes on only while the helper waits.
+    The page, its cover and a film started from the page are there a few waits after they were asked for."""
 
     def __init__(self):
         self.episodes = [episode(1, 1), episode(1, 2), episode(2, 1)]
@@ -37,11 +41,17 @@ class Kodi:
         self.left, self.entries, self.now, self.chapter, self.repeat = 15, 1, 0.0, "", ""
         self.plays_on, self.stored = [], {}
         self.properties, self.windows, self.done, self.asked = {}, {"fullscreenvideo"}, [], []
-        self.slow_window, self.told = False, None
+        self.slow_window, self.later, self.wanted = False, [], {}
+        self.coming, self.covered_for, self.covers = {}, 0, []
+        self.opens_file, self.start_fails, self.counted_before = False, False, False
 
     getProperty = lambda self, name: self.properties.get(name, "")
     setProperty = lambda self, name, value: self.properties.__setitem__(name, value)
-    clearProperty = lambda self, name: self.properties.pop(name, None)
+
+    def clearProperty(self, name):
+        self.properties.pop(name, None)
+        if name == "lm.next.ready":
+            self.covered_for = 0
 
     def sees(self, condition):
         if condition.startswith("!"):
@@ -52,7 +62,7 @@ class Kodi:
             return all(self.sees(part) for part in condition.split(" + "))
         name, _, value = condition.rstrip(")").partition("(")
         if name == "Window.IsActive":
-            return value in self.windows
+            return self.cover_stands() if value == "1134" else value in self.windows
         if name == "Skin.HasSetting":
             return value in self.stored
         if name in ("Playlist.IsRepeat", "Playlist.IsRepeatOne"):
@@ -61,8 +71,9 @@ class Kodi:
             return True
         if condition.startswith("String.IsEqual(Container(860).ListItem.Season,"):
             return condition[:-1].rpartition(",")[2] == self.getProperty("lm.season")
-        return {"Player.HasVideo": bool(self.film), "Integer.IsGreater(Playlist.Length(video),1)": self.entries > 1,
+        return {"Player.HasVideo": bool(self.film), "Player.HasMedia": bool(self.film) or self.opens_file, "Integer.IsGreater(Playlist.Length(video),1)": self.entries > 1,
                 "Skin.TimerIsRunning(lm_next_ahead)": bool(self.film) and self.left <= 15 and "fullscreenvideo" in self.windows,
+                "Skin.TimerIsRunning(lm_near_end)": bool(self.film) and (self.left <= 5 or self.counted_before) and "fullscreenvideo" in self.windows,
                 "System.HasActiveModalDialog": bool(self.windows - {"fullscreenvideo", "1141"}),
                 "String.IsEmpty(Window(home).Property(lm.next.ready))": not self.getProperty("lm.next.ready")}.get(condition, False)
 
@@ -74,17 +85,43 @@ class Kodi:
     def builtin(self, command, wait=False):
         self.done.append(command)
         name, _, value = command.rstrip(")").partition("(")
-        if name == "ActivateWindow" and not self.slow_window:
+        if name == "ActivateWindow" and value == "1133":
+            self.coming |= {} if self.slow_window else {value: LATE}
+        elif name == "ActivateWindow":
             self.windows.add(value)
+        if command == "ActivateWindow(Home)":
+            self.covers.append(("Home", self.cover_stands()))
         if name == "Dialog.Close":
             self.windows.discard(value.split(",")[0])
-        if name == "PlayMedia":
+            if value.startswith("1133"):
+                self.covers.append(("closes", self.cover_stands()))
+        if name == "PlayMedia" and "1133" in self.windows:
+            self.opens_file = True
+            self.coming["film"] = LATE
+        elif name == "PlayMedia":
             self.film = None
+
+    def cover_stands(self):
+        return self.cover_is_asked_for() and self.covered_for >= LATE
+
+    def cover_is_asked_for(self):
+        return bool(self.getProperty("lm.next.ready")) and not self.film
+
+    def arrives(self, what):
+        if what != "film":
+            self.windows.add(what)
+            self.covers.append(("opens", self.cover_is_asked_for()))
+            return
+        self.opens_file = False
+        if not self.start_fails:
+            self.film, self.left = self.episodes[1], 2520
+            self.windows = self.windows - {"1133"} | {"fullscreenvideo"}
 
     def rpc(self, text):
         request = json.loads(text)
         method, asked = request["method"], request["params"]
         self.asked.append(method)
+        self.wanted[method] = asked.get("properties", [])
         answer = {"Player.GetItem": {"item": self.film}, "Settings.GetSettingValue": {"value": self.plays_on},
                   "VideoLibrary.GetEpisodes": {"episodes": self.episodes}, "VideoLibrary.GetTVShowDetails": {"tvshowdetails": {"title": "Paper Cities"}},
                   "VideoLibrary.GetSeasons": {"seasons": [{"season": one, "seasonid": 70 + one, "title": f"Season {one}"} for one in sorted({one["season"] for one in self.episodes})]},
@@ -95,9 +132,14 @@ class Kodi:
     def wait(self, seconds):
         self.now += seconds
         self.left = max(1, self.left - seconds)
-        if self.told:
-            told, self.told = self.told, None
-            told()
+        self.covered_for = self.covered_for + 1 if self.cover_is_asked_for() else 0
+        self.coming = {what: waits - 1 for what, waits in self.coming.items()}
+        for what in [what for what, waits in self.coming.items() if waits <= 0]:
+            self.coming.pop(what)
+            self.arrives(what)
+        for event in [event for event in self.later if event[0] <= self.now]:
+            self.later.remove(event)
+            event[1]()
         return self.now > 60
 
     def call(self, name, *values):
@@ -121,6 +163,7 @@ def kodi(monkeypatch):
     state.module = lambda name: importlib.import_module(f"{PACKAGE}.{name}")
     monkeypatch.setattr(state.module("wrap"), "faces", lambda: dict.fromkeys(("Regular", "Bold"), state.module("wrap").Face({})))
     monkeypatch.setattr(state.module("prompt"), "time", SimpleNamespace(monotonic=lambda: state.now))
+    monkeypatch.setattr(state.module("area_library"), "time", SimpleNamespace(monotonic=lambda: 1000 + state.now))
     state.rows = []
     monkeypatch.setattr(state.module("area_home"), "refresh", lambda what: state.rows.append((what, [*state.done], shown(state, "ready"))))
     yield state
@@ -142,8 +185,16 @@ def ends(state, by_itself=True, told="first"):
         state.call("film_over", "1" if by_itself else "")
     if told == "first":
         tell()
-    state.told = tell if told == "late" else None
+    if told == "late":
+        state.later.append((state.now, tell))
     state.call("ended")
+
+
+def on_the_page(state):
+    state.call("next_ahead")
+    ends(state)
+    assert state.done == [PAGE] and "1133" in state.windows
+    state.now += 5
 
 
 def test_an_episode_that_does_not_play_on_leads_to_the_page_of_the_next_one(kodi):
@@ -155,6 +206,18 @@ def test_an_episode_that_does_not_play_on_leads_to_the_page_of_the_next_one(kodi
     assert (shown(kodi, "title"), shown(kodi, "length"), shown(kodi, "plot")) == ("S1 E2 · Part 2", "42 min", "A plan is made.")
     assert (shown(kodi, "still"), shown(kodi, "fanart")) == ("image://still/", "image://fanart/")
     assert (shown(kodi, "play"), shown(kodi, "open")) == ("Play", "Open TV show")
+
+
+@pytest.mark.parametrize("hides, seen, plot, still", [
+    (True, 0, "", "image://fanart/"), (True, 1, "A plan is made.", "image://still/"), (False, 0, "A plan is made.", "image://still/")])
+def test_an_unseen_next_episode_keeps_its_secrets_when_the_library_does(kodi, hides, seen, plot, still):
+    kodi.episodes[1]["playcount"] = seen
+    if hides:
+        kodi.stored["hide_spoilers"] = True
+    kodi.call("next_ahead")
+    assert shown(kodi, "ready") and (shown(kodi, "plot"), shown(kodi, "still"), shown(kodi, "title")) == (plot, still, "S1 E2 · Part 2")
+    assert shown(kodi, "plot.count") == ("1" if plot else ""), "an empty plot takes no line"
+    assert "playcount" in kodi.wanted["VideoLibrary.GetEpisodeDetails"]
 
 
 def test_the_next_season_follows_the_last_episode_of_one(kodi):
@@ -283,6 +346,39 @@ def test_continue_to_next_episode_switched_in_the_last_seconds_decides_about_the
     assert (PAGE in kodi.done) is page
 
 
+@pytest.fixture
+def switched_on(kodi, monkeypatch):
+    player = kodi.module("area_player")
+    monkeypatch.setattr(player, "show", lambda *_: None)
+    monkeypatch.setattr(player.area_settings, "toggle", lambda name: setattr(kodi, "plays_on", [1, 2]))
+    return lambda: kodi.call("choose", "toggle:autoplay")
+
+
+def test_continue_to_next_episode_switched_on_in_the_seconds_of_the_countdown_plays_the_next_one(kodi, switched_on):
+    kodi.left = 4
+    kodi.call("next_ahead")
+    kodi.call("near_end")
+    assert kodi.done == []
+    switched_on()
+    assert kodi.done[0] == NEXT_BUTTON and kodi.done[-1] == PLAY and PAGE not in kodi.done
+
+
+def test_a_sleep_timer_taken_back_in_the_seconds_of_the_countdown_plays_the_next_one(kodi):
+    kodi.left, kodi.plays_on = 4, [1, 2]
+    assert kodi.module("video_sleep").arm()
+    kodi.call("near_end")
+    assert kodi.done == []
+    kodi.call("choose", "sleep:0")
+    assert NEXT_BUTTON in kodi.done and kodi.done[-1] == PLAY
+
+
+@pytest.mark.parametrize("left, counted_before", [(12, False), (40, True)])
+def test_continue_to_next_episode_switched_on_before_the_countdown_leaves_it_to_its_time(kodi, switched_on, left, counted_before):
+    kodi.left, kodi.counted_before = left, counted_before
+    switched_on()
+    assert kodi.done == []
+
+
 @pytest.mark.parametrize("choice", ["toggle:autoplay", "sleep:0"])
 def test_nothing_is_decided_before_the_last_seconds(kodi, monkeypatch, choice):
     player = kodi.module("area_player")
@@ -318,15 +414,65 @@ def test_the_page_opens_before_the_row_to_continue_is_read(kodi, told):
     assert kodi.rows == [("list", [PAGE], "")]
 
 
-def test_a_page_kodi_is_slow_to_open_keeps_its_focus(kodi, monkeypatch):
-    shows = []
-    monkeypatch.setattr(kodi.module("area_library"), "show", lambda *_: shows.append(1))
+@pytest.fixture
+def shows(kodi, monkeypatch):
+    """How often the page below was drawn anew and took the focus."""
+    drawn = []
+    monkeypatch.setattr(kodi.module("area_library"), "show", lambda *_: drawn.append(1))
     kodi.windows.add("1141")
     kodi.properties["lm.pages"] = json.dumps([{"kind": "tvshow", "id": 7}])
+    return drawn
+
+
+def test_a_page_kodi_is_slow_to_open_keeps_its_focus(kodi, shows):
     kodi.slow_window = True
     kodi.call("next_ahead")
     ends(kodi)
     assert kodi.done == [PAGE] and shows == [] and len(kodi.rows) == 1
+
+
+def test_the_page_opens_as_soon_as_kodi_tells_the_end_and_the_cover_stands_until_then(kodi):
+    kodi.call("next_ahead")
+    kodi.film = None
+    kodi.call("film_over", "1")
+    assert kodi.done == [PAGE] and kodi.covers == [("opens", True)]
+    assert not shown(kodi, "ready") and kodi.rows == [], "the row waits for the skin's timer"
+
+
+def test_the_show_opened_before_the_skin_sees_the_end_keeps_its_focus(kodi, shows, monkeypatch):
+    kodi.call("next_ahead")
+    kodi.film = None
+    kodi.call("film_over", "1")
+    monkeypatch.setattr(kodi.module("area_library"), "open_page", lambda *_, **__: None)
+    kodi.call("next_show")
+    kodi.call("ended")
+    assert "1133" not in kodi.windows and shows == [] and len(kodi.rows) == 1
+
+
+def test_a_film_started_before_the_skin_sees_the_end_has_an_end_of_its_own(kodi, shows):
+    kodi.call("next_ahead")
+    kodi.film = None
+    kodi.call("film_over", "1")
+    kodi.now += 5
+    kodi.call("next_play")
+    assert kodi.film == kodi.episodes[1]
+    ends(kodi, told="never")
+    assert shows == [1]
+
+
+def test_kodi_tells_the_end_while_the_page_is_written_and_the_page_still_opens(kodi, monkeypatch):
+    page = kodi.module("next_episode")
+    put, told = page.put, threading.Thread(target=lambda: kodi.call("film_over", "1"))
+
+    def told_meanwhile(name, value):
+        put(name, value)
+        if name == "season":
+            told.start()
+            told.join(0.3)
+    monkeypatch.setattr(page, "put", told_meanwhile)
+    kodi.call("next_ahead")
+    told.join()
+    assert kodi.done == [PAGE] and not shown(kodi, "ready")
 
 
 def test_a_film_whose_end_kodi_tells_too_late_leaves_no_cover_and_no_page(kodi):
@@ -371,7 +517,85 @@ def test_play_starts_the_next_episode_from_its_beginning_under_the_page(kodi):
     kodi.call("next_ahead")
     ends(kodi)
     kodi.module("next_episode").play()
-    assert kodi.done == [PAGE, 'PlayMedia("/shows/1-2.mkv",noresume)']
+    assert kodi.done == [PAGE, PLAY]
+
+
+def test_play_pressed_again_while_the_film_is_opened_starts_it_once(kodi):
+    on_the_page(kodi)
+    kodi.later = [(kodi.now + 2, lambda: kodi.call("next_play")), (kodi.now + 4, lambda: kodi.arrives("film"))]
+    kodi.builtin = lambda command, wait=False: (kodi.done.append(command), setattr(kodi, "opens_file", True))
+    sys.modules["xbmc"].executebuiltin = kodi.builtin
+    kodi.call("next_play")
+    assert kodi.later == [] and kodi.done == [PAGE, PLAY]
+
+
+def test_play_works_again_after_a_start_that_failed_but_not_for_the_key_still_held(kodi):
+    kodi.start_fails = True
+    on_the_page(kodi)
+    kodi.call("next_play")
+    for _ in range(5):
+        kodi.now += 0.03
+        kodi.call("next_play")
+    assert kodi.done == [PAGE, PLAY]
+    kodi.now += 5
+    kodi.start_fails = False
+    kodi.call("next_play")
+    assert kodi.done == [PAGE, PLAY, PLAY] and kodi.film == kodi.episodes[1]
+
+
+@pytest.mark.parametrize("away", ["next_show", "next_home"])
+@pytest.mark.parametrize("when", ["before", "during"])
+def test_a_page_whose_film_is_there_is_left_to_it(kodi, monkeypatch, away, when):
+    opened = []
+    monkeypatch.setattr(kodi.module("area_library"), "open_page", lambda *_, **__: opened.append(1))
+    on_the_page(kodi)
+    at = kodi.now
+
+    def film_is_there():
+        kodi.film = kodi.episodes[1]
+    if when == "before":
+        film_is_there()
+    else:
+        kodi.later = [(at, film_is_there)]
+    kodi.call(away)
+    assert kodi.film and opened == [] and kodi.done == [PAGE, "SetFocus(1201)"] and not shown(kodi, "ready")
+    assert kodi.now - at < 0.1, "nobody waits for a cover that cannot stand"
+
+
+def test_home_closes_the_page_and_opens_home_under_the_cover(kodi):
+    on_the_page(kodi)
+    kodi.call("next_home")
+    assert kodi.done == [PAGE, "Dialog.Close(1133,true)", "ActivateWindow(Home)"]
+    assert kodi.covers == [("opens", True), ("closes", True), ("Home", True)] and not shown(kodi, "ready")
+
+
+def test_home_held_brings_no_cover_over_home(kodi):
+    on_the_page(kodi)
+    kodi.call("next_home")
+    kodi.call("next_home")
+    assert kodi.done.count("ActivateWindow(Home)") == 1
+
+
+@pytest.mark.parametrize("skins", [["skin.lexmedia"], ["skin.lexmedia", "skin.estuary", "skin.lexmedia"]])
+def test_a_cover_left_by_a_helper_or_a_skin_that_went_away_is_taken_down(kodi, monkeypatch, skins):
+    sys.modules["xbmc"].Monitor = object
+    listener, settings = kodi.module("listener"), kodi.module("area_settings")
+    looks, seen = iter(skins), []
+
+    def waits(seconds):
+        seen.append(shown(kodi, "ready"))
+        if len(seen) == 1:
+            kodi.properties["lm.next.ready"] = "1" if len(skins) > 1 else shown(kodi, "ready")
+        return len(seen) > len(skins)
+    monkeypatch.setattr(listener, "Listener", lambda: SimpleNamespace(start=lambda _: None, waitForAbort=waits, art=SimpleNamespace(due=None), worker=None, running=[]))
+    monkeypatch.setattr(listener, "time", SimpleNamespace(monotonic=lambda: 10 * len(seen)))
+    monkeypatch.setattr(sys.modules["xbmc"], "getSkinDir", lambda: "skin.lexmedia" if not seen else next(looks))
+    for name in ("expect_theme_reset", "ask_after_queue"):
+        monkeypatch.setattr(settings, name, lambda *_: None)
+    monkeypatch.setattr(settings, "skin_in_question", lambda: True)
+    kodi.properties["lm.next.ready"] = "1"
+    listener.serve()
+    assert seen[0] == "" and shown(kodi, "ready") == ""
 
 
 def test_the_show_opens_on_the_next_episode_under_the_cover(kodi, monkeypatch):
@@ -381,12 +605,14 @@ def test_the_show_opens_on_the_next_episode_under_the_cover(kodi, monkeypatch):
     monkeypatch.setattr(kodi.module("area_library"), "open_page", lambda *where, **on: opened.append((*where, on, bool(shown(kodi, "ready")), "1133" in kodi.windows)))
     kodi.module("next_episode").open_show()
     assert opened == [("tvshow", "7", {"season": 1, "episode": 2}, True, False)] and not shown(kodi, "ready")
+    assert kodi.covers == [("opens", True), ("closes", True)]
 
 
 def test_a_show_that_cannot_be_read_leaves_no_cover(kodi, monkeypatch):
     def broken(*_, **__):
         raise KeyError("season")
     monkeypatch.setattr(kodi.module("area_library"), "open_page", broken)
+    on_the_page(kodi)
     with pytest.raises(KeyError):
         kodi.module("next_episode").open_show()
     assert not shown(kodi, "ready")
@@ -417,6 +643,7 @@ def lies_below(kodi, pile, season="1"):
 @pytest.mark.parametrize("number, focus", [(1, "SetFocus(860,0,absolute)"), (2, "SetFocus(860,1,absolute)")])
 def test_the_page_of_a_show_lands_on_the_asked_episode_whatever_lies_below(kodi, library, below, number, focus):
     lies_below(kodi, PILES[below])
+    kodi.film, kodi.windows = None, kodi.windows - {"fullscreenvideo"} | {"1133"}
     kodi.properties |= {"lm.next.show.ident": "7", "lm.next.season": "2", "lm.next.episode": str(number)}
     kodi.call("next_show")
     assert (kodi.getProperty("lm.season"), kodi.getProperty("lm.season.of"), kodi.done[-1]) == ("2", "7", focus)
@@ -526,11 +753,16 @@ def test_the_page_has_two_buttons_and_back_goes_to_the_show(skin_built, canvas):
     assert not re.search(r"\[\[|\{\{", ET.tostring(root, encoding="unicode"))
 
 
-def test_every_back_key_and_the_right_button_go_to_the_show(skin_out):
-    keys = ET.parse(skin_out / "lexmedia.xml").getroot().find("window1133")
-    backs = {(key.tag, key.get("mod")) for key in keys.find("keyboard")}
-    assert backs == {("browser_back", None), ("browser_back", "longpress"), ("escape", None), ("escape", "longpress"), ("backspace", None)}
-    assert {key.text for section in keys for key in section} == {"SetFocus(9990)"} and keys.find("mouse/rightclick") is not None
+def test_the_keys_that_leave_the_page_go_to_the_show_or_home(skin_out):
+    keymap = ET.parse(skin_out / "lexmedia.xml").getroot()
+
+    def keys(window, does):
+        return {(section.tag, key.tag, key.get("mod")) for section in keymap.find(window) for key in section if key.text == does}
+    back, home = keys("window1133", "SetFocus(9990)"), keys("window1133", "NotifyAll(script.lexmedia,next_home)")
+    assert back == {("mouse", "rightclick", None), ("keyboard", "browser_back", None), ("keyboard", "escape", None), ("keyboard", "backspace", None),
+                    ("keyboard", "f4", "alt"), ("remote", "contentsmenu", None), ("remote", "rootmenu", None), ("remote", "start", None)}
+    assert home == {("keyboard", "browser_home", None), ("keyboard", "homepage", None), *keys("window1141", "ActivateWindow(Home)")}
+    assert len(back | home) == sum(len(section) for section in keymap.find("window1133"))
 
 
 @pytest.mark.parametrize("canvas", ["xml", "uhd"])
@@ -581,6 +813,14 @@ def test_the_switch_follows_continue_to_next_episode_and_is_on_until_switched_of
     assert row["shape"] == "switch" and row["state"] == "!Skin.HasSetting(no_next_episode)" and row["click"] == "Skin.ToggleSetting(no_next_episode)"
     assert [one["control"] for one in rows if one["id"] != "next_episode"] == list(range(142, 166)) and row["control"] == 166
     assert 'flag("no_next_episode")' in (LIB / "next_episode.py").read_text()
+
+
+def test_the_table_of_settings_says_when_the_countdown_offers_the_next_episode(skin_built):
+    said = json.loads((SKIN / "src/areas/settings/mapping.json").read_text())["entries"]["play_next_countdown"]["effect"]
+    start = built_timers(skin_built)["lm_near_end"].findtext("start")
+    of_zero = re.search(r"String\.IsEqual\(Skin\.String\(next_countdown\),0\) \+ Integer\.IsLessOrEqual\(Player\.TimeRemaining\(secs\),(\d+)\)", start)[1]
+    assert f"({of_zero} for 0)" in said and "with Auto-Play Next Episode on" in said and "with it off" in said
+    assert said in (SKIN / "SETTINGS.md").read_text()
 
 
 @pytest.mark.parametrize("code", languages.CODES)

@@ -53,6 +53,8 @@ def toggle_setting(name):
         area_settings.toggle("auto_play_next_episode")
         next_episode.decide()
     show(kodi.home().getProperty("lm.panel"), place)
+    if name != "info":
+        prompt.near_end_again()
 
 
 def tempo():
@@ -92,9 +94,11 @@ def choose(choice):
     elif action[0] == "sleep":
         sleep_timer(action[1])
         next_episode.decide()
+        prompt.near_end_again()
     elif action[0] == "sleep_extend":
         sleep_timer((sleep_left() or 0) + panel.EXTEND_MINUTES)
         next_episode.decide()
+        prompt.near_end_again()
     elif action[0] == "sleep_video":
         with video_sleep.lock:
             sleep_timer(0)
@@ -201,4 +205,4 @@ def panel_rows(kind):
 
 PAGES = {}
 COMMANDS = {"film_started": film_started, "fit": fit, "previous": previous, "panel": open_panel, "choose": choose, "chapter": prompt.chapter, "near_end": prompt.near_end, "prompt": prompt.press, "prompt_away": prompt.withdraw, "prompt_dismiss": prompt.dismiss,
-            "next_ahead": next_episode.decide, "film_over": next_episode.film_over, "ended": next_episode.ended, "next_play": next_episode.play, "next_show": next_episode.open_show}
+            "next_ahead": next_episode.decide, "film_over": next_episode.film_over, "ended": next_episode.ended, "next_play": next_episode.play, "next_show": next_episode.open_show, "next_home": next_episode.open_home}

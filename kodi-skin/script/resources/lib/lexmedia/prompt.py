@@ -98,6 +98,16 @@ def near_end(_=""):
         offer("next", after)
 
 
+def near_end_again():
+    """Something that kept near_end() from offering was switched off after the skin's timer had called it, and the timer does not call twice."""
+    if xbmc.getCondVisibility("Skin.TimerIsRunning(lm_near_end)") and (video_sleep.remaining() or 0) <= max(1, countdown()):
+        near_end()
+
+
+def countdown():
+    return number("next_countdown", 5)
+
+
 def mode(kind):
     return xbmc.getInfoLabel(f"Skin.String(skip_{kind})")
 
@@ -117,7 +127,7 @@ def offer(kind, after=None):
     if kind == "next" and (get(".cancelled") == file or video_sleep.blocks_next()):
         return
     token, monitor = os.urandom(8).hex(), xbmc.Monitor()
-    left = segments.wait_of(kind, {name: mode(name) for name in ("intro", "credits")}, number("skip_delay", 5), number("next_countdown", 5), plays_on())
+    left = segments.wait_of(kind, {name: mode(name) for name in ("intro", "credits")}, number("skip_delay", 5), countdown(), plays_on())
     if kind != "next" and not segments.counts_down(segments.skip_key(kind, kodi.home().getProperty("lm.chapter")), skipped()):
         left = None
     if left and kind == "next":
