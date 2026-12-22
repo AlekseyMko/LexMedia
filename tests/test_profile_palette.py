@@ -1,5 +1,4 @@
 import sys
-from threading import Event
 from pathlib import Path
 from unittest.mock import Mock, patch
 from xml.etree import ElementTree as ET
@@ -14,7 +13,6 @@ def settings(monkeypatch, tmp_path):
         sys.modules["xbmcgui"].WindowXMLDialog = object
         from lexmedia import area_settings
         monkeypatch.setattr(area_settings, "xbmc", sys.modules["xbmc"])
-        monkeypatch.setattr(area_settings, "THEME_PENDING", Event())
         profile = tmp_path / "first"
         monkeypatch.setattr(area_settings, "saved_path", lambda: profile / "custom_theme.json")
         monkeypatch.setattr(area_settings, "read_kodi", lambda _: "custom")
@@ -59,16 +57,20 @@ def test_return_does_not_change_other_skin_or_lose_custom_colours(settings, monk
     write.assert_called_once_with(settings.COLOURS, "custom")
 
 
-def test_settings_sync_consumes_pending_return_before_importing_native_colours(settings, monkeypatch):
+def test_settings_sync_imports_native_colours_only_after_a_pending_return(settings, monkeypatch):
     monkeypatch.setattr(settings, "skin_string", lambda _: "forest")
     monkeypatch.setattr(settings.xbmc, "getSkinDir", lambda: "skin.lexmedia")
     colours = {settings.COLOURS: "SKINDEFAULT"}
     monkeypatch.setattr(settings, "read_kodi", colours.get)
     monkeypatch.setattr(settings, "write_kodi", colours.__setitem__)
-    settings.THEME_PENDING.set()
+    monkeypatch.setattr(settings.xbmc, "getCondVisibility", lambda _: False)
+    settings.expect_theme_reset()
     settings.sync_theme()
+    settings.mirror.assert_not_called()
+    settings.COMMANDS["restore_theme"]()
     assert colours[settings.COLOURS] == "forest"
     settings.mirror.assert_called_once_with("k_theme", "forest")
+    settings.COMMANDS["theme_saved"]()
     colours[settings.COLOURS] = "SKINDEFAULT"
     settings.sync_theme()
     settings.mirror.assert_called_with("k_theme", "oled")
@@ -87,9 +89,11 @@ def test_only_confirmed_skin_return_restores_once(settings, monkeypatch):
         monkeypatch.setattr(listener, "time", Mock(monotonic=Mock(side_effect=range(5))))
         monkeypatch.setattr(listener.xbmc, "getSkinDir", Mock(side_effect=[
             "skin.estuary", "skin.lexmedia", "skin.estuary", "skin.lexmedia", "skin.lexmedia", "skin.lexmedia"]))
-        monkeypatch.setattr(listener.xbmc, "getCondVisibility", Mock(side_effect=[True, True, False]))
+        monkeypatch.setattr(settings, "skin_in_question", Mock(side_effect=[True, True, False, False]))
+        ask = Mock(side_effect=lambda _: settings.theme_pending().unlink())
+        monkeypatch.setattr(settings, "ask_after_queue", ask)
         listener.serve()
-        observer.start.assert_called_once_with(["restore_theme"])
+        ask.assert_called_once_with("restore_theme")
 
 
 def test_custom_palette_is_profile_local(settings, tmp_path, monkeypatch):
