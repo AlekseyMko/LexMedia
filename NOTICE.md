@@ -16,7 +16,7 @@ Keep the notices for flags, photos, fonts and other assets in the Estuary tree. 
 
 ## Gallery
 
-The screenshots on the website and in the README show the following works under their own licenses. Kodi scales and crops artwork to fit its cards. The demo uses silent audio and film metadata. No films or recordings are included. The rewind screenshot shows one frame of Big Buck Bunny, (c) 2008 Blender Foundation, [www.bigbuckbunny.org](https://www.bigbuckbunny.org), under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+The screenshots on the website, in the README and in Kodi's add-on browser show the following works under their own licenses. Kodi scales and crops artwork to fit its cards. The demo uses silent audio and film metadata. No films or recordings are included. The rewind screenshot shows one frame of Big Buck Bunny, (c) 2008 Blender Foundation, [www.bigbuckbunny.org](https://www.bigbuckbunny.org), under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
 
 | Film | Poster credit and source | License |
 | --- | --- | --- |
@@ -50,4 +50,4 @@ The albums, artists and stations were made up for the demo, except for Debussy's
 | Untethered | [NASA](https://commons.wikimedia.org/wiki/File:Bruce_McCandless_II_during_EVA_in_1984.jpg) | Public domain |
 | Vacancy | [U.S. National Archives, unknown photographer](https://commons.wikimedia.org/wiki/File:City_of_Las_Vegas%2C_Las_Vegas_Boulevard_State_Scenic_Byway_-_Historic_Holiday_Motel_-_NARA_-_7717644.jpg) | Public domain |
 
-The add-on previews use LexMedia illustrations and the [CC0 photographs bundled with Estuary](kodi-skin/src/estuary/extras/home-images/LICENSE).
+The add-on previews in Kodi show the same films and albums. The add-on background was drawn for LexMedia.

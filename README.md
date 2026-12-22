@@ -21,7 +21,7 @@ The layout takes inspiration from Plezy. The library, the player and the add-ons
 - **Home.** Open your libraries straight from Home or the side menu. The mini player lets you pause or skip music without leaving Home.
 - **Movies and TV.** Choose Grid or List separately for movies and TV shows. Continue Watching shows each series once, with the next episode you haven't seen. Open an episode's menu to mark just that episode as watched.
 - **Playback.** Skipping shows a small label at the edge of the screen instead of a panel over the film. Choose what OK, Up and Down do: open the menu, pause, change the volume or jump between chapters.
-- **Music.** Browse by artist, album, genre or folder. Play or shuffle a local folder, including its subfolders.
+- **Music.** Browse by artist, album, genre, track or folder. Play or shuffle a local folder, including its subfolders.
 - **Radio and Live TV (beta).** Listen to stations and watch channels from a Kodi PVR add-on. Live TV has a channel list and a guide. Station and programme details depend on your provider.
 - **Files.** Play from a connected drive or add a source to your library.
 - **Appearance.** Pick a theme and card density, reorder or hide libraries, choose their folders, and add Kodi's favourites to the side menu. The interface comes in 24 languages.
@@ -57,7 +57,7 @@ If the switch times out, go to **Settings > Interface > Skin > Skin > LexMedia**
 
 ### Optional keyboard shortcuts
 
-For keyboards and remotes that send keyboard events, download `lexmedia.xml` from [Releases](https://github.com/AlekseyMko/LexMedia/releases/latest). Back up your keymaps, check for conflicts and copy the file to the active profile's `keymaps/` directory. Restart Kodi. On Home, title pages, library pages, playlists and search, hold Enter to open the LexMedia menu for the selected item, as the Menu key does. These shortcuts affect other skins too. Kodi does not update this file.
+For keyboards and remotes that send keyboard events, download `lexmedia.xml` from [Releases](https://github.com/AlekseyMko/LexMedia/releases/latest). Back up your keymaps, check for conflicts and copy the file to the active profile's `keymaps/` directory. Restart Kodi. On Home, title pages, library pages, playlists, search and in Music, hold Enter to open the LexMedia menu for the selected item, as the Menu key does. These shortcuts affect other skins too. Kodi does not update this file.
 
 ### Manual installation
 

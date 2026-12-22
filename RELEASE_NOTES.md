@@ -1,4 +1,4 @@
-This release adds Live TV, Files, Favourites and a choice of player buttons. Most of the fixes are about moving around with a remote.
+This release adds Live TV, Files, Favourites and a choice of player buttons, and LexMedia now works in Kodi for Windows. Most of the fixes are about moving around with a remote.
 
 ## Thank you, @Xitee1
 
@@ -14,6 +14,8 @@ Ten of the changes in this release come from [@Xitee1](https://github.com/Xitee1
 - **Library folders.** Pick the folders each library shows in Manage Libraries.
 - **Continue Watching.** Each series appears once, without episodes you have already watched.
 - **Navigation.** The focus stays where you left it on Home, in Search, in Music and after movie details.
+- **Windows.** In 0.1.0 the skin opened in Kodi for Windows, but title pages, search, music, the player menus and settings did not respond. Now they do.
+- **Themes.** Your theme comes back when you switch to another skin and return.
 - **Updates through Kodi.** Install from the LexMedia Repository once, and Kodi installs new versions for you.
 
 See the [full list of changes](https://github.com/AlekseyMko/LexMedia/blob/main/CHANGELOG.md).
@@ -24,7 +26,7 @@ See the [full list of changes](https://github.com/AlekseyMko/LexMedia/blob/main/
 - If you had turned off Player navigation, choose what Up and Down do again under Settings > Player buttons.
 - If you installed the two ZIPs, follow **Already installed the two ZIPs?** below once to get automatic updates.
 
-LexMedia is a beta for Kodi 21, tested on Linux with Kodi 21.3 and on a CoreELEC box with a TV remote. If you're new, try it in a separate profile with your own media.
+LexMedia is a beta for Kodi 21, tested on Linux with Kodi 21.3 and on a CoreELEC box with a TV remote. The Windows version of Kodi 21.3 was tested through CrossOver on a Mac, not yet on a Windows PC, so reports are welcome. If you're new, try it in a separate profile with your own media.
 
 ## Install with automatic updates
 

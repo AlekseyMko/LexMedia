@@ -18,3 +18,9 @@ Source paths: PlezyIcons.kt and SettingSymbols.kt in Plezy revision
 5fd7a2a7cb9d6791d89e035270c38e632aa4e03c. LexMedia adapts the path
 format, scale and colors and renders icons as PNGs for Kodi.
 See the bundled notices for font and image credits.
+
+The add-on previews show posters of Blender films, (c) Blender
+Foundation and Blender Studio, under CC BY 3.0 and CC BY 4.0, and
+album covers made for LexMedia. Kodi scales and crops them. Credits,
+sources and licenses for each picture:
+https://github.com/AlekseyMko/LexMedia/blob/main/NOTICE.md#gallery

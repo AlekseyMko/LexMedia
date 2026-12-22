@@ -265,13 +265,13 @@ def addon_xml(stock):
 		<assets>
 			<icon>resources/icon.png</icon>
 			<fanart>resources/fanart.jpg</fanart>
-			<screenshot>resources/home.png</screenshot>
-			<screenshot>resources/movies.png</screenshot>
-			<screenshot>resources/records.png</screenshot>
+			<screenshot>resources/home.jpg</screenshot>
+			<screenshot>resources/movies.jpg</screenshot>
+			<screenshot>resources/records.jpg</screenshot>
 		</assets>
 		<license>GPL-2.0-only (code and LexMedia translations), CC BY-SA 4.0 (Estuary artwork)</license>
-		<summary lang="en_GB">A calm ten-foot interface for films, series, music and radio</summary>
-		<description lang="en_GB">Windows without a design of their own come from Estuary by phil65 and Ichabod Fletchman (Team Kodi). Icons: Material Icons by Google, Apache License 2.0. Font: LexMedia Sans, made from Noto Sans and the Noto fonts of other scripts (Google, Noto Project Authors, Adobe), SIL Open Font License 1.1. All licences are in the folder licenses.</description>
+		<summary lang="en_GB">Films, music and radio in one place, easy to reach with a remote</summary>
+		<description lang="en_GB">A skin for people who'd rather be watching. It uses Kodi's own library and player, so your existing library works as it is. Based on Estuary by phil65 and Ichabod Fletchman (Team Kodi). Icons: Material Icons by Google, Apache License 2.0. Font: LexMedia Sans, made from Noto Sans and the Noto fonts of other scripts (Google, Noto Project Authors, Adobe), SIL Open Font License 1.1. All licences are in the folder licenses.</description>
 	</extension>
 </addon>
 """
