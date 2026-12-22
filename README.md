@@ -10,7 +10,7 @@
 
 ## Why I made it
 
-I wanted to hear one line of a film again. I pressed Left on the remote, and on my setup the controls covered half the picture and stayed there. I tried other apps and liked how Plezy handled films, but I also listen to a lot of music and radio, and I wanted those to be just as easy. So I kept Kodi's library and player and built the interface I was missing.
+I just wanted to rewind a few seconds. I pressed Left on the remote, and on my setup a panel covered half the film and stayed there. I tried other apps and liked how Plezy handled films, but music and radio matter just as much to me. So I kept Kodi, with its library and player, and built the screens I was missing.
 
 | What bothered me | What LexMedia does |
 | --- | --- |

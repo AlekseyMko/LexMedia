@@ -16,7 +16,7 @@ Keep the notices for flags, photos, fonts and other assets in the Estuary tree. 
 
 ## Gallery
 
-The screenshots on the website and in the README show the following works under their own licenses. Kodi scales and crops artwork to fit its cards. The demo uses silent audio and film metadata. No films or recordings are included.
+The screenshots on the website and in the README show the following works under their own licenses. Kodi scales and crops artwork to fit its cards. The demo uses silent audio and film metadata. No films or recordings are included. The rewind screenshot shows one frame of Big Buck Bunny, (c) 2008 Blender Foundation, [www.bigbuckbunny.org](https://www.bigbuckbunny.org), under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
 
 | Film | Poster credit and source | License |
 | --- | --- | --- |
