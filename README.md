@@ -32,7 +32,7 @@ I wanted to hear one line of a film again. I pressed Left on the remote, and on 
 ## Before you install
 
 - **Do I need a media server?** No. LexMedia uses Kodi's own library and player. It isn't a Plex or Jellyfin client. Movies and shows that an add-on such as Jellyfin for Kodi puts into the Kodi library appear like any others. [Separate server libraries](https://github.com/AlekseyMko/LexMedia/issues/49) aren't supported yet, and synced music may be missing from Music and Search.
-- **Will it run on my device?** I test on Linux with Kodi 21.3, and the main contributor tests on a CoreELEC box with a TV remote. Reports from Android, Google TV, LibreELEC and Windows are very welcome. Portrait mode on phones isn't supported.
+- **Will it run on my device?** I test on Linux with Kodi 21.3, and the main contributor tests on a CoreELEC box with a TV remote. Reports from Android, Google TV and LibreELEC are very welcome. Windows and portrait mode on phones aren't supported yet.
 - **Is it in the official Kodi repository?** Not yet. The LexMedia Repository gives you automatic updates in the meantime.
 
 ## Try it in Kodi
