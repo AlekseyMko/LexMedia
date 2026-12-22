@@ -5,7 +5,8 @@
 	<views>50,51,52</views>
 	<onload condition="String.IsEqual(Window(home).Property(lm.music.files),1)">SetFocus(52)</onload>
 	<onunload condition="!Window.Next(musicplaylist) + !Window.Next(visualisation) + !Window.Next(videos)">ClearProperty(lm.music.files,home)</onunload>
-	<onload condition="String.IsEmpty(Window(home).Property(lm.return))">Skin.Reset(music_tab)</onload>
+	<onload condition="String.IsEmpty(Window(home).Property(lm.return)) + String.IsEmpty(Window(home).Property(lm.music.tab.chosen))">Skin.Reset(music_tab)</onload>
+	<onload>ClearProperty(lm.music.tab.chosen,home)</onload>
 	<onload condition="String.IsEqual(Skin.String(music_tab),playlists) + !String.IsEmpty(Window(home).Property(lm.return))">LexMedia(music_tab_sync)</onload>
 	<onload condition="String.IsEqual(Skin.String(music_tab),playlists) + !String.IsEmpty(Window(home).Property(lm.return))">SetFocus(76,0,absolute)</onload>
 	<onload>ClearProperty(lm.return,home)</onload>

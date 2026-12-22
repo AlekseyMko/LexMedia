@@ -1,3 +1,4 @@
+import json
 from types import SimpleNamespace
 
 from test_kodi_skin_queue_edits import Row, music_area
@@ -94,7 +95,7 @@ def library(area, monkeypatch, selections, songs):
     monkeypatch.setattr(area.xbmcgui, "ListItem", Row, raising=False)
     monkeypatch.setattr(area.wrap, "faces", lambda: {"Regular": None}, raising=False)
     monkeypatch.setattr(area.wrap, "cut", lambda face, text, *rest: ([text], 0), raising=False)
-    monkeypatch.setattr(area, "say", lambda: {"load_more": "Load more", "tracks": ""})
+    monkeypatch.setattr(area, "say", lambda: {"load_more": "Load more", "back": "Back", "tracks": ""})
     monkeypatch.setattr(area.music, "counted", lambda number, words, key: str(number))
 
 
@@ -106,16 +107,18 @@ def mixed_songs(count):
 
 def every_page(area, build, options):
     """The rows of all pages as "Load more" opens them, and the size of each page."""
-    rows, sizes = [], []
+    rows, sizes, number, key = [], [], 1, area.tag_music.list_key(options)
+    area.label = lambda name: area.tag_music.address(**options) if name == "Container.FolderPath" else ""
     while True:
+        area.tell(music_pages=json.dumps({key: number}))
         shown = build(options)
-        more = shown[-1][1].properties.get("more")
-        shown, following = (shown[:-1], shown[-1][0]) if more else (shown, "")
-        rows += shown
-        sizes.append(len(shown))
-        if not more:
+        songs = [row for row in shown if "more" not in row[1].properties]
+        rows += songs
+        sizes.append(len(songs))
+        assert (shown[0][1].label == "Back") == (number > 1)
+        if shown[-1][1].label != "Load more":
             return rows, sizes
-        options = area.tag_music.options(following)
+        number += 1
 
 
 def test_pages_stay_full_and_complete_when_a_source_is_left_out(music_area, monkeypatch):
@@ -131,6 +134,29 @@ def test_pages_stay_full_and_complete_when_a_source_is_left_out(music_area, monk
     rows, sizes = every_page(area, area.tagged_grid, {"group": "artists"})
     assert [row[1].label for row in rows] == [song["artist"][0] for song in kept]
     assert sizes == [8, 8, 4]
+
+
+def test_new_albums_on_home_ask_only_for_the_pictures_they_show(music_area, monkeypatch):
+    area, _ = music_area
+    songs = [{"songid": n, "file": f"/music/{n:02}.mp3", "albumid": n // 2, "album": f"Album {n // 2:02}", "dateadded": f"2026-01-{n // 2 + 1:02}"} for n in range(2, 22)]
+    asked, pictures = [], []
+
+    def call(method, params):
+        if method == "AudioLibrary.GetSongs":
+            asked.append(params["properties"])
+            return {"songs": songs}
+        if method == "AudioLibrary.GetAlbums":
+            return {} if params["properties"] == ["artist"] else {"albums": [{"albumid": n, "displayartist": f"Band {n}", "thumbnail": f"album{n}.jpg"} for n in range(1, 11) if n != 9]}
+        return {"sources": [{"file": "/music/"}]}
+
+    configured(area, monkeypatch, {})
+    monkeypatch.setattr(area.kodi, "call", call)
+    monkeypatch.setattr(area, "own_pictures", lambda songids: pictures.append(songids) or {19: "own19.jpg", 16: "own16.jpg"})
+    cards = area.newest(3)
+    assert [(card["label"], card["subtitle"], card["thumb"]) for card in cards] == [
+        ("Album 10", "Band 10", "album10.jpg"), ("Album 09", "", "own19.jpg"), ("Album 08", "Band 8", "own16.jpg")]
+    assert cards[0]["path"] == area.tag_music.address("tracks", albums=10, title="Album 10")
+    assert "thumbnail" not in asked[0] and pictures == [[20, 18, 16], [19]]
 
 
 def test_selecting_the_source_again_brings_its_songs_back(music_area, monkeypatch):

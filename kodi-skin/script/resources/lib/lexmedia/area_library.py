@@ -1848,16 +1848,26 @@ def indexed(kind, selections):
     return SEARCH_INDEX[kind]
 
 
-def music_found(kind, query, scope):
-    """`scope` is the rule for the folders selected in Manage Libraries. Kodi holds an artist or album against each source left out on its own,
-    so one with songs in two of them would pass; the matching songs in scope tell which stay."""
+def hidden_songs(roots):
+    """The numbers of the songs in hidden folders, which the music lists leave out too, asked once while the search is open."""
+    if "hidden" not in SEARCH_INDEX:
+        songs = kodi.call("AudioLibrary.GetSongs", {"filter": search.DOTTED, "properties": ["file"]}).get("songs", [])
+        SEARCH_INDEX["hidden"] = {song["songid"] for song in songs if tag_music.hidden(song["file"], roots)}
+    return SEARCH_INDEX["hidden"]
+
+
+def music_found(kind, query, scope, hidden):
+    """`scope` is the rule for the folders selected in Manage Libraries, `hidden` the songs in hidden folders. Kodi holds an artist or album
+    against each source left out on its own, so one with songs in two of them would pass; the matching songs that count tell which stay."""
     method, key, field, properties = MUSIC[kind]
-    asked = search.music_question(field, query, properties, scope) | ({"albumartistsonly": False} if kind == "artists" else {})
+    asked = search.music_question(field, query, properties, scope, len(hidden)) | ({"albumartistsonly": False} if kind == "artists" else {})
     found = kodi.call(method, asked).get(key, [])
-    if scope and kind != "songs":
+    if kind == "songs":
+        found = [item for item in found if item["songid"] not in hidden]
+    elif scope or hidden:
         ident = "artistid" if kind == "artists" else "albumid"
         songs = kodi.call("AudioLibrary.GetSongs", {"filter": search.music_filter(field, query, scope), "properties": [ident]}).get("songs", [])
-        kept = {number for song in songs for number in (song[ident] if kind == "artists" else [song[ident]])}
+        kept = {number for song in songs if song["songid"] not in hidden for number in (song[ident] if kind == "artists" else [song[ident]])}
         found = [item for item in found if item[ident] in kept]
     return search.best(query, found, lambda item: (item[field if kind == "artists" else "title"],))
 
@@ -1885,8 +1895,9 @@ def found_for(query):
         shows, episodes = indexed("shows", selections), indexed("episodes", selections)
     if "music" not in hidden:
         from . import area_music
-        scope = category_paths.scope_rule(area_music.music_scope())
-        music = {kind: music_found(kind, query, scope) for kind in MUSIC}
+        scope = area_music.music_scope()
+        rule, dotted = category_paths.scope_rule(scope), hidden_songs(scope[0])
+        music = {kind: music_found(kind, query, rule, dotted) for kind in MUSIC}
     if "radio" not in hidden:
         stations = indexed("stations", selections)
     by_title = lambda item: (item["title"],)

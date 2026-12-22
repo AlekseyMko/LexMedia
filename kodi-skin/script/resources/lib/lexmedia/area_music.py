@@ -150,6 +150,7 @@ def album_card(tile, order, heading, density, face):
         item.setProperty("tag_path", tile["tag_path"])
     elif tile.get("more"):
         item.setProperty("more", "true")
+        item.setProperty("back", tile["back"])
     else:
         item.setProperty("lm_folder", "1")
     return tile["path"], item, True
@@ -217,9 +218,46 @@ def own_pictures(songids):
     return {songid: answer.get("songdetails", {}).get("thumbnail", "") for songid, answer in zip(songids, found)}
 
 
-def more_card(options, order, density, face):
-    tile = {"label": say()["load_more"], "subtitle": "", "path": tag_music.page_address(options, tag_music.page_of(options) + 1), "cover": "", "more": True}
-    return album_card(tile, order, options.get("title", ""), density, face)
+def pages_shown():
+    """The page of each list that is past its first, by list. The address of a list stays the same on every page, so the Back key works on
+    all of them as on the first and finds the page again from an artist or album opened there."""
+    return json.loads(kodi.home().getProperty("lm.music.pages") or "{}")
+
+
+def to_first_page(options):
+    """Whether the list was past its first page."""
+    pages = pages_shown()
+    later = pages.pop(tag_music.list_key(options), 1) > 1
+    tell(music_pages=json.dumps(pages))
+    return later
+
+
+def page_shown(options):
+    """A list opened anew starts at its first page; coming back from a list opened there and loading it again keep the page."""
+    before = tag_music.options(label("Container.FolderPath"))
+    if before != options and not tag_music.opened_from(before, options):
+        to_first_page(options)
+    return pages_shown().get(tag_music.list_key(options), 1)
+
+
+def turn(options):
+    """OK or a click on "Load more" or "Back". Both are folders, so Kodi never queues them as songs. This one cannot be opened: Kodi goes back
+    to the list on screen and loads it again, now at the other page, without a new step in its history. After "Load more" it would select
+    "Back"; the skin's timer lm_music_turned puts the focus on the first new entry below it. A script must not ask for the entries
+    meanwhile: Kodi 21.3 crashes when it is asked for a list it is just filling."""
+    shown, before = tag_music.options(label("Container.FolderPath")), int(options["before"])
+    if shown.get("group") not in tag_music.GROUPS:
+        return
+    view = GRID if label("Container.FolderPath").startswith(music.ALBUMS) else ROWS
+    forward = int(label(f"Container({view}).ListItemAbsolute({first_music_item(view)}).Property(back)") or 1) < before
+    pages = pages_shown() | {tag_music.list_key(shown): before if forward else before - 1}
+    tell(music_pages=json.dumps(pages), music_turned=str(before) if forward else "")
+
+
+def turns(page, more, make):
+    """The rows around a page: "Back" over it and "Load more" under it, made by `make` from (text, address, page shown or nothing)."""
+    return ([make(say()["back"], tag_music.turn_address(page), str(page))] if page > 1 else [],
+            [make(say()["load_more"], tag_music.turn_address(page + 1), "")] if more else [])
 
 
 def tagged_grid(options):
@@ -242,19 +280,28 @@ def tagged_grid(options):
         target = "albums" if group == "artists" else "tracks"
         subtitle = ", ".join(tracks[0].get("albumartist", [])) if group == "albums" else music.counted(len(tracks), words, "tracks")
         cards.append((tag_music.address(target, **(filters | {group: key}), title=name), name, subtitle, tracks))
-    shown, more = tag_music.paged(cards, tag_music.page_of(options))
+    shown, page, more = tag_music.paged(cards, page_shown(options))
     rows = [album_card({"label": name, "subtitle": subtitle, "path": path, "tag_path": path, "cover": cover}, order, options.get("title", ""), density, face)
             for (path, name, subtitle, _), cover in zip(shown, tag_music.covers([tracks for *_, tracks in shown], own_pictures))]
-    return rows + ([more_card(options, order, density, face)] if more else [])
+    back, onward = turns(page, more, lambda text, path, back: album_card({"label": text, "subtitle": "", "path": path, "cover": "", "more": True, "back": back},
+                                                                         order, options.get("title", ""), density, face))
+    return back + rows + onward
 
 
 def sorted_tagged(options):
     return tag_music.sorted_tracks(tagged_songs(options, pictures=False), label("Skin.String(music_sort)"), "albums" in options)
 
 
+def turn_row(text, path, back):
+    item = xbmcgui.ListItem(text, path=path)
+    item.setProperty("more", "true")
+    item.setProperty("back", back)
+    return path, item, True
+
+
 def tagged_tracks(options):
     songs = sorted_tagged(options)
-    shown, more = tag_music.paged(songs, tag_music.page_of(options))
+    shown, page, more = tag_music.paged(songs, page_shown(options))
     rows = []
     for song, picture in zip(shown, tag_music.covers([[song] for song in shown], own_pictures)):
         item = xbmcgui.ListItem(song.get("title", ""), path=song["file"])
@@ -275,21 +322,18 @@ def tagged_tracks(options):
     if rows:
         rows[0][1].setProperty("total", str(len(songs)))
         rows[0][1].setProperty("seconds", str(sum(song.get("duration", 0) for song in songs)))
-    if more:
-        path = tag_music.page_address(options, tag_music.page_of(options) + 1)
-        item = xbmcgui.ListItem(say()["load_more"], path=path)
-        item.setProperty("more", "true")
-        rows.append((path, item, True))
-    return rows
+    back, onward = turns(page, more, turn_row)
+    return back + rows + onward
+
 
 def newest(count):
     """The cards of the row on home."""
-    songs = tagged_songs({"group": "albums"})
-    entries = tag_music.entries(songs, "albums")
+    entries = tag_music.entries(tagged_songs({"group": "albums"}, pictures=False), "albums")
     entries.sort(key=lambda row: max(song.get("dateadded", "") for song in row[2]), reverse=True)
-    return [{"label": name, "subtitle": ", ".join(tracks[0].get("albumartist", [])),
-             "thumb": next((song["thumbnail"] for song in tracks if song.get("thumbnail")), ""),
-             "path": tag_music.address("tracks", albums=key, title=name)} for key, name, tracks in entries[:count]]
+    shown = entries[:count]
+    return [{"label": name, "subtitle": ", ".join(tracks[0].get("albumartist", [])), "thumb": cover,
+             "path": tag_music.address("tracks", albums=key, title=name)}
+            for (key, name, tracks), cover in zip(shown, tag_music.covers([tracks for *_, tracks in shown], own_pictures))]
 
 
 def station_list(options):
@@ -313,7 +357,9 @@ def page(value=""):
         wait_for(lambda: label("Container.FolderPath") != path or label(f"Container({ROWS}).NumItems") not in ("", "0"))
         if label("Container.FolderPath") != path:
             return
-        first = f"Container({ROWS}).ListItemAbsolute({music_rows().start})"
+        start = music_rows().start
+        start += bool(label(f"Container({ROWS}).ListItemAbsolute({start}).Property(back)"))
+        first = f"Container({ROWS}).ListItemAbsolute({start})"
         artist = label(f"{first}.Artist") if "albums" in options else ""
         cover = label(f"{first}.Art(thumb)") if "albums" in options else ""
         seconds = int(label(f"{first}.Property(seconds)") or 0)
@@ -441,10 +487,10 @@ def listed_songs():
 
 
 def shows_part():
-    """A tag list on a later page, or with "Load more" at its end."""
-    path = label("Container.FolderPath")
-    last = f"Container({ROWS}).ListItemAbsolute({int(label(f'Container({ROWS}).NumItems') or 1) - 1})"
-    return path.startswith(tag_music.SONGS) and (tag_music.page_of(tag_music.options(path)) > 1 or bool(label(f"{last}.Property(more)")))
+    """A tag list with "Back" at its start or "Load more" at its end."""
+    rows = music_rows()
+    return label("Container.FolderPath").startswith(tag_music.SONGS) and len(rows) > 0 and any(
+        label(f"Container({ROWS}).ListItemAbsolute({row}).Property(more)") for row in (rows[0], rows[-1]))
 
 
 def page_songs():
@@ -975,7 +1021,8 @@ def music_back(value=""):
     path = label("Container.FolderPath")
     options = tag_music.options(path)
     button = int(label("System.CurrentControlID") or 0)
-    quick = button == ROWS and xbmc.getCondVisibility("!Skin.HasSetting(no_quick_jumps) + Integer.IsGreater(Container(51).CurrentItem,1)")
+    quick = button == ROWS and xbmc.getCondVisibility("!Skin.HasSetting(no_quick_jumps) + Integer.IsGreater(Container(51).CurrentItem,1)"
+                                                      " + String.IsEmpty(Container(51).ListItemNoWrap(-1).Property(back))")
     root = set(options) == {"group"} and options["group"] in tag_music.GROUPS
     folder = (path and not path.startswith("plugin://") and path != kodi.home().getProperty("lm.station.open")
               and not kodi.home().getProperty("lm.music.files")) or (path.startswith(music.ALBUMS) and "path" in options)
@@ -1061,12 +1108,12 @@ def rearrange(**change):
     field, descending = change.get("field", field), change.get("descending", descending)
     order = f"{field},{'desc' if descending else 'asc'}"
     xbmc.executebuiltin(f'Skin.SetString(music_sort,"{order}")', True)
-    options = tag_music.options(label("Container.FolderPath"))
-    if tag_music.page_of(options) > 1:
-        xbmc.executebuiltin(f'Container.Update("{tag_music.page_address(options, 1)}",replace)')
-    else:
-        xbmc.executebuiltin("Container.Refresh")
-    if label("Container.FolderPath").startswith(tag_music.SONGS):
+    later = to_first_page(tag_music.options(label("Container.FolderPath")))
+    tracks = label("Container.FolderPath").startswith(tag_music.SONGS)
+    if later and tracks:
+        xbmc.executebuiltin(f"SetFocus({ROWS},1,absolute)", True)
+    xbmc.executebuiltin("Container.Refresh")
+    if tracks:
         give_focus(SORT_CHIPS[field])
         return
     wait_for(lambda: label(f"Container({GRID}).ListItemAbsolute({first_music_item(GRID)}).Property(order)") == order)
@@ -1103,6 +1150,8 @@ def radio_choose(field="", descending=None):
 
 
 def music_tab(name):
+    """The window is opened anew at the list of the tab, in its own place: Kodi then takes that list for the window's first one, and the
+    Back key leaves Music from it with any key map. Container.Update would put addresses above it that show a list without the tabs."""
     path = tag_music.address(name) if name in tag_music.GROUPS else music.ALBUMS
     if name == "playlists":
         area_library.playlists_tab("music")
@@ -1110,7 +1159,9 @@ def music_tab(name):
     else:
         xbmc.executebuiltin("Skin.Reset(music_tab)", True)
     if label("Container.FolderPath").rstrip("/") != path:
-        xbmc.executebuiltin(f'Container.Update("{path}",replace)')
+        to_first_page(tag_music.options(path))
+        tell(music_tab_chosen="1")
+        xbmc.executebuiltin(f'ReplaceWindow(Music,"{path}",return)')
         if not wait_for(lambda: label("Container.FolderPath").rstrip("/") == path):
             return
     give_focus(512)
@@ -1386,7 +1437,7 @@ def blur(picture):
     return str(file)
 
 
-PAGES = {"albums": albums_page, "tagtracks": tagged_tracks, "station": station_list}
+PAGES = {"albums": albums_page, "tagtracks": tagged_tracks, "station": station_list, "turn": turn}
 def radio_builtin():
     wanted = xbmc.getCondVisibility("Skin.HasSetting(radio_favourites)")
     groups = startup.channel_groups(RADIO_GROUPS, xbmcvfs.listdir(RADIO_GROUPS)[0]) if wanted else []

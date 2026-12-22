@@ -115,6 +115,7 @@
 	<expression name="lm_music_folder_card">String.IsEqual(ListItem.Property(lm_folder),1) | [Window.IsActive(music) + $EXP[lm_folder_grid] + ListItem.IsFolder]</expression>
 	<variable name="LM_PlaceholderMusic">
 		<value condition="ListItem.IsParentFolder">lexmedia/icons/ArrowBack.png</value>
+		<value condition="!String.IsEmpty(ListItem.Property(back))">lexmedia/icons/ChevronLeft.png</value>
 		<value condition="!String.IsEmpty(ListItem.Property(more))">lexmedia/icons/ChevronRight.png</value>
 		<value condition="Window.IsActive(favouritesbrowser)">lexmedia/icons/Star.png</value>
 		<value condition="$EXP[lm_music_folder_card]">lexmedia/icons/Folder.png</value>

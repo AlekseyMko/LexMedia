@@ -26,16 +26,16 @@
 	<expression name="lm_folder_grid">![$EXP[lm_music_files]] + ![$EXP[lm_station_page]] + !String.IsEmpty(Container.FolderPath) + !String.StartsWith(Container.FolderPath,plugin://) + Container.HasFolders</expression>
 	<expression name="lm_page_ready">String.IsEqual(Container(51).FolderPath,Window(home).Property(lm.page.path))</expression>
 	<expression name="lm_tag_tracks">String.StartsWith(Container.FolderPath,plugin://script.lexmedia/tagtracks)</expression>
-	<expression name="lm_tracks_root">[String.IsEqual(Container.FolderPath,plugin://script.lexmedia/tagtracks?group=tracks) | String.StartsWith(Container.FolderPath,plugin://script.lexmedia/tagtracks?group=tracks&amp;page=)]</expression>
-	<expression name="lm_tag_root">[String.IsEqual(Container.FolderPath,plugin://script.lexmedia/albums?group=artists) | String.StartsWith(Container.FolderPath,plugin://script.lexmedia/albums?group=artists&amp;page=)] | [String.IsEqual(Container.FolderPath,plugin://script.lexmedia/albums?group=albums) | String.StartsWith(Container.FolderPath,plugin://script.lexmedia/albums?group=albums&amp;page=)] | [String.IsEqual(Container.FolderPath,plugin://script.lexmedia/albums?group=genres) | String.StartsWith(Container.FolderPath,plugin://script.lexmedia/albums?group=genres&amp;page=)] | $EXP[lm_tracks_root]</expression>
+	<expression name="lm_tracks_root">String.IsEqual(Container.FolderPath,plugin://script.lexmedia/tagtracks?group=tracks)</expression>
+	<expression name="lm_tag_root">String.IsEqual(Container.FolderPath,plugin://script.lexmedia/albums?group=artists) | String.IsEqual(Container.FolderPath,plugin://script.lexmedia/albums?group=albums) | String.IsEqual(Container.FolderPath,plugin://script.lexmedia/albums?group=genres) | $EXP[lm_tracks_root]</expression>
 	<expression name="lm_albums_root">String.IsEqual(Container.FolderPath,plugin://script.lexmedia/albums) | String.IsEqual(Container.FolderPath,plugin://script.lexmedia/albums/) | $EXP[lm_tag_root]</expression>
 	<expression name="lm_music_plist">String.IsEqual(Skin.String(music_tab),playlists) + $EXP[lm_albums_root]</expression>
 	<variable name="LM_MusicTabName">
 		<value condition="$EXP[lm_music_plist]">$LOCALIZE[31266]</value>
-		<value condition="[String.IsEqual(Container.FolderPath,plugin://script.lexmedia/albums?group=artists) | String.StartsWith(Container.FolderPath,plugin://script.lexmedia/albums?group=artists&amp;page=)]">$LOCALIZE[133]</value>
-		<value condition="[String.IsEqual(Container.FolderPath,plugin://script.lexmedia/albums?group=albums) | String.StartsWith(Container.FolderPath,plugin://script.lexmedia/albums?group=albums&amp;page=)]">$LOCALIZE[31258]</value>
-		<value condition="$EXP[lm_tracks_root]">$LOCALIZE[31259]</value>
-		<value condition="[String.IsEqual(Container.FolderPath,plugin://script.lexmedia/albums?group=genres) | String.StartsWith(Container.FolderPath,plugin://script.lexmedia/albums?group=genres&amp;page=)]">$LOCALIZE[31223]</value>
+		<value condition="String.IsEqual(Container.FolderPath,plugin://script.lexmedia/albums?group=artists)">$LOCALIZE[133]</value>
+		<value condition="String.IsEqual(Container.FolderPath,plugin://script.lexmedia/albums?group=albums)">$LOCALIZE[31258]</value>
+		<value condition="String.IsEqual(Container.FolderPath,plugin://script.lexmedia/tagtracks?group=tracks)">$LOCALIZE[31259]</value>
+		<value condition="String.IsEqual(Container.FolderPath,plugin://script.lexmedia/albums?group=genres)">$LOCALIZE[31223]</value>
 		<value>$LOCALIZE[31227]</value>
 	</variable>
 	<variable name="LM_MusicBelow">
@@ -46,7 +46,7 @@
 	</variable>
 	<expression name="lm_station_page">[!String.IsEmpty(Window(home).Property(lm.station.open)) + String.IsEqual(Window(home).Property(lm.station.open),Container.FolderPath)] | String.StartsWith(Container.FolderPath,plugin://script.lexmedia/station)</expression>
 	<expression name="lm_station_art">$EXP[lm_station_page] | Window.IsActive(radiochannels)</expression>
-	<expression name="lm_quick_folder">!Skin.HasSetting(no_quick_jumps) + Integer.IsGreater(Container(51).CurrentItem,1)</expression>
+	<expression name="lm_quick_folder">!Skin.HasSetting(no_quick_jumps) + Integer.IsGreater(Container(51).CurrentItem,1) + String.IsEmpty(Container(51).ListItemNoWrap(-1).Property(back))</expression>
 	<expression name="lm_collection">$EXP[lm_station_page] | [$EXP[lm_tag_tracks] + !String.Contains(Container.FolderPath,albums=)]</expression>
 	<expression name="lm_folder_plays">Player.HasAudio + !$EXP[lm_station_page] + !PVR.IsPlayingRadio + String.IsEqual(Player.Folderpath,Container.FolderPath)</expression>
 	<expression name="lm_station_plays">$EXP[lm_station_page] + PVR.IsPlayingRadio + String.IsEqual(MusicPlayer.ChannelName,Window(home).Property(lm.page.station))</expression>
@@ -57,6 +57,7 @@
 	<expression name="lm_queue_last">String.IsEqual(Playlist.Position(music),Playlist.Length(music)) + !Playlist.IsRepeat</expression>
 
 	<variable name="LM_RowPlaceholder">
+		<value condition="!String.IsEmpty(ListItem.Property(back))">lexmedia/icons/ChevronLeft.png</value>
 		<value condition="!String.IsEmpty(ListItem.Property(more))">lexmedia/icons/ChevronRight.png</value>
 		<value>lexmedia/icons/MusicNote.png</value>
 	</variable>

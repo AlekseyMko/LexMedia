@@ -11,17 +11,27 @@ def make_song(path, title, albumid=1, genreid=2, number=1, disc=1, **values):
             "album": f"Album {albumid}", "genreid": [genreid], "genre": [f"Genre {genreid}"], "track": number, "disc": disc} | values
 
 
-def test_native_music_groups_leave_out_recordings_hidden_and_duplicate_songs_but_keep_songs_from_elsewhere():
+def test_native_music_groups_leave_out_hidden_and_duplicate_songs_but_keep_recordings_and_songs_from_elsewhere():
     songs = [make_song("/fixtures/Music/Albums/a.mp3", "A"), make_song("/fixtures/Music/Albums/a.mp3", "A"),
              make_song("/fixtures/Music/Radio/recording.mp3", "Radio", albumid=9), make_song("/fixtures/Music/.hidden/file.mp3", "Hidden"),
              make_song("/fixtures/Music2/outside.mp3", "Outside"), make_song("/fixtures/Music/Albums/b.mp3", "B", albumid=2, genreid=5),
              make_song("http://server:8096/Audio/1234/stream.flac", "Server", albumid=3)]
     visible = tag_music.scoped_songs(songs, "/fixtures/Music/")
-    assert [song["title"] for song in visible] == ["A", "B", "Outside", "Server"]
-    assert [(key, name, len(group)) for key, name, group in tag_music.entries(visible, "artists")] == [(3, "One", 4), (4, "Two", 4)]
-    assert [key for key, _, _ in tag_music.entries(visible, "albums")] == [1, 2, 3]
+    assert [song["title"] for song in visible] == ["A", "B", "Radio", "Outside", "Server"]
+    assert [(key, name, len(group)) for key, name, group in tag_music.entries(visible, "artists")] == [(3, "One", 5), (4, "Two", 5)]
+    assert [key for key, _, _ in tag_music.entries(visible, "albums")] == [1, 2, 3, 9]
     assert [key for key, _, _ in tag_music.entries(visible, "genres")] == [2, 5]
-    assert tag_music.selected(visible, {"artists": "3", "genres": "2", "albums": "1"}) == [visible[0], visible[2]]
+    assert tag_music.selected(visible, {"artists": "3", "genres": "2", "albums": "1"}) == [visible[0], visible[3]]
+
+
+def test_only_dots_below_a_music_folder_hide_a_song():
+    roots = ("/home/.media/Music/", "/other/", "/other/.live/", "smb://nas/music/")
+    assert not tag_music.hidden("/home/.media/Music/a.mp3", roots)
+    assert tag_music.hidden("/home/.media/Music/Album/.trash/a.mp3", roots)
+    assert tag_music.hidden("/other/.trash/a.mp3", roots)
+    assert not tag_music.hidden("/other/.live/a.mp3", roots)
+    assert tag_music.hidden("smb://nas/music/.trash/a.mp3", roots)
+    assert not tag_music.hidden("http://server/.cache/a.mp3", roots)
 
 
 def test_identically_tagged_tracks_in_distinct_files_remain_distinct():
@@ -65,15 +75,21 @@ def test_albums_without_linked_artists_keep_their_picture_and_shown_artist():
     assert {number: (album["artist"], album["thumbnail"]) for number, album in albums.items()} == {1: (["A", "B"], "a.jpg"), 2: (["Solo"], "b.jpg"), 3: ([], "")}
 
 
-def test_pages_keep_the_order_and_link_the_next_page():
+def test_pages_keep_the_order_and_end_with_the_last_one():
     rows = list(range(1201))
-    assert tag_music.paged(rows, 1) == (rows[:500], True)
-    assert tag_music.paged(rows, 3) == (rows[1000:], False)
-    assert tag_music.page_of({"group": "artists"}) == 1 and tag_music.page_of({"page": "3"}) == 3 and tag_music.page_of({"page": "x"}) == 1
-    options = tag_music.options(tag_music.address("tracks", genres=5, title="Pop & Rock"))
-    assert tag_music.options(tag_music.page_address(options, 2)) == {"group": "tracks", "genres": "5", "title": "Pop & Rock", "page": "2"}
-    assert tag_music.page_address(options | {"page": "4"}, 1) == tag_music.address("tracks", genres=5, title="Pop & Rock")
-    assert tag_music.page_address({"group": "artists", "page": "2"}, 1) == tag_music.address("artists")
+    assert tag_music.paged(rows, 1) == (rows[:500], 1, True)
+    assert tag_music.paged(rows, 3) == (rows[1000:], 3, False)
+    assert tag_music.paged(rows, 7) == (rows[1000:], 3, False)
+    assert tag_music.paged([], 2) == ([], 1, False)
+
+
+def test_lists_are_told_apart_by_their_filters():
+    artists, albums = {"group": "artists"}, {"group": "albums", "artists": "6", "title": "One"}
+    songs = {"group": "tracks", "artists": "6", "albums": "7", "title": "Album"}
+    assert tag_music.opened_from(albums, artists) and tag_music.opened_from(songs, albums) and tag_music.opened_from(songs, artists)
+    assert not tag_music.opened_from(artists, albums) and not tag_music.opened_from({"group": "genres"}, artists)
+    assert not tag_music.opened_from({}, artists) and not tag_music.opened_from({"group": "albums", "artists": "8"}, albums)
+    assert tag_music.list_key(albums) == tag_music.list_key(dict(reversed(albums.items()))) != tag_music.list_key(artists)
 
 
 def test_a_page_asks_only_for_the_pictures_it_needs():

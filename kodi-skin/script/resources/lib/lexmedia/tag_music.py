@@ -11,8 +11,9 @@ SONGS = "plugin://script.lexmedia/tagtracks"
 SONG_FIELDS = ["file", "title", "artist", "album", "albumid", "genre", "track", "disc", "duration", "year", "thumbnail", "dateadded"]
 ALBUM_FIELDS = ["thumbnail", "displayartist"]
 BLOCK = 5000
-# A list shows this many cards or tracks; "Load more" opens the next ones. Pictures are asked only for what a page shows.
+# A list shows this many cards or tracks; "Load more" shows the next ones, "Back" the previous ones. Pictures are asked only for what a page shows.
 PAGE = 500
+TURN = "plugin://script.lexmedia/turn"
 
 
 def address(group, **filters):
@@ -28,20 +29,26 @@ def fields(options, pictures=True):
     return [field for field in SONG_FIELDS if pictures or field != "thumbnail"] + [field for group, field in (("artists", "artistid"), ("genres", "genreid")) if group in options or options.get("group") == group]
 
 
-def page_of(options):
-    value = options.get("page", "")
-    return int(value) if value.isdigit() and int(value) > 0 else 1
-
-
 def paged(rows, page):
-    """The rows of a page, and whether more follow."""
-    return rows[(page - 1) * PAGE:page * PAGE], len(rows) > page * PAGE
+    """The rows of a page, its number, and whether more follow. A list that has become shorter shows its last page."""
+    page = min(page, max(1, -(-len(rows) // PAGE)))
+    return rows[(page - 1) * PAGE:page * PAGE], page, len(rows) > page * PAGE
 
 
-def page_address(options, page):
-    """The same list at another page; the first page has no number, so its address stays the one of the tab."""
-    kept = {key: value for key, value in options.items() if key not in ("group", "page")}
-    return address(options["group"], **kept, **({"page": page} if page > 1 else {}))
+def turn_address(page):
+    """The step between a page and the one before it. "Load more" and "Back" share it, so Kodi finds "Load more" selected again after "Back"."""
+    return f"{TURN}?before={page}"
+
+
+def list_key(options):
+    """One name for a list, whatever order Kodi puts its options in."""
+    return urlencode(sorted(options.items()))
+
+
+def opened_from(inner, outer):
+    """Whether a list was opened from another one: it has all its filters and one more."""
+    inner, outer = ({kind: options[kind] for kind in ("artists", "albums", "genres") if kind in options} for options in (inner, outer))
+    return outer.items() < inner.items()
 
 
 def covers(groups, own):
@@ -66,9 +73,15 @@ def source_relative(path, root):
         return []
 
 
+def hidden(path, roots):
+    """Whether a song lies in a hidden folder below the music folders. A music folder of its own inside a hidden one shows its songs."""
+    inside = [relative for relative in (source_relative(path, place) for place in roots) if relative and relative[0] != os.pardir]
+    return bool(inside) and all(any(part.startswith(".") for part in relative) for relative in inside)
+
+
 def scoped_songs(songs, root, left_out=()):
-    """Library songs without the radio recordings and hidden folders of the music folders, and without the sources left out in Manage
-    Libraries. Songs from elsewhere, such as a media server, stay."""
+    """Library songs without the hidden folders of the music folders, and without the sources left out in Manage Libraries. Songs from
+    elsewhere, such as a media server, stay."""
     roots = music.as_roots(root)
     paths, seen = [], set()
     for song in sorted(songs, key=lambda row: row.get("file", "")):
@@ -77,10 +90,7 @@ def scoped_songs(songs, root, left_out=()):
             continue
         if "://" not in path:
             path = os.path.normpath(path)
-        if not category_paths.in_scope(path, (roots, left_out)):
-            continue
-        inside = [relative for relative in (source_relative(path, place) for place in roots) if relative and relative[0] != os.pardir]
-        if inside and not any(not any(part.startswith(".") for part in relative) and relative[0].casefold() != "radio" for relative in inside):
+        if not category_paths.in_scope(path, (roots, left_out)) or hidden(path, roots):
             continue
         if path in seen:
             continue

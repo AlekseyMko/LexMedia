@@ -3294,6 +3294,7 @@
     "cartoons": "Cartoons",
     "movies": "Movies",
     "shows": "TV shows",
+    "back": "Back",
     "load_more": "Load more"
    },
    "ru": {
@@ -3340,6 +3341,7 @@
     "cartoons": "Мультфильмы",
     "movies": "Фильмы",
     "shows": "Сериалы",
+    "back": "Назад",
     "load_more": "Загрузить ещё"
    },
    "az": {
@@ -3384,6 +3386,7 @@
     "cartoons": "Cizgi filmləri",
     "movies": "Filmlər",
     "shows": "Seriallar",
+    "back": "Geri",
     "load_more": "Daha çox yüklə"
    },
    "bg": {
@@ -3428,6 +3431,7 @@
     "cartoons": "Анимационни филми",
     "movies": "Филми",
     "shows": "Сериали",
+    "back": "Назад",
     "load_more": "Зареди още"
    },
    "cs": {
@@ -3474,6 +3478,7 @@
     "cartoons": "Animované filmy",
     "movies": "Filmy",
     "shows": "Seriály",
+    "back": "Zpět",
     "load_more": "Načíst další"
    },
    "da": {
@@ -3518,6 +3523,7 @@
     "cartoons": "Tegnefilm",
     "movies": "Film",
     "shows": "Tv-serier",
+    "back": "Tilbage",
     "load_more": "Indlæs flere"
    },
    "de": {
@@ -3562,6 +3568,7 @@
     "cartoons": "Zeichentrick",
     "movies": "Filme",
     "shows": "Serien",
+    "back": "Zurück",
     "load_more": "Weitere laden"
    },
    "es": {
@@ -3606,6 +3613,7 @@
     "cartoons": "Dibujos animados",
     "movies": "Películas",
     "shows": "Series",
+    "back": "Atrás",
     "load_more": "Cargar más"
    },
    "fr": {
@@ -3650,6 +3658,7 @@
     "cartoons": "Dessins animés",
     "movies": "Films",
     "shows": "Séries",
+    "back": "Retour",
     "load_more": "Charger plus"
    },
    "hu": {
@@ -3694,6 +3703,7 @@
     "cartoons": "Rajzfilmek",
     "movies": "Filmek",
     "shows": "Sorozatok",
+    "back": "Vissza",
     "load_more": "Továbbiak betöltése"
    },
    "it": {
@@ -3738,6 +3748,7 @@
     "cartoons": "Cartoni animati",
     "movies": "Film",
     "shows": "Serie TV",
+    "back": "Indietro",
     "load_more": "Carica altri"
    },
    "ja": {
@@ -3780,6 +3791,7 @@
     "cartoons": "アニメ",
     "movies": "映画",
     "shows": "テレビ番組",
+    "back": "戻る",
     "load_more": "さらに読み込む"
    },
    "kk": {
@@ -3824,6 +3836,7 @@
     "cartoons": "Мультфильмдер",
     "movies": "Фильмдер",
     "shows": "Телехикаялар",
+    "back": "Артқа",
     "load_more": "Тағы жүктеу"
    },
    "ko": {
@@ -3866,6 +3879,7 @@
     "cartoons": "애니메이션",
     "movies": "영화",
     "shows": "TV 프로그램",
+    "back": "뒤로",
     "load_more": "더 불러오기"
    },
    "nb": {
@@ -3910,6 +3924,7 @@
     "cartoons": "Tegnefilmer",
     "movies": "Filmer",
     "shows": "TV-serier",
+    "back": "Tilbake",
     "load_more": "Last inn flere"
    },
    "nl": {
@@ -3954,6 +3969,7 @@
     "cartoons": "Tekenfilms",
     "movies": "Films",
     "shows": "Series",
+    "back": "Terug",
     "load_more": "Meer laden"
    },
    "pl": {
@@ -4000,6 +4016,7 @@
     "cartoons": "Filmy animowane",
     "movies": "Filmy",
     "shows": "Seriale",
+    "back": "Wstecz",
     "load_more": "Wczytaj więcej"
    },
    "pt": {
@@ -4044,6 +4061,7 @@
     "cartoons": "Desenhos animados",
     "movies": "Filmes",
     "shows": "Séries",
+    "back": "Voltar",
     "load_more": "Carregar mais"
    },
    "pt-PT": {
@@ -4088,6 +4106,7 @@
     "cartoons": "Desenhos animados",
     "movies": "Filmes",
     "shows": "Séries",
+    "back": "Voltar",
     "load_more": "Carregar mais"
    },
    "sv": {
@@ -4132,6 +4151,7 @@
     "cartoons": "Tecknade filmer",
     "movies": "Filmer",
     "shows": "Tv-serier",
+    "back": "Tillbaka",
     "load_more": "Läs in fler"
    },
    "tr": {
@@ -4176,6 +4196,7 @@
     "cartoons": "Çizgi filmler",
     "movies": "Filmler",
     "shows": "Diziler",
+    "back": "Geri",
     "load_more": "Daha fazla yükle"
    },
    "uz": {
@@ -4220,6 +4241,7 @@
     "cartoons": "Multfilmlar",
     "movies": "Filmlar",
     "shows": "Seriallar",
+    "back": "Orqaga",
     "load_more": "Yana yuklash"
    },
    "zh": {
@@ -4262,6 +4284,7 @@
     "cartoons": "动画",
     "movies": "电影",
     "shows": "剧集",
+    "back": "返回",
     "load_more": "加载更多"
    },
    "zh-Hant": {
@@ -4304,6 +4327,7 @@
     "cartoons": "動畫",
     "movies": "電影",
     "shows": "影集",
+    "back": "返回",
     "load_more": "載入更多"
    }
   }

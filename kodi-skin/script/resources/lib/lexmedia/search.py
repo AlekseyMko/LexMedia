@@ -8,6 +8,9 @@ TEXT = HELPER["search"]["TEXT"]
 LIMIT = {"movies": 15, "shows": 10, "episodes": 8, "artists": 6, "albums": 6, "songs": 8, "people": 6, "stations": 6}
 ROWS = 48
 MUSIC_ROWS = 200
+# Songs with a name that starts with a dot somewhere in their path; which of them are hidden depends on the music folders.
+DOTTED = {"or": [{"field": "path", "operator": "contains", "value": "/."}, {"field": "path", "operator": "contains", "value": "\\."},
+                 {"field": "filename", "operator": "startswith", "value": "."}]}
 
 
 def texts(language):
@@ -88,6 +91,6 @@ def music_filter(field, query, scope=None):
     return {"and": [scope, named]} if scope else named
 
 
-def music_question(field, query, properties, scope=None):
-    """AudioLibrary parameters for the matching items, enough of them to rank."""
-    return {"filter": music_filter(field, query, scope), "properties": properties, "limits": {"start": 0, "end": MUSIC_ROWS}}
+def music_question(field, query, properties, scope=None, dropped=0):
+    """AudioLibrary parameters for the matching items, enough of them to rank even when `dropped` of them do not count."""
+    return {"filter": music_filter(field, query, scope), "properties": properties, "limits": {"start": 0, "end": MUSIC_ROWS + dropped}}

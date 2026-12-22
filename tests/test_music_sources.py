@@ -93,7 +93,7 @@ def test_indexed_songs_support_multiple_local_and_network_sources_and_keep_songs
              "smb://nas/music/song.mp3", "/outside/song.mp3"]
     songs = [{"file": file} for file in files]
     roots = ("/music-a/", "/music-b/", "smb://nas/music/")
-    assert tag_music.scoped_songs(songs, roots) == [songs[0], songs[1], songs[4], songs[3]]
+    assert tag_music.scoped_songs(songs, roots) == [songs[0], songs[2], songs[1], songs[4], songs[3]]
 
 
 def test_indexed_songs_leave_out_sources_not_selected_and_keep_songs_from_elsewhere():

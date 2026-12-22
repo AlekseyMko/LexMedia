@@ -46,7 +46,7 @@ def area(monkeypatch):
     stations = [{"channelid": 5, "label": "Cat FM"}]
     artists = [{"artistid": 6, "artist": "Cat Stevens", "thumbnail": ""}]
     albums = [{"albumid": 7, "title": "Cat album", "artist": ["Cat Stevens"], "thumbnail": ""}]
-    songs = [{"songid": 8, "title": "Cat song", "artist": ["Cat Stevens"], "album": "Cat album", "thumbnail": ""}]
+    songs = [{"songid": 8, "title": "Cat song", "artist": ["Cat Stevens"], "album": "Cat album", "thumbnail": "", "file": "/media/music/Cat.mp3"}]
     data = {"VideoLibrary.GetMovies": ("movies", movies), "VideoLibrary.GetTVShows": ("tvshows", shows),
             "VideoLibrary.GetEpisodes": ("episodes", episodes), "PVR.GetChannels": ("channels", stations),
             "AudioLibrary.GetArtists": ("artists", artists), "AudioLibrary.GetAlbums": ("albums", albums), "AudioLibrary.GetSongs": ("songs", songs),
@@ -312,6 +312,8 @@ def test_music_in_sources_left_out_is_not_found(area, monkeypatch):
     asked = []
 
     def call(method, params):
+        if params["filter"] == module.search.DOTTED:
+            return {}
         asked.append((method, params))
         assert params["filter"]["and"][0] == rule
         if method == "AudioLibrary.GetArtists":
@@ -328,6 +330,33 @@ def test_music_in_sources_left_out_is_not_found(area, monkeypatch):
     assert [item["songid"] for item in results["songs"]] == [7, 9]
     named = [params["filter"]["and"][1]["or"][0]["field"] for _, params in asked]
     assert named == ["artist", "artist", "album", "album", "title"]
+
+
+def test_music_in_hidden_folders_is_not_found(area, monkeypatch):
+    """Number 6 has songs in a hidden folder only, 7 there and elsewhere, 8 is a radio recording and 9 a media server's song."""
+    module = area.module
+    songs = [{"songid": songid, "title": f"Cat {songid}", "artistid": [number], "albumid": number, "file": file} for songid, number, file in (
+        (61, 6, "/media/music/.trash/1.mp3"), (71, 7, "/media/music/.trash/2.mp3"), (72, 7, "/media/music/2.mp3"),
+        (81, 8, "/media/music/Radio/Station/1.mp3"), (91, 9, "http://server/.cache/1.mp3"))]
+    asked = []
+
+    def call(method, params):
+        asked.append((method, params))
+        if method == "AudioLibrary.GetArtists":
+            return {"artists": [{"artistid": number, "artist": f"Cat {number}"} for number in (6, 7, 8, 9)]}
+        if method == "AudioLibrary.GetAlbums":
+            return {"albums": [{"albumid": number, "title": f"Cat {number}"} for number in (6, 7, 8, 9)]}
+        return {"songs": [song for song in songs if params["filter"] != module.search.DOTTED or "/." in song["file"]]}
+
+    monkeypatch.setattr(module.kodi, "call", call)
+    area.hidden.update({"hide_movies", "hide_cartoons", "hide_series", "hide_radio"})
+    results = module.found_for("cat")
+    assert [item["artistid"] for item in results["artists"]] == [7, 8, 9]
+    assert [item["albumid"] for item in results["albums"]] == [7, 8, 9]
+    assert [item["songid"] for item in results["songs"]] == [72, 81, 91]
+    assert all(params["limits"]["end"] == module.search.MUSIC_ROWS + 2 for _, params in asked if "limits" in params)
+    module.found_for("cat")
+    assert [params["filter"] for _, params in asked].count(module.search.DOTTED) == 1
 
 
 def test_search_starts_anew_when_the_music_folders_change(area, monkeypatch):
