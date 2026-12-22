@@ -7,7 +7,7 @@
 <invalidcolor>lm_error</invalidcolor>
 <textoffsetx>{{16}}</textoffsetx>
 <aligny>center</aligny>
-<set name="shape" value="'st_row_only' if native else 'box' + str(radius)"/>
+<set name="shape" value="'st_row_mid' if native else 'box' + str(radius)"/>
 <repeat kind="('','alt')">
 <[[kind]]texturefocus border="{{radius}}" colordiffuse="[[row_fill]]">lexmedia/[[canvas]]/[[shape]].png</[[kind]]texturefocus>
 <[[kind]]texturenofocus border="{{radius}}" colordiffuse="[[rest]]">lexmedia/[[canvas]]/[[shape]].png</[[kind]]texturenofocus>

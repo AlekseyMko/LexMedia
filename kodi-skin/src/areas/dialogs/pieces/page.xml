@@ -52,7 +52,7 @@
 	<onright></onright>
 </control>
 <control type="grouplist" id="5">
-	<description>The settings of the category. Kodi copies the rows from the controls below, so none can know where its group starts or ends: native ones all have the large corners.</description>
+	<description>The settings of the category. Kodi copies the rows from the controls below, so none can know where its group starts or ends: native ones all have the small corners, which keep a group together.</description>
 	<left>{{sx}}</left>
 	<top>{{top}}</top>
 	<width>{{sw}}</width>

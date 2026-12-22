@@ -27,7 +27,7 @@ def test_native_settings_matches_the_settings_pane(skin_built, canvas, scale):
         row = control(ident)
         for tag, tint in (("texturefocus", "$VAR[LM_FocusFill]"), ("texturenofocus", "$VAR[LM_Profile_surface]")):
             texture = row.find(tag)
-            assert texture.text == f"lexmedia/{canvas}/st_row_{'mid' if ident == 10 else 'only'}.png", ident
+            assert texture.text == f"lexmedia/{canvas}/st_row_{'only' if ident == 20 else 'mid'}.png", ident
             assert float(texture.attrib["border"]) == 20 * scale
             assert texture.attrib["colordiffuse"] == tint
         assert row.findtext("focusedcolor") == "$VAR[LM_FocusInk]"

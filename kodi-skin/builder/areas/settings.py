@@ -544,7 +544,7 @@ def pane_variables():
         off = f'\t\t<value condition="!{escape(bracket(row["enabled"]))}">lm_textFaint</value>\n' if row.get("enabled") else ""
         out.append(f'\t<variable name="LM_SetInk_{control}">\n{off}\t\t<value condition="Control.HasFocus({control})">$VAR[LM_FocusInk]</value>\n\t\t<value>lm_text</value>\n\t</variable>\n'
                    f'\t<variable name="LM_SetMuted_{control}">\n{off}\t\t<value condition="Control.HasFocus({control}) + $EXP[lm_pointer]">lm_textMuted</value>\n'
-                   f'\t\t<value condition="Control.HasFocus({control})">99000000</value>\n\t\t<value>lm_textMuted</value>\n\t</variable>\n'
+                   f'\t\t<value condition="Control.HasFocus({control})">lm_onFocusMuted</value>\n\t\t<value>lm_textMuted</value>\n\t</variable>\n'
                    f'\t<variable name="LM_SetKnob_{control}">\n\t\t<value condition="Control.HasFocus({control}) + ![$EXP[lm_pointer]]">lm_focusFill</value>\n'
                    f'\t\t<value>lm_background</value>\n\t</variable>\n')
     return "".join(out)

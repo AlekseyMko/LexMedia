@@ -314,7 +314,8 @@ def build(out):
     patch(target)
     stock_style.style(target / "xml")
 
-    palettes, stock = tokens()["themes"]["palettes"], (target / "colors/defaults.xml").read_text()
+    palettes = {theme: given | palette.on_focus(given["background"]) for theme, given in tokens()["themes"]["palettes"].items()}
+    stock = (target / "colors/defaults.xml").read_text()
     for file in (target / "colors").glob("*.xml"):
         file.unlink()
     for theme, file in THEMES.items():
