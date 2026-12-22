@@ -27,9 +27,9 @@ def test_migration_switches_away_from_lexmedia_before_reinstalling_the_skin(guid
     assert "switch back to LexMedia" in steps[skin:]
 
 
-def candidate(folder, helper="0.2.0"):
+def candidate(folder, helper="0.2.0", skin="0.1.0"):
     sums = []
-    for name, version in (("skin.lexmedia", "0.1.0"), ("script.lexmedia", helper)):
+    for name, version in (("skin.lexmedia", skin), ("script.lexmedia", helper)):
         path = folder / f"{name}-{version}.zip"
         with zipfile.ZipFile(path, "w") as archive:
             root = ET.Element("addon", id=name, version=version)
@@ -79,3 +79,35 @@ def test_outdated_helper(tmp_path):
     candidate(tmp_path, "0.1.9")
     with pytest.raises(ValueError, match="helper"):
         publish(tmp_path, tmp_path / "site", "v0.1.0")
+
+
+def test_nightly_channel_is_a_separate_repository(tmp_path):
+    candidate(tmp_path, "0.2.0+7", "0.1.0+7")
+    site = tmp_path / "nightly"
+    publish(tmp_path, site, "v0.1.0+7", channel="nightly")
+    addons = {addon.get("id"): addon.get("version") for addon in ET.parse(site / "addons.xml").getroot()}
+    assert addons == {"repository.lexmedia.nightly": "1.0.0", "script.lexmedia": "0.2.0+7", "skin.lexmedia": "0.1.0+7"}
+    package = site / "repository.lexmedia.nightly/repository.lexmedia.nightly-1.0.0.zip"
+    assert (site / "repository.lexmedia.nightly.zip").read_bytes() == package.read_bytes()
+    with zipfile.ZipFile(package) as archive:
+        root = ET.fromstring(archive.read("repository.lexmedia.nightly/addon.xml"))
+    assert root.get("name") == "LexMedia Nightly Repository"
+    assert root.find("extension/dir").findtext("datadir") == "https://alekseymko.github.io/LexMedia/kodi-nightly/"
+    assert (site / "skin.lexmedia/skin.lexmedia-0.1.0+7.zip").is_file()
+
+
+def test_nightly_helper_satisfies_its_base_requirement(tmp_path):
+    candidate(tmp_path, "0.2.0+7", "0.1.0+7")
+    publish(tmp_path, tmp_path / "nightly", "v0.1.0+7", channel="nightly")
+    old = tmp_path / "old"
+    old.mkdir()
+    candidate(old, "0.1.9+7", "0.1.0+7")
+    with pytest.raises(ValueError, match="helper"):
+        publish(tmp_path / "old", tmp_path / "old-site", "v0.1.0+7", channel="nightly")
+
+
+@pytest.mark.parametrize("bad", ["0.1.0-7", "0.1.0+main.7", "0.1.0+"])
+def test_build_numbers_are_plain_integers(tmp_path, bad):
+    candidate(tmp_path, "0.2.0", bad)
+    with pytest.raises(ValueError):
+        publish(tmp_path, tmp_path / "site", f"v{bad}", channel="nightly")
