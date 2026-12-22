@@ -4,57 +4,83 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LexMedia | A living room skin for Kodi 21</title>
-<meta name="description" content="See LexMedia in Kodi 21. Explore the movie grid, music library, mini player and settings in eight screenshots.">
+<meta name="description" content="A free Kodi 21 skin for people who'd rather be watching. Films, music and radio in one place, easy to reach with a remote.">
 <link rel="stylesheet" href="style.css">
 <link rel="icon" href="images/icon.png">
 </head>
 <body>
 <header>
 <a class="brand" href="#top"><img src="images/icon.png" width="38" height="38" alt="">LexMedia</a>
-<nav><a href="#tour">Gallery</a><a href="#features">Features</a><a href="#install">Install</a></nav>
+<nav><a href="#story">Story</a><a href="#tour">Gallery</a><a href="#features">Features</a><a href="#questions">Questions</a><a href="#install">Install</a></nav>
 <a class="github" href="https://github.com/AlekseyMko/LexMedia">GitHub ↗</a>
 </header>
 <main id="top">
 <section class="hero">
 <div>
-<div class="eyebrow">Kodi 21 skin &nbsp; / &nbsp; Beta</div>
-<h1>Movie night.<br><span>Music all day.</span></h1>
-<p>Browse your Kodi library from the sofa. Choose a film, find the next episode or play an album.</p>
-<div class="actions"><a class="cta" href="#install">How to install ↓</a><a href="#tour">Explore the skin</a></div>
+<div class="eyebrow">Free Kodi 21 skin &nbsp; / &nbsp; Beta</div>
+<h1>For people who'd<br><span>rather be watching.</span></h1>
+<p>Films, music and radio in one place,<br>easy to reach with a remote.</p>
+<div class="actions"><a class="cta" href="#install">Try it in Kodi ↓</a><a href="#story">Why I built it</a></div>
 </div>
-<a class="tv" href="images/showcase/home.png"><img src="images/showcase/home.png" width="1280" height="720" alt="Open the full Kodi Home screen with Blender films and independent music"></a>
+<a class="tv" href="images/showcase/playing.png"><img src="images/showcase/playing.png" width="1280" height="720" alt="Kodi Home with film posters, albums and a song playing in the bar below"></a>
+</section>
+<section id="story">
+<div>
+<div class="eyebrow">Why I built it</div>
+<h2>I wanted to keep Kodi and change the screens</h2>
+<p>I watch films and listen to music and radio in Kodi, from the sofa, with a remote. On my setup, skipping back a few seconds opened a panel over half the picture, and it stayed there until I pressed Back.</p>
+<p>I tried Jellyfin with Plezy and Moonfin. I liked how Plezy handles films, but I also need music and radio. So I stayed with Kodi and made a skin with a layout inspired by Plezy.</p>
+<p>The library, the player and the add-ons are still Kodi's. LexMedia changes how you get to them.</p>
+</div>
+<figure>
+<a href="images/showcase/rewind.jpg"><img loading="lazy" src="images/showcase/rewind.jpg" width="1280" height="720" alt="Big Buck Bunny playing in LexMedia during a skip back, with two small labels at the left edge"></a>
+<figcaption>A one-minute skip back. The labels on the left show how far you went and where you are.</figcaption>
+</figure>
 </section>
 <section id="tour">
 <div class="eyebrow">Gallery</div>
-<h2>Inside LexMedia</h2>
+<h2>What it looks like</h2>
 <div class="tabs" aria-label="Choose a Kodi screen" role="group">
-<button aria-pressed="false" data-id="showcase/home" data-text="Home shows recently added movies and albums.">Home</button>
-<button aria-pressed="true" data-id="showcase/movies" data-text="Browse animated films from Blender Studio.">Movies</button>
-<button aria-pressed="false" data-id="showcase/records" data-text="Browse albums by Purrple Cat and Josh Woodward.">Albums</button>
-<button aria-pressed="false" data-id="showcase/songs" data-text="The sort controls stay above the track list as you scroll.">Tracks</button>
-<button aria-pressed="false" data-id="showcase/playing" data-text="Control playback from the bottom of the Home screen.">Mini player</button>
-<button aria-pressed="false" data-id="appearance" data-text="Choose a palette and the size and spacing of your cards.">Appearance</button>
-<button aria-pressed="false" data-id="libraries" data-text="Arrange your libraries and hide the ones you don't use.">Libraries</button>
-<button aria-pressed="false" data-id="advanced" data-text="Reach Kodi's advanced settings from the same menu.">Advanced</button>
+<button aria-pressed="true" data-id="showcase/movies" data-text="Movies in a grid, with filters, sorting and shuffle at the top. You can switch to a list.">Movies</button>
+<button aria-pressed="false" data-id="showcase/home" data-text="New films and albums. Your libraries are at the top and in the side menu.">Home</button>
+<button aria-pressed="false" data-id="showcase/records" data-text="Music by album. You can also browse by artist, genre, track or folder.">Albums</button>
+<button aria-pressed="false" data-id="showcase/songs" data-text="All tracks in one list. The toolbar stays at the top while you scroll.">Tracks</button>
+<button aria-pressed="false" data-id="showcase/playing" data-text="Music keeps playing while you browse. The controls are at the bottom of Home.">Mini player</button>
+<button aria-pressed="false" data-id="showcase/radio" data-text="Stations in a list, with artwork for the selected one on the right.">Radio</button>
+<button aria-pressed="false" data-id="appearance" data-text="Change the theme, the size of the cards and what the side menu shows.">Appearance</button>
+<button aria-pressed="false" data-id="libraries" data-text="Reorder your libraries, hide the ones you don't use and choose their folders.">Libraries</button>
 </div>
 <figure>
 <a id="zoom" href="images/showcase/movies.png"><img id="screen" loading="lazy" src="images/showcase/movies.png" width="1280" height="720" alt="Blender films in the movie grid"></a>
-<figcaption id="caption" aria-live="polite">Browse animated films from Blender Studio.</figcaption>
+<figcaption id="caption" aria-live="polite">Movies in a grid, with filters, sorting and shuffle at the top. You can switch to a list.</figcaption>
 </figure>
 </section>
 <section id="features">
 <div class="eyebrow">Features</div>
-<h2>Made for the sofa</h2>
+<h2>Made for a remote</h2>
 <div class="features">
-<article><h3>Movies &amp; TV</h3><p>Choose Grid or List separately for movies and TV shows. Open an episode's menu to mark just that episode as watched.</p></article>
-<article><h3>Music &amp; radio</h3><p>Browse scanned music by artist, album or genre. Radio List shows station details when your PVR provider supplies them.</p></article>
-<article><h3>Mini player</h3><p>The mini player shows the current track at the bottom of the Home screen. Pause or resume music right there.</p></article>
-<article><h3>Library layout</h3><p>Reorder or hide libraries in Manage Libraries. Change the size and spacing of cards in Appearance.</p></article>
+<article><h3>Skipping keeps the picture clear</h3><p>Left and Right show a small label at the edge of the screen. No panel opens over the film.</p></article>
+<article><h3>Libraries open from Home</h3><p>Movies, TV shows, music and radio have their own buttons on Home and in the side menu.</p></article>
+<article><h3>Back keeps your place</h3><p>Open a film and press Back. You return to the same film in the list.</p></article>
+<article><h3>Mini player</h3><p>Pause or skip music from Home without opening the full player.</p></article>
+<article><h3>Continue Watching</h3><p>Each series appears once, with the next episode you haven't seen.</p></article>
+<article><h3>Player buttons</h3><p>Set OK, Up and Down to open the menu, pause, change the volume or jump between chapters.</p></article>
+</div>
+<p class="also">Also included: Live TV (beta) with a guide, playback from USB drives and other Kodi sources, music folders with shuffle, Kodi's favourites, colour themes and 24 languages.</p>
+</section>
+<section id="questions">
+<div class="eyebrow">Questions</div>
+<h2>Before you install</h2>
+<div class="features">
+<article><h3>Do I need a server?</h3><p>No. LexMedia uses Kodi's own library and player, so films you already have in Kodi will be there.</p></article>
+<article><h3>Does it work with Plex or Jellyfin?</h3><p>It isn't a client for either. Movies and shows that an add-on has put into the Kodi library appear like any others. Separate server libraries aren't supported yet.</p></article>
+<article><h3>Which devices does it run on?</h3><p>It's tested on Linux with Kodi 21.3 and on a CoreELEC box with a TV remote. Windows isn't supported yet. If you try it on Android or LibreELEC, please let me know how it goes.</p></article>
+<article><h3>Is it stable?</h3><p>It's a beta, so expect some bugs. It isn't in the official Kodi repository yet. If something doesn't work, <a href="https://github.com/AlekseyMko/LexMedia/issues">open an issue</a> and mention your device and remote.</p></article>
 </div>
 </section>
 <section id="install">
-<div><div class="eyebrow">Installation</div><h2>Try LexMedia</h2>
-<p>Beta for Kodi 21, tested on Linux with Kodi 21.3. Try it in a separate profile. Leave automatic updates enabled in Kodi to receive new releases of the skin and helper.</p>
+<div><div class="eyebrow">Installation</div><h2>Install LexMedia</h2>
+<p>Kodi's default skin stays installed, so you can switch back at any time. You can also try LexMedia in a separate Kodi profile first. With automatic updates on, Kodi installs new versions for you.</p>
 <a class="cta" href="kodi/repository.lexmedia.zip" download>Download repository ZIP ↓</a></div>
 <div>
 <ol>

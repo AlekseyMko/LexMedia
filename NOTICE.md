@@ -16,7 +16,7 @@ Keep the notices for flags, photos, fonts and other assets in the Estuary tree. 
 
 ## Gallery
 
-The screenshots on the website and in the README show the following works under their own licenses. Kodi scales and crops artwork to fit its cards. The demo uses silent audio and film metadata. No films or recordings are included.
+The screenshots on the website and in the README show the following works under their own licenses. Kodi scales and crops artwork to fit its cards. The demo uses silent audio and film metadata. No films or recordings are included. The radio stations and their covers were made up for the demo. The rewind screenshot shows one frame of Big Buck Bunny, (c) 2008 Blender Foundation, [www.bigbuckbunny.org](https://www.bigbuckbunny.org), under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
 
 | Film | Poster credit and source | License |
 | --- | --- | --- |
@@ -42,6 +42,5 @@ The screenshots on the website and in the README show the following works under 
 | Breadcrumbs | [Josh Woodward](https://commons.wikimedia.org/wiki/File:Breadcrumbs_%28album%29.jpg) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | The Wake | [Josh Woodward](https://commons.wikimedia.org/wiki/File:Josh-Woodward-The-Wake-Cover.jpg) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | Ashes | [Josh Woodward](https://commons.wikimedia.org/wiki/File:Josh_Woodward_-_Ashes_-_cover.jpg) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
-| Memories Overlooked: A Tribute to The Caretaker | [Nmesh](https://commons.wikimedia.org/wiki/File:Memories_Overlooked_-_A_Tribute_to_The_Caretaker.jpg) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 
 The add-on previews use LexMedia illustrations and the [CC0 photographs bundled with Estuary](kodi-skin/src/estuary/extras/home-images/LICENSE).
