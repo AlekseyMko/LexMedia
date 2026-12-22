@@ -117,7 +117,8 @@ def test_file_queue_builds_each_file_once_across_batches(music_area, monkeypatch
     monkeypatch.setattr(area, "keep", lambda *_: None)
     area.queue_up(files)
     assert player.files == files
-    assert queries == [{"properties": ["file"]}]
+    folder = files[0].rpartition("/")[0] + "/"
+    assert queries == [{"properties": ["file"], "filter": {"field": "path", "operator": "is", "value": [folder]}, "limits": {"start": 0, "end": 5000}}]
     assert batches == [[{"songid": song_id} for song_id in range(1, 51)],
                        [{"songid": song_id} for song_id in range(51, 101)] + [{"file": file} for file in files[100:]]]
 

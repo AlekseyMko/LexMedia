@@ -185,7 +185,8 @@ def test_restore_submits_file_queue_before_opening_saved_index(playing, monkeypa
     monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda condition: indexed if condition == "Library.HasContent(music)" else player.visible(condition))
     area.park(songs, 2, 30)
     first = calls.index(("Playlist.Clear", {"playlistid": 0}))
-    expected = [("AudioLibrary.GetSongs", {"properties": ["file"]})] if indexed else []
+    folder = {"field": "path", "operator": "is", "value": [songs[0]["file"].rpartition("/")[0] + "/"]}
+    expected = [("AudioLibrary.GetSongs", {"properties": ["file"], "filter": folder, "limits": {"start": 0, "end": 5000}})] if indexed else []
     expected += [
         ("Playlist.Add", {"playlistid": 0, "item": [{"songid": 100 + at} for at in range(len(songs))] if indexed else songs}),
         ("Player.Open", {"item": {"playlistid": 0, "position": 2}, "options": {"shuffled": False}}),

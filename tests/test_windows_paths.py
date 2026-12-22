@@ -99,6 +99,15 @@ def test_library_songs_of_a_drive_follow_the_selected_folders(monkeypatch):
     assert tag_music.scoped_songs(songs, ("C:\\Music\\",), ("C:\\Books\\",)) == songs[2:]
 
 
+@pytest.mark.parametrize("file, folders", [
+    ("C:\\Music\\a.mp3", {"C:\\Music\\"}), ("C:\\Music\\\\x\\a.mp3", {"C:\\Music\\\\x\\", "C:\\Music\\x\\"}), ("\\\\server\\share\\a.mp3", {"\\\\server\\share\\"}),
+    ("smb://server/Music/a.mp3", {"smb://server/Music/"}), ("smb://server/Music//x/a.mp3", {"smb://server/Music//x/", "smb://server/Music/x/"}),
+    ("http://server/Audio/7/stream?at=/x/y", {"http://server/Audio/7/", "http://server/Audio/7/stream?at=/x/"})])
+def test_the_library_is_asked_for_the_folder_of_a_file_as_it_spells_it(monkeypatch, file, folders):
+    monkeypatch.setattr(tag_music, "os", WINDOWS)
+    assert tag_music.folders_of([file]) == folders
+
+
 def test_similar_films_are_asked_for_by_the_name_of_the_file(areas, monkeypatch):
     kept = {}
     film = {"title": "A", "file": "C:\\Films\\A\\A (2020).mkv"}
