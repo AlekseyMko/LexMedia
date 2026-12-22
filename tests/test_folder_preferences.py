@@ -65,7 +65,7 @@ def test_changed_roots_drop_previous_track_count_even_at_same_url(profile, monke
     with patch.dict(sys.modules, {key: Mock() for key in ("xbmc", "xbmcaddon", "xbmcgui")}):
         sys.modules["xbmcgui"].WindowXMLDialog = object
         from lexmedia import area_settings
-        props = Window({"lm.page.path": "plugin://script.lexmedia/tagtracks?group=tracks", "lm.page.facts": "9 songs"})
+        props = Window({"lm.page.path": "plugin://script.lexmedia/tagtracks?group=tracks", "lm.page.facts": "9 tracks"})
         api = Mock()
         api.spoken.return_value = "de"
         api.home.return_value = props

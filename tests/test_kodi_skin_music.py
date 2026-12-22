@@ -21,17 +21,17 @@ def test_sort_by_date_and_both_ways():
     assert music.sort_of("size,asc") == ("name", False)
 
 
-@pytest.mark.parametrize("number, words", [(1, "1 песня"), (2, "2 песни"), (5, "5 песен"), (11, "11 песен"), (21, "21 песня"), (112, "112 песен"), (266, "266 песен")])
+@pytest.mark.parametrize("number, words", [(1, "1 трек"), (2, "2 трека"), (5, "5 треков"), (11, "11 треков"), (21, "21 трек"), (112, "112 треков"), (266, "266 треков")])
 def test_russian_counts(number, words):
     assert music.counted(number, RU, "tracks") == words
 
 
-def test_facts_count_songs_and_show_the_duration():
-    assert music.facts("", 266, "18:36:48", RU) == "266 песен · 18 ч 37 мин"
-    assert music.facts("2001", 9, "36:51", RU) == "2001 · 9 песен · 37 мин"
-    assert music.facts("0", 1, "", EN) == "1 song"
-    assert music.facts("", 1, "", music.texts("de")) == "1 Lied"
-    assert music.facts("", 12, "", music.texts("de")) == "12 Lieder"
+def test_facts_count_tracks_and_show_the_duration():
+    assert music.facts("", 266, "18:36:48", RU) == "266 треков · 18 ч 37 мин"
+    assert music.facts("2001", 9, "36:51", RU) == "2001 · 9 треков · 37 мин"
+    assert music.facts("0", 1, "", EN) == "1 track"
+    assert music.facts("", 1, "", music.texts("de")) == "1 Track"
+    assert music.facts("", 12, "", music.texts("de")) == "12 Tracks"
     assert music.facts("", 0, "", EN) == ""
 
 

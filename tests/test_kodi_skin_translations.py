@@ -193,6 +193,7 @@ def test_settings_entries_match_the_pages_they_open():
     themes = {row["id"]: row["title"] for row in settings.theme_rows()}
     assert themes["theme_custom"] == settings.own("custom") == settings.page_title("custom_theme")
     assert themes["theme_oled"] == palette.THEME_NAMES["oled"]
+    assert set(themes["theme_oled"].values()) == {"OLED"}
 
 
 def test_player_panel_titles_and_switches_match_their_labels(built_xml):
@@ -215,7 +216,7 @@ def test_player_panel_titles_and_switches_match_their_labels(built_xml):
 def test_search_music_and_library_terms_match_in_every_language():
     from builder import assemble
     from builder.areas.library import SORTS
-    from lexmedia import filter_rows, search
+    from lexmedia import edit, filter_rows, search
 
     strings = assemble.all_strings()
     sorts = dict(SORTS)
@@ -226,11 +227,34 @@ def test_search_music_and_library_terms_match_in_every_language():
         assert words["date"] == strings["31402"][code]
         assert search.texts(code)["songs"] == strings["31259"][code]
         assert search.texts(code)["stations"] == strings["31265"][code]
-        assert menu.texts(code)["select_collection"] == strings["31278"][code]
+        actions, fields = menu.texts(code), edit.texts(code)
+        assert actions["select_collection"] == actions["collection"] == fields["collection"] == strings["31278"][code]
+        assert fields["label"] == fields["tags"] == strings["31297"][code]
+        assert fields["contentRating"] == filter_rows.texts(code)["mpaa"]
         for field in ("mpaa", "rating"):
             assert filter_rows.texts(code)[field] == strings[str(sorts[field])][code]
         for index, phrase in enumerate(words["tracks"]):
             assert phrase.replace("{}", "").strip() == strings[str(31407 + index)][code]
+
+
+def test_track_search_placeholders_and_station_actions():
+    from builder import assemble
+
+    strings = assemble.all_strings()
+    assert strings["31250"]["en"] == "Find a movie, show or track…"
+    assert strings["31250"]["de"] == "Film, Serie oder Track suchen…"
+    for code, action in (("en", "Play tracks"), ("de", "Tracks wiedergeben")):
+        assert strings["31259"][code] == "Tracks"
+        assert strings["31417"][code] == action
+    assert music.texts("ru")["name"] == "Название"
+    assert music.texts("cs")["name"] == "Název"
+
+
+@pytest.mark.parametrize("code, term", [("en", "collection"), ("de", "Sammlung")])
+def test_collection_actions_use_the_same_term_as_the_picker(code, term):
+    actions = menu.texts(code)
+    for key in ("collection_name", "collection_created", "collection_added", "removeset", "remove_confirm", "removed", "remove_failed"):
+        assert term.casefold() in actions[key].casefold()
 
 
 def calls_in_scope(tree):
