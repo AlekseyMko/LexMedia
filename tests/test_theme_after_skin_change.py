@@ -66,7 +66,7 @@ class Kodi:
         return self.theme if name == "Skin.String(k_theme)" and self.loaded == LEXMEDIA else ""
 
     def builtin(self, text, *_):
-        name, _, arguments = text.removesuffix(")").partition("(")
+        name, _, arguments = text.rstrip(")").partition("(")
         first, _, value = arguments.partition(",")
         if self.stopped:
             return
