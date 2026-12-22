@@ -205,7 +205,7 @@ def sheet(kind, say, sort="", station="", asleep=0, hidden=lambda flag: False, a
         return say["timer"], [row(say["off"], "", "sleep:0", not asleep), *(row(counted(minutes, say, "sleep"),"", f"sleep:{minutes}", minutes == asleep) for minutes in SLEEP_MINUTES)]
     if kind == "now":
         return station, [*([row(say["about"], "Info", "page")] if station else
-                           [row(say["album"], "Album", "folder"), row(say["file"], "Info", "run:Action(Info)")]), row(say["timer"], "Timer", "open:sleep")]
+                           [row(say["album"], "Album", "folder"), row(say["file"], "Info", "info")]), row(say["timer"], "Timer", "open:sleep")]
     if kind == "track":
         return "", [row(say["play"], "PlayArrow", "queue:play"), row(say["next"], "QueuePlayNext", "queue:next"), row(say["add"], "PlaylistAdd", "queue:end")]
     rows = [row(say["refresh"], "Refresh", "refresh")]

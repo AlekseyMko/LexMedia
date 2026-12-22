@@ -582,6 +582,26 @@ def test_a_list_that_cannot_be_opened_is_reported_to_kodi(monkeypatch):
     assert ended == [{"succeeded": False}]
 
 
+@pytest.mark.parametrize("playing", [True, False])
+def test_track_information_opens_kodis_dialog_for_the_playing_song(music_area, monkeypatch, playing):
+    area, player = music_area
+    song, shown, builtins = object(), [], []
+
+    def playing_item():
+        if not playing:
+            raise RuntimeError("Kodi is not playing any item")
+        return song
+
+    label = player.label
+    monkeypatch.setattr(area.xbmc, "getInfoLabel", lambda name: "info" if name.endswith("Property(choice)") else label(name))
+    monkeypatch.setattr(area.xbmc, "executebuiltin", lambda command, wait=False: builtins.append(command))
+    monkeypatch.setattr(area.xbmc, "Player", lambda: SimpleNamespace(getPlayingItem=playing_item), raising=False)
+    monkeypatch.setattr(area.xbmcgui, "Dialog", lambda: SimpleNamespace(info=shown.append), raising=False)
+    area.pick()
+    assert shown == ([song] if playing else [])
+    assert builtins == ["Dialog.Close(1152)"]
+
+
 @pytest.mark.parametrize("button,path,tag_path", [
     ("50", "plugin://script.lexmedia/albums", ""),
     ("51", "/fixtures/Music/Classic Rock/", ""),

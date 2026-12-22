@@ -8,18 +8,32 @@
 	<onload>ClearProperty(lm.lyrics.open,home)</onload>
 	<onload condition="!String.IsEmpty(Window(home).Property(lm.np.queue))">SetFocus(50)</onload>
 	<onload condition="!String.IsEmpty(Window(home).Property(lm.np.queue)) + PVR.IsPlayingRadio + !String.IsEmpty(Window(home).Property(lm.queue.at))">SetFocus(50,$INFO[Window(home).Property(lm.queue.at)],absolute)</onload>
-	<onload>ClearProperty(lm.np.queue,home)</onload>
-	<animation effect="fade" start="0" end="100" time="220" condition="![$EXP[lm_reduced]]">WindowOpen</animation>
-	<animation effect="fade" start="100" end="0" time="240" condition="![$EXP[lm_reduced]]">WindowClose</animation>
+	<onunload>ClearProperty(lm.np.queue,home)</onunload>
 	<controls>
+		<control type="visualisation">
+			<description>Kodi draws it at full strength whatever fades around it, so the shade over it never fades and only what is in front does</description>
+			<width>{{1280}}</width>
+			<height>{{720}}</height>
+			<visible>$EXP[lm_visualisation]</visible>
+		</control>
+		<control type="image">
+			<width>{{1280}}</width>
+			<height>{{720}}</height>
+			<texture colordiffuse="lm_background">lexmedia/white.png</texture>
+			<animation effect="fade" start="75" end="75" time="0" condition="true">Conditional</animation>
+			<visible>$EXP[lm_visualisation]</visible>
+		</control>
 		<control type="image">
 			<width>{{1280}}</width>
 			<height>{{720}}</height>
 			<fadetime>280</fadetime>
 			<texture background="true">$INFO[Window(home).Property(lm.now.blur)]</texture>
+			<include>LM_NowFades</include>
+			<visible>![$EXP[lm_visualisation]]</visible>
 		</control>
 		<control type="group">
 			<include>LM_HideWhenCovered</include>
+			<include>LM_NowFades</include>
 			<control type="group" id="7001">
 				<animation effect="slide" end="0,{{-660}}" time="200" tween="cubic" easing="out" condition="ControlGroup(7100).HasFocus + ![$EXP[lm_reduced]]">Conditional</animation>
 				<animation effect="slide" end="0,{{-660}}" time="0" condition="ControlGroup(7100).HasFocus + $EXP[lm_reduced]">Conditional</animation>
@@ -124,7 +138,8 @@
 					<height>{{24}}</height>
 					<aligny>center</aligny>
 					<font>lm_title</font>
-					<textcolor>BFEDEDED</textcolor>
+					<textcolor>lm_text</textcolor>
+					<animation effect="fade" start="75" end="75" time="0" condition="true">Conditional</animation>
 					<label>$INFO[Window(home).Property(lm.now.source)]</label>
 				</control>
 				<control type="label">
@@ -145,7 +160,8 @@
 					<height>{{24}}</height>
 					<aligny>center</aligny>
 					<font>lm_body</font>
-					<textcolor>BFEDEDED</textcolor>
+					<textcolor>lm_text</textcolor>
+					<animation effect="fade" start="75" end="75" time="0" condition="true">Conditional</animation>
 					<label>$INFO[MusicPlayer.Artist]</label>
 				</control>
 
@@ -165,11 +181,18 @@
 						<onright>Seek(10)</onright>
 						<onclick>noop</onclick>
 					</control>
+					<control type="image">
+						<top>{{8.7}}</top>
+						<width>{{618}}</width>
+						<height>{{6}}</height>
+						<texture border="{{3}}" colordiffuse="lm_text">lexmedia/[[canvas]]/bar6.png</texture>
+						<animation effect="fade" start="30" end="30" time="0" condition="true">Conditional</animation>
+					</control>
 					<control type="progress">
 						<top>{{8.7}}</top>
 						<width>{{618}}</width>
 						<height>{{6}}</height>
-						<texturebg border="{{3}}" colordiffuse="4DEDEDED">lexmedia/[[canvas]]/bar6.png</texturebg>
+						<texturebg border="{{3}}" colordiffuse="00FFFFFF">lexmedia/[[canvas]]/bar6.png</texturebg>
 						<lefttexture/>
 						<midtexture border="{{3}}" colordiffuse="lm_text">lexmedia/[[canvas]]/bar6.png</midtexture>
 						<righttexture/>
@@ -198,7 +221,8 @@
 						<height>{{16}}</height>
 						<aligny>center</aligny>
 						<font>lm_detail</font>
-						<textcolor>BFEDEDED</textcolor>
+						<textcolor>lm_text</textcolor>
+						<animation effect="fade" start="75" end="75" time="0" condition="true">Conditional</animation>
 						<label>$VAR[LM_Time]</label>
 					</control>
 					<control type="label">
@@ -209,7 +233,8 @@
 						<align>right</align>
 						<aligny>center</aligny>
 						<font>lm_detail</font>
-						<textcolor>BFEDEDED</textcolor>
+						<textcolor>lm_text</textcolor>
+						<animation effect="fade" start="75" end="75" time="0" condition="true">Conditional</animation>
 						<label>$VAR[LM_NowLeft]</label>
 					</control>
 				</control>
@@ -251,6 +276,9 @@
 						</repeat>
 						<onleft>[[prev]]</onleft>
 						<onright>[[next]]</onright>
+						<repeat r="(1,) if id == 708 else ()">
+						<onfocus>ClearProperty(lm.np.queue,home)</onfocus>
+						</repeat>
 						<repeat r="(1,) if id == 707 else ()">
 						<onback condition="!String.IsEmpty(Window(home).Property(lm.lyrics))">704</onback>
 						</repeat>
@@ -397,7 +425,7 @@
 							<onright condition="!Integer.IsGreater(Playlist.Length(music),0)">noop</onright>
 							</repeat>
 							<onright>[[next]]</onright>
-							<onback>708</onback>
+							<include>LM_QueueBack</include>
 							<repeat k="(1,) if click else ()">
 							<onclick>[[click]]</onclick>
 							</repeat>
@@ -424,7 +452,7 @@
 						<onright condition="Integer.IsGreater(Container(50).NumItems,1) + !Integer.IsEqual(Container(50).CurrentItem,1)">811</onright>
 						<onright condition="Integer.IsGreater(Container(50).NumItems,1) + Integer.IsEqual(Container(50).CurrentItem,1)">812</onright>
 						<onright>noop</onright>
-						<onback>708</onback>
+						<include>LM_QueueBack</include>
 						<onclick condition="PVR.IsPlayingRadio | !Player.HasAudio">LexMedia(queue_select)</onclick>
 						<scrolltime tween="cubic" easing="out">200</scrolltime>
 						<preloaditems>3</preloaditems>
@@ -542,7 +570,7 @@
 						<repeat r="(1,) if id == 812 else ()">
 						<onright>noop</onright>
 						</repeat>
-						<onback>708</onback>
+						<include>LM_QueueBack</include>
 						<onclick>SetFocus(50)</onclick>
 						<onclick>LexMedia(queue_move,[[delta]],[[id]])</onclick>
 					</control>

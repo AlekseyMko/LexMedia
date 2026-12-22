@@ -53,6 +53,19 @@
 	<expression name="lm_page_plays">$EXP[lm_folder_plays] | $EXP[lm_station_plays]</expression>
 	<expression name="lm_page_runs">[$EXP[lm_page_plays]] + !Player.Paused</expression>
 	<expression name="lm_mini">Player.HasAudio</expression>
+	<expression name="lm_visualisation">Player.HasAudio + Visualisation.Enabled + !String.IsEmpty(Visualisation.Name)</expression>
+	<include name="LM_NowFades">
+		<animation effect="fade" start="0" end="100" time="220" condition="![$EXP[lm_reduced]]">WindowOpen</animation>
+		<animation effect="fade" start="100" end="0" time="240" condition="![$EXP[lm_reduced]]">WindowClose</animation>
+	</include>
+	<include name="LM_QueueBack">
+		<description>Opened from the bar, the queue gives way to the page it was opened from, back on its button; reached from the playing screen, it goes back up there</description>
+		<definition>
+			<onback condition="String.IsEmpty(Window(home).Property(lm.np.queue))">708</onback>
+			<onback condition="!String.IsEmpty(Window(home).Property(lm.np.queue))">Action(PreviousMenu)</onback>
+			<onback condition="!String.IsEmpty(Window(home).Property(lm.np.queue))">SetFocus(8008)</onback>
+		</definition>
+	</include>
 	<expression name="lm_queue_first">Integer.IsEqual(Playlist.Position(music),1) + !Playlist.IsRepeat</expression>
 	<expression name="lm_queue_last">String.IsEqual(Playlist.Position(music),Playlist.Length(music)) + !Playlist.IsRepeat</expression>
 

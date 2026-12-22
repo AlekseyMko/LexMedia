@@ -1254,9 +1254,18 @@ def pick(value=""):
      "radio": lambda: radio_choose(descending=value == "desc"), "radio_by": lambda: radio_choose(field=value), "tab": lambda: music_tab(value),
      "sleep": lambda: sleep_timer(value), "page": lambda: open_station(name),
      "folder": lambda: xbmc.executebuiltin(f"ActivateWindow(Music,{quoted(music.slash(playing_folder()))},return)"),
-     "queue": lambda: queue_choice(value),
+     "info": song_info, "queue": lambda: queue_choice(value),
      "station": lambda: choose_station_folder(name) if value == "folder" else forget_station_folder(name),
      "refresh": refresh}[what]()
+
+
+def song_info():
+    """Kodi's own information about the playing song; Action(Info) is lost while the sheet closes and knows no song outside a list."""
+    try:
+        song = xbmc.Player().getPlayingItem()
+    except RuntimeError:  # the music has just ended
+        return
+    xbmcgui.Dialog().info(song)
 
 
 def refresh():
