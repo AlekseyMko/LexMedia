@@ -104,15 +104,21 @@
 		<value condition="!String.IsEmpty(Window(home).Property(lm.folder.picker))">lm_focusFill</value>
 		<value>$VAR[LM_SheetFill]</value>
 	</variable>
-	<variable name="LM_ChoiceInk">
-		<value condition="!String.IsEmpty(Window(home).Property(lm.folder.picker)) + !Control.HasFocus(3)">$VAR[LM_SheetInk]</value>
+	<repeat id="[3, 6, 10, 450, 9000]">
+	<variable name="LM_ChoiceInk_[[id]]">
+		<value condition="!Control.HasFocus([[id]])">$VAR[LM_SheetInk]</value>
 		<value condition="!String.IsEmpty(Window(home).Property(lm.folder.picker))">lm_onFocusFill</value>
 		<value>$VAR[LM_SheetFillInk]</value>
 	</variable>
+	<variable name="LM_ChoiceMuted_[[id]]">
+		<value condition="!Control.HasFocus([[id]])">$VAR[LM_SheetMuted]</value>
+		<value>$VAR[LM_SheetFillMuted]</value>
+	</variable>
+	</repeat>
 	<include name="LM_ChoiceRows">
-		<description>The two layouts of a list in a side panel: one line of text, a value at the right, a check or a tick box. list: the id of the list, whose focus fills the row.</description>
+		<description>The two layouts of a list in a side panel: one line of text, a value at the right, a check or a tick box. list: the id of the list, whose focus fills the row; its LM_ChoiceInk and LM_ChoiceMuted are above.</description>
 		<definition>
-			<repeat look,ink,muted="('item','$VAR[LM_SheetInk]','$VAR[LM_SheetMuted]'),('focused','$VAR[LM_ChoiceInk]','$VAR[LM_SheetFillMuted]')">
+			<repeat look,ink,muted="('item','$VAR[LM_SheetInk]','$VAR[LM_SheetMuted]'),('focused','$VAR[LM_ChoiceInk_$PARAM[list]]','$VAR[LM_ChoiceMuted_$PARAM[list]]')">
 			<[[look]]layout width="{{432}}" height="{{48}}">
 				<repeat f="(1,) if look == 'focused' else ()">
 				<control type="image">
@@ -174,6 +180,7 @@
 	</variable>
 	</repeat>
 
+	<expression name="lm_addon_stock_icon">[String.IsEmpty(ListItem.Art(thumb)) | String.StartsWith(ListItem.Art(thumb),DefaultAddon)]</expression>
 	<variable name="LM_AddonVersion">
 		<value condition="ListItem.Property(addon.downloading)">$INFO[ListItem.Property(addon.status)]</value>
 		<value>$INFO[ListItem.AddonVersion]</value>
@@ -257,7 +264,7 @@
 	<include name="LM_DetailRows">
 		<description>Rows of 72 dp with a second line and a picture where the item has one; the layouts of the detailed list of the select dialog.</description>
 		<definition>
-			<repeat look,ink,muted="('item','$VAR[LM_SheetInk]','$VAR[LM_SheetMuted]'),('focused','$VAR[LM_SheetFillInk]','$VAR[LM_SheetFillMuted]')">
+			<repeat look,ink,muted="('item','$VAR[LM_SheetInk]','$VAR[LM_SheetMuted]'),('focused','$VAR[LM_ChoiceInk_$PARAM[list]]','$VAR[LM_ChoiceMuted_$PARAM[list]]')">
 			<[[look]]layout width="{{432}}" height="{{72}}">
 				<repeat f="(1,) if look == 'focused' else ()">
 				<control type="image">

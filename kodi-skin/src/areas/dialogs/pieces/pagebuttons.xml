@@ -1,7 +1,7 @@
 <control type="grouplist" id="9000">
 	<left>{{x}}</left>
 	<top>{{y}}</top>
-	<width>{{320}}</width>
+	<width>{{width}}</width>
 	<height>{{48}}</height>
 	<orientation>horizontal</orientation>
 	<align>right</align>

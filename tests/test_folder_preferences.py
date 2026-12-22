@@ -135,10 +135,9 @@ def test_folder_picker_has_its_own_browse_action(skin_built):
     assert "SendClick(5)" in dialog
     assert 'condition="Control.IsVisible(9010)">5</ondown>' in dialog
     style = (skin_built / "xml/Includes_LexMedia_Dialogs.xml").read_text()
-    assert "LM_ChoiceInk" in style
     root = ET.fromstring(style)
     assert root.findtext("variable[@name='LM_ChoiceFill']/value") == "$VAR[LM_Profile_focusFill]"
-    assert root.findtext("variable[@name='LM_ChoiceInk']/value[2]") == "$VAR[LM_Profile_onFocusFill]"
+    assert root.findtext("variable[@name='LM_ChoiceInk_3']/value[2]") == "$VAR[LM_Profile_onFocusFill]"
 
 
 def test_native_home_recommendations_and_browser_share_the_same_scope(skin_built):

@@ -1,0 +1,35 @@
+<set name="offset" value="PILL_PADDING if own else SWITCH_ROOM"/>
+<set name="inset" value="0 if own else SWITCH_INSET"/>
+<set name="shape" value="'pill' + str(2 * pill) if own else 'dialogs/pill' + str(2 * pill) + '_switch'"/>
+<control type="[['button' if own else 'togglebutton']]" id="[[id]]">
+	<description>A pill with a switch, as wide as its label, in a grouplist with usecontrolcoords and a gap of 8. Not a radiobutton: Kodi always draws those as wide as their maximum. own: the skin writes the label and Kodi does not ask the button for its state; blanks after the label then keep the room for the switch. Otherwise the button begins SWITCH_INSET before its pill, and it only is selected with the focus: a selected togglebutton keeps the clickable area it had, which starts as wide as the maximum.</description>
+	<left>{{-inset}}</left>
+	<width min="{{64}}" max="{{416}}">auto</width>
+	<height>{{2 * pill}}</height>
+	<align>[['left' if own else 'center']]</align>
+	<aligny>center</aligny>
+	<textoffsetx>{{offset}}</textoffsetx>
+	<font>lm_title</font>
+	<textcolor>[[ink]]</textcolor>
+	<focusedcolor>[[focus_ink]]</focusedcolor>
+	<repeat kind="('',) if own else ('','alt')">
+	<[[kind]]texturefocus border="{{inset + pill}},{{pill}},{{pill}},{{pill}}" colordiffuse="[[focus]]">lexmedia/[[canvas]]/[[shape]].png</[[kind]]texturefocus>
+	<[[kind]]texturenofocus border="{{inset + pill}},{{pill}},{{pill}},{{pill}}" colordiffuse="[[rest]]">lexmedia/[[canvas]]/[[shape]].png</[[kind]]texturenofocus>
+	</repeat>
+	<label>[[label + SWITCH_BLANK if own else label]]</label>
+	<repeat f="() if own else (1,)">
+	<selected>Control.HasFocus([[id]]) + [[on]]</selected>
+	</repeat>
+	<onup>[[up]]</onup>
+	<ondown>[[down]]</ondown>
+	<visible>Control.IsEnabled([[id]])</visible>
+</control>
+<control type="group" id="[[after]]">
+	<description>The switch at the right end of the button before it; takes no room in the row</description>
+	<left>{{-(8 + SWITCH[0] + SWITCH_EDGE)}}</left>
+	<width>{{SWITCH[0] + SWITCH_EDGE}}</width>
+	<height>{{2 * pill}}</height>
+	<visible>Control.IsEnabled([[id]])</visible>
+	[[piece("switch_image", canvas, x=0, y=pill - SWITCH[1] / 2, on=on, ink=ink, seen=" + !Control.HasFocus(" + str(id) + ")")]]
+	[[piece("switch_image", canvas, x=0, y=pill - SWITCH[1] / 2, on=on, ink=focus_ink, seen=" + Control.HasFocus(" + str(id) + ")")]]
+</control>

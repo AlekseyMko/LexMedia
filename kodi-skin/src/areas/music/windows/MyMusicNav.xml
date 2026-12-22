@@ -192,7 +192,7 @@
 							<param name="soft">lm_textMuted</param>
 						</include>
 					</itemlayout>
-					<focusedlayout width="{{1168}}" height="{{ROW}}">
+					<focusedlayout width="{{1168}}" height="{{ROW}}" infoupdate="50">
 						<include content="LM_MusicRow">
 							<param name="focused">Control.HasFocus(51) + String.IsEmpty(Window(home).Property(lm.starting)) + $EXP[lm_page_ready]</param>
 							<param name="ink">$VAR[LM_RowInk_51]</param>

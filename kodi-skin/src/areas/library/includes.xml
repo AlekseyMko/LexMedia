@@ -1736,7 +1736,7 @@
 		<value>lm_text</value>
 	</variable>
 	<variable name="LM_FilterMuted">
-		<value condition="Control.HasFocus(50) + !$EXP[lm_pointer]">D9000000</value>
+		<value condition="Control.HasFocus(50) + !$EXP[lm_pointer]">lm_onFocusSoft</value>
 		<value>lm_textMuted</value>
 	</variable>
 	<variable name="LM_MenuTitle">
@@ -1754,7 +1754,7 @@
 		<value>lm_text</value>
 	</variable>
 	<variable name="LM_ListMuted">
-		<value condition="Control.HasFocus(50) + !$EXP[lm_pointer]">D9000000</value>
+		<value condition="Control.HasFocus(50) + !$EXP[lm_pointer]">lm_onFocusSoft</value>
 		<value>lm_textMuted</value>
 	</variable>
 	<variable name="LM_TreeInk">
@@ -1762,7 +1762,7 @@
 		<value>lm_text</value>
 	</variable>
 	<variable name="LM_TreeMuted">
-		<value condition="Control.HasFocus(55) + !$EXP[lm_pointer]">D9000000</value>
+		<value condition="Control.HasFocus(55) + !$EXP[lm_pointer]">lm_onFocusSoft</value>
 		<value>lm_textMuted</value>
 	</variable>
 	<include name="LM_TreeLayout">
@@ -2074,7 +2074,7 @@
 	</variable>
 	<variable name="LM_EdValue_[[id]]">
 		<value condition="Control.HasFocus([[id]]) + $EXP[lm_pointer]">lm_textMuted</value>
-		<value condition="Control.HasFocus([[id]])">99000000</value>
+		<value condition="Control.HasFocus([[id]])">lm_onFocusMuted</value>
 		<value condition="!String.IsEmpty(Window(home).Property(lm.ed.[[id]].muted))">lm_textFaint</value>
 		<value>lm_textMuted</value>
 	</variable>
