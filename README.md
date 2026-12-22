@@ -4,7 +4,7 @@
 
 [Live gallery](https://alekseymko.github.io/LexMedia/) · [Installation](#try-it-in-kodi) · [Screenshots](#a-closer-look) · [Contributing](CONTRIBUTING.md) · [Changes](CHANGELOG.md)
 
-![LexMedia Home in Kodi with Blender films and independent music](docs/images/showcase/home.png)
+![LexMedia Home in Kodi with film posters and albums](docs/images/showcase/home.png)
 
 > **Beta for Kodi 21.** Tested on Linux with Kodi 21.3. [Download the repository ZIP](https://alekseymko.github.io/LexMedia/kodi/repository.lexmedia.zip) for automatic updates.
 
@@ -75,11 +75,11 @@ Add your video and music sources in Kodi and scan them. The optional Cartoons se
 
 | Albums | Mini player on Home |
 | --- | --- |
-| ![Independent albums in the Kodi music library](docs/images/showcase/records.png) | ![Music controls on the Home screen](docs/images/showcase/playing.png) |
+| ![Albums in the Kodi music library](docs/images/showcase/records.png) | ![Music controls on the Home screen](docs/images/showcase/playing.png) |
 | **Tracks** | **Appearance** |
 | ![Tracks in the music library](docs/images/showcase/songs.png) | ![Appearance settings in the LexMedia profile](docs/images/appearance.png) |
 
-The demo library uses silent tracks and [Creative Commons artwork](NOTICE.md#gallery).
+The demo library uses silent tracks and [freely licensed artwork](NOTICE.md#gallery).
 
 ## Help improve LexMedia
 
