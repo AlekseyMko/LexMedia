@@ -1,18 +1,30 @@
 import json
+import ntpath
 from urllib.parse import unquote
+
+from .text import without_prefix
 
 
 CARTOON_TAG = "Cartoons"
+
+
+def separator(path):
+    """Kodi for Windows names a folder on a drive C:\\Films\\ and one on another computer \\\\server\\films\\; every other path has slashes."""
+    return "\\" if "\\" in path and ntpath.splitdrive(path)[0] else "/"
+
+
+def file_name(path):
+    """Kodi ends the folder at the last slash of either kind on every system, and its file name filter compares with the rest."""
+    return path[max(path.rfind("/"), path.rfind("\\")) + 1:]
 
 
 def roots(paths):
     out = []
     for path in paths:
         if path.startswith("multipath://"):
-            out.extend(roots(unquote(part) for part in path.removeprefix("multipath://").split("/") if part))
+            out.extend(roots(unquote(part) for part in without_prefix(path, "multipath://").split("/") if part))
         elif path:
-            ending = "\\" if "\\" in path and "://" not in path else "/"
-            out.append(path.rstrip("/\\") + ending)
+            out.append(path.rstrip("/\\") + separator(path))
     return list(dict.fromkeys(out))
 
 
@@ -22,7 +34,7 @@ def normalized_path(path):
 
 
 def first_file(path):
-    return path.removeprefix("stack://").split(" , ", 1)[0] if path.startswith("stack://") else path
+    return without_prefix(path, "stack://").split(" , ", 1)[0] if path.startswith("stack://") else path
 
 
 def contains(root, path):
@@ -106,7 +118,7 @@ def classify(item, prepared):
 def xsp_rule(rule):
     if "field" in rule:
         values = rule["value"]
-        return rule | {"value": values if isinstance(values, list) else [values]}
+        return {**rule, "value": values if isinstance(values, list) else [values]}
     return {how: [xsp_rule(part) for part in parts] for how, parts in rule.items()}
 
 

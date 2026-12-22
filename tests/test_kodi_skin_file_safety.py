@@ -21,7 +21,7 @@ def area(monkeypatch, tmp_path):
         vfs.File = MagicMock()
         (tmp_path / "playlists/video").mkdir(parents=True)
         (tmp_path / "playlists/music").mkdir()
-        vfs.translatePath.side_effect = lambda value: str(tmp_path / value.removeprefix("special://profile/"))
+        vfs.translatePath.side_effect = lambda value: str(tmp_path / value[len("special://profile/"):])
         gui = Mock()
         gui.Dialog().yesno.return_value = True
         rpc = Mock(return_value="OK")

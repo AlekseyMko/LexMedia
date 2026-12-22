@@ -1,0 +1,3 @@
+- LexMedia works in Kodi 21 for Windows. Before, everything beyond the plain library lists stayed dead there: title pages, Continue Watching, search, the player panels, music and the settings did not respond.
+- On Windows, Music shows the albums inside a music folder instead of one card for the whole folder, Back climbs through the folders, and More like this on a film page finds its films. Films on a shared Windows folder such as `\\server\films` start, and such a folder has a name in Music.
+- With Restart shuffled items on, a film whose file name has a comma no longer keeps jumping back to its beginning.

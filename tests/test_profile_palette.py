@@ -93,7 +93,7 @@ def test_only_confirmed_skin_return_restores_once(settings, monkeypatch):
 
 
 def test_custom_palette_is_profile_local(settings, tmp_path, monkeypatch):
-    six = dict.fromkeys(settings.palette.SIX, "FF101010") | {"text": "FFABCDEF"}
+    six = {**dict.fromkeys(settings.palette.SIX, "FF101010"), "text": "FFABCDEF"}
     settings.keep_custom(six)
     assert settings.saved_six() == six
     settings.mirror.reset_mock()
@@ -102,7 +102,7 @@ def test_custom_palette_is_profile_local(settings, tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "saved_path", lambda: tmp_path / "second.json")
     settings.saved_path().write_text("null")
     assert settings.saved_six() == {}
-    settings.keep_custom(six | {"text": "FF202020"})
+    settings.keep_custom({**six, "text": "FF202020"})
     settings.mirror.reset_mock()
     settings.theme_at_start()
     settings.mirror.assert_any_call("custom_focusFill", "FF202020")

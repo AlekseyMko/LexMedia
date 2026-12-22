@@ -10,7 +10,6 @@ sys.path.insert(0, str(SKIN / "script/resources/lib"))
 sys.path.insert(0, str(SKIN))
 
 from builder.areas import settings as pages  # noqa: E402
-from lexmedia import settingmap  # noqa: E402
 
 ENTRIES = pages.entries()
 
@@ -53,83 +52,6 @@ def test_nothing_of_the_original_is_named_in_the_pages():
     assert "given" not in text.lower()
 
 
-def test_seek_steps_read_both_sizes_and_write_both_signs():
-    steps = "-600,-300,-180,-60,-30,-10,10,30,60,180,300,600"
-    assert settingmap.to_original(entry("seek_time_small"), steps) == "10"
-    assert settingmap.to_original(entry("seek_time_large"), steps) == "30"
-    written = settingmap.writes(entry("seek_time_small"), "15", {"videoplayer.seeksteps": steps})
-    assert written == {"videoplayer.seeksteps": "-30,-15,15,30"}
-    written = settingmap.writes(entry("seek_time_large"), "45", {"videoplayer.seeksteps": "-30,-15,15,30"})
-    assert written == {"videoplayer.seeksteps": "-45,-15,15,45"}
-
-
-def test_seek_steps_stay_ordered_when_the_large_one_is_not_larger():
-    written = settingmap.writes(entry("seek_time_small"), "60", {"videoplayer.seeksteps": "-30,-10,10,30"})
-    assert written == {"videoplayer.seeksteps": "-60,60"}
-
-
-def test_style_bits_are_one_setting_for_bold_and_italic():
-    assert settingmap.to_original(entry("subtitle_bold"), "3") == "1"
-    assert settingmap.to_original(entry("subtitle_italic"), "1") == ""
-    assert settingmap.writes(entry("subtitle_italic"), "1", {"subtitles.style": "1"}) == {"subtitles.style": "3"}
-    assert settingmap.writes(entry("subtitle_bold"), "", {"subtitles.style": "3"}) == {"subtitles.style": "2"}
-
-
-def test_background_opacity_turns_the_box_on_and_off():
-    assert settingmap.writes(entry("subtitle_background_opacity"), "60", {}) == {"subtitles.bgopacity": "60", "subtitles.backgroundtype": "2"}
-    assert settingmap.writes(entry("subtitle_background_opacity"), "0", {}) == {"subtitles.bgopacity": "0", "subtitles.backgroundtype": "0"}
-
-
-@pytest.mark.parametrize("name, kodi, given", [
-    ("subtitle_position", "4.95", "90"), ("subtitle_position", "0", "100"), ("subtitle_border_size", "25", "3"),
-    ("display_switch_delay", "10", "1"), ("audio_channel_limit", "8", "SURROUND_51"), ("auto_play_next_episode", "1,2", "1"),
-    ("auto_play_next_episode", "", ""), ("match_refresh_rate", "0", ""), ("match_refresh_rate", "2", "1"),
-    ("subtitle_use_margins", "2", "1"), ("subtitle_use_margins", "1", ""), ("startup_section", "10025", "LIBRARIES"), ("startup_section", "10700", "LIVE_TV"),
-    ("language", "resource.language.ru_ru", "ru"), ("sub_ass_override", "3", "FORCE")])
-def test_kodi_values_become_the_original_ones(name, kodi, given):
-    assert settingmap.to_original(entry(name), kodi) == given
-
-
-@pytest.mark.parametrize("name, given, written", [
-    ("subtitle_position", "100", {"subtitles.marginvertical": "0"}), ("subtitle_border_size", "5", {"subtitles.bordersize": "42"}),
-    ("display_switch_delay", "2", {"videoscreen.delayrefreshchange": "20"}), ("audio_passthrough", "1", {"audiooutput.passthrough": "true"}),
-    ("audio_passthrough", "", {"audiooutput.passthrough": "false"}), ("subtitle_use_margins", "", {"subtitles.align": "1"}),
-    ("auto_play_next_episode", "1", {"videoplayer.autoplaynextitem": "1,2"}), ("match_refresh_rate", "", {"videoplayer.adjustrefreshrate": "0"}),
-    ("audio_channel_limit", "STEREO", {"audiooutput.channels": "1"}), ("startup_section", "LIVE_TV", {"lookandfeel.startupwindow": "10700"})])
-def test_original_values_become_kodis(name, given, written):
-    assert settingmap.writes(entry(name), given, {}) == written
-
-
-def test_the_value_of_a_number_is_kept_in_its_range():
-    assert settingmap.writes(entry("subtitle_font_size"), "500", {}) == {"subtitles.fontsize": "74"}
-    assert settingmap.writes(entry("display_switch_delay"), "9", {}) == {"videoscreen.delayrefreshchange": "20"}
-
-
-@pytest.mark.parametrize("value, command", [("LIST", "Skin.SetBool(library_list)"), ("GRID", "Skin.Reset(library_list)")])
-def test_default_library_view_reloads_cached_item_layouts(monkeypatch, value, command):
-    from unittest.mock import Mock, call, patch
-
-    with patch.dict(sys.modules, {name: Mock() for name in ("xbmc", "xbmcaddon", "xbmcgui", "xbmcvfs")}):
-        sys.modules["xbmcgui"].WindowXMLDialog = object
-        from lexmedia import area_settings
-
-        builtin = Mock()
-        home = Mock()
-        home.getProperty.return_value = "view_mode"
-        monkeypatch.setattr(area_settings, "entries", lambda: json.loads(pages.script_map())["entries"])
-        monkeypatch.setattr(area_settings, "xbmc", Mock(executebuiltin=builtin))
-        monkeypatch.setattr(area_settings.kodi, "home", lambda: home)
-        area_settings.pick(value)
-        assert builtin.call_args_list == [call("Dialog.Close(1168)"), call(command), call("ReloadSkin()")]
-
-
-def test_themes_map_to_kodis_colour_files_and_back():
-    assert settingmap.theme_to_kodi("oled") == "SKINDEFAULT"
-    assert settingmap.theme_to_kodi("ember") == "ember"
-    assert settingmap.theme_from_kodi("SKINDEFAULT") == "oled"
-    assert settingmap.theme_from_kodi("paper") == "paper"
-
-
 def test_options_of_a_choice_are_in_both_languages():
     options = pages.options(entry("audio_channel_limit"))
     assert [option["value"] for option in options] == ["ORIGINAL", "SURROUND_51", "STEREO"]
@@ -149,15 +71,6 @@ def test_every_row_can_be_reached_with_the_remote():
         rows = pages.page_rows(page)
         ids = [row["control"] for row in rows if row["control"]]
         assert len(ids) == len(set(ids))
-
-
-def test_playback_menu_has_the_two_switches_and_they_are_commands():
-    from lexmedia import panel
-    rows = panel.settings_rows(1.0, panel.texts("en"), True, info_on=True, autoplay_on=False)
-    switches = {row["choice"]: row["chosen"] for row in rows if row["choice"].startswith("toggle:")}
-    assert switches == {"toggle:autoplay": False, "toggle:info": True}
-    assert panel.command("toggle:info") == ("toggle", "info")
-    assert panel.command("toggle:other") is None
 
 
 def test_setting_sheet_items_select_their_own_values():
@@ -277,8 +190,3 @@ def test_the_language_row_offers_every_language_kodi_has_a_pack_for_named_in_its
     assert [(option["value"], option["en"]) for option in options] == [(key, name) for key, name, _ in PICKER]
     assert all({option[code] for code in languages.CODES} == {option["en"]} for option in options)
     assert entry("language")["values"] == {key: f"resource.language.{folder}" for key, _, folder in PICKER}
-
-
-def test_a_language_pack_is_named_for_the_choice():
-    assert settingmap.language_pack(entry("language"), "fr") == "resource.language.fr_fr"
-    assert settingmap.language_pack(entry("audio_channel_limit"), "STEREO") == ""

@@ -3,6 +3,7 @@ import json
 from urllib.parse import quote
 
 from . import category_paths
+from .text import without_prefix
 
 LIBRARIES = {"movies": "movies", "cartoons": "movies", "shows": "tvshows"}
 METHODS = {"movies": ("VideoLibrary.GetMovies", "movies"), "tvshows": ("VideoLibrary.GetTVShows", "tvshows")}
@@ -45,13 +46,13 @@ def cleaned(chosen):
     """What is chosen without the empty filters; Exclude keeps only the pages that still have values."""
     out = {name: value for name, value in chosen.items() if wanted(name, value)}
     left = [name for name in chosen.get("exclude", []) if name in out]
-    return out | {"exclude": left} if left else out
+    return {**out, "exclude": left} if left else out
 
 
 def date_rule(field, value):
     """`7` is the last 7 days, `!7` older than 7 days."""
     older = value.startswith("!")
-    return {"field": field, "operator": "notinthelast" if older else "inthelast", "value": [f"{value.removeprefix('!')} days"]}
+    return {"field": field, "operator": "notinthelast" if older else "inthelast", "value": [f"{without_prefix(value, '!')} days"]}
 
 
 def rules(chosen):
@@ -96,12 +97,12 @@ def count(chosen):
 
 def toggled(chosen, name, value):
     held = chosen.get(name, [])
-    return chosen | {name: [one for one in held if one != value] if value in held else [*held, value]}
+    return {**chosen, name: [one for one in held if one != value] if value in held else [*held, value]}
 
 
 def stepped(chosen, name, step):
     at = WATCHED.index(chosen.get(name, ""))
-    return chosen | {name: WATCHED[(at + step) % len(WATCHED)]}
+    return {**chosen, name: WATCHED[(at + step) % len(WATCHED)]}
 
 
 def movie_library(item, selections=None):
@@ -137,7 +138,7 @@ def scoped_episodes(call, asked, show_ids=None, selections=None):
     properties = asked["properties"]
     extra = [name for name, needed in (("tvshowid", show_ids is not None), ("file", bool(roots))) if needed and name not in properties]
     if extra:
-        asked = asked | {"properties": [*properties, *extra]}
+        asked = {**asked, "properties": [*properties, *extra]}
     found = call("VideoLibrary.GetEpisodes", asked).get("episodes", [])
     if show_ids is not None:
         found = [item for item in found if item["tvshowid"] in show_ids]
@@ -147,7 +148,7 @@ def scoped_episodes(call, asked, show_ids=None, selections=None):
 
 
 def rating(text):
-    return text.removeprefix("Rated ").strip()
+    return without_prefix(text, "Rated ").strip()
 
 
 def values(found, name):

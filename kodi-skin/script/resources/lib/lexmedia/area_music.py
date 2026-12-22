@@ -15,6 +15,7 @@ import xbmcvfs
 from .profile_files import replace_contents
 
 from . import area_library, kodi, library_folders, music, playback, queue, startup, tag_music, video_sleep, wrap
+from .text import quoted
 
 PLAYER = 0
 QUEUE = 0
@@ -208,7 +209,7 @@ def station_roots():
 
 
 def local_covers(tiles):
-    return [tile["cover"] for tile in tiles if tile["cover"].startswith("/")]
+    return [tile["cover"] for tile in tiles if os.path.isabs(tile["cover"])]
 
 
 def drop_replaced_textures(covers):
@@ -223,7 +224,7 @@ def drop_replaced_textures(covers):
         for texture in kodi.call("Textures.GetTextures", {"filter": {"field": "url", "operator": "is", "value": file}}).get("textures", []):
             kodi.call("Textures.RemoveTexture", {"textureid": texture["textureid"]})
     if any(known.get(file) != stamp for file, stamp in stamps.items()):
-        write_json("covers.json", known | stamps)
+        write_json("covers.json", {**known, **stamps})
     return bool(replaced)
 
 
@@ -243,7 +244,7 @@ def native_root_tiles(roots):
         parent = os.path.normpath(root)
         folders, first, count = [], None, 0
         for entry in native_music_files(music.slash(root), ["art", "thumbnail"]):
-            path = entry.get("file", "").rstrip("/")
+            path = entry.get("file", "").rstrip("/\\")
             if (not path or os.path.dirname(path) != parent or path != os.path.normpath(path)
                     or os.path.basename(path).startswith(".")):
                 continue
@@ -288,7 +289,8 @@ def album_card(tile, order, heading, density, face):
 
 def network_source(path):
     """A source Kodi opens over the network: the only tile whose folder can fail to open."""
-    return path if "://" in path and not path.startswith("plugin://") else ""
+    shared = path.startswith("\\\\") or "://" in path and not path.startswith("plugin://")
+    return path if shared else ""
 
 
 def warn_unreachable():
@@ -366,7 +368,7 @@ def tagged_grid(options):
         card(path, group_name("tracks"), music.counted(len(songs), words, "tracks"), songs)
     for key, name, tracks in entries:
         target = "albums" if group == "artists" else "tracks"
-        path = tag_music.address(target, **(filters | {group: key}), title=name)
+        path = tag_music.address(target, **{**filters, group: key}, title=name)
         subtitle = ", ".join(tracks[0].get("albumartist", [])) if group == "albums" else music.counted(len(tracks), words, "tracks")
         card(path, name, subtitle, tracks)
     return rows
@@ -484,14 +486,14 @@ def restore(owner=""):
         tell(station_open=path)
     chain = music.folder_chain(path, music_roots()) if owner == "music" and path and not path.startswith("plugin://") else []
     if not chain:
-        xbmc.executebuiltin(f'ActivateWindow(Music,"{path}",return)')
+        xbmc.executebuiltin(f"ActivateWindow(Music,{quoted(path)},return)")
         return
     xbmc.executebuiltin(f'ActivateWindow(Music,"{music.ALBUMS}",return)')
     shown = music.ALBUMS
     for folder in chain:
         if not wait_for(lambda: xbmc.getCondVisibility("Window.IsActive(music)") and label("Container.FolderPath").rstrip("/") == shown.rstrip("/")):
             return
-        xbmc.executebuiltin(f'Container.Update("{folder}")')
+        xbmc.executebuiltin(f"Container.Update({quoted(folder)})")
         shown = folder
     wait_for(lambda: label("Container.FolderPath").rstrip("/") == shown.rstrip("/"))
 
@@ -514,7 +516,7 @@ def queue_up(files, shuffled=False, source="", first=0, song_ids=None):
         added += BATCH
     kodi.call("Playlist.Add", {"playlistid": QUEUE, "item": items[:added]})
     remember_source(source or kodi.home().getProperty("lm.page.title"))
-    kodi.call("Player.Open", {"item": {"playlistid": QUEUE, "position": first}, "options": {"shuffled": False} | playback.shuffle_options(xbmc.getCondVisibility("Skin.HasSetting(shuffle_from_start)"))})
+    kodi.call("Player.Open", {"item": {"playlistid": QUEUE, "position": first}, "options": {"shuffled": False, **playback.shuffle_options(xbmc.getCondVisibility("Skin.HasSetting(shuffle_from_start)"))}})
     if shuffled:
         kodi.call("Player.SetShuffle", {"playerid": PLAYER, "shuffle": True})
         wait_for(lambda: xbmc.getCondVisibility("Playlist.IsRandom(music)"))
@@ -561,7 +563,7 @@ def audio_rows():
 
 def listed_songs():
     """The tracks of the page as they stand in it, with the tags the list has read; Kodi would put a folder's files in an order of its own."""
-    return [{"file": file, "title": label(f"{at}.Title"), "artist": label(f"{at}.Artist"), "album": label(f"{at}.Album"), "cover": label(f"{at}.Art(thumb)")} | ({"songid": dbid} if dbid else {}) for at, file, dbid in audio_rows()]
+    return [{"file": file, "title": label(f"{at}.Title"), "artist": label(f"{at}.Artist"), "album": label(f"{at}.Album"), "cover": label(f"{at}.Art(thumb)"), **({"songid": dbid} if dbid else {})} for at, file, dbid in audio_rows()]
 
 
 def listed():
@@ -707,7 +709,7 @@ def open_station(name):
     """The marker tells the page that this folder is opened as the station's, not as one of the music library's."""
     folder = station_page(name)
     tell(station_open=folder, music_files="")
-    xbmc.executebuiltin(f'ActivateWindow(Music,"{folder}",return)')
+    xbmc.executebuiltin(f"ActivateWindow(Music,{quoted(folder)},return)")
 
 
 def browse(title, current=""):
@@ -718,7 +720,7 @@ def choose_station_folder(name):
     overrides = station_overrides()
     chosen = browse(f"{say()['songs_folder']}: {name}", overrides.get(name) or music.songs_folder(name, overrides, station_roots(), local_music_access(), native_music_files))
     if chosen and music.slash(chosen) != music.slash(overrides.get(name, "")):
-        write_json("stations.json", overrides | {name: music.slash(chosen)})
+        write_json("stations.json", {**overrides, name: music.slash(chosen)})
         reopen_station(name)
 
 
@@ -732,7 +734,7 @@ def forget_station_folder(name):
 def reopen_station(name):
     folder = station_page(name)
     tell(station_open=folder)
-    xbmc.executebuiltin(f'ReplaceWindow(Music,"{folder}",return)')
+    xbmc.executebuiltin(f"ReplaceWindow(Music,{quoted(folder)},return)")
 
 
 def station_view():
@@ -876,14 +878,14 @@ def menu_songs():
         folder = home.getProperty("lm.menu.file")
         access = local_music_access()
         if access.allowed(folder):
-            songs = [{"file": file} | file_tags(file, access) for file in music.folder_songs(folder, access)]
+            songs = [{"file": file, **file_tags(file, access)} for file in music.folder_songs(folder, access)]
             return songs if access.active() else []
-        return [song | {"artist": ", ".join(song.get("artist", [])), "cover": song.get("thumbnail", "")}
+        return [{**song, "artist": ", ".join(song.get("artist", [])), "cover": song.get("thumbnail", "")}
                 for song in tagged_songs({"group": "tracks"}) if (relative := tag_music.source_relative(song["file"], folder))
                 and not any(part.startswith(".") for part in relative)]
     if kind == "tagged":
         options = tag_music.options(home.getProperty("lm.menu.file"))
-        return [song | {"artist": ", ".join(song.get("artist", [])), "cover": song.get("thumbnail", "")} for song in tag_music.sorted_tracks(tagged_songs(options), "", "albums" in options)]
+        return [{**song, "artist": ", ".join(song.get("artist", [])), "cover": song.get("thumbnail", "")} for song in tag_music.sorted_tracks(tagged_songs(options), "", "albums" in options)]
     return [{"file": home.getProperty("lm.menu.file"), "title": home.getProperty("lm.menu.title"), "artist": home.getProperty("lm.menu.artist"),
              "album": home.getProperty("lm.menu.album"), "cover": home.getProperty("lm.menu.cover")}]
 
@@ -900,7 +902,7 @@ def file_tags(file, access=music.NO_ACCESS):
         found = mutagen.File(file, easy=True) or {}
     except (mutagen.MutagenError, OSError, ValueError):
         return {}
-    return {key: (found.get(key) or [""])[0] for key in ("title", "artist", "album")} | {"cover": music.embedded(file)}
+    return {**{key: (found.get(key) or [""])[0] for key in ("title", "artist", "album")}, "cover": music.embedded(file)}
 
 
 def put(songs, position):
@@ -1329,7 +1331,7 @@ def pick(value=""):
     {"run": lambda: xbmc.executebuiltin(value), "way": lambda: rearrange(descending=value == "desc"), "sort": lambda: rearrange(field=value),
      "radio": lambda: radio_choose(descending=value == "desc"), "radio_by": lambda: radio_choose(field=value), "tab": lambda: music_tab(value),
      "sleep": lambda: sleep_timer(value), "page": lambda: open_station(name),
-     "folder": lambda: xbmc.executebuiltin(f'ActivateWindow(Music,"{music.slash(playing_folder())}",return)'),
+     "folder": lambda: xbmc.executebuiltin(f"ActivateWindow(Music,{quoted(music.slash(playing_folder()))},return)"),
      "queue": lambda: queue_choice(value),
      "station": lambda: choose_station_folder(name) if value == "folder" else forget_station_folder(name),
      "refresh": refresh}[what]()
@@ -1397,7 +1399,7 @@ def now(value=""):
     """Once per track while the playing screen or the queue is open: the blurred cover behind it and where the track comes from."""
     path, folder, name = label("Player.FilenameAndPath"), playing_folder(), current_station()
     picture = label("Player.Art(thumb)") or label("Player.Icon")
-    if not picture.startswith(("image://", "/")):
+    if not picture.startswith("image://") and not os.path.isabs(picture):
         picture = music.cover(folder, access=local_music_access()) if folder else ""
     named = name or kept_source(path) or music.path_title(folder)
     tell(now_path=path, now_source=say()["from"].format(named) if name or folder else "", now_blur=blur(picture) if picture else "")

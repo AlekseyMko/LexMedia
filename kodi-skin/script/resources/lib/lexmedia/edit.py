@@ -19,7 +19,7 @@ TEXT = HELPER["edit"]["TEXT"]
 
 
 def texts(language):
-    return TEXT.get(language, TEXT["en"]) | artwork.TEXT.get(language, artwork.TEXT["en"])
+    return {**TEXT.get(language, TEXT["en"]), **artwork.TEXT.get(language, artwork.TEXT["en"])}
 
 
 def sections(kind):
