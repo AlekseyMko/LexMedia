@@ -2,7 +2,7 @@
 
 It is a small dialog that takes the focus, so OK presses it and needs no script on the way of any other key: Left and Right still seek,
 Up and Down open the panel, Back puts it away. Every key but OK ends the countdown. With the panel open the button stands above it.
-A playlist plays on by itself, so its films get no button for the next one.
+A playlist and an episode on repeat go on by themselves, so they get no button for the next one.
 """
 import os
 import time
@@ -19,6 +19,7 @@ TICK_S, FOCUS_STEPS = 0.25, 40
 EPISODE = ["season", "episode", "tvshowid", "title"]
 FREE = "Window.IsActive(fullscreenvideo) + !System.HasActiveModalDialog"
 KEY_IN_PANEL = "Window.IsActive(videoosd) + !System.IdleTime(1)"
+ORDER_OF_ITS_OWN = "Integer.IsGreater(Playlist.Length(video),1) | Playlist.IsRepeat(video) | Playlist.IsRepeatOne(video)"
 
 
 def get(name):
@@ -46,14 +47,14 @@ def plays_on():
 
 
 def upcoming():
-    """The next episode of the show that plays; None for a film and in a playlist, which has an order of its own."""
-    if xbmc.getCondVisibility("Integer.IsGreater(Playlist.Length(video),1)"):
-        return None
+    """(the episode that plays, the next one of its show). The next one is None for a film and where Kodi goes on by itself: in a playlist and on repeat."""
+    if xbmc.getCondVisibility(ORDER_OF_ITS_OWN):
+        return {}, None
     playing = kodi.call("Player.GetItem", {"playerid": 1, "properties": EPISODE}).get("item", {})
     if playing.get("type") != "episode" or playing.get("tvshowid", -1) < 1:
-        return None
+        return playing, None
     episodes = kodi.call("VideoLibrary.GetEpisodes", {"tvshowid": playing["tvshowid"], "properties": [*EPISODE, "file"]}).get("episodes", [])
-    return segments.following(episodes, playing["season"], playing["episode"])
+    return playing, segments.following(episodes, playing["season"], playing["episode"])
 
 
 def arrived(number_now):
@@ -83,7 +84,7 @@ def chapter(_=""):
         return
     if kind == "credits" and video_sleep.blocks_next():
         withdraw()
-    elif kind == "credits" and segments.next_at_credits(mode("credits")) and (after := upcoming()):
+    elif kind == "credits" and segments.next_at_credits(mode("credits")) and (after := upcoming()[1]):
         offer("next", after)
     elif kind and mode(kind) != "off":
         offer(kind)
@@ -93,7 +94,7 @@ def chapter(_=""):
 
 def near_end(_=""):
     """The last seconds of an episode without a chapter for its credits. One that does not play on is left alone: next_episode has its page."""
-    if plays_on() and not video_sleep.blocks_next() and get("") != "next" and (after := upcoming()):
+    if plays_on() and not video_sleep.blocks_next() and get("") != "next" and (after := upcoming()[1]):
         offer("next", after)
 
 
@@ -158,11 +159,10 @@ def offer(kind, after=None):
             continue
         shown += 1
         if shown == segments.SHOWN_S[kind]:
-            if kind != "next":
-                close()
-                return
             close()
-            put("", "")
+            if kind == "next":
+                put("", "")
+            return
 
 
 def dismiss(_=""):
@@ -205,7 +205,7 @@ def press(_=""):
     if kind in ("intro", "credits"):
         put(".skipped", ",".join(skipped() | {segments.skip_key(kind, kodi.home().getProperty("lm.chapter"))}))
     withdraw(at_once=True)
-    if kind == "next" and file:
+    if kind == "next":
         xbmc.executebuiltin(f"PlayMedia({quoted(file)},noresume)")
     elif kind:
         xbmc.executebuiltin("Action(ChapterOrBigStepForward)")

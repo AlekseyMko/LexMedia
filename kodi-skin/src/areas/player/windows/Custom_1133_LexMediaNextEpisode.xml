@@ -134,46 +134,16 @@
 					<itemgap>{{-20}}</itemgap>
 					<onleft>noop</onleft>
 					<onright>noop</onright>
-					<repeat id,icon,text,call,rest="(1201,'PlayArrow','play','next_play','lm_primaryRest'),(1202,'List','open','next_show','lm_surfaceHigh')">
-					<control type="group" id="[[id + 10]]">
-						<width>{{28}}</width>
-						<height>{{64}}</height>
-						<repeat c,tint,ink="('!',rest,'lm_text'),('','$VAR[LM_FocusFill]','$VAR[LM_FocusInk]')">
-						<control type="group">
-							<visible>[[c]]Control.HasFocus([[id]])</visible>
-							<control type="image">
-								<left>{{8}}</left>
-								<top>{{8}}</top>
-								<width>{{48}}</width>
-								<height>{{48}}</height>
-								<texture colordiffuse="[[tint]]">lexmedia/uhd/play_start.png</texture>
-							</control>
-							<control type="image">
-								<left>{{28}}</left>
-								<top>{{20}}</top>
-								<width>{{24}}</width>
-								<height>{{24}}</height>
-								<texture colordiffuse="[[ink]]">lexmedia/icons/[[icon]].png</texture>
-							</control>
-						</control>
-						</repeat>
-					</control>
-					<control type="button" id="[[id]]">
-						<width min="{{150}}" max="{{500}}">auto</width>
-						<height>{{64}}</height>
-						<font>lm_strong</font>
-						<textcolor>lm_text</textcolor>
-						<focusedcolor>$VAR[LM_FocusInk]</focusedcolor>
-						<textoffsetx>{{50}}</textoffsetx>
-						<aligny>center</aligny>
-						<texturefocus border="{{48}},0,{{54}},0" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/play_end.png</texturefocus>
-						<texturenofocus border="{{48}},0,{{54}},0" colordiffuse="[[rest]]">lexmedia/[[canvas]]/play_end.png</texturenofocus>
-						<label>$INFO[Window(home).Property(lm.next.[[text]])]</label>
-						<onup>noop</onup>
-						<ondown>noop</ondown>
+					<repeat id,icon,text,call,rest="(1201,'PlayArrow','play','next_play','lm_primaryRest'),(1202,'SetListAll','open','next_show','lm_surfaceHigh')">
+					<include content="LM_PageButton">
+						<param name="id">[[id]]</param>
+						<param name="group">[[id + 10]]</param>
+						<param name="icon">[[icon]]</param>
+						<param name="rest">[[rest]]</param>
+						<param name="label">$INFO[Window(home).Property(lm.next.[[text]])]</param>
 						<onback>9990</onback>
 						<onclick>LexMedia([[call]])</onclick>
-					</control>
+					</include>
 					</repeat>
 				</control>
 				</control>

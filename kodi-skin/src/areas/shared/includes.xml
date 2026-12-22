@@ -716,6 +716,59 @@
 			</control>
 		</definition>
 	</include>
+	<include name="LM_PageButton">
+		<description>The big button of a page, a pill as wide as its text: the start with the icon, then the button over it, for a horizontal list with a gap of minus 20 dp. The caller nests what the button does. closer: when the icon stands nearer to the text, for a label that begins with spaces.</description>
+		<param name="rest">lm_primaryRest</param>
+		<param name="icon">PlayArrow</param>
+		<param name="closer">false</param>
+		<param name="up">noop</param>
+		<param name="down">noop</param>
+		<definition>
+			<control type="group" id="$PARAM[group]">
+				<width>{{28}}</width>
+				<height>{{64}}</height>
+				<animation effect="zoom" start="100" end="105" time="120" tween="cubic" easing="out" center="{{78}},{{32}}" condition="Control.HasFocus($PARAM[id]) + !$EXP[lm_pointer]">Conditional</animation>
+				<repeat c,tint,ink="('!','$PARAM[rest]','lm_text'),('','$VAR[LM_FocusFill]','$VAR[LM_FocusInk]')">
+				<control type="group">
+					<visible>[[c]]Control.HasFocus($PARAM[id])</visible>
+					<control type="image">
+						<left>{{8}}</left>
+						<top>{{8}}</top>
+						<width>{{48}}</width>
+						<height>{{48}}</height>
+						<texture colordiffuse="[[tint]]">lexmedia/uhd/play_start.png</texture>
+					</control>
+					<repeat c,x="('!',28),('',37)">
+					<control type="image">
+						<left>{{x}}</left>
+						<top>{{20}}</top>
+						<width>{{24}}</width>
+						<height>{{24}}</height>
+						<texture colordiffuse="[[ink]]">lexmedia/icons/$PARAM[icon].png</texture>
+						<visible>[[c]]$PARAM[closer]</visible>
+					</control>
+					</repeat>
+				</control>
+				</repeat>
+			</control>
+			<control type="button" id="$PARAM[id]">
+				<width min="{{150}}" max="{{500}}">auto</width>
+				<height>{{64}}</height>
+				<font>lm_strong</font>
+				<textcolor>lm_text</textcolor>
+				<focusedcolor>$VAR[LM_FocusInk]</focusedcolor>
+				<textoffsetx>{{50}}</textoffsetx>
+				<aligny>center</aligny>
+				<texturefocus border="{{48}},0,{{54}},0" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/play_end.png</texturefocus>
+				<texturenofocus border="{{48}},0,{{54}},0" colordiffuse="$PARAM[rest]">lexmedia/[[canvas]]/play_end.png</texturenofocus>
+				<animation effect="zoom" start="100" end="105" time="120" tween="cubic" easing="out" center="{{70}},{{32}}" condition="Control.HasFocus($PARAM[id]) + !$EXP[lm_pointer]">Conditional</animation>
+				<label>$PARAM[label]</label>
+				<nested/>
+				<onup>$PARAM[up]</onup>
+				<ondown>$PARAM[down]</ondown>
+			</control>
+		</definition>
+	</include>
 	<include name="LM_DownToMiniPlayer">
 		<param name="when">true</param>
 		<definition>

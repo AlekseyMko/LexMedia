@@ -3,14 +3,21 @@
 Kodi takes the player away with the last picture and shows the window below in the same frame. So the page is written while the episode still plays,
 and lm.next.ready lets the cover (window 1134, which takes no keys) stand over that window from that frame until the page has opened.
 """
+import threading
+
 import xbmc
 
-from . import area_library, kodi, prompt, segments, titles, video_sleep, wrap
+from . import area_home, area_library, kodi, languages, prompt, segments, titles, video_sleep, wrap
 from .menu import texts as menu_texts
 from .text import quoted
 
-WINDOW, COVER = area_library.NEXT_EPISODE, 1134
+WINDOW, COVER = 1133, 1134
 WIDTH = 560
+LAST_SECONDS = "Skin.TimerIsRunning(lm_next_ahead)"
+WRITTEN, RAN_OUT = "1", "ended"
+# Kodi may take the runtime from the stream details
+DETAILS = ["title", "season", "episode", "tvshowid", "showtitle", "plot", "art", "runtime", "streamdetails", "file"]
+lock = threading.RLock()
 
 
 def get(name):
@@ -21,29 +28,39 @@ def put(name, value):
     area_library.put(f"next.{name}", value)
 
 
-def ahead(_=""):
-    """The last seconds of an episode: the page is written, unless something else follows or its end is to stay as it is."""
-    film = video_sleep.playing_file()
+def ending():
+    """The file of the episode in its last seconds, else nothing."""
+    return video_sleep.playing_file() if xbmc.getCondVisibility(LAST_SECONDS) else ""
+
+
+def decide(_=""):
+    """Whether this episode leads to the page, from how things stand now. Asked at the start of its last seconds and after every switch that matters in them."""
+    with lock:
+        film = ending()
+        if not film:
+            return
+        seen, after = follows()
+        if after:
+            write(seen, after)
+        put("ready", WRITTEN if after else "")
+        if ending() != film:  # it stopped or jumped back meanwhile, and nobody else would take the cover away
+            put("ready", "")
+
+
+def follows():
+    """(the episode that plays, all the page says about the next one), the second None when the page is not to come."""
     if area_library.flag("no_next_episode") or prompt.plays_on() or video_sleep.blocks_next():
-        return
-    after = prompt.upcoming()
+        return {}, None
+    seen, after = prompt.upcoming()
     if after is None:
-        return
-    seen = kodi.call("Player.GetItem", {"playerid": 1, "properties": prompt.EPISODE}).get("item", {})
-    after = kodi.call("VideoLibrary.GetEpisodeDetails", {"episodeid": after["episodeid"], "properties": area_library.EPISODE_PAGE}).get("episodedetails")
-    if not after:
-        return
-    write(seen, after)
-    put("ready", "1")
-    if not film or video_sleep.playing_file() != film:  # it stopped meanwhile, and nobody else would take the cover away
-        put("ready", "")
+        return seen, None
+    return seen, kodi.call("VideoLibrary.GetEpisodeDetails", {"episodeid": after["episodeid"], "properties": DETAILS}).get("episodedetails")
 
 
 def write(seen, after):
     language, faces, art = kodi.spoken(), wrap.faces(), after["art"]
-    say, words = titles.texts(language), segments.PAGE[language]
-    code = titles.episode_code(after["season"], after["episode"], language)
-    texts = {"show": (faces["Bold"], after["showtitle"], 32, 1), "title": (faces["Bold"], f"{code} · {after['title']}", 22, 1),
+    say, words = titles.texts(language), languages.said(segments.PAGE, language)
+    texts = {"show": (faces["Bold"], after["showtitle"], 32, 1), "title": (faces["Bold"], segments.text_of("next", language, after), 22, 1),
              "plot": (faces["Regular"], after["plot"], 14, area_library.STRETCH)}
     for name, (face, text, size, stretch) in texts.items():
         lines, _ = wrap.cut(face, text, size, WIDTH, 2, stretch)
@@ -59,19 +76,38 @@ def write(seen, after):
     put("file", after["file"])
     put("show.ident", after["tvshowid"])
     put("season", after["season"])
-    put("episode", after["episode"])
+    put("episode", str(after["episode"]))
 
 
-def wait_for_window(number):
-    kodi.wait_for(lambda: xbmc.getCondVisibility(f"Window.IsActive({number})"))
+def film_over(ran_out=""):
+    """Kodi tells how the film ended, before or after the skin sees it gone: `ran_out` when it came to its end by itself."""
+    with lock:
+        put("ready", RAN_OUT if ran_out and get("ready") else "")
 
 
-def film_over(ended=""):
-    """The player has stopped; `ended` when the film ran to its end by itself."""
-    if ended and get("ready"):
+def comes():
+    """Whether the film that has gone leads to the page. Without word from Kodi it does not, and a late word finds nothing ready."""
+    kodi.wait_for(lambda: get("ready") != WRITTEN)
+    with lock:
+        if get("ready") == RAN_OUT:
+            return True
+        put("ready", "")
+        return False
+
+
+def ended(_=""):
+    """A film has gone: first the page of the next episode, then the row to continue, then the page below.
+
+    The page below would take the focus, so it stays as it is under a page that was asked for, even one Kodi is slow to open.
+    """
+    page = comes()
+    if page:
         xbmc.executebuiltin(f"ActivateWindow({WINDOW})")
-        wait_for_window(WINDOW)
-    put("ready", "")
+        area_library.wait_for(f"Window.IsActive({WINDOW})", kodi.WAIT_STEPS)
+        put("ready", "")
+    area_home.refresh("list")
+    if not page and not xbmc.getCondVisibility(f"Window.IsActive({WINDOW})"):
+        area_library.after_film()
 
 
 def play(_=""):
@@ -81,10 +117,10 @@ def play(_=""):
 
 def open_show(_=""):
     """The cover stands while the page goes and the show's page is read."""
-    put("ready", "1")
+    put("ready", WRITTEN)
     try:
-        wait_for_window(COVER)
+        area_library.wait_for(f"Window.IsActive({COVER})", kodi.WAIT_STEPS)
         xbmc.executebuiltin(f"Dialog.Close({WINDOW},true)", True)
-        area_library.open_episode(get("show.ident"), get("season"), get("episode"))
+        area_library.open_page("tvshow", get("show.ident"), season=area_library.number(get("season")), episode=area_library.number(get("episode")))
     finally:
         put("ready", "")
