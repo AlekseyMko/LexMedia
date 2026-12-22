@@ -22,9 +22,9 @@
 	</timer>
 	<timer>
 		<name>lm_search</name>
-		<description>The search runs by itself once the typing rests; one script at a time</description>
-		<start>Window.IsActive(1107) + !Window.IsActive(virtualkeyboard) + !String.IsEqual(Control.GetLabel(2).index(1),Window(home).Property(lm.q.done)) + [System.IdleTime(1) | !String.IsEmpty(Window(home).Property(lm.q.typed))]</start>
-		<stop>!Window.IsActive(1107) | Window.IsActive(virtualkeyboard) | String.IsEqual(Control.GetLabel(2).index(1),Window(home).Property(lm.q.done))</stop>
+		<description>The search runs by itself once the typing rests; one script at a time. Under a dialog, such as the item menu, Kodi reads the field as empty</description>
+		<start>Window.IsActive(1107) + !System.HasVisibleModalDialog +!String.IsEqual(Control.GetLabel(2).index(1),Window(home).Property(lm.q.done)) + [System.IdleTime(1) | !String.IsEmpty(Window(home).Property(lm.q.typed))]</start>
+		<stop>!Window.IsActive(1107) | System.HasVisibleModalDialog | String.IsEqual(Control.GetLabel(2).index(1),Window(home).Property(lm.q.done))</stop>
 		<onstart>LexMedia(find)</onstart>
 	</timer>
 	<timer>
