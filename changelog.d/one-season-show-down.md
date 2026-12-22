@@ -1,0 +1,1 @@
+- On the page of a show with one season, Down from the buttons moves to the episodes. Before, it skipped them and went to the cast.

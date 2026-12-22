@@ -656,17 +656,16 @@ def slider_navigation(row, control):
         return f"{same} | String.IsEmpty(Skin.String({name}))" if step == low else same
 
     out = []
-    for direction, move in (("onleft", -1), ("onright", 1)):
+    for direction, move, end in (("onleft", -1, low), ("onright", 1, high)):
         for step in range(low, high + 1):
             target = step + move
             if target < low or target > high:
                 out.append(f'<{direction} condition="{at(step)}">noop</{direction}>\n')
             else:
-                out.append(f'<{direction} condition="{at(step)}">SetProperty(lm.slide,1,home)</{direction}>\n')
                 out.append(f'<{direction} condition="{at(step)}">Skin.SetString({name},{target})</{direction}>\n')
-        moved = "!String.IsEmpty(Window(home).Property(lm.slide))"
-        out += [f'<{direction} condition="{moved}">ReloadSkin()</{direction}>\n', f'<{direction} condition="{moved}">SetFocus({control})</{direction}>\n',
-                f'<{direction} condition="{moved}">ClearProperty(lm.slide,home)</{direction}>\n']
+        # Kodi checks every condition of a press before it runs the first action, so this one asks for the value before the step.
+        moves = f"!{bracket(at(end))}"
+        out += [f'<{direction} condition="{moves}">ReloadSkin()</{direction}>\n', f'<{direction} condition="{moves}">SetFocus({control})</{direction}>\n']
     return "".join(out)
 
 
@@ -719,7 +718,7 @@ def row_xml(c, row, number, rows, position):
     out.append(f'<control type="button" id="{control}">\n<width>{c.u(wide)}</width>\n<height>{c.u(height)}</height>\n'
                f'<texturefocus border="{c.u(20)}" colordiffuse="$VAR[LM_SetFill]">{c.tex("st_row_" + position)}</texturefocus>\n'
                f'<texturenofocus border="{c.u(20)}" colordiffuse="lm_surface">{c.tex("st_row_" + position)}</texturenofocus>\n<label/>\n'
-               f"{shown_when}{enabled}{up}{down}{onleft}"
+               f"{shown_when}{enabled}{up}{down}{onleft}{row['enter']}"
                + (f"<onclick>{escape(click)}</onclick>\n" if click else "")
                + (f"<onclick>{escape(row['then'])}</onclick>\n" if row.get("then") and click else "") + "</control>\n")
     top = 0 if kind != "slider" else 0
@@ -855,6 +854,13 @@ def leave_to_pane(page):
     return f"<onleft>SetFocus({section_control(page)})</onleft>\n{up_one_level(page)}"
 
 
+def enter(page, control):
+    """A control of a page that gets the focus opens its page and is where Right leads back to from the list of sections.
+
+    A reload of the skin clears the properties of Home and then gives the focus back, so the page stays open then too."""
+    return f"<onfocus>SetProperty(lm.settings.section,{page},home)</onfocus>\n<onfocus>SetProperty(lm.settings.row,{control},home)</onfocus>\n"
+
+
 def selected(page):
     return f"String.IsEqual(Window(home).Property(lm.settings.section),{page})"
 
@@ -869,8 +875,9 @@ def pane_button_xml(c, row, number, steps):
     if row.get("opens"):
         section = row["opens"]
         resting = f"$VAR[LM_Section_{control}]"
-        right = f"SetFocus({page_rows(section)[0]['control']})"
-        clicks = (f"<onfocus>SetProperty(lm.settings.section,{section},home)</onfocus>\n"
+        right, first = "SetFocus($INFO[Window(home).Property(lm.settings.row)])", page_rows(section)[0]["control"]
+        clicks = (f'<onfocus condition="!{selected(section)} | String.IsEmpty(Window(home).Property(lm.settings.row))">SetProperty(lm.settings.row,{first},home)</onfocus>\n'
+                  f"<onfocus>SetProperty(lm.settings.section,{section},home)</onfocus>\n"
                   f"<onclick>{right}</onclick>\n")
     else:
         click = row.get("click") or click_of(row)
@@ -957,7 +964,7 @@ def detail_rows(c, page, wide):
         rows[0]["up"] = BACK
     leave = leave_to_pane(page)
     for row in rows:
-        row["leave"] = leave
+        row["enter"], row["leave"] = enter(page, row["control"]), leave
     body, place = [], positions(rows)
     headed = False
     for number, row in enumerate(rows):
@@ -1042,7 +1049,7 @@ def page_window(page, canvas):
                 f'<onfocus condition="Window.Previous(settings)">Action(PreviousMenu)</onfocus>\n'
                 f'<onfocus condition="!Window.Previous(settings)">ReplaceWindow({WINDOWS[PARENT[page]]})</onfocus>\n</control>\n')
     return (f'<?xml version="1.0" encoding="UTF-8"?>\n{head}<defaultcontrol>{first}</defaultcontrol>\n<backgroundcolor>lm_background</backgroundcolor>\n{sync}'
-            f'<onunload>ClearProperty(lm.menu,home)</onunload>\n<controls>\n'
+            f'<onunload>ClearProperty(lm.menu,home)</onunload>\n<onunload>ClearProperty(lm.settings.row,home)</onunload>\n<controls>\n'
             f'<control type="group" id="{LIST}">\n{pane_xml(c)}'
             f'<control type="group" id="{LIST + 1}">\n{details}</control>\n</control>\n'
             f'<include content="LM_SideMenu"><param name="content">{PANE}</param></include>\n{back}</controls>\n</window>\n')
@@ -1052,7 +1059,7 @@ def library_rows_xml(digits, canvas):
     c, rows = Canvas(canvas), library_page_rows(digits)
     rows[0]["up"] = BACK
     for row in rows:
-        row["leave"] = leave_to_pane("manage_libraries")
+        row["enter"], row["leave"] = enter("manage_libraries", row["control"]), leave_to_pane("manage_libraries")
     place = positions(rows)
     gap =f'<control type="group">\n<width>{c.u(PAGE_WIDTH["manage_libraries"])}</width>\n<height>{c.u(GAP)}</height>\n</control>\n'
     return "".join(row_xml(c, row, number, rows, place[number]) + gap for number, row in enumerate(rows))
@@ -1071,7 +1078,7 @@ def library_stops_xml(digits, canvas):
                    f'<texturefocus/>\n<texturenofocus/>\n<label/>\n<onleft>{row["control"]}</onleft>\n<onright>{row["right"]}</onright>\n'
                    f'<onup>{above}</onup>\n'
                    + ('<include content="LM_DownToMiniPlayer"/>\n' if below == "noop" else "")
-                   + f'<ondown>{below}</ondown>\n<onclick>Skin.ToggleSetting(hide_{row["key"]})</onclick>\n{up_one_level("manage_libraries")}</control>\n')
+                   + f'<ondown>{below}</ondown>\n<onclick>Skin.ToggleSetting(hide_{row["key"]})</onclick>\n{enter("manage_libraries", row["stop"])}{up_one_level("manage_libraries")}</control>\n')
     out.append("</control>\n")
     return "".join(out)
 
@@ -1109,7 +1116,7 @@ def circle_xml(c, digits, place, way):
     out.append(f'<control type="button" id="{ident}">\n<left>{c.u(left)}</left>\n<top>{c.u(top)}</top>\n<width>{c.u(CIRCLE)}</width>\n<height>{c.u(CIRCLE)}</height>\n'
                f'<texturefocus/>\n<texturenofocus/>\n<label/>\n<onleft>{400 + place if ways[0] == FIRST_CONTROL + place - 1 else ways[0]}</onleft>\n<onright>{ways[1]}</onright>\n<onup>{ways[2]}</onup>\n'
                + ('<include content="LM_DownToMiniPlayer"/>\n' if ways[3] == "noop" else "")
-               + f'<ondown>{ways[3]}</ondown>\n<onclick>LexMedia(order_library,{name},{way})</onclick>\n{up_one_level("manage_libraries")}</control>\n')
+               + f'<ondown>{ways[3]}</ondown>\n<onclick>LexMedia(order_library,{name},{way})</onclick>\n{enter("manage_libraries", ident)}{up_one_level("manage_libraries")}</control>\n')
     return "".join(out)
 
 
