@@ -55,14 +55,7 @@
 				<aligny>center</aligny>
 				<texturefocus border="{{12}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/box12.png</texturefocus>
 				<texturenofocus/>
-				<repeat tag,colour="('textureradioonfocus','$VAR[LM_FocusInk]'),('textureradioonnofocus','lm_text')">
-				<[[tag]] colordiffuse="[[colour]]">lexmedia/icons/Check.png</[[tag]]>
-				</repeat>
-				<textureradioofffocus/>
-				<textureradiooffnofocus/>
-				<radiowidth>{{20}}</radiowidth>
-				<radioheight>{{20}}</radioheight>
-				<radioposx>{{684}}</radioposx>
+				[[piece("switch", canvas, w=720, native=True)]]
 				<label>$LOCALIZE[31981]</label>
 				<selected>Skin.HasSetting(panel_on_pause)</selected>
 				<onclick>Skin.ToggleSetting(panel_on_pause)</onclick>

@@ -43,9 +43,15 @@ def piece(name, canvas, native=False, **given):
     return fill(source(name), NAMES | layout.names() | palette | {"canvas": canvas, "native": native} | given, canvas)
 
 
-NAMES = {"piece": piece, "settings_pane_left": settings.PANE_LEFT, "settings_pane_width": settings.PANE_WIDTH,
+BUTTONS = 400  # room for Defaults, Cancel and OK under a settings page: 373 dp in Dutch, the longest language
+PILL_PADDING, SWITCH_EDGE = 20, 12  # space before the text and space around the switch of a pill
+SWITCH_ROOM = SWITCH_EDGE + SWITCH[0] + SWITCH_EDGE
+SWITCH_INSET = SWITCH_ROOM - PILL_PADDING  # Kodi pads a label equally on both sides, so the pill in pill48_switch begins this much later than its button
+SWITCH_BLANK = "\N{NO-BREAK SPACE}" * 15  # as wide as SWITCH_INSET in lm_title
+NAMES = {"piece": piece, "BUTTONS": BUTTONS, "PILL_PADDING": PILL_PADDING, "SWITCH_BLANK": SWITCH_BLANK, "SWITCH": SWITCH, "SWITCH_EDGE": SWITCH_EDGE, "SWITCH_ROOM": SWITCH_ROOM,
+         "SWITCH_INSET": SWITCH_INSET, "settings_pane_left": settings.PANE_LEFT, "settings_pane_width": settings.PANE_WIDTH,
          "settings_left": settings.LEFT, "settings_width": settings.WIDTH, "settings_top": settings.TOP,
-         "settings_row": settings.ROW, "settings_gap": settings.GAP}
+         "settings_row": settings.ROW, "settings_gap": settings.GAP, "OUTER": settings.OUTER, "notch": settings.notch, "Canvas": settings.Canvas}
 
 
 def picture(name):
@@ -124,5 +130,6 @@ def textures():
 
 def canvas_textures(scale, px):
     drawn = {"switch_on": switch(px, True), "switch_off": switch(px, False), "tick_on": tick_box(px, True), "tick_off": tick_box(px, False),
+             "pill48_switch": framed(px(SWITCH_INSET + 52), px(48), shapes.rounded(px(52), px(48), px(24)), px(SWITCH_INSET), 0),
              "divider": line(8, px(17), px(1)), "box20": shapes.rounded(px(48), px(48), px(20)), "ring8": shapes.ring(px(24), px(24), px(8), px(2))}
     return {f"dialogs/{name}": alpha for name, alpha in drawn.items()}

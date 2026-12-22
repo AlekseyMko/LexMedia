@@ -137,24 +137,29 @@
 						<textcolor>[[muted]]</textcolor>
 						<label>$INFO[ListItem.Label2]</label>
 					</control>
+					<set name="toggle" value="'String.StartsWith(ListItem.Property(choice),toggle:)'"/>
+					<set name="chosen" value="'String.IsEqual(ListItem.Property(chosen),true)'"/>
+					<repeat w,c="(364,'!'),(350,'')">
 					<control type="label">
 						<left>{{16}}</left>
-						<width>{{364}}</width>
+						<width>{{w}}</width>
 						<height>{{60}}</height>
 						<aligny>center</aligny>
 						<font>lm_body</font>
 						<textcolor>[[ink]]</textcolor>
 						<label>$INFO[ListItem.Label]</label>
-						<visible>String.IsEmpty(ListItem.Label2)</visible>
+						<visible>String.IsEmpty(ListItem.Label2) + [[c]][[toggle]]</visible>
 					</control>
+					</repeat>
 					<control type="image">
 						<left>{{396}}</left>
 						<top>{{20}}</top>
 						<width>{{20}}</width>
 						<height>{{20}}</height>
 						<texture colordiffuse="[[ink]]">lexmedia/icons/Check.png</texture>
-						<visible>String.IsEqual(ListItem.Property(chosen),true)</visible>
+						<visible>[[chosen]] + ![[toggle]]</visible>
 					</control>
+					[[piece("switch_image", canvas, x=432 - 12 - SWITCH[0], y=30 - SWITCH[1] / 2, on=chosen, ink=ink, seen=" + " + toggle)]]
 				</[[look]]layout>
 				</repeat>
 				[[sheet_rows('panel', 60)]]

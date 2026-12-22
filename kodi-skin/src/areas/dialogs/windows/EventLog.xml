@@ -19,10 +19,13 @@
 			<label>$LOCALIZE[14111]</label>
 			<scroll>true</scroll>
 		</control>
+		<set name="menu" value="348"/>
+		<set name="log" value="1184 - 96 - menu - 32"/>
 		<control type="grouplist" id="9500">
+			<description>wide enough for "Show higher levels" beside its switch in Hungarian, the longest language</description>
 			<left>{{96}}</left>
 			<top>{{76}}</top>
-			<width>{{260}}</width>
+			<width>{{menu}}</width>
 			<height>{{300}}</height>
 			<orientation>vertical</orientation>
 			<itemgap>{{4}}</itemgap>
@@ -33,25 +36,28 @@
 			<onright>50</onright>
 			<scrolltime tween="cubic" easing="out">200</scrolltime>
 			<control type="togglebutton" id="4">
-				<width>{{260}}</width>
+				<width>{{menu}}</width>
 				[[piece("face", canvas, h=48, radius=12, rest="01000000")]]
 				<altlabel>$LOCALIZE[31032]: $LOCALIZE[585]</altlabel>
 				<label>$LOCALIZE[31032]: $LOCALIZE[584]</label>
 			</control>
 			<repeat id,label="(21,''),(22,''),(20,'$LOCALIZE[192]'),(501,'$LOCALIZE[5]')">
 			<control type="[[ 'radiobutton' if id == 22 else 'button' ]]" id="[[id]]">
-				<width>{{260}}</width>
+				<width>{{menu}}</width>
+				<repeat f="(1,) if id == 22 else ()">
+				<textwidth>{{menu - 64 + 8}}</textwidth>
+				</repeat>
 				[[piece("face", canvas, h=48, radius=12, rest="01000000")]]
-				[[ piece("switch", canvas, w=260) if id == 22 else "" ]]
+				[[ piece("switch", canvas, w=menu) if id == 22 else "" ]]
 				<label>[[label]]</label>
 				[[ '<onclick>ActivateWindow(systemsettings,logging)</onclick>' if id == 501 else '' ]]
 			</control>
 			</repeat>
 		</control>
 		<control type="list" id="50">
-			<left>{{388}}</left>
+			<left>{{96 + menu + 32}}</left>
 			<top>{{76}}</top>
-			<width>{{796}}</width>
+			<width>{{log}}</width>
 			<height>{{576}}</height>
 			<orientation>vertical</orientation>
 			<onleft>9500</onleft>
@@ -62,11 +68,11 @@
 			<pagecontrol>60</pagecontrol>
 			<viewtype label="535">list</viewtype>
 			<scrolltime tween="cubic" easing="out">200</scrolltime>
-			<repeat look="('item','focused')">
-			<[[look]]layout width="{{796}}" height="{{72}}">
+			<repeat look,ink,muted="('item','lm_text','lm_textMuted'),('focused','$VAR[LM_RowInk_50]','$VAR[LM_RowMuted_50]')">
+			<[[look]]layout width="{{log}}" height="{{72}}">
 				<repeat f="(1,) if look == 'focused' else ()">
 				<control type="image">
-					<width>{{796}}</width>
+					<width>{{log}}</width>
 					<height>{{72}}</height>
 					<texture border="{{12}}" colordiffuse="$VAR[LM_SheetFill]">lexmedia/[[canvas]]/box12.png</texture>
 					<visible>Control.HasFocus(50)</visible>
@@ -83,32 +89,32 @@
 				<control type="label">
 					<left>{{72}}</left>
 					<top>{{8}}</top>
-					<width>{{540}}</width>
+					<width>{{log - 256}}</width>
 					<height>{{28}}</height>
 					<aligny>center</aligny>
 					<font>lm_body</font>
-					<textcolor>[["lm_text" if look == "item" else "$VAR[LM_SheetFillInk]"]]</textcolor>
+					<textcolor>[[ink]]</textcolor>
 					<label>$INFO[ListItem.Label]</label>
 				</control>
 				<control type="label">
 					<left>{{72}}</left>
 					<top>{{38}}</top>
-					<width>{{700}}</width>
+					<width>{{log - 96}}</width>
 					<height>{{24}}</height>
 					<aligny>center</aligny>
 					<font>lm_detail</font>
-					<textcolor>[["lm_textMuted" if look == "item" else "$VAR[LM_SheetFillInk]"]]</textcolor>
+					<textcolor>[[muted]]</textcolor>
 					<label>$INFO[ListItem.Property(Event.Description)]</label>
 				</control>
 				<control type="label">
-					<left>{{560}}</left>
+					<left>{{log - 236}}</left>
 					<top>{{8}}</top>
 					<width>{{220}}</width>
 					<height>{{28}}</height>
 					<align>right</align>
 					<aligny>center</aligny>
 					<font>lm_detail</font>
-					<textcolor>[["lm_textMuted" if look == "item" else "$VAR[LM_SheetFillInk]"]]</textcolor>
+					<textcolor>[[muted]]</textcolor>
 					<label>$INFO[ListItem.Label2]</label>
 				</control>
 			</[[look]]layout>

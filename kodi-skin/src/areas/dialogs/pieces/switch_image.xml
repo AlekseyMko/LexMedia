@@ -1,0 +1,10 @@
+<repeat state,c="('on',''),('off','!')">
+<control type="image">
+	<left>{{x}}</left>
+	<top>{{y}}</top>
+	<width>{{SWITCH[0]}}</width>
+	<height>{{SWITCH[1]}}</height>
+	<texture colordiffuse="[[ink]]">lexmedia/[[canvas]]/dialogs/switch_[[state]].png</texture>
+	<visible>[[c]][[[on]]][[seen]]</visible>
+</control>
+</repeat>
