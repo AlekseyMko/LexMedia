@@ -1,8 +1,8 @@
-The first big update: Live TV, Files, Favourites, your choice of player buttons, and a lot of fixes for moving around with a remote.
+This release adds Live TV, Files, Favourites and a choice of player buttons. Most of the fixes are about moving around with a remote.
 
 ## Thank you, @Xitee1
 
-Ten of the changes in this release come from [@Xitee1](https://github.com/Xitee1), who tried LexMedia on a real TV box and fixed what got in the way. Live TV, Player buttons, Favourites, a better Continue Watching and the CoreELEC settings are all their work, along with 30 detailed reports that will shape the next releases. Thank you!
+Ten of the changes in this release come from [@Xitee1](https://github.com/Xitee1), who tests LexMedia on a real TV box. Live TV, Player buttons, Favourites, the Continue Watching changes and the CoreELEC settings are all their work. They also opened 30 detailed issues. Thank you!
 
 ## What's new
 
@@ -13,8 +13,8 @@ Ten of the changes in this release come from [@Xitee1](https://github.com/Xitee1
 - **Music folders.** Artwork, Play and Shuffle for folders, and your place is kept when you go back up.
 - **Library folders.** Pick the folders each library shows in Manage Libraries.
 - **Continue Watching.** Each series appears once, without episodes you have already watched.
-- **Steadier navigation.** The focus stays where you left it on Home, in Search, in Music and after movie details.
-- **Updates through Kodi.** Install from the LexMedia Repository once and Kodi does the rest.
+- **Navigation.** The focus stays where you left it on Home, in Search, in Music and after movie details.
+- **Updates through Kodi.** Install from the LexMedia Repository once, and Kodi installs new versions for you.
 
 See the [full list of changes](https://github.com/AlekseyMko/LexMedia/blob/main/CHANGELOG.md).
 
