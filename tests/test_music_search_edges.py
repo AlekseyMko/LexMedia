@@ -178,7 +178,7 @@ class Full:
     """A file on a disk that is full after the first piece."""
 
     def __init__(self, file):
-        self.file, self.name = file, file.name
+        self.file, self.name, self.pieces = file, file.name, 0
 
     def __enter__(self):
         return self
@@ -186,9 +186,11 @@ class Full:
     def __exit__(self, *_):
         self.file.close()
 
-    def writelines(self, pieces):
-        self.file.write(next(iter(pieces)))
-        raise OSError(errno.ENOSPC, "No space left on device")
+    def write(self, piece):
+        self.pieces += 1
+        if self.pieces > 1:
+            raise OSError(errno.ENOSPC, "No space left on device")
+        self.file.write(piece)
 
 
 def refused(*_, **__):

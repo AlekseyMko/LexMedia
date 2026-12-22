@@ -8,10 +8,11 @@ import hashlib
 import json
 import threading
 import zlib
+from pathlib import Path
 from time import monotonic
 
 from . import search, tag_music
-from .profile_files import replace_contents
+from .profile_files import staged
 
 FILE = "music-names.txt"
 FORMAT = 2
@@ -71,29 +72,27 @@ def build(path, stamp, answers, scope):
     Each answer is emptied before the next one is read, so there is never more than one in memory."""
     for left in path.parent.glob(f"{path.name}.*"):
         left.unlink()
-    reached = {}
-
-    def content():
-        nonlocal reached
-        albums, artists = {}, {}
-        yield stamp
+    reached, groups = {}, {"L": {}, "A": {}}
+    with staged(path) as file:
+        file.write(stamp)
         for answer in answers:
-            reached, lines = answer.get("limits", {}), []
+            reached = answer.get("limits", {})
             for _, song in tag_music.shown_songs(answer.pop("songs", []), *scope):
                 if song["title"]:
-                    lines.append(line("S", song["songid"], song["title"], song["artist"]))
-                for number, name in tag_music.song_groups(song, "albums"):
-                    if number and name and number not in albums:
-                        albums[number] = line("L", number, name, song["artist"])
-                for number, name in tag_music.song_groups(song, "artists"):
-                    if number and name and number not in artists:
-                        artists[number] = line("A", number, name)
-            yield b"".join(lines)
-        for lines in (albums, artists):
-            yield from (lines[number] for number in sorted(lines))
-        yield f"{END}\n".encode()
-
-    return replace_contents(path, content(), verify=lambda: bool(reached) and reached["end"] >= reached["total"], replacing=READING)
+                    file.write(line("S", song["songid"], song["title"], song["artist"]))
+                for kind, artists in (("L", song["artist"]), ("A", ())):
+                    for number, name in tag_music.song_groups(song, KINDS[kind]):
+                        if number and name and number not in groups[kind]:
+                            groups[kind][number] = line(kind, number, name, artists)
+        if not reached or reached["end"] < reached["total"]:
+            return False
+        for lines in groups.values():
+            file.writelines(lines[number] for number in sorted(lines))
+        file.write(f"{END}\n".encode())
+        file.close()
+        with READING:
+            Path(file.name).replace(path)
+    return True
 
 
 def find(path, typed, stopped):

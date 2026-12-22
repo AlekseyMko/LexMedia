@@ -417,18 +417,6 @@ def test_the_file_is_written_by_one_thread_at_a_time(area):  # noqa: F811
     assert not area.module.names_file().exists() and not area.calls
 
 
-def test_without_write_access_kodi_filters_the_music(area, monkeypatch):  # noqa: F811
-    module = area.module
-
-    def refused(*_, **__):
-        raise PermissionError
-
-    monkeypatch.setattr(module.music_names, "replace_contents", refused)
-    module.build_names()
-    module.find("open")
-    assert not module.NAMES_READY and "songs" in area.props["q.kinds"].split()
-
-
 @pytest.mark.parametrize("damage", [lambda names: names.replace(b"\nS", b"\n?"), lambda names: names.replace(b"\nL", b"\n?"), lambda names: names.replace(b"\t", b""),
                                     lambda names: names.replace(b"\tcat song\t", b"\tcat song"), lambda names: names.replace(b"cat album", bytes(9)),
                                     lambda names: names.replace(b"cat song", b"cat \xff\xfeng")], ids=["song", "album", "tabs", "tab", "zeros", "letters"])
