@@ -124,7 +124,7 @@ def helper(monkeypatch, tmp_path):
 
         monkeypatch.setattr(area_settings, "desktop_theme", lambda: "dark")
         monkeypatch.setattr(listener, "time", Mock(monotonic=count().__next__))
-        commands = area_settings.COMMANDS | {"start": area_settings.theme_at_start, "refresh": lambda: None}
+        commands = {**area_settings.COMMANDS, "start": area_settings.theme_at_start, "refresh": lambda: None}
         monkeypatch.setattr(listener.Listener, "start", lambda _, arguments: commands[arguments[0]]())
         run.settings = area_settings
         listener.serve()
