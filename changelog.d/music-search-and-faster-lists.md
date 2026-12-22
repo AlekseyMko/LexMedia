@@ -1,4 +1,4 @@
-- Search finds artists, albums and tracks in Kodi's music library, including music a media server add-on syncs into it. An Artists chip joins the result chips. An artist opens its albums, an album opens its tracks and a track plays. Search no longer reads music folders by file name.
+- Search finds artists, albums and tracks in Kodi's music library, including music a media server add-on syncs into it. An Artists chip joins the result chips. An artist opens its albums, an album opens its tracks and a track plays. Search no longer reads music folders by file name. The **Scan local music folders** setting has been removed.
 
 - Search loads the names of movies, shows and episodes once when it opens and filters them as you type. Shown rows load their details. Each further search takes milliseconds instead of loading the whole video library again.
 

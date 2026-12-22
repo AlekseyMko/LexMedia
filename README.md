@@ -1,20 +1,36 @@
 # LexMedia
 
-**A Kodi 21 skin for the living room.** Browse your movies, TV shows, music and radio stations from the sofa. Use a keyboard or a compatible Kodi remote.
+**A Kodi 21 skin for people who'd rather be watching.** Films, music and radio in one place, easy to reach with a remote.
 
 [Live gallery](https://alekseymko.github.io/LexMedia/) · [Installation](#try-it-in-kodi) · [Screenshots](#a-closer-look) · [Contributing](CONTRIBUTING.md) · [Changes](CHANGELOG.md)
 
-![LexMedia Home in Kodi with Blender films and independent music](docs/images/showcase/home.png)
+![LexMedia Home in Kodi with film posters and albums](docs/images/showcase/home.png)
 
-> **Beta for Kodi 21.** Tested on Linux with Kodi 21.3. [Download the repository ZIP](https://alekseymko.github.io/LexMedia/kodi/repository.lexmedia.zip) for automatic updates.
+> **Beta for Kodi 21.** Tested with Kodi 21.3 on Linux and Windows 10, and on a CoreELEC box with a TV remote. [Download the repository ZIP](https://alekseymko.github.io/LexMedia/kodi/repository.lexmedia.zip) for automatic updates.
+
+## Why LexMedia
+
+LexMedia started as more than two weeks of tuning Kodi for one living room: dozens of remapped remote buttons, saved views for each library, six patched skin files and a script just for the OK button. Then, in the middle of a film, pressing Left to go back a few seconds brought up a panel over half the picture. Ten seconds later it was still there.
+
+That was the last straw. Instead of one more patch, the whole evening on the sofa was reworked: finding something to watch, playing it, going back, putting on music or the radio. Most of what took those two weeks is now simply how the skin works.
+
+The layout takes inspiration from Plezy. The library, the player and the add-ons are Kodi's own, so your existing library works as it is.
 
 ## What you can do
 
-- **Movies and TV.** Choose Grid or List separately for movies and TV shows. The Folders view shows a directory tree. Open the three-dot menu on an episode to mark just that episode as watched. With the optional keyboard shortcuts, hold Enter to open the same menu.
-- **Music.** Browse scanned tracks by artist, album or genre, including music a media server add-on syncs into the library. Large lists open 500 entries at a time. Search finds artists, albums and tracks. A music source left out in Manage Libraries stays out of Music and Search. Play or shuffle a local folder. On Home, use the mini player to pause or resume music without opening Now Playing.
-- **Radio.** Switch to List to see details beside the selected station. Descriptions, artwork and program information depend on your Kodi PVR provider.
-- **Live TV (beta).** Watch TV channels from a Kodi PVR add-on. Browse the channel list or the guide, and pick a channel group. Without TV channels, Live TV leads to Kodi's PVR add-ons.
-- **Appearance.** Pick a palette and change card density in Appearance. Reorder libraries in Manage Libraries. Advanced settings use Kodi's own categories. On CoreELEC, Advanced also opens the CoreELEC settings.
+- **Home.** Open your libraries straight from Home or the side menu. The mini player lets you pause or skip music without leaving Home.
+- **Movies and TV.** Choose Grid or List separately for movies and TV shows. Continue Watching shows each series once, with the next episode you haven't seen. Open an episode's menu to mark just that episode as watched.
+- **Playback.** Skipping shows a small label at the edge of the screen instead of a panel over the film. Choose what OK, Up and Down do: open the menu, pause, change the volume or jump between chapters.
+- **Music.** Browse by artist, album, genre, track or folder. Play or shuffle a local folder, including its subfolders.
+- **Radio and Live TV (beta).** Listen to stations and watch channels from a Kodi PVR add-on. Live TV has a channel list and a guide. Station and programme details depend on your provider.
+- **Files.** Play from a connected drive or add a source to your library.
+- **Appearance.** Pick a theme and card density, reorder or hide libraries, choose their folders, and add Kodi's favourites to the side menu. The interface comes in 24 languages.
+
+## Before you install
+
+- **Do I need a media server?** No. LexMedia uses Kodi's own library and player. It isn't a Plex or Jellyfin client. Movies and shows that an add-on such as Jellyfin for Kodi puts into the Kodi library appear like any others. Music synced to Kodi's library appears in Music and Search. [Separate server libraries](https://github.com/AlekseyMko/LexMedia/issues/49) aren't supported yet.
+- **Will it run on my device?** It's tested with Kodi 21.3 on Linux and Windows 10, and on a CoreELEC box with a TV remote. Reports from Android, Google TV and LibreELEC are welcome. Portrait mode on phones isn't supported yet.
+- **Is it in the official Kodi repository?** Not yet. The LexMedia Repository gives you automatic updates in the meantime.
 
 ## Try it in Kodi
 
@@ -41,7 +57,7 @@ If the switch times out, go to **Settings > Interface > Skin > Skin > LexMedia**
 
 ### Optional keyboard shortcuts
 
-For keyboards and remotes that send keyboard events, download `lexmedia.xml` from [Releases](https://github.com/AlekseyMko/LexMedia/releases/latest). Back up your keymaps, check for conflicts and copy the file to the active profile's `keymaps/` directory. Restart Kodi. On Home, title pages, library pages, playlists and search, hold Enter to open the LexMedia menu for the selected item, as the Menu key does. These shortcuts affect other skins too. Kodi does not update this file.
+For keyboards and remotes that send keyboard events, download `lexmedia.xml` from [Releases](https://github.com/AlekseyMko/LexMedia/releases/latest). Back up your keymaps, check for conflicts and copy the file to the active profile's `keymaps/` directory. Restart Kodi. On Home, title pages, library pages, playlists, search and in Music, hold Enter to open the LexMedia menu for the selected item, as the Menu key does. These shortcuts affect other skins too. Kodi does not update this file.
 
 ### Manual installation
 
@@ -55,20 +71,24 @@ If you also want to remove the update source, go to **My add-ons > Add-on reposi
 
 ### Set up your library
 
-Add your video and music sources in Kodi and scan them. The optional Cartoons section uses the Kodi movie tag `Cartoons`. Hide unused sections under Manage Libraries. For a grid without a `..` tile, disable Kodi's parent directory items. Folder shuffle requires a path the operating system can read. For network shares, mount the share on the device or browse scanned tracks in Kodi's music library.
+Add your video and music sources in Kodi and scan them. The optional Cartoons section uses the Kodi movie tag `Cartoons`. Hide unused sections under Manage Libraries. For a grid without a `..` tile, disable Kodi's parent directory items. To play or shuffle a folder, make sure Kodi can read it.
 
 ## A closer look
 
-| Choose an album | Control music from Home |
+| Movies | Radio |
 | --- | --- |
-| ![Independent albums in the Kodi music library](docs/images/showcase/records.png) | ![Music controls on the Home screen](docs/images/showcase/playing.png) |
-| **Scroll under a fixed toolbar** | **Adjust layout and density** |
+| ![Blender films in the movie grid](docs/images/showcase/movies.png) | ![Radio stations in a list with artwork for the selected one](docs/images/showcase/radio.png) |
+| **Albums** | **Mini player on Home** |
+| ![Albums in the Kodi music library](docs/images/showcase/records.png) | ![Music controls on the Home screen](docs/images/showcase/playing.png) |
+| **Tracks** | **Appearance** |
 | ![Tracks in the music library](docs/images/showcase/songs.png) | ![Appearance settings in the LexMedia profile](docs/images/appearance.png) |
 
-The demo library uses silent tracks and [Creative Commons artwork](NOTICE.md#gallery).
+The demo library uses silent tracks and [freely licensed artwork](NOTICE.md#gallery).
 
 ## Help improve LexMedia
 
-Open an issue with your Kodi version, device and exact steps. A short recording helps with scrolling or focus problems. [Pull requests](CONTRIBUTING.md) are welcome. Please [report security issues privately](SECURITY.md).
+Open an issue with your Kodi version, device and exact steps. A short recording helps with scrolling or focus problems. [Pull requests](CONTRIBUTING.md) are welcome. To test changes before a release, use the [nightly builds](CONTRIBUTING.md#nightly-builds). Please [report security issues privately](SECURITY.md).
+
+Thanks to [@Xitee1](https://github.com/Xitee1), who built Live TV, Player buttons and Favourites, fixed many bugs and tests LexMedia on a real TV box.
 
 LexMedia builds on Estuary and takes design inspiration from Plezy. It is independent of both projects. Original code is [GPLv2](LICENSE). See [credits and third-party terms](NOTICE.md).

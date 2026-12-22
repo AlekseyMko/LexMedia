@@ -84,6 +84,32 @@ def area(monkeypatch):
     return SimpleNamespace(module=module, hidden=hidden, props=props, calls=calls, asked=asked, field=field, builtins=builtins, episodes=episodes)
 
 
+@pytest.fixture
+def menu(area, monkeypatch):
+    """The item menu over the results: Kodi looks controls up in the dialog on top, so the search field reads as empty."""
+    opened = {"System.HasVisibleModalDialog"}
+    monkeypatch.setattr(area.module.xbmc, "getCondVisibility", lambda condition: condition == "Window.IsActive(1107)" or condition in opened)
+    monkeypatch.setattr(area.module, "typed_text", lambda: "" if opened else area.field[0])
+    return opened
+
+
+def test_the_results_stay_under_the_item_menu(area, menu):
+    menu.clear()
+    area.module.find()
+    shown = dict(area.props)
+    assert shown["q.done"] == "cat" and shown["r.0.name"]
+    menu.add("System.HasVisibleModalDialog")
+    area.module.find()
+    assert area.props == shown
+
+
+def test_a_dialog_over_the_search_stops_its_timer_and_does_not_start_it():
+    timers = ET.parse(LIB.parents[2] / "src/areas/library/timers.xml").getroot()
+    timer = next(node for node in timers if node.findtext("name") == "lm_search")
+    assert "!System.HasVisibleModalDialog" in timer.findtext("start").split(" + ")
+    assert "System.HasVisibleModalDialog" in timer.findtext("stop").split(" | ")
+
+
 def test_hidden_results_and_people_are_excluded(area):
     area.hidden.update({"hide_movies", "hide_series", "hide_music", "hide_radio"})
     found = area.module.found_for("cat")

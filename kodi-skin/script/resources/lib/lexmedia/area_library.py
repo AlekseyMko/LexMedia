@@ -1827,7 +1827,7 @@ def typed_text():
 
 
 def search_active():
-    return xbmc.getCondVisibility(f"Window.IsActive({SEARCH})") and not xbmc.getCondVisibility("Window.IsActive(virtualkeyboard)")
+    return xbmc.getCondVisibility(f"Window.IsActive({SEARCH})") and not xbmc.getCondVisibility("System.HasVisibleModalDialog")
 
 
 def search_visibility():

@@ -16,7 +16,7 @@ Keep the notices for flags, photos, fonts and other assets in the Estuary tree. 
 
 ## Gallery
 
-The screenshots on the website and in the README show the following works under their own licenses. Kodi scales and crops artwork to fit its cards. The demo uses silent audio and film metadata. No films or recordings are included.
+The screenshots on the website, in the README and in Kodi's add-on browser show the following works under their own licenses. Kodi scales and crops artwork to fit its cards. The demo uses silent audio and film metadata. No films or recordings are included. The rewind screenshot shows one frame of Big Buck Bunny, (c) 2008 Blender Foundation, [www.bigbuckbunny.org](https://www.bigbuckbunny.org), under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
 
 | Film | Poster credit and source | License |
 | --- | --- | --- |
@@ -33,15 +33,21 @@ The screenshots on the website and in the README show the following works under 
 | The Daily Dweebs (2017) | [Blender Studio](https://studio.blender.org/projects/api/assets/1050/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Caminandes: Gran Dillama (2013) | [Blender Studio](https://studio.blender.org/projects/api/assets/2351/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 
-| Album | Cover credit and source | License |
-| --- | --- | --- |
-| Up All Night | [Purrplecat](https://commons.wikimedia.org/wiki/File:Purrple_Cat_-_Up_All_Night_%28album_cover%29.jpg) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| Bloom | [Purrplecat](https://commons.wikimedia.org/wiki/File:Purrple_Cat_-_Bloom_%28album_cover%29.jpg) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| Indigo Dreams | [Purrplecat](https://commons.wikimedia.org/wiki/File:Purrple_Cat_-_Indigo_Dreams_%28album_cover%29.jpg) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| Now or Never | [Purrplecat](https://commons.wikimedia.org/wiki/File:Purrple_Cat_-_Now_or_Never_%28album_cover%29.jpg) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| Breadcrumbs | [Josh Woodward](https://commons.wikimedia.org/wiki/File:Breadcrumbs_%28album%29.jpg) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
-| The Wake | [Josh Woodward](https://commons.wikimedia.org/wiki/File:Josh-Woodward-The-Wake-Cover.jpg) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
-| Ashes | [Josh Woodward](https://commons.wikimedia.org/wiki/File:Josh_Woodward_-_Ashes_-_cover.jpg) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
-| Memories Overlooked: A Tribute to The Caretaker | [Nmesh](https://commons.wikimedia.org/wiki/File:Memories_Overlooked_-_A_Tribute_to_The_Caretaker.jpg) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+The albums, artists and stations were made up for the demo, except for Debussy's La Mer. The covers were designed for LexMedia using these pictures:
 
-The add-on previews use LexMedia illustrations and the [CC0 photographs bundled with Estuary](kodi-skin/src/estuary/extras/home-images/LICENSE).
+| Album | Picture | License |
+| --- | --- | --- |
+| Caldera | [U.S. Geological Survey, Hawaiian Volcano Observatory](https://commons.wikimedia.org/wiki/File:Lava_fountain_from_K%C4%ABlauea%27s_ongoing_summit_eruption_%2896758%29.jpg) | Public domain |
+| Five Past Nine | Drawn for LexMedia | [GPLv2](LICENSE) |
+| Kowloon Drive | [Wilfredo Rodríguez](https://commons.wikimedia.org/wiki/File:Hong_Kong_night_street_2.jpg) | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| La Mer | [Katsushika Hokusai, The Great Wave off Kanagawa](https://commons.wikimedia.org/wiki/File:Tsunami_by_hokusai_19th_century.jpg) | Public domain |
+| Medusa | [W.carter](https://commons.wikimedia.org/wiki/File:Lion%27s_mane_jellyfish_in_Gullmarn_fjord_at_S%C3%A4mstad_8.jpg) | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Needle Work | [unknown author](https://commons.wikimedia.org/wiki/File:Technics_SL-1200MK5_Direct_Drive_Turntable_System_with_Ortofon_cartridge_%282017-01-21_22.33.27_piqsels.com_en%29.jpg) | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Old Pines | [Ted Moravec](https://commons.wikimedia.org/wiki/File:Foggy_forest_-_Rinderschinken%2C_St._Jakob_in_Defereggen%2C_Tyrol.jpg) | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Palm Season | [Stuart Guest-Smith](https://commons.wikimedia.org/wiki/File:Venice_Beach_palm_trees_at_sunset_%28Unsplash%29.jpg) | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Phase 04 | Drawn for LexMedia | [GPLv2](LICENSE) |
+| Slow Side | [Samuel Zeller](https://commons.wikimedia.org/wiki/File:Orange_vinyl_and_stylus_%28Unsplash%29.jpg) | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Untethered | [NASA](https://commons.wikimedia.org/wiki/File:Bruce_McCandless_II_during_EVA_in_1984.jpg) | Public domain |
+| Vacancy | [U.S. National Archives, unknown photographer](https://commons.wikimedia.org/wiki/File:City_of_Las_Vegas%2C_Las_Vegas_Boulevard_State_Scenic_Byway_-_Historic_Holiday_Motel_-_NARA_-_7717644.jpg) | Public domain |
+
+The add-on previews in Kodi show the same films and albums. The add-on background was drawn for LexMedia.

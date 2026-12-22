@@ -1,1 +1,0 @@
-- Nightly builds of `main` are available to testers through the LexMedia Nightly Repository. Choose it once under **Versions** for the helper and the skin, and Kodi keeps both on the latest nightly. Return to releases the same way.
