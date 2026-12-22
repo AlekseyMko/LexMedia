@@ -1,0 +1,1 @@
+- Continue Watching leaves out episodes that are already marked as watched, even when replaying one left a resume point. The show offers its next unwatched episode instead, and opening the show selects that episode too. A show with several episodes left half way appears once, with the one played last.

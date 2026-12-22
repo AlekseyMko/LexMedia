@@ -106,10 +106,12 @@ def test_the_libraries_entry_gives_way_to_the_libraries_in_the_menu(skin_built):
         entry = params["9003"]
         assert entry["visible"] == "Skin.HasSetting(no_menu_libraries)" and entry["icon"] == "VideoLibrary" and entry["down"] == "9005"
         assert (entry["downif"], entry["downto"]) == ("$EXP[lm_menu_live_tv]", "9004")
+        assert (entry["d1if"], entry["d1to"]) == ("$EXP[lm_menu_favourites]", "9007")
         first = [(f"$EXP[lm_menulib_{name}]", str(ident)) for name, ident, *_ in shared.menu_libraries(digits)]
         for above in ("9001", "9002"):
             ways = [(params[above][f"d{n}if"], params[above][f"d{n}to"]) for n in range(1, 9) if f"d{n}if" in params[above]]
-            assert ways == [*first, ("$EXP[lm_menu_libs] + $EXP[lm_menu_live_tv]", "9004"), ("$EXP[lm_menu_libs]", "9005")]
+            assert ways == [*first, ("$EXP[lm_menu_libs] + $EXP[lm_menu_live_tv]", "9004"),
+                            ("$EXP[lm_menu_libs] + $EXP[lm_menu_favourites]", "9007"), ("$EXP[lm_menu_libs]", "9005")]
             assert params[above]["down"] == "9003"
         assert (params["9001"]["downif"], params["9001"]["downto"]) == ("Player.HasAudio", "9002")
         for name, ident, *_ in shared.menu_libraries(digits):
@@ -140,10 +142,10 @@ def test_up_and_down_follow_every_visible_side_menu_entry(skin_built):
                     params = defaults | {p.get("name"): p.text for p in item.findall("param")}
                     entries[params["id"]] = params
             libraries = shared.menu_libraries(digits)
-            for shortcuts, enabled, audio in product((False, True), repeat=3):
+            for shortcuts, live_tv, favourites, audio in product((False, True), repeat=4):
                 for mask in range(1 << len(libraries) if shortcuts else 1):
                     shown = {"true": True, "false": False, "Player.HasAudio": audio, "Skin.HasSetting(no_menu_libraries)": not shortcuts,
-                             "$EXP[lm_menu_libs]": shortcuts, "$EXP[lm_menu_live_tv]": enabled}
+                             "$EXP[lm_menu_libs]": shortcuts, "$EXP[lm_menu_live_tv]": live_tv, "$EXP[lm_menu_favourites]": favourites}
                     for i, (name, *_) in enumerate(libraries):
                         shown[f"$EXP[lm_menulib_{name}]"] = bool(mask & (1 << i))
                     visible = [key for key, entry in entries.items() if shown[entry["visible"]]]
@@ -165,3 +167,52 @@ def test_radio_opened_through_libraries_marks_libraries():
 
 def param_of(item, name):
     return next(param.text for param in item.findall("param") if param.get("name") == name)
+
+
+def test_the_favourites_switch_is_after_the_side_menu_switch_and_off_when_unset():
+    rows = {row["id"]: row for row in settings.page_rows("appearance")}
+    assert rows["menu_favourites"]["state"] == "Skin.HasSetting(menu_favourites)"
+    assert rows["menu_favourites"]["click"] == "Skin.ToggleSetting(menu_favourites)"
+    assert rows["menu_favourites"]["control"] > rows["menu_libraries"]["control"]
+
+
+def test_the_favourites_entry_stands_before_search_in_every_order(skin_built):
+    includes = ET.parse(skin_built / "uhd/Includes_LexMedia_Shared.xml")
+    variants = [variant for variant in includes.findall("include") if variant.get("name", "").startswith("LM_MenuLibs_")]
+    assert len(variants) == 24
+    for variant in variants:
+        items = [{param.get("name"): param.text for param in item.findall("param")} for item in variant.iter("include") if item.get("content") == "LM_MenuItem"]
+        ids = [item["id"] for item in items]
+        assert ids.index("9007") == ids.index("9005") - 1
+        entry, search = items[ids.index("9007")], items[ids.index("9005")]
+        assert entry["visible"] == "$EXP[lm_menu_favourites]" and entry["click"] == "ActivateWindow(favouritesbrowser)"
+        assert (entry["up"], entry["down"]) == ("9003", "9005")
+        assert (entry["u6to"], entry["u7to"]) == ("9002", "9001")
+        assert (search["upif"], search["upto"]) == ("$EXP[lm_menu_favourites]", "9007")
+        for item in items:
+            if item["id"].startswith("902"):
+                assert (item["d7if"], item["d7to"]) == ("$EXP[lm_menu_favourites]", "9007")
+
+
+def test_favourites_is_a_section_with_the_side_menu_and_music_cards(skin_built):
+    for canvas in ("xml", "uhd"):
+        window = ET.parse(skin_built / canvas / "MyFavourites.xml").getroot()
+        assert window.findtext("defaultcontrol") == "50" and window.findtext("views") == "50"
+        assert any(item.get("content") == "LM_SideMenu" for item in window.iter("include"))
+        panel = window.find(".//control[@id='50']")
+        assert panel.get("type") == "panel"
+        assert sorted(item.get("content") for item in panel.findall("include")) == [f"LM_MusicGrid_{d}" for d in range(1, 6)]
+        assert [action.text for action in panel.findall("onleft")][-1] == "9000"
+    shared_text = (skin_built / "uhd/Includes_LexMedia_Shared.xml").read_text()
+    assert '<expression name="lm_section_9007">Window.IsActive(favouritesbrowser) + $EXP[lm_menu_favourites]</expression>' in shared_text
+
+
+def test_empty_favourites_show_the_message_instead_of_the_parent_item(skin_built):
+    """With no favourites Kodi still lists a ".." item: the panel fades out while the message shows, and stays focusable."""
+    for canvas in ("xml", "uhd"):
+        window = ET.parse(skin_built / canvas / "MyFavourites.xml").getroot()
+        panel = window.find(".//control[@id='50']")
+        message = next(group for group in window.iter("control") if group.get("type") == "group" and any(label.findtext("label") == "$LOCALIZE[31945]" for label in group.findall("control")))
+        hidden = [node.get("condition") for node in panel.findall("animation") if node.text == "Conditional"]
+        assert hidden == [message.findtext("visible")]
+        assert panel.find("visible") is None
