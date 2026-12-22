@@ -8,11 +8,13 @@
 
 > **Beta for Kodi 21.** Tested on Linux with Kodi 21.3. [Download the repository ZIP](https://alekseymko.github.io/LexMedia/kodi/repository.lexmedia.zip) for automatic updates.
 
-## Why I made it
+## Why LexMedia
 
-I watch films and listen to music and radio in Kodi, from the sofa, with a remote. On my setup, skipping back a few seconds opened a panel over half the picture, and it stayed there until I pressed Back.
+LexMedia began with a small annoyance: skipping back a few seconds could bring up a panel that covered half the film. Here, a skip shows only a small time label at the edge of the screen.
 
-I tried Jellyfin with Plezy and Moonfin. I liked how Plezy handles films, but I also need music and radio. So I stayed with Kodi and made a skin with a layout inspired by Plezy. The library, the player and the add-ons are still Kodi's. LexMedia changes how you get to them.
+The same idea runs through the rest of the skin. Music keeps playing while you browse, radio stations sit in a clear list, and films, shows and albums open straight from Home.
+
+The layout takes inspiration from Plezy. The library, the player and the add-ons are Kodi's own, so your existing library works as it is.
 
 ## What you can do
 
@@ -27,7 +29,7 @@ I tried Jellyfin with Plezy and Moonfin. I liked how Plezy handles films, but I 
 ## Before you install
 
 - **Do I need a media server?** No. LexMedia uses Kodi's own library and player. It isn't a Plex or Jellyfin client. Movies and shows that an add-on such as Jellyfin for Kodi puts into the Kodi library appear like any others. [Separate server libraries](https://github.com/AlekseyMko/LexMedia/issues/49) aren't supported yet, and synced music may be missing from Music and Search.
-- **Will it run on my device?** I test on Linux with Kodi 21.3, and the main contributor tests on a CoreELEC box with a TV remote. Reports from Android, Google TV and LibreELEC are welcome. Windows and portrait mode on phones aren't supported yet.
+- **Will it run on my device?** It's tested on Linux with Kodi 21.3 and on a CoreELEC box with a TV remote. Reports from Android, Google TV and LibreELEC are welcome. Windows and portrait mode on phones aren't supported yet.
 - **Is it in the official Kodi repository?** Not yet. The LexMedia Repository gives you automatic updates in the meantime.
 
 ## Try it in Kodi
