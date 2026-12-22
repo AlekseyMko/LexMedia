@@ -1,6 +1,8 @@
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "kodi-skin/script/resources/lib"))
 
 from lexmedia import music, tag_music
@@ -102,11 +104,11 @@ def test_a_page_asks_only_for_the_pictures_it_needs():
 
     groups = [[{"songid": 1, "thumbnail": "album1.jpg"}], [{"songid": 3, "thumbnail": ""}, {"songid": 2, "thumbnail": ""}],
               [{"songid": 4, "thumbnail": ""}, {"songid": 5, "thumbnail": ""}], [{"songid": 3, "thumbnail": ""}]]
-    assert tag_music.covers(groups, pictures, None) == ["album1.jpg", "own2.jpg", "own5.jpg", ""]
+    assert tag_music.covers(groups, pictures, None, None) == ["album1.jpg", "own2.jpg", "own5.jpg", ""]
     assert asked == [[1, 3, 4, 3], [2, 5]]
 
 
-def picture_calls(groups, own, blocks=()):
+def picture_calls(groups, own, blocks=(), size=0):
     """The covers, how many songs were asked singly each time, and how many blocks of the library were read."""
     asked, read = [], []
 
@@ -115,7 +117,7 @@ def picture_calls(groups, own, blocks=()):
             read.append(block)
             yield block
 
-    found = tag_music.covers(groups, lambda songids: asked.append(len(songids)) or {songid: own.get(songid, "") for songid in songids}, library)
+    found = tag_music.covers(groups, lambda songids: asked.append(len(songids)) or {songid: own.get(songid, "") for songid in songids}, library, lambda: size)
     return found, asked, len(read)
 
 
@@ -125,7 +127,13 @@ def songs_without_pictures(count, first=1):
 
 def test_a_few_other_songs_are_asked_at_once_for_a_picture():
     groups = [songs_without_pictures(12), songs_without_pictures(9, first=8)]
-    assert picture_calls(groups, {11: "own11.jpg", 12: "own12.jpg"}) == (["own11.jpg", "own11.jpg"], [2, 2, 14], 0)
+    assert picture_calls(groups, {11: "own11.jpg", 12: "own12.jpg"}, size=1000) == (["own11.jpg", "own11.jpg"], [2, 2, 14], 0)
+
+
+@pytest.mark.parametrize("size, asked, read", [(150000, [1, 1, 598], 0), (5980, [1, 1, 598], 0), (5979, [1, 1], 2), (600, [1, 1], 2)])
+def test_one_genre_without_artwork_does_not_read_a_library_of_many_more_songs(size, asked, read):
+    """598 songs are left after the first two rounds, up to a tenth of the library is asked singly."""
+    assert picture_calls([songs_without_pictures(600)], {}, [{}] * 2, size) == ([""], asked, read)
 
 
 def test_an_album_picture_further_down_is_taken_without_asking():

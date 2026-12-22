@@ -220,7 +220,7 @@ def library_pictures():
 
 
 def covers(groups):
-    return tag_music.covers(groups, own_pictures, library_pictures)
+    return tag_music.covers(groups, own_pictures, library_pictures, lambda: tag_music.library_size(kodi.call) or 0)
 
 
 def pages_shown():
