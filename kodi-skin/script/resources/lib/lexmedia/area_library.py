@@ -1811,7 +1811,7 @@ SEARCH_INDEX, SEARCH_DETAILS = {}, {}
 SEARCH_REVISION = 0, 0
 SEARCH_SETTLE_MS, SEARCH_POLL_MS = 300, 50
 SEARCH_TIMER = "Skin.TimerIsRunning(lm_search)"
-NAMES_READY, NAMES_LOCK = False, threading.Lock()
+NAMES_READY, NAMES_BUILDING, NAMES_LOCK = False, False, threading.Lock()
 NAMES_PAUSE_S, NAMES_VIDEO_PAUSE_S, NAMES_SHOW_PAUSE_S = 0.1, 2, 0.5
 BUILD_NAMES = "NotifyAll(script.lexmedia,music_names)"
 ON_A_RESULT = "ControlGroup(5100).HasFocus"
@@ -1885,10 +1885,21 @@ def check_names():
     return NAMES_READY and first == stamp
 
 
+def building(running):
+    """Whether the names file is really being written now. When it no longer is, a search that waits for it has found nothing."""
+    global NAMES_BUILDING
+    NAMES_BUILDING = running
+    if not running:
+        with SEARCH_LOCK:
+            if place("q.found") == "wait":
+                put("q.found", "none")
+
+
 def unhurried(blocks):
     """The blocks with a pause before each. They wait while a video plays and end when Kodi does."""
     monitor = xbmc.Monitor()
     while not monitor.waitForAbort(NAMES_VIDEO_PAUSE_S if (playing := xbmc.getCondVisibility("Player.HasVideo")) else NAMES_PAUSE_S):
+        building(not playing)
         if playing:
             continue
         try:
@@ -1902,22 +1913,28 @@ def build_names(_=""):
     if not NAMES_LOCK.acquire(blocking=False):
         return
     try:
+        if write_names():
+            check_names()
+            if NAMES_READY:
+                show_names()
+    finally:
+        building(False)
+
+
+def write_names():
+    """Whether the names file has been written now. Gives NAMES_LOCK back."""
+    try:
         from . import area_music
         scope = area_music.music_scope()
         stamp = music_names.stamp(kodi.call, scope)
         if not stamp or stamp == music_names.kept(names_file()):
-            return
-        blocks = unhurried(tag_music.song_blocks(kodi.call, music_names.FIELDS))
-        built = music_names.build(names_file(), stamp, blocks, scope)
+            return False
+        return music_names.build(names_file(), stamp, unhurried(tag_music.song_blocks(kodi.call, music_names.FIELDS)), scope)
     except OSError:
         xbmc.log("script.lexmedia: the names of the music library cannot be written", xbmc.LOGWARNING)
-        return
+        return False
     finally:
         NAMES_LOCK.release()
-    if built:
-        check_names()
-        if NAMES_READY:
-            show_names()
 
 
 def show_names():
@@ -2133,7 +2150,8 @@ def show_results(raw, reuse=False):
     put("q.only", only)
     put("q.kinds", " ".join(present))
     put("q.many", "1" if len(present) > 1 else "")
-    put("q.found", ("some" if present else "none") if query else "")
+    missing = "wait" if NAMES_BUILDING and not NAMES_READY else "none"
+    put("q.found", ("some" if present else missing) if query else "")
     put_rows("r", rows, search.ROWS)
     put("q.done", raw)
     return True

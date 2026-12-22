@@ -1,5 +1,7 @@
 """The file with the names of the music library that the search reads."""
+import contextlib
 import sys
+import threading
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -284,6 +286,99 @@ def test_a_file_finished_while_a_result_was_open_is_used_when_search_comes_back(
     menu.update(focus)
     module.find("open")
     assert area.props["q.kinds"] == kinds
+
+
+@pytest.fixture
+def building(area, monkeypatch):  # noqa: F811
+    """Builds the first names file. `at` gives what happens at a pause of the build, by its number; `playing` holds the conditions of a video."""
+    module, playing = area.module, set()
+    monkeypatch.setattr(tag_music, "BLOCK", 3)
+    area.library.songs = [{**area.library.songs[0], "songid": number, "title": f"Night {number}", "file": f"/media/music/{number}.mp3"} for number in range(1, 31)]
+    monkeypatch.setattr(module.xbmc, "getCondVisibility", lambda condition: condition == "Window.IsActive(1107)" or condition in playing)
+
+    def search_for(text):
+        area.field[0] = text
+        module.find()
+        return area.props["q.done"] == text and area.props["q.found"]
+
+    def run(at):
+        pauses = []
+
+        def wait(seconds):
+            pauses.append(seconds)
+            return at.get(len(pauses), lambda: None)()
+
+        monkeypatch.setattr(module.xbmc, "Monitor", lambda: SimpleNamespace(waitForAbort=wait))
+        module.build_names()
+        assert not module.NAMES_BUILDING
+        return area.props.get("q.found")
+
+    return SimpleNamespace(run=run, search_for=search_for, playing=playing)
+
+
+@pytest.mark.parametrize("typed, after", [("night whiskerton", "some"), ("zebra", "none")])
+def test_a_search_without_results_is_still_running_until_the_first_file_is_there(area, building, typed, after):  # noqa: F811
+    """Kodi compares the text with the title alone, so a title with its artist is found only in the file."""
+    shown = []
+    assert building.run({2: lambda: shown.append(building.search_for(typed))}) == after
+    assert shown == ["wait"] and building.search_for("zebra") == "none"
+
+
+def raised(*_, **__):
+    raise RuntimeError
+
+
+@pytest.mark.parametrize("ending", [
+    lambda module, monkeypatch: monkeypatch.setattr(module.kodi, "call", lambda method, params: {}), lambda module, monkeypatch: True,
+    lambda module, monkeypatch: monkeypatch.setattr(module.kodi, "call", raised)], ids=["an error of Kodi", "the end of Kodi", "an error of ours"])
+def test_a_build_that_fails_ends_the_search_without_results(area, monkeypatch, building, ending):  # noqa: F811
+    shown = []
+    with contextlib.suppress(RuntimeError):
+        building.run({2: lambda: shown.append(building.search_for("zebra")), 3: lambda: ending(area.module, monkeypatch)})
+    assert shown == ["wait"] and area.props["q.found"] == "none" and not area.module.NAMES_BUILDING and not area.module.NAMES_READY
+
+
+def test_a_build_that_waits_for_a_video_ends_the_search_without_results(area, building):  # noqa: F811
+    shown = []
+
+    def look(typed=""):
+        shown.append(building.search_for(typed) if typed else area.props["q.found"])
+
+    assert building.run({2: lambda: look("zebra"), 3: lambda: building.playing.add("Player.HasVideo"), 5: look, 6: lambda: look("zebras"),
+                         7: building.playing.clear, 9: lambda: look("zebr")}) == "none"
+    assert shown == ["wait", "none", "none", "wait"] and area.module.NAMES_READY
+
+
+def test_results_and_an_older_file_leave_nothing_to_wait_for(area, building):  # noqa: F811
+    shown = []
+    building.run({2: lambda: shown.append(building.search_for("night"))})
+    area.library.changes["songslastadded"] = "2026-06-06 10:00:00"
+    building.run({2: lambda: shown.append(building.search_for("zebra"))})
+    assert shown == ["some", "none"]
+
+
+def test_the_end_of_a_build_comes_after_a_search_in_progress(area):  # noqa: F811
+    """That search may just be about to say that it waits for the build."""
+    module = area.module
+    ending = threading.Thread(target=module.building, args=(False,))
+    with module.SEARCH_LOCK:
+        ending.start()
+        ending.join(0.05)
+        area.props["q.found"] = "wait"
+    ending.join()
+    assert area.props["q.found"] == "none"
+
+
+def test_a_second_build_does_not_end_the_waiting_for_the_first(area, building):  # noqa: F811
+    shown = []
+
+    def again():
+        building.search_for("zebra")
+        area.module.build_names()
+        shown.append(area.props["q.found"])
+
+    building.run({2: again})
+    assert shown == ["wait"]
 
 
 def test_without_text_nothing_is_shown_again(area, shown_again):  # noqa: F811

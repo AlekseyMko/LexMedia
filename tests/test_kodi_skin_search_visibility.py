@@ -30,6 +30,19 @@ def test_fresh_sidebar_search_focuses_input_without_overriding_detail_return(can
         assert clicks[1].text == f"LexMedia(result,{row - 1000})"
 
 
+@pytest.mark.parametrize("canvas", ["xml", "uhd"])
+def test_the_spinner_turns_while_nothing_is_found_yet_and_no_matches_waits_for_the_end(canvas):
+    from builder.assemble import names
+    from builder.template import fill
+
+    template = LIB.parents[2] / "src/areas/library/windows/Custom_1107_SearchDialog.xml"
+    root = ET.fromstring(fill(template.read_text(), names(canvas), canvas))
+    spinner = next(control for control in root.iter("control") if "spinner" in control.findtext("texture", ""))
+    typed = "!String.IsEmpty(Control.GetLabel(2).index(1))"
+    assert spinner.findtext("visible") == f"{typed} + [!String.IsEqual(Control.GetLabel(2).index(1),Window(home).Property(lm.q.done)) | String.IsEqual(Window(home).Property(lm.q.found),wait)]"
+    assert f"{typed} + String.IsEqual(Window(home).Property(lm.q.found),none)" in [node.text for node in root.iter("visible")]
+
+
 @pytest.fixture
 def area(monkeypatch, tmp_path):
     for name in ("xbmc", "xbmcgui", "xbmcvfs"):

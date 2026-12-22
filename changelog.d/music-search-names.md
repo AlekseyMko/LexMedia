@@ -2,7 +2,7 @@
 
 - Search finds a track or album when you type its title and artist together. Exact titles come first, also when hundreds of tracks match.
 
-- When you open Search after your music library changed, it prepares the names of your music in the background. Until that is done, music results can miss some titles. They complete by themselves, or with your next search if you are already choosing from the results. Large libraries stay quick to search, also on TV boxes with little memory.
+- When you open Search after your music library changed, it prepares the names of your music in the background. Until that is done, music results can miss some titles. A search without results keeps turning until then. Results complete by themselves, or with your next search if you are already choosing from the results. Large libraries stay quick to search, also on TV boxes with little memory.
 
 - Search keeps working when a movie, show, episode or track is removed while it is open, and after the item menu is opened and closed quickly.
 
