@@ -18,7 +18,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Test the helper on the Python of Kodi 21 for Windows
-        run: uv run --no-project --python 3.8 --with pytest --with pillow pytest -q
+        run: uv run --no-project --python 3.8 --with pytest --with pillow pytest -q -ra
       - run: uv sync --locked
       - run: uv run --locked pytest -ra
       - run: uv run --locked python package.py

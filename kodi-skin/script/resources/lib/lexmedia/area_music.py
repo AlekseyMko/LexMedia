@@ -289,7 +289,8 @@ def album_card(tile, order, heading, density, face):
 
 def network_source(path):
     """A source Kodi opens over the network: the only tile whose folder can fail to open."""
-    return path if "://" in path and not path.startswith("plugin://") else ""
+    shared = path.startswith("\\\\") or "://" in path and not path.startswith("plugin://")
+    return path if shared else ""
 
 
 def warn_unreachable():

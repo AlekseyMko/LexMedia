@@ -1,5 +1,6 @@
 """Kodi for Windows names a local folder C:\\Music\\ and a file C:\\Music\\a.mp3; sources over the network keep their slashes."""
 import ntpath
+import re
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -38,9 +39,36 @@ def test_a_folder_ends_with_the_separator_of_its_path(path, folder):
     assert category_paths.roots([path]) == [folder]
 
 
-@pytest.mark.parametrize("path, name", [("C:\\Films\\Film.mkv", "Film.mkv"), ("/films/AC\\DC.mkv", "AC\\DC.mkv"), ("smb://server/films/Film.mkv", "Film.mkv")])
-def test_the_name_of_a_file(path, name):
+def test_a_windows_folder_ends_with_one_separator():
+    assert music.slash("C:\\Music\\Jazz\\/") == "C:\\Music\\Jazz\\"
+
+
+@pytest.mark.parametrize("path, name", [
+    ("C:\\Films\\Film.mkv", "Film.mkv"), ("C:\\Films/Film.mkv", "Film.mkv"), ("/films/AC\\DC.mkv", "DC.mkv"),
+    ("smb://server/films/Film.mkv", "Film.mkv"), ("Film.mkv", "Film.mkv")])
+def test_the_name_of_a_file_starts_where_kodi_starts_it(path, name):
     assert category_paths.file_name(path) == name
+
+
+@pytest.mark.parametrize("path, title", [
+    ("\\\\nas\\music\\", "\\\\nas\\music"), ("D:\\", "D:"), ("\\\\nas\\music\\Jazz\\", "Jazz"), ("C:\\Music\\Джаз\\", "Джаз")])
+def test_a_share_and_a_drive_have_a_title(monkeypatch, path, title):
+    monkeypatch.setattr(music, "os", WINDOWS)
+    assert music.path_title(path) == title
+
+
+@pytest.mark.parametrize("path, network", [
+    ("\\\\nas\\music\\", True), ("smb://nas/music/", True), ("C:\\Music\\", False), ("/music/", False), ("plugin://plugin.audio.x/", False)])
+def test_a_shared_folder_can_fail_to_open_like_any_network_source(areas, path, network):
+    assert areas.music.network_source(path) == (path if network else "")
+
+
+def test_the_skin_hands_paths_to_kodi_escaped():
+    """Kodi drops a backslash and splits at a comma in a plain value: \\\\nas\\A.mkv and I, Robot.mkv would never equal the playing file."""
+    plain = re.compile(r"SetProperty\([^)]*\$INFO\[[^\]]*(?:File|Path|Folder)[^\]]*\]")
+    areas_of_the_skin = Path(__file__).resolve().parents[1] / "kodi-skin/src/areas"
+    found = [f"{file.name}: {call}" for file in sorted(areas_of_the_skin.rglob("*.xml")) for call in plain.findall(file.read_text(encoding="utf-8"))]
+    assert found == []
 
 
 def test_back_climbs_through_the_folders_of_a_drive():

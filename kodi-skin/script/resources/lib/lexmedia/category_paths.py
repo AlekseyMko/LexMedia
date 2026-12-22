@@ -14,7 +14,8 @@ def separator(path):
 
 
 def file_name(path):
-    return path.rsplit(separator(path), 1)[-1]
+    """Kodi ends the folder at the last slash of either kind on every system, and its file name filter compares with the rest."""
+    return path[max(path.rfind("/"), path.rfind("\\")) + 1:]
 
 
 def roots(paths):

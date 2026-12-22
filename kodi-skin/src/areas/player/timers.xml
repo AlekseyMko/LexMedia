@@ -18,7 +18,7 @@
 		<description>The button goes with its film</description>
 		<start>Player.HasVideo + !String.IsEmpty(Player.FilenameAndPath)</start>
 		<stop>!Player.HasVideo | [Skin.HasSetting(shuffle_from_start) + Playlist.IsRandom(video) + !String.IsEqual(Player.FilenameAndPath,Window(home).Property(lm.film.path))]</stop>
-		<onstart>SetProperty(lm.film.path,$INFO[Player.FilenameAndPath],home)</onstart>
+		<onstart>SetProperty(lm.film.path,$ESCINFO[Player.FilenameAndPath],home)</onstart>
 		<onstart>LexMedia(film_started)</onstart>
 		<onstop>ClearProperty(lm.chapter,home)</onstop>
 		<onstop>LexMedia(prompt_away)</onstop>

@@ -57,6 +57,8 @@ def facts(year, tracks, clock, say):
 
 def slash(path):
     ending = category_paths.separator(path)
+    if ending == "\\":
+        return path.rstrip("/\\") + ending
     return path if path.endswith(ending) else path + ending
 
 
@@ -75,7 +77,8 @@ def folder_chain(path, roots):
 
 def path_title(path):
     if "://" not in path:
-        return os.path.basename(path.rstrip("/\\"))
+        folder = path.rstrip("/\\")
+        return os.path.basename(folder) or folder
     try:
         parts = urlsplit(path.split("|", 1)[0])
         if parts.scheme in ("multipath", "stack"):
