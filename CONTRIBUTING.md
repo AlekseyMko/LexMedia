@@ -23,7 +23,13 @@ Edit the source and build inputs in `kodi-skin/`. The builder produces the Kodi 
 
 ## Nightly builds
 
-Every merge to `main` publishes a build numbered `X.Y.Z+N` to a separate Kodi repository, [repository.lexmedia.nightly.zip](https://alekseymko.github.io/LexMedia/kodi-nightly/repository.lexmedia.nightly.zip). Install it like the release repository if you want to follow `main`; Kodi moves on to the next release when it is published.
+Every merge to `main` publishes a build numbered `X.Y.Z+N` to a separate Kodi repository, [repository.lexmedia.nightly.zip](https://alekseymko.github.io/LexMedia/kodi-nightly/repository.lexmedia.nightly.zip). Installing this repository does not change your version. Kodi updates an add-on only from the repository it was installed from, so choose the nightly for both add-ons once:
+
+1. Install the repository ZIP, then switch to **Estuary**. Kodi can crash if you reinstall the skin you are using.
+2. In **Add-ons > My add-ons**, open **Services > LexMedia helper > Versions** and choose **LexMedia Nightly Repository**.
+3. Do the same in **Look and feel > Skin > LexMedia > Versions**, then switch back to LexMedia.
+
+With automatic updates on, Kodi checks for a new nightly once a day. It does not switch to a release by itself. To return to releases, repeat the steps and choose **LexMedia Repository** for both add-ons, even if its version number is lower. Uninstall the nightly repository only after that.
 
 ## Pull requests
 

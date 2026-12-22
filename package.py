@@ -31,7 +31,8 @@ def archive(addon, output):
 
 
 def stamp(build, number):
-    """A nightly is X.Y.Z+N: Kodi updates to it from X.Y.Z and from earlier nightlies, and away from it to the next release."""
+    """A nightly is X.Y.Z+N: newer than X.Y.Z and earlier nightlies, older than the next release. Kodi updates an add-on only from
+    the repository it came from, so changing channel is a manual step."""
     for name in ("script.lexmedia", "skin.lexmedia"):
         path = build / name / "addon.xml"
         tree = ET.parse(path)
