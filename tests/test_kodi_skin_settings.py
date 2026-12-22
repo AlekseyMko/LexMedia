@@ -59,6 +59,16 @@ def test_options_of_a_choice_are_in_both_languages():
     assert options[1]["detail"]["en"] == "Mix audio down to at most six channels"
 
 
+def test_card_size_labels_match_the_slider_direction():
+    from builder import assemble
+
+    row = entry("library_density")
+    assert row["title"] == pages.DENSITY_WORD == assemble.all_strings()["31980"]
+    left, right = row["endLabels"]
+    assert (row["title"]["en"], left["en"], right["en"]) == ("Card size", "Smaller cards", "Larger cards")
+    assert (row["title"]["de"], left["de"], right["de"]) == ("Kartengröße", "Kleinere Karten", "Größere Karten")
+
+
 def test_a_page_window_is_built_for_every_page_and_is_balanced():
     for page in pages.PAGES:
         text = pages.page_window(page, "xml")

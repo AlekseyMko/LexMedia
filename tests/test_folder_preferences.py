@@ -65,8 +65,9 @@ def test_changed_roots_drop_previous_track_count_even_at_same_url(profile, monke
     with patch.dict(sys.modules, {key: Mock() for key in ("xbmc", "xbmcaddon", "xbmcgui")}):
         sys.modules["xbmcgui"].WindowXMLDialog = object
         from lexmedia import area_settings
-        props = Window({"lm.page.path": "plugin://script.lexmedia/tagtracks?group=tracks", "lm.page.facts": "9 tracks"})
+        props = Window({"lm.page.path": "plugin://script.lexmedia/tagtracks?group=tracks", "lm.page.facts": "9 songs"})
         api = Mock()
+        api.spoken.return_value = "de"
         api.home.return_value = props
         api.call.return_value = {"sources": [{"label": "Audio", "file": "/album/"}]}
         monkeypatch.setattr(area_settings, "kodi", api)
@@ -76,6 +77,8 @@ def test_changed_roots_drop_previous_track_count_even_at_same_url(profile, monke
         monkeypatch.setattr(area_settings, "xbmcgui", gui)
         monkeypatch.setattr(area_settings, "xbmc", Mock(getLocalizedString=str, getInfoLabel=lambda _: ""))
         area_settings.choose_folders(name)
+        if name == "radio":
+            assert gui.Dialog.return_value.multiselect.call_args.args[0] == "Radioaufnahmen"
         assert props["lm.page.path"] == props["lm.page.facts"] == ""
 
 

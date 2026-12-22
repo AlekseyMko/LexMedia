@@ -1,1 +1,119 @@
-{}
+{
+ "palette": {
+  "WORDS": {
+   "custom": {"en":"Custom colours","ru":"Свои цвета","az":"Fərdi rənglər","bg":"Персонализирани цветове","cs":"Vlastní barvy","da":"Brugerdefinerede farver","de":"Eigene Farben","es":"Colores personalizados","fr":"Couleurs personnalisées","hu":"Egyéni színek","it":"Colori personalizzati","ja":"カスタムカラー","kk":"Жеке түстер","ko":"사용자 지정 색상","nb":"Egendefinerte farger","nl":"Aangepaste kleuren","pl":"Własne kolory","pt":"Cores personalizadas","pt-PT":"Cores personalizadas","sv":"Anpassade färger","tr":"Özel renkler","uz":"Shaxsiy ranglar","zh":"自定义颜色","zh-Hant":"自訂色彩"}
+  }
+ },
+ "music": {
+  "TEXT": {
+   "en": {"tracks":["{} song","{} songs"],"date":"Added","root_title":"Radio recordings"},
+   "ru": {"tracks":["{} песня","{} песни","{} песен"],"date":"Добавлено","root_title":"Записи радио"},
+   "az": {"tracks":["{} mahnı","{} mahnı"],"date":"Əlavə edilmə tarixi","root_title":"Radio yazıları"},
+   "bg": {"date":"Добавено","root_title":"Радиозаписи"},
+   "cs": {"tracks":["{} píseň","{} písně","{} písní"],"date":"Přidáno","root_title":"Rozhlasové nahrávky"},
+   "da": {"tracks":["{} sang","{} sange"],"date":"Tilføjet","root_title":"Radiooptagelser"},
+   "de": {"tracks":["{} Lied","{} Lieder"],"date":"Hinzugefügt","root_title":"Radioaufnahmen"},
+   "es": {"tracks":["{} canción","{} canciones"],"date":"Añadido","root_title":"Grabaciones de radio"},
+   "fr": {"tracks":["{} chanson","{} chansons"],"date":"Ajouté","root_title":"Enregistrements radio"},
+   "hu": {"tracks":["{} dal","{} dal"],"date":"Hozzáadva","root_title":"Rádiófelvételek"},
+   "it": {"tracks":["{} canzone","{} canzoni"],"date":"Aggiunto","root_title":"Registrazioni radio"},
+   "ja": {"date":"追加日","root_title":"ラジオ録音"},
+   "kk": {"tracks":["{} ән","{} ән"],"date":"Қосылған күні","root_title":"Радиожазбалар"},
+   "ko": {"date":"추가 날짜","root_title":"라디오 녹음"},
+   "nb": {"tracks":["{} sang","{} sanger"],"date":"Lagt til","root_title":"Radioopptak"},
+   "nl": {"tracks":["{} liedje","{} liedjes"],"date":"Toegevoegd","root_title":"Radio-opnamen"},
+   "pl": {"date":"Dodano","root_title":"Nagrania radiowe"},
+   "pt": {"tracks":["{} música","{} músicas"],"date":"Adicionado","root_title":"Gravações de rádio"},
+   "pt-PT": {"tracks":["{} canção","{} canções"],"date":"Adicionado","root_title":"Gravações de rádio"},
+   "sv": {"tracks":["{} låt","{} låtar"],"date":"Tillagd","root_title":"Radioinspelningar"},
+   "tr": {"tracks":["{} şarkı","{} şarkı"],"date":"Eklenme tarihi","root_title":"Radyo kayıtları"},
+   "uz": {"tracks":["{} qo‘shiq","{} qo‘shiq"],"date":"Qo‘shilgan sana","root_title":"Radio yozuvlari"},
+   "zh": {"tracks":["{} 首歌曲"],"date":"添加日期","root_title":"电台录音"},
+   "zh-Hant": {"tracks":["{} 首歌曲"],"date":"新增日期","root_title":"廣播錄音"}
+  }
+ },
+ "menu": {
+  "TEXT": {
+   "en": {"select_collection":"Collection"},
+   "ru": {"select_collection":"Коллекция"},
+   "az": {"select_collection":"Kolleksiya"},
+   "bg": {"select_collection":"Колекция"},
+   "cs": {"select_collection":"Kolekce"},
+   "da": {"select_collection":"Samling"},
+   "de": {"select_collection":"Sammlung"},
+   "es": {"select_collection":"Colección"},
+   "fr": {"select_collection":"Collection"},
+   "hu": {"select_collection":"Gyűjtemény"},
+   "it": {"select_collection":"Raccolta"},
+   "ja": {"select_collection":"コレクション"},
+   "kk": {"select_collection":"Жинақ"},
+   "ko": {"select_collection":"컬렉션"},
+   "nb": {"select_collection":"Samling"},
+   "nl": {"select_collection":"Collectie"},
+   "pl": {"select_collection":"Kolekcja"},
+   "pt": {"select_collection":"Coleção"},
+   "pt-PT": {"select_collection":"Coleção"},
+   "sv": {"select_collection":"Samling"},
+   "tr": {"select_collection":"Koleksiyon"},
+   "uz": {"select_collection":"To‘plam"},
+   "zh": {"select_collection":"合集"},
+   "zh-Hant": {"select_collection":"系列"}
+  }
+ },
+ "filter_rows": {
+  "TEXT": {
+   "en": {"mpaa":"Age rating"},
+   "ru": {"mpaa":"Возрастной рейтинг"},
+   "az": {"mpaa":"Yaş məhdudiyyəti"},
+   "bg": {"mpaa":"Възрастова категория"},
+   "cs": {"mpaa":"Věkové hodnocení"},
+   "da": {"mpaa":"Aldersgrænse"},
+   "de": {"mpaa":"Altersfreigabe"},
+   "es": {"mpaa":"Clasificación por edad"},
+   "fr": {"mpaa":"Classification par âge"},
+   "hu": {"mpaa":"Korhatár-besorolás"},
+   "it": {"mpaa":"Classificazione per età"},
+   "ja": {"mpaa":"年齢制限"},
+   "kk": {"mpaa":"Жас шектеуі"},
+   "ko": {"mpaa":"연령 등급"},
+   "nb": {"mpaa":"Aldersgrense"},
+   "nl": {"mpaa":"Leeftijdsclassificatie"},
+   "pl": {"mpaa":"Kategoria wiekowa"},
+   "pt": {"mpaa":"Classificação etária"},
+   "pt-PT": {"mpaa":"Classificação etária"},
+   "sv": {"mpaa":"Åldersgräns"},
+   "tr": {"mpaa":"Yaş sınırı"},
+   "uz": {"mpaa":"Yosh cheklovi"},
+   "zh": {"mpaa":"年龄分级"},
+   "zh-Hant": {"mpaa":"年齡分級"}
+  }
+ },
+ "panel": {
+  "TEXT": {
+   "en": {"show_info":"Playback information","autoplay":"Continue to next episode","queue":"Queue"},
+   "ru": {"show_info":"Сведения о воспроизведении","autoplay":"Продолжать со следующего эпизода","queue":"Очередь"},
+   "az": {"show_info":"Oynatma məlumatı","autoplay":"Növbəti epizoda davam et","queue":"Növbə"},
+   "bg": {"show_info":"Данни за възпроизвеждането","autoplay":"Продължаване към следващия епизод","queue":"Опашка"},
+   "cs": {"show_info":"Informace o přehrávání","autoplay":"Pokračovat další epizodou","queue":"Fronta"},
+   "da": {"show_info":"Afspilningsoplysninger","autoplay":"Fortsæt til næste episode","queue":"Kø"},
+   "de": {"show_info":"Wiedergabeinformationen","autoplay":"Mit nächster Episode fortfahren","queue":"Warteschlange"},
+   "es": {"show_info":"Información de reproducción","autoplay":"Continuar al siguiente episodio","queue":"Cola"},
+   "fr": {"show_info":"Informations de lecture","autoplay":"Passer à l’épisode suivant","queue":"File d’attente"},
+   "hu": {"show_info":"Lejátszási információk","autoplay":"Folytatás a következő epizóddal","queue":"Lejátszási sor"},
+   "it": {"show_info":"Informazioni di riproduzione","autoplay":"Continua con l’episodio successivo","queue":"Coda"},
+   "ja": {"show_info":"再生情報","autoplay":"次のエピソードへ","queue":"キュー"},
+   "kk": {"show_info":"Ойнату ақпараты","autoplay":"Келесі бөлімге өту","queue":"Кезек"},
+   "ko": {"show_info":"재생 정보","autoplay":"다음 에피소드 이어보기","queue":"재생 대기열"},
+   "nb": {"show_info":"Avspillingsinformasjon","autoplay":"Fortsett til neste episode","queue":"Kø"},
+   "nl": {"show_info":"Afspeelinformatie","autoplay":"Doorgaan naar volgende aflevering","queue":"Wachtrij"},
+   "pl": {"show_info":"Informacje o odtwarzaniu","autoplay":"Kontynuuj od następnego odcinka","queue":"Kolejka"},
+   "pt": {"show_info":"Informações da reprodução","autoplay":"Continuar no próximo episódio","queue":"Fila"},
+   "pt-PT": {"show_info":"Informações da reprodução","autoplay":"Continuar no episódio seguinte","queue":"Fila de reprodução"},
+   "sv": {"show_info":"Uppspelningsinformation","autoplay":"Fortsätt till nästa avsnitt","queue":"Kö"},
+   "tr": {"show_info":"Oynatma bilgileri","autoplay":"Sonraki bölüme geç","queue":"Kuyruk"},
+   "uz": {"show_info":"Ijro ma’lumotlari","autoplay":"Keyingi qismga davom etish","queue":"Navbat"},
+   "zh": {"show_info":"播放信息","autoplay":"继续播放下一集","queue":"播放队列"},
+   "zh-Hant": {"show_info":"播放資訊","autoplay":"繼續播放下一集","queue":"播放佇列"}
+  }
+ }
+}

@@ -15,6 +15,13 @@ def areas(monkeypatch):
         yield area_library, area_music, area_edit
 
 
+def test_tag_editor_uses_the_action_name_only_for_tags(areas, monkeypatch):
+    _, _, edit = areas
+    monkeypatch.setattr(edit.kodi, "spoken", lambda: "de")
+    assert edit.tag_title("label") == edit.menu.texts("de")["quicktag"] == "Tags bearbeiten"
+    assert edit.tag_title("genre") == edit.say()["genre"]
+
+
 def test_last_tag_and_last_suggestion_disappear(areas, monkeypatch):
     library, _, edit = areas
     fields = {}

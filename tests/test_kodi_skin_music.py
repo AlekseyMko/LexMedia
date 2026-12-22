@@ -38,7 +38,7 @@ def test_a_folder_of_tracks_is_kodis_own_listing_and_a_folder_of_folders_a_grid(
     assert tiles["Jazz"]["path"] == f"{library}/Jazz/"
     assert tiles["Box"]["path"].startswith(music.ALBUMS + "?path=")
     assert tiles["Box"]["subtitle"] == "2 folders"
-    assert tiles["Liked Music"]["subtitle"] == "2 tracks"
+    assert tiles["Liked Music"]["subtitle"] == "2 songs"
 
 
 class Tagged:
@@ -61,7 +61,7 @@ def test_an_album_names_its_artist_and_a_collection_counts_its_tracks(library):
 
     tiles = {tile["label"]: tile for tile in music.root_tiles(EN, Mixed, root=str(library), access=access(str(library)))}
     assert tiles["Album (2001)"]["subtitle"] == "Frank Sinatra"
-    assert tiles["Liked Music"]["subtitle"] == "2 tracks"
+    assert tiles["Liked Music"]["subtitle"] == "2 songs"
 
 
 def test_artist_and_picture_of_an_album_come_from_a_few_tracks():
@@ -80,15 +80,17 @@ def test_sort_by_date_and_both_ways():
     assert music.sort_of("size,asc") == ("name", False)
 
 
-@pytest.mark.parametrize("number, words", [(1, "1 трек"), (2, "2 трека"), (5, "5 треков"), (11, "11 треков"), (21, "21 трек"), (112, "112 треков"), (266, "266 треков")])
+@pytest.mark.parametrize("number, words", [(1, "1 песня"), (2, "2 песни"), (5, "5 песен"), (11, "11 песен"), (21, "21 песня"), (112, "112 песен"), (266, "266 песен")])
 def test_russian_counts(number, words):
     assert music.counted(number, RU, "tracks") == words
 
 
-def test_facts_are_worded_as_in_the_original():
-    assert music.facts("", 266, "18:36:48", RU) == "266 треков · 18 ч 37 мин"
-    assert music.facts("2001", 9, "36:51", RU) == "2001 · 9 треков · 37 мин"
-    assert music.facts("0", 1, "", EN) == "1 track"
+def test_facts_count_songs_and_show_the_duration():
+    assert music.facts("", 266, "18:36:48", RU) == "266 песен · 18 ч 37 мин"
+    assert music.facts("2001", 9, "36:51", RU) == "2001 · 9 песен · 37 мин"
+    assert music.facts("0", 1, "", EN) == "1 song"
+    assert music.facts("", 1, "", music.texts("de")) == "1 Lied"
+    assert music.facts("", 12, "", music.texts("de")) == "12 Lieder"
     assert music.facts("", 0, "", EN) == ""
 
 

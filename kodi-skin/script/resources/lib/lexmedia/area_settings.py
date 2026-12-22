@@ -8,7 +8,7 @@ import xbmc
 import xbmcgui
 import xbmcvfs
 
-from . import key_window, kodi, languages, library_folders, order, palette, settingmap, shortcuts, translations
+from . import key_window, kodi, languages, library_folders, music, order, palette, settingmap, shortcuts, translations
 from .profile_files import replace_contents
 from .text import quoted
 
@@ -617,7 +617,10 @@ def choose_folders(name):
         return
     media = "music" if name in ("music", "radio") else "video"
     sources = kodi.call("Files.GetSources", {"media": media}).get("sources", [])
-    title = xbmc.getLocalizedString(labels[name]) + " · " + xbmc.getLocalizedString(31227)
+    if name == "radio":
+        title = music.texts(kodi.spoken())["root_title"]
+    else:
+        title = xbmc.getLocalizedString(labels[name]) + " · " + xbmc.getLocalizedString(31227)
     legacy = skin_string("station_songs") if name == "radio" else ""
     if library_folders.choose(name, sources, xbmcgui.Dialog(), title, kodi.home(), legacy, kodi.spoken()):
         if legacy:

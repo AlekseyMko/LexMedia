@@ -179,6 +179,60 @@ def test_json_tables_hold_the_same_words_in_both_languages():
     assert json_table_faults() == []
 
 
+def test_settings_entries_match_the_pages_they_open():
+    from builder import assemble
+    from lexmedia import palette
+
+    entries = settings.entries()
+    home = assemble.all_strings()["31940"]
+    startup = next(option for option in settings.options(entries["startup_section"]) if option["value"] == "DISCOVER")
+    assert settings.said(startup) == home == entries["continue_watching_action"]["sectionTitle"]
+    assert entries["video_player_controls"]["title"] == settings.page_title("keyboard_shortcuts")
+    skin = next(row for row in settings.page_rows("advanced") if row["id"] == "advanced_skinsettings")
+    assert set(skin["title"].values()) == {"LexMedia"}
+    themes = {row["id"]: row["title"] for row in settings.theme_rows()}
+    assert themes["theme_custom"] == settings.own("custom") == settings.page_title("custom_theme")
+    assert themes["theme_oled"] == palette.THEME_NAMES["oled"]
+
+
+def test_player_panel_titles_and_switches_match_their_labels(built_xml):
+    import xml.etree.ElementTree as ET
+    from builder import assemble
+    from lexmedia import panel
+
+    strings = assemble.all_strings()
+    player = ET.fromstring(built_xml[assemble.include_file("player")])
+    title = player.find("variable[@name='LM_PanelTitle']")
+    for kind, number in (("speed", "31978"), ("queue", "31977")):
+        assert title.findtext(f"value[@condition='String.IsEqual(Window(home).Property(lm.panel),{kind})']") == f"$LOCALIZE[{number}]"
+        assert strings[number] == {code: panel.texts(code)[kind] for code in languages.CODES}
+    for code in languages.CODES:
+        words = panel.texts(code)
+        assert words["show_info"] == strings["31979"][code] == settings.entries()["show_playback_info"]["title"][code]
+        assert words["autoplay"] == settings.entries()["auto_play_next_episode"]["title"][code]
+
+
+def test_search_music_and_library_terms_match_in_every_language():
+    from builder import assemble
+    from builder.areas.library import SORTS
+    from lexmedia import filter_rows, search
+
+    strings = assemble.all_strings()
+    sorts = dict(SORTS)
+    for code in languages.CODES:
+        words = music.texts(code)
+        assert words["root_title"] == settings.own("station_songs")[code]
+        assert words["name"] == strings["31401"][code]
+        assert words["date"] == strings["31402"][code]
+        assert search.texts(code)["songs"] == strings["31259"][code]
+        assert search.texts(code)["stations"] == strings["31265"][code]
+        assert menu.texts(code)["select_collection"] == strings["31278"][code]
+        for field in ("mpaa", "rating"):
+            assert filter_rows.texts(code)[field] == strings[str(sorts[field])][code]
+        for index, phrase in enumerate(words["tracks"]):
+            assert phrase.replace("{}", "").strip() == strings[str(31407 + index)][code]
+
+
 def calls_in_scope(tree):
     stack = [(tree, "<module>")]
     while stack:

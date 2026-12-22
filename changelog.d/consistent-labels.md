@@ -1,0 +1,2 @@
+- Settings, player menus and library filters now use the same names as the screens they open. The playback speed picker shows its own title.
+- Search and Music now use “Songs” throughout, including song counts. Music and radio sort labels match their menus, and the video library distinguishes “Rating” from your personal rating.
