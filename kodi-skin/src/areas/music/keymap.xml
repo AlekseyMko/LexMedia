@@ -26,7 +26,6 @@
       <enter mod="longpress">LexMedia(music_menu,row)</enter>
     </keyboard>
     <mouse>
-      <leftclick>LexMedia(music_ok)</leftclick>
       <rightclick>LexMedia(music_menu,row)</rightclick>
     </mouse>
   </Music>

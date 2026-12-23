@@ -222,10 +222,9 @@ def test_keymap_opens_the_music_menu_on_a_held_enter_and_keeps_the_short_press(w
     assert short["return"].endswith({"Music": "music_ok)", "MusicPlaylist": "queue_select)"}[window])
 
 
-def test_a_click_on_a_song_does_what_ok_does_and_the_seek_bar_keeps_its_own():
-    keymap = ET.fromstring(assemble.keymap())
-    assert keymap.findtext("Music/mouse/leftclick") == keymap.findtext("Music/keyboard/return")
-    assert keymap.find("MusicPlaylist/mouse/leftclick") is None
+def test_keymap_leaves_the_click_to_kodi():
+    """A click taken by the keymap presses what has the focus, not what lies under the pointer."""
+    assert not ET.fromstring(assemble.keymap()).findall(".//mouse/leftclick")
 
 
 def test_keymap_keeps_every_rule_of_the_deployed_one():

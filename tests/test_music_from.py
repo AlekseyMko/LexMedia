@@ -29,6 +29,17 @@ def test_a_folder_is_named_only_for_the_songs_inside_it(music_area, monkeypatch,
     assert home.getProperty("lm.now.source") == shown
 
 
+@pytest.mark.parametrize("queue,shown", [([f"{ROCK}001.flac", f"{JAZZ}012.flac"], "From Evening Mix"), ([f"{JAZZ}011.flac", f"{JAZZ}012.flac"], "From Jazz")])
+def test_a_playlist_is_named_only_while_its_first_song_is_in_the_queue(music_area, monkeypatch, queue, shown):
+    """A mouse click in a folder fills the queue anew, also with a song the playlist had."""
+    area, home = music_area
+    monkeypatch.setattr(area, "say", lambda: area.music.texts("en"))
+    monkeypatch.setattr(area, "queued", lambda: queue)
+    area.remember_source("Evening Mix", song=f"{ROCK}001.flac")
+    area.now()
+    assert home.getProperty("lm.now.source") == shown
+
+
 def test_the_same_song_started_from_another_place_gets_its_new_source(music_area):
     """The skin asks for the source once per song, as long as lm.now.path names another one."""
     area, home = music_area
@@ -75,6 +86,7 @@ def test_a_list_of_the_library_stands_for_songs_of_any_folder(page):
     page.home.setProperty("lm.page.title", "Sample Album")
     page.area.queue_up([f"{JAZZ}001.flac"], song_ids=[1])
     assert source(page.home) == ("Sample Album", "")
+    assert page.home.getProperty("lm.now.from.song") == f"{JAZZ}001.flac"
 
 
 @pytest.mark.parametrize("shuffled", ["ordered", "shuffled"])
@@ -96,7 +108,7 @@ def test_a_folder_played_from_its_menu_is_the_source(page):
 def elsewhere(area, monkeypatch):
     """The search and the playlists, with a folder kept as the source of what played before."""
     order = []
-    monkeypatch.setattr(area.music, "remember_source", lambda title="", folder="": order.append((title, folder)))
+    monkeypatch.setattr(area.music, "remember_source", lambda title="", folder="", song="": order.append((title, folder, song)))
     call = area.module.kodi.call
     monkeypatch.setattr(area.module.kodi, "call", lambda method, params: order.append(method) if method.startswith(("Player.", "Playlist.")) else call(method, params))
     return SimpleNamespace(module=area.module, props=area.props, order=order, music=area.music)
@@ -105,7 +117,7 @@ def elsewhere(area, monkeypatch):
 def test_a_song_from_the_search_forgets_the_source_before_it_plays(elsewhere):
     elsewhere.props.update({"r.0.kind": "song", "r.0.ident": "8"})
     elsewhere.module.result("0")
-    assert elsewhere.order == [("", ""), "Player.Open"]
+    assert elsewhere.order == [("", "", ""), "Player.Open"]
 
 
 @pytest.mark.parametrize("command", ["playlist_play", "playlist_shuffle"])
@@ -116,4 +128,4 @@ def test_a_music_playlist_is_the_source_of_its_songs(elsewhere, monkeypatch, com
     monkeypatch.setattr(elsewhere.music, "queue_items", lambda files: [{"file": file} for file in files])
     getattr(elsewhere.module, command)()
     assert elsewhere.order[-1] == "Player.Open"
-    assert [entry for entry in elsewhere.order if isinstance(entry, tuple)] == ([("Evening Mix", "")] if music else [])
+    assert [entry for entry in elsewhere.order if isinstance(entry, tuple)] == ([("Evening Mix", "", f"{JAZZ}001.flac")] if music else [])

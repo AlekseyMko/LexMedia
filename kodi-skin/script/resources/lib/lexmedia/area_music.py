@@ -472,20 +472,21 @@ def restore(owner=""):
     wait_for(lambda: label("Container.FolderPath").rstrip("/") == shown.rstrip("/"))
 
 
-def remember_source(title="", folder=""):
-    """What the playing screen names as the source of the queue, for the songs inside `folder` only when there is one. Without lm.now.path
-    the screen asks for the source again, also for a song it has already named."""
+def remember_source(title="", folder="", song=""):
+    """What the playing screen names as the source of the queue: for the songs inside `folder`, or as long as `song`, the first of the list,
+    is in the queue. Without lm.now.path the screen asks for the source again, also for a song it has already named."""
     home = kodi.home()
     home.setProperty("lm.now.from", title)
     home.setProperty("lm.now.from.folder", folder)
+    home.setProperty("lm.now.from.song", song)
     home.clearProperty("lm.now.path")
 
 
-def remember_page():
+def remember_page(song=""):
     """The page on screen as the source. Right after a folder opened, the title kept is still that of the page before."""
     path, home = label("Container.FolderPath"), kodi.home()
     if path.startswith("plugin://"):
-        remember_source(home.getProperty("lm.page.title"))
+        remember_source(home.getProperty("lm.page.title"), song=song)
     else:
         remember_source(home.getProperty("lm.page.title") if home.getProperty("lm.page.path") == path else music.path_title(path), path)
 
@@ -504,9 +505,9 @@ def queue_up(files, shuffled=False, source="", first=0, song_ids=None):
         added += BATCH
     kodi.call("Playlist.Add", {"playlistid": QUEUE, "item": items[:added]})
     if source:
-        remember_source(source)
+        remember_source(source, song=files[0])
     else:
-        remember_page()
+        remember_page(files[0])
     kodi.call("Player.Open", {"item": {"playlistid": QUEUE, "position": first}, "options": {"shuffled": False, **playback.shuffle_options(xbmc.getCondVisibility("Skin.HasSetting(shuffle_from_start)"))}})
     if shuffled:
         kodi.call("Player.SetShuffle", {"playerid": PLAYER, "shuffle": True})
@@ -1410,10 +1411,11 @@ def now(value=""):
 
 
 def kept_source(path):
-    """Where the queue was loaded from, while the playing song belongs to that queue and lies in the folder it was loaded from."""
-    source, folder = kodi.home().getProperty("lm.now.from"), kodi.home().getProperty("lm.now.from.folder")
-    inside = not folder or path.startswith(music.slash(folder))
-    return source if source and inside and path in queued() else ""
+    """Where the queue was loaded from, while the playing song belongs to that queue. A click plays a folder without telling the script."""
+    source, folder, song = (kodi.home().getProperty(f"lm.now.from{part}") for part in ("", ".folder", ".song"))
+    if not source or folder and not path.startswith(music.slash(folder)):
+        return ""
+    return source if {path, song or path} <= set(queued()) else ""
 
 
 def session_file():

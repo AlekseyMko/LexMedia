@@ -1579,7 +1579,7 @@ def start_playlist(files, music_files, at=0, shuffled=False):
     if music_files:
         from . import area_music
         songs = area_music.queue_items(files)
-        area_music.remember_source(place("pl.name"))
+        area_music.remember_source(place("pl.name"), song=files[0])
     kodi.call("Playlist.Add", {"playlistid": kind, "item": songs})
     asked = {"item": {"playlistid": kind} if shuffled else {"playlistid": kind, "position": at}}
     if shuffled:
