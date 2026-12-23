@@ -2,11 +2,9 @@
 <includes>
 	<repeat id="8001..8008">
 	<variable name="LM_MiniColour_[[id]]">
-		<repeat f="(1,) if id == 8005 else ()">
-		<value condition="!PVR.IsPlayingRadio + $EXP[lm_queue_first]">lm_textFaint</value>
-		</repeat>
-		<repeat f="(1,) if id == 8002 else ()">
-		<value condition="!PVR.IsPlayingRadio + $EXP[lm_queue_last]">lm_textFaint</value>
+		<repeat end="('lm_queue_first',) if id == 8005 else ('lm_queue_last',) if id == 8002 else ()">
+		<value condition="!PVR.IsPlayingRadio + $EXP[[[end]]] + Control.HasFocus([[id]]) + ![$EXP[lm_pointer]]">lm_onFocusMuted</value>
+		<value condition="!PVR.IsPlayingRadio + $EXP[[[end]]]">lm_textFaint</value>
 		</repeat>
 		<value condition="Control.HasFocus([[id]]) + ![$EXP[lm_pointer]]">lm_onFocusFill</value>
 		<value>lm_text</value>
@@ -1202,12 +1200,6 @@
 							<ondown>noop</ondown>
 							<onfocus>SetProperty(lm.bar.in,1,home)</onfocus>
 							<visible>[[shown]]</visible>
-							<repeat r="(1,) if id == 8005 else ()">
-							<enable>PVR.IsPlayingRadio | ![$EXP[lm_queue_first]]</enable>
-							</repeat>
-							<repeat r="(1,) if id == 8002 else ()">
-							<enable>PVR.IsPlayingRadio | ![$EXP[lm_queue_last]]</enable>
-							</repeat>
 							<repeat r="(1,) if id in (8005, 8008, 8003) else ()">
 							<onleft condition="PVR.IsPlayingRadio">[[8000 if id == 8005 else 8002 if id == 8003 else 8007]]</onleft>
 							</repeat>
@@ -1225,7 +1217,12 @@
 							<repeat r="(1,) if id == 8003 else ()">
 							<onclick>LexMedia(music_forget)</onclick>
 							</repeat>
+							<repeat end="('lm_queue_first',) if id == 8005 else ('lm_queue_last',) if id == 8002 else ()">
+							<onclick condition="PVR.IsPlayingRadio | ![$EXP[[[end]]]]">[[click]]</onclick>
+							</repeat>
+							<repeat r="(1,) if id not in (8005, 8002) else ()">
 							<onclick>[[click]]</onclick>
+							</repeat>
 							<repeat r="(1,) if id == 8003 else ()">
 							<onclick condition="!String.IsEmpty(Window(home).Property(lm.before.bar))">SetFocus($INFO[Window(home).Property(lm.before.bar)])</onclick>
 							<onclick condition="String.IsEmpty(Window(home).Property(lm.before.bar))">SetFocus($PARAM[above])</onclick>

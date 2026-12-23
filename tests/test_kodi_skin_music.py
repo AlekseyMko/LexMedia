@@ -170,3 +170,15 @@ def test_a_button_of_the_bar_is_lit_by_the_same_focus_as_its_icon(skin_built, ca
     assert [button.find(look) is not None and not button.findtext(look) for look in ("texturefocus", "texturenofocus")] == [True, True]
     assert len(light) == 1
     assert [light[0].findtext(side) for side in ("left", "top", "width", "height")] == [button.findtext(side) for side in ("left", "top", "width", "height")]
+
+
+@pytest.mark.parametrize("number,end,click", [("8005", "lm_queue_first", "PlayerControl(Previous)"), ("8002", "lm_queue_last", "PlayerControl(Next)")])
+def test_next_and_previous_keep_the_focus_at_the_ends_of_the_queue(skin_built, number, end, click):
+    """A disabled button cannot hold the focus, so a press that led to the end of the queue left nothing focused."""
+    button, _ = lit(the_bar(skin_built, "uhd"), number)
+    assert button.find("enable") is None
+    assert [(way.get("condition"), way.text) for way in button.findall("onclick")] == [(f"PVR.IsPlayingRadio | ![$EXP[{end}]]", click)]
+    colours = next(found for path in (skin_built / "uhd").glob("*.xml") for found in ET.parse(path).getroot().findall("variable") if found.get("name") == f"LM_MiniColour_{number}")
+    at_the_end = f"!PVR.IsPlayingRadio + $EXP[{end}]"
+    faint = [(value.get("condition"), re.search(r"_([A-Za-z]+)\]?$", value.text)[1]) for value in colours.findall("value")][:2]
+    assert faint == [(f"{at_the_end} + Control.HasFocus({number}) + ![$EXP[lm_pointer]]", "onFocusMuted"), (at_the_end, "textFaint")], "faint ink on the lit circle has the colour of the circle"
