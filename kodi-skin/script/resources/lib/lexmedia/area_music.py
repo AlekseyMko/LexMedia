@@ -1069,8 +1069,11 @@ def move_row(delta, button="50"):
         give_focus("812" if row == 0 else "811" if row == length - 1 else button)
 
 
-def park_last(value=""):
-    """The queue has run out: the last song stays, paused at its start."""
+def park_last(ran_out=""):
+    """The music stopped in its last seconds. When the queue ran out by itself, its last song stays, paused at its start."""
+    kodi.home().clearProperty("lm.queue.tail")
+    if not ran_out:
+        return
     length = int(label("Playlist.Length(music)") or 0)
     if not length or xbmc.getCondVisibility("PVR.IsPlayingRadio"):
         return
@@ -1104,6 +1107,11 @@ def music_back(value=""):
     folder = (path and not path.startswith("plugin://") and path != kodi.home().getProperty("lm.station.open")
               and not kodi.home().getProperty("lm.music.files")) or (path.startswith(music.ALBUMS) and "path" in options)
     page_back = (button < 8000 or button == 9980) and not quick
+    if page_back and path and path == kodi.home().getProperty("lm.now.album"):
+        kodi.home().clearProperty("lm.now.album")
+        if xbmc.getCondVisibility("Player.HasAudio"):
+            xbmc.executebuiltin("ActivateWindow(MusicPlaylist)")
+            return
     if folder and button != 52 and page_back:
         xbmc.executebuiltin("Action(ParentDir)")
         return
@@ -1328,10 +1336,17 @@ def pick(value=""):
     {"run": lambda: xbmc.executebuiltin(value), "way": lambda: rearrange(descending=value == "desc"), "sort": lambda: rearrange(field=value),
      "radio": lambda: radio_choose(descending=value == "desc"), "radio_by": lambda: radio_choose(field=value), "tab": lambda: music_tab(value),
      "sleep": lambda: sleep_timer(value), "page": lambda: open_station(name),
-     "folder": lambda: xbmc.executebuiltin(f"ActivateWindow(Music,{quoted(music.slash(playing_folder()))},return)"),
+     "folder": open_playing_folder,
      "info": song_info, "queue": lambda: queue_choice(value),
      "station": lambda: choose_station_folder(name) if value == "folder" else forget_station_folder(name),
      "refresh": refresh}[what]()
+
+
+def open_playing_folder():
+    """Kodi drops the playing screen from its history when Music lies below it, so Back has to know the way there."""
+    folder = music.slash(playing_folder())
+    tell(now_album=folder)
+    xbmc.executebuiltin(f"ActivateWindow(Music,{quoted(folder)},return)")
 
 
 def song_info():

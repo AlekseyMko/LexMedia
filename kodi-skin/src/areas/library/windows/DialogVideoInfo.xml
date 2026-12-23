@@ -40,7 +40,7 @@
 				<aligny>center</aligny>
 				<font>lm_body</font>
 				<textcolor>lm_textMuted</textcolor>
-				<label>$INFO[ListItem.TVShowTitle,, · ]$INFO[ListItem.Year]$INFO[ListItem.Duration, · ]$INFO[ListItem.Genre, · ]</label>
+				<label>$VAR[LM_VideoInfoFacts]</label>
 			</control>
 			<control type="textbox" id="400">
 				<left>{{88}}</left>

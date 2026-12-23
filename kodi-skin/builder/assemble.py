@@ -83,13 +83,31 @@ def counted_values(info, forms):
     return "\n".join(f'\t\t<value{f" condition={chr(34)}{condition}{chr(34)}" if condition else ""}>$INFO[{info}] $LOCALIZE[{form}]</value>' for condition, form in rows)
 
 
+def joined_values(info, separator, before, suffix="", when=""):
+    """The values of a variable that writes a fact after the facts `before` it: the separator stands there only when one of them does."""
+    alone, own = " + ".join(f"String.IsEmpty({earlier})" for earlier in before), f"{when} + " if when else ""
+    return (f'\t\t<value condition="{own}{alone}">$INFO[{info},,{suffix}]</value>\n'
+            f'\t\t<value{f" condition={chr(34)}{when}{chr(34)}" if when else ""}>$INFO[{info},{separator},{suffix}]</value>')
+
+
+def joined_variables(name, separator, *facts):
+    """The variable `name` with these facts in one line, a separator between those that are there. A fact is an info or (info, suffix)."""
+    facts = [fact if isinstance(fact, tuple) else (fact, "") for fact in facts]
+    parts = "".join(f"$VAR[{name}_{number}]" for number in range(2, len(facts) + 1))
+    lines = [f'\t<variable name="{name}">', f"\t\t<value>$INFO[{facts[0][0]},,{facts[0][1]}]{parts}</value>", "\t</variable>"]
+    for number, (info, suffix) in enumerate(facts[1:], 2):
+        lines += [f'\t<variable name="{name}_{number}">', joined_values(info, separator, [earlier for earlier, _ in facts[:number - 1]], suffix), "\t</variable>"]
+    return "\n".join(lines)
+
+
 def language_ids(*prefixes):
     """The control numbers a prefix gets in every language: the prefix followed by the place of the language."""
     return tuple(int(f"{prefix}{number}") for prefix in prefixes for number, _ in LANGUAGES)
 
 
 def names(canvas):
-    return collected("NAMES") | {"canvas": canvas, "text": text_width, "said": said, "widest": widest, "counted_values": counted_values, "language_ids": language_ids, "LANGUAGES": LANGUAGES, "NO_WORDS": (0, "true"),
+    return collected("NAMES") | {"canvas": canvas, "text": text_width, "said": said, "widest": widest, "counted_values": counted_values, "joined_values": joined_values,
+                                 "joined_variables": joined_variables, "language_ids": language_ids, "LANGUAGES": LANGUAGES, "NO_WORDS": (0, "true"),
                                  "LANGUAGE_EXPRESSIONS": LANGUAGE_EXPRESSIONS}
 
 

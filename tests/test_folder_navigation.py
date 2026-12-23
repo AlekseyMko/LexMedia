@@ -1,4 +1,6 @@
+import xml.etree.ElementTree as ET
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -124,3 +126,42 @@ def test_mixed_grid_plays_whole_folder(music_area, monkeypatch, mode):
     area.play(mode)
     assert calls == [("Player.Open", {"item": {"directory": "/music/", "media": "music", "recursive": True},
                                       "options": {"shuffled": True, "resume": True} if mode == "shuffled" else {"shuffled": False}})]
+
+
+@pytest.fixture
+def album_page(music_area, monkeypatch):
+    """The folder of the playing song, opened with Album from the playing screen."""
+    area, home = music_area
+    seen = SimpleNamespace(area=area, home=home, folder="/music/rock/", audio=True, calls=[])
+    labels = {"Container(50).ListItem.Property(choice)": "folder", "System.CurrentControlID": "601"}
+    monkeypatch.setattr(area, "label", lambda name: seen.folder if name == "Container.FolderPath" else labels.get(name, ""))
+    monkeypatch.setattr(area, "playing_folder", lambda: "/music/rock")
+    monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda name: name == "Player.HasAudio" and seen.audio)
+    monkeypatch.setattr(area.xbmc, "executebuiltin", lambda action, *_: seen.calls.append(action))
+    area.pick()
+    assert seen.calls.pop() == 'ActivateWindow(Music,"/music/rock/",return)'
+    seen.calls.clear()
+    return seen
+
+
+def pressed_back(page):
+    page.area.LAST_MUSIC_BACK = None
+    page.area.music_back()
+    return page.calls.pop()
+
+
+def test_back_after_album_returns_to_the_playing_screen_once(album_page):
+    """Music may already lie below the playing screen; Kodi then drops that screen from its history and Back would end on Home."""
+    assert pressed_back(album_page) == "ActivateWindow(MusicPlaylist)"
+    assert pressed_back(album_page) == "Action(ParentDir)"
+
+
+@pytest.mark.parametrize("folder,audio", [("/music/rock/live/", True), ("/music/rock/", False)])
+def test_back_after_album_goes_up_from_another_folder_or_without_music(album_page, folder, audio):
+    album_page.folder, album_page.audio = folder, audio
+    assert pressed_back(album_page) == "Action(ParentDir)"
+
+
+def test_leaving_music_forgets_that_album_was_opened_from_the_playing_screen(skin_built):
+    window = ET.parse(skin_built / "xml/MyMusicNav.xml")
+    assert "ClearProperty(lm.now.album,home)" in [action.text for action in window.findall("onunload") if not action.get("condition")]

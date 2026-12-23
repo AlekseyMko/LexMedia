@@ -177,21 +177,37 @@
 [[counted_values('ListItem.Property(total)', (31294, 31295, 31296))]]
 	</variable>
 	<variable name="LM_ListFacts">
-		<value condition="String.IsEqual(ListItem.DBTYPE,episode) + !Skin.HasSetting(hide_episode_number)">$VAR[LM_EpisodeCode] • $VAR[LM_ListRating]$INFO[ListItem.Year]$VAR[LM_ListLength]$INFO[ListItem.Rating, • ]</value>
-		<value>$VAR[LM_ListRating]$INFO[ListItem.Year]$VAR[LM_ListLength]$INFO[ListItem.Rating, • ]</value>
+		<value condition="$EXP[lm_list_code] + $EXP[lm_list_rated]">$VAR[LM_EpisodeCode] • $VAR[LM_ListRating]$VAR[LM_ListYear]$VAR[LM_ListLength]$VAR[LM_ListStars]</value>
+		<value condition="$EXP[lm_list_code]">$VAR[LM_EpisodeCode]$VAR[LM_ListYear]$VAR[LM_ListLength]$VAR[LM_ListStars]</value>
+		<value>$VAR[LM_ListRating]$VAR[LM_ListYear]$VAR[LM_ListLength]$VAR[LM_ListStars]</value>
 	</variable>
+	<expression name="lm_list_code">String.IsEqual(ListItem.DBTYPE,episode) + !Skin.HasSetting(hide_episode_number)</expression>
+	<expression name="lm_list_rated">!String.IsEmpty(ListItem.Mpaa) + !String.IsEqual(ListItem.Mpaa,Rated)</expression>
+	<expression name="lm_list_dated">$EXP[lm_list_code] | $EXP[lm_list_rated] | !String.IsEmpty(ListItem.Year)</expression>
+	<expression name="lm_list_long">!String.IsEmpty(ListItem.Duration) + !String.IsEqual(ListItem.DBTYPE,tvshow)</expression>
 	<variable name="LM_ListRating">
 		<repeat r="('NC-17','PG-13','NR','PG','G','R')">
-		<value condition="String.IsEqual(ListItem.Mpaa,Rated [[r]])">[[r]] • </value>
+		<value condition="String.IsEqual(ListItem.Mpaa,Rated [[r]])">[[r]]</value>
 		</repeat>
 		<value condition="String.IsEqual(ListItem.Mpaa,Rated)"></value>
-		<value>$INFO[ListItem.Mpaa,, • ]</value>
+		<value>$INFO[ListItem.Mpaa]</value>
+	</variable>
+	<variable name="LM_ListYear">
+		<value condition="$EXP[lm_list_code] | $EXP[lm_list_rated]">$INFO[ListItem.Year, • ]</value>
+		<value>$INFO[ListItem.Year]</value>
 	</variable>
 	<variable name="LM_ListLength">
-		<value condition="String.IsEmpty(ListItem.Duration) | String.IsEqual(ListItem.DBTYPE,tvshow)"></value>
-		<value condition="!Integer.IsGreater(ListItem.Duration(h),0)">$INFO[ListItem.Duration(m), • , $LOCALIZE[31293]]</value>
-		<value>$INFO[ListItem.Duration(h), • , $LOCALIZE[31292]]$INFO[ListItem.Duration(m), , $LOCALIZE[31293]]</value>
+		<value condition="![$EXP[lm_list_long]]"></value>
+		<value condition="$EXP[lm_list_dated] + !Integer.IsGreater(ListItem.Duration(h),0)">$INFO[ListItem.Duration(m), • , $LOCALIZE[31293]]</value>
+		<value condition="!Integer.IsGreater(ListItem.Duration(h),0)">$INFO[ListItem.Duration(m),, $LOCALIZE[31293]]</value>
+		<value condition="$EXP[lm_list_dated]">$INFO[ListItem.Duration(h), • , $LOCALIZE[31292]]$INFO[ListItem.Duration(m), , $LOCALIZE[31293]]</value>
+		<value>$INFO[ListItem.Duration(h),, $LOCALIZE[31292]]$INFO[ListItem.Duration(m), , $LOCALIZE[31293]]</value>
 	</variable>
+	<variable name="LM_ListStars">
+		<value condition="$EXP[lm_list_dated] | $EXP[lm_list_long]">$INFO[ListItem.Rating, • ]</value>
+		<value>$INFO[ListItem.Rating]</value>
+	</variable>
+[[joined_variables('LM_VideoInfoFacts', ' · ', 'ListItem.TVShowTitle', 'ListItem.Year', 'ListItem.Duration', 'ListItem.Genre')]]
 
 	<include name="LM_Ok">
 		<description>OK on a card: the first press calls the script, the presses of a held key only leave a note for it.</description>
@@ -1060,15 +1076,20 @@
 		<value condition="Skin.HasSetting(hide_spoilers) + !Integer.IsGreater(Container(860).ListItem.PlayCount,0)"></value>
 		<value>$INFO[Container(860).ListItem.Plot]</value>
 	</variable>
+	<set name="at" value="'Container(860).ListItem.'"/>
 	<variable name="LM_EpisodeFacts">
-		<value>$INFO[Container(860).ListItem.Duration(mins),, $LOCALIZE[31293]]$INFO[Container(860).ListItem.Premiered,  •  ]$VAR[LM_EpisodeStreams]$VAR[LM_EpisodeRated]</value>
+		<value>$VAR[LM_EpisodeTimes]$VAR[LM_EpisodeStreams]$VAR[LM_EpisodeRated]</value>
 	</variable>
+[[joined_variables('LM_EpisodeTimes', '  •  ', (at + 'Duration(mins)', ' $LOCALIZE[31293]'), at + 'Premiered')]]
 	<variable name="LM_EpisodeStreams">
-		<value>$VAR[LM_EpisodePicture][UPPERCASE]$INFO[Container(860).ListItem.AudioCodec,  •  ][/UPPERCASE]$VAR[LM_EpisodeSound]</value>
+		<value>$VAR[LM_EpisodePicture][UPPERCASE]$VAR[LM_EpisodeCodec][/UPPERCASE]$VAR[LM_EpisodeSound]</value>
 	</variable>
 	<variable name="LM_EpisodePicture">
-		<value condition="String.IsEqual(Container(860).ListItem.VideoResolution,4K) | String.IsEqual(Container(860).ListItem.VideoResolution,8K)">$INFO[Container(860).ListItem.VideoResolution,  •  ]</value>
-		<value>$INFO[Container(860).ListItem.VideoResolution,  •  ,p]</value>
+[[joined_values(at + 'VideoResolution', '  •  ', (at + 'Duration(mins)', at + 'Premiered'), when=f'[String.IsEqual({at}VideoResolution,4K) | String.IsEqual({at}VideoResolution,8K)]')]]
+[[joined_values(at + 'VideoResolution', '  •  ', (at + 'Duration(mins)', at + 'Premiered'), 'p')]]
+	</variable>
+	<variable name="LM_EpisodeCodec">
+[[joined_values(at + 'AudioCodec', '  •  ', (at + 'Duration(mins)', at + 'Premiered', at + 'VideoResolution'))]]
 	</variable>
 	<variable name="LM_EpisodeSound">
 		<repeat n,word="('1','$LOCALIZE[31304]'),('2','$LOCALIZE[31305]'),('6','5.1'),('8','7.1')">
