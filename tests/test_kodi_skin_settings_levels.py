@@ -136,6 +136,18 @@ def test_the_pointer_moves_the_pages_only_with_a_click(drawn):
     assert not [action for action in pressed(button, "onclick", {PROPERTY.format("way"): "1"}) if "lm.settings" in action]
 
 
+def test_the_first_page_gets_the_focus_from_another_window_of_the_settings():
+    """Kodi gives the focus back to the row that had it when the window closed, which may be on a deeper level than the one that is shown."""
+    def opening(page, values):
+        window = ET.fromstring(pages.page_window(page, "xml").split("?>", 1)[1])
+        assert "ClearProperty(lm.settings.way,home)" in actions(window, "onunload")
+        return [action for action in pressed(window, "onload", {PROPERTY.format(name): value for name, value in values.items()}) if action.startswith("SetFocus")]
+    to_the_list = [f"SetFocus({pages.list_of('hub')})"]
+    assert opening("hub", {"page": "1165", "reopen": "1", "way": "0"}) == opening("hub", {"page": "1165", "way": "0"}) == opening("hub", {"page": "1165", "reopen": "1"}) == to_the_list
+    assert opening("hub", {}) == opening("hub", {"reopen": "1"}) == opening("hub", {"way": "1"}) == []  # there the row that had the focus last is the right one
+    assert opening("manage_libraries", {"reopen": "1"}) == [f"SetFocus({pages.above('manage_libraries')})"]
+
+
 def test_right_does_nothing_on_a_switch_and_on_a_value(drawn):
     for page in pages.tree():
         for row in pages.page_rows(page):
@@ -393,6 +405,17 @@ def test_the_contrast_is_written_as_the_language_does():
     assert palette.ratio("FFFFFFFF", "FF000000", "de") == "21,0:1"
 
 
+def test_a_value_with_a_comma_reaches_the_skin_whole(monkeypatch):
+    """Kodi separates the values of a builtin at every comma outside of quotes."""
+    with patch.dict(sys.modules, {name: Mock() for name in ("xbmc", "xbmcaddon", "xbmcgui", "xbmcvfs")}):
+        sys.modules["xbmcgui"].WindowXMLDialog = object
+        from lexmedia import area_settings
+        monkeypatch.setattr(area_settings, "xbmc", Mock())
+        monkeypatch.setattr(area_settings, "skin_string", lambda name: "")
+        area_settings.mirror("custom_contrast", "17,9:1")
+        assert [call.args[0] for call in area_settings.xbmc.executebuiltin.call_args_list] == ['Skin.SetString(custom_contrast,"17,9:1")']
+
+
 @pytest.mark.parametrize("canvas,scale", CANVASES)
 def test_kodis_settings_stand_where_our_own_pages_do(skin_built, canvas, scale):
     window = ET.parse(skin_built / canvas / "SettingsCategory.xml").getroot()
@@ -455,7 +478,7 @@ def test_a_string_of_the_skin_is_written_only_when_it_changes(monkeypatch):
         monkeypatch.setattr(area_settings, "skin_string", lambda name: "5")
         area_settings.mirror("k_one", "5")
         area_settings.mirror("k_two", "6")
-        assert [call.args[0] for call in area_settings.xbmc.executebuiltin.call_args_list] == ["Skin.SetString(k_two,6)"]
+        assert [call.args[0] for call in area_settings.xbmc.executebuiltin.call_args_list] == ['Skin.SetString(k_two,"6")']
 
 
 def test_every_help_text_has_its_own_words_in_every_language():
