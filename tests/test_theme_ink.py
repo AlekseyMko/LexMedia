@@ -42,7 +42,14 @@ def inks(node, place):
 
 @pytest.fixture(scope="module")
 def windows(skin_built):
-    return {path.stem: ET.parse(path).getroot() for path in sorted((skin_built / "xml").glob("*.xml"))}
+    """Without the lines that show a theme in the settings: each stands on the ground of that theme."""
+    strings = (skin_built / "language/resource.language.en_gb/strings.po").read_text(encoding="utf-8")
+    sample = f"$LOCALIZE[{re.search(r'#([0-9]+)[^#]*?msgid .This is how it looks.', strings)[1]}]"
+    roots = {path.stem: ET.parse(path).getroot() for path in sorted((skin_built / "xml").glob("*.xml"))}
+    for group in [group for root in roots.values() for group in root.iter()]:
+        for control in [control for control in group.findall("control") if control.findtext("label") == sample]:
+            group.remove(control)
+    return roots
 
 
 def test_ink_that_no_theme_changes_stands_only_on_a_ground_that_no_theme_changes(windows):
