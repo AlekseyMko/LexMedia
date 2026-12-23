@@ -156,9 +156,9 @@ def test_new_albums_on_home_ask_only_for_the_pictures_they_show(music_area, monk
     monkeypatch.setattr(area, "own_pictures", lambda songids: pictures.append(songids) or {19: "own19.jpg", 16: "own16.jpg"})
     cards = area.newest(3)
     assert [(card["label"], card["subtitle"], card["thumb"]) for card in cards] == [
-        ("Album 10", "Band 10", "album10.jpg"), ("Album 09", "", "own19.jpg"), ("Album 08", "Band 8", "own16.jpg")]
+        ("Album 10", "Band 10", "album10.jpg"), ("Album 09", "", "own19.jpg"), ("Album 08", "Band 8", "album8.jpg")]
     assert cards[0]["path"] == area.tag_music.address("tracks", albums=10, title="Album 10")
-    assert "thumbnail" not in asked[0] and pictures == [[20, 18, 16], [19]]
+    assert "thumbnail" not in asked[0] and pictures == [[18], [19]]
 
 
 def test_selecting_the_source_again_brings_its_songs_back(music_area, monkeypatch):
@@ -230,7 +230,7 @@ def test_one_genre_without_artwork_does_not_read_a_library_of_many_more_songs(pi
 
 def test_an_album_picture_further_down_is_taken_without_asking(picture_calls):
     groups = [[*songs_without_pictures(5000), {"songid": 9000, "thumbnail": "album.jpg"}]]
-    assert picture_calls(groups, {}) == (["album.jpg"], [1, 1], 0)
+    assert picture_calls(groups, {}) == (["album.jpg"], [], 0)
 
 
 def test_many_songs_without_pictures_are_read_from_the_library_once(picture_calls):
