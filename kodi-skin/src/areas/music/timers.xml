@@ -55,8 +55,8 @@
 	<timer>
 		<name>lm_music_focus</name>
 		<description>Focus never stays on a bar that has gone, nor on the head of a page that has gone</description>
-		<start>[[Window.IsActive(music) | Window.IsActive(radiochannels)] + !Player.HasAudio + ControlGroup(8100).HasFocus] | [Window.IsActive(music) + String.StartsWith(Container.FolderPath,plugin://script.lexmedia/albums) + ControlGroup(5300).HasFocus]</start>
-		<stop>![[[Window.IsActive(music) | Window.IsActive(radiochannels)] + !Player.HasAudio + ControlGroup(8100).HasFocus] | [Window.IsActive(music) + String.StartsWith(Container.FolderPath,plugin://script.lexmedia/albums) + ControlGroup(5300).HasFocus]]</stop>
+		<start>[[Window.IsActive(music) | Window.IsActive(radiochannels)] + !$EXP[lm_bar] + ControlGroup(8100).HasFocus] | [Window.IsActive(music) + String.StartsWith(Container.FolderPath,plugin://script.lexmedia/albums) + ControlGroup(5300).HasFocus]</start>
+		<stop>![[[Window.IsActive(music) | Window.IsActive(radiochannels)] + !$EXP[lm_bar] + ControlGroup(8100).HasFocus] | [Window.IsActive(music) + String.StartsWith(Container.FolderPath,plugin://script.lexmedia/albums) + ControlGroup(5300).HasFocus]]</stop>
 		<pending>start</pending>
 		<onstart condition="Window.IsActive(radiochannels)">SetFocus($VAR[LM_RadioBelow])</onstart>
 		<onstart condition="Window.IsActive(music) + String.StartsWith(Container.FolderPath,plugin://script.lexmedia/albums)">SetFocus(50)</onstart>
@@ -77,6 +77,13 @@
 		<onstart>LexMedia(music_now)</onstart>
 	</timer>
 	<timer>
+		<name>lm_now_idle</name>
+		<description>The same for what waits without a player</description>
+		<start>Window.IsActive(musicplaylist) + $EXP[lm_idle] + !String.IsEqual(Window(home).Property(lm.now.path),idle)</start>
+		<stop>![Window.IsActive(musicplaylist) + $EXP[lm_idle] + !String.IsEqual(Window(home).Property(lm.now.path),idle)]</stop>
+		<onstart>LexMedia(music_now)</onstart>
+	</timer>
+	<timer>
 		<name>lm_session</name>
 		<description>Keep the track, queue and playhead when changed, or five seconds into playback</description>
 		<start>Player.HasAudio + !PVR.IsPlayingRadio + [![String.IsEqual(Player.FilenameAndPath,Window(home).Property(lm.session)) + String.IsEqual(Playlist.Length(music),Window(home).Property(lm.session.length)) + String.IsEqual(Playlist.Position(music),Window(home).Property(lm.session.position))] | Integer.IsGreaterOrEqual(Player.Time(secs),Window(home).Property(lm.session.next)) | Integer.IsLess(Player.Time(secs),Window(home).Property(lm.session.seconds)) | [Player.Paused + !String.IsEqual(Player.Time(secs),Window(home).Property(lm.session.seconds))]]</start>
@@ -85,11 +92,19 @@
 	</timer>
 	<timer>
 		<name>lm_radio_on</name>
-		<description>A station started: the music queue waits and its place is kept</description>
-		<start>PVR.IsPlayingRadio</start>
-		<stop>!PVR.IsPlayingRadio</stop>
+		<description>A station plays or nothing does: the music queue waits and its place is kept</description>
+		<start>PVR.IsPlayingRadio | [!Player.HasMedia + Integer.IsGreater(Playlist.Length(music),0)]</start>
+		<stop>![PVR.IsPlayingRadio | [!Player.HasMedia + Integer.IsGreater(Playlist.Length(music),0)]]</stop>
 		<onstart>LexMedia(music_wait)</onstart>
 		<onstop>ClearProperty(lm.queue.at,home)</onstop>
+		<onstop>ClearProperty(lm.queue.place,home)</onstop>
+	</timer>
+	<timer>
+		<name>lm_station_kept</name>
+		<description>The station that plays is the last thing heard</description>
+		<start>PVR.IsPlayingRadio + !String.IsEmpty(MusicPlayer.ChannelName) + ![String.IsEqual(Window(home).Property(lm.last),radio) + String.IsEqual(Window(home).Property(lm.last.station),MusicPlayer.ChannelName)]</start>
+		<stop>!PVR.IsPlayingRadio | [String.IsEqual(Window(home).Property(lm.last),radio) + String.IsEqual(Window(home).Property(lm.last.station),MusicPlayer.ChannelName)] | Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(lm_station_kept),1)</stop>
+		<onstart>LexMedia(music_station)</onstart>
 	</timer>
 	<timer>
 		<name>lm_queue_tail</name>
@@ -103,17 +118,17 @@
 	<timer>
 		<name>lm_queue_focus</name>
 		<description>The pointer left the open queue and took its focus: the queue gets it back, so the keys, Back too, go on from there</description>
-		<start>Window.IsActive(musicplaylist) + !String.IsEmpty(Window(home).Property(lm.queue.open)) + Player.HasAudio + !ControlGroup(7100).HasFocus + !System.HasActiveModalDialog</start>
+		<start>Window.IsActive(musicplaylist) + !String.IsEmpty(Window(home).Property(lm.queue.open)) + [Player.HasAudio | $EXP[lm_idle]] + !ControlGroup(7100).HasFocus + !System.HasActiveModalDialog</start>
 		<pending>start</pending>
-		<stop>![Window.IsActive(musicplaylist) + !String.IsEmpty(Window(home).Property(lm.queue.open)) + Player.HasAudio + !ControlGroup(7100).HasFocus + !System.HasActiveModalDialog] | Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(lm_queue_focus),1)</stop>
+		<stop>![Window.IsActive(musicplaylist) + !String.IsEmpty(Window(home).Property(lm.queue.open)) + [Player.HasAudio | $EXP[lm_idle]] + !ControlGroup(7100).HasFocus + !System.HasActiveModalDialog] | Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(lm_queue_focus),1)</stop>
 		<onstart condition="Integer.IsGreater(Container(50).NumItems,0)">SetFocus(50)</onstart>
 		<onstart condition="!Integer.IsGreater(Container(50).NumItems,0)">SetFocus(911)</onstart>
 	</timer>
 	<timer>
 		<name>lm_now_gone</name>
-		<description>The screen of the playing track closes when the music has ended, not between two tracks</description>
-		<start>Window.IsActive(musicplaylist) + !Player.HasAudio + String.IsEmpty(Window(home).Property(lm.parking))</start>
-		<stop>!Window.IsActive(musicplaylist) | Player.HasAudio | Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(lm_now_gone),3)</stop>
-		<onstop condition="Window.IsActive(musicplaylist) + !Player.HasAudio">Action(Back)</onstop>
+		<description>The screen of the playing track closes when nothing is left to go on with, not between two tracks</description>
+		<start>Window.IsActive(musicplaylist) + !Player.HasAudio + !$EXP[lm_idle] + String.IsEmpty(Window(home).Property(lm.parking))</start>
+		<stop>!Window.IsActive(musicplaylist) | Player.HasAudio | $EXP[lm_idle] | Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(lm_now_gone),3)</stop>
+		<onstop condition="Window.IsActive(musicplaylist) + !Player.HasAudio + !$EXP[lm_idle]">Action(Back)</onstop>
 	</timer>
 </timers>

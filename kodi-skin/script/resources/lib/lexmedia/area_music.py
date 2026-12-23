@@ -30,6 +30,7 @@ WAIT_STEPS, WAIT_STEP_MS = 60, 50
 DATA = "special://profile/addon_data/script.lexmedia/"
 BLURS = 40
 PLAY_STEPS = 200
+STATION_STEPS = 20
 LISTEN = 604
 RADIO_GROUPS = "pvr://channels/radio/"
 RADIO_SORTS = {"name": (46, 551), "number": (47, 549), "played": (41, 568)}
@@ -656,6 +657,9 @@ def play_folder(how, slot):
 
 def shuffle(value=""):
     """On: the playing song goes first and Kodi's shuffle mixes the others behind it. Off: Kodi brings the order back and keeps the song."""
+    if queue_waits():
+        shuffle_waiting()
+        return
     if xbmc.getCondVisibility("Playlist.IsRandom(music)"):
         kodi.call("Player.SetShuffle", {"playerid": PLAYER, "shuffle": False})
         wait_for(lambda: not xbmc.getCondVisibility("Playlist.IsRandom(music)"))
@@ -667,6 +671,25 @@ def shuffle(value=""):
     if at > 0:
         kodi.call("Playlist.Swap", {"playlistid": QUEUE, "position1": 0, "position2": at})
     keep("queue")
+
+
+def shuffle_waiting():
+    """The same without a player: Kodi has no current song then, so the waiting one is found again by its file."""
+    with SESSION_LOCK:
+        files = queued()
+        song, on = files[waiting_place(len(files))], not xbmc.getCondVisibility("Playlist.IsRandom(music)")
+        kodi.call("Player.SetShuffle", {"playerid": PLAYER, "shuffle": on})
+        wait_for(lambda: xbmc.getCondVisibility("Playlist.IsRandom(music)") == on)
+        at = queued().index(song)
+        if on and at > 0:
+            kodi.call("Playlist.Swap", {"playlistid": QUEUE, "position1": 0, "position2": at})
+            at = 0
+        mark_waiting(at)
+        keep("queue")
+
+
+def repeat(value=""):
+    kodi.call("Player.SetRepeat", {"playerid": PLAYER, "repeat": "cycle"})
 
 
 def current_place():
@@ -961,6 +984,16 @@ def open_at(songs, at, path, seconds, paused):
         kodi.call("Application.SetMute", {"mute": muted})
 
 
+def queue_waits():
+    """The music queue is there but not what plays: a station does, or nothing."""
+    return xbmc.getCondVisibility("[PVR.IsPlayingRadio | !Player.HasAudio] + Integer.IsGreater(Playlist.Length(music),0)")
+
+
+def mark_waiting(at):
+    """The place of the waiting song, for the script from 0 and for the list on screen from 1."""
+    tell(queue_at=str(at) if at >= 0 else "", queue_place=str(at + 1) if at >= 0 else "")
+
+
 def queued():
     items = kodi.call("Playlist.GetItems", {"playlistid": QUEUE, "properties": ["file"]}).get("items", [])
     return [item.get("file", "") for item in items]
@@ -971,12 +1004,12 @@ def enqueue(songs, after_current):
     if not songs:
         return
     files = [song["file"] for song in songs]
-    if xbmc.getCondVisibility("PVR.IsPlayingRadio"):
+    if xbmc.getCondVisibility("PVR.IsPlayingRadio") or queue_waits():
         waiting = int(label("Playlist.Length(music)") or 0)
         at = label("Window(home).Property(lm.queue.at)")
         if not waiting:
             put(songs, None)
-            kodi.home().setProperty("lm.queue.at", "0")
+            mark_waiting(0)
         elif after_current and at.isdigit():
             put(songs, int(at) + 1)
         else:
@@ -1024,13 +1057,13 @@ def remove_row(row):
     length = int(label("Playlist.Length(music)") or 0)
     if not 0 <= row < length:
         return
-    if xbmc.getCondVisibility("PVR.IsPlayingRadio"):
+    if queue_waits():
         at = waiting_place(length)
         removing_waiting = row == at
         removed = kodi.call("Playlist.Remove", {"playlistid": QUEUE, "position": row})
         if removed == "OK":
             at = queue.remaining_place(length, row, at)
-            tell(queue_at=str(at) if at >= 0 else "")
+            mark_waiting(at)
         keep("queue", reset=removing_waiting and removed == "OK")
         return
     current = current_place()
@@ -1056,13 +1089,13 @@ def move_row(delta, button="50"):
     row = int(label(f"Container({QUEUE_LIST}).CurrentItem") or 0) - 1
     target = row + int(delta)
     if 0 <= row < length and 0 <= target < length:
-        radio = xbmc.getCondVisibility("PVR.IsPlayingRadio")
-        at = waiting_place(length) if radio else None
+        waits = queue_waits()
+        at = waiting_place(length) if waits else None
         xbmc.executebuiltin("Action(MoveItemUp)" if target < row else "Action(MoveItemDown)", True)
         if int(label(f"Container({QUEUE_LIST}).CurrentItem") or 0) != target + 1:
             return
-        if radio:
-            tell(queue_at=str(queue.swapped_place(at, row, target)))
+        if waits:
+            mark_waiting(queue.swapped_place(at, row, target))
         keep("queue")
         row = target
     if button != "50":
@@ -1278,14 +1311,15 @@ def sleep_end(value=""):
 
 
 def music_wait(value=""):
-    """A station started: the place of the waiting queue is the one the session kept."""
+    """A station plays or nothing does: the place of the waiting queue is the one the session kept. A station that starts looks like music for a moment."""
+    kodi.wait_for(lambda: xbmc.getCondVisibility("PVR.IsPlayingRadio | !Player.HasAudio"), STATION_STEPS)
     with SESSION_LOCK:
-        if not xbmc.getCondVisibility("PVR.IsPlayingRadio"):
+        if xbmc.getCondVisibility("Player.HasAudio + !PVR.IsPlayingRadio"):
             return
         kept = read_session()
         waiting = int(label("Playlist.Length(music)") or 0)
         at = kept[1] if kept and kept[1] < waiting else 0
-        kodi.home().setProperty("lm.queue.at", str(at) if waiting else "")
+        mark_waiting(at if waiting else -1)
 
 
 def waiting_place(length):
@@ -1302,6 +1336,28 @@ def resume_waiting(value=""):
         kept = read_session()
         seconds = kept[2] if kept and kept[1] == at and kept[0][at] == files[at] else 0
         park(None, at, seconds, paused=False)
+
+
+def resume(step=""):
+    """Play, Previous or Next of the bar while there is no player."""
+    area_library.once(lambda: resume_last(int(step or 0)))
+
+
+def resume_last(step):
+    if xbmc.getCondVisibility("Player.HasMedia"):
+        return
+    last = read_last()
+    if last.get("kind") == "radio":
+        listen(last["station"])
+        return
+    files = queued()
+    if files:
+        resume_waiting(str(waiting_place(len(files)) + step))
+        return
+    kept = read_session()
+    if kept:
+        files, at, seconds = kept
+        park([{"file": name} for name in files], at, seconds, paused=False)
 
 
 def queue_select(value=""):
@@ -1405,6 +1461,11 @@ def music_scanned(value=""):
 
 def now(value=""):
     """Once per track while the playing screen or the queue is open: the blurred cover behind it and where the track comes from."""
+    last = read_last() if xbmc.getCondVisibility("!Player.HasMedia") else {}
+    if last:
+        source, picture = last.get("source") or last.get("station"), last["cover"]
+        tell(now_path="idle", now_source=say()["from"].format(source) if source else "", now_blur=blur(picture) if picture.startswith("image://") or os.path.isabs(picture) else "")
+        return
     path, folder, name = label("Player.FilenameAndPath"), playing_folder(), current_station()
     picture = label("Player.Art(thumb)") or label("Player.Icon")
     named = name or kept_source(path) or music.path_title(folder)
@@ -1421,6 +1482,92 @@ def kept_source(path):
 
 def session_file():
     return Path(xbmcvfs.translatePath(DATA)) / "session.json"
+
+
+def last_file():
+    return Path(xbmcvfs.translatePath(DATA)) / "last.json"
+
+
+def read_last():
+    """What was heard last, a song of the kept queue or a station; empty when there is nothing."""
+    try:
+        return json.loads(last_file().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def write_last(**last):
+    if last != read_last():
+        file = last_file()
+        file.parent.mkdir(parents=True, exist_ok=True)
+        temporary = file.with_suffix(".tmp")
+        temporary.write_text(json.dumps(last, ensure_ascii=False), encoding="utf-8")
+        temporary.replace(file)
+    publish_last()
+
+
+def publish_last():
+    """The bar without a player reads these, for Kodi's own labels are empty then."""
+    last = read_last()
+    if last.get("kind") == "radio":
+        tell(last_title=last["station"], last_station=last["station"], last_artist="", last_cover=last["cover"], last_line=xbmc.getLocalizedString(31411),
+             last_time="", last_left="", last_percent="0", last="radio")
+        return
+    kept = read_session() if last else None
+    if not kept:
+        forget_last()
+        return
+    seconds, length = int(kept[2]), int(last["length"])
+    source = say()["from"].format(last["source"]) if last["source"] else ""
+    tell(last_title=last["title"], last_station="", last_artist=last["artist"], last_cover=last["cover"],
+         last_line=" · ".join(part for part in (last["artist"], source, playback.clock_text(seconds)) if part),
+         last_time=playback.clock_text(seconds), last_left=f"–{playback.clock_text(length - seconds)}" if length > seconds else "",
+         last_percent=str(100 * seconds // length if length else 0), last="music")
+
+
+def forget_last():
+    last_file().unlink(missing_ok=True)
+    kodi.home().clearProperty("lm.last")
+
+
+def remember_playing():
+    path = label("Player.FilenameAndPath")
+    folder = playing_folder()
+    write_last(kind="music", file=path, title=label("MusicPlayer.Title") or label("Player.Title"), artist=label("MusicPlayer.Artist"),
+               cover=label("Player.Art(thumb)") or folder_picture(folder), source=kept_source(path) or music.path_title(folder),
+               length=playback.clock_seconds(kodi.call("Player.GetProperties", {"playerid": PLAYER, "properties": ["totaltime"]}).get("totaltime", {})))
+
+
+def remember_waiting(at):
+    """The song at this place of a queue that waits without a player: it was moved to, or the one before it was removed."""
+    found = kodi.call("Playlist.GetItems", {"playlistid": QUEUE, "properties": ["title", "artist", "thumbnail", "file", "duration"], "limits": {"start": at, "end": at + 1}}).get("items", [])
+    if not found:
+        return
+    song, folder = found[0], os.path.dirname(found[0]["file"])
+    if read_last().get("file") == song["file"]:
+        publish_last()
+        return
+    write_last(kind="music", file=song["file"], title=song.get("title") or song.get("label") or music.path_title(song["file"]), artist=", ".join(song.get("artist", [])),
+               cover=song.get("thumbnail") or folder_picture(folder), source=kept_source(song["file"]) or music.path_title(folder), length=song.get("duration", 0))
+
+
+def keep_station(value=""):
+    with SESSION_LOCK:
+        name = current_station()
+        if name:
+            write_last(kind="radio", station=name, cover=label("Player.Art(thumb)") or label("Player.Icon"))
+
+
+def close(value=""):
+    """Close in the bar: what plays stops, and the queue, the song and the station are forgotten until something is played anew."""
+    with SESSION_LOCK:
+        if xbmc.getCondVisibility("Player.HasAudio"):
+            kodi.call("Player.Stop", {"playerid": PLAYER})
+            kodi.wait_for(lambda: not xbmc.getCondVisibility("Player.HasAudio"))
+        kodi.call("Playlist.Clear", {"playlistid": QUEUE})
+        remember_source()
+        music_forget()
+        forget_last()
 
 
 def read_session():
@@ -1468,10 +1615,10 @@ def keep(value="", reset=False):
             files, at = [path], 0
         if not files:
             music_forget()
-            kodi.home().clearProperty("lm.queue.at")
+            mark_waiting(-1)
             return
-        if radio and at >= 0:
-            tell(queue_at=str(at))
+        if (radio or not audio) and at >= 0:
+            mark_waiting(at)
         if 0 <= at < len(files):
             if audio and not radio and files[at] != path:
                 return
@@ -1481,13 +1628,19 @@ def keep(value="", reset=False):
                 temporary = file.with_suffix(".tmp")
                 temporary.write_text(playback.session(files, at, seconds), encoding="utf-8")
                 temporary.replace(file)
+            if audio and not radio:
+                remember_playing()
+            elif not radio and read_last().get("kind") != "radio":
+                remember_waiting(at)
         if audio and not radio:
-            tell(session=path, session_length=size, session_position=position, session_seconds=str(seconds), session_next=str(seconds + playback.SESSION_INTERVAL))
+            tell(session=path,session_length=size, session_position=position, session_seconds=str(seconds), session_next=str(seconds + playback.SESSION_INTERVAL))
 
 
 def music_forget(value=""):
-    """Close in the bar: the stopped queue is not brought back at the next start."""
+    """The queue is gone, and the song that was heard last with it."""
     with SESSION_LOCK:
+        if read_last().get("kind") == "music":
+            forget_last()
         file = session_file()
         file.unlink(missing_ok=True)
         file.with_suffix(".tmp").unlink(missing_ok=True)
@@ -1499,10 +1652,15 @@ def music_forget(value=""):
 
 
 def resume_session():
-    """At the start of the service: the last queue comes back paused, unless something plays or the setting is off."""
+    """At the start of the service: the last queue waits for Play in the bar; with the setting on it comes back paused, unless a station was heard last."""
     session_file().with_suffix(".tmp").unlink(missing_ok=True)
     kept = read_session()
-    if not xbmc.getCondVisibility("Skin.HasSetting(resume_music)"):
+    publish_last()
+    if not xbmc.getCondVisibility("Skin.HasSetting(resume_music)") or read_last().get("kind") == "radio":
+        if kept and not queued() and not xbmc.getCondVisibility("Player.HasMedia"):
+            kodi.call("Playlist.Add", {"playlistid": QUEUE, "item": queue_items(kept[0])})
+            mark_waiting(kept[1])
+            keep("queue")
         xbmc.log("script.lexmedia: music session restore disabled", xbmc.LOGINFO)
         return
     if xbmc.getCondVisibility("Player.HasMedia"):
@@ -1554,5 +1712,6 @@ COMMANDS = {"music_restore": restore, "radio": radio, "switch": switch, "radio_s
             "music_sheet": open_sheet, "music_menu": open_menu, "music_pick": pick, "music_now": now, "music_keep": keep, "music_scanned": music_scanned,
             "radio_view": radio_view, "radio_back": radio_back, "radio_preview": radio_preview,
             "music_tab_sync": music_tab_sync, "music_wait": music_wait, "sleep_end": sleep_end, "music_forget": music_forget,
+            "music_close": close, "music_resume": resume, "music_repeat": repeat, "music_station": keep_station,
             "queue_clear": queue_clear, "queue_move": move_row, "music_park": park_last, "music_ok": ok, "music_back": music_back,
             "queue_select": queue_select, "music_resume_waiting": resume_waiting, "music_folder_play": play_folder}

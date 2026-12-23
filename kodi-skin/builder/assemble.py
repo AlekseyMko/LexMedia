@@ -122,7 +122,16 @@ def with_fresh_fills(text):
     return FOCUSED_ROW.sub(lambda row: f'{row[1]} infoupdate="50">{row[2]}' if ROW_FILL.search(row[2]) else row[0], text)
 
 
-SHEET_SETTLING = "!String.IsEmpty(Window(home).Property(lm.sheet.settling))"
+def without_expressions(timers):
+    """Kodi knows no $EXP in the timers, so each is written out there."""
+    known = {name: text for _, includes in area_files("includes.xml")
+             for name, text in re.findall(r'<expression name="(\w+)">(.*?)</expression>', fill(includes, names(DEFAULT), DEFAULT))}
+    while "$EXP[" in timers:
+        timers = re.sub(r"\$EXP\[(\w+)\]", lambda use: f"[{known[use[1]]}]", timers)
+    return timers
+
+
+SHEET_SETTLING ="!String.IsEmpty(Window(home).Property(lm.sheet.settling))"
 
 
 def with_ready(timers):
@@ -337,7 +346,7 @@ def build(out):
         stock_fonts = stock_fonts.replace(f"<filename>{name}</filename>", f"<filename>{FONT_FILES[face]}</filename>")
     (xml / "Font.xml").write_text(insert(stock_fonts, "\t</fontset>", font_entries(), -1))
     timers = (fill(text, names(DEFAULT), DEFAULT) if area == "shared" else text for area, text in area_files("timers.xml"))
-    (xml / "Timers.xml").write_text(insert((xml / "Timers.xml").read_text(), "</timers>", calls.written(with_ready("".join(inside(text, "timers") for text in timers)))))
+    (xml / "Timers.xml").write_text(insert((xml / "Timers.xml").read_text(), "</timers>", calls.written(without_expressions(with_ready("".join(inside(text, "timers") for text in timers))))))
     windows = merged("window", ((area, {file.name: file for file in sorted((ROOT / f"src/areas/{area}/windows").glob("*.xml"))}) for area in AREAS))
     for canvas in CANVASES:
         (target / canvas).mkdir(exist_ok=True)

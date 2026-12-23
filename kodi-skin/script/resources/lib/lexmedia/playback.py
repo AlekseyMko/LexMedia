@@ -45,6 +45,11 @@ def clock_seconds(clock):
     return whole + (clock.get("milliseconds", 0) >= 500)
 
 
+def clock_text(seconds):
+    hours, rest = divmod(int(seconds), 3600)
+    return f"{hours}:{rest // 60:02}:{rest % 60:02}" if hours else f"{rest // 60}:{rest % 60:02}"
+
+
 def bookmark(seconds, duration=0):
     return seconds if seconds >= 0 and (not duration or seconds < duration) else 0
 

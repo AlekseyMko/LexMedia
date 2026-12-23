@@ -7,7 +7,7 @@
 	<onload condition="!String.IsEmpty(Window(home).Property(lm.lyrics.open))">SetProperty(lm.lyrics,1,home)</onload>
 	<onload>ClearProperty(lm.lyrics.open,home)</onload>
 	<onload condition="!String.IsEmpty(Window(home).Property(lm.np.queue))">SetFocus(50)</onload>
-	<onload condition="!String.IsEmpty(Window(home).Property(lm.np.queue)) + PVR.IsPlayingRadio + !String.IsEmpty(Window(home).Property(lm.queue.at))">SetFocus(50,$INFO[Window(home).Property(lm.queue.at)],absolute)</onload>
+	<onload condition="!String.IsEmpty(Window(home).Property(lm.np.queue)) + $EXP[lm_queue_waits] + !String.IsEmpty(Window(home).Property(lm.queue.at))">SetFocus(50,$INFO[Window(home).Property(lm.queue.at)],absolute)</onload>
 	<onunload>ClearProperty(lm.np.queue,home)</onunload>
 	<onunload>ClearProperty(lm.queue.open,home)</onunload>
 	<onunload>ClearProperty(lm.now.path,home)</onunload>
@@ -44,7 +44,7 @@
 					<top>{{162}}</top>
 					<visible>String.IsEmpty(Window(home).Property(lm.lyrics))</visible>
 					<animation effect="fade" time="200">VisibleChange</animation>
-					<repeat mask,when="('mask_now','!Player.Paused'),('mask_now_paused','Player.Paused')">
+					<repeat mask,when="('mask_now','!$EXP[lm_still]'),('mask_now_paused','$EXP[lm_still]')">
 					<control type="image">
 						<width>{{396.6667}}</width>
 						<height>{{396.6667}}</height>
@@ -59,8 +59,8 @@
 						<height>{{96}}</height>
 						<texture colordiffuse="lm_textMuted">lexmedia/icons/MusicNote.png</texture>
 					</control>
-					<repeat mask,when="('mask_now','!Player.Paused'),('mask_now_paused','Player.Paused')">
-					<repeat fit,shown="('scale','!PVR.IsPlayingRadio'),('keep','PVR.IsPlayingRadio')">
+					<repeat mask,when="('mask_now','!$EXP[lm_still]'),('mask_now_paused','$EXP[lm_still]')">
+					<repeat fit,shown="('scale','!$EXP[lm_bar_radio]'),('keep','$EXP[lm_bar_radio]')">
 					<control type="image">
 						<width>{{396.6667}}</width>
 						<height>{{396.6667}}</height>
@@ -164,7 +164,44 @@
 					<font>lm_body</font>
 					<textcolor>lm_text</textcolor>
 					<animation effect="fade" start="75" end="75" time="0" condition="true">Conditional</animation>
-					<label>$INFO[MusicPlayer.Artist]</label>
+					<label>$VAR[LM_NowArtist]</label>
+				</control>
+				<control type="group">
+					<left>{{604}}</left>
+					<top>{{339.3}}</top>
+					<visible>$EXP[lm_idle] + !$EXP[lm_idle_radio]</visible>
+					<control type="image">
+						<top>{{8.7}}</top>
+						<width>{{618}}</width>
+						<height>{{6}}</height>
+						<texture border="{{3}}" colordiffuse="lm_text">lexmedia/[[canvas]]/bar6.png</texture>
+						<animation effect="fade" start="30" end="30" time="0" condition="true">Conditional</animation>
+					</control>
+					<control type="group">
+						<top>{{8.7}}</top>
+						<include content="LM_IdleProgress">
+							<param name="id">7160</param>
+							<param name="width">{{618}}</param>
+							<param name="height">{{6}}</param>
+							<param name="colour">lm_text</param>
+							<param name="border">{{3}}</param>
+							<param name="texture">lexmedia/[[canvas]]/bar6.png</param>
+						</include>
+					</control>
+					<repeat x,side,time="(6,'left','lm.last.time'),(412,'right','lm.last.left')">
+					<control type="label">
+						<left>{{x}}</left>
+						<top>{{27.7}}</top>
+						<width>{{200}}</width>
+						<height>{{16}}</height>
+						<align>[[side]]</align>
+						<aligny>center</aligny>
+						<font>lm_detail</font>
+						<textcolor>lm_text</textcolor>
+						<animation effect="fade" start="75" end="75" time="0" condition="true">Conditional</animation>
+						<label>$INFO[Window(home).Property([[time]])]</label>
+					</control>
+					</repeat>
 				</control>
 
 				<control type="group">
@@ -241,7 +278,7 @@
 					</control>
 				</control>
 
-				<repeat id,x,y,size,glyph,icon,click,up,down,prev,next,shown,enabled,on="(709,1176,187.3,48,24,'lexmedia/icons/MoreVert.png','LexMedia(music_sheet,now)',712,701,704,'noop','true','true','false'),(702,759.3,420.7,46,22,'lexmedia/icons/Shuffle.png','LexMedia(music_shuffle)',701,707,'noop',703,'!PVR.IsPlayingRadio','true','Playlist.IsRandom'),(703,813.3,415.3,56,28,'lexmedia/icons/SkipPrevious.png','PlayerControl(Previous)',701,707,702,704,'true','PVR.IsPlayingRadio | ![$EXP[lm_queue_first]]','false'),(705,957.3,415.3,56,28,'lexmedia/icons/SkipNext.png','PlayerControl(Next)',701,708,704,706,'true','PVR.IsPlayingRadio | ![$EXP[lm_queue_last]]','false'),(706,1021.3,420.7,46,22,'$VAR[LM_RepeatIcon]','PlayerControl(Repeat)',701,708,705,709,'!PVR.IsPlayingRadio','true','Playlist.IsRepeat | Playlist.IsRepeatOne'),(707,859.3,487.3,46,22,'lexmedia/icons/Lyrics.png','','704','queue','noop',708,'!PVR.IsPlayingRadio','true','!String.IsEmpty(Window(home).Property(lm.lyrics))'),(708,921.3,487.3,46,22,'lexmedia/icons/QueueMusic.png','',704,'queue',707,'noop','true','true','false')">
+				<repeat id,x,y,size,glyph,icon,click,up,down,prev,next,shown,enabled,on="(709,1176,187.3,48,24,'lexmedia/icons/MoreVert.png','LexMedia(music_sheet,now)',712,701,704,'noop','true','!$EXP[lm_idle]','false'),(702,759.3,420.7,46,22,'lexmedia/icons/Shuffle.png','LexMedia(music_shuffle)',701,707,'noop',703,'!$EXP[lm_bar_radio]','true','Playlist.IsRandom(music)'),(703,813.3,415.3,56,28,'lexmedia/icons/SkipPrevious.png','PlayerControl(Previous)',701,707,702,704,'true','PVR.IsPlayingRadio | ![$EXP[lm_queue_first] | $EXP[lm_idle_radio]]','false'),(705,957.3,415.3,56,28,'lexmedia/icons/SkipNext.png','PlayerControl(Next)',701,708,704,706,'true','PVR.IsPlayingRadio | ![$EXP[lm_queue_last] | $EXP[lm_idle_radio]]','false'),(706,1021.3,420.7,46,22,'$VAR[LM_RepeatIcon]','PlayerControl(Repeat)',701,708,705,709,'!$EXP[lm_bar_radio]','true','Playlist.IsRepeat(music) | Playlist.IsRepeatOne(music)'),(707,859.3,487.3,46,22,'lexmedia/icons/Lyrics.png','','704','queue','noop',708,'!$EXP[lm_bar_radio]','!$EXP[lm_idle]','!String.IsEmpty(Window(home).Property(lm.lyrics))'),(708,921.3,487.3,46,22,'lexmedia/icons/QueueMusic.png','',704,'queue',707,'noop','true','true','false')">
 				<control type="group">
 					<left>{{x}}</left>
 					<top>{{y}}</top>
@@ -249,7 +286,7 @@
 					<height>{{size}}</height>
 					<visible>[[shown]]</visible>
 					<repeat r="(1,) if id == 708 else ()">
-					<animation effect="slide" end="{{-31}},0" time="0" condition="PVR.IsPlayingRadio">Conditional</animation>
+					<animation effect="slide" end="{{-31}},0" time="0" condition="$EXP[lm_bar_radio]">Conditional</animation>
 					</repeat>
 					<animation effect="zoom" start="100" end="105" time="120" tween="cubic" easing="out" center="auto" condition="Control.HasFocus([[id]]) + ![$EXP[lm_pointer]]">Conditional</animation>
 					<control type="image">
@@ -271,7 +308,7 @@
 						<ondown>911</ondown>
 						</repeat>
 						<repeat r="(1,) if id in (703, 705) else ()">
-						<ondown condition="PVR.IsPlayingRadio">708</ondown>
+						<ondown condition="$EXP[lm_bar_radio] | $EXP[lm_idle]">708</ondown>
 						</repeat>
 						<repeat r="(1,) if down != 'queue' else ()">
 						<ondown>[[down]]</ondown>
@@ -285,7 +322,7 @@
 						<repeat r="(1,) if id == 707 else ()">
 						<onback condition="!String.IsEmpty(Window(home).Property(lm.lyrics))">704</onback>
 						</repeat>
-						<repeat act,when="((click,'true'),) if click else (('SetProperty(lm.lyrics,1,home)','String.IsEmpty(Window(home).Property(lm.lyrics))'),('SetFocus(7061)','String.IsEmpty(Window(home).Property(lm.lyrics)) + !String.IsEmpty(MusicPlayer.Lyrics)'),('ClearProperty(lm.lyrics,home)','!String.IsEmpty(Window(home).Property(lm.lyrics))')) if id == 707 else (('SetFocus(50)','Integer.IsGreater(Container(50).NumItems,0)'),('SetFocus(911)','!Integer.IsGreater(Container(50).NumItems,0)'))">
+						<repeat act,when="((click,'true'),) if id in (702, 709) else ((click,'Player.HasAudio'),({703: 'LexMedia(music_resume,-1)', 705: 'LexMedia(music_resume,1)', 706: 'LexMedia(music_repeat)'}[id],'$EXP[lm_idle]')) if click else (('SetProperty(lm.lyrics,1,home)','String.IsEmpty(Window(home).Property(lm.lyrics))'),('SetFocus(7061)','String.IsEmpty(Window(home).Property(lm.lyrics)) + !String.IsEmpty(MusicPlayer.Lyrics)'),('ClearProperty(lm.lyrics,home)','!String.IsEmpty(Window(home).Property(lm.lyrics))')) if id == 707 else (('SetFocus(50)','Integer.IsGreater(Container(50).NumItems,0)'),('SetFocus(911)','!Integer.IsGreater(Container(50).NumItems,0)'))">
 						<onclick condition="[[when]]">[[act]]</onclick>
 						</repeat>
 					</control>
@@ -319,12 +356,14 @@
 						<texturefocus colordiffuse="$VAR[LM_FocusFill]">lexmedia/circle.png</texturefocus>
 						<texturenofocus/>
 						<label/>
-						<onup condition="!PVR.IsPlayingRadio">701</onup>
+						<onup condition="$EXP[lm_idle]">712</onup>
 						<onup condition="PVR.IsPlayingRadio">709</onup>
+						<onup>701</onup>
 						<ondown>708</ondown>
 						<onleft>703</onleft>
 						<onright>705</onright>
-						<onclick>PlayerControl(Play)</onclick>
+						<onclick condition="Player.HasAudio">PlayerControl(Play)</onclick>
+						<onclick condition="$EXP[lm_idle]">LexMedia(music_resume)</onclick>
 					</control>
 					<control type="image">
 						<left>{{18}}</left>
@@ -358,8 +397,10 @@
 						<texturenofocus/>
 						<label/>
 						<onup>noop</onup>
+						<ondown condition="$EXP[lm_idle]">704</ondown>
 						<ondown>709</ondown>
 						<onleft>noop</onleft>
+						<onright condition="$EXP[lm_idle]">704</onright>
 						<onright>709</onright>
 						<onclick>Action(Back)</onclick>
 					</control>
@@ -430,7 +471,7 @@
 						<visible>[[spoken]] + Window.IsActive(musicplaylist)</visible>
 					</control>
 					</repeat>
-					<repeat id,x,icon,on,prev,next,click="(911,1060,'lexmedia/icons/Shuffle.png','Playlist.IsRandom',912,26,'LexMedia(music_shuffle)'),(26,1108,'$VAR[LM_RepeatIcon]','Playlist.IsRepeat | Playlist.IsRepeatOne',911,913,''),(913,1156,'lexmedia/icons/PlaylistRemove.png','false',26,21,'LexMedia(queue_clear)'),(21,1204,'lexmedia/icons/PlaylistAdd.png','false',913,'noop','')">
+					<repeat id,x,icon,on,prev,next,click="(911,1060,'lexmedia/icons/Shuffle.png','Playlist.IsRandom',912,26,'LexMedia(music_shuffle)'),(26,1108,'$VAR[LM_RepeatIcon]','Playlist.IsRepeat(music) | Playlist.IsRepeatOne(music)',911,913,''),(913,1156,'lexmedia/icons/PlaylistRemove.png','false',26,21,'LexMedia(queue_clear)'),(21,1204,'lexmedia/icons/PlaylistAdd.png','false',913,'noop','')">
 					<control type="group">
 						<left>{{x}}</left>
 						<top>{{16}}</top>
@@ -520,7 +561,7 @@
 							<control type="group">
 								<left>{{12}}</left>
 								<top>{{10}}</top>
-								<visible>ListItem.IsPlaying</visible>
+								<visible>ListItem.IsPlaying | $EXP[lm_row_waits]</visible>
 								<control type="image">
 									<width>{{44}}</width>
 									<height>{{44}}</height>
@@ -529,7 +570,10 @@
 								<control type="group">
 									<left>{{13}}</left>
 									<top>{{13}}</top>
-									<include content="LM_Bars"><param name="ink">FFFFFFFF</param></include>
+									<include content="LM_Bars">
+										<param name="ink">FFFFFFFF</param>
+										<param name="rests">$EXP[lm_row_waits]</param>
+									</include>
 								</control>
 							</control>
 							<repeat face,when="('lm_music_bar',''),('lm_body','!')">
@@ -543,7 +587,7 @@
 								<textcolor>[[ink]]</textcolor>
 								<selectedcolor>[[ink]]</selectedcolor>
 								<label>$VAR[LM_RowTitle]</label>
-								<visible>[[when]]ListItem.IsPlaying</visible>
+								<visible>[[when]][ListItem.IsPlaying | $EXP[lm_row_waits]]</visible>
 							</control>
 							</repeat>
 							<control type="label">
