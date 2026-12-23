@@ -3,26 +3,20 @@
 	<defaultcontrol always="true">10</defaultcontrol>
 	<backgroundcolor>lm_background</backgroundcolor>
 	<controls>
-		<control type="label">
-			<left>{{88}}</left>
-			<top>{{32}}</top>
-			<width>{{1100}}</width>
-			<height>{{40}}</height>
-			<aligny>center</aligny>
-			<font>lm_header</font>
-			<textcolor>lm_text</textcolor>
-			<label>LexMedia</label>
-		</control>
+		<control type="group" id="5000">
 		<control type="grouplist" id="5">
-			<left>{{88}}</left>
-			<top>{{96}}</top>
-			<width>{{720}}</width>
+			<left>{{settings_pane_left}}</left>
+			<top>{{settings_top}}</top>
+			<width>{{settings_width}}</width>
 			<height>{{580}}</height>
 			<orientation>vertical</orientation>
+			<onleft>Action(Back)</onleft>
+			<include content="LM_DownToMiniPlayer"/>
+			<ondown>noop</ondown>
 			<itemgap>{{4}}</itemgap>
 			<repeat d="1..5">
 			<control type="radiobutton" id="[[9 + d]]">
-				<width>{{720}}</width>
+				<width>{{settings_width}}</width>
 				<height>{{48}}</height>
 				<font>lm_body</font>
 				<textcolor>lm_text</textcolor>
@@ -38,7 +32,7 @@
 				<textureradiooffnofocus/>
 				<radiowidth>{{20}}</radiowidth>
 				<radioheight>{{20}}</radioheight>
-				<radioposx>{{684}}</radioposx>
+				<radioposx>{{settings_width - 36}}</radioposx>
 				<label>$LOCALIZE[31980]: [[d]]</label>
 				<selected>$EXP[lm_density_[[d]]]</selected>
 				<onclick>Skin.SetString(density,[[d]])</onclick>
@@ -46,7 +40,7 @@
 			</control>
 			</repeat>
 			<control type="radiobutton" id="20">
-				<width>{{720}}</width>
+				<width>{{settings_width}}</width>
 				<height>{{48}}</height>
 				<font>lm_body</font>
 				<textcolor>lm_text</textcolor>
@@ -55,11 +49,17 @@
 				<aligny>center</aligny>
 				<texturefocus border="{{12}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/box12.png</texturefocus>
 				<texturenofocus/>
-				[[piece("switch", canvas, w=720, native=True)]]
+				[[piece("switch", canvas, w=settings_width, native=True)]]
 				<label>$LOCALIZE[31981]</label>
 				<selected>Skin.HasSetting(panel_on_pause)</selected>
 				<onclick>Skin.ToggleSetting(panel_on_pause)</onclick>
 			</control>
 		</control>
+		<include content="LM_PageTitle"><param name="text">LexMedia</param></include>
+		</control>
+		<include>LM_MenuStrip</include>
+		<include content="LM_SideMenu">
+			<param name="content">5000</param>
+		</include>
 	</controls>
 </window>

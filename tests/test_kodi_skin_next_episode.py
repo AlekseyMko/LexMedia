@@ -1523,20 +1523,20 @@ def test_a_delay_says_what_it_is_for_in_every_language(skin_built, name):
     row = next(row for row in settings.page_rows("video_playback") if row["id"] == name)
     said = [row["description"][code] for code in languages.CODES]
     assert all(said) and len(set(said)) == len(said), "every language has its own words"
-    small = next(font for font in ET.parse(skin_built / "xml/Font.xml").iter("font") if font.findtext("name") == "lm_caption")
+    small = next(font for font in ET.parse(skin_built / "xml/Font.xml").iter("font") if font.findtext("name") == "lm_title")
     drawn = ImageFont.truetype(str(skin_built / "fonts" / small.findtext("filename")), int(small.findtext("size")))
     room = [float(label.findtext("width")) for file in (skin_built / "xml").glob("*Settings*.xml") for label in ET.parse(file).iter("control")
-            if label.get("id") == str(2000 + row["control"])]
+            if label.findtext("label") == settings.text_label(settings.text_below(row["opens"]))]
     assert room, "no line for the small print"
     wide = {text: drawn.getlength(text) * float(small.findtext("aspect")) for text in said}
     assert not {text: width for text, width in wide.items() if width > min(room) - 12}, "Kodi would end it with dots"
 
 
-@pytest.mark.parametrize("name, unset", [("play_next_countdown", "5 $VAR"), ("rewind_on_resume", "$VAR"), ("display_switch_delay", "$INFO")])
+@pytest.mark.parametrize("name, unset", [("play_next_countdown", "5 $LOCALIZE"), ("rewind_on_resume", "$LOCALIZE"), ("display_switch_delay", "$INFO")])
 def test_zero_is_shown_as_off(name, unset):
     from builder.areas import settings
-    off = f"$VAR[{settings.text_variable(settings.off_label())}]"
-    shown = ET.fromstring(f"<all>{settings.setting_variables()}</all>").find(f"variable[@name='LMV_{name}']")
+    off = settings.text_label(settings.off_label())
+    shown = ET.fromstring(f"<all>{settings.value_variables()}</all>").find(f"variable[@name='LMV_{name}']")
     first, *_, last = shown.findall("value")
     assert first.get("condition").endswith(",0)") and first.text == off
     assert last.text.startswith(unset) and (last.text == off) == (name == "rewind_on_resume")
@@ -1561,7 +1561,7 @@ def test_the_switch_follows_continue_to_next_episode_and_is_on_until_switched_of
     row = rows[order.index("next_episode")]
     assert order[order.index("next_episode") - 1] == "auto_play_next_episode" and row["section"] == rows[order.index("auto_play_next_episode")]["section"]
     assert row["shape"] == "switch" and row["state"] == "!Skin.HasSetting(no_next_episode)" and row["click"] == "Skin.ToggleSetting(no_next_episode)"
-    assert [one["control"] for one in rows if one["id"] != "next_episode"] == list(range(142, 166)) and row["control"] == 166
+    assert [one["control"] for one in rows] == list(range(142, 142 + len(rows)))
     assert 'flag("no_next_episode")' in (LIB / "next_episode.py").read_text()
 
 
@@ -1577,7 +1577,7 @@ def test_the_words_of_the_page_and_the_switch_are_there_in_every_language(code):
     from builder.areas import settings
     assert segments.PAGE[code]["next"]
     assert settings.own("next_episode")[code]
-    assert settings.entries()["auto_play_next_episode"]["title"][code] in settings.own("next_episode_note")[code]
+    assert settings.entries()["auto_play_next_episode"]["title"][code] in settings.HELP["next_episode"][code]
 
 
 ARRIVES_AT = 10 - 0.3

@@ -1,0 +1,15 @@
+- Settings show two levels side by side, like Android TV. The page you use is on the left, and what belongs to the focused row stands dimmed on the right. Right or OK moves everything one level deeper, Left or Back moves it back to the row you came from. This is an intentional difference from the reference, which replaces the whole page.
+- The movement looks the same in both directions, turns round without a jump and takes further presses while it runs. With **Animation and effects** set to reduced, the pages change at once.
+- Every page of the settings remembers its row, also when you were on another page meanwhile.
+- Settings with several values open as a page of their own instead of a panel at the edge. A check marks the value that applies.
+- **Card size** is a list from 1 to 5 instead of a slider.
+- Colours of the subtitles show a sample and their code, and you can enter a code of your own.
+- The descriptions below the names are gone. A help text stands on the right or below a list where the name alone is not enough, in every language.
+- **Theme** and **Base theme** show a sample of the focused theme on the right. **Custom colours** has moved from the page of the themes to **Appearance**.
+- **Manage libraries**: OK on a library shows or hides it. **Change order** is a page where OK picks a library up, Up and Down move it and OK or Back puts it down. **Choose folders** has a page of its own. **Side menu shortcuts**, **Favourites** and **Live TV (beta)** have moved here from **Appearance**.
+- On **Key bindings**, **Reset all** is the last row instead of a button at the top.
+- Kodi's own settings pages work the same way: categories on the left, their settings on the right, and Kodi's explanation beside a setting. **Advanced** previews the categories of each page.
+- The windows for profiles, system information, the event log and the skin settings begin at the same height as the other pages. There and in the add-on list, Left goes back.
+- In Kodi's Live TV settings, Back goes up one level instead of closing the page, and holding it opens Home.
+- The lines between groups of settings are gone on Kodi's own pages, in the add-on settings and in the settings panel of the player.
+- Opening the settings no longer makes Kodi save all its settings dozens of times.

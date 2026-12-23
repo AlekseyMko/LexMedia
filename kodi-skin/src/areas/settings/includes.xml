@@ -23,29 +23,39 @@
 		<value condition="$EXP[lm_video]">D9000000</value>
 		<value>lm_onFocusFill</value>
 	</variable>
-	<repeat id="100..198">
-	<variable name="LM_SetInk_[[id]]">
-		<value condition="Control.HasFocus([[id]])">$VAR[LM_FocusInk]</value>
-		<value>lm_text</value>
-	</variable>
-	<variable name="LM_SetMuted_[[id]]">
-		<value condition="Control.HasFocus([[id]]) + $EXP[lm_pointer]">lm_textMuted</value>
-		<value condition="Control.HasFocus([[id]])">lm_onFocusMuted</value>
-		<value>lm_textMuted</value>
-	</variable>
-	<variable name="LM_SetKnob_[[id]]">
-		<value condition="Control.HasFocus([[id]]) + ![$EXP[lm_pointer]]">lm_focusFill</value>
-		<value>lm_background</value>
-	</variable>
-	</repeat>
-	<variable name="LM_SetFill">
-		<value condition="Window.IsVisible(1168)">lm_surface</value>
-		<value>$VAR[LM_FocusFill]</value>
-	</variable>
-	<variable name="LM_SetTrack">
-		<value>lm_surfaceHigh</value>
+	<variable name="LM_SetMuted">
+		<value condition="$EXP[lm_pointer]">lm_textMuted</value>
+		<value>lm_onFocusMuted</value>
 	</variable>
 	<expression name="lm_reduced">String.IsEqual(Skin.String(effects),reduced)</expression>
+[[level_expressions()]]
+[[place_expressions()]]
+	<include name="LM_PageTitle">
+		<description>The title of such a window, over a strip that hides the rows scrolled above the left column.</description>
+		<param name="text"></param>
+		<definition>
+			<control type="image">
+				<left>{{settings_pane_left}}</left>
+				<width>{{settings_pane_width}}</width>
+				<height>{{settings_top}}</height>
+				<texture colordiffuse="lm_background">lexmedia/white.png</texture>
+			</control>
+			<control type="label">
+				<left>{{settings_pane_left}}</left>
+				<top>{{3}}</top>
+				<width>{{settings_pane_width}}</width>
+				<height>{{48}}</height>
+				<aligny>center</aligny>
+				<font>lm_section</font>
+				<textcolor>lm_text</textcolor>
+				<scroll>true</scroll>
+				<label>$PARAM[text]</label>
+			</control>
+		</definition>
+	</include>
+	<include name="LM_MenuStrip">
+		[[menu_strip(canvas)]]
+	</include>
 [[setting_variables()]]
 	<include name="LM_Sheet">
 		<description>The side panel over a window: a dimmed screen that closes it when clicked, the panel that slides in, its heading. The content goes between the tags of the include; its x starts at the panel's left edge, 32 dp of padding are its own. list: where the remote finds itself.</description>
@@ -101,14 +111,5 @@
 			</control>
 		</definition>
 	</include>
-	<repeat digits="ORDERS">
-	<include name="LM_Order_[[digits]]">
-		[[library_rows_xml(digits, canvas)]]
-	</include>
-	<include name="LM_OrderCircles_[[digits]]">
-		[[library_circles_xml(digits, canvas)]]
-		[[library_stops_xml(digits, canvas)]]
-	</include>
-	</repeat>
-	[[section_includes(canvas)]]
+	<include name="LM_SettingsSurface">[[surface_xml(canvas)]]</include>
 </includes>

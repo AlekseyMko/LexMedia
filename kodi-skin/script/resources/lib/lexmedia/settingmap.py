@@ -7,9 +7,20 @@ SEEK = "videoplayer.seeksteps"
 PATTERNS = ("intro_pattern", "credits_pattern")
 BOOLS = ("true", "True", "1")
 OPTIONS = "options:"
-OWN_NUMBER = "own"
 SECTION_FIRST = {"manage_libraries": 101, "keyboard_shortcuts": 106, "general": 193, "appearance": 122, "player_buttons": 119,
-                 "video_playback": 142, "advanced": 168, "theme": 181, "custom_theme": 181, "subtitle_styling": 181}
+                 "video_playback": 142, "advanced": 168, "theme": 501, "custom_theme": 521, "subtitle_styling": 541}
+
+
+KODI_PAGES = {"playersettings": "player", "mediasettings": "media", "pvrsettings": "pvr", "servicesettings": "services", "interfacesettings": "interface",
+              "systemsettings": "system", "gamesettings": "games"}  # {window: its section of Kodi's settings}
+KODI_ROWS = 10  # as many categories stand above the button for the level
+LEVELS = ("basic", "standard", "advanced", "expert")
+
+
+def level_of(guisettings):
+    """The number of the level of the settings that Kodi uses, from the text of its guisettings.xml, where it keeps a new one at once."""
+    found = re.search(r"<settinglevel[^>]*>([0-3])<", guisettings)
+    return int(found[1]) if found else 1
 
 
 def section_group(window):
@@ -167,30 +178,6 @@ def theme_to_kodi(theme):
 
 def theme_from_kodi(colours):
     return "oled" if colours in ("SKINDEFAULT", "defaults", "") else colours
-
-
-def sheet_rows(entry, current, language):
-    """Rows of the choice sheet: the label in the spoken language, the detail line, and whether it is the value now."""
-    if entry["kind"] == "number":
-        return number_rows(entry, current, language)
-    out = []
-    for option in entry["options"]:
-        detail = option.get("detail", {})
-        out.append({"value": option["value"], "label": option.get(language) or option["en"],
-                    "detail": detail.get(language) or detail.get("en", ""), "chosen": option["value"] == current})
-    return out
-
-
-def number_rows(entry, current, language):
-    """Rows for a number: the usual ones, the one that is set now when it is another, and at the end a row to type one, unless the list has them all."""
-    def said(texts):
-        return texts.get(language) or texts["en"]
-
-    now = current or (str(entry["default"]) if entry["how"] == "skin" else "")
-    numbers = sorted({*entry["steps"], *([int(now)] if now else [])})
-    rows = [{"value": str(number), "label": said(entry["words"].get(str(number), entry["pattern"])).format(number), "detail": "", "chosen": str(number) == now}
-            for number in numbers]
-    return rows + ([{"value": OWN_NUMBER, "label": said(entry["own_number"]), "detail": "", "chosen": False}] if "own_number" in entry else [])
 
 
 def language_pack(entry, given):

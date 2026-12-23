@@ -48,7 +48,7 @@
 	<expression name="lm_menu_last_shown">$EXP[lm_menu_last_here] + [$EXP[lm_menu_last_any]]</expression>
 	<expression name="lm_menu_last_any">[String.IsEqual(Window(home).Property(lm.menu.last),9001) + Control.IsVisible(9101)] | [String.IsEqual(Window(home).Property(lm.menu.last),9002) + Control.IsVisible(9102)] | [String.IsEqual(Window(home).Property(lm.menu.last),9003) + Control.IsVisible(9103)] | [String.IsEqual(Window(home).Property(lm.menu.last),9004) + Control.IsVisible(9104)] | [String.IsEqual(Window(home).Property(lm.menu.last),9007) + Control.IsVisible(9107)] | [String.IsEqual(Window(home).Property(lm.menu.last),9005) + Control.IsVisible(9105)] | [String.IsEqual(Window(home).Property(lm.menu.last),9006) + Control.IsVisible(9106)] | [String.IsEqual(Window(home).Property(lm.menu.last),9008) + Control.IsVisible(9108)] | [String.IsEqual(Window(home).Property(lm.menu.last),9021) + Control.IsVisible(9121)] | [String.IsEqual(Window(home).Property(lm.menu.last),9022) + Control.IsVisible(9122)] | [String.IsEqual(Window(home).Property(lm.menu.last),9023) + Control.IsVisible(9123)] | [String.IsEqual(Window(home).Property(lm.menu.last),9024) + Control.IsVisible(9124)] | [String.IsEqual(Window(home).Property(lm.menu.last),9025) + Control.IsVisible(9125)]</expression>
 	<expression name="lm_section_9005">Window.IsActive(1107) | $EXP[lm_from_search]</expression>
-	<expression name="lm_section_9006">Window.IsActive(settings) | Window.IsActive(1160) | Window.IsActive(1161) | Window.IsActive(1162) | Window.IsActive(1163) | Window.IsActive(1164) | Window.IsActive(1165) | Window.IsActive(1166) | Window.IsActive(1167)</expression>
+	<expression name="lm_section_9006">Window.IsActive(settings) | Window.IsActive(1160) | Window.IsActive(1161) | Window.IsActive(1163) | Window.IsActive(1165) | Window.IsActive(1166) | Window.IsActive(1167) | Window.IsActive(playersettings) | Window.IsActive(mediasettings) | Window.IsActive(pvrsettings) | Window.IsActive(servicesettings) | Window.IsActive(interfacesettings) | Window.IsActive(systemsettings) | Window.IsActive(gamesettings)</expression>
 	<expression name="lm_from_bar">!String.IsEmpty(Window(home).Property(lm.bar.in)) + Player.HasAudio + !String.IsEmpty(Window(home).Property(lm.before.bar))</expression>
 	<expression name="lm_menu_open">ControlGroup(9000).HasFocus + String.IsEqual(Window(home).Property(lm.menu),open)</expression>
 	<expression name="lm_covered">Window.IsActive(movieinformation) | Window.IsActive(musicinformation) | Window.IsActive(songinformation) | Window.IsActive(addoninformation) | Window.IsActive(pvrguideinfo)</expression>
@@ -858,7 +858,7 @@
 				</control>
 				<set name="pw" value="widest(31943, 14, 0.1) + 72"/>
 				<control type="group">
-					<top>{{645}}</top>
+					<top>{{POWER_TOP}}</top>
 					<control type="image">
 						<width>{{48}}</width>
 						<height>{{48}}</height>

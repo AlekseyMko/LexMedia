@@ -2,53 +2,39 @@
 <window>
 	<defaultcontrol always="true">9500</defaultcontrol>
 	<backgroundcolor>lm_background</backgroundcolor>
-	<animation effect="fade" start="0" end="100" time="220" condition="![$EXP[lm_reduced]]">WindowOpen</animation>
-	<animation effect="fade" start="100" end="0" time="180" condition="![$EXP[lm_reduced]]">WindowClose</animation>
 	<controls>
-		<control type="group">
-
-		<control type="label">
-			<left>{{88}}</left>
-			<top>{{12}}</top>
-			<width>{{1000}}</width>
-			<height>{{48}}</height>
-			<aligny>center</aligny>
-			<font>lm_section</font>
-			<textcolor>$VAR[LM_SheetInk]</textcolor>
-			<label>$LOCALIZE[10034]</label>
-			<scroll>true</scroll>
-		</control>
+		<control type="group" id="5000">
 		<control type="list" id="9500">
-			<left>{{96}}</left>
-			<top>{{76}}</top>
-			<width>{{260}}</width>
+			<left>{{settings_pane_left}}</left>
+			<top>{{settings_top}}</top>
+			<width>{{settings_pane_width}}</width>
 			<height>{{104}}</height>
 			<orientation>vertical</orientation>
 			<onup>noop</onup>
 			<include content="LM_DownToMiniPlayer"/>
 			<ondown>noop</ondown>
-			<onleft>noop</onleft>
+			<onleft>Action(Back)</onleft>
 			<onright condition="Container(9500).Hasfocus(1)">9501</onright>
 			<onright>2</onright>
 			<scrolltime tween="cubic" easing="out">200</scrolltime>
-			[[piece("rows", canvas, list=9500, w=260, icon="", text="$INFO[ListItem.Label]", changed="false", dim="false", locked="false")]]
+			[[piece("rows", canvas, list=9500, w=settings_pane_width, icon="", text="$INFO[ListItem.Label]", changed="false", dim="false", locked="false")]]
 			<content>
 				<item id="1">
 					<label>$LOCALIZE[128]</label>
-					<onclick>noop</onclick>
+					<onclick>SetFocus(9501)</onclick>
 					<icon></icon>
 				</item>
 				<item id="2">
 					<label>$LOCALIZE[13200]</label>
-					<onclick>noop</onclick>
+					<onclick>SetFocus(2)</onclick>
 					<icon></icon>
 				</item>
 			</content>
 		</control>
 		<control type="grouplist" id="9501">
-			<left>{{388}}</left>
-			<top>{{76}}</top>
-			<width>{{796}}</width>
+			<left>{{settings_left}}</left>
+			<top>{{settings_top}}</top>
+			<width>{{settings_width}}</width>
 			<height>{{104}}</height>
 			<orientation>vertical</orientation>
 			<itemgap>{{4}}</itemgap>
@@ -56,30 +42,32 @@
 			<include content="LM_DownToMiniPlayer"/>
 			<ondown>noop</ondown>
 			<onleft>9500</onleft>
+			<onback>9500</onback>
 			<onright>noop</onright>
 			<visible>Container(9500).Hasfocus(1)</visible>
 			<control type="radiobutton" id="4">
-				<width>{{796}}</width>
+				<width>{{settings_width}}</width>
 				[[piece("face", canvas, h=48, radius=12, rest="01000000")]]
-				[[piece("switch", canvas, w=796)]]
+				[[piece("switch", canvas, w=settings_width)]]
 				<label>$LOCALIZE[31057]</label>
 			</control>
 			<control type="button" id="5">
-				<width>{{796}}</width>
+				<width>{{settings_width}}</width>
 				[[piece("face", canvas, h=48, radius=12, rest="01000000")]]
 				<label>$LOCALIZE[31058]</label>
 			</control>
 		</control>
 		<control type="list" id="2">
-			<left>{{388}}</left>
-			<top>{{76}}</top>
-			<width>{{796}}</width>
+			<left>{{settings_left}}</left>
+			<top>{{settings_top}}</top>
+			<width>{{settings_width}}</width>
 			<height>{{240}}</height>
 			<orientation>horizontal</orientation>
 			<onup>noop</onup>
 			<include content="LM_DownToMiniPlayer"/>
 			<ondown>noop</ondown>
 			<onleft>9500</onleft>
+			<onback>9500</onback>
 			<onright>noop</onright>
 			<scrolltime tween="cubic" easing="out">300</scrolltime>
 			<visible>Container(9500).Hasfocus(2)</visible>
@@ -112,9 +100,11 @@
 			</[[look]]layout>
 			</repeat>
 		</control>
+		<include content="LM_PageTitle"><param name="text">$LOCALIZE[10034]</param></include>
 		</control>
+		<include>LM_MenuStrip</include>
 		<include content="LM_SideMenu">
-			<param name="content">9500</param>
+			<param name="content">5000</param>
 		</include>
 	</controls>
 </window>

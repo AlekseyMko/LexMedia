@@ -1,0 +1,417 @@
+"""The levels of the settings: what stands in the left and the right column, where the remote leads, and the lists of values."""
+import re
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+from unittest.mock import Mock, patch
+
+import pytest
+
+SKIN = Path(__file__).resolve().parents[1] / "kodi-skin"
+sys.path[:0] = [str(SKIN), str(SKIN / "script/resources/lib")]
+
+from builder.areas import settings as pages  # noqa: E402
+
+CANVASES = [("xml", 1.5), ("uhd", 3)]
+PROPERTY = "Window(home).Property(lm.settings.{})"
+
+
+def surface(canvas="xml"):
+    return ET.fromstring(f"<controls>{pages.surface_xml(canvas)}</controls>")
+
+
+@pytest.fixture(scope="module")
+def drawn():
+    return surface()
+
+
+def control(root, number):
+    return root.find(f".//control[@id='{number}']")
+
+
+def actions(node, tag):
+    return [one.text for one in node.findall(tag)]
+
+
+def holds(condition, values):
+    """Whether a condition of Kodi is true with these properties of Home and settings of the skin."""
+    levels = dict(re.findall(r'<expression name="(lm_set_\d)">(.*?)</expression>', pages.level_expressions()))
+    for name, meaning in levels.items():
+        condition = condition.replace(f"$EXP[{name}]", f"[{meaning}]")
+    text = condition.replace("$EXP[lm_reduced]", "False")
+    text = re.sub(r"String\.IsEqual\(((?:Skin\.String|Window\(home\)\.Property)\([\w.]+\)),([^)]*)\)", lambda found: str(values.get(found[1], "") == found[2]), text)
+    text = re.sub(r"String\.IsEmpty\(((?:Skin\.String|Window\(home\)\.Property)\([\w.]+\))\)", lambda found: str(not values.get(found[1])), text)
+    for sign, word in (("!", " not "), ("[", "("), ("]", ")"), ("|", " or "), ("+", " and "), ("true", "True")):
+        text = text.replace(sign, word)
+    return eval(text.strip(), {"__builtins__": {}})
+
+
+def focused(button, values):
+    """The properties after a control got the focus."""
+    out = dict(values)
+    for action in actions(button, "onfocus"):
+        name, _, value = action[action.index("(") + 1:-1].removesuffix(",home").partition(",")
+        if action.startswith(("SetProperty", "ClearProperty")):
+            out[f"Window(home).Property({name})"] = value
+    return out
+
+
+def way(level):
+    """What a key does before it leads to a level."""
+    return f"SetProperty(lm.settings.way,{level},home)"
+
+
+def seen(root, values):
+    """{number of a list, or the text of a column without one: where its left edge is, in dp}"""
+    whole = root.find("control")
+    moved = sum(float(one.get("end").split(",")[0]) for one in whole.findall("animation") if holds(one.get("condition"), values))
+    found = {}
+    for column in whole.findall("control"):
+        if holds(column.findtext("visible", "true"), values):
+            place = (float(whole.findtext("left")) + moved + float(column.findtext("left", "0"))) / 1.5
+            inner = column.find("control[@type='grouplist']")
+            text = column.find("control[@type='textbox']")
+            found[int(inner.get("id")) if inner is not None else text.findtext("label") if text is not None else "sample"] = place
+    return found
+
+
+def on_screen(root, values):
+    return {name: place for name, place in seen(root, values).items() if 0 <= place < 1280}
+
+
+def test_the_left_column_has_the_focus_and_the_right_one_shows_what_belongs_to_it(drawn):
+    for page in pages.tree():
+        for row in pages.page_rows(page):
+            values = focused(control(drawn, row["control"]), {})
+            right = pages.beside(row)
+            wanted = {pages.list_of(page): 88}
+            if right:
+                wanted[pages.list_of(right) if right in pages.tree() else "sample" if right.startswith(("sample_", "kodi_")) else pages.text_label(pages.HELP[pages.help_name(row)])] = 88 + 594
+            assert on_screen(drawn, values) == wanted, (page, row["id"])
+
+
+@pytest.mark.parametrize("canvas,scale", CANVASES)
+def test_all_columns_have_the_same_width_and_begin_at_the_same_height(canvas, scale):
+    root = surface(canvas)
+    lists = [node for node in root.iter("control") if node.get("type") == "grouplist" and int(node.get("id") or 0) >= 5000]
+    assert len(lists) == len(pages.tree())
+    assert {(float(node.findtext("top")) / scale, float(node.findtext("width")) / scale) for node in lists} == {(58, 570)}
+    whole = root.find("control")
+    assert {one.get("end") for one in whole.findall("animation")} == {f"{-594 * scale:g},0"}
+    assert not [one for column in whole.findall("control") for one in column.iter("animation") if one.get("effect") == "slide"]  # nothing moves on its own
+
+
+def test_up_and_down_move_nothing(drawn):
+    for page in pages.tree():
+        places = {on_screen(drawn, focused(control(drawn, row["control"]), {}))[pages.list_of(page)] for row in pages.page_rows(page)}
+        assert places == {88}, page
+
+
+def test_ok_and_right_go_one_level_deeper_and_left_and_back_return_to_the_row(drawn):
+    for page, (level, parent, opener) in pages.tree().items():
+        if page == "hub":
+            continue
+        rows = {str(row["control"]) for row in pages.page_rows(page)}
+        for tag in ("onclick", "onright"):
+            first, *rest = [action for action in actions(control(drawn, opener), tag) if "lm.settings." not in action or ".way" in action]
+            assert first == way(level)
+            targets = [action[9:-1] for action in rest]
+            values = any(row["shape"] == "pick" for row in pages.page_rows(page))
+            assert set(targets) <= rows if values and targets else targets == [str(pages.list_of(page))], (page, tag)  # a list knows the row that had the focus last
+        for number in rows:
+            button = control(drawn, number)
+            assert actions(button, "onleft") == actions(button, "onback") and actions(button, "onleft")[-2:] == [way(level - 1), str(opener)]
+            assert page == "library_order" or not [node for node in button.findall("onback") if node.get("condition")]  # there a library is put down first
+        assert pages.level_of(parent) == level - 1
+
+
+def test_the_pointer_moves_the_pages_only_with_a_click(drawn):
+    """The pointer gives the focus to whatever it passes. Only a key or a click says before that it leads to another level."""
+    row = row_of("video_playback", "match_refresh_rate")
+    button, passed = control(drawn, row["control"]), {PROPERTY.format("way"): "0"}
+    assert pressed(button, "onfocus", passed) == []
+    assert "SetProperty(lm.settings.at,1,home)" in pressed(button, "onfocus", {PROPERTY.format("way"): "1"})
+    assert "SetProperty(lm.settings.at,1,home)" in pressed(button, "onclick", passed)
+    assert not [action for action in pressed(button, "onclick", {PROPERTY.format("way"): "1"}) if "lm.settings" in action]
+
+
+def test_right_does_nothing_on_a_switch_and_on_a_value(drawn):
+    for page in pages.tree():
+        for row in pages.page_rows(page):
+            if row["shape"] in ("switch", "pick", "key", "action", "move"):
+                assert actions(control(drawn, row["control"]), "onright") == ["noop"], row["id"]
+
+
+def test_a_list_of_values_opens_on_the_value_that_applies(drawn):
+    spacing = next(row for row in pages.page_rows("appearance") if row["id"] == "grid_spacing")
+    opener = control(drawn, spacing["control"])
+    first = pages.page_rows("pick_grid_spacing")[0]["control"]
+    for value, wanted in (("tight", first), ("", first + 1), ("spacious", first + 2)):
+        for tag in ("onclick", "onright"):
+            assert pressed(opener, tag, {"Skin.String(grid_spacing)": value}) == [way(2), f"SetFocus({wanted})"]
+
+
+def test_a_value_is_set_in_place_and_only_the_one_that_applies_has_a_check(drawn):
+    for page in pages.tree():
+        for row in pages.page_rows(page):
+            if row["shape"] == "pick":
+                button = control(drawn, row["control"])
+                assert button.get("type") == "radiobutton" and actions(button, "onclick")
+                assert not any("Focus" in action or "ReloadSkin" in action for action in actions(button, "onclick"))
+                assert button.findtext("textureradioonnofocus") == button.findtext("textureradioonfocus") == "lexmedia/icons/SetCheck.png"
+                assert not button.findtext("textureradiooffnofocus") and not button.findtext("textureradioofffocus")
+                assert (button.findtext("selected") == "false") == (page == "pick_custom_theme")  # a theme to start from is no value
+
+
+def test_no_choice_opens_the_panel(drawn):
+    rows = [row for page in pages.tree() for row in pages.page_rows(page)]
+    assert not [row["id"] for row in rows for action in actions(control(drawn, row["control"]), "onclick") if "choice" in action or "choose" in action]
+
+
+def test_the_rows_of_appearance():
+    rows = pages.page_rows("appearance")
+    names = {number: [row["title"]["de"] for row in rows if row["section"] == number] for number in range(1, 6)}
+    assert names == {
+        1: ["Design", "Eigene Farben", "Animationen und Effekte"],
+        2: ["Anzeigen als", "Kartengröße", "Kartenabstand", "Bildmaterial für Episoden", "Episodennummern", "Spoiler verbergen", "Gesehen-Markierungen", "Vollständige Karten auf TV"],
+        3: ["Beim Fortsetzen eines Titels", "Bei Auswahl einer Episode", "Startseitenreihen zusammenfassen", "Server kennzeichnen"],
+        4: ["Schnelle Navigation", "Anzahl ungesehener Elemente"], 5: ["Favoriten zuerst öffnen"]}
+    explained = {row["title"]["de"] for row in rows if pages.help_name(row)}
+    assert explained == {"Spoiler verbergen", "Vollständige Karten auf TV", "Startseitenreihen zusammenfassen", "Server kennzeichnen", "Anzahl ungesehener Elemente", "Schnelle Navigation",
+                         "Favoriten zuerst öffnen"}
+
+
+def test_a_choice_that_reloads_the_skin_comes_back_to_the_same_place(drawn):
+    """A reload clears the properties of Home. Until the row has the focus again, the setting of the skin says where that was."""
+    assert set(pages.reloading()) == {"theme", "pick_language", "pick_view_mode", "library_order", "pick_custom_theme", *(f"pick_custom_{role}" for role in pages.palette.SIX)}
+    for page in pages.reloading():
+        row = pages.page_rows(page)[0]
+        if page != "library_order":  # there the helper leaves the mark
+            assert pressed(control(drawn, row["control"]), "onclick", {})[0] == f"Skin.SetString(settings_page,{page})"
+        after = on_screen(drawn, {"Skin.String(settings_page)": page})
+        assert after == {pages.list_of(page): 88}
+        values = focused(control(drawn, row["control"]), {})
+        assert on_screen(drawn, values)[pages.list_of(page)] == 88
+
+
+def test_numbers_do_not_repeat(drawn):
+    ids = [node.get("id") for node in drawn.iter("control") if node.get("id")]
+    assert len(ids) == len(set(ids))
+
+
+def test_kodi_has_room_for_the_variables_of_the_settings(skin_built):
+    """Kodi 21 keeps 2499 variables of all windows together, each window counts its own. Beyond that texts are empty and colours wrong."""
+    used = set(re.findall(r"\$VAR\[(\w+)", pages.surface_xml("xml")))
+    assert len(used) < 90, (len(used), sorted(used))
+
+
+def test_no_window_of_the_settings_has_the_round_back_button(skin_built):
+    for canvas, _ in CANVASES:
+        files = [skin_built / canvas / "Settings.xml", skin_built / canvas / "Includes_LexMedia_Settings.xml", *(skin_built / canvas).glob("Custom_11[67]?_LexMediaSettings*.xml")]
+        assert len(files) == 9
+        for file in files:
+            text = file.read_text()
+            assert "LM_BackButton" not in text and "9980" not in text and "9990" not in text, file.name
+
+
+def test_kodis_settings_make_room_for_the_player_bar(skin_built):
+    window = ET.parse(skin_built / "xml/SettingsCategory.xml").getroot()
+
+    def when(node):
+        return node.findtext("include[@content='LM_PlayerScroll']/param[@name='when']")
+    below = next(group for group in window.iter("control") if group.find("control[@id='20']") is not None)
+    assert when(below) == "true"
+    strip = below.find("control[@type='image']")
+    assert float(strip.findtext("top")) == 637 * 1.5 and float(strip.findtext("top")) + float(strip.findtext("height")) == 1080
+    assert "Container(3).Position" in when(control(window, 9310)) and "Container(5).Position" in when(control(window, 5))
+
+
+@pytest.mark.parametrize("canvas", ["xml", "uhd"])
+@pytest.mark.parametrize("name", ["SettingsCategory", "DialogAddonSettings", "DialogSettings"])
+def test_a_space_without_a_line_is_between_two_groups(skin_built, canvas, name):
+    space = control(ET.parse(skin_built / canvas / f"{name}.xml"), 11)
+    assert float(space.findtext("height")) > 0 and not space.findtext("texture")
+
+
+def test_a_custom_colour_is_set_without_a_side_sheet(monkeypatch):
+    with patch.dict(sys.modules, {name: Mock() for name in ("xbmc", "xbmcaddon", "xbmcgui", "xbmcvfs")}):
+        sys.modules["xbmcgui"].WindowXMLDialog = object
+        from lexmedia import area_settings
+        kept = Mock()
+        monkeypatch.setattr(area_settings, "keep_custom", kept)
+        monkeypatch.setattr(area_settings, "saved_six", lambda: {"background": "FF000000", "accent": "FFFFFFFF"})
+        monkeypatch.setattr(area_settings, "read_kodi", lambda _: "custom")
+        monkeypatch.setattr(area_settings, "mirror", Mock())
+        area_settings.custom_colour("accent", "FFFF8000")
+        kept.assert_called_once_with({"background": "FF000000", "accent": "FFFF8000"})
+        assert {"custom_colour", "custom_code", "custom_from"} <= set(area_settings.COMMANDS)
+
+
+def row_of(page, name):
+    return next(row for row in pages.page_rows(page) if row["id"] == name)
+
+
+def pressed(button, tag, values):
+    return [node.text for node in button.findall(tag) if holds(node.get("condition", "true"), values)]
+
+
+def test_a_number_that_the_list_does_not_have_has_the_check_in_the_last_row(drawn):
+    rows = pages.page_rows("pick_sleep_timer_duration")
+    for value, wanted in (("", "30"), ("90", "90"), ("37", None)):
+        values = {"Skin.String(sleep_minutes)": value}
+        chosen = [row for row in rows if holds(row["state"], values)]
+        assert len(chosen) == 1 and (chosen[0] is rows[-1] if wanted is None else chosen[0]["label"].startswith(f"{wanted} "))
+        assert pressed(control(drawn, row_of("video_playback", "sleep_timer_duration")["control"]), "onclick", values) == [way(2), f"SetFocus({chosen[0]['control']})"]
+    assert pressed(control(drawn, rows[-1]["control"]), "onclick", {}) == ["LexMedia(number,sleep_timer_duration)"]
+
+
+def test_every_number_offers_only_what_its_setting_allows():
+    for name, values in pages.NUMBERS.items():
+        item = pages.entries()[name]
+        assert all(item["min"] <= float(value) <= item["max"] for value in values), name
+
+
+def test_the_texts_below_a_list_and_beside_a_value(drawn):
+    boxes = [node.findtext("label") for node in drawn.iter("control") if node.get("type") == "textbox"]
+    for name in (*pages.UNDER.values(), *pages.VALUE_HELP.values()):
+        assert boxes.count(pages.text_label(pages.HELP[name])) == 1, name
+    for page, name in pages.UNDER.items():
+        inside = drawn.find(f".//control[@id='{pages.list_of(page)}']")
+        assert pages.text_label(pages.HELP[name]) in [node.findtext("label") for node in inside.iter("control") if node.get("type") == "textbox"]
+
+
+def test_name_and_value_of_a_choice_never_overlap():
+    for page in pages.tree():
+        for row in pages.page_rows(page):
+            if row["shape"] == "choice" and row.get("kind") == "choice":
+                name, value = pages.shares(row["id"], 454)
+                for code in pages.languages.CODES:
+                    words = pages.text_units(row["title"][code], 16)
+                    assert all(min(words, name) + min(pages.text_units(one[code], 14), value) <= 454 for one in pages.options(row)), (row["id"], code)
+
+
+def test_all_keys_are_reset_in_the_last_row(drawn):
+    row = pages.page_rows("keyboard_shortcuts")[-1]
+    assert row["title"]["de"] == "Alle zurücksetzen" and pressed(control(drawn, row["control"]), "onclick", {}) == ["LexMedia(keys_reset)"]
+
+
+@pytest.fixture
+def helper(monkeypatch):
+    with patch.dict(sys.modules, {name: Mock() for name in ("xbmc", "xbmcaddon", "xbmcgui", "xbmcvfs")}):
+        sys.modules["xbmcgui"].WindowXMLDialog = object
+        from lexmedia import area_settings
+        for name in ("mirror", "write_kodi"):
+            monkeypatch.setattr(area_settings, name, Mock())
+        monkeypatch.setattr(area_settings, "xbmc", Mock())
+        yield area_settings
+
+
+@pytest.mark.parametrize("before,after,reloads", [("1342", "3142", True), ("1342", "1342", False), ("", "1342", False)])
+def test_putting_a_library_down_reloads_the_skin_only_for_a_new_order(helper, monkeypatch, before, after, reloads):
+    home = Mock(getProperty=lambda _: before)
+    monkeypatch.setattr(helper.kodi, "home", lambda: home)
+    monkeypatch.setattr(helper, "skin_string", lambda _: after)
+    helper.put_down()
+    home.clearProperty.assert_called_once_with("lm.settings.lifted")
+    assert [call.args for call in helper.xbmc.executebuiltin.call_args_list] == ([("ReloadSkin()",)] if reloads else [])
+    assert [call.args for call in helper.mirror.call_args_list] == ([("settings_page", "library_order")] if reloads else [])
+
+
+def test_a_typed_code_sets_a_colour_of_the_subtitles(helper, monkeypatch):
+    applied = Mock()
+    monkeypatch.setattr(helper, "apply", applied)
+    monkeypatch.setattr(helper, "typed_colour", lambda title, shown: "FF12AB34")
+    monkeypatch.setattr(helper, "current_original", lambda _: "FFFFFFFF")
+    helper.colour_code("subtitle_text_color")
+    helper.colour_code("subtitle_font_size")
+    assert [call.args[1] for call in applied.call_args_list] == ["FF12AB34"]
+
+
+def test_the_contrast_is_written_as_the_language_does():
+    from lexmedia import palette
+    assert palette.ratio("FFFFFFFF", "FF000000") == palette.ratio("FFFFFFFF", "FF000000", "ja") == "21.0:1"
+    assert palette.ratio("FFFFFFFF", "FF000000", "de") == "21,0:1"
+
+
+@pytest.mark.parametrize("canvas,scale", CANVASES)
+def test_kodis_settings_stand_where_our_own_pages_do(skin_built, canvas, scale):
+    window = ET.parse(skin_built / canvas / "SettingsCategory.xml").getroot()
+    top = lambda number: float(control(window, number).findtext("top")) / scale
+    title, gap = float(control(window, 14).findtext("height")) / scale, float(control(window, 5).findtext("itemgap")) / scale
+    assert top(9310) == top(5) + title + gap == pages.TOP
+    assert top(20) == 645 and float(control(window, 20).findtext("height")) == 48 * scale  # level with the power button
+    surface = next(group for group in window.iter("control") if any(one.get("effect") == "slide" for one in group.findall("animation")))
+    assert float(surface.findtext("left")) == pages.LEFT * scale
+    lefts = [float(group.findtext("left", "0")) / scale for group in surface.findall("control[@type='group']")]
+    assert lefts[:3] == [-pages.STEP, 0, pages.STEP] and float(control(window, 6).findtext("left")) == (2 * pages.STEP + 16) * scale
+
+
+def test_the_copy_of_advanced_has_the_rows_of_the_page(skin_built):
+    window = ET.parse(skin_built / "xml/SettingsCategory.xml").getroot()
+    copy = next(group for group in window.iter("control") if group.findtext("left") == f"{-pages.STEP * 1.5:g}")
+    shown = [row.find("control[@type='label']").findtext("label") for row in copy.find("control[@type='grouplist']").findall("control")]
+    assert shown == [pages.text_label(row["title"]) for row in pages.page_rows("advanced")]
+
+
+def test_left_and_back_let_a_page_of_kodi_glide_away_before_it_closes(skin_out):
+    window = ET.parse(skin_out / "skin.lexmedia/xml/SettingsCategory.xml").getroot()
+    assert actions(control(window, 5), "onleft") == actions(control(window, 5), "onback") == ["ClearProperty(lm.settings.inside,home)", "3"]
+    for number in (10, 20):
+        for tag in ("onleft", "onback"):
+            assert "NotifyAll(script.lexmedia,leave_kodi)" in actions(control(window, number), tag) and actions(control(window, number), tag)[-1] == str(pages.LEAVE)
+    assert not [one for one in window.iter("animation") if "WindowClose" in (one.text, one.get("type"))]  # Kodi takes no keys while a window closes
+    keys = ET.parse(skin_out / "lexmedia.xml").find("PVRSettings/keyboard")
+    assert {node.text for node in keys if not node.get("mod")} == {"Back"}  # PreviousMenu would leave the window at once
+
+
+@pytest.mark.parametrize("held,key,wanted", [("1", "", ["Action(PreviousMenu)"]), ("1", "Down", ["Action(PreviousMenu)", "Action(Down)"]), ("", "", [])])
+def test_a_page_of_kodi_closes_unless_the_way_was_turned_round(helper, monkeypatch, held, key, wanted):
+    monkeypatch.setattr(helper.kodi, "home", lambda: Mock(getProperty=lambda _: held))
+    helper.leave_kodi(key)
+    assert [call.args[0] for call in helper.xbmc.executebuiltin.call_args_list] == wanted
+
+
+def test_every_movement_is_the_same_in_both_directions(drawn):
+    moves = [one for one in drawn.find("control").findall("animation") if one.get("time") != "0"]
+    assert moves and {(one.get("time"), one.get("tween"), one.get("easing"), one.get("reversible")) for one in moves} == {("200", "sine", "inout", None)}
+
+
+def test_the_categories_of_kodi_are_those_of_the_level_that_is_chosen(helper, monkeypatch, tmp_path):
+    (tmp_path / "guisettings.xml").write_text("<settings><general><settinglevel>2</settinglevel></general></settings>")
+    seen, asked = {}, []
+    monkeypatch.setattr(helper, "xbmcvfs", Mock(translatePath=lambda _: str(tmp_path / "guisettings.xml")))
+    monkeypatch.setattr(helper.kodi, "home", lambda: Mock(setProperty=seen.__setitem__))
+    monkeypatch.setattr(helper.kodi, "call", lambda method, params: asked.append(params) or ({"categories": [{"label": "One"}, {"label": "Two"}]} if params["section"] == "player" else {}))
+    helper.kodi_pages()
+    assert {one["level"] for one in asked} == {"advanced"} and len(asked) == 7
+    assert [seen[f"lm.kodi.playersettings.{row}"] for row in (1, 2, 3)] == ["One", "Two", ""] and seen["lm.kodi.gamesettings.1"] == ""
+
+
+def test_a_string_of_the_skin_is_written_only_when_it_changes(monkeypatch):
+    with patch.dict(sys.modules, {name: Mock() for name in ("xbmc", "xbmcaddon", "xbmcgui", "xbmcvfs")}):
+        sys.modules["xbmcgui"].WindowXMLDialog = object
+        from lexmedia import area_settings
+        monkeypatch.setattr(area_settings, "xbmc", Mock())
+        monkeypatch.setattr(area_settings, "skin_string", lambda name: "5")
+        area_settings.mirror("k_one", "5")
+        area_settings.mirror("k_two", "6")
+        assert [call.args[0] for call in area_settings.xbmc.executebuiltin.call_args_list] == ["Skin.SetString(k_two,6)"]
+
+
+def test_a_number_that_zero_switches_off_begins_with_off_and_keeps_a_typed_one():
+    stepped = [row for row in pages.page_rows("video_playback") if "steps" in row]
+    assert {row["id"] for row in stepped} == {"play_next_countdown", "rewind_on_resume", "display_switch_delay"}
+    for row in stepped:
+        steps, rows = row["steps"], pages.page_rows(row["opens"])
+        assert steps[0] == row["min"] == 0 and steps[-1] <= row["max"] and row.get("default", 0) in steps
+        assert rows[0]["label"] == pages.text_label(pages.off_label()) and [one["label"].split(" ")[0] for one in rows if not one.get("visible")][1:] == [str(step) for step in steps[1:]]
+        typed = [one["visible"] for one in rows if one.get("visible")]
+        bounds = [tuple(int(found) for found in re.findall(r",(\d+)\)", condition)) for condition in typed]
+        for number in set(range(row["min"], row["max"] + 1)) - set(steps):
+            assert sum(low < number < high for low, high in bounds) == 1, (row["id"], number)
+
+
+def test_every_help_text_has_its_own_words_in_every_language():
+    for name, words in pages.HELP.items():
+        assert set(words) == set(pages.languages.CODES) and all(words.values()), name
+        assert name in ("language_short",) or words["de"] != words["en"], name

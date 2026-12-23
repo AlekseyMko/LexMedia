@@ -61,27 +61,20 @@ def test_the_menu_passes_over_a_library_that_is_not_shown():
     assert [target for _, target in shared.menu_ways("2431", None)[1]] == [9025, 9024, 9023, 9021, 9022]
 
 
-def test_every_order_has_its_side_menu_page_and_circles(skin_built):
+def test_every_order_has_its_side_menu(skin_built):
     built = skin_built
     shared_text = (built / "uhd/Includes_LexMedia_Shared.xml").read_text()
-    settings_text = (built / "uhd/Includes_LexMedia_Settings.xml").read_text()
     assert len(set(re.findall(r'<include name="LM_MenuLibs_(\d{4})">', shared_text))) == 24
-    assert len(set(re.findall(r'<include name="LM_Order_(\d{4})">', settings_text))) == 24
-    assert len(set(re.findall(r'<include name="LM_OrderCircles_(\d{4})">', settings_text))) == 24
 
 
-def test_the_libraries_page_has_a_row_and_two_circles_by_place():
-    rows = settings.page_rows("manage_libraries", "3142")
-    assert [row["key"] for row in rows] == ["music", "movies", "radio", "series"]
-    assert [row["control"] for row in rows] == [101, 102, 103, 104] and [row["right"] for row in rows] == [301, 202, 203, 204]
-    assert settings.circle_ways("up", 4)[1:] == ("noop", 203, "noop") and settings.circle_ways("down", 1)[0] == 101
-    assert 'LexMedia(order_library,music,down)' in settings.library_circles_xml("3142", "uhd")
-
-
-def test_the_switch_for_the_side_menu_is_after_quick_jumps_and_on_when_unset():
-    rows = {row["id"]: row for row in settings.page_rows("appearance")}
-    assert rows["menu_libraries"]["state"] == "!Skin.HasSetting(no_menu_libraries)"
-    assert rows["menu_libraries"]["control"] > rows["quick_jumps"]["control"]
+def test_the_side_menu_has_its_group_below_the_libraries():
+    rows = settings.page_rows("manage_libraries")
+    group = [row for row in rows if row.get("heading") and row["heading"]["en"] == "Side menu"]
+    assert [(row["id"], row["state"], row["click"]) for row in group] == [
+        ("menu_libraries", "!Skin.HasSetting(no_menu_libraries)", "Skin.ToggleSetting(no_menu_libraries)"),
+        ("menu_favourites", "Skin.HasSetting(menu_favourites)", "Skin.ToggleSetting(menu_favourites)"),
+        ("menu_live_tv", "!Skin.HasSetting(no_menu_live_tv)", "Skin.ToggleSetting(no_menu_live_tv)")]
+    assert rows[-3:] == group
 
 
 def test_one_icon_per_library_type_in_menu_chips_and_picker():
@@ -167,13 +160,6 @@ def test_radio_opened_through_libraries_marks_libraries():
 
 def param_of(item, name):
     return next(param.text for param in item.findall("param") if param.get("name") == name)
-
-
-def test_the_favourites_switch_is_after_the_side_menu_switch_and_off_when_unset():
-    rows = {row["id"]: row for row in settings.page_rows("appearance")}
-    assert rows["menu_favourites"]["state"] == "Skin.HasSetting(menu_favourites)"
-    assert rows["menu_favourites"]["click"] == "Skin.ToggleSetting(menu_favourites)"
-    assert rows["menu_favourites"]["control"] > rows["menu_libraries"]["control"]
 
 
 def test_the_favourites_entry_stands_before_search_in_every_order(skin_built):

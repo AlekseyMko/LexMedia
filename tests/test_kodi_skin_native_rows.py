@@ -9,19 +9,15 @@ sys.path.insert(0, str(ROOT))
 
 
 @pytest.mark.parametrize("canvas,scale", [("xml", 1.5), ("uhd", 3)])
-def test_native_settings_matches_the_settings_pane(skin_built, canvas, scale):
+def test_native_settings_matches_our_own_pages(skin_built, canvas, scale):
     window = ET.parse(skin_built / canvas / "SettingsCategory.xml")
 
     def control(ident):
         return window.find(f".//control[@id='{ident}']")
 
-    group = control(9310)
-    assert float(group.findtext("left")) == 88 * scale
-    for ident, left, width in ((3, 0, 380), (5, 492, 760)):
-        pane = control(ident)
-        assert float(pane.findtext("left")) == left * scale
-        assert float(pane.findtext("width")) == width * scale
-        assert float(pane.findtext("itemgap")) == 2 * scale
+    for ident in (3, 5):
+        assert float(control(ident).findtext("width")) == 570 * scale
+        assert float(control(ident).findtext("itemgap")) == 2 * scale
 
     for ident in (7, 8, 9, 10, 12, 13, 15, 20):
         row = control(ident)

@@ -2,23 +2,155 @@
 <window>
 	<defaultcontrol>3</defaultcontrol>
 	<backgroundcolor>lm_background</backgroundcolor>
+	[[kodi_back_to_place()]]
+	<onunload>ClearProperty(lm.settings.through,home)</onunload>
+	<onunload>ClearProperty(lm.settings.leaving,home)</onunload>
+	<set name="low" value="POWER_TOP - 8"/>
+	<set name="rows" value="low - settings_top"/>
+	<set name="above" value="settings_top - group_title - settings_gap"/>
 	<controls>
-		<control type="group">
-
-			<control type="label" id="2">
+		<control type="group" id="5000">
+			<control type="group">
+				<description>One surface as on our own pages: the page this one was opened from, the categories, the settings of the chosen category, what Kodi says about a setting.</description>
 				<left>{{settings_pane_left}}</left>
-				<top>{{3}}</top>
-				<width>{{1000}}</width>
-				<height>{{48}}</height>
-				<aligny>center</aligny>
-				<font>lm_section</font>
-				<textcolor>lm_text</textcolor>
-				<scroll>true</scroll>
+				[[kodi_slides(canvas)]]
+				[[advanced_copy(canvas)]]
+				<control type="group">
+					[[kodi_columns()]]
+					<control type="group">
+					[[kodi_hidden(LEAVING)]]
+					<control type="grouplist" id="9310">
+						<description>The categories and, over the lower corners of the last one, the end of their group: Kodi copies them all from one control, so none can be the last. Up and Down pass through.</description>
+						<include content="LM_PlayerScroll"><param name="when">Integer.IsGreater(Container(3).Position,7)</param></include>
+						<top>{{settings_top}}</top>
+						<width>{{COLUMN}}</width>
+						<height>{{rows}}</height>
+						<itemgap>{{-OUTER}}</itemgap>
+						<orientation>vertical</orientation>
+						<onup>noop</onup>
+						<ondown>20</ondown>
+						<control type="grouplist" id="3">
+							<description>categories</description>
+							<width>{{COLUMN}}</width>
+							<height>{{rows}}</height>
+							<itemgap>{{settings_gap}}</itemgap>
+							<orientation>vertical</orientation>
+							<scrolltime tween="cubic" easing="out">[[SCROLL_MS]]</scrolltime>
+							[[kodi_leave()]]
+							<onright>SetProperty(lm.settings.category,$ESCINFO[System.CurrentControl],home)</onright>
+							<onright>SetProperty(lm.settings.inside,1,home)</onright>
+							<onright>5</onright>
+							<onup>noop</onup>
+							<ondown>20</ondown>
+						</control>
+						[[notch(Canvas(canvas), 0, 0, COLUMN, "bottom", ident=9311)]]
+					</control>
+					[[notch(Canvas(canvas), 0, settings_top, COLUMN, "top")]]
+					<control type="group">
+						<description>The level of the settings, over a strip that hides the categories when it moves up for the player bar</description>
+						<include content="LM_PlayerScroll"><param name="when">true</param></include>
+						<control type="image">
+							<top>{{low}}</top>
+							<width>{{COLUMN}}</width>
+							<height>{{SCREEN[1] - low}}</height>
+							<texture colordiffuse="lm_background">lexmedia/white.png</texture>
+						</control>
+						<control type="radiobutton" id="20">
+							<top>{{low + 8}}</top>
+							<width>{{COLUMN}}</width>
+							<height>{{48}}</height>
+							<font>lm_title</font>
+							<textcolor>lm_textMuted</textcolor>
+							<focusedcolor>$VAR[LM_FocusInk]</focusedcolor>
+							<disabledcolor>lm_textFaint</disabledcolor>
+							<textoffsetx>{{48}}</textoffsetx>
+							<aligny>center</aligny>
+							<onclick>SettingsLevelChange</onclick>
+							<onclick>LexMedia(kodi_pages)</onclick>
+							<texturefocus border="{{20}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/st_row_only.png</texturefocus>
+							<texturenofocus border="{{20}}" colordiffuse="lm_surface">lexmedia/[[canvas]]/st_row_only.png</texturenofocus>
+							<radioposx>{{14}}</radioposx>
+							<radioposy>{{12}}</radioposy>
+							<radiowidth>{{24}}</radiowidth>
+							<radioheight>{{24}}</radioheight>
+							<repeat state="('on','off')">
+							<textureradio[[state]]focus colordiffuse="$VAR[LM_FocusInk]">lexmedia/dialogs/Tune.png</textureradio[[state]]focus>
+							<textureradio[[state]]nofocus colordiffuse="lm_textMuted">lexmedia/dialogs/Tune.png</textureradio[[state]]nofocus>
+							<textureradio[[state]]disabled colordiffuse="lm_textFaint">lexmedia/dialogs/Tune.png</textureradio[[state]]disabled>
+							</repeat>
+							[[kodi_leave()]]
+							<onright>noop</onright>
+							<onup>3</onup>
+							<include content="LM_DownToMiniPlayer"/>
+							<ondown>noop</ondown>
+						</control>
+					</control>
+					</control>
+					[[kodi_still(canvas)]]
+					[[kodi_title(canvas, 0)]]
+				</control>
+				[[kodi_leave_button()]]
+				<control type="button" id="10">
+					[[kodi_leave()]]
+					<description>a category</description>
+					<width>{{COLUMN}}</width>
+					<height>{{settings_row}}</height>
+					<font>lm_body</font>
+					<textcolor>lm_text</textcolor>
+					<focusedcolor>$VAR[LM_FocusInk]</focusedcolor>
+					<disabledcolor>lm_textFaint</disabledcolor>
+					<textoffsetx>{{16}}</textoffsetx>
+					<aligny>center</aligny>
+					<texturefocus border="{{20}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/st_row_mid.png</texturefocus>
+					<texturenofocus border="{{20}}" colordiffuse="lm_surface">lexmedia/[[canvas]]/st_row_mid.png</texturenofocus>
+					<onup></onup>
+					<ondown></ondown>
+					<onright></onright>
+					<onclick>SetProperty(lm.settings.category,$ESCINFO[System.CurrentControl],home)</onclick>
+					<onclick>SetProperty(lm.settings.inside,1,home)</onclick>
+					<onclick>SetFocus(5)</onclick>
+				</control>
+				<control type="group">
+					<left>{{STEP}}</left>
+					[[kodi_dimmed()]]
+					<control type="grouplist" id="5">
+						<description>The settings of the category. Kodi copies the rows from the controls below, so none can know where its group starts or ends: all have the small corners, which keep a group together.
+						The list starts higher by the title of its first group, so that the first row is level with the first category. Every category that Kodi 21 shows begins with such a title.
+						As soon as it is scrolled it moves down by that much: its rows then end below the title of the page.</description>
+						<top>{{above}}</top>
+						<width>{{COLUMN}}</width>
+						<height>{{SCREEN[1] - settings_top}}</height>
+						<itemgap>{{settings_gap}}</itemgap>
+						<include content="LM_PlayerScroll"><param name="when">ControlGroup(5).HasFocus + Integer.IsGreater(Container(5).Position,7)</param></include>
+						<animation effect="slide" end="0,{{group_title + settings_gap}}" time="[[SCROLL_MS]]" tween="cubic" easing="out" condition="Container(5).HasPrevious">Conditional</animation>
+						<onback>ClearProperty(lm.settings.inside,home)</onback>
+						<onback>3</onback>
+						<scrolltime tween="cubic" easing="out">[[SCROLL_MS]]</scrolltime>
+						<onleft>ClearProperty(lm.settings.inside,home)</onleft>
+						<onleft>3</onleft>
+						<onright>noop</onright>
+						<onup>noop</onup>
+						<include content="LM_DownToMiniPlayer"/>
+						<ondown>noop</ondown>
+					</control>
+					[[kodi_title(canvas, 1)]]
+				</control>
+				[[piece("settings", canvas, h=settings_row, radius=20, rest="lm_surface", w=COLUMN, native=True)]]
+				<control type="textbox" id="6">
+					<description>What Kodi says about the setting that has the focus, where our own pages have their texts</description>
+					<left>{{2 * STEP + 16}}</left>
+					<top>{{settings_top + 6}}</top>
+					<width>{{COLUMN - 32}}</width>
+					<height>{{560}}</height>
+					<font>lm_body</font>
+					<textcolor>lm_text</textcolor>
+					<autoscroll time="3000" delay="5000" repeat="5000">true</autoscroll>
+				</control>
 			</control>
-			[[piece("page", canvas, cx=settings_pane_left, cw=settings_pane_width, sx=settings_left, sw=settings_width, top=settings_top, height=598-settings_top, buttons=False, native=True)]]
 		</control>
+		<include>LM_MenuStrip</include>
 		<include content="LM_SideMenu">
-			<param name="content">5</param>
+			<param name="content">5000</param>
 		</include>
 	</controls>
 </window>
