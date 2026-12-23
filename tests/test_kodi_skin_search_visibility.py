@@ -324,8 +324,9 @@ def test_hidden_music_is_not_asked(area):
     assert not [method for method in area.calls if method.startswith("AudioLibrary.")]
 
 
-def test_music_results_open_the_library_pages_or_play_the_song(area):
+def test_music_results_open_the_library_pages_or_play_the_song(area, monkeypatch):
     module = area.module
+    monkeypatch.setattr(area.music, "remember_source", lambda: None)
     page = module.tag_music.address("albums", artists=6, title="Cat Whiskerton")
     area.props.update({"r.0.kind": "artist", "r.0.ident": page, "r.1.kind": "song", "r.1.ident": "8"})
     module.result("0")

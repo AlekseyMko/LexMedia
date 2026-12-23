@@ -32,6 +32,29 @@
 		<onstart>Dialog.Close(1133)</onstart>
 	</timer>
 	<timer>
+		<name>lm_film_seen</name>
+		<description>The file that has the full screen. Start and stop do the same, so that every change is noted at once</description>
+		<start>Player.HasVideo + Window.IsActive(fullscreenvideo) + !String.IsEqual(Player.FilenameAndPath,Window(home).Property(lm.film.seen))</start>
+		<stop>Player.HasVideo + Window.IsActive(fullscreenvideo) + !String.IsEqual(Player.FilenameAndPath,Window(home).Property(lm.film.seen))</stop>
+		<onstart>SetProperty(lm.film.seen,$ESCINFO[Player.FilenameAndPath],home)</onstart>
+		<onstop>SetProperty(lm.film.seen,$ESCINFO[Player.FilenameAndPath],home)</onstop>
+	</timer>
+	<timer>
+		<name>lm_film_left</name>
+		<description>A video that is left ends: Kodi keeps a position only when it stops, and only the windows named here show that it plays. The next one may start before it has the screen, so the file is compared</description>
+		<start>Player.HasVideo + [Window.IsActive(fullscreenvideo) | [Window.IsActive(tvguide) | Window.IsActive(tvchannels) | Window.IsActive(videoplaylist) | Window.IsActive(musicplaylist) | Window.IsActive(screensaver)] + String.IsEqual(Player.FilenameAndPath,Window(home).Property(lm.film.seen))]</start>
+		<stop>!Player.HasVideo | [![Window.IsActive(fullscreenvideo) | Window.IsActive(tvguide) | Window.IsActive(tvchannels) | Window.IsActive(videoplaylist) | Window.IsActive(musicplaylist) | Window.IsActive(screensaver)] + String.IsEqual(Player.FilenameAndPath,Window(home).Property(lm.film.seen))]</stop>
+		<onstop condition="Player.HasVideo + ![Window.IsActive(fullscreenvideo) | Window.IsActive(tvguide) | Window.IsActive(tvchannels) | Window.IsActive(videoplaylist) | Window.IsActive(musicplaylist) | Window.IsActive(screensaver)] + String.IsEqual(Player.FilenameAndPath,Window(home).Property(lm.film.seen))">SetProperty(lm.film.away,1,home)</onstop>
+	</timer>
+	<timer>
+		<name>lm_film_away</name>
+		<description>The second look, one step later: the next film bears the name of the last one for a moment, before Kodi has the new name</description>
+		<start>!String.IsEmpty(Window(home).Property(lm.film.away))</start>
+		<stop>String.IsEmpty(Window(home).Property(lm.film.away))</stop>
+		<onstart condition="Player.HasVideo + ![Window.IsActive(fullscreenvideo) | Window.IsActive(tvguide) | Window.IsActive(tvchannels) | Window.IsActive(videoplaylist) | Window.IsActive(musicplaylist) | Window.IsActive(screensaver)] + String.IsEqual(Player.FilenameAndPath,Window(home).Property(lm.film.seen))">PlayerControl(Stop)</onstart>
+		<onstart>ClearProperty(lm.film.away,home)</onstart>
+	</timer>
+	<timer>
 		<name>lm_prompt_gone</name>
 		<description>The button goes with its film, also when Kodi goes on to the next episode without a moment in which nothing plays</description>
 		<start>Player.HasVideo + !String.IsEmpty(Player.FilenameAndPath)</start>

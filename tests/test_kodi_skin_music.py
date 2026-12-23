@@ -150,3 +150,109 @@ def test_back_from_the_queue_leads_to_where_it_was_opened(skin_built):
     assert clear not in [node.text for node in window.findall("onload")], "the mark has to last as long as the queue is open"
     assert clear in [node.text for node in window.findall("onunload")]
     assert controls["708"].findtext("onfocus") == clear
+
+
+def test_the_open_queue_has_an_arrow_that_closes_it_like_back(skin_built):
+    window = ET.parse(skin_built / "uhd/MyPlaylist.xml").getroot()
+    queue = next(control for control in window.iter("control") if control.get("id") == "7100")
+    arrow = next(control for control in queue.iter("control") if control.get("id") == "912")
+    unmarked = "String.IsEmpty(Window(home).Property(lm.np.queue))"
+    assert [(way.get("condition"), way.text) for way in arrow.findall("onclick")] == [
+        (unmarked, "SetFocus(708)"), ("!" + unmarked, "Action(PreviousMenu)"), ("!" + unmarked, "SetFocus(8008)")]
+    assert arrow.findtext("onfocus") == "SetProperty(lm.queue.open,1,home)"
+    assert [include.text for include in arrow.findall("include")] == ["LM_QueueBack"]
+    assert "lexmedia/icons/KeyboardArrowDown.png" in [texture.text for texture in queue.iter("texture")]
+
+
+@pytest.mark.parametrize("canvas", ["xml", "uhd"])
+def test_the_queue_stays_open_when_the_pointer_leaves_it(skin_built, canvas):
+    """The pointer beside the list takes the focus from it; only the way up to the playing screen and leaving the window close the queue."""
+    window = ET.parse(skin_built / canvas / "MyPlaylist.xml").getroot()
+    controls = {control.get("id"): control for control in window.iter("control")}
+    empty = "String.IsEmpty(Window(home).Property(lm.queue.open))"
+    slides = [move.get("condition") for move in controls["7001"].findall("animation[@effect='slide']")]
+    assert slides == [f"!{empty} + ![$EXP[lm_reduced]]", f"!{empty} + $EXP[lm_reduced]"]
+    assert "ControlGroup(7100)" not in ET.tostring(window, encoding="unicode")
+    mark, clear = "SetProperty(lm.queue.open,1,home)", "ClearProperty(lm.queue.open,home)"
+    inside = [control for control in controls["7100"].iter("control") if control.get("type") in ("button", "list")]
+    assert {"911", "26", "913", "21", "50", "811", "812", "5410", "5427"} <= {control.get("id") for control in inside}
+    assert all(mark in [node.text for node in control.findall("onfocus")] for control in inside)
+    assert [number for number, control in controls.items() if number and clear in [node.text for node in control.findall("onfocus")]] == ["708"]
+    assert {clear, "ClearProperty(lm.now.path,home)"} <= {node.text for node in window.findall("onunload")}
+    assert controls["911"].findtext("onleft") == "912", "the arrow is for the keys too"
+
+
+def test_the_open_queue_gets_its_focus_back_when_the_pointer_took_it(skin_built):
+    """With nothing focused Back would leave the window past LM_QueueBack. A control that hands the focus on does it after Back, in the next window."""
+    timer = next(timer for timer in ET.parse(skin_built / "xml/Timers.xml").findall("timer") if timer.findtext("name") == "lm_queue_focus")
+    lost = ("Window.IsActive(musicplaylist) + !String.IsEmpty(Window(home).Property(lm.queue.open)) + Player.HasAudio"
+            " + !ControlGroup(7100).HasFocus + !System.HasActiveModalDialog")
+    again = "Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(lm_queue_focus),1)"
+    assert (timer.findtext("start"), timer.findtext("stop")) == (lost, f"![{lost}] | {again}"), "a pointer that keeps moving takes the focus again"
+    songs = "Integer.IsGreater(Container(50).NumItems,0)"
+    assert [(way.get("condition"), way.text) for way in timer.findall("onstart")] == [(songs, "SetFocus(50)"), (f"!{songs}", "SetFocus(911)")]
+    window = ET.parse(skin_built / "uhd/MyPlaylist.xml").getroot()
+    assert not window.find(".//control[@id='704']").findall("onfocus")
+
+
+def the_bar(built, canvas):
+    return next(include for path in (built / canvas).glob("*.xml") for include in ET.parse(path).getroot().findall("include") if include.get("name") == "LM_MiniPlayer")
+
+
+def lit(bar, number):
+    """The button and the pictures beside it that show while it has the focus."""
+    group = next(control for control in bar.iter("control") if any(child.get("id") == number for child in control.findall("control")))
+    return group.find(f"control[@id='{number}']"), [child for child in group.findall("control[@type='image']") if child.findtext("visible") == f"Control.HasFocus({number})"]
+
+
+@pytest.mark.parametrize("canvas", ["xml", "uhd"])
+@pytest.mark.parametrize("number", [str(number) for number in range(8000, 8009)])
+def test_a_button_of_the_bar_is_lit_by_the_same_focus_as_its_icon(skin_built, canvas, number):
+    """Kodi can leave a button's own focus flag on when the pointer went from a list under the bar to the button; Control.HasFocus tells the truth."""
+    button, light = lit(the_bar(skin_built, canvas), number)
+    assert [button.find(look) is not None and not button.findtext(look) for look in ("texturefocus", "texturenofocus")] == [True, True]
+    assert len(light) == 1
+    assert [light[0].findtext(side) for side in ("left", "top", "width", "height")] == [button.findtext(side) for side in ("left", "top", "width", "height")]
+
+
+def tint(picture):
+    """(colour role, share) of a picture that fills the bar with a thin coat of a theme colour."""
+    fade = picture.find("animation[@effect='fade']")
+    assert fade is not None and (fade.get("start"), fade.get("time"), fade.get("condition")) == (fade.get("end"), "0", "true")
+    return re.search(r"_([A-Za-z]+)\]?$", picture.find("texture").get("colordiffuse"))[1], float(fade.get("start")) / 100
+
+
+def coated(top, bottom, share):
+    return [above * share + below * (1 - share) for above, below in zip(top, bottom)]
+
+
+def test_the_focus_on_the_body_of_the_bar_shows_in_every_theme(skin_built):
+    from builder.tokens import tokens
+    from lexmedia.palette import channels
+    bar = the_bar(skin_built, "uhd")
+    (_, coat), (_, (focus,)) = bar.findall("definition/control/control[@type='image']")[:2], lit(bar, "8000")
+    (role, share), (focus_role, focus_share) = tint(coat), tint(focus)
+    assert (role, focus_role) == ("text", "text")
+    themes = {name: theme for name, theme in tokens()["themes"]["palettes"].items() if name != "over_video"}
+    assert {theme["dark"] for theme in themes.values()} == {True, False}
+    for name, theme in themes.items():
+        text, surface = channels(theme["text"]), channels(theme["surface"])
+        rest = coated(text, surface, share)
+        focused = coated(text, rest, focus_share)
+        assert min(abs(one - other) for one, other in zip(rest, focused)) > 15, name
+        if theme["dark"]:
+            rest_before = coated((237, 237, 237), surface, 20 / 255)
+            focused_before = coated((255, 255, 255), rest_before, 31 / 255)
+            assert max(abs(one - other) for one, other in zip(rest + focused, rest_before + focused_before)) < 5, name
+
+
+@pytest.mark.parametrize("number,end,click", [("8005", "lm_queue_first", "PlayerControl(Previous)"), ("8002", "lm_queue_last", "PlayerControl(Next)")])
+def test_next_and_previous_keep_the_focus_at_the_ends_of_the_queue(skin_built, number, end, click):
+    """A disabled button cannot hold the focus, so a press that led to the end of the queue left nothing focused."""
+    button, _ = lit(the_bar(skin_built, "uhd"), number)
+    assert button.find("enable") is None
+    assert [(way.get("condition"), way.text) for way in button.findall("onclick")] == [(f"PVR.IsPlayingRadio | ![$EXP[{end}]]", click)]
+    colours = next(found for path in (skin_built / "uhd").glob("*.xml") for found in ET.parse(path).getroot().findall("variable") if found.get("name") == f"LM_MiniColour_{number}")
+    at_the_end = f"!PVR.IsPlayingRadio + $EXP[{end}]"
+    faint = [(value.get("condition"), re.search(r"_([A-Za-z]+)\]?$", value.text)[1]) for value in colours.findall("value")][:2]
+    assert faint == [(f"{at_the_end} + Control.HasFocus({number}) + ![$EXP[lm_pointer]]", "onFocusMuted"), (at_the_end, "textFaint")], "faint ink on the lit circle has the colour of the circle"

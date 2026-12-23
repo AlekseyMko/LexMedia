@@ -9,6 +9,8 @@
 	<onload condition="!String.IsEmpty(Window(home).Property(lm.np.queue))">SetFocus(50)</onload>
 	<onload condition="!String.IsEmpty(Window(home).Property(lm.np.queue)) + PVR.IsPlayingRadio + !String.IsEmpty(Window(home).Property(lm.queue.at))">SetFocus(50,$INFO[Window(home).Property(lm.queue.at)],absolute)</onload>
 	<onunload>ClearProperty(lm.np.queue,home)</onunload>
+	<onunload>ClearProperty(lm.queue.open,home)</onunload>
+	<onunload>ClearProperty(lm.now.path,home)</onunload>
 	<controls>
 		<control type="visualisation">
 			<description>Kodi draws it at full strength whatever fades around it, so the shade over it never fades and only what is in front does</description>
@@ -35,8 +37,8 @@
 			<include>LM_HideWhenCovered</include>
 			<include>LM_NowFades</include>
 			<control type="group" id="7001">
-				<animation effect="slide" end="0,{{-660}}" time="200" tween="cubic" easing="out" condition="ControlGroup(7100).HasFocus + ![$EXP[lm_reduced]]">Conditional</animation>
-				<animation effect="slide" end="0,{{-660}}" time="0" condition="ControlGroup(7100).HasFocus + $EXP[lm_reduced]">Conditional</animation>
+				<animation effect="slide" end="0,{{-660}}" time="200" tween="cubic" easing="out" condition="!String.IsEmpty(Window(home).Property(lm.queue.open)) + ![$EXP[lm_reduced]]">Conditional</animation>
+				<animation effect="slide" end="0,{{-660}}" time="0" condition="!String.IsEmpty(Window(home).Property(lm.queue.open)) + $EXP[lm_reduced]">Conditional</animation>
 				<control type="group">
 					<left>{{106.6667}}</left>
 					<top>{{162}}</top>
@@ -278,6 +280,7 @@
 						<onright>[[next]]</onright>
 						<repeat r="(1,) if id == 708 else ()">
 						<onfocus>ClearProperty(lm.np.queue,home)</onfocus>
+						<onfocus>ClearProperty(lm.queue.open,home)</onfocus>
 						</repeat>
 						<repeat r="(1,) if id == 707 else ()">
 						<onback condition="!String.IsEmpty(Window(home).Property(lm.lyrics))">704</onback>
@@ -371,6 +374,39 @@
 
 				<control type="group" id="7100">
 					<top>{{720}}</top>
+					<control type="group">
+						<left>{{12}}</left>
+						<top>{{14}}</top>
+						<control type="image">
+							<width>{{48}}</width>
+							<height>{{48}}</height>
+							<texture colordiffuse="$VAR[LM_FocusFill]">lexmedia/circle.png</texture>
+							<visible>Control.HasFocus(912)</visible>
+						</control>
+						<control type="button" id="912">
+							<width>{{48}}</width>
+							<height>{{48}}</height>
+							<texturefocus/>
+							<texturenofocus/>
+							<label/>
+							<onup>708</onup>
+							<ondown>50</ondown>
+							<onleft>noop</onleft>
+							<onright>911</onright>
+							<onfocus>SetProperty(lm.queue.open,1,home)</onfocus>
+							<include>LM_QueueBack</include>
+							<onclick condition="String.IsEmpty(Window(home).Property(lm.np.queue))">SetFocus(708)</onclick>
+							<onclick condition="!String.IsEmpty(Window(home).Property(lm.np.queue))">Action(PreviousMenu)</onclick>
+							<onclick condition="!String.IsEmpty(Window(home).Property(lm.np.queue))">SetFocus(8008)</onclick>
+						</control>
+						<control type="image">
+							<left>{{11}}</left>
+							<top>{{11}}</top>
+							<width>{{26}}</width>
+							<height>{{26}}</height>
+							<texture colordiffuse="$VAR[LM_MusicInk_912]">lexmedia/icons/KeyboardArrowDown.png</texture>
+						</control>
+					</control>
 					<control type="label">
 						<left>{{106.6667}}</left>
 						<top>{{24}}</top>
@@ -394,7 +430,7 @@
 						<visible>[[spoken]] + Window.IsActive(musicplaylist)</visible>
 					</control>
 					</repeat>
-					<repeat id,x,icon,on,prev,next,click="(911,1060,'lexmedia/icons/Shuffle.png','Playlist.IsRandom',50,26,'LexMedia(music_shuffle)'),(26,1108,'$VAR[LM_RepeatIcon]','Playlist.IsRepeat | Playlist.IsRepeatOne',911,913,''),(913,1156,'lexmedia/icons/PlaylistRemove.png','false',26,21,'LexMedia(queue_clear)'),(21,1204,'lexmedia/icons/PlaylistAdd.png','false',913,'noop','')">
+					<repeat id,x,icon,on,prev,next,click="(911,1060,'lexmedia/icons/Shuffle.png','Playlist.IsRandom',912,26,'LexMedia(music_shuffle)'),(26,1108,'$VAR[LM_RepeatIcon]','Playlist.IsRepeat | Playlist.IsRepeatOne',911,913,''),(913,1156,'lexmedia/icons/PlaylistRemove.png','false',26,21,'LexMedia(queue_clear)'),(21,1204,'lexmedia/icons/PlaylistAdd.png','false',913,'noop','')">
 					<control type="group">
 						<left>{{x}}</left>
 						<top>{{16}}</top>
@@ -425,6 +461,7 @@
 							<onright condition="!Integer.IsGreater(Playlist.Length(music),0)">noop</onright>
 							</repeat>
 							<onright>[[next]]</onright>
+							<onfocus>SetProperty(lm.queue.open,1,home)</onfocus>
 							<include>LM_QueueBack</include>
 							<repeat k="(1,) if click else ()">
 							<onclick>[[click]]</onclick>
@@ -452,6 +489,7 @@
 						<onright condition="Integer.IsGreater(Container(50).NumItems,1) + !Integer.IsEqual(Container(50).CurrentItem,1)">811</onright>
 						<onright condition="Integer.IsGreater(Container(50).NumItems,1) + Integer.IsEqual(Container(50).CurrentItem,1)">812</onright>
 						<onright>noop</onright>
+						<onfocus>SetProperty(lm.queue.open,1,home)</onfocus>
 						<include>LM_QueueBack</include>
 						<onclick condition="PVR.IsPlayingRadio | !Player.HasAudio">LexMedia(queue_select)</onclick>
 						<scrolltime tween="cubic" easing="out">200</scrolltime>
@@ -570,6 +608,7 @@
 						<repeat r="(1,) if id == 812 else ()">
 						<onright>noop</onright>
 						</repeat>
+						<onfocus>SetProperty(lm.queue.open,1,home)</onfocus>
 						<include>LM_QueueBack</include>
 						<onclick>SetFocus(50)</onclick>
 						<onclick>LexMedia(queue_move,[[delta]],[[id]])</onclick>
@@ -590,6 +629,7 @@
 						<ondown>SetFocus(50)</ondown>
 						<onleft>SetFocus(50)</onleft>
 						<onright>SetFocus(50)</onright>
+						<onfocus>SetProperty(lm.queue.open,1,home)</onfocus>
 						<repeat p="(lambda k: [x for x in (0, 1, 2, 3, 4, 5, 6, 7) if x != k])(k)">
 						<onclick condition="Integer.IsEqual(Container(50).Position,[[p]])">Control.Move(50,[[k - p]])</onclick>
 						</repeat>

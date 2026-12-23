@@ -1,0 +1,1 @@
+- Back during a video now stops it, also without the optional keyboard shortcuts. The video used to play on unseen, and opening it again started it from the beginning.

@@ -124,6 +124,5 @@ def test_sheet_is_settling_until_its_focus_has_landed(monkeypatch):
 
 def test_folder_grid_takes_the_focus_before_its_page_counts_as_open():
     source = (SCRIPT / "lexmedia/area_music.py").read_text()
-    block = source[source.index("if not station and folder_grid():"):]
-    block = block[:block.index("return")]
-    assert block.index("give_focus(GRID)") < block.index("tell(page_path=path")
+    block = source[source.index("grid = not station and folder_grid()"):]
+    assert block.index("give_focus(GRID)") < block.index("start_page(path")
