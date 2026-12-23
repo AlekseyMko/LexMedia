@@ -651,21 +651,27 @@ def page_is_open():
     return xbmc.getCondVisibility(f"Window.IsActive({PAGE})")
 
 
-def open_page(kind, ident, role="", season=None):
+def open_page(kind, ident, role="", season=None, episode=None):
+    """The page of a show opens on the asked season and episode whatever lies below; the pile does not keep them, so coming back lands as usual."""
     page = titles.page_of(kind, ident)
     if page is None:
         return
     if role:
         page["role"] = role
     under = stack() if page_is_open() else []
-    if under and {key: under[-1].get(key) for key in page} == page:
+    open_already = bool(under) and {key: under[-1].get(key) for key in page} == page
+    if open_already and season is None:
         return
     if not under:
-        put("season.of", page["id"] if season is not None else "")
-        if season is not None:
-            put("season", str(season))
         put("from", "home" if xbmc.getCondVisibility("Window.IsActive(home)") else "search" if search_open() else "library")
-    keep_pages(json.dumps(titles.pushed(under, page, focused())))
+    if not open_already:
+        keep_pages(json.dumps(titles.pushed(under, page, focused())))
+    if season is not None:
+        put("season.of", page["id"])
+        put("season", str(season))
+        page = {**page, "land": (season, episode)}
+    elif not under:
+        put("season.of", "")
     show(page, not under)
 
 
@@ -734,9 +740,8 @@ def describe_again(_=""):
         show(held[-1], False)
 
 
-def ended(_=""):
-    """A film has ended: the row to continue has changed, and so has the page it was started from."""
-    area_home.refresh("list")
+def after_film():
+    """The page a film was started from has changed with it, and has its focus back."""
     held = stack()
     if held and wait_for(f"Window.IsActive({PAGE})", 20):
         show(held[-1], False, held[-1].get("focus") or ([802, 0] if held[-1]["kind"] in ("movie", "tvshow") else None))
@@ -930,7 +935,8 @@ def describe_show(page, say, faces):
     put("season", str(chosen))
     put("season.of", page["id"])
     same = sorted((one for one in episodes if one["season"] == chosen), key=lambda one: one["episode"])
-    put("p.row", same.index(following) if following in same else max(0, titles.season_card(same, None) - 1))
+    landing = next((one for one in same if (one["season"], one["episode"]) == page.get("land")), following)
+    put("p.row", same.index(landing) if landing in same else max(0, titles.season_card(same, None) - 1))
 
 
 def films_of(name):
@@ -2195,7 +2201,7 @@ def season_card(chip):
 
 
 COMMANDS = {"context_ok": context_ok, "season_card": season_card, "ok": ok, "episode_ok": episode_ok, "episode_hold": episode_hold, "play_page": play_page, "opened": opened, "page_done": page_done, "page_restore": page_restore, "genre": genre, "genres": genres, "sort": sort, "order": order, "filters": filters,
-            "shuffle": shuffle, "open": open_page, "person": lambda name, role="": open_page("person", name, role), "back": back, "describe_again": describe_again, "ended": ended,
+            "shuffle": shuffle, "open": open_page, "person": lambda name, role="": open_page("person", name, role), "back": back, "describe_again": describe_again,
             "play": play, "menu": menu_command, "episode_menu": episode_menu, "watched": watched, "lines": two_lines, "instead": instead, "info": info, "library": open_library, "switch_library": switch_library,
             "find": find, "music_names": build_names, "only": only, "result": result, "clear": clear, "tree": show_tree, "tree_ok": tree_ok, "tree_play": tree_play, "grouping": grouping, "library_view": library_view,
             "playlists_tab": playlists_tab, "playlist_open": playlist_open, "playlist_play": playlist_play, "playlist_shuffle": playlist_shuffle,

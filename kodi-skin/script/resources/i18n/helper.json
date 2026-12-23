@@ -1117,6 +1117,80 @@
   }
  },
  "segments": {
+  "PAGE": {
+   "en": {
+    "next": "Next episode"
+   },
+   "ru": {
+    "next": "Следующий эпизод"
+   },
+   "az": {
+    "next": "Növbəti epizod"
+   },
+   "bg": {
+    "next": "Следващ епизод"
+   },
+   "cs": {
+    "next": "Další epizoda"
+   },
+   "da": {
+    "next": "Næste episode"
+   },
+   "de": {
+    "next": "Nächste Episode"
+   },
+   "es": {
+    "next": "Siguiente episodio"
+   },
+   "fr": {
+    "next": "Épisode suivant"
+   },
+   "hu": {
+    "next": "Következő epizód"
+   },
+   "it": {
+    "next": "Episodio successivo"
+   },
+   "ja": {
+    "next": "次のエピソード"
+   },
+   "kk": {
+    "next": "Келесі бөлім"
+   },
+   "ko": {
+    "next": "다음 에피소드"
+   },
+   "nb": {
+    "next": "Neste episode"
+   },
+   "nl": {
+    "next": "Volgende aflevering"
+   },
+   "pl": {
+    "next": "Następny odcinek"
+   },
+   "pt": {
+    "next": "Próximo episódio"
+   },
+   "pt-PT": {
+    "next": "Episódio seguinte"
+   },
+   "sv": {
+    "next": "Nästa avsnitt"
+   },
+   "tr": {
+    "next": "Sonraki bölüm"
+   },
+   "uz": {
+    "next": "Keyingi qism"
+   },
+   "zh": {
+    "next": "下一集"
+   },
+   "zh-Hant": {
+    "next": "下一集"
+   }
+  },
   "TEXTS": {
    "en": {
     "intro": "Skip intro",

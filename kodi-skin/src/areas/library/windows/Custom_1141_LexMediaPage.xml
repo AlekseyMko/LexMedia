@@ -187,54 +187,20 @@
 							<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
 							<onleft>9000</onleft>
 							<onright>noop</onright>
-							<control type="group" id="8021">
-								<width>{{28}}</width>
-								<height>{{64}}</height>
-								<animation effect="zoom" start="100" end="105" time="120" tween="cubic" easing="out" center="{{78}},{{32}}" condition="Control.HasFocus(802) + !$EXP[lm_pointer]">Conditional</animation>
-								<repeat c,tint,ink="('!','lm_primaryRest','lm_text'),('','$VAR[LM_FocusFill]','$VAR[LM_FocusInk]')">
-								<control type="group">
-									<visible>[[c]]Control.HasFocus(802)</visible>
-									<control type="image">
-										<left>{{8}}</left>
-										<top>{{8}}</top>
-										<width>{{48}}</width>
-										<height>{{48}}</height>
-										<texture colordiffuse="[[tint]]">lexmedia/uhd/play_start.png</texture>
-									</control>
-									<repeat kind,x="('!',28),('',37)">
-									<control type="image">
-										<left>{{x}}</left>
-										<top>{{20}}</top>
-										<width>{{24}}</width>
-										<height>{{24}}</height>
-										<texture colordiffuse="[[ink]]">lexmedia/icons/PlayArrow.png</texture>
-										<visible>[[kind]]String.IsEqual(Window(home).Property(lm.p.kind),tvshow)</visible>
-									</control>
-									</repeat>
-								</control>
-								</repeat>
-							</control>
-							<control type="button" id="802">
-								<width min="{{150}}" max="{{500}}">auto</width>
-								<height>{{64}}</height>
-								<font>lm_strong</font>
-								<textcolor>lm_text</textcolor>
-								<focusedcolor>$VAR[LM_FocusInk]</focusedcolor>
-								<textoffsetx>{{50}}</textoffsetx>
-								<aligny>center</aligny>
-								<texturefocus border="{{48}},0,{{54}},0" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/play_end.png</texturefocus>
-								<texturenofocus border="{{48}},0,{{54}},0" colordiffuse="lm_primaryRest">lexmedia/[[canvas]]/play_end.png</texturenofocus>
-								<animation effect="zoom" start="100" end="105" time="120" tween="cubic" easing="out" center="{{70}},{{32}}" condition="Control.HasFocus(802) + !$EXP[lm_pointer]">Conditional</animation>
-								<label>$INFO[Window(home).Property(lm.p.play)]</label>
+							<include content="LM_PageButton">
+								<param name="id">802</param>
+								<param name="group">8021</param>
+								<param name="closer">String.IsEqual(Window(home).Property(lm.p.kind),tvshow)</param>
+								<param name="label">$INFO[Window(home).Property(lm.p.play)]</param>
+								<param name="up">SetFocus($VAR[LM_Above_title])</param>
+								<param name="down">SetFocus($VAR[LM_Below_title])</param>
 								<onfocus>ClearProperty(lm.menu,home)</onfocus>
 								<onfocus>SetProperty(lm.row,title,home)</onfocus>
-								<onup>SetFocus($VAR[LM_Above_title])</onup>
 								<ondown>SetProperty(lm.before.bar,$INFO[System.CurrentControlID],home)</ondown>
-								<ondown>SetFocus($VAR[LM_Below_title])</ondown>
 								<include content="LM_Ok">
 									<param name="call">LexMedia(play_page)</param>
 								</include>
-							</control>
+							</include>
 							<repeat id,icon,shown,click="(803,'lexmedia/icons/Shuffle.png','String.IsEqual(Window(home).Property(lm.p.kind),tvshow)','LexMedia(shuffle,page)'),(804,'lexmedia/icons/Trailer.png','!String.IsEmpty(Window(home).Property(lm.p.trailer))','PlayMedia($ESCINFO[Window(home).Property(lm.p.trailer)])'),(805,'$VAR[LM_WatchedIcon]','true','LexMedia(watched,page)'),(806,'lexmedia/icons/MoreVert.png','true','LexMedia(menu,page)')">
 							<include content="LM_RoundButton">
 								<param name="id">[[id]]</param>

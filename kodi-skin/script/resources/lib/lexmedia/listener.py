@@ -2,6 +2,7 @@
 
 A script of its own for every call would bring Kodi 21.3 on Python 3.14 down: interpreters that start and end together crash it.
 """
+import json
 import threading
 import time
 import traceback
@@ -47,6 +48,8 @@ class Listener(xbmc.Monitor):
             area_library.invalidate_trees(items=method == "VideoLibrary.OnRemove")
         if xbmc.getSkinDir() == SKIN and method in ("Player.OnAVStart", "Player.OnSeek", "Player.OnPause"):
             self.start(["music_keep"])
+        if xbmc.getSkinDir() == SKIN and method == "Player.OnStop":
+            self.start(["film_over", "1" if json.loads(data).get("end") else ""])
         arguments = calls.arguments(sender, method)
         if arguments is not None:
             self.start(arguments)
@@ -86,8 +89,9 @@ def art_enabled():
 
 
 def serve():
-    from . import area_settings
+    from . import area_settings, next_episode
 
+    next_episode.forget()
     listener = Listener()
     kodi.home().setProperty(LISTENING, "1")
     if xbmc.getSkinDir() == SKIN:  # another skin may have a list of its own under the same number
@@ -105,6 +109,8 @@ def serve():
                 area_settings.expect_theme_reset()
             away = returning = True
         else:
+            if away:
+                next_episode.forget()
             away = False
             if returning and not area_settings.skin_in_question():
                 returning = area_settings.theme_pending().exists()

@@ -7,6 +7,7 @@ from .translations import HELPER
 INTRO = r"(?:^|\b)(?:intro(?:duction)?|opening)(?:\b|$)|^op(?:\s?\d+)?$"
 CREDITS = r"(?:^|\b)(?:outro|credits?|ending)(?:\b|$)|^ed(?:\s?\d+)?$"
 TEXTS = HELPER["segments"]["TEXTS"]
+PAGE = HELPER["segments"]["PAGE"]
 SHOWN_S = {"intro": 7, "credits": 7, "next": 8}
 EARLY_S = 2
 
@@ -47,10 +48,6 @@ def next_at_credits(mode):
 
 def text_of(kind, spoken, upcoming=None):
     if kind == "next":
-        if not upcoming:
-            return ""
-        if upcoming.get("season", -1) < 0 or upcoming.get("episode", -1) < 0:
-            return upcoming["title"]
         return f"{titles.episode_code(upcoming['season'], upcoming['episode'], spoken)} · {upcoming['title']}"
     return TEXTS.get(spoken, TEXTS["en"])[kind]
 

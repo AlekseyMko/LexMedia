@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window type="dialog" id="1134">
+	<visible>!String.IsEmpty(Window(home).Property(lm.next.ready)) + !Player.HasVideo</visible>
+	<controls>
+		<control type="image">
+			<description>Stands over the window below from the frame in which the film ends until the page of the next episode opens. With a condition of its own the dialog is modeless, so no key ever comes here.</description>
+			<width>{{1280}}</width>
+			<height>{{720}}</height>
+			<texture colordiffuse="lm_background">lexmedia/white.png</texture>
+		</control>
+	</controls>
+</window>

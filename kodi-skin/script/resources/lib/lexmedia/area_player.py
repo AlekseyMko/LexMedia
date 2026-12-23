@@ -3,7 +3,7 @@ import time
 
 import xbmc
 
-from . import area_settings, kodi, music, panel, playback, prompt, video_sleep
+from . import area_settings, kodi, music, next_episode, panel, playback, prompt, video_sleep
 from .area_music import sleep_timer
 
 RESTART_AFTER_S = 3
@@ -11,7 +11,7 @@ RESTART_AFTER_S = 3
 TIME_STEPS = 120
 SLIDER_TRIES = 6
 SLIDER_STEPS = 8
-PANEL_WINDOW = 1131
+PANEL_WINDOW = prompt.SHEET
 PANEL_LIST = 50
 FIT_CYCLE = ("contain", "cover", "fill")
 FIT_VIEW_MODES = {"contain": "normal", "cover": "zoom", "fill": "stretch16x9"}
@@ -50,8 +50,14 @@ def toggle_setting(name):
     if name == "info":
         xbmc.executebuiltin("Skin.ToggleSetting(playback_info)", True)
     else:
+        held_back = prompt.held_back()
         area_settings.toggle("auto_play_next_episode")
+        if prompt.get("") == "next" and prompt.held_back():
+            prompt.withdraw()
+        next_episode.decide()
     show(kodi.home().getProperty("lm.panel"), place)
+    if name != "info" and held_back:
+        prompt.near_end_again()
 
 
 def tempo():
@@ -88,10 +94,12 @@ def choose(choice):
                 kodi.home().setProperty("lm.panel.row", choice)
                 kodi.home().setProperty("lm.panel.back", sheet)
                 break
-    elif action[0] == "sleep":
-        sleep_timer(action[1])
-    elif action[0] == "sleep_extend":
-        sleep_timer((sleep_left() or 0) + panel.EXTEND_MINUTES)
+    elif action[0] in ("sleep", "sleep_extend"):
+        held_back = prompt.held_back()
+        sleep_timer(action[1] if action[0] == "sleep" else (sleep_left() or 0) + panel.EXTEND_MINUTES)
+        next_episode.decide()
+        if held_back:
+            prompt.near_end_again()
     elif action[0] == "sleep_video":
         with video_sleep.lock:
             sleep_timer(0)
@@ -99,6 +107,7 @@ def choose(choice):
         if token:
             if prompt.get("") == "next":
                 prompt.withdraw()
+            next_episode.decide()
             video_sleep.watch(token)
     elif action[0] == "speed":
         steps = panel.tempo_steps(tempo(), action[1])
@@ -196,4 +205,5 @@ def panel_rows(kind):
 
 
 PAGES = {}
-COMMANDS = {"film_started": film_started, "fit": fit, "previous": previous, "panel": open_panel, "choose": choose, "chapter": prompt.chapter, "near_end": prompt.near_end, "prompt": prompt.press, "prompt_away": prompt.withdraw, "prompt_dismiss": prompt.dismiss}
+COMMANDS = {"film_started": film_started, "fit": fit, "previous": previous, "panel": open_panel, "choose": choose, "chapter": prompt.chapter, "near_end": prompt.near_end, "prompt": prompt.press, "prompt_away": prompt.withdraw, "prompt_dismiss": prompt.dismiss,
+            "next_ahead": next_episode.decide, "film_over": next_episode.film_over, "ended": next_episode.ended, "next_play": next_episode.play, "next_show": next_episode.open_show, "next_home": next_episode.open_home}
