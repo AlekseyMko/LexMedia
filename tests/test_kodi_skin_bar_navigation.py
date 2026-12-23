@@ -108,12 +108,11 @@ def test_mini_player_up_uses_only_the_saved_origin_when_present():
     player = root.find("include[@name='LM_MiniPlayer']")
     for control_id in range(8000, 8009):
         control = player.find(f".//control[@id='{control_id}']")
-        blocked, origin, fallback = control.findall("onup")
-        assert (blocked.text, blocked.get("condition")) == ("5000", "$EXP[lm_menu_blocked]")
+        origin, fallback = control.findall("onup")
         assert origin.text == "SetFocus($INFO[Window(home).Property(lm.before.bar)])"
-        assert origin.get("condition") == "![$EXP[lm_menu_blocked]] + !String.IsEmpty(Window(home).Property(lm.before.bar))"
+        assert origin.get("condition") == "!String.IsEmpty(Window(home).Property(lm.before.bar))"
         assert fallback.text == "$PARAM[above]"
-        assert fallback.get("condition") == "![$EXP[lm_menu_blocked]] + String.IsEmpty(Window(home).Property(lm.before.bar))"
+        assert fallback.get("condition") == "String.IsEmpty(Window(home).Property(lm.before.bar))"
 
 
 def test_leaving_bar_for_a_menu_destination_discards_the_old_origin():

@@ -294,7 +294,7 @@ def test_every_number_has_the_same_kind_of_list():
 def test_every_number_that_is_allowed_has_one_row_with_the_check(drawn):
     for name in NUMBER_LISTS:
         item, rows = pages.entries()[name], pages.page_rows(f"pick_{name}")
-        opener = control(drawn, next(row["control"] for page in pages.tree() for row in pages.page_rows(page) if row.get("opens") == f"pick_{name}"))
+        opener = control(drawn, pages.above(f"pick_{name}"))
         for number in [*range(item["min"], item["max"] + 1), *([""] if item["how"] == "skin" else [])]:
             values = {pages.number_source(item): str(number)}
             chosen = [row for row in rows if holds(row["state"], values)]
@@ -317,10 +317,9 @@ def test_a_number_beyond_what_can_be_typed_has_a_row_too(drawn):
 def test_ok_and_right_never_lead_to_a_row_that_hides(drawn):
     """Before the first look at Kodi's settings no value applies."""
     for name in NUMBER_LISTS:
-        opener = next(row for page in pages.tree() for row in pages.page_rows(page) if row.get("opens") == f"pick_{name}")
         shown = [row["control"] for row in pages.page_rows(f"pick_{name}") if not row.get("visible")]
         for tag in ("onclick", "onright"):
-            target = pressed(control(drawn, opener["control"]), tag, {})[-1]
+            target = pressed(control(drawn, pages.above(f"pick_{name}")), tag, {})[-1]
             assert int(target[9:-1]) in shown, (name, tag)
 
 
@@ -338,9 +337,9 @@ def test_the_pointer_over_nothing_does_not_lose_the_row(canvas, scale):
         for tag, target in (("onup", pages.LIST), ("ondown", pages.LIST), ("onright", pages.LIST), ("onleft", pages.WAY_UP), ("onback", pages.WAY_UP)):
             assert actions(below, tag) == [str(target)], tag  # an Action here would run while this button has the focus, and so call itself for ever
         way_up = window.find(f"controls/control[@id='{pages.WAY_UP}']")
-        assert pressed(way_up, "onfocus", {PROPERTY.format("row"): "150"}) == [f"SetFocus($INFO[{PROPERTY.format('row')}])", "Action(Left)"]  # by way of the group the key would come first
-        assert pressed(way_up, "onfocus", {}) == [f"SetFocus({pages.PANE})", "Action(Left)"]
-        assert actions(below, "onclick") == [f"SetFocus({pages.LIST})"]
+        assert pressed(way_up, "onfocus", {PROPERTY.format("row"): "150"}) == [pages.FOLD_MENU, f"SetFocus($INFO[{PROPERTY.format('row')}])", "Action(Left)"]  # by way of the group the key would come first
+        assert pressed(way_up, "onfocus", {}) == [pages.FOLD_MENU, f"SetFocus({pages.PANE})", "Action(Left)"]
+        assert actions(below, "onclick") == [f"SetFocus({pages.LIST})"] and actions(below, "onfocus") == [pages.FOLD_MENU]
         default = group.find("defaultcontrol")
         assert (default.text, default.get("always")) == (str(pages.WAY_IN), "true") and group.find("control").get("id") == str(pages.WAY_IN)
         opened = [node.text for node in window.findall("onload") if node.get("condition") == f"Control.HasFocus({pages.CATCHER})"]
@@ -352,8 +351,8 @@ def test_the_way_in_leads_to_the_row_that_had_the_focus(drawn):
     for page in pages.tree():
         for row in pages.page_rows(page):
             values = focused(control(drawn, row["control"]), {})
-            assert pressed(way_in, "onfocus", values) == [f"SetFocus($INFO[{PROPERTY.format('row')}])"] and values[PROPERTY.format("row")] == str(row["control"])
-    assert pressed(way_in, "onfocus", focused(control(drawn, pages.PROFILE), {})) and pressed(way_in, "onfocus", {}) == [f"SetFocus({pages.PANE})"]
+            assert pressed(way_in, "onfocus", values) == [pages.FOLD_MENU, f"SetFocus($INFO[{PROPERTY.format('row')}])"] and values[PROPERTY.format("row")] == str(row["control"])
+    assert pressed(way_in, "onfocus", focused(control(drawn, pages.PROFILE), {})) and pressed(way_in, "onfocus", {}) == [pages.FOLD_MENU, f"SetFocus({pages.PANE})"]
 
 
 def test_a_row_that_the_pointer_only_passes_in_the_right_column_is_not_remembered(drawn):
@@ -374,17 +373,14 @@ def test_the_side_menu_and_the_player_bar_lead_back_below_the_first_level(skin_b
     for button in buttons:
         ways = [node.get("content") or node.tag for node in button if node.tag in ("onup", "ondown", "onleft") or node.get("content") == "LM_MenuBlocked"]
         assert ways[0] == "LM_MenuBlocked", "Kodi goes to the first control that a key names"
-        assert {node.get("condition") for node in button if node.text == "SetProperty(lm.menu,open,home)"} == {f"![{blocked}]"}
     assert includes.findtext("expression[@name='lm_menu_open']").endswith(f"![{blocked}]")
     assert {node.findtext("param[@name='content']") for page in pages.WINDOWS for node in window_of(page).iter("include") if node.get("content") == "LM_SideMenu"} == {str(pages.LIST)}
     music = ET.parse(skin_built / "xml/Includes_LexMedia_Music.xml").getroot()
     bar = [node for node in music.iter("control") if any(one.text == "9009" for one in node.findall("onback"))]
     assert len(bar) > 5
     for button in bar:
-        for tag, target in (("onup", pages.LIST), ("onback", pages.WAY_UP)):
-            first, *others = button.findall(tag)
-            assert (first.text, first.get("condition")) == (str(target), blocked)
-            assert others and all(node.get("condition").startswith(f"![{blocked}] + ") for node in others), "lm.before.bar may name a row of another level"
+        remembered = [node.get("condition") for node in button.findall("onfocus") if node.text == f"SetProperty(lm.before.bar,$INFO[{PROPERTY.format('row')}],home)"]
+        assert remembered == [f"Control.IsVisible({pages.CATCHER})"], "the pointer comes to the bar without a word about the row"
     left = next(node for node in bar if node.get("id") == "8000").findall("onleft")
     assert [(node.text, node.get("condition")) for node in left[1:]] == [(str(pages.WAY_UP), blocked), ("9000", None)]
 

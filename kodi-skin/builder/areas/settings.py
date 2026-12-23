@@ -356,7 +356,7 @@ def number_rows(item):
             rows.append({"label": f"$VAR[LMV_{item['id']}]", "state": between, "visible": between, "click": "noop"})
         if step is not None:
             rows.append({"label": number_label(item, step), "state": f"String.IsEqual({source},{step})" + (f" | String.IsEmpty({source})" if step == usual else ""),
-                         "click": f"Skin.SetString({item['name']},{step})" if item["how"] == "skin" else f"LexMedia(set,{item['id']},{step})"})
+                         "click": choose(item, str(step)) if item["how"] == "skin" else f"LexMedia(set,{item['id']},{step})"})
     return rows + ([{"title": HELP["own_number"], "state": "false", "click": f"LexMedia(number,{item['id']})"}] if typed else [])
 
 
@@ -897,10 +897,6 @@ def level_expressions():
         + f'\t<expression name="lm_menu_blocked">Control.IsVisible({CATCHER}) + $EXP[lm_set_1]</expression>\n'
 
 
-def is_shown(name, level):
-    return f"String.IsEqual({shown_at(level)},{name}){after_reload(page for page in reloading() if name in trail(page))}"
-
-
 def on_level(level):
     return f"$EXP[lm_set_{level}]" if level else "true"
 
@@ -1013,8 +1009,9 @@ def group_xml(*parts):
 
 def column_xml(c, name, level, share, *parts):
     """One column on the surface. The one on the right stays until the surface has moved when the focus goes back by a level, and changes at once otherwise."""
-    before = on_level(level - 1)
-    return group_xml(f"<left>{c.u(level * STEP)}</left>\n<visible>[{is_shown(name, level)}] + [{before}]</visible>\n",
+    pages = [page for page in reloading() if name in trail(page)]
+    there, before = f"String.IsEqual({shown_at(level)},{name}){after_reload(pages)}", on_level(level - 1)
+    return group_xml(f"<left>{c.u(level * STEP)}</left>\n<visible>[{there}] + [{before}]</visible>\n",
                      f'<animation effect="fade" start="100" end="100" time="{SLIDE_MS}" condition="![{before}] + ![$EXP[lm_reduced]]">Hidden</animation>\n' if level > 1 else "",
                      dimmed(level, share) if share < 100 else "", *parts)
 
@@ -1250,14 +1247,17 @@ def sample_xml(c, name, level, theme):
                       + label(c, 22, TOP + 16, 220, 26,"lm_body", colours["text"], text_label(HELP["sample"])) + bars)
 
 
+FOLD_MENU = "ClearProperty(lm.menu,home)"
 TO_THE_ROW = [(f"!String.IsEmpty({ROW_WITH_FOCUS})", f"SetFocus($INFO[{ROW_WITH_FOCUS}])"), (f"String.IsEmpty({ROW_WITH_FOCUS})", f"SetFocus({PANE})")]
 
 
+def unseen_button(control, width, height, *parts):
+    return f'<control type="button" id="{control}">\n<width>{width}</width>\n<height>{height}</height>\n<texturefocus/>\n<texturenofocus/>\n<label/>\n' + "".join(parts) + "</control>\n"
+
+
 def crossing_xml(control, actions):
-    """A button that nobody sees and that only passes the focus on."""
-    ways = "".join(actions_xml(tag, [PANE]) for tag in ("onup", "ondown", "onleft", "onright"))
-    return (f'<control type="button" id="{control}">\n<width>1</width>\n<height>1</height>\n<texturefocus/>\n<texturenofocus/>\n<label/>\n'
-            + actions_xml("onfocus", actions) + ways + "</control>\n")
+    """A button that only passes the focus on. The side menu is folded again, since the focus is no longer there."""
+    return unseen_button(control, 1, 1, actions_xml("onfocus", [FOLD_MENU, *actions]), *(actions_xml(tag, [PANE]) for tag in ("onup", "ondown", "onleft", "onright")))
 
 
 def way_in_xml():
@@ -1276,9 +1276,8 @@ def catcher_xml(canvas):
     """The pointer takes the focus from a row when it moves over nothing. Kodi would then begin at the first row with the next key, or leave the settings with
     Back. This button below everything has the focus instead."""
     c = Canvas(canvas)
-    keys = "".join(actions_xml(tag, [LIST]) for tag in ("onup", "ondown", "onright")) + "".join(actions_xml(tag, [WAY_UP]) for tag in ("onleft", "onback"))
-    return (f'<control type="button" id="{CATCHER}">\n<width>{c.u(1280)}</width>\n<height>{c.u(720)}</height>\n<texturefocus/>\n<texturenofocus/>\n<label/>\n'
-            f"{keys}<onclick>SetFocus({LIST})</onclick>\n</control>\n")
+    return unseen_button(CATCHER, c.u(1280), c.u(720), actions_xml("onfocus", [FOLD_MENU]), *(actions_xml(tag, [LIST]) for tag in ("onup", "ondown", "onright")),
+                         *(actions_xml(tag, [WAY_UP]) for tag in ("onleft", "onback")), actions_xml("onclick", [f"SetFocus({LIST})"]))
 
 
 def surface_xml(canvas):
@@ -1340,8 +1339,7 @@ def kodi_leave_button():
     """Right and OK turn round, every other key closes the window at once and is given on to the page Advanced."""
     back = actions_xml("onclick", ["ClearProperty(lm.settings.leaving,home)", "SetFocus(3)"]) + actions_xml("onright", ["ClearProperty(lm.settings.leaving,home)", 3])
     on = "".join(actions_xml(f"on{key.lower()}", [f"LexMedia(leave_kodi,{key})"]) for key in ("Up", "Down", "Left"))
-    return (f'<control type="button" id="{LEAVE}">\n<width>1</width>\n<height>1</height>\n<texturefocus/>\n<texturenofocus/>\n<label/>\n{back}{on}'
-            + actions_xml("onback", ["LexMedia(leave_kodi,Left)", 3]) + "</control>\n")
+    return unseen_button(LEAVE, 1, 1, back, on, actions_xml("onback", ["LexMedia(leave_kodi,Left)", 3]))
 
 
 def kodi_opening(start):

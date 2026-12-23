@@ -154,7 +154,7 @@ def apply(entry, given):
     if entry["setting"] == settingmap.SEEK:
         for one in entries().values():
             if one.get("setting") == settingmap.SEEK:
-                mirror_setting(one, settingmap.seek_value(one, written[settingmap.SEEK]))
+                mirror_setting(one, settingmap.to_original(one, written[settingmap.SEEK]))
         return
     mirror_setting(entry, given)
 

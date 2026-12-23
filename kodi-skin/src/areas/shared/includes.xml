@@ -361,19 +361,19 @@
 					<onclick condition="![$PARAM[plain]]">ClearProperty(lm.menu,home)</onclick>
 					<onclick condition="![$PARAM[plain]]">ActivateWindow(MusicPlaylist)</onclick>
 					<include content="LM_MenuBlocked"/>
-					<onup condition="![$EXP[lm_menu_blocked]]">SetProperty(lm.menu,open,home)</onup>
+					<onup>SetProperty(lm.menu,open,home)</onup>
 					<onup condition="$PARAM[upif]">$PARAM[upto]</onup>
 					<repeat n="1..8">
 					<onup condition="$PARAM[u[[n]]if]">$PARAM[u[[n]]to]</onup>
 					</repeat>
 					<onup>$PARAM[up]</onup>
-					<ondown condition="![$EXP[lm_menu_blocked]]">SetProperty(lm.menu,open,home)</ondown>
+					<ondown>SetProperty(lm.menu,open,home)</ondown>
 					<ondown condition="$PARAM[downif]">$PARAM[downto]</ondown>
 					<repeat n="1..8">
 					<ondown condition="$PARAM[d[[n]]if]">$PARAM[d[[n]]to]</ondown>
 					</repeat>
 					<ondown>$PARAM[down]</ondown>
-					<onleft condition="![$EXP[lm_menu_blocked]]">SetProperty(lm.menu,open,home)</onleft>
+					<onleft>SetProperty(lm.menu,open,home)</onleft>
 					<onright>SetProperty(lm.menu.last,$PARAM[id],home)</onright>
 					<onright>SetProperty(lm.menu.last.in,$INFO[Window.Property(xmlfile)],home)</onright>
 					<onright>5000</onright>
@@ -896,9 +896,9 @@
 						<texturenofocus/>
 						<label/>
 						<include content="LM_MenuBlocked"/>
-						<onup condition="![$EXP[lm_menu_blocked]]">SetProperty(lm.menu,open,home)</onup>
+						<onup>SetProperty(lm.menu,open,home)</onup>
 						<onup>9006</onup>
-						<ondown condition="![$EXP[lm_menu_blocked]]">SetProperty(lm.menu,open,home)</ondown>
+						<ondown>SetProperty(lm.menu,open,home)</ondown>
 						<onleft>noop</onleft>
 						<onright>$PARAM[content]</onright>
 						<onclick>ActivateWindow(shutdownmenu)</onclick>
