@@ -1209,6 +1209,18 @@ def test_a_cover_left_by_a_helper_or_a_skin_that_went_away_is_taken_down(kodi, m
     assert seen[0] == "" and shown(kodi, "ready") == ""
 
 
+def test_the_keys_go_before_the_service_waits_for_its_last_work(kodi, monkeypatch):
+    """OK in Music and Videos goes through the service, which hears nothing any more while it waits."""
+    sys.modules["xbmc"].Monitor = object
+    listener, order = kodi.module("listener"), []
+    keys = SimpleNamespace(settle=lambda: None, leave=lambda: order.append("keys"))
+    monkeypatch.setattr(listener.own_keys, "Keys", lambda: keys)
+    working = SimpleNamespace(join=lambda _: order.append("work"))
+    monkeypatch.setattr(listener, "Listener", lambda: SimpleNamespace(start=lambda _: None, waitForAbort=lambda _: True, art=None, worker=working, running=[working]))
+    listener.serve()
+    assert order[:3] == ["keys", "work", "work"]
+
+
 def test_the_show_opens_on_the_next_episode_under_the_cover(kodi, monkeypatch):
     kodi.call("next_ahead")
     ends(kodi)

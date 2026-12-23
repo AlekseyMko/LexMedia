@@ -142,6 +142,7 @@ def attend(keys):
             listener.worker = threading.Thread(target=listener.warm_art)
             listener.worker.start()
     kodi.home().clearProperty(LISTENING)
+    keys.leave()
     if listener.worker:
         listener.worker.join(STOP_WITHIN_S)
     for thread in listener.running:

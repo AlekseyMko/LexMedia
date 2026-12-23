@@ -38,7 +38,7 @@ def kodi(monkeypatch, tmp_path):
     monkeypatch.setattr(own_keys, "SHIPPED", shipped)
     monkeypatch.setattr(own_keys, "RELEASED", {hashlib.sha256(OLD).hexdigest()})
     kodi.new = own_keys.Keys
-    kodi.file = kodi.profile / own_keys.NAME
+    kodi.file = kodi.master / own_keys.NAME
     kodi.copied = kodi.profile / own_keys.COPIED
     return kodi
 
@@ -55,8 +55,14 @@ def test_the_keys_are_there_right_after_the_start_and_kodi_reads_them_once(kodi)
     assert kodi.calls == [RELOAD]
 
 
+def test_kodi_reads_the_keys_before_all_files_of_the_viewer_whatever_the_profile(kodi):
+    """Kodi reads the folder of the master profile first, for every profile."""
+    kodi.new().settle()
+    assert found(kodi.file) == SHIPPED and not kodi.profile.exists()
+
+
 def test_an_older_file_is_brought_up_to_date(kodi):
-    kodi.profile.mkdir(parents=True)
+    kodi.master.mkdir(parents=True)
     kodi.file.write_bytes(b"<keymap>older</keymap>")
     kodi.new().settle()
     assert found(kodi.file) == SHIPPED
@@ -97,7 +103,7 @@ def test_nothing_is_touched_where_nothing_is_to_do(kodi):
     keys = kodi.new()
     keys.settle()
     keys.leave()
-    assert not kodi.profile.exists()
+    assert not kodi.profile.exists() and not kodi.master.exists()
     assert kodi.calls == []
 
 
@@ -142,6 +148,30 @@ def test_keys_that_could_not_be_taken_away_go_at_the_next_look(kodi, monkeypatch
     assert kodi.calls == [RELOAD] * 2
 
 
+def test_a_copy_that_cannot_be_removed_does_not_keep_the_new_keys_away(kodi, monkeypatch):
+    kodi.copied.parent.mkdir(parents=True)
+    kodi.copied.write_bytes(OLD)
+    unlink = Path.unlink
+
+    def locked(path, **how):
+        if path == kodi.copied:
+            raise PermissionError
+        unlink(path, **how)
+
+    monkeypatch.setattr(Path, "unlink", locked)
+    kodi.new().settle()
+    assert found(kodi.file) == SHIPPED
+    assert kodi.calls == [RELOAD]
+
+
+def test_the_copy_stays_when_the_new_keys_cannot_be_written(kodi, monkeypatch):
+    kodi.copied.parent.mkdir(parents=True)
+    kodi.copied.write_bytes(OLD)
+    monkeypatch.setattr(sys.modules["lexmedia.own_keys"], "replace_contents", Mock(side_effect=OSError))
+    kodi.new().settle()
+    assert found(kodi.copied) == OLD
+
+
 def test_a_folder_that_stays_closed_is_told_once(kodi, monkeypatch):
     module = sys.modules["lexmedia.own_keys"]
     monkeypatch.setattr(module, "replace_contents", Mock(side_effect=PermissionError))
@@ -167,8 +197,8 @@ def test_the_files_of_the_viewer_are_read_after_ours(kodi):
 
 
 def test_a_folder_that_cannot_be_written_does_not_stop_the_helper(kodi):
-    kodi.profile.parent.mkdir(parents=True)
-    kodi.profile.write_text("not a folder")
+    kodi.master.parent.mkdir(parents=True)
+    kodi.master.write_text("not a folder")
     kodi.new().settle()
     assert kodi.calls == []
 

@@ -233,3 +233,11 @@ def test_a_file_from_before_the_remotes_is_still_ours(settings):
     keyfile(profile).write_text(WITHOUT_REMOTE)
     area.keys_changed("ok_menu")
     assert not flags and not dialog.ok.called and "<remote><up>VolumeUp</up><down>VolumeDown</down></remote>" in keyfile(profile).read_text()
+
+
+def test_choices_that_cannot_be_read_do_not_stop_the_start(settings, monkeypatch):
+    area, _, builtin, dialog, _, _ = settings
+    area.keys_changed("ok_menu")
+    monkeypatch.setattr(area, "file_contents", Mock(side_effect=PermissionError))
+    area.renew_keys()
+    assert not dialog.ok.called

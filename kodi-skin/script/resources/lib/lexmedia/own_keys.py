@@ -37,9 +37,9 @@ def reload():
 
 class Keys:
     def __init__(self):
-        folders = [Path(xbmcvfs.translatePath(f"special://{profile}/keymaps/")) for profile in ("profile", "masterprofile")]
-        self.file = folders[0] / NAME
-        self.copies = [folder / COPIED for folder in folders]
+        mine, everyones = (Path(xbmcvfs.translatePath(f"special://{profile}/keymaps/")) for profile in ("profile", "masterprofile"))
+        self.file = everyones / NAME  # Kodi reads this folder for every profile, and first
+        self.copies = [mine / COPIED, everyones / COPIED]
         self.laid = None
         self.unheard = self.failed = False
 
@@ -57,21 +57,20 @@ class Keys:
         """What does not succeed is tried again at the next look."""
         if wanted is not self.laid:
             try:
-                self.unheard = self.write(file_contents(SHIPPED) if wanted else None) or self.unheard
+                self.write(file_contents(SHIPPED) if wanted else None)
+                self.laid, self.failed = wanted, False
             except OSError as problem:
                 if not self.failed:
                     xbmc.log(f"script.lexmedia: the keys could not be written: {type(problem).__name__}", xbmc.LOGWARNING)
                 self.failed = True
-                return
-            self.laid, self.failed = wanted, False
         if self.unheard:
             self.unheard = not reload()
 
     def write(self, text):
-        old = [copy for copy in self.copies if text and known(copy)]
-        for copy in old:
-            copy.unlink(missing_ok=True)
-        if file_contents(self.file) == text:
-            return bool(old)
-        replace_contents(self.file, text)
-        return True
+        if file_contents(self.file) != text:
+            replace_contents(self.file, text)
+            self.unheard = True
+        for copy in self.copies if text else ():
+            if known(copy):
+                copy.unlink()
+                self.unheard = True

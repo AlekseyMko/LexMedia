@@ -219,14 +219,17 @@
 					<visible>Control.HasFocus($PARAM[list])</visible>
 				</control>
 				</repeat>
+				<repeat kodis,seen="(1,'String.StartsWith(ListItem.Icon,Default)'),(0,'!String.IsEmpty(ListItem.Icon) + !String.StartsWith(ListItem.Icon,Default)')">
 				<control type="image">
 					<left>{{14}}</left>
 					<top>{{10}}</top>
 					<width>{{28}}</width>
 					<height>{{28}}</height>
 					<aspectratio>keep</aspectratio>
-					<texture>$INFO[ListItem.Icon]</texture>
+					<texture[[' colordiffuse="' + ink + '"' if kodis else '']]>$INFO[ListItem.Icon]</texture>
+					<visible>[[seen]]</visible>
 				</control>
+				</repeat>
 				<control type="label">
 					<left>{{56}}</left>
 					<width>{{330}}</width>
@@ -274,15 +277,17 @@
 					<visible>Control.HasFocus($PARAM[list])</visible>
 				</control>
 				</repeat>
+				<repeat kodis,seen="(1,'String.StartsWith(ListItem.Icon,Default)'),(0,'!String.IsEmpty(ListItem.Icon) + !String.StartsWith(ListItem.Icon,Default)')">
 				<control type="image">
 					<left>{{12}}</left>
 					<top>{{12}}</top>
 					<width>{{48}}</width>
 					<height>{{48}}</height>
 					<aspectratio>keep</aspectratio>
-					<texture>$INFO[ListItem.Icon]</texture>
-					<visible>!String.IsEmpty(ListItem.Icon)</visible>
+					<texture[[' colordiffuse="' + ink + '"' if kodis else '']]>$INFO[ListItem.Icon]</texture>
+					<visible>[[seen]]</visible>
 				</control>
+				</repeat>
 				<repeat shift,seen="(16,'String.IsEmpty(ListItem.Icon)'),(72,'!String.IsEmpty(ListItem.Icon)')">
 				<control type="group">
 					<left>{{shift}}</left>

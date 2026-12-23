@@ -74,3 +74,16 @@ def test_an_icon_on_a_dark_circle_is_light_in_every_theme(windows):
     pairs = {pair for root in windows.values() for pair in ground_and_ink(root)}
     assert {ink for ground, ink in pairs if ground.endswith("1F1F1F")} == {"FFEDEDED"}
     assert {ink for ground, ink in pairs if ground == "$VAR[LM_WatchedRest]"} == {"$VAR[LM_WatchedInk]"}
+
+
+@pytest.mark.parametrize("place", ["LM_FileRows", "LM_DetailRows", "FileBrowser"])
+def test_kodis_own_white_icons_take_the_ink_of_their_row(windows, place):
+    """Kodi draws DefaultFolder.png and its kin in white; the picture of a file or an add-on keeps its colours."""
+    root = windows.get(place) or next(node for tree in windows.values() for node in tree.findall("include") if node.get("name") == place)
+    layouts = [layout for kind in ("itemlayout", "focusedlayout") for layout in root.iter(kind)]
+    drawn = [{control.findtext("visible"): control.find("texture").get("colordiffuse") for control in layout.findall("control") if control.findtext("texture") == "$INFO[ListItem.Icon]"} for layout in layouts]
+    drawn = [(layout, icons) for layout, icons in zip(layouts, drawn) if icons]
+    assert len(drawn) == 2
+    for layout, icons in drawn:
+        ink = next(layout.iter("textcolor")).text
+        assert icons == {"String.StartsWith(ListItem.Icon,Default)": ink, "!String.IsEmpty(ListItem.Icon) + !String.StartsWith(ListItem.Icon,Default)": None}

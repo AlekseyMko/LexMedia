@@ -525,9 +525,9 @@ def renew_keys():
         text = key_text(bound_keys(), key_choices())
         target = Path(xbmcvfs.translatePath(KEYMAP))
         old, new = without_remote(text).encode("utf-8"), text.encode("utf-8")
-        if old == new or target.is_symlink() or file_contents(target) not in (old, old.replace(b"\n", b"\r\n")):
-            return
         try:
+            if old == new or target.is_symlink() or file_contents(target) not in (old, old.replace(b"\n", b"\r\n")):
+                return
             replace_contents(target, new)
         except OSError:
             return

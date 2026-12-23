@@ -250,7 +250,8 @@ def test_chosen_oled_stays_oled(helper):
 def test_the_service_looks_after_the_keys_and_takes_them_away_at_its_end(helper):
     kodi = Kodi("forest", "forest")
     helper(kodi, lambda: None, lambda: None)
-    assert [call[0] for call in helper.keys.mock_calls] == ["settle"] * 3 + ["leave"]
+    calls = [call[0] for call in helper.keys.mock_calls]
+    assert calls[:4] == ["settle"] * 3 + ["leave"] and "settle" not in calls[4:]
 
 
 def test_the_keys_go_too_when_the_service_breaks(helper):
