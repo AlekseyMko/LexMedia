@@ -39,6 +39,7 @@ def holds(condition, values):
     for name, meaning in levels.items():
         condition = condition.replace(f"$EXP[{name}]", f"[{meaning}]")
     text = condition.replace("$EXP[lm_reduced]", "False")
+    text = re.sub(r"Control\.HasFocus\((\d+)\)", lambda found: str(values.get("focus") == found[1]), text)
     text = re.sub(r"String\.IsEqual\(((?:Skin\.String|Window\(home\)\.Property)\([\w.]+\)),([^)]*)\)", lambda found: str(values.get(found[1], "") == found[2]), text)
     text = re.sub(r"String\.IsEmpty\(((?:Skin\.String|Window\(home\)\.Property)\([\w.]+\))\)", lambda found: str(not values.get(found[1])), text)
     text = re.sub(r"Integer\.Is(Greater|Less)\((Skin\.String\(\w+\)),(-?\d+)\)", lambda found: str(values.get(found[2], "") != "" and (int(values[found[2]]) > int(found[3])) == (found[1] == "Greater") and int(values[found[2]]) != int(found[3])), text)
@@ -305,35 +306,69 @@ def test_every_number_that_is_allowed_has_one_row_with_the_check(drawn):
             assert not holds(rows[-1]["state"], {pages.number_source(item): "7"})
 
 
-def open_list(values):
-    """The list that $VAR[LM_SettingsList] names."""
-    variable = ET.fromstring(pages.open_list_variable())
-    return next(node.text for node in variable if holds(node.get("condition", "true"), values))
+def test_a_number_beyond_what_can_be_typed_has_a_row_too(drawn):
+    """Kodi's own page of settings offers jumps of 180 s and more."""
+    values = {"Skin.String(k_seek_time_large)": "180"}
+    chosen = [row for row in pages.page_rows("pick_seek_time_large") if holds(row["state"], values)]
+    assert len(chosen) == 1 and holds(chosen[0]["visible"], values)
+    assert pressed(control(drawn, row_of("video_playback", "seek_time_large")["control"]), "onclick", values)[-1] == f"SetFocus({chosen[0]['control']})"
+
+
+def test_ok_and_right_never_lead_to_a_row_that_hides(drawn):
+    """Before the first look at Kodi's settings no value applies."""
+    for name in NUMBER_LISTS:
+        opener = next(row for page in pages.tree() for row in pages.page_rows(page) if row.get("opens") == f"pick_{name}")
+        shown = [row["control"] for row in pages.page_rows(f"pick_{name}") if not row.get("visible")]
+        for tag in ("onclick", "onright"):
+            target = pressed(control(drawn, opener["control"]), tag, {})[-1]
+            assert int(target[9:-1]) in shown, (name, tag)
+
+
+def window_of(page, canvas="xml"):
+    return ET.fromstring(pages.page_window(page, canvas).split("?>", 1)[1])
 
 
 @pytest.mark.parametrize("canvas,scale", CANVASES)
-def test_the_pointer_over_nothing_does_not_lose_the_open_page(drawn, canvas, scale):
+def test_the_pointer_over_nothing_does_not_lose_the_row(canvas, scale):
     """Kodi gives a key without a focus to the first row of the window, and with Back it closes the window."""
     for page in pages.WINDOWS:
-        below = ET.fromstring(pages.page_window(page, canvas).split("?>", 1)[1]).find("controls")[0]
+        window = window_of(page, canvas)
+        below, group = window.find("controls")[0], window.find(f"controls/control[@id='{pages.LIST}']")
         assert below.get("id") == str(pages.CATCHER) and (float(below.findtext("width")) / scale, float(below.findtext("height")) / scale) == (1280, 720)
-        assert not below.findall("onfocus")
-        for tag, then in (("onup", []), ("ondown", []), ("onright", []), ("onclick", []), ("onleft", ["Action(Left)", "5000"]), ("onback", ["Action(Back)", "5000"])):
-            assert actions(below, tag) == ["SetFocus($VAR[LM_SettingsList])", *then]
+        for tag, target in (("onup", pages.LIST), ("ondown", pages.LIST), ("onright", pages.LIST), ("onleft", pages.WAY_UP), ("onback", pages.WAY_UP)):
+            assert actions(below, tag) == [str(target)], tag  # an Action here would run while this button has the focus, and so call itself for ever
+        way_up = window.find(f"controls/control[@id='{pages.WAY_UP}']")
+        assert pressed(way_up, "onfocus", {PROPERTY.format("row"): "150"}) == [f"SetFocus($INFO[{PROPERTY.format('row')}])", "Action(Left)"]  # by way of the group the key would come first
+        assert pressed(way_up, "onfocus", {}) == [f"SetFocus({pages.PANE})", "Action(Left)"]
+        assert actions(below, "onclick") == [f"SetFocus({pages.LIST})"]
+        default = group.find("defaultcontrol")
+        assert (default.text, default.get("always")) == (str(pages.WAY_IN), "true") and group.find("control").get("id") == str(pages.WAY_IN)
+        opened = [node.text for node in window.findall("onload") if node.get("condition") == f"Control.HasFocus({pages.CATCHER})"]
+        assert opened == [f"SetFocus({pages.LIST if page == 'hub' else pages.page_rows(page)[0]['control']})"], "the pointer was over nothing when the window closed"
+
+
+def test_the_way_in_leads_to_the_row_that_had_the_focus(drawn):
+    way_in = ET.fromstring(pages.way_in_xml())
     for page in pages.tree():
         for row in pages.page_rows(page):
-            assert open_list(focused(control(drawn, row["control"]), {})) == str(pages.list_of(page)), (page, row["id"])
-    assert open_list({}) == str(pages.PANE)
-    assert open_list({"Skin.String(settings_page)": "pick_language"}) == str(pages.list_of("pick_language"))
+            values = focused(control(drawn, row["control"]), {})
+            assert pressed(way_in, "onfocus", values) == [f"SetFocus($INFO[{PROPERTY.format('row')}])"] and values[PROPERTY.format("row")] == str(row["control"])
+    assert pressed(way_in, "onfocus", focused(control(drawn, pages.PROFILE), {})) and pressed(way_in, "onfocus", {}) == [f"SetFocus({pages.PANE})"]
 
 
-def test_the_side_menu_leads_back_below_the_first_level(skin_built):
+def test_a_row_that_the_pointer_only_passes_in_the_right_column_is_not_remembered(drawn):
+    button = control(drawn, row_of("video_playback", "match_refresh_rate")["control"])
+    remember = f"SetProperty(lm.settings.row,{button.get('id')},home)"
+    assert remember not in pressed(button, "onfocus", {PROPERTY.format("way"): "0"})
+    assert remember in pressed(button, "onfocus", {PROPERTY.format("way"): "1"}) and remember in pressed(button, "onclick", {PROPERTY.format("way"): "0"})
+
+
+def test_the_side_menu_and_the_player_bar_lead_back_below_the_first_level(skin_built):
     blocked = "$EXP[lm_menu_blocked]"
     includes = ET.parse(skin_built / "xml/Includes_LexMedia_Shared.xml").getroot()
     keys = includes.find("include[@name='LM_MenuBlocked']/definition")
     assert {node.get("condition") for node in keys} == {blocked}
-    for tag, then in (("onup", []), ("ondown", []), ("onleft", ["Action(Left)"]), ("onback", ["Action(Back)"])):
-        assert actions(keys, tag) == ["SetFocus($VAR[LM_SettingsList])", "5000", *then]  # Kodi closes the window after a Back that names no control
+    assert [(node.tag, node.text) for node in keys] == [("onup", str(pages.LIST)), ("ondown", str(pages.LIST)), ("onleft", str(pages.WAY_UP)), ("onback", str(pages.WAY_UP))]
     buttons = [node for node in includes.iter("control") if node.find("include[@content='LM_MenuBlocked']") is not None]
     assert {node.get("id") for node in buttons} == {"$PARAM[id]", "9010"}
     for button in buttons:
@@ -341,6 +376,13 @@ def test_the_side_menu_leads_back_below_the_first_level(skin_built):
         assert ways[0] == "LM_MenuBlocked", "Kodi goes to the first control that a key names"
         assert {node.get("condition") for node in button if node.text == "SetProperty(lm.menu,open,home)"} == {f"![{blocked}]"}
     assert includes.findtext("expression[@name='lm_menu_open']").endswith(f"![{blocked}]")
+    assert {node.findtext("param[@name='content']") for page in pages.WINDOWS for node in window_of(page).iter("include") if node.get("content") == "LM_SideMenu"} == {str(pages.LIST)}
+    music = ET.parse(skin_built / "xml/Includes_LexMedia_Music.xml").getroot()
+    bar = [node for node in music.iter("control") if any(one.text == "9009" for one in node.findall("onback"))]
+    assert len(bar) > 5
+    for button in bar:
+        beside = [node for node in button.findall("onback") if node.text != "9009"]
+        assert [(node.text, node.get("condition")) for node in beside] == [(str(pages.WAY_UP), f"![$EXP[lm_from_bar]] + {blocked}")]
 
 
 def test_the_texts_below_a_list_and_beside_a_value(drawn):

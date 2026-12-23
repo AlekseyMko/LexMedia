@@ -52,14 +52,11 @@
 	<expression name="lm_from_bar">!String.IsEmpty(Window(home).Property(lm.bar.in)) + Player.HasAudio + !String.IsEmpty(Window(home).Property(lm.before.bar))</expression>
 	<expression name="lm_menu_open">ControlGroup(9000).HasFocus + String.IsEqual(Window(home).Property(lm.menu),open) + ![$EXP[lm_menu_blocked]]</expression>
 	<include name="LM_MenuBlocked">
-		<description>Below the first level of the settings only the pointer gets to the side menu. The next key goes back to the page that is open. It stands before the ways of the menu, because Kodi goes to the first control that a key names.</description>
+		<description>Below the first level of the settings only the pointer gets to the side menu. The next key goes back to the row that had the focus. It stands before the ways of the menu, because Kodi goes to the first control that a key names.</description>
 		<definition>
-			<repeat key="('up','down','left','back')">
-			<on[[key]] condition="$EXP[lm_menu_blocked]">SetFocus($VAR[LM_SettingsList])</on[[key]]>
-			<on[[key]] condition="$EXP[lm_menu_blocked]">5000</on[[key]]>
+			<repeat key,to="('up',5000),('down',5000),('left',5003),('back',5003)">
+			<on[[key]] condition="$EXP[lm_menu_blocked]">[[to]]</on[[key]]>
 			</repeat>
-			<onleft condition="$EXP[lm_menu_blocked]">Action(Left)</onleft>
-			<onback condition="$EXP[lm_menu_blocked]">Action(Back)</onback>
 		</definition>
 	</include>
 	<expression name="lm_covered">Window.IsActive(movieinformation) | Window.IsActive(musicinformation) | Window.IsActive(songinformation) | Window.IsActive(addoninformation) | Window.IsActive(pvrguideinfo)</expression>

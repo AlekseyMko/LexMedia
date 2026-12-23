@@ -40,7 +40,7 @@ def string_number(number):
     raise ValueError("the settings have more texts than free string numbers")
 TRANSLATIONS = AREA / "languages.json"
 LIST = 5000
-CATCHER = 5001
+CATCHER, WAY_IN, WAY_UP = 5001, 5002, 5003
 FALLBACK_ORDER = {"subtitle_font": [1, 99]}
 FONTS = {"lm_set_head": ("labelLarge", 1, {"drawn": "Bold"}), "lm_set_title": ("titleLarge", 1, {"drawn": "Bold"})}
 NAMES = {}
@@ -349,13 +349,12 @@ def number_rows(item):
     """The steps of a number, a row for a typed one at its place among them, and at the end the row to type one, unless the steps are all there is."""
     source, steps = number_source(item), item["steps"]
     usual = item.get("default") if item["how"] == "skin" else None  # a setting of the skin is empty until someone changes it
-    rows, typed = [], False
-    for low, step in zip([item["min"] - 1, *steps], [*steps, item["max"] + 1]):
-        if step - low > 1:
-            typed = True
-            between = f"Integer.IsGreater({source},{low}) + Integer.IsLess({source},{step})"
+    rows, typed = [], len(steps) <= item["max"] - item["min"]
+    for low, step in zip([item["min"] - 1, *steps], [*steps, None]):
+        if typed and (step is None or step - low > 1):  # Kodi may hold more than can be typed here, such as a jump of 180 s
+            between = f"Integer.IsGreater({source},{low})" + (f" + Integer.IsLess({source},{step})" if step is not None else "")
             rows.append({"label": f"$VAR[LMV_{item['id']}]", "state": between, "visible": between, "click": "noop"})
-        if step in steps:
+        if step is not None:
             rows.append({"label": number_label(item, step), "state": f"String.IsEqual({source},{step})" + (f" | String.IsEmpty({source})" if step == usual else ""),
                          "click": f"Skin.SetString({item['name']},{step})" if item["how"] == "skin" else f"LexMedia(set,{item['id']},{step})"})
     return rows + ([{"title": HELP["own_number"], "state": "false", "click": f"LexMedia(number,{item['id']})"}] if typed else [])
@@ -698,7 +697,7 @@ def value_variables():
                 usual = row["min"] if kind == "slider" else row.get("default") if row["how"] == "skin" else None
                 out.append(f'\t<variable name="LMV_{row["id"]}">\n{words}\t\t<value condition="!String.IsEmpty({source})">$INFO[{source}]{unit_text(row)}</value>\n'
                            + (f"\t\t<value>{number_label(row, usual)}</value>\n" if usual is not None else "") + "\t</variable>\n")
-    return "".join(out) + appearance_variables() + place_variables() + open_list_variable()
+    return "".join(out) + appearance_variables() + place_variables()
 
 
 @cache
@@ -840,6 +839,7 @@ def text_room(texts, size):
 # focus, lm.settings.1 and so on name what is open or shown on each level. A reload of the skin clears them. A choice that causes one leaves its page
 # in the skin setting settings_page before, so that the settings come back where they were and do not move.
 AT = "Window(home).Property(lm.settings.at)"
+ROW_WITH_FOCUS = "Window(home).Property(lm.settings.row)"
 AFTER_RELOAD = "Skin.String(settings_page)"
 DEEPEST = 3  # the last level that can have the focus
 
@@ -929,12 +929,12 @@ def beside(row):
     return f"text_{help_name(row)}" if help_name(row) else ""
 
 
-def place_of(page, right):
+def place_of(page, right, control):
     """What says that the focus is on a page, and what stands beside it."""
     level = level_of(page)
     actions = [f"SetProperty(lm.settings.{number},{one},home)" for number, one in enumerate(trail(page), 1)]
     actions.append(f"SetProperty(lm.settings.{level + 1},{right},home)" if right else f"ClearProperty(lm.settings.{level + 1},home)")
-    return [*actions, f"SetProperty(lm.settings.at,{level},home)", way_to(level)]
+    return [*actions, f"SetProperty(lm.settings.at,{level},home)", way_to(level), f"SetProperty(lm.settings.row,{control},home)"]
 
 
 def way_to(level):
@@ -949,15 +949,15 @@ def came(level):
     return f"String.IsEmpty({way}) | String.IsEqual({way},{level})"
 
 
-def entered(page, right):
+def entered(page, right, control):
     """What a control does when it gets the focus. All of it is set every time, so that the settings are right after a reload too."""
-    return actions_xml("onfocus", [(came(level_of(page)), action) for action in place_of(page, right)]) + f'<onfocus condition="!String.IsEmpty({AFTER_RELOAD})">Skin.Reset(settings_page)</onfocus>\n'
+    return actions_xml("onfocus", [(came(level_of(page)), action) for action in place_of(page, right, control)]) + f'<onfocus condition="!String.IsEmpty({AFTER_RELOAD})">Skin.Reset(settings_page)</onfocus>\n'
 
 
 def clicked(page, row):
     """A click in the right column brings its page to the left first. One on a row that opens a page goes there anyway."""
     level = level_of(page)
-    return actions_xml("onclick", [(f"![{came(level)}]", action) for action in place_of(page, beside(row))]) if level and row.get("opens") not in tree() else ""
+    return actions_xml("onclick", [(f"![{came(level)}]", action) for action in place_of(page, beside(row), row["control"])]) if level and row.get("opens") not in tree() else ""
 
 
 def into(tag, page):
@@ -969,7 +969,7 @@ def into(tag, page):
     states = [(row["state"], row["control"]) for row in rows if row["shape"] == "pick" and row.get("state")]
     none = " + ".join(f"!{bracket(state)}" for state, _ in states)
     out = way + "".join(f'<{tag} condition="{escape(state)}">SetFocus({control})</{tag}>\n' for state, control in states)
-    first = next((row["control"] for row in rows if row["shape"] == "pick" and not row.get("state")), rows[0]["control"]) if states else rows[0]["control"]
+    first = next(row["control"] for row in rows if not row.get("visible"))  # Kodi loses the focus on the way to a row that hides
     return out + (f'<{tag} condition="{escape(none)}">' if none else f"<{tag}>") + f"SetFocus({first})</{tag}>\n"
 
 
@@ -1148,7 +1148,7 @@ def row_xml(c, page, row, number, rows, position):
            f'<texturenofocus border="{c.u(20)}" colordiffuse="lm_surface">{c.tex("st_row_" + position)}</texturenofocus>\n'
            + (radio_xml(c, row) if look == "radiobutton" else "") + f"<label>{label_of(row)}</label>\n"
            + (f"<visible>{escape(row['visible'])}</visible>\n" if row.get("visible") else "") + (f"<enable>{escape(row['enabled'])}</enable>\n" if row.get("enabled") else "")
-           + moves + entered(page, beside(row)) + "</control>\n"
+           + moves + entered(page, beside(row), control) + "</control>\n"
            + (notch(c, 0, 0, WIDTH, "top", begins_group) if begins_group else "") + (notch(c, 0, ROW - OUTER, WIDTH, "bottom", ends_group) if ends_group else ""))
     if row.get("theme"):
         out += theme_xml(c, row["theme"])
@@ -1173,7 +1173,7 @@ def profile_xml(c):
             f'<texturefocus border="{c.u(20)}" colordiffuse="$VAR[LM_FocusFill]">{c.tex("st_row_only")}</texturefocus>\n'
             f'<texturenofocus border="{c.u(20)}" colordiffuse="lm_surface">{c.tex("st_row_only")}</texturenofocus>\n<label/>\n'
             f'<onup>noop</onup>\n<ondown>{page_rows("hub")[0]["control"]}</ondown>\n{up_a_level("hub")}<onright>noop</onright>\n<onclick>ActivateWindow(loginscreen)</onclick>\n'
-            f'{entered("hub", "")}</control>\n'
+            f'{entered("hub", "", PROFILE)}</control>\n'
             + image(c, 16, 10, 48, 48, "lexmedia/circle.png", "FF4527A0") + image(c, 28, 22, 24, 24, "lexmedia/icons/SetPerson.png", "FFFFFFFF")
             + "".join(label(c, 80, 10, WIDTH - 96, 26, "lm_body", ink, "$INFO[System.ProfileName]", extra=f"<visible>{when}</visible>\n") for ink, when in (("lm_text", f"!{here}"), ("$VAR[LM_FocusInk]", here)))
             + twice(PROFILE, words) + "</control>\n" + space(c, GAP))
@@ -1250,20 +1250,35 @@ def sample_xml(c, name, level, theme):
                       + label(c, 22, TOP + 16, 220, 26,"lm_body", colours["text"], text_label(HELP["sample"])) + bars)
 
 
-def open_list_variable():
-    """LM_SettingsList: the list of the page in the left column."""
-    deeper = sorted((page for page in tree() if page != "hub"), key=level_of, reverse=True)
-    values = "".join(f'\t\t<value condition="{on_level(level_of(page))} + [{is_shown(page, level_of(page))}]">{list_of(page)}</value>\n' for page in deeper)
-    return f'\t<variable name="LM_SettingsList">\n{values}\t\t<value>{PANE}</value>\n\t</variable>\n'
+TO_THE_ROW = [(f"!String.IsEmpty({ROW_WITH_FOCUS})", f"SetFocus($INFO[{ROW_WITH_FOCUS}])"), (f"String.IsEmpty({ROW_WITH_FOCUS})", f"SetFocus({PANE})")]
+
+
+def crossing_xml(control, actions):
+    """A button that nobody sees and that only passes the focus on."""
+    ways = "".join(actions_xml(tag, [PANE]) for tag in ("onup", "ondown", "onleft", "onright"))
+    return (f'<control type="button" id="{control}">\n<width>1</width>\n<height>1</height>\n<texturefocus/>\n<texturenofocus/>\n<label/>\n'
+            + actions_xml("onfocus", actions) + ways + "</control>\n")
+
+
+def way_in_xml():
+    """Everything that leads to the pages from beside them goes to their group, and this gives the focus to the row that had it last. The group itself forgets
+    the row as soon as the pointer moves over nothing."""
+    return crossing_xml(WAY_IN, TO_THE_ROW)
+
+
+def way_up_xml():
+    """Left and Back beside the pages do what they do on the row that had the focus last. The key has no Action of its own, because Kodi would run it before the
+    focus moves, and Back closes the window unless it leads to a control."""
+    return crossing_xml(WAY_UP, [*TO_THE_ROW, "Action(Left)"])
 
 
 def catcher_xml(canvas):
     """The pointer takes the focus from a row when it moves over nothing. Kodi would then begin at the first row with the next key, or leave the settings with
-    Back. This button below everything has the focus instead, and any key gives it back to the page that is open, where Left and Back do the rest.
-    Kodi goes on to close the window after a Back that names no control."""
-    c, back = Canvas(canvas), "SetFocus($VAR[LM_SettingsList])"
-    keys = "".join(actions_xml(tag, [back]) for tag in ("onup", "ondown", "onright", "onclick")) + "".join(actions_xml(f"on{key.lower()}", [back, f"Action({key})", LIST]) for key in ("Left", "Back"))
-    return f'<control type="button" id="{CATCHER}">\n<width>{c.u(1280)}</width>\n<height>{c.u(720)}</height>\n<texturefocus/>\n<texturenofocus/>\n<label/>\n{keys}</control>\n'
+    Back. This button below everything has the focus instead."""
+    c = Canvas(canvas)
+    keys = "".join(actions_xml(tag, [LIST]) for tag in ("onup", "ondown", "onright")) + "".join(actions_xml(tag, [WAY_UP]) for tag in ("onleft", "onback"))
+    return (f'<control type="button" id="{CATCHER}">\n<width>{c.u(1280)}</width>\n<height>{c.u(720)}</height>\n<texturefocus/>\n<texturenofocus/>\n<label/>\n'
+            f"{keys}<onclick>SetFocus({LIST})</onclick>\n</control>\n")
 
 
 def surface_xml(canvas):
@@ -1421,10 +1436,11 @@ def page_window(page, canvas):
         sync += (f'<onload condition="{entering}">SetProperty(lm.settings.1,{page},home)</onload>\n<onload>SetProperty(lm.settings.page,{window_id},home)</onload>\n'
                  f'<onload condition="!String.IsEmpty(Window(home).Property(lm.settings.reopen))">SetFocus({above(page)})</onload>\n')
     sync += "<onload>ClearProperty(lm.settings.reopen,home)</onload>\n"
-    sync = "<onload>ClearProperty(lm.settings.way,home)</onload>\n" + sync
+    remembered = f'<onload condition="Control.HasFocus({CATCHER})">SetFocus({LIST if page == "hub" else first})</onload>\n'  # the pointer was over nothing when the window closed
+    sync = "<onload>ClearProperty(lm.settings.way,home)</onload>\n" + remembered + sync
     return (f'<?xml version="1.0" encoding="UTF-8"?>\n{head}<defaultcontrol>{first}</defaultcontrol>\n<backgroundcolor>lm_background</backgroundcolor>\n{sync}'
-            f'<onunload>ClearProperty(lm.menu,home)</onunload>\n<onunload>ClearProperty(lm.settings.lifted,home)</onunload>\n<onunload>ClearProperty(lm.settings.way,home)</onunload>\n<controls>\n{catcher_xml(canvas)}<control type="group" id="{LIST}">\n<include>LM_SettingsSurface</include>\n</control>\n{menu_strip(canvas)}'
-            f'<include content="LM_SideMenu"><param name="content">{PANE}</param></include>\n</controls>\n</window>\n')
+            f'<onunload>ClearProperty(lm.menu,home)</onunload>\n<onunload>ClearProperty(lm.settings.lifted,home)</onunload>\n<onunload>ClearProperty(lm.settings.way,home)</onunload>\n<controls>\n{catcher_xml(canvas)}{way_up_xml()}<control type="group" id="{LIST}">\n<defaultcontrol always="true">{WAY_IN}</defaultcontrol>\n{way_in_xml()}<include>LM_SettingsSurface</include>\n</control>\n{menu_strip(canvas)}'
+            f'<include content="LM_SideMenu"><param name="content">{LIST}</param></include>\n</controls>\n</window>\n')
 
 
 def table():
