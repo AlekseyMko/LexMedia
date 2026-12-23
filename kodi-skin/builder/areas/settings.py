@@ -15,18 +15,19 @@ import numpy as np
 from lexmedia import languages, palette, settingmap, shortcuts, translations
 
 from .. import shapes
+from ..layout import POWER_TOP
+from ..fontmetrics import load
 from ..template import units
 from ..tokens import ROOT, tokens
-from .shared import LIBRARY_ICONS, ORDER_NAMES, orders, order_when
+from .shared import LIBRARY_ICONS, ORDER_DEFAULT, ORDER_NAMES, orders, order_when
 
 SKIN = ROOT
 AREA = ROOT / "src/areas/settings"
 ICONS = ROOT / "reference/assets/icons/ui/svg"
 HOWS = ("skin", "kodi", "page", "kodi_page", "dropped")
 PAGES = ("hub", "general", "appearance", "theme", "custom_theme", "video_playback", "subtitle_styling", "manage_libraries", "keyboard_shortcuts", "player_buttons", "advanced")
-WINDOWS = {"hub": "settings", "general": 1160, "appearance": 1161, "theme": 1162, "custom_theme": 1169, "video_playback": 1163, "subtitle_styling": 1164,
-           "manage_libraries": 1165, "keyboard_shortcuts": 1166, "player_buttons": 1170, "advanced": 1167}
-
+WINDOWS = {"hub": "settings", "general": 1160, "appearance": 1161, "video_playback": 1163, "manage_libraries": 1165, "keyboard_shortcuts": 1166,
+           "player_buttons": 1170, "advanced": 1167}
 
 STRING_BLOCKS = ((31421, 179), (31612, 168))  # the free runs of the skin's string numbers: (first, how many)
 
@@ -38,31 +39,37 @@ def string_number(number):
         number -= count
     raise ValueError("the settings have more texts than free string numbers")
 TRANSLATIONS = AREA / "languages.json"
-SHEET = 1168
-FIRST_CONTROL = settingmap.SECTION_FIRST["manage_libraries"]
 LIST = 5000
 FALLBACK_ORDER = {"subtitle_font": [1, 99]}
 FONTS = {"lm_set_head": ("labelLarge", 1, {"drawn": "Bold"}), "lm_set_title": ("titleLarge", 1, {"drawn": "Bold"})}
 NAMES = {}
 
-ROW, GAP, HEAD_SPACE, HEAD_LINE, HEAD_GAP, SLIDER = 56, 2, 14, 20, 8, 110
-LEFT, WIDTH, TOP = 492, 760, 58
-PAD_ICON, PAD_TITLE, PAD_RIGHT = 16, 54, 20
-PAGE_WIDTH = {"manage_libraries": 640}
-PANE_LEFT, PANE_WIDTH, PANE_TOP, PROFILE_HEIGHT, PANE = 88, 380, 58, 68, 5100
-PANE_ROW = ROW + GAP
+ROW, GAP, HEAD_SPACE, HEAD_LINE, HEAD_GAP = 56, 2, 14, 20, 8
+LEFT, WIDTH, TOP = 88, 570, 58  # of a column; every one is 44.5 % as wide as the screen
+STEP = WIDTH + 24  # how far the pages move when a level opens
+PROFILE, PROFILE_HEIGHT, PANE = 100, 68, 5100
 OUTER, INNER = 20, 5  # corner radius at the edge of a group and between its rows
-PARENT = {"hub": "general", "theme": "appearance", "custom_theme": "appearance", "subtitle_styling": "video_playback"}
-PAGE_TOP = {"manage_libraries": 74, "keyboard_shortcuts": 94, "custom_theme": 74, "player_buttons": 74}
-CUSTOM_GAP, SWATCH, SWATCH_RING = 16, 30, 34
-KEY_ROW, KEY_PILL, RESET = 62, 28, 199
-BACK, BACK_SHIFT = 9980, 52
+SLIDE_MS = 200
+SCROLL_MS = 180
+GLIDE = f'time="{SLIDE_MS}" tween="sine" easing="inout"'  # the same backwards: both ways feel alike, and a movement that is turned round goes on from where it is
+AT_ONCE = 'time="0"'
+MOTIONS = ((GLIDE, "![$EXP[lm_reduced]]"), (AT_ONCE, "$EXP[lm_reduced]"))
+TITLE, TITLE_ICON, TITLE_THEME = 16, 54, 78  # where the name of a row begins: alone, after an icon, after the colours of a theme
+SWATCH, SWATCH_RING = 30, 34
+MENU_ROWS, RESET = 185, 199
 
 CAPTIONS = translations.read(AREA / "captions.json", AREA / "captions.overrides.json")
 OWN = CAPTIONS["OWN"]
-MODE_NOTES = {key: tuple(notes[str(i)] for i in range(3)) for key, notes in CAPTIONS["MODE_NOTES"].items()}
+HELP = CAPTIONS["HELP"]
 LIBRARIES = tuple((key, CAPTIONS["LIBRARIES"][key]) for key in ("movies", "series", "music", "radio", "cartoons"))
-DENSITY_WORD = CAPTIONS["DENSITY_WORD"]
+# {number: the values its list offers}. The last row of such a list asks for any other one. A number that is not here lists its steps, where 0 is Off, or all it can be.
+NUMBERS = {"seek_time_small": (5, 10, 15, 20, 30), "seek_time_large": (30, 45, 60, 90, 120),
+           "sleep_timer_duration": (15, 30, 45, 60, 90, 120, 180, 240), "auto_skip_delay": (1, 3, 5, 10, 15, 20, 30),
+           "subtitle_font_size": range(22, 61, 2), "subtitle_position": (0, 25, 50, 75, 80, 85, 90, 95, 100), "subtitle_background_opacity": range(0, 101, 10)}
+SHORT_TITLES = {"pick_language": "language_short", "pick_display_switch_delay": "delay_display", "pick_play_next_countdown": "delay", "pick_auto_skip_delay": "delay"}  # {list of values: its text in HELP}
+UNDER = {"pick_sub_ass_override": "under_ass", "pick_skip_intro_mode": "under_intro", "pick_skip_credits_mode": "under_credits"}  # below a list
+DESCRIBED = ("play_next_countdown", "rewind_on_resume", "display_switch_delay", "auto_skip_delay")  # the description of these stands below their list
+VALUE_HELP = {("skip_intro_mode", "AUTO"): "intro_auto", ("skip_credits_mode", "AUTO"): "credits_auto"}  # beside a value
 SHORTCUTS = (("play_pause", "Enter, Space"), ("volume_up", "+"), ("volume_down", "-"), ("seek_forward", "Right"), ("seek_backward", "Left"),
              ("chapter_next", "Up"), ("chapter_previous", "Down"), ("mute_toggle", "F8"), ("subtitle_toggle", "T"), ("subtitle_track_next", "L"), ("audio_track_next", "Ctrl + A"),
              ("speed_increase", "Alt + Right"), ("speed_decrease", "Alt + Left"))
@@ -172,29 +179,12 @@ def options(item):
         if option["value"] not in item["values"]:
             continue
         piece = {"value": option["value"], **said(option["label"])}
-        if option.get("description"):
-            piece["detail"] = option["description"]
         out.append(piece)
     return out
 
 
 def off_label():
-    return next(option["label"] for option in entries()["skip_intro_mode"]["options"] if option["value"] == "OFF")
-
-
-def number_words(item):
-    """The numbers of a list that are said with a word."""
-    if item["id"] == "subtitle_position":
-        return {0: own("top"), 100: own("bottom")}
-    return {0: off_label()} if 0 in item["steps"] else {}
-
-
-def number_pattern(item):
-    """How a number is written with its unit, one text per language."""
-    unit = item.get("unit")
-    if unit in ("s", "min"):
-        return {code: f"{{}} {word}" for code, word in said(own(f"unit_{unit}")).items()}
-    return spoken({"%": "{}%", None: "{}"}[unit])
+    return next(said(option["label"]) for option in entries()["skip_intro_mode"]["options"] if option["value"] == "OFF")
 
 
 def page_of(item):
@@ -205,30 +195,25 @@ def page_of(item):
 
 def synthetic(page):
     if page == "general":
-        return [{"id": "station_songs", "shape": "text", "page": "general", "order": [9, 1], "title": own("station_songs"), "description": own("station_songs_note"),
+        return [{"id": "station_songs", "shape": "text", "page": "general", "order": [9, 1], "title": own("station_songs"),
                  "icon": "folder", "click": "LexMedia(library_folders,radio)", "synthetic": True},
                 {"id": "cache_art", "shape": "switch", "page": "general", "order": [9, 2], "title": own("cache_art"),
                  "icon": "video-library", "state": "Skin.HasSetting(cache_art)", "click": "Skin.ToggleSetting(cache_art)", "synthetic": True}]
     if page == "hub":
-        return [{"id": "advanced", "shape": "page", "page": "hub", "order": [7, 99], "title": own("advanced"), "description": own("advanced_note"),
+        return [{"id": "advanced", "shape": "page", "page": "hub", "order": [7, 99], "title": own("advanced"),
                  "icon": "advanced", "opens": "advanced", "sectionTitle": own("advanced"), "how": "page", "synthetic": True},
                 {"id": "player_buttons", "shape": "page", "page": "hub", "order": [5, 2], "title": own("player_buttons"), "icon": "gamepad",
                  "opens": "player_buttons", "how": "page", "synthetic": True}]
     if page == "player_buttons":
-        return [{"id": "ok_menu", "shape": "switch", "page": "player_buttons", "order": [1, 2], "title": own("ok_menu"), "description": own("ok_menu_note"),
+        return [{"id": "ok_menu", "shape": "switch", "page": "player_buttons", "order": [1, 2], "title": own("ok_menu"),
                  "icon": "tune", "state": "Skin.HasSetting(ok_menu)", "click": "LexMedia(keys_changed,ok_menu)", "synthetic": True}]
     if page == "video_playback":
-        return [{"id": "next_episode", "shape": "switch", "page": "video_playback", "order": [7, 1.5], "title": own("next_episode"), "description": own("next_episode_note"),
-                 "icon": "queue-play-next", "late": True, "state": "!Skin.HasSetting(no_next_episode)", "click": "Skin.ToggleSetting(no_next_episode)", "synthetic": True}]
+        return [{"id": "next_episode", "shape": "switch", "page": "video_playback", "order": [7, 1.5], "title": own("next_episode"),
+                 "icon": "queue-play-next", "state": "!Skin.HasSetting(no_next_episode)", "click": "Skin.ToggleSetting(no_next_episode)", "synthetic": True}]
     if page == "appearance":
-        return [{"id": "quick_jumps", "shape": "switch", "page": "appearance", "order": [1, 3.5], "title": own("quick_jumps"), "description": own("quick_jumps_note"),
-                 "icon": "speed", "late": True, "state": "!Skin.HasSetting(no_quick_jumps)", "click": "Skin.ToggleSetting(no_quick_jumps)", "synthetic": True},
-                {"id": "menu_libraries", "shape": "switch", "page": "appearance", "order": [1, 3.6], "title": own("menu_libraries"), "description": own("menu_libraries_note"),
-                 "icon": "video-library", "late": True, "state": "!Skin.HasSetting(no_menu_libraries)", "click": "Skin.ToggleSetting(no_menu_libraries)", "synthetic": True},
-                {"id": "menu_favourites", "shape": "switch", "page": "appearance", "order": [1, 3.7], "title": own("menu_favourites"), "description": own("menu_favourites_note"),
-                 "icon": "star", "late": True, "state": "Skin.HasSetting(menu_favourites)", "click": "Skin.ToggleSetting(menu_favourites)", "synthetic": True},
-                {"id": "menu_live_tv", "shape": "switch", "page": "appearance", "order": [1, 3.8], "title": own("menu_live_tv"), "description": own("menu_live_tv_note"),
-                 "icon": "live_tv", "late": True, "state": "!Skin.HasSetting(no_menu_live_tv)", "click": "Skin.ToggleSetting(no_menu_live_tv)", "synthetic": True}]
+        return [{"id": "theme_custom", "shape": "page", "page": "appearance", "order": [1, 1.5], "title": own("custom_title"), "icon": "palette", "opens": "custom_theme", "synthetic": True},
+                {"id": "quick_jumps", "shape": "switch", "page": "appearance", "order": [4, 0], "title": own("quick_jumps"),
+                 "sectionTitle": entries()["show_unwatched_count"]["sectionTitle"], "icon": "speed", "state": "!Skin.HasSetting(no_quick_jumps)", "click": "Skin.ToggleSetting(no_quick_jumps)", "synthetic": True}]
     return []
 
 
@@ -240,7 +225,8 @@ def kind_of(item):
     how = item["how"]
     if how in ("page", "kodi_page"):
         return "page"
-    return {"bool": "switch", "choice": "choice", "colour": "choice", "number": "choice", "text": "text", "slider": "slider"}[item["kind"]]
+    kind = item["kind"]
+    return {"bool": "switch", "choice": "choice", "colour": "choice", "number": "number", "text": "text", "slider": "slider"}[kind]
 
 
 def rows_for(page):
@@ -248,21 +234,30 @@ def rows_for(page):
         return theme_rows()
     if page == "custom_theme":
         return custom_rows()
+    if page.startswith("pick_"):
+        return value_rows(page)
     if page == "manage_libraries":
-        return [{"id": f"library_{key}", "title": title, "shape": "switch", "section": 1,
-                 "state": f"!Skin.HasSetting(hide_{key})", "click": f"LexMedia(library_folders,{key})", "icon": "video-library", "library_icon": LIBRARY_ICONS[key]}
-                for key, title in LIBRARIES]
+        return library_rows()
+    if page == "library_order":
+        return order_rows()
+    if page == "library_folders":
+        return [{"id": f"folders_{key}", "title": title, "shape": "text", "section": 1, "icon_picture": library_icon(key), "value": f"$INFO[Window(home).Property(lm.folders.{key}),, · $LOCALIZE[31227]]",
+                 "click": f"LexMedia(library_folders,{key})"} for key, title in LIBRARIES if key != "radio"]  # those of the radio are on the page General
     if page == "keyboard_shortcuts":
         labels = {row["action"]: row["label"] for row in reference()["keyboardShortcuts"]}
         return [{"id": f"key_{action}", "title": labels[action], "shape": "key", "section": 1, "keys": keys, "action": action}
                 | ({"visible": KEY_SHOWN[action], "click": "noop"} if action in KEY_SHOWN else {"click": f"LexMedia(rebind,{action})"})
-                for action, keys in SHORTCUTS]
+                for action, keys in SHORTCUTS] + [{"id": "keys_reset", "title": HELP["reset_all"], "shape": "action", "section": 2, "control": RESET, "click": "LexMedia(keys_reset)"}]
     if page == "advanced":
         return [{"id": f"advanced_{key}", "title": title, "shape": "page", "section": 1, "heading": own("kodi"),
                  "click": click, "icon": icon} | ({"visible": visible} if visible else {}) for key, title, icon, click, visible in ADVANCED]
     rows = [item | {"shape": kind_of(item)} for item in entries().values() if item["page"] == page and shown(item)]
     rows += synthetic(page)
     for row in rows:
+        if row["shape"] in ("choice", "slider", "number"):
+            row["opens"] = f"pick_{row['id']}"
+        if row.get("kind") == "colour":
+            row["dot"] = f"$INFO[Skin.String(k_{row['id']})]"
         row["section"] = order_of(row)[0]
     rows.sort(key=lambda row: (order_of(row), row.get("index", 999)))
     return rows
@@ -270,27 +265,204 @@ def rows_for(page):
 
 def theme_rows():
     out = []
-    palettes = tokens()["themes"]["palettes"]
     for theme in reference()["themes"]:
         value = theme["value"]
         if value == "custom":
-            out.append({"id": "theme_custom", "title": own("custom_title"), "description": own("custom_note"), "shape": "page", "section": 3, "icon": "palette",
-                        "gap": CUSTOM_GAP, "click": f"ActivateWindow({WINDOWS['custom_theme']})"})
             continue
-        group = own("built_in") if theme["group"] == "built in" else own("presets")
-        colours = palettes.get(value, {"background": "FFFFFFFF", "accent": "FF000000"})
-        out.append({"id": f"theme_{value}", "title": theme["label"], "shape": "theme", "section": 1 if theme["group"] == "built in" else 2,
-                    "heading": group, "theme": value, "back": colours["background"], "dot": colours["accent"], "half": value == "system",
-                    "state": f"String.IsEqual(Skin.String(k_theme),{value})",
-                    "click": f"LexMedia(theme,{value})"})
+        built_in = theme["group"] == "built in"
+        out.append({"id": f"theme_{value}", "title": theme["label"], "shape": "pick", "section": 1 if built_in else 2, "heading": own("built_in") if built_in else own("presets"),
+                    "theme": value, "state": f"String.IsEqual(Skin.String(k_theme),{value})", "click": [leave_mark("theme"), f"LexMedia(theme,{value})"]})
     return out
 
 
 def custom_rows():
-    rows = [{"id": f"custom_{role}", "title": palette.ROLE_NAMES[role], "shape": "colour", "section": 1, "role": role,
-             "click": f"LexMedia(custom_choose,{role})"} for role in palette.SIX]
-    rows.append({"id": "custom_theme", "title": own("start_from"), "shape": "page", "section": 2, "icon": "palette", "click": "LexMedia(custom_start)"})
+    rows = [{"id": f"custom_{role}", "title": palette.ROLE_NAMES[role], "shape": "colour", "section": 1, "role": role, "dot": f"$INFO[Skin.String(custom_{role})]",
+             "opens": f"pick_custom_{role}"} for role in palette.SIX]
+    rows.append({"id": "custom_theme", "title": own("start_from"), "shape": "page", "section": 2, "icon": "palette", "opens": "pick_custom_theme"})
     rows.append({"id": "custom_contrast", "title": own("contrast"), "shape": "contrast", "section": 2, "click": ""})
+    return rows
+
+
+@cache
+def value_openers():
+    """{list of values: the row that opens it}"""
+    return {row["opens"]: row for page in PAGES for row in page_rows_raw(page) if row.get("opens", "").startswith("pick_")}
+
+
+def value_rows(page):
+    """The values of a setting, each with the condition under which it applies."""
+    opener = value_openers()[page]
+    if opener["shape"] == "colour" or opener.get("kind") == "colour":
+        rows = colour_rows(page, opener)
+    elif opener["id"] == "custom_theme":  # a start and not a value: nothing says later where the colours came from
+        rows = [{"title": names, "theme": name, "click": [leave_mark(page), f"LexMedia(custom_from,{name})"]} for name, names in palette.THEME_NAMES.items()]
+    elif opener["shape"] == "slider":
+        low, high, name = int(opener["min"]), int(opener["max"]), opener["name"]
+        tags = dict(zip((low, high), opener["endLabels"]))
+        rows = [{"label": f"$NUMBER[{step}]", "state": f"String.IsEqual(Skin.String({name}),{step})" + (f" | String.IsEmpty(Skin.String({name}))" if step == low else ""),
+                 "click": f"Skin.SetString({name},{step})"} | ({"tag": tags[step]} if step in tags else {}) for step in range(low, high + 1)]
+    elif opener["shape"] == "number":
+        rows = number_rows(opener)
+    else:
+        rows = [{"title": said(option), "state": value_state(opener, number, option), "click": set_value(page, opener, option["value"]), "help": VALUE_HELP.get((opener["id"], option["value"]))}
+                for number, option in enumerate(options(opener))]
+    return [{"id": f"{page}_{number}", "shape": "pick", "section": 1} | row for number, row in enumerate(rows)]
+
+
+def value_state(item, number, option):
+    """Until the helper has read the settings of Kodi, the first value counts as chosen, as in the row that opens the list."""
+    return choice_state(item, option) + (f" | String.IsEmpty(Skin.String(k_{item['id']}))" if item["how"] == "kodi" and not number else "")
+
+
+def set_value(page, item, value):
+    if item["how"] == "skin" and not item.get("keymap") and not item.get("reload"):
+        return choose(item, item["values"][value])
+    return ([leave_mark(page)] if item["id"] == "language" or item.get("reload") else []) + [f"LexMedia(set,{item['id']},{value})"]
+
+
+def text_below(page):
+    """What stands below the rows of a list, empty for most of them."""
+    opener = value_openers().get(page, {})
+    return HELP[UNDER[page]] if page in UNDER else said(opener["description"]) if opener.get("id") in DESCRIBED else {}
+
+
+def number_source(item):
+    return f"Skin.String({item['name']})" if item["how"] == "skin" else f"Skin.String(k_{item['id']})"
+
+
+def number_label(item, value):
+    """A number with its unit. On its own Kodi would take one for the number of a text."""
+    if "steps" in item and str(value) == "0":
+        return text_label(off_label())
+    unit = {"%": "%", None: ""}.get(item.get("unit"), f" {text_label(own('unit_min' if item.get('unit') == 'min' else 'unit_s'))}")
+    return f"{value}{unit}" if unit else f"$NUMBER[{value}]"
+
+
+def number_rows(item):
+    source, some, steps = number_source(item), NUMBERS.get(item["id"]), item.get("steps")
+    values = [str(value) for value in some or steps or range(int(item["min"]), int(item["max"]) + 1)]
+    usual = str(item.get("default")) if item["how"] == "skin" else None  # a setting of the skin is empty until someone changes it
+    states = [f"String.IsEqual({source},{value})" + (f" | String.IsEmpty({source})" if value == usual else "") for value in values]
+    tags = {"0": own("top"), "100": own("bottom")} if item["id"] == "subtitle_position" else {}
+    rows = [{"label": number_label(item, value), "state": state, "click": f"Skin.SetString({item['name']},{value})" if item["how"] == "skin" else f"LexMedia(set,{item['id']},{value})"}
+            | ({"tag": tags[value]} if value in tags else {}) for value, state in zip(values, states)]
+    if some:
+        rows.append(other_row(HELP["other_value"], source, states, f"$VAR[LMV_{item['id']}]", f"LexMedia(number,{item['id']})"))
+    return with_typed(item, source, steps, rows) if steps else rows
+
+
+def with_typed(item, source, steps, rows):
+    """A number that somebody typed when that was still possible has a row of its own at its place among the steps."""
+    out = []
+    for row, low, high in zip(rows, steps, [*steps[1:], item["max"] + 1]):
+        out.append(row)
+        if high - low > 1:
+            between = f"Integer.IsGreater({source},{low}) + Integer.IsLess({source},{high})"
+            out.append({"label": f"$VAR[LMV_{item['id']}]", "state": between, "visible": between, "click": "noop"})
+    return out
+
+
+def other_row(title, source, states, value, click):
+    """The last row of a list: asks for a value that the list does not have. While such a value applies, it is this row that shows it, with the check."""
+    state = " + ".join([f"!String.IsEmpty({source})", *(f"![{state}]" for state in states)])
+    return {"title": title, "state": state, "value": value, "value_when": state, "click": click}
+
+
+def choose(item, value):
+    if item.get("as_bool"):
+        return f"Skin.SetBool({item['name']})" if value else f"Skin.Reset({item['name']})"
+    return f"Skin.SetString({item['name']},{value})" if value else f"Skin.Reset({item['name']})"
+
+
+def colour_rows(page, opener):
+    """The colours of a list. One of the six of an own theme or one of a setting of Kodi."""
+    role = opener.get("role")
+    source = f"Skin.String(custom_{role})" if role else f"Skin.String(k_{opener['id']})"
+    colours = mapping()["swatches"]
+    states = [f"String.IsEqual({source},{swatch['value']})" for swatch in colours]
+    mark = [leave_mark(page)] if role else []
+    rows = [{"title": said(swatch), "state": state, "dot": swatch["value"], "tag": palette.display(swatch["value"]),
+             "click": [*mark, f"LexMedia(custom_colour,{role},{swatch['value']})" if role else f"LexMedia(set,{opener['id']},{swatch['value']})"]} for swatch, state in zip(colours, states)]
+    return [*rows, other_row(own("enter_code"), source, states, f"$INFO[{source[:-1]}_hex)]", [*mark, f"LexMedia(custom_code,{role})" if role else f"LexMedia(colour_code,{opener['id']})"])]
+
+
+# --- the libraries. Their order is four digits in the skin setting library_order, Cartoons always follow Movies. So a row belongs to a place, and
+# expressions say which library stands there.
+LIFTED = "Window(home).Property(lm.settings.lifted)"  # the order there was when a library was taken up
+
+
+def library_icon(key):
+    return f"lexmedia/icons/{LIBRARY_ICONS[key]}.png"
+
+
+def places(digits, cartoons):
+    return [key for name in order_names(digits) for key in ((name, "cartoons") if cartoons and name == "movies" else (name,))]
+
+
+def place_expressions():
+    """lm_library_N_KEY and lm_order_N_KEY: this library stands at place N, with and without Cartoons."""
+    out = ""
+    for kind, cartoons in (("library", True), ("order", False)):
+        for place in range(4 + cartoons):
+            for key, _ in LIBRARIES:
+                when = " | ".join(order_when(digits) for digits in orders() if places(digits, cartoons)[place] == key)
+                if when:
+                    out += f'\t<expression name="lm_{kind}_{place + 1}_{key}">{when}</expression>\n'
+    return out
+
+
+def at_place(kind, place):
+    """[(library, condition that it stands at this place)]"""
+    return [(key, f"$EXP[lm_{kind}_{place}_{key}]") for key, _ in LIBRARIES if any(places(digits, kind == "library")[place - 1] == key for digits in orders())]
+
+
+def place_variables():
+    out = ""
+    for kind, count in (("library", 5), ("order", 4)):
+        for place in range(1, count + 1):
+            for name, said_so in (("Name", {key: text_label(title) for key, title in LIBRARIES}), ("Icon", {key: library_icon(key) for key, _ in LIBRARIES})):
+                values = "".join(f'\t\t<value condition="{when}">{said_so[key]}</value>\n' for key, when in at_place(kind, place))
+                out += f'\t<variable name="LM_{kind.capitalize()}{name}_{place}">\n{values}\t</variable>\n'
+    return out
+
+
+def library_rows():
+    rows = [{"id": f"library_{place}", "label": f"$VAR[LM_LibraryName_{place}]", "icon_picture": f"$VAR[LM_LibraryIcon_{place}]", "shape": "switch", "section": 1, "heading": own("shown"),
+             "state": " | ".join(f"[{when} + !Skin.HasSetting(hide_{key})]" for key, when in at_place("library", place)),
+             "click": [(when, f"Skin.ToggleSetting(hide_{key})") for key, when in at_place("library", place)]} for place in range(1, 6)]
+    rows += [{"id": "library_order", "title": HELP["change_order"], "shape": "page", "section": 2, "icon": "spacing", "opens": "library_order", "control": MENU_ROWS + 3},
+             {"id": "library_folders", "title": HELP["choose_folders"], "shape": "page", "section": 2, "icon": "folder", "opens": "library_folders", "control": MENU_ROWS + 4}]
+    return rows + [{"id": name, "title": own(name), "shape": "switch", "section": 3, "heading": HELP["side_menu"], "icon": icon, "state": state, "click": f"Skin.ToggleSetting({setting})",
+                    "control": MENU_ROWS + number} for number, (name, icon, state, setting) in enumerate((
+                        ("menu_libraries", "video-library", "!Skin.HasSetting(no_menu_libraries)", "no_menu_libraries"),
+                        ("menu_favourites", "star", "Skin.HasSetting(menu_favourites)", "menu_favourites"),
+                        ("menu_live_tv", "live_tv", "!Skin.HasSetting(no_menu_live_tv)", "no_menu_live_tv")))]
+
+
+PUT_DOWN = "LexMedia(put_down)"  # the helper does it, because Kodi looks for the way Back leads only after the actions of the key
+
+
+def order_rows():
+    """OK takes a library up, Up and Down carry it, OK or Back puts it down. What moves is the order itself: the row beside gets the focus, and the
+    library stands there then."""
+    down, held = f"String.IsEmpty({LIFTED})", f"!String.IsEmpty({LIFTED})"
+    unset = f"{down} + String.IsEmpty(Skin.String(library_order))"
+
+    def carried(place, other):
+        def swapped(digits):
+            out = list(digits)
+            out[place], out[other] = out[other], out[place]
+            return "".join(out)
+        return [(f"{held} + {order_when(digits)}", f"Skin.SetString(library_order,{swapped(digits)})") for digits in orders()]
+    first = first_control("library_order")
+    rows = []
+    for place in range(4):
+        rows.append({"id": f"order_{place + 1}", "label": f"$VAR[LM_OrderName_{place + 1}]", "icon_picture": f"$VAR[LM_OrderIcon_{place + 1}]", "shape": "move", "section": 1, "help": "move",
+                     "click": [(unset, f"Skin.SetString(library_order,{ORDER_DEFAULT})"), (unset, f"SetProperty(lm.settings.lifted,{ORDER_DEFAULT},home)"),
+                               (f"{down} + !String.IsEmpty(Skin.String(library_order))", "SetProperty(lm.settings.lifted,$INFO[Skin.String(library_order)],home)"), (held, PUT_DOWN)],
+                     "ways": [("onup", carried(place, place - 1) + [first + place - 1] if place else ["noop"]),
+                              ("ondown", carried(place, place + 1) + [first + place + 1] if place < 3 else [(f"{down} + Player.HasAudio", "SetProperty(lm.before.bar,$INFO[System.CurrentControlID],home)"),
+                                                                                                         (f"{down} + Player.HasAudio", 8000), "noop"])]})
     return rows
 
 
@@ -309,29 +481,32 @@ def texts():
     for page in PAGES:
         add(page_title(page))
         for row in page_rows_raw(page):
-            add(row["title"])
-            for key in ("description", "heading", "sectionTitle"):
+            if row.get("title"):
+                add(row["title"])
+            for key in ("heading", "sectionTitle"):
                 if row.get(key):
                     add(row[key])
             for option in options(row) if row.get("how") in ("skin", "kodi") and row.get("kind") in ("choice", "colour") else []:
                 add(spoken(option))
-            for end in row.get("endLabels", []):
-                add(end)
     add(own("unit_s"))
     add(own("unit_min"))
     add(own("usual"))
-    add(own("not_created"))
+    add(own("enter_code"))
+    for end in entries()["library_density"]["endLabels"]:
+        add(end)
+    for _, title in LIBRARIES:
+        add(title)
     add(own("low_contrast"))
     add(own("switch_profile"))
-    add(own("reset"))
     add(own("top"))
     add(own("bottom"))
-    for notes in MODE_NOTES.values():
-        for note in notes:
-            add(note)
-    add(DENSITY_WORD)
-    for theme in reference()["themes"]:
-        add(own("custom") if theme["value"] == "custom" else theme["label"])
+    for words in (*HELP.values(), *palette.THEME_NAMES.values(), *(said(swatch) for swatch in mapping()["swatches"])):
+        add(words)
+    for label in theme_labels().values():
+        add(label)
+    add(off_label())
+    for name in DESCRIBED:
+        add(said(entries()[name]["description"]))
     return found
 
 
@@ -344,8 +519,13 @@ def spoken_option(option):
     return said(option)
 
 
-def text_variable(text):
-    return f"LMT_{texts()[text_key(text)][0]}"
+def text_label(text):
+    """Not a variable: Kodi has room for 2499 of them, and every window counts its own."""
+    return f"$LOCALIZE[{string_number(texts()[text_key(text)][0])}]"
+
+
+def label_of(row):
+    return row.get("label") or text_label(row["title"])
 
 
 def page_title(page):
@@ -363,6 +543,12 @@ def page_title(page):
         return own("player_buttons")
     if page == "manage_libraries":
         return entries()["manage_libraries"]["title"]
+    if page in SHORT_TITLES:
+        return HELP[SHORT_TITLES[page]]
+    if page.startswith("pick_"):
+        return value_openers()[page]["title"]
+    if page in ("library_order", "library_folders"):
+        return HELP[{"library_order": "change_order", "library_folders": "choose_folders"}[page]]
     return entries()[{"video_playback": "playback"}.get(page, page)]["title"]
 
 
@@ -375,41 +561,27 @@ def heading_of(row):
     return row.get("heading") or row.get("sectionTitle")
 
 
-def library_rows(digits):
-    by_key = {row["id"]: row for row in page_rows_raw("manage_libraries")}
-    rows = []
-    for place, key in enumerate(order_names(digits), 1):
-        rows.append(by_key[f"library_{key}"] | {"key": key, "place": place, "right": 301 if place == 1 else 200 + place,
-                                                "stop": 400 + place})
-    return rows
-
-
-def library_page_rows(digits):
-    """The four libraries in their order with Cartoons right after Movies; each row's switch is a stop of its own."""
-    rows = page_rows("manage_libraries", digits)
-    cartoons = {row["id"]: row for row in page_rows_raw("manage_libraries")}["library_cartoons"] | {
-        "key": "cartoons", "place": 5, "right": "noop", "stop": 405, "control": 105, "width": PAGE_WIDTH["manage_libraries"]}
-    rows.insert(next(number for number, row in enumerate(rows) if row["key"] == "movies") + 1, cartoons)
-    return rows
-
-
 def order_names(digits):
     return [ORDER_NAMES[digit] for digit in digits]
 
 
-def page_rows(page, digits="1342"):
-    """Every row of a page in its order, with its control id and the neighbours the remote moves to."""
-    rows = [dict(row) for row in (library_rows(digits) if page == "manage_libraries" else page_rows_raw(page))]
-    first = settingmap.SECTION_FIRST.get(page, FIRST_CONTROL)
-    ids = iter(range(first, first + len(rows)))
-    for row in rows:
-        row["width"] = PAGE_WIDTH.get(page, WIDTH)
-        if not row.get("late"):
-            row["control"] = next(ids)
-    for row in rows:
-        if row.get("late"):
-            row["control"] = next(ids)
-    return rows
+def page_rows(page):
+    """Every row of a page in its order, with its control id."""
+    return [{"control": first_control(page) + number} | row for number, row in enumerate(page_rows_raw(page))]
+
+
+@cache
+def first_control(page):
+    if page == "hub":
+        return PANE + 1
+    if page in settingmap.SECTION_FIRST:
+        return settingmap.SECTION_FIRST[page]
+    if page == "library_order":
+        return 6001
+    if page == "library_folders":
+        return 6011
+    lists = list(value_openers())
+    return 6021 + sum(len(page_rows_raw(one)) for one in lists[:lists.index(page)])
 
 
 def key_of(item):
@@ -438,14 +610,11 @@ def choice_state(item, option):
 def click_of(item):
     if item["how"] == "kodi_page":
         return f"ActivateWindow({item['opens']})"
-    if item["how"] == "page":
-        target = WINDOWS[item["opens"]]
-        return f"ActivateWindow({target})"
     kind = item["kind"]
     if kind == "bool":
         return f"Skin.ToggleSetting({item['name']})" if item["how"] == "skin" else f"LexMedia(toggle,{item['id']})"
-    if kind in ("choice", "colour", "number"):
-        return f"LexMedia(choice,{item['id']})"
+    if kind == "number":
+        return f"LexMedia(number,{item['id']})"
     if kind == "text":
         return f"LexMedia(text,{item['id']})"
     return ""
@@ -461,7 +630,7 @@ def icon_file(name):
 
 
 def icons_used():
-    names = {"arrow-drop-down", "chevron-right", "check", "keyboard-arrow-down", "keyboard-arrow-up", "person"}
+    names = {"arrow-drop-down", "chevron-right", "check", "person"}
     for page in PAGES:
         for row in page_rows_raw(page):
             if row.get("icon"):
@@ -482,10 +651,8 @@ def icon_paths():
     return out
 
 
-def icon_ref(row):
-    if row.get("library_icon"):
-        return row["library_icon"]
-    return icon_name(row["icon"]) if row.get("icon") else ""
+def picture_of(row):
+    return row.get("icon_picture") or (f"lexmedia/icons/{icon_name(row['icon'])}.png" if row.get("icon") else "")
 
 
 def value_variables():
@@ -510,17 +677,14 @@ def value_variables():
             if row.get("id") == "station_songs":
                 out.append(f'\t<variable name="LMV_station_songs">\n\t\t<value condition="!String.IsEmpty(Window(home).Property(lm.folders.radio))">$INFO[Window(home).Property(lm.folders.radio)] · $LOCALIZE[31227]</value>\n'
                            f'\t\t<value condition="!String.IsEmpty(Skin.String(station_songs))">1 · $LOCALIZE[31227]</value>\n'
-                           f'\t\t<value>$VAR[{text_variable(own("usual"))}]</value>\n\t</variable>\n')
+                           f'\t\t<value>{text_label(own("usual"))}</value>\n\t</variable>\n')
                 continue
             if row.get("how") not in ("skin", "kodi"):
                 continue
             kind = row["kind"]
-            if kind in ("choice", "colour"):
-                values = []
-                for option in options(row):
-                    values.append((choice_state(row, option) if kind == "choice" else f"String.IsEqual(Skin.String(k_{row['id']}),{option['value']})",
-                                   f"$VAR[{text_variable(spoken_option(option))}]"))
-                default = values[0][1] if kind == "choice" and row["how"] == "kodi" else ""
+            if kind == "choice":
+                values = [(choice_state(row, option), text_label(spoken_option(option))) for option in options(row)]
+                default = values[0][1] if row["how"] == "kodi" else ""
                 values += [(f"String.IsEqual(Skin.String(k_{row['id']}),{key})", word) for key, word in row.get("labels", {}).items()]
                 body = "".join(f'\t\t<value condition="{escape(cond)}">{escape(text)}</value>\n' for cond, text in values)
                 if default:
@@ -528,87 +692,25 @@ def value_variables():
                 out.append(f'\t<variable name="LMV_{row["id"]}">\n{body}\t</variable>\n')
             elif kind == "text":
                 out.append(f'\t<variable name="LMV_{row["id"]}">\n\t\t<value condition="!String.IsEmpty(Skin.String({row["name"]}))">$INFO[Skin.String({row["name"]})]</value>\n'
-                           f'\t\t<value>$VAR[{text_variable(own("usual"))}]</value>\n\t</variable>\n')
+                           f'\t\t<value>{text_label(own("usual"))}</value>\n\t</variable>\n')
             elif kind in ("number", "slider"):
-                source = f"Skin.String({row['name']})" if row["how"] == "skin" else f"Skin.String(k_{row['id']})"
-                unit = f" $VAR[{text_variable(own('unit_' + row['unit']))}]" if row.get("unit") in ("s", "min") else row.get("unit", "")
-                words = {at: f"$VAR[{text_variable(word)}]" for at, word in number_words(row).items()} if kind == "number" else {}
-                unset = row["min"] if kind == "slider" else row.get("default") if row["how"] == "skin" else None
-                fallback = "" if unset is None else words.get(unset, f"{unset}{unit}")
-                ends = "".join(f'\t\t<value condition="String.IsEqual({source},{at})">{word}</value>\n' for at, word in words.items())
-                out.append(f'\t<variable name="LMV_{row["id"]}">\n{ends}\t\t<value condition="!String.IsEmpty({source})">$INFO[{source}]{unit}</value>\n'
-                           + (f"\t\t<value>{fallback}</value>\n" if fallback else "") + "\t</variable>\n")
-    for page in PAGES:
-        for row in page_rows(page):
-            if row.get("enabled"):
-                out.append(dim_variable("LMI", row, f"$VAR[LM_SetInk_{row['control']}]"))
-                out.append(dim_variable("LMM", row, f"$VAR[LM_SetMuted_{row['control']}]"))
-    return "".join(out) + appearance_variables() + mode_note_variables() + pane_variables()
+                source = number_source(row)
+                off = f'\t\t<value condition="String.IsEqual({source},0)">{text_label(off_label())}</value>\n' if "steps" in row else ""
+                usual = row["min"] if kind == "slider" else row.get("default") if row["how"] == "skin" else None
+                unit = number_label(row, "").replace("$NUMBER[]", "")
+                out.append(f'\t<variable name="LMV_{row["id"]}">\n{off}\t\t<value condition="!String.IsEmpty({source})">$INFO[{source}]{unit}</value>\n'
+                           + (f"\t\t<value>{number_label(row, usual) if 'steps' in row else f'{usual}{unit}'}</value>\n" if usual is not None else "") + "\t</variable>\n")
+    return "".join(out) + appearance_variables() + place_variables()
 
 
-def pane_control(number):
-    return PANE + 1 + number
-
-
-def pane_variables():
-    """Ink, muted ink and switch knob of every section button, the dimmed ones faint: Plezy shows a row whose setting is off dimmed and inert."""
-    out = []
-    for number, row in enumerate(pane_rows()):
-        control = pane_control(number)
-        if row.get("opens"):
-            out.append(f'<variable name="LM_Section_{control}"><value condition="{selected(row["opens"])}">lm_accentRest</value><value>lm_surface</value></variable>\n')
-        off = f'\t\t<value condition="!{escape(bracket(row["enabled"]))}">lm_textFaint</value>\n' if row.get("enabled") else ""
-        out.append(f'\t<variable name="LM_SetInk_{control}">\n{off}\t\t<value condition="Control.HasFocus({control})">$VAR[LM_FocusInk]</value>\n\t\t<value>lm_text</value>\n\t</variable>\n'
-                   f'\t<variable name="LM_SetMuted_{control}">\n{off}\t\t<value condition="Control.HasFocus({control}) + $EXP[lm_pointer]">lm_textMuted</value>\n'
-                   f'\t\t<value condition="Control.HasFocus({control})">lm_onFocusMuted</value>\n\t\t<value>lm_textMuted</value>\n\t</variable>\n'
-                   f'\t<variable name="LM_SetKnob_{control}">\n\t\t<value condition="Control.HasFocus({control}) + ![$EXP[lm_pointer]]">lm_focusFill</value>\n'
-                   f'\t\t<value>lm_background</value>\n\t</variable>\n')
-    return "".join(out)
-
-
-def mode_note_variables():
-    out = []
-    for name, notes in MODE_NOTES.items():
-        item = entries()[name]
-        cases = [(choice_state(item, {"value": key}), note) for key, note in zip(("OFF", "BUTTON", "AUTO"), notes)]
-        body = "".join(f'\t\t<value condition="{escape(cond)}">$VAR[{text_variable(note)}]</value>\n' for cond, note in cases[:1] + cases[2:])
-        out.append(f'\t<variable name="LM_Note_{name}">\n{body}\t\t<value>$VAR[{text_variable(notes[1])}]</value>\n\t</variable>\n')
-    return "".join(out)
-
-
-def dim_variable(prefix, row, normal):
-    return (f'\t<variable name="{prefix}_{row["id"]}">\n\t\t<value condition="!{escape(bracket(row["enabled"]))}">lm_textFaint</value>\n'
-            f'\t\t<value>{normal}</value>\n\t</variable>\n')
+@cache
+def theme_labels():
+    return {theme["value"]: own("custom") if theme["value"] == "custom" else theme["label"] for theme in reference()["themes"]}
 
 
 def appearance_variables():
-    themes = [theme for theme in reference()["themes"]]
-    themes = [theme | {"label": own("custom")} if theme["value"] == "custom" else theme for theme in themes]
-    names = "".join(f'\t\t<value condition="String.IsEqual(Skin.String(k_theme),{theme["value"]})">$VAR[{text_variable(theme["label"])}]</value>\n' for theme in themes)
-    names += f'\t\t<value>$VAR[{text_variable(next(theme for theme in themes if theme["value"] == "oled")["label"])}]</value>\n'
-    density = "".join(f'\t\t<value condition="String.IsEqual(Skin.String(density),{step})">{step}</value>\n' for step in range(2, 6)) + "\t\t<value>1</value>\n"
-    state = f'\t<variable name="LM_CustomState">\n\t\t<value condition="!Skin.HasSetting(custom_made)">$VAR[{text_variable(own("not_created"))}]</value>\n\t\t<value></value>\n\t</variable>\n'
-    return (f'\t<variable name="LM_AppearanceTheme">\n{names}\t</variable>\n{state}\t<variable name="LM_AppearanceDensity">\n{density}\t</variable>\n'
-            f'\t<variable name="LM_AppearanceLine">\n\t\t<value>$VAR[LM_AppearanceTheme] · $VAR[{text_variable(DENSITY_WORD)}] $VAR[LM_AppearanceDensity]/5</value>\n\t</variable>\n')
-
-
-def setting_variables():
-    out = []
-    for number, _ in texts().values():
-        out.append(f'\t<variable name="LMT_{number}">\n\t\t<value>$LOCALIZE[{string_number(number)}]</value>\n\t</variable>\n')
-    return "".join(out) + value_variables()
-
-
-def row_height(row):
-    if row["shape"] == "slider":
-        return SLIDER
-    if row["shape"] == "key":
-        return KEY_ROW
-    return ROW + 6 if row.get("description") else ROW
-
-
-def corner(position):
-    return {"only": "only", "first": "first", "last": "last", "mid": "mid"}[position]
+    names = "".join(f'\t\t<value condition="String.IsEqual(Skin.String(k_theme),{value})">{text_label(label)}</value>\n' for value, label in theme_labels().items())
+    return f'\t<variable name="LM_AppearanceTheme">\n{names}\t\t<value>{text_label(theme_labels()["oled"])}</value>\n\t</variable>\n'
 
 
 def positions(rows):
@@ -651,9 +753,6 @@ class Canvas:
         return f"lexmedia/{self.canvas}/{name}.png"
 
 
-WRAP = "<wrapmultiline>true</wrapmultiline>\n"
-
-
 def label(c, x, y, width, height, font, colour, text, align="left", extra="", ident=""):
     named = f' id="{ident}"' if ident else ""
     return (f'<control type="label"{named}>\n<left>{c.u(x)}</left>\n<top>{c.u(y)}</top>\n<width>{c.u(width)}</width>\n<height>{c.u(height)}</height>\n'
@@ -675,37 +774,16 @@ def notch(c, x, y, width, edge, visible="", ident=""):
             f'<texture border="{c.u(OUTER)},0,{c.u(OUTER)},0" colordiffuse="lm_background">{c.tex("st_notch_" + edge)}</texture>\n{shown_when}</control>\n')
 
 
-def slider_navigation(row, control):
-    """Left and Right step the value at once; at an end they do nothing, and never leave to the side menu."""
-    name, low, high = row["name"], int(row["min"]), int(row["max"])
-
-    def at(step):
-        same = f"String.IsEqual(Skin.String({name}),{step})"
-        return f"{same} | String.IsEmpty(Skin.String({name}))" if step == low else same
-
-    out = []
-    for direction, move, end in (("onleft", -1, low), ("onright", 1, high)):
-        for step in range(low, high + 1):
-            target = step + move
-            if target < low or target > high:
-                out.append(f'<{direction} condition="{at(step)}">noop</{direction}>\n')
-            else:
-                out.append(f'<{direction} condition="{at(step)}">Skin.SetString({name},{target})</{direction}>\n')
-        # Kodi checks every condition of a press before it runs the first action, so this one asks for the value before the step.
-        moves = f"!{bracket(at(end))}"
-        out += [f'<{direction} condition="{moves}">ReloadSkin()</{direction}>\n', f'<{direction} condition="{moves}">SetFocus({control})</{direction}>\n']
-    return "".join(out)
-
-
 def ways(tag, rows, number, step, end):
-    """The way Up or Down leads: the nearest row that is there, so a row that can hide is passed over."""
+    """The way Up or Down leads: the nearest row that can have the focus, so one that hides or is dimmed is passed over."""
     out, at = [], number + step
     alternatives = []
     while 0 <= at < len(rows):
         other = rows[at]
-        if other.get("visible"):
-            out.append(f'<{tag} condition="{escape(other["visible"])}">{other["control"]}</{tag}>\n')
-            alternatives.append(other["visible"])
+        when = " + ".join(bracket(other[key]) if other.get("visible") and other.get("enabled") else other[key] for key in ("visible", "enabled") if other.get(key))
+        if when:
+            out.append(f'<{tag} condition="{escape(when)}">{other["control"]}</{tag}>\n')
+            alternatives.append(when)
         else:
             out.append(f'<{tag}>{other["control"]}</{tag}>\n')
             return "".join(out)
@@ -717,6 +795,12 @@ def ways(tag, rows, number, step, end):
     return "".join(out) + f"<{tag}>{end}</{tag}>\n"
 
 
+def actions_xml(tag, actions):
+    """An action alone, or (when it happens, action)."""
+    pairs = [action if isinstance(action, tuple) else ("", action) for action in actions]
+    return "".join(f'<{tag} condition="{escape(when)}">{escape(str(what))}</{tag}>\n' if when else f"<{tag}>{escape(str(what))}</{tag}>\n" for when, what in pairs)
+
+
 def group_when(row):
     if not row.get("visible"):
         return ""
@@ -726,440 +810,592 @@ def group_when(row):
     return f"<visible>{escape(row['visible'])}</visible>\n"
 
 
-def row_xml(c, row, number, rows, position):
-    control, height, wide = row["control"], row_height(row), row["width"]
-    up = ways("onup", rows, number, -1, row.get("up", "noop"))
-    down = ways("ondown", rows, number, 1, "noop")
-    ink, muted = f"$VAR[LM_SetInk_{control}]", f"$VAR[LM_SetMuted_{control}]"
-    if row.get("enabled"):
-        ink, muted = f"$VAR[LMI_{row['id']}]", f"$VAR[LMM_{row['id']}]"
-    shown_when = f"<visible>{escape(row['visible'])}</visible>\n" if row.get("visible") else ""
-    enabled = f"<enable>{escape(row['enabled'])}</enable>\n" if row.get("enabled") else ""
-    out = [f'<control type="group">\n<width>{c.u(wide)}</width>\n<height>{c.u(height)}</height>\n{group_when(row)}']
-    right = row.get("stop", row.get("right", "noop"))
-    onleft = f"{row['leave']}<onright>{right}</onright>\n"
-    click = row.get("click") or (click_of(row) if "how" in row else "")
-    kind = row["shape"]
-    if kind == "slider":
-        onleft = slider_navigation(row, control)
-        click = ""
-    out.append(f'<control type="button" id="{control}">\n<width>{c.u(wide)}</width>\n<height>{c.u(height)}</height>\n'
-               f'<texturefocus border="{c.u(20)}" colordiffuse="$VAR[LM_SetFill]">{c.tex("st_row_" + position)}</texturefocus>\n'
-               f'<texturenofocus border="{c.u(20)}" colordiffuse="lm_surface">{c.tex("st_row_" + position)}</texturenofocus>\n<label/>\n'
-               f"{shown_when}{enabled}{up}{down}{onleft}{row['enter']}"
-               + (f"<onclick>{escape(click)}</onclick>\n" if click else "")
-               + (f"<onclick>{escape(row['then'])}</onclick>\n" if row.get("then") and click else "") + "</control>\n")
-    ends_group = last_when(rows, number)
-    if ends_group:
-        out.append(notch(c, 0, height - OUTER, wide, "bottom", ends_group))
-    tall = ROW if kind == "slider" else height
-    sign_top = (tall - 22) / 2
-    if row.get("icon") and kind not in ("theme", "key"):
-        out.append(image(c, PAD_ICON, sign_top, 22, 22, f"lexmedia/icons/{icon_ref(row)}.png", muted))
-    if kind == "colour":
-        out.append(label(c, 16, 0, 500, ROW, "lm_body", ink, f"$VAR[{text_variable(row['title'])}]"))
-        out.append(label(c, wide - 340, 0, 250, ROW, "lm_title", muted, f"$INFO[Skin.String(custom_{row['role']}_hex)]", "right"))
-        out.append(image(c, wide - 16 - SWATCH_RING, (ROW - SWATCH_RING) / 2, SWATCH_RING, SWATCH_RING, "lexmedia/circle.png", muted))
-        out.append(image(c, wide - 16 - SWATCH_RING + (SWATCH_RING - SWATCH) / 2, (ROW - SWATCH) / 2, SWATCH, SWATCH, "lexmedia/circle.png", f"$INFO[Skin.String(custom_{row['role']})]"))
-    elif kind == "contrast":
-        out.append(label(c, 16, 0, 500, ROW, "lm_body", ink, f"$VAR[{text_variable(row['title'])}]"))
-        out.append(label(c, wide - 136, 0, 120, ROW, "lm_title", muted, "$INFO[Skin.String(custom_contrast)]", "right"))
-        out.append(label(c, wide - 136 - 330, 0, 320, ROW, "lm_title", "lm_error", f"$VAR[{text_variable(own('low_contrast'))}]", "right", extra="<visible>Skin.HasSetting(custom_low)</visible>\n"))
-    elif kind == "theme":
-        if row.get("half"):
-            out.append(image(c, 14, 7, 42, 42, "lexmedia/circle.png", "FFFFFFFF"))
-            out.append(image(c, 14, 7, 42, 42, "lexmedia/circle_half.png", "FF000000"))
-        else:
-            out.append(image(c, 14, 7, 42, 42, "lexmedia/circle.png", row["back"]))
-            out.append(image(c, 14 + 14, 7 + 14, 14, 14, "lexmedia/circle.png", row["dot"]))
-        out.append(label(c, 78, 0, 700, ROW, "lm_body", ink, f"$VAR[{text_variable(row['title'])}]"))
-        out.append(image(c, wide - 52, 17, 22, 22, "lexmedia/icons/SetCheck.png", ink, visible=row["state"]))
-    elif kind == "key":
-        out.append(label(c, 16, (KEY_ROW - 24) / 2, 540, 24, "lm_body", ink, f"$VAR[{text_variable(row['title'])}]"))
-    else:
-        title_top, title_height = (9, 22) if row.get("description") else (0, ROW)
-        if kind == "slider":
-            title_top, title_height = 0, ROW
-        beside = kind in ("choice", "text", "slider") or row["id"] in ("theme", "theme_custom")
-        title_width = wide - PAD_TITLE - 340 - 8 if beside else min(640, wide - PAD_TITLE - 90)
-        if row.get("library_icon"):
-            title_width = wide - PAD_TITLE - 202
-        wrapped = "" if row.get("description") else WRAP
-        out.append(label(c, PAD_TITLE, title_top, title_width, title_height, "lm_body", ink, f"$VAR[{text_variable(row['title'])}]", extra=wrapped))
-        if row.get("description"):
-            line = "$VAR[LM_AppearanceLine]" if row["id"] == "appearance" else f"$VAR[LM_Note_{row['id']}]" if row["id"] in MODE_NOTES else f"$VAR[{text_variable(row['description'])}]"
-            out.append(label(c, PAD_TITLE, 34, title_width if beside else min(780, wide - PAD_TITLE - 90), 20, "lm_caption", muted, line, ident=2000 + control))
-    if kind == "choice":
-        out.append(label(c, wide - 340, 0, 290, tall, "lm_title", muted, f"$VAR[LMV_{row['id']}]", "right", ident=3000 + control))
-        out.append(image(c, wide - 40, sign_top, 22, 22, "lexmedia/icons/SetArrowDropDown.png", ink))
-    elif kind == "text":
-        out.append(label(c, wide - 340, 0, 290, tall, "lm_title", muted, f"$VAR[LMV_{row['id']}]", "right", ident=3000 + control))
-        out.append(image(c, wide - 40, sign_top, 22, 22, "lexmedia/icons/SetChevronRight.png", ink))
-    elif kind == "page":
-        if row["id"] == "theme":
-            out.append(label(c, wide - 340, 0, 290, tall, "lm_title", muted, "$VAR[LM_AppearanceTheme]", "right", ident=3000 + control))
-        if row["id"] == "theme_custom":
-            out.append(label(c, wide - 340, 0, 290, tall, "lm_title", muted, "$VAR[LM_CustomState]", "right", ident=3000 + control))
-        out.append(image(c, wide - 40, sign_top, 22, 22, "lexmedia/icons/SetChevronRight.png", ink))
-    elif kind == "key":
-        out.append(f'<control type="grouplist">\n<left>0</left>\n<top>{c.u((KEY_ROW - KEY_PILL) / 2)}</top>\n<width>{c.u(wide - 12)}</width>\n'
-                   f'<height>{c.u(KEY_PILL)}</height>\n<align>right</align>\n<orientation>horizontal</orientation>\n<itemgap>0</itemgap>\n'
-                   f'<control type="button" id="{300 + control}">\n<width min="{c.u(28)}" max="{c.u(320)}">auto</width>\n<height>{c.u(KEY_PILL)}</height>\n'
-                   f'<textoffsetx>{c.u(10)}</textoffsetx>\n<align>center</align>\n<aligny>center</aligny>\n<font>lm_caption</font>\n'
-                   f'<textcolor>$VAR[LM_SetMuted_{control}]</textcolor>\n<disabledcolor>$VAR[LM_SetMuted_{control}]</disabledcolor>\n<enable>false</enable>\n'
-                   f'<texturefocus border="{c.u(8)}" colordiffuse="lm_outline">{c.tex("st_pill")}</texturefocus>\n'
-                   f'<texturenofocus border="{c.u(8)}" colordiffuse="lm_outline">{c.tex("st_pill")}</texturenofocus>\n'
-                   f'<label>$VAR[LMK_{row["action"]}]</label>\n</control>\n</control>\n')
-    elif kind == "switch":
-        state = row["state"] if "state" in row else on_state(row)
-        if row.get("library_icon"):
-            out.append(image(c, wide - 192, 17, 22, 22, "lexmedia/icons/SetFolder.png", muted))
-            out.append(label(c, wide - 162, 0, 48, ROW, "lm_title", muted, f"$INFO[Window(home).Property(lm.folders.{row['key']})]"))
-            out.append(image(c, wide - 108, 17, 22, 22, "lexmedia/icons/SetChevronRight.png", ink))
-        if row.get("stop"):
-            out.append(image(c, wide - 52 - 16 - 4, (ROW - 32) / 2 - 4, 60, 40, c.tex("st_track"), "$VAR[LM_FocusFill]", visible=f"Control.HasFocus({row['stop']})", border=16))
-        out.append(image(c, wide - 52 - 16, (tall - 32) / 2, 52, 32, c.tex("st_track"), ink, visible=state))
-        out.append(image(c, wide - 52 - 16, (tall - 32) / 2, 52, 32, c.tex("st_track_off"), muted, visible=f"!{bracket(state)}"))
-        mid = (tall - 24) / 2
-        out.append(image(c, wide - 52 - 16 + 24, mid, 24, 24, "lexmedia/circle.png", f"$VAR[LM_SetKnob_{control}]", visible=state))
-        out.append(image(c, wide - 52 - 16 + 8, (tall - 16) / 2, 16, 16, "lexmedia/circle.png", muted, visible=f"!{bracket(state)}"))
-    elif kind == "slider":
-        out.append(label(c, wide - 320, 0, 300, ROW, "lm_title", muted, f"$VAR[LMV_{row['id']}]", "right"))
-        out.append(slider_xml(c, row, ink, muted, control, wide))
-    out.append("</control>\n")
-    return "".join(out)
+def text_units(words, size):
+    """How wide a text gets in our regular face. The characters of the Chinese, Japanese and Korean fonts are as wide as the text is high."""
+    font = load(ROOT / "src/fonts/NotoSans-Regular.ttf")
+    return sum(size if ord(char) >= 0x2E80 else font.advance(char) * size for char in words)
 
 
 def bracket(state):
     return f"[{state}]"
 
 
-def slider_xml(c, row, ink, muted, control, wide):
-    low, high = int(row["min"]), int(row["max"])
-    track_left, track_width = 16 + 8, wide - 32 - 16
-    out = [image(c, track_left, 52, track_width, 16, c.tex("st_bar16"), "$VAR[LM_SetTrack]", border=8)]
-    for step in range(low, high + 1):
-        x = track_left + track_width * (step - low) / (high - low)
-        out.append(image(c, x - 3, 57, 6, 6, "lexmedia/circle.png", muted))
-    for step in range(low, high + 1):
-        x = track_left + track_width * (step - low) / (high - low) - (3 if step > low else 0) - 2
-        when = f"String.IsEqual(Skin.String({row['name']}),{step})" + (f" | String.IsEmpty(Skin.String({row['name']}))" if step == low else "")
-        out.append(image(c, x, 41, 4, 44, "lexmedia/white.png", ink, visible=when))
-    ends = row.get("endLabels", [])
-    if ends:
-        out.append(label(c, 16, 84, 300, 20, "lm_caption", muted, f"$VAR[{text_variable(ends[0])}]"))
-        out.append(label(c, wide - 316, 84, 300, 20, "lm_caption", muted, f"$VAR[{text_variable(ends[1])}]", "right"))
-    return "".join(out)
+def text_room(texts, size):
+    """How much width a row needs for the longest of these texts in any language."""
+    return max(text_units(text[code] if isinstance(text, dict) else text, size) for text in texts for code in languages.CODES) * 1.07 + 4
+
+
+# The pages form a tree. The one with the focus stands in the left column, and what belongs to its row with the focus stands dimmed in the right one. All
+# of them lie beside each other on one surface, which moves by one column for every level. Properties of Home: lm.settings.at is the level with the
+# focus, lm.settings.1 and so on name what is open or shown on each level. A reload of the skin clears them. A choice that causes one leaves its page
+# in the skin setting settings_page before, so that the settings come back where they were and do not move.
+AT = "Window(home).Property(lm.settings.at)"
+AFTER_RELOAD = "Skin.String(settings_page)"
+DEEPEST = 3  # the last level that can have the focus
+
+
+@cache
+def tree():
+    """{page: (level, page above, control of the row that opens it)}"""
+    out, pages = {"hub": (0, "", 0)}, ["hub"]
+    while pages:
+        page = pages.pop(0)
+        for row in page_rows(page):
+            if row.get("opens") and row["opens"] not in out and not kodi_window(row):
+                out[row["opens"]] = (out[page][0] + 1, page, row["control"])
+                pages.append(row["opens"])
+    return out
+
+
+def level_of(page):
+    return tree()[page][0]
+
+
+def above(page):
+    """The row one level up that Left and Back lead to: the one that opens the page."""
+    return tree()[page][2]
+
+
+def trail(page):
+    """The pages from the first level down to this one."""
+    return [] if page == "hub" else [*trail(tree()[page][1]), page]
+
+
+@cache
+def reloading():
+    """The pages on which a choice makes Kodi reload the skin."""
+    return [page for page in tree() if any((one[1] if isinstance(one, tuple) else one) in (leave_mark(page), PUT_DOWN) for row in page_rows(page) for one in clicks_of(row))]
+
+
+def leave_mark(page):
+    return f"Skin.SetString(settings_page,{page})"
+
+
+def shown_at(level):
+    return f"Window(home).Property(lm.settings.{level})"
+
+
+def after_reload(pages):
+    return "".join(f" | [String.IsEmpty({AT}) + String.IsEqual({AFTER_RELOAD},{page})]" for page in pages)
+
+
+def level_expressions():
+    """lm_set_N: the focus is on level N or deeper."""
+    return "".join(f'\t<expression name="lm_set_{level}">'
+                   + " | ".join(f"String.IsEqual({AT},{deeper})" for deeper in range(level, DEEPEST + 1))
+                   + after_reload(page for page in reloading() if level_of(page) >= level) + "</expression>\n" for level in range(1, DEEPEST + 1))
+
+
+def on_level(level):
+    return f"$EXP[lm_set_{level}]" if level else "true"
+
+
+def kodi_window(row):
+    """The window of Kodi that a row opens, empty for every other row."""
+    if row.get("how") == "kodi_page":
+        return row["opens"]
+    found = re.fullmatch(r"ActivateWindow\((\w+)\)", row["click"]) if isinstance(row.get("click"), str) else None
+    return found[1] if found and row["id"].startswith("advanced_") else ""
+
+
+def help_name(row):
+    """The text on the right for a row that opens nothing: only where the name of the row is not enough."""
+    return row.get("help") or (row["id"] if row["id"] in HELP else "")
+
+
+def beside(row):
+    """What stands to the right of a row that has the focus: the name of a page, of a text or of the sample of a theme. Empty for nothing."""
+    if row.get("opens") in tree():
+        return row["opens"]
+    if row.get("theme"):
+        return f"sample_{row['theme']}"
+    if row["id"].startswith("advanced_") and kodi_window(row) in settingmap.KODI_PAGES:
+        return f"kodi_{kodi_window(row)}"
+    return f"text_{help_name(row)}" if help_name(row) else ""
+
+
+def place_of(page, right):
+    """What says that the focus is on a page, and what stands beside it."""
+    level = level_of(page)
+    actions = [f"SetProperty(lm.settings.{number},{one},home)" for number, one in enumerate(trail(page), 1)]
+    actions.append(f"SetProperty(lm.settings.{level + 1},{right},home)" if right else f"ClearProperty(lm.settings.{level + 1},home)")
+    return [*actions, f"SetProperty(lm.settings.at,{level},home)", way_to(level)]
+
+
+def way_to(level):
+    """A key or a click that leads to a level says so before the focus goes there."""
+    return f"SetProperty(lm.settings.way,{level},home)"
+
+
+def came(level):
+    """Whether a key or a click led to this level, or nothing is known yet. The pointer gives the focus to whatever it passes, and in the right column that alone
+    is not to move the pages. Nothing but this may look at the property: Kodi remembers for a whole picture what a condition was."""
+    way = "Window(home).Property(lm.settings.way)"
+    return f"String.IsEmpty({way}) | String.IsEqual({way},{level})"
+
+
+def entered(page, right):
+    """What a control does when it gets the focus. All of it is set every time, so that the settings are right after a reload too."""
+    return actions_xml("onfocus", [(came(level_of(page)), action) for action in place_of(page, right)]) + f'<onfocus condition="!String.IsEmpty({AFTER_RELOAD})">Skin.Reset(settings_page)</onfocus>\n'
+
+
+def clicked(page, row):
+    """A click in the right column brings its page to the left first. One on a row that opens a page goes there anyway."""
+    level = level_of(page)
+    return actions_xml("onclick", [(f"![{came(level)}]", action) for action in place_of(page, beside(row))]) if level and row.get("opens") not in tree() else ""
+
+
+def into(tag, page):
+    """OK and Right on the row that opens a page: its list gives the focus to the row that had it last, or to the first one when that is gone. A list of values
+    begins at the one that applies."""
+    rows, way = page_rows(page), actions_xml(tag, [way_to(level_of(page))])
+    if not any(row["shape"] == "pick" for row in rows):
+        return way + f"<{tag}>SetFocus({list_of(page)})</{tag}>\n"
+    states = [(row["state"], row["control"]) for row in rows if row["shape"] == "pick" and row.get("state")]
+    none = " + ".join(f"!{bracket(state)}" for state, _ in states)
+    out = way + "".join(f'<{tag} condition="{escape(state)}">SetFocus({control})</{tag}>\n' for state, control in states)
+    first = next((row["control"] for row in rows if row["shape"] == "pick" and not row.get("state")), rows[0]["control"]) if states else rows[0]["control"]
+    return out + (f'<{tag} condition="{escape(none)}">' if none else f"<{tag}>") + f"SetFocus({first})</{tag}>\n"
+
+
+def up_a_level(page):
+    """Left and Back: the row that opened the page, from the first page the side menu."""
+    return "".join(actions_xml(tag, ways_up(page)) for tag in ("onleft", "onback"))
+
+
+def ways_up(page):
+    return (FROM, 9000) if page == "hub" else (way_to(level_of(page) - 1), above(page))
+
+
+def out_of_order(page):
+    """Left and Back in the order of the libraries: a library that is up is only put down. The list gives the focus back to the row that had it, while a way to
+    the row itself would count as none, and Back would leave the settings."""
+    held = f"!String.IsEmpty({LIFTED})"
+    return [(held, PUT_DOWN), (held, list_of(page)), *((f"String.IsEmpty({LIFTED})", action) for action in ways_up(page))]
+
+
+def clicks_of(row):
+    click = row["click"] if "click" in row else click_of(row) if "how" in row and row["how"] != "page" else ""
+    return [one for one in ([*click] if isinstance(click, list) else [click]) + [row.get("then")] if one]
+
+
+def slide(c, x, when):
+    return "".join(f'<animation effect="slide" end="{c.u(x)},0" {time} condition="[{when}] + {motion}">Conditional</animation>\n' for time, motion in MOTIONS)
+
+
+def faded(end, when):
+    return "".join(f'<animation effect="fade" start="100" end="{end}" {time} condition="[{when}] + {motion}">Conditional</animation>\n' for time, motion in MOTIONS)
+
+
+def dimmed(level, share):
+    """What only shows what belongs to the row with the focus is darker."""
+    return faded(share, f"![{on_level(level)}]")
+
+
+def group_xml(*parts):
+    return '<control type="group">\n' + "".join(parts) + "</control>\n"
+
+
+def column_xml(c, name, level, share, *parts):
+    """One column on the surface. The one on the right stays until the surface has moved when the focus goes back by a level, and changes at once otherwise."""
+    pages = [page for page in reloading() if name in trail(page)]
+    there = f"String.IsEqual({shown_at(level)},{name}){after_reload(pages)}"
+    before = on_level(level - 1)
+    return group_xml(f"<left>{c.u(level * STEP)}</left>\n<visible>[{there}] + [{before}]</visible>\n",
+                     f'<animation effect="fade" start="100" end="100" time="{SLIDE_MS}" condition="![{before}] + ![$EXP[lm_reduced]]">Hidden</animation>\n' if level > 1 else "",
+                     dimmed(level, share) if share < 100 else "", *parts)
+
+
+def twice(control, draw, enabled=""):
+    """Kodi colours only what belongs to a button itself for the focus. Everything else is there twice, which needs no variable of its own, see text_label."""
+    here = f"Control.HasFocus({control})"
+    return (draw("lm_textMuted", f"!{here}" + (f" + {bracket(enabled)}" if enabled else "")) + draw("$VAR[LM_SetMuted]", here)
+            + (draw("lm_textFaint", f"!{bracket(enabled)}") if enabled else ""))
+
+
+def value_of(row):
+    """(the text of the value of a row, the width it needs)"""
+    if row["id"] == "theme":
+        return "$VAR[LM_AppearanceTheme]", text_room(theme_labels().values(), 14)
+    if row["shape"] == "colour":
+        return f"$INFO[Skin.String(custom_{row['role']}_hex)]", 112
+    if row.get("kind") == "colour":
+        return f"$INFO[Skin.String(k_{row['id']}_hex)]", 112
+    if row["shape"] == "contrast":
+        return "$INFO[Skin.String(custom_contrast)]", 60
+    if row.get("tag"):
+        return text_label(row["tag"]) if isinstance(row["tag"], dict) else row["tag"], text_room([row["tag"]], 14)
+    if row.get("value"):
+        return row["value"], 150
+    if row["shape"] in ("choice", "number", "text", "slider"):
+        return f"$VAR[LMV_{row['id']}]", 150
+    return "", 0
+
+
+def signs_xml(c, row):
+    """What stands at the right end of a row, from the edge to the left: a sign, a colour, the value. (controls, where they begin)"""
+    control, kind, enabled = row["control"], row["shape"], row.get("enabled", "")
+    icons = {"page": "SetChevronRight", "choice": "SetChevronRight", "number": "SetChevronRight", "slider": "SetChevronRight", "colour": "SetChevronRight", "move": "SetSwapVert"}
+    out, edge = "", {"switch": WIDTH - 68, "pick": WIDTH - 38}.get(kind, WIDTH - 16)
+    if kind in icons:
+        left = edge = WIDTH - 38 if kind == "move" else WIDTH - 40
+        out += twice(control, lambda ink, when: image(c, left, (ROW - 22) / 2, 22, 22, f"lexmedia/icons/{icons[kind]}.png", ink, when), enabled)
+    if edge < WIDTH - 16:
+        edge -= 10
+    if row.get("dot"):
+        rim = edge = edge - SWATCH_RING
+        known = re.search(r"Skin\.String\(\w+\)", row["dot"])
+        only = f" + !String.IsEmpty({known[0]})" if known else ""
+        inside = (SWATCH_RING - SWATCH) / 2
+        out += twice(control, lambda ink, when: image(c, rim, (ROW - SWATCH_RING) / 2, SWATCH_RING, SWATCH_RING, "lexmedia/circle.png", ink, when + only))
+        out += image(c, rim + inside, (ROW - SWATCH) / 2, SWATCH, SWATCH, "lexmedia/circle.png", row["dot"], only[3:])
+        edge -= 10
+    if kind == "key":
+        out += key_xml(c, row, edge)
+        edge -= 162
+    value, room = value_of(row)
+    name = 0
+    if kind == "choice" and row.get("kind") == "choice":
+        name, room = shares(row["id"], edge - (TITLE_ICON if picture_of(row) else TITLE) - 12)
+    if value:
+        only = f" + {bracket(row['value_when'])}" if row.get("value_when") else ""
+        end = edge
+        out += twice(control, lambda ink, when: label(c, end - room, 0, room, ROW, "lm_title", ink, value, "right", f"<visible>{escape(when + only)}</visible>\n"), enabled)
+        edge -= room + 12
+    if kind == "contrast":
+        out += label(c, end - 46 - 240, 0, 240, ROW, "lm_title", "lm_error", text_label(own("low_contrast")), "right", "<visible>Skin.HasSetting(custom_low)</visible>\n")
+    return out, max(edge, (TITLE_ICON if picture_of(row) else TITLE) + name)
+
+
+@cache
+def shares(name, whole):
+    """(width of the name, width of the value) of a row with choices, so that in as few languages as possible one of them is cut. Together they may be wider
+    than the row, because the longest name and the longest value are hardly ever of the same language, but in no language do they overlap."""
+    item = entries()[name]
+    needed = [tuple(text_units(text, size) * 1.07 + 4 for text, size in ((item["title"][code], 16), (max((one[code] for one in options(item)), key=len), 14))) for code in languages.CODES]
+    sizes = range(80, int(whole) + 1, 6)
+    fitting = [(names, values) for names in sizes for values in sizes if all(min(first, names) + min(second, values) <= whole for first, second in needed)]
+    return min(fitting, key=lambda pair: (sum(first > pair[0] or second > pair[1] for first, second in needed), -pair[0]))
+
+
+def key_xml(c, row, edge):
+    """The keys of a function in a frame that is as wide as they are."""
+    ids = iter((6300 + row["control"], 6400 + row["control"]))  # Kodi wants one for every button, although this one never has the focus
+
+    def framed(ink, when):
+        return (f'<control type="button" id="{next(ids)}">\n<width min="{c.u(28)}" max="{c.u(150)}">auto</width>\n<height>{c.u(28)}</height>\n<visible>{escape(when)}</visible>\n<enable>false</enable>\n'
+                f"<font>lm_title</font>\n<textoffsetx>{c.u(10)}</textoffsetx>\n<align>center</align>\n<aligny>center</aligny>\n<textcolor>{ink}</textcolor>\n<disabledcolor>{ink}</disabledcolor>\n"
+                f'<texturefocus/>\n<texturenofocus border="{c.u(8)}" colordiffuse="{ink}">{c.tex("st_pill")}</texturenofocus>\n<label>$VAR[LMK_{row["action"]}]</label>\n</control>\n')
+    return (f'<control type="grouplist">\n<left>{c.u(edge - 150)}</left>\n<top>{c.u((ROW - 28) / 2)}</top>\n<width>{c.u(150)}</width>\n<height>{c.u(28)}</height>\n'
+            f'<align>right</align>\n<orientation>horizontal</orientation>\n<itemgap>0</itemgap>\n{twice(row["control"], framed)}</control>\n')
+
+
+def theme_xml(c, theme):
+    """The colours of a theme, half white and half black for the one that follows the system."""
+    colours = tokens()["themes"]["palettes"].get(theme)
+    circle = [image(c, 14, 7, 42, 42, "lexmedia/circle.png", colours["background"]), image(c, 28, 21, 14, 14, "lexmedia/circle.png", colours["accent"])] if colours else \
+        [image(c, 14, 7, 42, 42, "lexmedia/circle.png", "FFFFFFFF"), image(c, 14, 7, 42, 42, "lexmedia/circle_half.png", "FF000000")]
+    return "".join(circle) + image(c, 14, 7, 42, 42, c.tex("st_ring42"), "FF8A8A8A")
+
+
+def radio_xml(c, row):
+    """The sign of a row that is on or off: a switch, or the check of the value that applies."""
+    if row["shape"] == "switch":
+        left, width, height, pictures = WIDTH - 68, 52, 32, {state: c.tex(f"dialogs/switch_{state}") for state in ("on", "off")}
+    else:
+        left, width, height, pictures = WIDTH - 38, 22, 22, {"on": "lexmedia/icons/SetCheck.png", "off": ""}
+    out = "".join(f'<textureradio{state}{focus} colordiffuse="{ink}">{picture}</textureradio{state}{focus}>\n' if picture else f"<textureradio{state}{focus}/>\n" for state, picture in pictures.items()
+                  for focus, ink in (("focus", "$VAR[LM_FocusInk]"), ("nofocus", "lm_text"), ("disabled", "lm_textFaint")))
+    return out + f"<radiowidth>{c.u(width)}</radiowidth>\n<radioheight>{c.u(height)}</radioheight>\n<radioposx>{c.u(left)}</radioposx>\n<selected>{escape(state_of(row) or 'false')}</selected>\n"
+
+
+def row_xml(c, page, row, number, rows, position):
+    """A row: its icon, its name, what it is set to, and a sign. A switch switches, the value that applies has a check, an arrow leads to the right."""
+    control, kind, picture = row["control"], row["shape"], picture_of(row)
+    signs, edge = signs_xml(c, row)
+    start = TITLE_THEME if row.get("theme") else TITLE_ICON if picture else TITLE
+    if row.get("opens") in tree():
+        moves = into("onclick", row["opens"]) + into("onright", row["opens"])
+    else:
+        clicks = [*through(row), *clicks_of(row)]
+        moves = actions_xml("onclick", clicks) + actions_xml("onright", clicks if kodi_window(row) else ["noop"])
+    moves = clicked(page, row) + moves + "".join(actions_xml(tag, [way_to(level_of(page))]) for tag in ("onup", "ondown") if level_of(page))
+    if row.get("ways"):
+        moves += "".join(actions_xml(tag, actions) for tag, actions in row["ways"])
+        moves += "".join(actions_xml(tag, out_of_order(page)) for tag in ("onleft", "onback"))
+    else:
+        moves += ways("onup", rows, number, -1, row.get("up", "noop")) + ways("ondown", rows, number, 1, "noop") + up_a_level(page)
+    look = "radiobutton" if kind in ("switch", "pick") else "button"
+    ends_group = last_when(rows, number)
+    out = (f'<control type="group">\n<width>{c.u(WIDTH)}</width>\n<height>{c.u(ROW)}</height>\n{group_when(row)}'
+           f'<control type="{look}" id="{control}">\n<width>{c.u(WIDTH)}</width>\n<height>{c.u(ROW)}</height>\n'
+           f"<font>lm_body</font>\n<textcolor>lm_text</textcolor>\n<focusedcolor>$VAR[LM_FocusInk]</focusedcolor>\n<disabledcolor>lm_textFaint</disabledcolor>\n"
+           f"<textoffsetx>{c.u(start)}</textoffsetx>\n<textwidth>{c.u(edge - start)}</textwidth>\n<aligny>center</aligny>\n"
+           f'<texturefocus border="{c.u(20)}" colordiffuse="$VAR[LM_FocusFill]">{c.tex("st_row_" + position)}</texturefocus>\n'
+           f'<texturenofocus border="{c.u(20)}" colordiffuse="lm_surface">{c.tex("st_row_" + position)}</texturenofocus>\n'
+           + (radio_xml(c, row) if look == "radiobutton" else "") + f"<label>{label_of(row)}</label>\n"
+           + (f"<visible>{escape(row['visible'])}</visible>\n" if row.get("visible") else "") + (f"<enable>{escape(row['enabled'])}</enable>\n" if row.get("enabled") else "")
+           + moves + entered(page, beside(row)) + "</control>\n"
+           + (notch(c, 0, ROW - OUTER, WIDTH, "bottom", ends_group) if ends_group else ""))
+    if row.get("theme"):
+        out += theme_xml(c, row["theme"])
+    elif picture:
+        out += twice(control, lambda ink, when: image(c, 16, (ROW - 22) / 2, 22, 22, picture, ink, when), row.get("enabled", ""))
+    if kind == "move":
+        out += image(c, 7, 7, WIDTH - 14, ROW - 14, c.tex("ring12"), "lm_background", f"!String.IsEmpty({LIFTED}) + Control.HasFocus({control})", border=14)
+    return out + signs + "</control>\n"
+
+
+def state_of(row):
+    return row["state"] if "state" in row else on_state(row) if row["shape"] == "switch" else ""
 
 
 def profile_xml(c):
-    ink, muted = "$VAR[LM_SetInk_100]", "$VAR[LM_SetMuted_100]"
-    return (f'<control type="group">\n<left>{c.u(PANE_LEFT)}</left>\n<top>{c.u(PANE_TOP)}</top>\n<width>{c.u(PANE_WIDTH)}</width>\n<height>{c.u(PROFILE_HEIGHT)}</height>\n'
-            f'<control type="button" id="100">\n<width>{c.u(PANE_WIDTH)}</width>\n<height>{c.u(PROFILE_HEIGHT)}</height>\n'
-            f'<texturefocus border="{c.u(20)}" colordiffuse="$VAR[LM_SetFill]">{c.tex("st_row_only")}</texturefocus>\n'
+    """The first row of the first page."""
+    def words(ink, when):
+        return label(c, 80, 36, WIDTH - 96, 22, "lm_caption", ink, text_label(own("switch_profile")), extra=f"<visible>{when}</visible>\n")
+    here = f"Control.HasFocus({PROFILE})"
+    return (f'<control type="group">\n<width>{c.u(WIDTH)}</width>\n<height>{c.u(PROFILE_HEIGHT)}</height>\n'
+            f'<control type="button" id="{PROFILE}">\n<width>{c.u(WIDTH)}</width>\n<height>{c.u(PROFILE_HEIGHT)}</height>\n'
+            f'<texturefocus border="{c.u(20)}" colordiffuse="$VAR[LM_FocusFill]">{c.tex("st_row_only")}</texturefocus>\n'
             f'<texturenofocus border="{c.u(20)}" colordiffuse="lm_surface">{c.tex("st_row_only")}</texturenofocus>\n<label/>\n'
-            f'<onup>noop</onup>\n<ondown>{PANE}</ondown>\n<onleft>{FROM}</onleft>\n<onleft>9000</onleft>\n<onright>noop</onright>\n<onclick>ActivateWindow(loginscreen)</onclick>\n</control>\n'
+            f'<onup>noop</onup>\n<ondown>{page_rows("hub")[0]["control"]}</ondown>\n{up_a_level("hub")}<onright>noop</onright>\n<onclick>ActivateWindow(loginscreen)</onclick>\n'
+            f'{entered("hub", "")}</control>\n'
             + image(c, 16, 10, 48, 48, "lexmedia/circle.png", "FF4527A0") + image(c, 28, 22, 24, 24, "lexmedia/icons/SetPerson.png", "FFFFFFFF")
-            + label(c, 80, 10, PANE_WIDTH - 96, 26, "lm_body", ink, "$INFO[System.ProfileName]")
-            + label(c, 80, 36, PANE_WIDTH - 96, 22, "lm_caption", muted, f"$VAR[{text_variable(own('switch_profile'))}]")
-            + "</control>\n")
+            + "".join(label(c, 80, 10, WIDTH - 96, 26, "lm_body", ink, "$INFO[System.ProfileName]", extra=f"<visible>{when}</visible>\n") for ink, when in (("lm_text", f"!{here}"), ("$VAR[LM_FocusInk]", here)))
+            + twice(PROFILE, words) + "</control>\n" + space(c, GAP))
 
 
-def pane_rows():
-    return page_rows("hub")
+def space(c, height, row=None):
+    return f'<control type="group">\n<width>{c.u(WIDTH)}</width>\n<height>{c.u(height)}</height>\n{group_when(row or {})}</control>\n'
 
 
-def section_control(page):
-    page = PARENT.get(page, page)
-    return next(pane_control(number) for number, row in enumerate(page_rows_raw("hub")) if row.get("opens") == page)
-
-
-def back_target(page):
-    return 9990 if page in PARENT and page != "hub" else section_control(page)
-
-
-def up_one_level(page):
-    return f"<onback>{back_target(page)}</onback>\n"
-
-
-def leave_to_pane(page):
-    return f"<onleft>SetFocus({section_control(page)})</onleft>\n{up_one_level(page)}"
-
-
-def enter(page, control):
-    """A control of a page that gets the focus opens its page and is where Right leads back to from the list of sections.
-
-    A reload of the skin clears the properties of Home and then gives the focus back, so the page stays open then too."""
-    return f"<onfocus>SetProperty(lm.settings.section,{page},home)</onfocus>\n<onfocus>SetProperty(lm.settings.row,{control},home)</onfocus>\n"
-
-
-def selected(page):
-    return f"String.IsEqual(Window(home).Property(lm.settings.section),{page})"
-
-
-def pane_button_xml(c, row, number, steps, position):
-    control = pane_control(number)
-    resting = "lm_surface"
-    ink, muted, knob = f"$VAR[LM_SetInk_{control}]", f"$VAR[LM_SetMuted_{control}]", f"$VAR[LM_SetKnob_{control}]"
-    up = ways("onup", steps, number, -1, 100)
-    down = ways("ondown", steps, number, 1, "noop")
-    enabled = f"<enable>{escape(row['enabled'])}</enable>\n" if row.get("enabled") else ""
-    if row.get("opens"):
-        section = row["opens"]
-        resting = f"$VAR[LM_Section_{control}]"
-        right, first = "SetFocus($INFO[Window(home).Property(lm.settings.row)])", page_rows(section)[0]["control"]
-        clicks = (f'<onfocus condition="!{selected(section)} | String.IsEmpty(Window(home).Property(lm.settings.row))">SetProperty(lm.settings.row,{first},home)</onfocus>\n'
-                  f"<onfocus>SetProperty(lm.settings.section,{section},home)</onfocus>\n"
-                  f"<onclick>{right}</onclick>\n")
-    else:
-        click = row.get("click") or click_of(row)
-        right, clicks = "noop", f"<onclick>{escape(click)}</onclick>\n"
-        if row.get("then"):
-            clicks += f"<onclick>{escape(row['then'])}</onclick>\n"
-    switch = row.get("shape") == "switch"
-    out = [f'<control type="group">\n<width>{c.u(PANE_WIDTH)}</width>\n<height>{c.u(PANE_ROW)}</height>\n',
-           f'<control type="button" id="{control}">\n<width>{c.u(PANE_WIDTH)}</width>\n<height>{c.u(ROW)}</height>\n'
-           f'<texturefocus border="{c.u(20)}" colordiffuse="$VAR[LM_FocusFill]">{c.tex("st_row_" + position)}</texturefocus>\n'
-           f'<texturenofocus border="{c.u(20)}" colordiffuse="{resting}">{c.tex("st_row_" + position)}</texturenofocus>\n<label/>\n'
-           f'{enabled}{up}{down}<onleft>{FROM}</onleft>\n<onleft>9000</onleft>\n<onright>{right}</onright>\n{clicks}</control>\n',
-           image(c, PAD_ICON, (ROW - 22) / 2, 22, 22, f"lexmedia/icons/{icon_ref(row)}.png", muted),
-           label(c, PAD_TITLE, 0, PANE_WIDTH - PAD_TITLE - (84 if switch else 16), ROW, "lm_body", ink, f"$VAR[{text_variable(row['title'])}]", extra=WRAP)]
-    if switch:
-        state = row["state"] if "state" in row else on_state(row)
-        left = PANE_WIDTH - 52 - 16
-        out += [image(c, left, (ROW - 32) / 2, 52, 32, c.tex("st_track"), ink, visible=state),
-                image(c, left, (ROW - 32) / 2, 52, 32, c.tex("st_track_off"), muted, visible=f"!{bracket(state)}"),
-                image(c, left + 24, (ROW - 24) / 2, 24, 24, "lexmedia/circle.png", knob, visible=state),
-                image(c, left + 8, (ROW - 16) / 2, 16, 16, "lexmedia/circle.png", muted, visible=f"!{bracket(state)}")]
-    out.append("</control>\n")
-    return "".join(out)
-
-
-def player_scroll(group, threshold):
-    return (f'<include content="LM_PlayerScroll"><param name="when">'
-            f'Integer.IsGreater(Container({group}).Position,{threshold})</param></include>\n')
-
-
-def pane_xml(c):
-    rows = pane_rows()
-    top = PANE_TOP + PROFILE_HEIGHT + GAP
-    steps = [{"control": pane_control(number), "visible": row.get("enabled")} for number, row in enumerate(rows)]
-    body, place = [], positions(rows)
+def stacked(c, page, rows):
+    """(the rows below each other, the title of the first group). That title stands beside the title of the page and not in the list, so that every list
+    begins with its first row."""
+    out, place = [], positions(rows)
     for number, row in enumerate(rows):
-        new_section = number and rows[number - 1]["section"] != row["section"]
-        title = heading_of(row) if number == 0 or new_section else None
-        if title:
-            body.append(heading_xml(c, title, PANE_WIDTH))
-        elif new_section:
-            body.append(f'<control type="group">\n<width>{c.u(PANE_WIDTH)}</width>\n<height>{c.u(HEAD_SPACE + 10)}</height>\n</control>\n')
-        body.append(pane_button_xml(c, row, number, steps, place[number]))
-    # Scrolled down, the profile tile covers the top of a row: the notch keeps what shows below the tile round.
-    mask = image(c, PANE_LEFT, 0, PANE_WIDTH, top, "lexmedia/white.png", "lm_background") + notch(c, PANE_LEFT, top, PANE_WIDTH, "top")
-    return (f'<control type="grouplist" id="{PANE}">\n{player_scroll(PANE, 8)}\n<left>{c.u(PANE_LEFT)}</left>\n<top>{c.u(top)}</top>\n<width>{c.u(PANE_WIDTH)}</width>\n<height>{c.u(720 - top)}</height>\n'
-              f'<orientation>vertical</orientation>\n<itemgap>0</itemgap>\n<usecontrolcoords>true</usecontrolcoords>\n<scrolltime tween="cubic" easing="out">200</scrolltime>\n'
-              f'<onleft>{FROM}</onleft>\n<onleft>9000</onleft>\n<onright>noop</onright>\n{"".join(body)}</control>\n{mask}' + profile_xml(c))
+        if number and rows[number - 1]["section"] != row["section"]:
+            title = heading_of(row)
+            out.append(heading_xml(c, title) if title else space(c, row.get("gap", HEAD_SPACE + 10)))
+        out.append(row_xml(c, page, row, number, rows, place[number]) + space(c, GAP, row))
+    if text_below(page):
+        out.append(f'<control type="group">\n<width>{c.u(WIDTH)}</width>\n<height>{c.u(80)}</height>\n<control type="textbox">\n<left>{c.u(16)}</left>\n<top>{c.u(14)}</top>\n'
+                   f"<width>{c.u(WIDTH - 32)}</width>\n<height>{c.u(66)}</height>\n<font>lm_title</font>\n<textcolor>lm_textMuted</textcolor>\n<label>{text_label(text_below(page))}</label>\n</control>\n</control>\n")
+    return "".join(out), heading_of(rows[0])
 
 
-def heading_xml(c, text, wide=WIDTH):
-    return (f'<control type="group">\n<width>{c.u(wide)}</width>\n<height>{c.u(HEAD_SPACE + HEAD_LINE + HEAD_GAP)}</height>\n'
-            + label(c, 16, HEAD_SPACE, wide - 16, HEAD_LINE, "lm_set_head", "lm_textMuted", f"$VAR[{text_variable(text)}]") + "</control>\n")
+def heading_xml(c, text):
+    return (f'<control type="group">\n<width>{c.u(WIDTH)}</width>\n<height>{c.u(HEAD_SPACE + HEAD_LINE + HEAD_GAP)}</height>\n'
+            + label(c, 16, HEAD_SPACE, WIDTH - 16, HEAD_LINE, "lm_set_head", "lm_textMuted", text_label(text)) + "</control>\n")
 
 
-def reset_xml(c, first):
-    return (f'<control type="grouplist">\n<left>{c.u(LEFT + WIDTH - 150)}</left>\n<top>{c.u(12)}</top>\n<width>{c.u(150)}</width>\n<height>{c.u(48)}</height>\n'
-            f'<align>right</align>\n<orientation>horizontal</orientation>\n<itemgap>0</itemgap>\n<onleft>{BACK}</onleft>\n<onright>noop</onright>\n'
-            f'<control type="button" id="{RESET}">\n<width min="{c.u(64)}" max="{c.u(150)}">auto</width>\n<height>{c.u(48)}</height>\n'
-            f'<textoffsetx>{c.u(14)}</textoffsetx>\n<align>center</align>\n<aligny>center</aligny>\n<font>lm_body</font>\n'
-            f'<textcolor>$VAR[LM_SheetInk]</textcolor>\n<focusedcolor>$VAR[LM_SheetFillInk]</focusedcolor>\n'
-            f'<texturefocus border="{c.u(24)}" colordiffuse="$VAR[LM_SheetFill]">lexmedia/{c.canvas}/pill48.png</texturefocus>\n'
-            f'<texturenofocus border="{c.u(24)}" colordiffuse="$VAR[LM_SheetHigh]">lexmedia/{c.canvas}/pill48.png</texturenofocus>\n'
-            f'<label>$VAR[{text_variable(own("reset"))}]</label>\n<onclick>LexMedia(keys_reset)</onclick>\n<onup>{BACK}</onup>\n<ondown>{first}</ondown>\n{up_one_level("keyboard_shortcuts")}</control>\n</control>\n')
+def list_of(page):
+    """The number of the list of a page."""
+    return PANE if page == "hub" else settingmap.section_group(WINDOWS[page]) if page in WINDOWS else 5300 + [one for one in tree() if one not in WINDOWS].index(page)
 
 
-def back_xml(c, sections):
-    targets = []
-    for page in sections:
-        condition = selected(page)
-        target = back_target(page)
-        targets.append(f'<onleft condition="{condition}">{target}</onleft>\n<onback condition="{condition}">{target}</onback>\n'
-                       f'<ondown condition="{condition}">{page_rows(page)[0]["control"]}</ondown>\n')
-    return (f'<include content="LM_BackButton">\n<param name="left">{c.u(LEFT)}</param>\n<param name="top">{c.u(7)}</param>\n</include>\n'
-            f'<control type="button" id="{BACK}">\n<left>{c.u(LEFT)}</left>\n<top>{c.u(7)}</top>\n<width>{c.u(40)}</width>\n<height>{c.u(40)}</height>\n'
-            f'<texturefocus/>\n<texturenofocus/>\n<label/>\n<onup>noop</onup>\n{"".join(targets)}'
-            f'<onright condition="{selected("keyboard_shortcuts")}">{RESET}</onright>\n<onright>noop</onright>\n<onclick>Action(Back)</onclick>\n</control>\n')
+def list_xml(c, page, body):
+    """The scrolling list of a page. While music plays it moves up when the player bar would cover the row with the focus."""
+    return (f'<control type="grouplist" id="{list_of(page)}">\n<include content="LM_PlayerScroll"><param name="when">Integer.IsGreater(Container({list_of(page)}).Position,13)</param></include>\n'
+            f'<top>{c.u(TOP)}</top>\n<width>{c.u(WIDTH)}</width>\n<height>{c.u(720 - TOP)}</height>\n<orientation>vertical</orientation>\n<itemgap>0</itemgap>\n'
+            f'<usecontrolcoords>true</usecontrolcoords>\n<scrolltime tween="cubic" easing="out">{SCROLL_MS}</scrolltime>\n{up_a_level(page)}<onright>noop</onright>\n{body}</control>\n')
 
 
-def detail_rows(c, page, wide):
+def fading(when):
+    return f"<visible>{when}</visible>\n" + "".join(f'<animation effect="fade" start="{start}" end="{100 - start}" {GLIDE} condition="![$EXP[lm_reduced]]">{kind}</animation>\n'
+                                                    for start, kind in ((0, "Visible"), (100, "Hidden")))
+
+
+def titles_xml(c, page, first):
+    """The title of the page while it is the left column, before that the title of its first group unless the list is scrolled. The strip below hides rows that moved up."""
+    level = level_of(page)
+    out = image(c, 0, 0, WIDTH, TOP, "lexmedia/white.png", "lm_background")
+    out += label(c, 0, 3, WIDTH, 48, "lm_section", "lm_text", text_label(page_title(page)), extra=fading(on_level(level)))
+    return out + (label(c, 16, 20, WIDTH - 16, 36, "lm_set_head", "lm_textMuted", text_label(first), extra=fading(f"![{on_level(level)}] + !Container({list_of(page)}).HasPrevious")) if first and level else "")
+
+
+def page_xml(c, page):
     rows = page_rows(page)
-    if page == "keyboard_shortcuts":
-        rows[0]["up"] = RESET
-    else:
-        rows[0]["up"] = BACK
-    leave = leave_to_pane(page)
-    for row in rows:
-        row["enter"], row["leave"] = enter(page, row["control"]), leave
-    body, place = [], positions(rows)
-    headed = False
-    for number, row in enumerate(rows):
-        title = heading_of(row) if number == 0 or rows[number - 1]["section"] != row["section"] else None
-        if title:
-            body.append(heading_xml(c, title))
-            headed = True
-        elif number and rows[number - 1]["section"] != row["section"]:
-            body.append(f'<control type="group">\n<width>{c.u(wide)}</width>\n<height>{c.u(row.get("gap", HEAD_SPACE + 10))}</height>\n</control>\n')
-        body.append(row_xml(c, row, number, rows, place[number]))
-        body.append(f'<control type="group">\n<width>{c.u(wide)}</width>\n<height>{c.u(GAP)}</height>\n{group_when(row)}</control>\n')
-    return "".join(body), headed
+    if page == "hub":
+        rows[0]["up"] = PROFILE
+    body, first = stacked(c, page, rows)
+    whole = list_xml(c, page, (profile_xml(c) if page == "hub" else "") + body) + titles_xml(c, page, first)
+    return group_xml(whole) if page == "hub" else column_xml(c, page, level_of(page), 50, whole)
 
 
-def detail_xml(c, page):
-    wide = PAGE_WIDTH.get(page, WIDTH)
-    if page == "manage_libraries":
-        headed = False
-        body = [f'<include condition="{escape(order_when(digits))}">LM_Order_{digits}</include>\n' for digits in orders()]
-        extra = "".join(f'<include condition="{escape(order_when(digits))}">LM_OrderCircles_{digits}</include>\n' for digits in orders())
-        body = "".join(body)
-    else:
-        body, headed = detail_rows(c, page, wide)
-        extra = ""
-    group = settingmap.section_group(WINDOWS[page])
-    top = PAGE_TOP.get(page) or (TOP if headed else 20)
-    title = label(c, LEFT + BACK_SHIFT, 3, WIDTH - BACK_SHIFT, 48, "lm_section", "lm_text", f"$VAR[{text_variable(page_title(page))}]")
-    if page == "keyboard_shortcuts":
-        title += reset_xml(c, settingmap.SECTION_FIRST[page])
-    mask = image(c, LEFT, 0, wide, top, "lexmedia/white.png", "lm_background")
-    return (f'<control type="group">\n<visible>{selected(page)}</visible>\n'
-            f'<control type="grouplist" id="{group}">\n{player_scroll(group, 16)}<left>{c.u(LEFT)}</left>\n<top>{c.u(top)}</top>\n<width>{c.u(wide)}</width>\n'
-            f'<height>{c.u(720 - top)}</height>\n<orientation>vertical</orientation>\n<itemgap>0</itemgap>\n<usecontrolcoords>true</usecontrolcoords>\n'
-            f'<scrolltime tween="cubic" easing="out">200</scrolltime>\n{leave_to_pane(page)}<onright>noop</onright>\n{body}</control>\n{extra}{mask}{title}</control>\n')
+def text_xml(c, name, level, text):
+    return column_xml(c, name, level, 100, f'<control type="textbox">\n<left>{c.u(16)}</left>\n<top>{c.u(TOP + 6)}</top>\n<width>{c.u(WIDTH - 32)}</width>\n<height>{c.u(400)}</height>\n'
+                      f"<font>lm_body</font>\n<textcolor>lm_text</textcolor>\n<label>{text}</label>\n</control>\n")
 
 
-def section_includes(canvas):
+def sample_xml(c, name, level, theme):
+    """How a theme looks: its background, a text on it, a surface and the accent. Not dimmed, or its colours would be others."""
+    colours = tokens()["themes"]["palettes"].get(theme) or tokens()["themes"]["palettes"]["dark"]  # the system decides between light and dark
+    bars = "".join(image(c, 22, TOP + 50 + 27 * number, 214, 18, c.tex("st_bar16"), colours[role], border=8) for number, role in enumerate(("surface", "accent", "surface")))
+    return column_xml(c, name, level, 100, image(c, 0, TOP, 258, 146, c.tex("box16"), colours["textMuted"], border=16) + image(c, 1.5, TOP + 1.5, 255, 143, c.tex("box16"), colours["background"], border=16)
+                      + label(c, 22, TOP + 16, 220, 26,"lm_body", colours["text"], text_label(HELP["sample"])) + bars)
+
+
+def surface_xml(canvas):
+    """Every page, text and sample, one column further to the right for every level."""
+    c, out = Canvas(canvas), []
+    for page in tree():
+        out.append(page_xml(c, page))
+        for name, row in {beside(row): row for row in page_rows(page)}.items():
+            if name.startswith("text_"):
+                out.append(text_xml(c, name, level_of(page) + 1, text_label(HELP[help_name(row)])))
+            elif name.startswith("kodi_"):
+                out.append(column_xml(c, name, level_of(page) + 1, 50, kodi_preview(c, kodi_window(row))))
+            elif name.startswith("sample_"):
+                out.append(sample_xml(c, name, level_of(page) + 1, row["theme"]))
+    return group_xml(f"<left>{c.u(LEFT)}</left>\n", *(slide(c, -STEP, on_level(level)) for level in range(1, DEEPEST + 1)), *out)
+
+
+# Kodi's own pages of settings are windows. They hold a copy of the page Advanced, so that opening and leaving them looks like one more level.
+THROUGH = "Window(home).Property(lm.settings.through)"  # set by a row of Advanced: the window opens from there
+# The settings of a category, not when the pointer only passes them. Kodi can count the chosen category as focused meanwhile, and the menu or the player bar may have the focus.
+KODI_INSIDE = "!String.IsEmpty(Window(home).Property(lm.settings.inside)) + [ControlGroup(5).HasFocus | [!ControlGroup(3).HasFocus + !Control.HasFocus(20)]]"
+LEAVING = "!String.IsEmpty(Window(home).Property(lm.settings.leaving))"  # Left or Back on the categories: they glide away, and only then the window closes
+LEAVE = 9600  # has the focus meanwhile. A window that closes takes no keys, so the movement is over before
+
+
+def through(row):
+    """What a row does before it opens a page of Kodi."""
+    return ["SetProperty(lm.settings.through,1,home)" if row["id"].startswith("advanced_") else "ClearProperty(lm.settings.through,home)", "ClearProperty(lm.settings.inside,home)"] if kodi_window(row) in settingmap.KODI_PAGES else []
+
+
+def kodi_place(window):
+    return f"Window(home).Property(lm.kodi.at.{window})"
+
+
+def kodi_keep_place():
+    """Kodi begins at the first category whenever the window opens, so the one that is left is kept here."""
+    return [(f"!String.IsEmpty({THROUGH}) + Window.IsActive({window})", f"SetProperty(lm.kodi.at.{window},$INFO[System.CurrentControlID],home)") for window in settingmap.KODI_PAGES]
+
+
+def kodi_back_to_place():
+    """Only for a window that Advanced opened: what a page of Kodi opens itself comes back to it, and Kodi knows the place then."""
+    return actions_xml("onload", [(f"!String.IsEmpty({THROUGH}) + Window.IsActive({window}) + !String.IsEmpty({kodi_place(window)})", f"SetFocus($INFO[{kodi_place(window)}])") for window in settingmap.KODI_PAGES])
+
+
+def leave_when():
+    """When Left and Back glide: the window was opened from Advanced and movements are wanted."""
+    return f"!String.IsEmpty({THROUGH}) + ![$EXP[lm_reduced]]"
+
+
+def kodi_leave():
+    """Left on the categories. Back does the same, except that Kodi itself closes the window when nothing glides. Kodi remembers for a whole picture what a condition
+    was, so the way to the helper cannot depend on the property that is set here."""
+    glide = leave_when()
+    start = [*kodi_keep_place(), (glide, "SetProperty(lm.settings.leaving,1,home)"), (glide, "LexMedia(leave_kodi)")]
+    return actions_xml("onleft", [*start, (f"![{glide}]", "Action(Back)"), (glide, LEAVE)]) + actions_xml("onback", [*start, (glide, LEAVE)])
+
+
+def kodi_leave_button():
+    """Right and OK turn round, every other key closes the window at once and is given on to the page Advanced."""
+    back = actions_xml("onclick", ["ClearProperty(lm.settings.leaving,home)", "SetFocus(3)"]) + actions_xml("onright", ["ClearProperty(lm.settings.leaving,home)", 3])
+    on = "".join(actions_xml(f"on{key.lower()}", [f"LexMedia(leave_kodi,{key})"]) for key in ("Up", "Down", "Left"))
+    return (f'<control type="button" id="{LEAVE}">\n<width>1</width>\n<height>1</height>\n<texturefocus/>\n<texturenofocus/>\n<label/>\n{back}{on}'
+            + actions_xml("onback", ["LexMedia(leave_kodi,Left)", 3]) + "</control>\n")
+
+
+def kodi_opening(start):
+    """A column or a title gets brighter while the window opens."""
+    return f'<animation effect="fade" start="{start}" end="100" {GLIDE} reversible="false" condition="{leave_when()}">WindowOpen</animation>\n'
+
+
+def kodi_columns():
+    """The column of the categories: dimmed while it goes back to the right."""
+    return faded(50, LEAVING) + kodi_opening(50)
+
+
+def kodi_hidden(when):
+    return f'<animation effect="fade" start="100" end="0" time="0" condition="{when}">Conditional</animation>\n'
+
+
+def kodi_still(canvas):
+    """The categories without the focus, as the page Advanced shows them next: they take the place of the real ones while those glide away."""
     c = Canvas(canvas)
-    return "".join(f'<include name="LM_Settings_{row["opens"]}">{detail_xml(c, row["opens"])}</include>\n'
-                   for row in pane_rows() if row.get("opens"))
+    return group_xml(kodi_hidden(f"![{LEAVING}]"), *(group_xml(f"<visible>Window.IsActive({window})</visible>\n", kodi_preview(c, window)) for window in settingmap.KODI_PAGES))
+
+
+def kodi_preview(c, window):
+    """The categories of a page of Kodi as they stand in its window without the focus: every row has the small corners, and notches round the first and the last."""
+    def name(row):
+        return f"Window(home).Property(lm.kodi.{window}.{row})"
+    out, low = [], POWER_TOP - 8
+    for row in range(1, settingmap.KODI_ROWS + 1):
+        top, there = TOP + (row - 1) * (ROW + GAP), f"!String.IsEmpty({name(row)})"
+        out.append(image(c, 0, top, WIDTH, ROW, c.tex("st_row_mid"), "lm_surface", there, border=20)
+                   + label(c, 16, top, WIDTH - 32, ROW, "lm_body", "lm_text", f"$INFO[{name(row)}]") + notch(c, 0, top + ROW - OUTER, WIDTH, "bottom", f"{there} + String.IsEmpty({name(row + 1)})"))
+    out.append(notch(c, 0, TOP, WIDTH, "top") + image(c, 0, low, WIDTH, 720 - low, "lexmedia/white.png", "lm_background"))
+    out.append(image(c, 0, low + 8, WIDTH, 48, c.tex("st_row_only"), "lm_surface", border=20) + image(c, 14, low + 20, 24, 24, "lexmedia/dialogs/Tune.png", "lm_textMuted")
+               + label(c, 48, low + 8, WIDTH - 64, 48, "lm_title", "lm_textMuted", "$INFO[Window(home).Property(lm.kodi.level)]"))
+    return group_xml(f"<visible>!String.IsEmpty({name(1)})</visible>\n", *out)  # nothing at all without categories
+
+
+def kodi_slides(canvas):
+    c = Canvas(canvas)
+    return (f'<animation effect="slide" start="{c.u(STEP)},0" end="0,0" {GLIDE} reversible="false" condition="{leave_when()}">WindowOpen</animation>\n'
+            + slide(c, STEP, LEAVING) + slide(c, -STEP, KODI_INSIDE))
+
+
+def kodi_dimmed():
+    return faded(50, f"![{KODI_INSIDE}]") + faded(0, LEAVING)
+
+
+def kodi_title(canvas, level):
+    """The strip and the title of a column: Kodi writes the name of the page into control 2, the name of the category comes from its row."""
+    c = Canvas(canvas)
+    text, ident = ("$INFO[Window(home).Property(lm.settings.category)]", "") if level else ("", 2)
+    shown_when = fading(KODI_INSIDE) if level else ""
+    return group_xml(shown_when, image(c, 0, 0, WIDTH, TOP, "lexmedia/white.png", "lm_background"), label(c, 0, 3, WIDTH, 48, "lm_section", "lm_text", text, ident=ident, extra="" if level else faded(0, LEAVING) + kodi_opening(0)))
+
+
+def advanced_copy(canvas):
+    """The page Advanced to the left of the categories. It is seen only while the window opens and closes, with the row that leads here."""
+    c, rows = Canvas(canvas), page_rows("advanced")
+    out = []
+    for row, position in zip(rows, positions(rows)):
+        window = kodi_window(row)
+        here = f"Window.IsActive({window})" if window else "false"
+        shape = c.tex("st_row_" + position)
+        out.append(f'<control type="group">\n<width>{c.u(WIDTH)}</width>\n<height>{c.u(ROW + GAP)}</height>\n' + (f"<visible>{escape(row['visible'])}</visible>\n" if row.get("visible") else "")
+                   + image(c, 0, 0, WIDTH, ROW, shape, "lm_surface", f"!{here}", border=20) + (image(c, 0, 0, WIDTH, ROW, shape, "$VAR[LM_FocusFill]", here, border=20) if window else "")
+                   + "".join(image(c, 16, (ROW - 22) / 2, 22, 22, picture_of(row), muted, when) + image(c, WIDTH - 40, (ROW - 22) / 2, 22, 22, "lexmedia/icons/SetChevronRight.png", muted, when)
+                             + label(c, TITLE_ICON, 0, WIDTH - 120, ROW, "lm_body", ink, text_label(row["title"]), extra=f"<visible>{when}</visible>\n")
+                             for ink, muted, when in (("lm_text", "lm_textMuted", f"!{here}"), ("$VAR[LM_FocusInk]", "$VAR[LM_SetMuted]", here))[:1 + bool(window)])
+                   + "</control>\n")
+    return group_xml(f"<left>{c.u(-STEP)}</left>\n<visible>!String.IsEmpty({THROUGH})</visible>\n", label(c, 0, 3, WIDTH, 48, "lm_section", "lm_text", text_label(page_title("advanced"))),
+                     f'<control type="grouplist">\n<top>{c.u(TOP)}</top>\n<width>{c.u(WIDTH)}</width>\n<height>{c.u(720 - TOP)}</height>\n<orientation>vertical</orientation>\n<itemgap>0</itemgap>\n'
+                     + "".join(out) + "</control>\n")
+
+
+def menu_strip(canvas):
+    """What moves out to the left passes below the side menu."""
+    return image(Canvas(canvas), 0, 0, LEFT - 8, 720, "lexmedia/white.png", "lm_background")
 
 
 def page_window(page, canvas):
-    c = Canvas(canvas)
-    initial = "general" if page == "hub" else page
-    nested = page in PARENT and page != "hub"
-    sections = [row["opens"] for row in pane_rows() if row.get("opens")]
-    if nested:
-        sections.append(page)
-    first = pane_control(0) if page == "hub" else page_rows(initial)[0]["control"]
+    """Every window holds all pages; one other than the first only starts on its own page, for whoever opens it from outside."""
     window_id = WINDOWS[page]
     head = f'<window type="window" id="{window_id}">\n' if isinstance(window_id, int) else "<window>\n"
-    sync = "<onload>ClearProperty(lm.synced,home)</onload>\n<onload>LexMedia(sync)</onload>\n"
-    if page != "hub":
-        entering = (f"!String.IsEqual(Window(home).Property(lm.settings.page),{window_id}) | "
-                    "!String.IsEmpty(Window(home).Property(lm.settings.reopen))")
-        if nested:
-            entering += f" | {selected(PARENT[page])}"
-        sync += f'<onload condition="{entering}">SetProperty(lm.settings.section,{initial},home)</onload>\n'
-    else:
-        sync += '<onload condition="String.IsEmpty(Window(home).Property(lm.settings.section))">SetProperty(lm.settings.section,general,home)</onload>\n'
-    sync += "<onload>ClearProperty(lm.settings.page,home)</onload>\n" if page == "hub" else f"<onload>SetProperty(lm.settings.page,{window_id},home)</onload>\n"
-    if page != "hub":
-        sync += f'<onload condition="!String.IsEmpty(Window(home).Property(lm.settings.reopen))">SetFocus({section_control(page)})</onload>\n'
+    first = page_rows(page)[0]["control"]
+    sync = "<onload>LexMedia(sync)</onload>\n"  # lm.synced stays, or rows that hide would show for a moment whenever the window opens
     if page == "hub":
-        sync += ('<onload condition="String.IsEqual(Window(home).Property(lm.settings.return),theme)">SetFocus(5102)</onload>\n'
-                 f'<onload condition="String.IsEqual(Window(home).Property(lm.settings.return),theme)">SetFocus({settingmap.SECTION_FIRST["appearance"]})</onload>\n'
-                 '<onload>ClearProperty(lm.settings.return,home)</onload>\n')
+        # Out of another window of the settings: Kodi gives the focus to the row that had it when this one closed, but the way still belongs to the other window.
+        across = "!String.IsEmpty(Window(home).Property(lm.settings.page)) + [!String.IsEmpty(Window(home).Property(lm.settings.reopen)) | !String.IsEmpty(Window(home).Property(lm.settings.way))]"
+        sync += f'<onload condition="{across}">SetFocus({list_of("hub")})</onload>\n<onload>ClearProperty(lm.settings.page,home)</onload>\n'
+    else:
+        entering = f"!String.IsEqual(Window(home).Property(lm.settings.page),{window_id}) | !String.IsEmpty(Window(home).Property(lm.settings.reopen))"
+        sync += (f'<onload condition="{entering}">SetProperty(lm.settings.1,{page},home)</onload>\n<onload>SetProperty(lm.settings.page,{window_id},home)</onload>\n'
+                 f'<onload condition="!String.IsEmpty(Window(home).Property(lm.settings.reopen))">SetFocus({above(page)})</onload>\n')
     sync += "<onload>ClearProperty(lm.settings.reopen,home)</onload>\n"
-    details = ""
-    for section in sections:
-        details += detail_xml(c, section) if section == page else f'<include>LM_Settings_{section}</include>\n'
-    details += back_xml(c, sections)
-    back = ""
-    if nested:
-        sync += f'<onload condition="{selected(page)}">SetFocus({first})</onload>\n'
-        back = (f'<control type="button" id="9990">\n<left>{c.u(-1300)}</left>\n<width>1</width>\n<height>1</height>\n<texturefocus/>\n<texturenofocus/>\n<label/>\n'
-                '<onup>noop</onup>\n<ondown>noop</ondown>\n<onleft>noop</onleft>\n<onright>noop</onright>\n'
-                f'<onfocus>SetFocus({first})</onfocus>\n'
-                f'<onfocus>SetProperty(lm.settings.section,{PARENT[page]},home)</onfocus>\n'
-                f'<onfocus condition="Window.Previous(settings)">SetProperty(lm.settings.return,{page},home)</onfocus>\n'
-                f'<onfocus condition="Window.Previous(settings)">Action(PreviousMenu)</onfocus>\n'
-                f'<onfocus condition="!Window.Previous(settings)">ReplaceWindow({WINDOWS[PARENT[page]]})</onfocus>\n</control>\n')
+    sync = "<onload>ClearProperty(lm.settings.way,home)</onload>\n" + sync
     return (f'<?xml version="1.0" encoding="UTF-8"?>\n{head}<defaultcontrol>{first}</defaultcontrol>\n<backgroundcolor>lm_background</backgroundcolor>\n{sync}'
-            f'<onunload>ClearProperty(lm.menu,home)</onunload>\n<onunload>ClearProperty(lm.settings.row,home)</onunload>\n<controls>\n'
-            f'<control type="group" id="{LIST}">\n{pane_xml(c)}'
-            f'<control type="group" id="{LIST + 1}">\n{details}</control>\n</control>\n'
-            f'<include content="LM_SideMenu"><param name="content">{PANE}</param></include>\n{back}</controls>\n</window>\n')
-
-
-def library_rows_xml(digits, canvas):
-    c, rows = Canvas(canvas), library_page_rows(digits)
-    rows[0]["up"] = BACK
-    for row in rows:
-        row["enter"], row["leave"] = enter("manage_libraries", row["control"]), leave_to_pane("manage_libraries")
-    place = positions(rows)
-    gap =f'<control type="group">\n<width>{c.u(PAGE_WIDTH["manage_libraries"])}</width>\n<height>{c.u(GAP)}</height>\n</control>\n'
-    return "".join(row_xml(c, row, number, rows, place[number]) + gap for number, row in enumerate(rows))
-
-
-def library_stops_xml(digits, canvas):
-    c = Canvas(canvas)
-    rows = library_page_rows(digits)
-    wide = PAGE_WIDTH["manage_libraries"]
-    out = [f'<control type="group">\n<visible>{escape(order_when(digits))}</visible>\n']
-    for number, row in enumerate(rows):
-        above = rows[number - 1]["stop"] if number else "noop"
-        below = rows[number + 1]["stop"] if number + 1 < len(rows) else "noop"
-        out.append(f'<control type="button" id="{row["stop"]}">\n<left>{c.u(LEFT + wide - 52 - 16)}</left>\n'
-                   f'<top>{c.u(PAGE_TOP["manage_libraries"] + number * (ROW + GAP) + (ROW - 32) / 2)}</top>\n<width>{c.u(52)}</width>\n<height>{c.u(32)}</height>\n'
-                   f'<texturefocus/>\n<texturenofocus/>\n<label/>\n<onleft>{row["control"]}</onleft>\n<onright>{row["right"]}</onright>\n'
-                   f'<onup>{above}</onup>\n'
-                   + ('<include content="LM_DownToMiniPlayer"/>\n' if below == "noop" else "")
-                   + f'<ondown>{below}</ondown>\n<onclick>Skin.ToggleSetting(hide_{row["key"]})</onclick>\n{enter("manage_libraries", row["stop"])}{up_one_level("manage_libraries")}</control>\n')
-    out.append("</control>\n")
-    return "".join(out)
-
-
-CIRCLE = 48
-CIRCLE_LEFT = {"up": 1144, "down": 1204}
-
-
-def circle_ways(way, place):
-    """(left, right, up, down) of the circle of a way at a place, from 1 to 4."""
-    row = FIRST_CONTROL + place - 1
-    if way == "up":
-        return row, 300 + place if place <= 3 else "noop", 200 + place - 1 if place >= 3 else "noop", 200 + place + 1 if place <= 3 else "noop"
-    return 200 + place if place >= 2 else row, "noop", 300 + place - 1 if place >= 2 else "noop", 300 + place + 1 if place <= 2 else "noop"
-
-
-def circle_xml(c, digits, place, way):
-    ident = (200 if way == "up" else 300) + place
-    below_movies = place > order_names(digits).index("movies") + 1
-    left, top = CIRCLE_LEFT[way], PAGE_TOP["manage_libraries"] + (place - 1 + below_movies) * (ROW + GAP) + (ROW - CIRCLE) / 2
-    icon = "SetKeyboardArrowUp" if way == "up" else "SetKeyboardArrowDown"
-    faint = (way == "up" and place == 1) or (way == "down" and place == 4)
-    out = []
-    if faint:
-        out.append(image(c, left, top, CIRCLE, CIRCLE, "lexmedia/circle.png", "lm_surfaceHigh"))
-        out.append(image(c, left + 12, top + 12, 24, 24, f"lexmedia/icons/{icon}.png", "lm_text"))
-        return (f'<control type="group">\n<animation effect="fade" start="38" end="38" time="0" condition="true">Conditional</animation>\n'
-                + "".join(out) + "</control>\n")
-    ways = circle_ways(way, place)
-    name = order_names(digits)[place - 1]
-    out.append(image(c, left, top, CIRCLE, CIRCLE, "lexmedia/circle.png", "lm_surfaceHigh", visible=f"!Control.HasFocus({ident})"))
-    out.append(image(c, left, top, CIRCLE, CIRCLE, "lexmedia/circle.png", "$VAR[LM_FocusFill]", visible=f"Control.HasFocus({ident})"))
-    out.append(image(c, left + 12, top + 12, 24, 24, f"lexmedia/icons/{icon}.png", "lm_text", visible=f"!Control.HasFocus({ident})"))
-    out.append(image(c, left + 12, top + 12, 24, 24, f"lexmedia/icons/{icon}.png", "$VAR[LM_FocusInk]", visible=f"Control.HasFocus({ident})"))
-    out.append(f'<control type="button" id="{ident}">\n<left>{c.u(left)}</left>\n<top>{c.u(top)}</top>\n<width>{c.u(CIRCLE)}</width>\n<height>{c.u(CIRCLE)}</height>\n'
-               f'<texturefocus/>\n<texturenofocus/>\n<label/>\n<onleft>{400 + place if ways[0] == FIRST_CONTROL + place - 1 else ways[0]}</onleft>\n<onright>{ways[1]}</onright>\n<onup>{ways[2]}</onup>\n'
-               + ('<include content="LM_DownToMiniPlayer"/>\n' if ways[3] == "noop" else "")
-               + f'<ondown>{ways[3]}</ondown>\n<onclick>LexMedia(order_library,{name},{way})</onclick>\n{enter("manage_libraries", ident)}{up_one_level("manage_libraries")}</control>\n')
-    return "".join(out)
-
-
-def library_circles_xml(digits, canvas):
-    c = Canvas(canvas)
-    return "".join(circle_xml(c, digits, place, way) for place in range(1, 5) for way in ("up", "down"))
-
-
-def sheet_window(canvas):
-    return ""
+            f'<onunload>ClearProperty(lm.menu,home)</onunload>\n<onunload>ClearProperty(lm.settings.lifted,home)</onunload>\n<onunload>ClearProperty(lm.settings.way,home)</onunload>\n<controls>\n<control type="group" id="{LIST}">\n<include>LM_SettingsSurface</include>\n</control>\n{menu_strip(canvas)}'
+            f'<include content="LM_SideMenu"><param name="content">{PANE}</param></include>\n</controls>\n</window>\n')
 
 
 def table():
@@ -1203,7 +1439,7 @@ def script_entries():
 def script_map():
     out = {}
     for name, item in script_entries().items():
-        piece = {key: item[key] for key in ("id", "how", "kind", "setting", "name", "values", "min", "max", "steps", "conv", "bit", "on", "off", "unit", "default", "invert", "reload", "as_bool", "keymap")
+        piece = {key: item[key] for key in ("id", "how", "kind", "setting", "name", "values", "min", "max", "conv", "bit", "on", "off", "unit", "default", "invert", "reload", "as_bool", "keymap")
                  if key in item}
         out[name] = piece
     return json.dumps({"entries": out}, ensure_ascii=False, indent=1, sort_keys=True) + "\n"
@@ -1212,15 +1448,8 @@ def script_map():
 def script_choices():
     out = {}
     for name, item in script_entries().items():
-        piece = {"title": spoken(item["title"])}
-        if item["kind"] == "choice":
-            piece["options"] = options(item)
-        if item["kind"] == "number":
-            piece |= {"words": {str(at): said(word) for at, word in number_words(item).items()}, "pattern": number_pattern(item)}
-            if len(item["steps"]) <= item["max"] - item["min"]:
-                piece["own_number"] = said(own("own_number"))
-        out[name] = piece
-    return json.dumps({"entries": out, "swatches": mapping()["swatches"]}, ensure_ascii=False, indent=1, sort_keys=True) + "\n"
+        out[name] = {"title": spoken(item["title"])}
+    return json.dumps({"entries": out}, ensure_ascii=False, indent=1, sort_keys=True) + "\n"
 
 
 def textures():
@@ -1252,6 +1481,7 @@ def canvas_textures(scale, px):
     ring_pill = pill.copy()
     ring_pill[px(1):px(28) - px(1), px(1):px(28) * 2 - px(1)] -= hollow
     put["st_pill"] = ring_pill.clip(0, 1)
+    put["st_ring42"] = shapes.ring(px(42), px(42), px(21), px(1))
     put["st_bar16"] = shapes.rounded(px(16) + 4, px(16), px(8))
     return put
 
@@ -1266,8 +1496,8 @@ def files():
             ROOT / "script/resources/i18n/choices.json": script_choices()}
 
 
-NAMES = {"section_includes": section_includes, "setting_variables": setting_variables, "page_window": page_window, "library_rows_xml": library_rows_xml,
-         "library_circles_xml": library_circles_xml, "library_stops_xml": library_stops_xml}
+NAMES = {"surface_xml": surface_xml, "level_expressions": level_expressions, "place_expressions": place_expressions, "setting_variables": value_variables,
+         "page_window": page_window, "menu_strip": menu_strip}
 
 
 def main():

@@ -216,16 +216,12 @@ def test_the_side_menu_entry_opens_live_tv_and_can_be_hidden():
 
 
 def test_live_tv_is_on_by_default_and_can_be_hidden_with_the_other_side_menu_settings():
-    rows = {row["id"]: row for row in settings.page_rows("appearance")}
+    rows = {row["id"]: row for row in settings.page_rows("manage_libraries")}
     row = rows["menu_live_tv"]
     assert row["section"] == rows["menu_libraries"]["section"]
-    assert row["section"] != rows["live_tv_default_favorites"]["section"]
     assert row["state"] == "!Skin.HasSetting(no_menu_live_tv)"
     assert row["click"] == "Skin.ToggleSetting(no_menu_live_tv)"
     assert row["title"]["en"] == "Live TV (beta)" and row["title"]["de"] == "Live-TV (Beta)"
-    assert row["description"]["en"] == "Show Live TV in the side menu."
-    assert row["description"]["de"] == "Live-TV im Seitenmenü anzeigen."
-    assert row["control"] > max(other["control"] for other in rows.values() if not other.get("late"))
 
 
 def test_the_start_on_live_tv_falls_back_to_home_without_tv_channels():

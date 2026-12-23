@@ -238,7 +238,8 @@ def test_keymap_keeps_every_rule_of_the_deployed_one():
         """The same keys module, run inside the script add-on that is awake anyway."""
         return action.replace("RunScript(special://profile/scripts/keys.py,", "NotifyAll(script.lexmedia,keys|") if action else action
     missing = {rule: action for rule, action in rules(theirs).items() if rules(ours).get(rule) != here(action)}
-    assert missing == {}
+    # Back goes to the categories first there, like in the other settings of Kodi.
+    assert missing == {("PVRSettings", key, None): "PreviousMenu" for key in ("browser_back", "escape")}
 
 
 def test_checker_sees_a_button_that_traps_the_remote():

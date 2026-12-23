@@ -11,8 +11,8 @@ def test_same_english_and_russian_label_can_have_its_own_german_translation(monk
     try:
         monkeypatch.setitem(title, "de", "Weitere Einstellungen")
         pages.texts.cache_clear()
-        number = int(pages.text_variable(title).removeprefix("LMT_"))
-        assert pages.strings()[pages.string_number(number)]["de"] == "Weitere Einstellungen"
+        number = int(pages.text_label(title).removeprefix("$LOCALIZE[").removesuffix("]"))
+        assert pages.strings()[number]["de"] == "Weitere Einstellungen"
     finally:
         pages.texts.cache_clear()
 
@@ -24,7 +24,7 @@ def test_settings_map_omits_translated_presentation():
         assert "options" not in entry
 
 
-def test_settings_resources_restore_all_runtime_titles_and_choices(tmp_path, monkeypatch):
+def test_settings_resources_restore_all_runtime_titles(tmp_path, monkeypatch):
     metadata = tmp_path / "settings_map.json"
     metadata.write_text(pages.script_map())
     resource = tmp_path / "choices.json"
@@ -41,5 +41,3 @@ def test_settings_resources_restore_all_runtime_titles_and_choices(tmp_path, mon
     for name, entry in entries.items():
         source = pages.entries()[name]
         assert entry["title"] == {code: source["title"][code] for code in languages.CODES}
-        if source["kind"] in ("choice", "colour"):
-            assert entry["options"] == pages.options(source)
