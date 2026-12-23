@@ -315,9 +315,9 @@ def value_state(item, number, option):
 
 
 def set_value(page, item, value):
-    if item["how"] == "skin" and not item.get("keymap") and not item.get("reload"):
+    if item["how"] == "skin" and not item.get("keymap"):
         return choose(item, item["values"][value])
-    return ([leave_mark(page)] if item["id"] == "language" or item.get("reload") else []) + [f"LexMedia(set,{item['id']},{value})"]
+    return ([leave_mark(page)] if item["id"] == "language" else []) + [f"LexMedia(set,{item['id']},{value})"]
 
 
 def text_below(page):
@@ -919,41 +919,23 @@ def place_of(page, right):
     level = level_of(page)
     actions = [f"SetProperty(lm.settings.{number},{one},home)" for number, one in enumerate(trail(page), 1)]
     actions.append(f"SetProperty(lm.settings.{level + 1},{right},home)" if right else f"ClearProperty(lm.settings.{level + 1},home)")
-    return [*actions, f"SetProperty(lm.settings.at,{level},home)", way_to(level)]
-
-
-def way_to(level):
-    """A key or a click that leads to a level says so before the focus goes there."""
-    return f"SetProperty(lm.settings.way,{level},home)"
-
-
-def came(level):
-    """Whether a key or a click led to this level, or nothing is known yet. The pointer gives the focus to whatever it passes, and in the right column that alone
-    is not to move the pages. Nothing but this may look at the property: Kodi remembers for a whole picture what a condition was."""
-    way = "Window(home).Property(lm.settings.way)"
-    return f"String.IsEmpty({way}) | String.IsEqual({way},{level})"
+    return [*actions, f"SetProperty(lm.settings.at,{level},home)"]
 
 
 def entered(page, right):
     """What a control does when it gets the focus. All of it is set every time, so that the settings are right after a reload too."""
-    return actions_xml("onfocus", [(came(level_of(page)), action) for action in place_of(page, right)]) + f'<onfocus condition="!String.IsEmpty({AFTER_RELOAD})">Skin.Reset(settings_page)</onfocus>\n'
-
-
-def clicked(page, row):
-    """A click in the right column brings its page to the left first. One on a row that opens a page goes there anyway."""
-    level = level_of(page)
-    return actions_xml("onclick", [(f"![{came(level)}]", action) for action in place_of(page, beside(row))]) if level and row.get("opens") not in tree() else ""
+    return actions_xml("onfocus", place_of(page, right)) + f'<onfocus condition="!String.IsEmpty({AFTER_RELOAD})">Skin.Reset(settings_page)</onfocus>\n'
 
 
 def into(tag, page):
     """OK and Right on the row that opens a page: its list gives the focus to the row that had it last, or to the first one when that is gone. A list of values
     begins at the one that applies."""
-    rows, way = page_rows(page), actions_xml(tag, [way_to(level_of(page))])
+    rows = page_rows(page)
     if not any(row["shape"] == "pick" for row in rows):
-        return way + f"<{tag}>SetFocus({list_of(page)})</{tag}>\n"
+        return f"<{tag}>SetFocus({list_of(page)})</{tag}>\n"
     states = [(row["state"], row["control"]) for row in rows if row["shape"] == "pick" and row.get("state")]
     none = " + ".join(f"!{bracket(state)}" for state, _ in states)
-    out = way + "".join(f'<{tag} condition="{escape(state)}">SetFocus({control})</{tag}>\n' for state, control in states)
+    out = "".join(f'<{tag} condition="{escape(state)}">SetFocus({control})</{tag}>\n' for state, control in states)
     first = next((row["control"] for row in rows if row["shape"] == "pick" and not row.get("state")), rows[0]["control"]) if states else rows[0]["control"]
     return out + (f'<{tag} condition="{escape(none)}">' if none else f"<{tag}>") + f"SetFocus({first})</{tag}>\n"
 
@@ -964,7 +946,7 @@ def up_a_level(page):
 
 
 def ways_up(page):
-    return (FROM, 9000) if page == "hub" else (way_to(level_of(page) - 1), above(page))
+    return (FROM, 9000) if page == "hub" else (above(page),)
 
 
 def out_of_order(page):
@@ -1119,7 +1101,6 @@ def row_xml(c, page, row, number, rows, position):
     else:
         clicks = [*through(row), *clicks_of(row)]
         moves = actions_xml("onclick", clicks) + actions_xml("onright", clicks if kodi_window(row) else ["noop"])
-    moves = clicked(page, row) + moves + "".join(actions_xml(tag, [way_to(level_of(page))]) for tag in ("onup", "ondown") if level_of(page))
     if row.get("ways"):
         moves += "".join(actions_xml(tag, actions) for tag, actions in row["ways"])
         moves += "".join(actions_xml(tag, out_of_order(page)) for tag in ("onleft", "onback"))
@@ -1254,15 +1235,14 @@ def surface_xml(canvas):
 
 # Kodi's own pages of settings are windows. They hold a copy of the page Advanced, so that opening and leaving them looks like one more level.
 THROUGH = "Window(home).Property(lm.settings.through)"  # set by a row of Advanced: the window opens from there
-# The settings of a category, not when the pointer only passes them. Kodi can count the chosen category as focused meanwhile, and the menu or the player bar may have the focus.
-KODI_INSIDE = "!String.IsEmpty(Window(home).Property(lm.settings.inside)) + [ControlGroup(5).HasFocus | [!ControlGroup(3).HasFocus + !Control.HasFocus(20)]]"
+KODI_INSIDE = "ControlGroup(5).HasFocus | [!String.IsEmpty(Window(home).Property(lm.settings.inside)) + !ControlGroup(3).HasFocus + !Control.HasFocus(20)]"  # the settings of a category, also while the menu or the player bar has the focus
 LEAVING = "!String.IsEmpty(Window(home).Property(lm.settings.leaving))"  # Left or Back on the categories: they glide away, and only then the window closes
 LEAVE = 9600  # has the focus meanwhile. A window that closes takes no keys, so the movement is over before
 
 
 def through(row):
     """What a row does before it opens a page of Kodi."""
-    return ["SetProperty(lm.settings.through,1,home)" if row["id"].startswith("advanced_") else "ClearProperty(lm.settings.through,home)", "ClearProperty(lm.settings.inside,home)"] if kodi_window(row) in settingmap.KODI_PAGES else []
+    return ["SetProperty(lm.settings.through,1,home)" if row["id"].startswith("advanced_") else "ClearProperty(lm.settings.through,home)"] if kodi_window(row) in settingmap.KODI_PAGES else []
 
 
 def kodi_place(window):
@@ -1390,7 +1370,6 @@ def page_window(page, canvas):
         sync += (f'<onload condition="{entering}">SetProperty(lm.settings.1,{page},home)</onload>\n<onload>SetProperty(lm.settings.page,{window_id},home)</onload>\n'
                  f'<onload condition="!String.IsEmpty(Window(home).Property(lm.settings.reopen))">SetFocus({above(page)})</onload>\n')
     sync += "<onload>ClearProperty(lm.settings.reopen,home)</onload>\n"
-    sync = "<onload>ClearProperty(lm.settings.way,home)</onload>\n" + sync
     return (f'<?xml version="1.0" encoding="UTF-8"?>\n{head}<defaultcontrol>{first}</defaultcontrol>\n<backgroundcolor>lm_background</backgroundcolor>\n{sync}'
             f'<onunload>ClearProperty(lm.menu,home)</onunload>\n<onunload>ClearProperty(lm.settings.lifted,home)</onunload>\n<controls>\n<control type="group" id="{LIST}">\n<include>LM_SettingsSurface</include>\n</control>\n{menu_strip(canvas)}'
             f'<include content="LM_SideMenu"><param name="content">{PANE}</param></include>\n</controls>\n</window>\n')

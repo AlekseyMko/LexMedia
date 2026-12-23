@@ -84,6 +84,7 @@
 				<onup>10</onup>
 				<ondown>noop</ondown>
 				<control type="radiobutton" id="23">
+					<animation effect="zoom" start="100" end="105" time="120" tween="cubic" easing="out" center="auto" condition="Control.HasFocus(23) + ![$EXP[lm_pointer]]">Conditional</animation>
 					<width>{{88}}</width>
 					<height>{{48}}</height>
 					<texturefocus border="{{24}}" colordiffuse="$VAR[LM_SheetFill]">lexmedia/[[canvas]]/pill48.png</texturefocus>
@@ -105,7 +106,6 @@
 					<param name="font">lm_strong</param>
 					<param name="rest">lm_primaryRest</param>
 					<param name="up">10</param>
-					<param name="grows">false</param>
 				</include>
 			</control>
 		</include>

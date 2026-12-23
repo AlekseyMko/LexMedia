@@ -3,6 +3,7 @@
 	<defaultcontrol>3</defaultcontrol>
 	<backgroundcolor>lm_background</backgroundcolor>
 	[[kodi_back_to_place()]]
+	<onunload>ClearProperty(lm.settings.inside,home)</onunload>
 	<onunload>ClearProperty(lm.settings.through,home)</onunload>
 	<onunload>ClearProperty(lm.settings.leaving,home)</onunload>
 	<set name="low" value="POWER_TOP - 8"/>
@@ -106,6 +107,7 @@
 					<onup></onup>
 					<ondown></ondown>
 					<onright></onright>
+					<onfocus>ClearProperty(lm.settings.inside,home)</onfocus>
 					<onclick>SetProperty(lm.settings.category,$ESCINFO[System.CurrentControl],home)</onclick>
 					<onclick>SetProperty(lm.settings.inside,1,home)</onclick>
 					<onclick>SetFocus(5)</onclick>
@@ -123,10 +125,8 @@
 						<itemgap>{{settings_gap}}</itemgap>
 						<include content="LM_PlayerScroll"><param name="when">ControlGroup(5).HasFocus + Integer.IsGreater(Container(5).Position,7)</param></include>
 						<animation effect="slide" end="0,{{group_title + settings_gap}}" time="[[SCROLL_MS]]" tween="cubic" easing="out" condition="Container(5).HasPrevious">Conditional</animation>
-						<onback>ClearProperty(lm.settings.inside,home)</onback>
 						<onback>3</onback>
 						<scrolltime tween="cubic" easing="out">[[SCROLL_MS]]</scrolltime>
-						<onleft>ClearProperty(lm.settings.inside,home)</onleft>
 						<onleft>3</onleft>
 						<onright>noop</onright>
 						<onup>noop</onup>

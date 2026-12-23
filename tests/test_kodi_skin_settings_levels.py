@@ -56,11 +56,6 @@ def focused(button, values):
     return out
 
 
-def way(level):
-    """What a key does before it leads to a level."""
-    return f"SetProperty(lm.settings.way,{level},home)"
-
-
 def seen(root, values):
     """{number of a list, or the text of a column without one: where its left edge is, in dp}"""
     whole = root.find("control")
@@ -113,26 +108,14 @@ def test_ok_and_right_go_one_level_deeper_and_left_and_back_return_to_the_row(dr
             continue
         rows = {str(row["control"]) for row in pages.page_rows(page)}
         for tag in ("onclick", "onright"):
-            first, *rest = [action for action in actions(control(drawn, opener), tag) if "lm.settings." not in action or ".way" in action]
-            assert first == way(level)
-            targets = [action[9:-1] for action in rest]
+            targets = [action[9:-1] for action in actions(control(drawn, opener), tag)]
             values = any(row["shape"] == "pick" for row in pages.page_rows(page))
             assert set(targets) <= rows if values and targets else targets == [str(pages.list_of(page))], (page, tag)  # a list knows the row that had the focus last
         for number in rows:
             button = control(drawn, number)
-            assert actions(button, "onleft") == actions(button, "onback") and actions(button, "onleft")[-2:] == [way(level - 1), str(opener)]
+            assert actions(button, "onleft") == actions(button, "onback") and actions(button, "onleft")[-1] == str(opener)
             assert page == "library_order" or not [node for node in button.findall("onback") if node.get("condition")]  # there a library is put down first
         assert pages.level_of(parent) == level - 1
-
-
-def test_the_pointer_moves_the_pages_only_with_a_click(drawn):
-    """The pointer gives the focus to whatever it passes. Only a key or a click says before that it leads to another level."""
-    row = row_of("video_playback", "match_refresh_rate")
-    button, passed = control(drawn, row["control"]), {PROPERTY.format("way"): "0"}
-    assert pressed(button, "onfocus", passed) == []
-    assert "SetProperty(lm.settings.at,1,home)" in pressed(button, "onfocus", {PROPERTY.format("way"): "1"})
-    assert "SetProperty(lm.settings.at,1,home)" in pressed(button, "onclick", passed)
-    assert not [action for action in pressed(button, "onclick", {PROPERTY.format("way"): "1"}) if "lm.settings" in action]
 
 
 def test_right_does_nothing_on_a_switch_and_on_a_value(drawn):
@@ -148,7 +131,7 @@ def test_a_list_of_values_opens_on_the_value_that_applies(drawn):
     first = pages.page_rows("pick_grid_spacing")[0]["control"]
     for value, wanted in (("tight", first), ("", first + 1), ("spacious", first + 2)):
         for tag in ("onclick", "onright"):
-            assert pressed(opener, tag, {"Skin.String(grid_spacing)": value}) == [way(2), f"SetFocus({wanted})"]
+            assert pressed(opener, tag, {"Skin.String(grid_spacing)": value}) == [f"SetFocus({wanted})"]
 
 
 def test_a_value_is_set_in_place_and_only_the_one_that_applies_has_a_check(drawn):
@@ -183,7 +166,7 @@ def test_the_rows_of_appearance():
 
 def test_a_choice_that_reloads_the_skin_comes_back_to_the_same_place(drawn):
     """A reload clears the properties of Home. Until the row has the focus again, the setting of the skin says where that was."""
-    assert set(pages.reloading()) == {"theme", "pick_language", "pick_view_mode", "library_order", "pick_custom_theme", *(f"pick_custom_{role}" for role in pages.palette.SIX)}
+    assert set(pages.reloading()) == {"theme", "pick_language", "library_order", "pick_custom_theme", *(f"pick_custom_{role}" for role in pages.palette.SIX)}
     for page in pages.reloading():
         row = pages.page_rows(page)[0]
         if page != "library_order":  # there the helper leaves the mark
@@ -261,7 +244,7 @@ def test_a_number_that_the_list_does_not_have_has_the_check_in_the_last_row(draw
         values = {"Skin.String(sleep_minutes)": value}
         chosen = [row for row in rows if holds(row["state"], values)]
         assert len(chosen) == 1 and (chosen[0] is rows[-1] if wanted is None else chosen[0]["label"].startswith(f"{wanted} "))
-        assert pressed(control(drawn, row_of("video_playback", "sleep_timer_duration")["control"]), "onclick", values) == [way(2), f"SetFocus({chosen[0]['control']})"]
+        assert pressed(control(drawn, row_of("video_playback", "sleep_timer_duration")["control"]), "onclick", values) == [f"SetFocus({chosen[0]['control']})"]
     assert pressed(control(drawn, rows[-1]["control"]), "onclick", {}) == ["LexMedia(number,sleep_timer_duration)"]
 
 
@@ -355,7 +338,7 @@ def test_the_copy_of_advanced_has_the_rows_of_the_page(skin_built):
 
 def test_left_and_back_let_a_page_of_kodi_glide_away_before_it_closes(skin_out):
     window = ET.parse(skin_out / "skin.lexmedia/xml/SettingsCategory.xml").getroot()
-    assert actions(control(window, 5), "onleft") == actions(control(window, 5), "onback") == ["ClearProperty(lm.settings.inside,home)", "3"]
+    assert actions(control(window, 5), "onleft") == actions(control(window, 5), "onback") == ["3"]
     for number in (10, 20):
         for tag in ("onleft", "onback"):
             assert "NotifyAll(script.lexmedia,leave_kodi)" in actions(control(window, number), tag) and actions(control(window, number), tag)[-1] == str(pages.LEAVE)

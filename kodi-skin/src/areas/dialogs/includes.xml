@@ -24,10 +24,9 @@
 		<param name="visible">true</param>
 		<param name="wmin">{{64}}</param>
 		<param name="wmax">{{416}}</param>
-		<param name="grows">true</param>
 		<definition>
 			<control type="button" id="$PARAM[id]">
-				<animation effect="zoom" start="100" end="105" time="120" tween="cubic" easing="out" center="auto" condition="$PARAM[grows] + Control.HasFocus($PARAM[id]) + ![$EXP[lm_pointer]]">Conditional</animation>
+				<animation effect="zoom" start="100" end="105" time="120" tween="cubic" easing="out" center="auto" condition="Control.HasFocus($PARAM[id]) + ![$EXP[lm_pointer]]">Conditional</animation>
 				<width min="$PARAM[wmin]" max="$PARAM[wmax]">auto</width>
 				<height>{{48}}</height>
 				<align>center</align>
