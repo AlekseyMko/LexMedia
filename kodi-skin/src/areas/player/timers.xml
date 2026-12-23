@@ -41,7 +41,15 @@
 		<description>A video that is left ends: Kodi keeps a position only when it stops, and only the windows named here show that it plays. The next one may start before it has the screen, so the file is compared</description>
 		<start>Player.HasVideo + Window.IsActive(fullscreenvideo)</start>
 		<stop>!Player.HasVideo | [![Window.IsActive(fullscreenvideo) | Window.IsActive(tvguide) | Window.IsActive(tvchannels) | Window.IsActive(videoplaylist) | Window.IsActive(musicplaylist) | Window.IsActive(screensaver)] + String.IsEqual(Player.FilenameAndPath,Window(home).Property(lm.film.seen))]</stop>
-		<onstop condition="Player.HasVideo + ![Window.IsActive(fullscreenvideo) | Window.IsActive(tvguide) | Window.IsActive(tvchannels) | Window.IsActive(videoplaylist) | Window.IsActive(musicplaylist) | Window.IsActive(screensaver)] + String.IsEqual(Player.FilenameAndPath,Window(home).Property(lm.film.seen))">PlayerControl(Stop)</onstop>
+		<onstop condition="Player.HasVideo + ![Window.IsActive(fullscreenvideo) | Window.IsActive(tvguide) | Window.IsActive(tvchannels) | Window.IsActive(videoplaylist) | Window.IsActive(musicplaylist) | Window.IsActive(screensaver)] + String.IsEqual(Player.FilenameAndPath,Window(home).Property(lm.film.seen))">SetProperty(lm.film.away,1,home)</onstop>
+	</timer>
+	<timer>
+		<name>lm_film_away</name>
+		<description>The second look, one step later: the next film bears the name of the last one for a moment, before Kodi has the new name</description>
+		<start>!String.IsEmpty(Window(home).Property(lm.film.away))</start>
+		<stop>String.IsEmpty(Window(home).Property(lm.film.away))</stop>
+		<onstart condition="Player.HasVideo + ![Window.IsActive(fullscreenvideo) | Window.IsActive(tvguide) | Window.IsActive(tvchannels) | Window.IsActive(videoplaylist) | Window.IsActive(musicplaylist) | Window.IsActive(screensaver)] + String.IsEqual(Player.FilenameAndPath,Window(home).Property(lm.film.seen))">PlayerControl(Stop)</onstart>
+		<onstart>ClearProperty(lm.film.away,home)</onstart>
 	</timer>
 	<timer>
 		<name>lm_prompt_gone</name>
