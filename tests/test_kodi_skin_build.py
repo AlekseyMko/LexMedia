@@ -222,6 +222,11 @@ def test_keymap_opens_the_music_menu_on_a_held_enter_and_keeps_the_short_press(w
     assert short["return"].endswith({"Music": "music_ok)", "MusicPlaylist": "queue_select)"}[window])
 
 
+def test_keymap_leaves_the_click_to_kodi():
+    """A click taken by the keymap presses what has the focus, not what lies under the pointer."""
+    assert not ET.fromstring(assemble.keymap()).findall(".//mouse/leftclick")
+
+
 def test_keymap_keeps_every_rule_of_the_deployed_one():
     theirs = ET.parse(Path(__file__).parent / "fixtures/legacy-keymap.xml").getroot()
     ours = ET.fromstring(assemble.keymap())

@@ -1579,6 +1579,7 @@ def start_playlist(files, music_files, at=0, shuffled=False):
     if music_files:
         from . import area_music
         songs = area_music.queue_items(files)
+        area_music.remember_source(place("pl.name"), song=files[0])
     kodi.call("Playlist.Add", {"playlistid": kind, "item": songs})
     asked = {"item": {"playlistid": kind} if shuffled else {"playlistid": kind, "position": at}}
     if shuffled:
@@ -2170,6 +2171,8 @@ def result(row):
         else:
             play_title(kind, number(ident), True)
     elif kind == "song":
+        from . import area_music
+        area_music.remember_source()
         kodi.call("Player.Open", {"item": {"songid": number(ident)}})
     elif kind in ("artist", "album"):
         xbmc.executebuiltin(f"ActivateWindow(Music,{quoted(ident)},return)")

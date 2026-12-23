@@ -2,11 +2,9 @@
 <includes>
 	<repeat id="8001..8008">
 	<variable name="LM_MiniColour_[[id]]">
-		<repeat f="(1,) if id == 8005 else ()">
-		<value condition="!PVR.IsPlayingRadio + $EXP[lm_queue_first]">lm_textFaint</value>
-		</repeat>
-		<repeat f="(1,) if id == 8002 else ()">
-		<value condition="!PVR.IsPlayingRadio + $EXP[lm_queue_last]">lm_textFaint</value>
+		<repeat end="('lm_queue_first',) if id == 8005 else ('lm_queue_last',) if id == 8002 else ()">
+		<value condition="!PVR.IsPlayingRadio + $EXP[[[end]]] + Control.HasFocus([[id]]) + ![$EXP[lm_pointer]]">lm_onFocusMuted</value>
+		<value condition="!PVR.IsPlayingRadio + $EXP[[[end]]]">lm_textFaint</value>
 		</repeat>
 		<value condition="Control.HasFocus([[id]]) + ![$EXP[lm_pointer]]">lm_onFocusFill</value>
 		<value>lm_text</value>
@@ -141,7 +139,7 @@
 		<value>lm_textMuted</value>
 	</variable>
 	</repeat>
-	<repeat id="(510,511,512,513,514,515,520,601,604,617,618,619,703,704,705,709,712,811,812) + language_ids(602,603,605,608,610)">
+	<repeat id="(510,511,512,513,514,515,520,601,604,617,618,619,703,704,705,709,712,811,812,912) + language_ids(602,603,605,608,610)">
 	<variable name="LM_MusicInk_[[id]]">
 		<value condition="Control.HasFocus([[id]])">$VAR[LM_FocusInk]</value>
 		<value>lm_text</value>
@@ -1063,7 +1061,8 @@
 				<control type="image">
 					<width>{{SCREEN[0]-MINI_LEFT}}</width>
 					<height>{{MINI_HEIGHT}}</height>
-					<texture colordiffuse="14EDEDED">lexmedia/white.png</texture>
+					<texture colordiffuse="lm_text">lexmedia/white.png</texture>
+					<animation effect="fade" start="8" end="8" time="0" condition="true">Conditional</animation>
 				</control>
 				<control type="image">
 					<width>{{SCREEN[0]-MINI_LEFT}}</width>
@@ -1081,11 +1080,19 @@
 					<info>Player.Progress</info>
 					<visible>!PVR.IsPlayingRadio + Integer.IsGreater(Player.Duration(secs),0)</visible>
 				</control>
+				<control type="image">
+					<top>{{2}}</top>
+					<width>{{SCREEN[0]-MINI_LEFT}}</width>
+					<height>{{64}}</height>
+					<texture colordiffuse="lm_text">lexmedia/white.png</texture>
+					<animation effect="fade" start="12" end="12" time="0" condition="true">Conditional</animation>
+					<visible>Control.HasFocus(8000)</visible>
+				</control>
 				<control type="button" id="8000">
 					<top>{{2}}</top>
 					<width>{{SCREEN[0]-MINI_LEFT}}</width>
 					<height>{{64}}</height>
-					<texturefocus colordiffuse="1FFFFFFF">lexmedia/white.png</texturefocus>
+					<texturefocus/>
 					<texturenofocus/>
 					<label/>
 					<onup condition="!String.IsEmpty(Window(home).Property(lm.before.bar))">SetFocus($INFO[Window(home).Property(lm.before.bar)])</onup>
@@ -1177,10 +1184,16 @@
 							<texture colordiffuse="lm_accentRest">lexmedia/circle.png</texture>
 							<visible>[[on]]</visible>
 						</control>
+						<control type="image">
+							<width>{{48}}</width>
+							<height>{{48}}</height>
+							<texture colordiffuse="$VAR[LM_FocusFill]">lexmedia/circle.png</texture>
+							<visible>Control.HasFocus([[id]])</visible>
+						</control>
 						<control type="button" id="[[id]]">
 							<width>{{48}}</width>
 							<height>{{48}}</height>
-							<texturefocus colordiffuse="$VAR[LM_FocusFill]">lexmedia/circle.png</texturefocus>
+							<texturefocus/>
 							<texturenofocus/>
 							<label/>
 							<onup condition="!String.IsEmpty(Window(home).Property(lm.before.bar))">SetFocus($INFO[Window(home).Property(lm.before.bar)])</onup>
@@ -1189,12 +1202,6 @@
 							<ondown>noop</ondown>
 							<onfocus>SetProperty(lm.bar.in,1,home)</onfocus>
 							<visible>[[shown]]</visible>
-							<repeat r="(1,) if id == 8005 else ()">
-							<enable>PVR.IsPlayingRadio | ![$EXP[lm_queue_first]]</enable>
-							</repeat>
-							<repeat r="(1,) if id == 8002 else ()">
-							<enable>PVR.IsPlayingRadio | ![$EXP[lm_queue_last]]</enable>
-							</repeat>
 							<repeat r="(1,) if id in (8005, 8008, 8003) else ()">
 							<onleft condition="PVR.IsPlayingRadio">[[8000 if id == 8005 else 8002 if id == 8003 else 8007]]</onleft>
 							</repeat>
@@ -1212,7 +1219,12 @@
 							<repeat r="(1,) if id == 8003 else ()">
 							<onclick>LexMedia(music_forget)</onclick>
 							</repeat>
+							<repeat end="('lm_queue_first',) if id == 8005 else ('lm_queue_last',) if id == 8002 else ()">
+							<onclick condition="PVR.IsPlayingRadio | ![$EXP[[[end]]]]">[[click]]</onclick>
+							</repeat>
+							<repeat r="(1,) if id not in (8005, 8002) else ()">
 							<onclick>[[click]]</onclick>
+							</repeat>
 							<repeat r="(1,) if id == 8003 else ()">
 							<onclick condition="!String.IsEmpty(Window(home).Property(lm.before.bar))">SetFocus($INFO[Window(home).Property(lm.before.bar)])</onclick>
 							<onclick condition="String.IsEmpty(Window(home).Property(lm.before.bar))">SetFocus($PARAM[above])</onclick>
