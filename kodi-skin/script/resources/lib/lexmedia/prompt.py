@@ -22,6 +22,7 @@ FREE = "Window.IsActive(fullscreenvideo) + !System.HasActiveModalDialog"
 KEY_IN_PANEL = "Window.IsActive(videoosd) + !System.IdleTime(1)"
 REPEATS = "Playlist.IsRepeat(video) | Playlist.IsRepeatOne(video)"
 OFFERED_AGAIN_S = 60  # with more than this to go the skin's timer lm_near_end is ready to call again
+follows = {}  # the file that plays: its next episode. A long show is read once for each film; the start of a film empties it
 
 
 def get(name):
@@ -57,11 +58,17 @@ def upcoming():
     """The next episode of the show that plays; None for a film and where Kodi goes on by itself: in a playlist and on repeat."""
     if in_playlist() or xbmc.getCondVisibility(REPEATS):
         return None
-    playing = kodi.call("Player.GetItem", {"playerid": 1, "properties": EPISODE}).get("item", {})
+    film = playing_file()
+    if film in follows:
+        return follows[film]
+    playing =kodi.call("Player.GetItem", {"playerid": 1, "properties": EPISODE}).get("item", {})
     if playing.get("type") != "episode" or playing.get("tvshowid", -1) < 1:
         return None
-    episodes = kodi.call("VideoLibrary.GetEpisodes", {"tvshowid": playing["tvshowid"], "properties": [*EPISODE, "file"]}).get("episodes", [])
-    return segments.following(episodes, playing["season"], playing["episode"])
+    episodes = kodi.call("VideoLibrary.GetEpisodes", {"tvshowid": playing["tvshowid"], "properties": EPISODE}).get("episodes", [])
+    after = segments.following(episodes, playing["season"], playing["episode"])
+    if after:
+        follows[film] = after
+    return after
 
 
 def arrived(number_now):
@@ -105,14 +112,16 @@ def held_back():
 
 def arrange(near):
     """Puts the next episode behind the one that plays or takes it out, from how things stand now. near: the film is in its last seconds."""
-    if held_back():
-        up_next.take_out()
-    elif near:
-        after = None if playing_file() in (get(".cancelled"), get(".stopped")) else upcoming()
-        if after:
+    after = upcoming() if near and not held_back() and not declined() else None
+    with up_next.lock:
+        if after and not declined():  # a key may have come while the show was read
             up_next.put_in(after["episodeid"])
-        else:
+        elif near or held_back():
             up_next.take_out()
+
+
+def declined():
+    return playing_file() in (get(".cancelled"), get(".stopped"))
 
 
 def near_end(_=""):
@@ -151,17 +160,17 @@ def offer(kind, after=None, at_end=False):
     file = playing_file()
     if kind == "next" and (get(".cancelled") == file or video_sleep.blocks_next()):
         return
-    token, monitor, remaining = os.urandom(8).hex(), xbmc.Monitor(), "Player.TimeRemaining(secs)"
-    left = countdown() if at_end else segments.wait_of(kind, {name: mode(name) for name in ("intro", "credits")}, number("skip_delay", 5), countdown(), plays_on())
+    token, monitor = os.urandom(8).hex(), xbmc.Monitor()
+    left_of_film = lambda: segments.left_of_film(countdown(), video_sleep.remaining())
+    left = left_of_film() if at_end else segments.wait_of(kind, {name: mode(name) for name in ("intro", "credits")}, number("skip_delay", 5), countdown(), plays_on())
     if kind != "next" and not segments.counts_down(segments.skip_key(kind, kodi.home().getProperty("lm.chapter")), skipped()):
         left = None
     text, shown = BESIDE_ICON + segments.text_of(kind, kodi.spoken(), after), 0
-    count = lambda: f"{text}  {segments.left_of_film(left, xbmc.getInfoLabel(remaining)) if at_end else left}"
     put(".stop", "")
     put(".token", token)
     put(".episode", str(after["episodeid"]) if after else "")
     put(".counts", "" if left is None else "1")
-    put(".text", text if left is None else count())
+    put(".text", text if left is None else f"{text}  {left}")
     put("", kind)
     if left == 0:
         press()
@@ -193,7 +202,8 @@ def offer(kind, after=None, at_end=False):
                 put(".stopped", file)
                 up_next.take_out()
         if at_end and left is not None:
-            put(".text", count())
+            left = left_of_film()
+            put(".text", f"{text}  {left}")
         if now < next_second:
             continue
         next_second += 1
@@ -206,7 +216,7 @@ def offer(kind, after=None, at_end=False):
             if left <= 0:
                 press()
                 return
-            put(".text", count())
+            put(".text", f"{text}  {left}")
             continue
         shown += 1
         if shown == segments.SHOWN_S[kind]:

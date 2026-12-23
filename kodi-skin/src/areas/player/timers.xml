@@ -10,7 +10,8 @@
 		<name>lm_near_end</name>
 		<description>The next episode is offered in the last seconds, as many as its countdown has</description>
 		<start>Window.IsActive(fullscreenvideo) + !String.IsEmpty(VideoPlayer.TVShowTitle) + Integer.IsGreater(Player.TimeRemaining(secs),0) + [[String.IsEmpty(Skin.String(next_countdown)) + Integer.IsLessOrEqual(Player.TimeRemaining(secs),5)] | [!String.IsEmpty(Skin.String(next_countdown)) + Integer.IsLessOrEqual(Player.TimeRemaining(secs),Skin.String(next_countdown))]]</start>
-		<stop>!Window.IsActive(fullscreenvideo) | Integer.IsGreater(Player.TimeRemaining(secs),60) | [!String.IsEmpty(Player.FilenameAndPath) + !String.IsEqual(Player.FilenameAndPath,Window(home).Property(lm.film.path))]</stop>
+		<stop>!Window.IsActive(fullscreenvideo) | Integer.IsGreater(Player.TimeRemaining(secs),60) | [!String.IsEmpty(Player.FilenameAndPath) + !String.IsEqual(Player.FilenameAndPath,Window(home).Property(lm.near_end.path))]</stop>
+		<onstart>SetProperty(lm.near_end.path,$ESCINFO[Player.FilenameAndPath],home)</onstart>
 		<onstart>LexMedia(near_end)</onstart>
 	</timer>
 	<timer>

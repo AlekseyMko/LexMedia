@@ -49,8 +49,8 @@ def test_the_button_names_the_episode():
 
 
 def test_the_countdown_shows_the_seconds_the_film_still_has():
-    assert [segments.left_of_film(5, str(left)) for left in (40, 5, 4, 1, 0)] == [5, 5, 4, 1, 1], "Kodi says 1 until the last picture"
-    assert segments.left_of_film(5, "") == 5
+    assert [segments.left_of_film(5, left) for left in (40, 5, 4, 1, 0)] == [5, 5, 4, 1, 1], "Kodi says 1 until the last picture"
+    assert segments.left_of_film(5, None) == 5
 
 
 def test_where_a_chapter_begins():

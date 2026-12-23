@@ -126,6 +126,7 @@ def fit(_=""):
 def film_started(_=""):
     path = xbmc.getInfoLabel("Player.FilenameAndPath")
     up_next.started()
+    prompt.follows.clear()
     prompt.put(".cancelled", "")
     prompt.put(".stopped", "")
     prompt.put(".skipped", "")

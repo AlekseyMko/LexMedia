@@ -492,6 +492,10 @@
    "how": "skin",
    "kind": "number",
    "name": "next_countdown",
+   "description": {
+    "en": "0: no button, the next episode starts right after the end",
+    "ru": "0: без кнопки, следующий эпизод начнётся сразу после конца"
+   },
    "default": 5,
    "min": 0,
    "max": 30,
