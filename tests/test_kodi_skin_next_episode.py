@@ -90,7 +90,7 @@ class Kodi:
         self.done.append(command)
         name, _, value = command.rstrip(")").partition("(")
         if name == "ActivateWindow" and value == "1133":
-            self.coming |= {} if self.slow_window else {value: LATE}
+            self.coming.update({} if self.slow_window else {value: LATE})
         elif name == "ActivateWindow":
             self.windows.add(value)
         if command == "ActivateWindow(Home)":
@@ -215,7 +215,7 @@ def test_an_episode_that_does_not_play_on_leads_to_the_page_of_the_next_one(kodi
 @pytest.mark.parametrize("show, runtime, line", [
     ("Paper Cities", 0, "Paper Cities · S1 E2"), ("", 2520, "S1 E2 · 42 min"), ("", 0, "S1 E2"), ("Paper " * 30, 2520, "Paper Paper Paper Paper Paper Paper… · S1 E2 · 42 min")])
 def test_the_line_below_the_title_has_no_empty_place_and_keeps_the_number_of_the_episode(kodi, show, runtime, line):
-    kodi.episodes[1] |= {"showtitle": show, "runtime": runtime}
+    kodi.episodes[1].update(showtitle=show, runtime=runtime)
     kodi.call("next_ahead")
     assert shown(kodi, "info") == line
 
@@ -234,8 +234,8 @@ def test_an_unseen_next_episode_keeps_its_secrets_when_the_library_does(kodi, hi
 
 
 def test_an_episode_without_a_still_and_a_plot_leaves_nothing_of_another_one(kodi):
-    kodi.properties |= {"lm.next.still": "image://old/", "lm.next.plot": "Old.", "lm.next.plot.count": "1", "lm.next.fanart": "image://old/"}
-    kodi.episodes[1] |= {"art": {}, "plot": ""}
+    kodi.properties.update({"lm.next.still": "image://old/", "lm.next.plot": "Old.", "lm.next.plot.count": "1", "lm.next.fanart": "image://old/"})
+    kodi.episodes[1].update(art={}, plot="")
     kodi.call("next_ahead")
     assert shown(kodi, "ready") and [shown(kodi, name) for name in ("still", "plot", "plot.count", "fanart")] == [""] * 4
 
@@ -273,7 +273,7 @@ def test_the_button_at_the_credits_goes_after_its_seconds_and_plays_nothing(kodi
 
 
 def test_the_button_at_the_credits_plays_the_next_episode_when_pressed(kodi):
-    kodi.properties |= {"lm.prompt": "next", "lm.prompt.file": "/shows/1-2.mkv"}
+    kodi.properties.update({"lm.prompt": "next", "lm.prompt.file": "/shows/1-2.mkv"})
     kodi.module("prompt").press()
     assert kodi.done[-1] == 'PlayMedia("/shows/1-2.mkv",noresume)'
 
@@ -895,7 +895,7 @@ def library(kodi, monkeypatch):
 def lies_below(kodi, pile, season="1"):
     if pile:
         kodi.windows.add("1141")
-        kodi.properties |= {"lm.pages": json.dumps(pile), "lm.season": season, "lm.season.of": str(pile[0]["id"])}
+        kodi.properties.update({"lm.pages": json.dumps(pile), "lm.season": season, "lm.season.of": str(pile[0]["id"])})
 
 
 @pytest.mark.parametrize("below", PILES)
@@ -903,7 +903,7 @@ def lies_below(kodi, pile, season="1"):
 def test_the_page_of_a_show_lands_on_the_asked_episode_whatever_lies_below(kodi, library, below, number, focus):
     lies_below(kodi, PILES[below])
     kodi.film, kodi.windows = None, kodi.windows - {"fullscreenvideo"} | {"1133"}
-    kodi.properties |= {"lm.next.show.ident": "7", "lm.next.season": "2", "lm.next.episode": str(number)}
+    kodi.properties.update({"lm.next.show.ident": "7", "lm.next.season": "2", "lm.next.episode": str(number)})
     kodi.call("next_show")
     assert (kodi.getProperty("lm.season"), kodi.getProperty("lm.season.of"), kodi.done[-1]) == ("2", "7", focus)
     pile = [{key: page[key] for key in ("kind", "id")} for page in json.loads(kodi.getProperty("lm.pages"))]
@@ -976,7 +976,7 @@ def window(built, canvas, name):
                 out += nested
             elif one.tag == "include" and one.get("content") in includes:
                 body = includes[one.get("content")]
-                own = {param.get("name"): param.text for param in body.findall("param")} | {param.get("name"): filled(param.text, given) for param in one.findall("param")}
+                own = {**{param.get("name"): param.text for param in body.findall("param")}, **{param.get("name"): filled(param.text, given) for param in one.findall("param")}}
                 inside = resolved([child for child in one if child.tag != "param"], given, nested)
                 out += resolved(body.find("definition"), own, inside)
             else:
