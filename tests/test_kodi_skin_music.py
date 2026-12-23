@@ -152,6 +152,18 @@ def test_back_from_the_queue_leads_to_where_it_was_opened(skin_built):
     assert controls["708"].findtext("onfocus") == clear
 
 
+def test_the_open_queue_has_an_arrow_that_closes_it_like_back(skin_built):
+    window = ET.parse(skin_built / "uhd/MyPlaylist.xml").getroot()
+    queue = next(control for control in window.iter("control") if control.get("id") == "7100")
+    arrow = next(control for control in queue.iter("control") if control.get("id") == "912")
+    unmarked = "String.IsEmpty(Window(home).Property(lm.np.queue))"
+    assert [(way.get("condition"), way.text) for way in arrow.findall("onclick")] == [
+        (unmarked, "SetFocus(708)"), ("!" + unmarked, "Action(PreviousMenu)"), ("!" + unmarked, "SetFocus(8008)")]
+    assert arrow.findtext("onfocus") == "SetProperty(lm.queue.open,1,home)"
+    assert [include.text for include in arrow.findall("include")] == ["LM_QueueBack"]
+    assert "lexmedia/icons/KeyboardArrowDown.png" in [texture.text for texture in queue.iter("texture")]
+
+
 @pytest.mark.parametrize("canvas", ["xml", "uhd"])
 def test_the_queue_stays_open_when_the_pointer_leaves_it(skin_built, canvas):
     """The pointer beside the list takes the focus from it; only the way up to the playing screen and leaving the window close the queue."""

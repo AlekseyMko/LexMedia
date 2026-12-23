@@ -373,6 +373,39 @@
 
 				<control type="group" id="7100">
 					<top>{{720}}</top>
+					<control type="group">
+						<left>{{12}}</left>
+						<top>{{14}}</top>
+						<control type="image">
+							<width>{{48}}</width>
+							<height>{{48}}</height>
+							<texture colordiffuse="$VAR[LM_FocusFill]">lexmedia/circle.png</texture>
+							<visible>Control.HasFocus(912)</visible>
+						</control>
+						<control type="button" id="912">
+							<width>{{48}}</width>
+							<height>{{48}}</height>
+							<texturefocus/>
+							<texturenofocus/>
+							<label/>
+							<onup>708</onup>
+							<ondown>50</ondown>
+							<onleft>noop</onleft>
+							<onright>911</onright>
+							<onfocus>SetProperty(lm.queue.open,1,home)</onfocus>
+							<include>LM_QueueBack</include>
+							<onclick condition="String.IsEmpty(Window(home).Property(lm.np.queue))">SetFocus(708)</onclick>
+							<onclick condition="!String.IsEmpty(Window(home).Property(lm.np.queue))">Action(PreviousMenu)</onclick>
+							<onclick condition="!String.IsEmpty(Window(home).Property(lm.np.queue))">SetFocus(8008)</onclick>
+						</control>
+						<control type="image">
+							<left>{{11}}</left>
+							<top>{{11}}</top>
+							<width>{{26}}</width>
+							<height>{{26}}</height>
+							<texture colordiffuse="$VAR[LM_MusicInk_912]">lexmedia/icons/KeyboardArrowDown.png</texture>
+						</control>
+					</control>
 					<control type="label">
 						<left>{{106.6667}}</left>
 						<top>{{24}}</top>

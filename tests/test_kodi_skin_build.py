@@ -222,6 +222,12 @@ def test_keymap_opens_the_music_menu_on_a_held_enter_and_keeps_the_short_press(w
     assert short["return"].endswith({"Music": "music_ok)", "MusicPlaylist": "queue_select)"}[window])
 
 
+def test_a_click_on_a_song_does_what_ok_does_and_the_seek_bar_keeps_its_own():
+    keymap = ET.fromstring(assemble.keymap())
+    assert keymap.findtext("Music/mouse/leftclick") == keymap.findtext("Music/keyboard/return")
+    assert keymap.find("MusicPlaylist/mouse/leftclick") is None
+
+
 def test_keymap_keeps_every_rule_of_the_deployed_one():
     theirs = ET.parse(Path(__file__).parent / "fixtures/legacy-keymap.xml").getroot()
     ours = ET.fromstring(assemble.keymap())

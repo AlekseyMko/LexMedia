@@ -139,7 +139,7 @@
 		<value>lm_textMuted</value>
 	</variable>
 	</repeat>
-	<repeat id="(510,511,512,513,514,515,520,601,604,617,618,619,703,704,705,709,712,811,812) + language_ids(602,603,605,608,610)">
+	<repeat id="(510,511,512,513,514,515,520,601,604,617,618,619,703,704,705,709,712,811,812,912) + language_ids(602,603,605,608,610)">
 	<variable name="LM_MusicInk_[[id]]">
 		<value condition="Control.HasFocus([[id]])">$VAR[LM_FocusInk]</value>
 		<value>lm_text</value>
