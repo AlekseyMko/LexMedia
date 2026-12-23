@@ -146,8 +146,10 @@ def test_the_next_episode_on_a_shared_folder_starts(areas, sent, monkeypatch):
     monkeypatch.setattr(areas.prompt, "get", {"": "next", ".file": "\\\\server\\shows\\2.mkv", ".playlist": ""}.get)
     monkeypatch.setattr(areas.prompt, "withdraw", Mock())
     monkeypatch.setattr(areas.prompt.video_sleep, "blocks_next", lambda: False)
+    asked = []
+    monkeypatch.setattr(areas.prompt.kodi, "call", lambda method, params: asked.append((method, params["item"])))
     areas.prompt.press()
-    assert sent == ['PlayMedia("\\\\\\\\server\\\\shows\\\\2.mkv",noresume)']
+    assert asked == [("Player.Open", {"file": "\\\\server\\shows\\2.mkv"})] and sent == []
 
 
 def test_a_setting_keeps_a_value_that_ends_with_a_backslash(areas, sent):

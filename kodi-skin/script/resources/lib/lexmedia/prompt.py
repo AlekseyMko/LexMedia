@@ -11,7 +11,6 @@ import time
 import xbmc
 
 from . import area_settings, kodi, segments, video_sleep
-from .text import quoted
 
 WINDOW, SHEET = 1132, 1131
 BESIDE_ICON = " " * 6
@@ -230,6 +229,7 @@ def press(_=""):
         put(".skipped", ",".join(skipped() | {segments.skip_key(kind, kodi.home().getProperty("lm.chapter"))}))
     withdraw(at_once=True)
     if kind == "next":
-        xbmc.executebuiltin(f"PlayMedia({quoted(file)},noresume)")
+        # PlayMedia leaves the full screen while the old film still plays, which looks like a film that was left.
+        kodi.call("Player.Open", {"item": {"file": file}, "options": {"resume": False}})
     elif kind:
         xbmc.executebuiltin("Action(ChapterOrBigStepForward)")

@@ -23,6 +23,7 @@ PACKAGE = "next_episode_fixture"
 NEXT_BUTTON = "ActivateWindow(1132)"
 PAGE = "ActivateWindow(1133)"
 PLAY = 'PlayMedia("/shows/1-2.mkv",noresume)'
+OPEN = ("Player.Open", {"item": {"file": "/shows/1-2.mkv"}, "options": {"resume": False}})  # PlayMedia would leave the full screen first
 LATE = 3
 
 
@@ -126,6 +127,9 @@ class Kodi:
         method, asked = request["method"], request["params"]
         self.asked.append(method)
         self.wanted[method] = asked.get("properties", [])
+        if method == "Player.Open":
+            self.done.append((method, asked))
+            self.film = None
         answer = {"Player.GetItem": {"item": self.film}, "Settings.GetSettingValue": {"value": self.plays_on},
                   "VideoLibrary.GetEpisodes": {"episodes": self.episodes}, "VideoLibrary.GetTVShowDetails": {"tvshowdetails": {"title": "Paper Cities"}},
                   "VideoLibrary.GetSeasons": {"seasons": [{"season": one, "seasonid": 70 + one, "title": f"Season {one}"} for one in sorted({one["season"] for one in self.episodes})]},
@@ -262,7 +266,7 @@ def test_the_button_with_its_countdown_plays_the_next_episode_when_it_plays_on(k
     kodi.call("next_ahead")
     assert not shown(kodi, "ready"), "no page while the next episode plays by itself"
     kodi.module("prompt").near_end()
-    assert kodi.done[0] == NEXT_BUTTON and kodi.done[-1] == 'PlayMedia("/shows/1-2.mkv",noresume)'
+    assert kodi.done[0] == NEXT_BUTTON and kodi.done[-1] == OPEN
 
 
 def test_the_button_at_the_credits_goes_after_its_seconds_and_plays_nothing(kodi):
@@ -275,7 +279,7 @@ def test_the_button_at_the_credits_goes_after_its_seconds_and_plays_nothing(kodi
 def test_the_button_at_the_credits_plays_the_next_episode_when_pressed(kodi):
     kodi.properties.update({"lm.prompt": "next", "lm.prompt.file": "/shows/1-2.mkv"})
     kodi.module("prompt").press()
-    assert kodi.done[-1] == 'PlayMedia("/shows/1-2.mkv",noresume)'
+    assert kodi.done[-1] == OPEN
 
 
 def test_a_button_put_away_is_not_offered_again_in_this_film(kodi):
@@ -380,7 +384,7 @@ def test_continue_to_next_episode_switched_on_in_the_seconds_of_the_countdown_pl
     kodi.call("near_end")
     assert kodi.done == []
     switched_on()
-    assert kodi.done[0] == NEXT_BUTTON and kodi.done[-1] == PLAY and PAGE not in kodi.done
+    assert kodi.done[0] == NEXT_BUTTON and kodi.done[-1] == OPEN and PAGE not in kodi.done
 
 
 def test_a_sleep_timer_taken_back_in_the_seconds_of_the_countdown_plays_the_next_one(kodi):
@@ -389,7 +393,7 @@ def test_a_sleep_timer_taken_back_in_the_seconds_of_the_countdown_plays_the_next
     kodi.call("near_end")
     assert kodi.done == []
     kodi.call("choose", "sleep:0")
-    assert NEXT_BUTTON in kodi.done and kodi.done[-1] == PLAY
+    assert NEXT_BUTTON in kodi.done and kodi.done[-1] == OPEN
 
 
 @pytest.fixture
@@ -430,7 +434,7 @@ def test_the_keys_of_the_sheet_and_the_one_that_closes_it_leave_the_countdown_al
     kodi.left = 5
     in_the_sheet(*moments)
     starts_the_countdown(kodi, switched_on, how)
-    assert kodi.done[-1] == PLAY and kodi.now < 3.5
+    assert kodi.done[-1] == OPEN and kodi.now < 3.5
     assert "SetFocus(620)" in kodi.done, "with the sheet gone OK presses the button on the panel"
 
 
@@ -439,7 +443,7 @@ def test_a_key_after_the_sheet_was_closed_stops_the_countdown(kodi, switched_on,
     kodi.left = 5
     in_the_sheet(0.3, then=[0.9])
     starts_the_countdown(kodi, switched_on, how)
-    assert PLAY not in kodi.done and kodi.getProperty("lm.prompt") == ""
+    assert OPEN not in kodi.done and kodi.getProperty("lm.prompt") == ""
 
 
 def test_continue_to_next_episode_switched_off_in_the_sheet_ends_the_countdown_and_brings_the_page(kodi, monkeypatch):
@@ -457,7 +461,7 @@ def test_continue_to_next_episode_switched_off_in_the_sheet_ends_the_countdown_a
     kodi.call("next_ahead")
     kodi.call("near_end")
     assert re.search(r"  \d$", seen[0]), "the countdown was running"
-    assert PLAY not in kodi.done and kodi.getProperty("lm.prompt") == "" and kodi.now < 2
+    assert OPEN not in kodi.done and kodi.getProperty("lm.prompt") == "" and kodi.now < 2
     kodi.windows -= {"videoosd", "1131"}
     ends(kodi)
     assert kodi.done[-1] == PAGE
@@ -468,14 +472,14 @@ def test_continue_to_next_episode_switched_on_with_the_end_at_hand_plays_the_nex
     kodi.left = left
     kodi.windows |= {"videoosd", "1131"}
     switched_on()
-    assert kodi.done[-1] == PLAY and kodi.now == 0
+    assert kodi.done[-1] == OPEN and kodi.now == 0
 
 
 @pytest.mark.parametrize("choice", ["sleep:0", "sleep:30", "sleep:extend"])
 def test_a_sleep_timer_that_held_nothing_back_starts_no_countdown_that_was_stopped(kodi, choice):
     kodi.left, kodi.plays_on = 4, [1, 2]
     kodi.call("choose", choice)
-    assert NEXT_BUTTON not in kodi.done and PLAY not in kodi.done
+    assert NEXT_BUTTON not in kodi.done and OPEN not in kodi.done
 
 
 @pytest.mark.parametrize("left, counted_before", [(12, False), (40, True)])

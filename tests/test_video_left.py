@@ -46,6 +46,8 @@ class Kodi:
     pytest.param([(FILM, SCREEN), (NEXT, SCREEN), (NEXT, "videos")], True, id="back right after the next film came"),
     pytest.param([(FILM, SCREEN), (NEXT, SCREEN), (FILM, SCREEN), (FILM, "home")], True, id="back right after two changes"),
     pytest.param([(FILM, SCREEN), (FILM, "tvguide"), (FILM, "home")], True, id="the guide is left for a screen that shows nothing"),
+    pytest.param([(FILM, SCREEN), (FILM, "home"), (FILM, "tvguide"), (FILM, "tvguide"), (FILM, "home")], True, id="the guide opened at once after back"),
+    pytest.param([(FILM, SCREEN), (NEXT, "tvguide"), (NEXT, "home")], False, id="a film that only the guide has shown"),
     pytest.param([(FILM, SCREEN), (FILM, SCREEN), (FILM, SCREEN)], False, id="the film stays on the screen"),
     pytest.param([(FILM, SCREEN), ("", "videos")], False, id="the film ends"),
     pytest.param([(FILM, SCREEN), ("", SCREEN), (NEXT, SCREEN), (NEXT, SCREEN)], False, id="the next film follows on the screen"),
