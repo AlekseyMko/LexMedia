@@ -1,0 +1,3 @@
+- Artists, Albums, Tracks and Genres open much faster with a large music library. Kodi now gives LexMedia only the page on the screen instead of every song. With about 28,000 songs on a slow device they took about 15 seconds and now take one or two. Starting a track or the shuffle from Tracks begins sooner as well, and the queue still gets the whole list.
+- The artist cards no longer show a number of tracks, and Tracks no longer shows the total time of a library of more than 500 tracks. Both needed every song of the library.
+- The music lists follow Kodi's own order: "2" comes before "10", and "É" stands with "E". An album card shows the cover of the album before the picture of one of its songs.

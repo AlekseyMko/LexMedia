@@ -6,6 +6,7 @@ from urllib.parse import urlencode, urlsplit, parse_qsl
 from . import category_paths, music
 
 GROUPS = ("artists", "albums", "tracks", "genres")
+FILTERS = ("artists", "albums", "genres")
 SONGS = "plugin://script.lexmedia/tagtracks"
 # Kodi takes seconds per thousand songs for a song's album artist, so it comes from the song's album. Media servers keep pictures on
 # songs rather than albums, so the song's own picture stays and the album's is only a fallback.
@@ -13,6 +14,12 @@ SONG_FIELDS = ["file", "title", "artist", "album", "albumid", "genre", "track", 
 ALBUM_FIELDS = ["thumbnail", "displayartist"]
 # Kodi leaves out songs without an artist only when the artist is asked too.
 DATE_FIELDS = ["file", "artist", "album", "albumid", "dateadded"]
+# What Kodi calls the lists of the whole library, and the field each is sorted by.
+KODI_LISTS = {"artists": ("AudioLibrary.GetArtists", "artist"), "albums": ("AudioLibrary.GetAlbums", "album"), "tracks": ("AudioLibrary.GetSongs", "title")}
+# What a card needs from its songs.
+CARD_FIELDS = {"artists": ["artist", "artistid", "albumid", "dateadded"], "albums": ["artist", "album", "albumid", "dateadded"], "genres": ["artist", "genre", "genreid", "albumid", "dateadded"]}
+# The role of the artists of a song. Its name differs: Jellyfin for Kodi 2.2.0 leaves it as "Composer".
+ARTIST_ROLE = 1
 BLOCK = 5000
 SINGLE_ROUNDS = 2
 # Pictures are asked song by song for up to this part of the library, and read with the whole library for more.
@@ -87,23 +94,18 @@ def folders_of(files):
 
 
 def covers(groups, own, others):
-    """The picture of each group of songs: in the songs' order, the first song's own picture or else its album's. `own` asks Kodi for the own
-    pictures of a few songs at once (songid: picture), so a page asks only for the songs it needs. A group without a picture after its first
-    songs takes that of any other song; `others` gives the pictures of many songs in parts."""
-    found = [""] * len(groups)
+    """The picture of each group of songs: the first one their albums have, or else a song's own. `own` asks Kodi for the own pictures of a few
+    songs at once (songid: picture), which takes longer than all the rest of a page, so only groups without any album picture need it. A group
+    without a picture after its first songs takes that of any other song; `others` gives the pictures of many songs in parts."""
+    found = [next((song["thumbnail"] for song in songs if song.get("thumbnail")), "") for songs in groups]
     for at in range(SINGLE_ROUNDS):
         wanted = [(number, songs[at]) for number, songs in enumerate(groups) if not found[number] and at < len(songs)]
         if not wanted:
             return found
         pictures = own([song["songid"] for _, song in wanted])
         for number, song in wanted:
-            found[number] = pictures.get(song["songid"]) or song.get("thumbnail", "")
-    left = {}
-    for number, songs in enumerate(groups):
-        if not found[number] and songs[SINGLE_ROUNDS:]:
-            found[number] = next((song["thumbnail"] for song in songs if song.get("thumbnail")), "")
-            if not found[number]:
-                left[number] = [song["songid"] for song in songs[SINGLE_ROUNDS:]]
+            found[number] = pictures.get(song["songid"], "")
+    left = {number: [song["songid"] for song in songs[SINGLE_ROUNDS:]] for number, songs in enumerate(groups) if not found[number] and songs[SINGLE_ROUNDS:]}
     if not left:
         return found
     for pictures in others(list(dict.fromkeys(songid for songids in left.values() for songid in songids))):
@@ -130,6 +132,12 @@ def hidden(path, roots):
     """Whether a song lies in a hidden folder below the music folders. A music folder of its own inside a hidden one shows its songs."""
     inside = [relative for relative in (source_relative(path, place) for place in roots) if relative and relative[0] != os.pardir]
     return bool(inside) and all(any(part.startswith(".") for part in relative) for relative in inside)
+
+
+def hidden_rule(scope):
+    """Kodi's rule for songs that `shown_songs` may leave out as hidden. It also finds those of a music folder that lies in a hidden one."""
+    marks = dict.fromkeys([category_paths.separator(root) for root in scope[0]] or ["/"])
+    return category_paths.group("or", [{"field": "path", "operator": "contains", "value": f"{mark}."} for mark in marks] + [{"field": "filename", "operator": "startswith", "value": "."}])
 
 
 def shown_songs(songs, root, left_out=()):
