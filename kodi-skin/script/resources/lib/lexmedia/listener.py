@@ -49,10 +49,12 @@ class Listener(xbmc.Monitor):
         if xbmc.getSkinDir() == SKIN and method in ("Player.OnAVStart", "Player.OnSeek", "Player.OnPause"):
             self.start(["music_keep"])
         if xbmc.getSkinDir() == SKIN and method == "Player.OnStop":
-            ran_out = "1" if json.loads(data).get("end") else ""
-            self.start(["film_over", ran_out])
+            ran_out = json.loads(data).get("end")
+            self.start(["film_over", "1" if ran_out else ""])
             if kodi.home().getProperty("lm.queue.tail"):
-                self.start(["music_park", ran_out])
+                kodi.home().clearProperty("lm.queue.tail")
+                if ran_out:
+                    self.start(["music_park"])
         arguments = calls.arguments(sender, method)
         if arguments is not None:
             self.start(arguments)

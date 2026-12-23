@@ -34,7 +34,6 @@ def settings(monkeypatch, tmp_path):
         xbmc.getInfoLabel.side_effect = lambda label: strings.get(label[12:-1], "")
         xbmc.executebuiltin = builtin
         dialog = Mock()
-        dialog.yesno.return_value = True
         profile, master = tmp_path / "profile", tmp_path / "master"
         filesystem = Mock()
         filesystem.translatePath.side_effect = lambda value: value.replace("special://profile", str(profile)).replace("special://masterprofile", str(master))

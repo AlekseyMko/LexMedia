@@ -6,7 +6,7 @@ from pathlib import Path
 import xbmc
 import xbmcvfs
 
-from .profile_files import replace_contents
+from .profile_files import file_contents, replace_contents
 
 SKIN = "skin.lexmedia"
 SHIPPED = Path(__file__).with_name("keymap.xml")
@@ -17,16 +17,12 @@ RELEASED = {"09f7b3b8f3054b67d69e19d369ef33b5d98a76d0eac602d0da24d5bd82ae7315", 
             "949b6f4a3766b8fffa692ed6214609bd13593414778ffa6b3beb3e91fa95bbb7"}  # the nightlies after 0.2.0
 
 
-def contents(path):
-    return path.read_bytes() if path.is_file() else None
-
-
 def known(path):
-    text = contents(path)
+    text = file_contents(path)
     if text is None:
         return False
     text = text.replace(b"\r\n", b"\n")
-    return text == contents(SHIPPED) or hashlib.sha256(text).hexdigest() in RELEASED
+    return text == file_contents(SHIPPED) or hashlib.sha256(text).hexdigest() in RELEASED
 
 
 def reload():
@@ -47,9 +43,10 @@ class Keys:
 
     def settle(self):
         """Kodi has no word for a change of the skin, so the service asks again and again."""
-        if xbmc.getCondVisibility("Window.IsActive(yesnodialog)"):  # the viewer may still take the skin back
+        wanted = xbmc.getSkinDir() == SKIN and not xbmc.getCondVisibility("Skin.HasSetting(no_own_keys)")
+        if wanted is self.laid or xbmc.getCondVisibility("Window.IsActive(yesnodialog)"):  # the viewer may still take the skin back
             return
-        self.lay(xbmc.getSkinDir() == SKIN and not xbmc.getCondVisibility("Skin.HasSetting(no_own_keys)"))
+        self.lay(wanted)
 
     def leave(self):
         self.lay(False)
@@ -59,7 +56,7 @@ class Keys:
             return
         self.laid = wanted
         try:
-            changed = self.write(contents(SHIPPED) if wanted else None)
+            changed = self.write(file_contents(SHIPPED) if wanted else None)
         except OSError as problem:
             xbmc.log(f"script.lexmedia: the keys could not be written: {type(problem).__name__}", xbmc.LOGWARNING)
             return
@@ -70,7 +67,7 @@ class Keys:
         old = [copy for copy in self.copies if text and known(copy)]
         for copy in old:
             copy.unlink(missing_ok=True)
-        if contents(self.file) == text:
+        if file_contents(self.file) == text:
             return bool(old)
         replace_contents(self.file, text)
         return True

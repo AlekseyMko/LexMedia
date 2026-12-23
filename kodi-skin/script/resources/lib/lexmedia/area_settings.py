@@ -1,5 +1,6 @@
 """The settings pages: reading Kodi's settings into the skin, writing them back, the choice sheet."""
 import json
+import re
 import subprocess
 from pathlib import Path
 from threading import Lock
@@ -9,7 +10,7 @@ import xbmcgui
 import xbmcvfs
 
 from . import key_window, kodi, languages, library_folders, music, order, palette, settingmap, shortcuts, translations
-from .profile_files import replace_contents
+from .profile_files import file_contents, replace_contents
 from .text import quoted
 
 SHEET_WINDOW = 1168
@@ -458,26 +459,25 @@ def key_choices():
     return {ARROWS: skin_string(ARROWS), **{name: xbmc.getCondVisibility(f"Skin.HasSetting({name})") for name in SWITCHES}}
 
 
-def key_text(bound, choices, remote=True):
-    return shortcuts.keymap(choices[ARROWS], choices["click_pauses"], bound, choices["ok_menu"], remote)
+def key_text(bound, choices):
+    return shortcuts.keymap(choices[ARROWS], choices["click_pauses"], bound, choices["ok_menu"])
+
+
+def without_remote(text):
+    """The files written up to 0.2.0 had no keys for the remote of a TV."""
+    return re.sub("<remote>.*</remote>", "", text)
 
 
 def owned_texts(bound, choices):
     """The file as LexMedia last wrote it: for these choices, without the remotes, or by the Up and Down on/off switch that the arrows choice replaced."""
-    switch_era = {key_text(bound, {**choices, ARROWS: arrows, "ok_menu": False}, remote=False) for arrows in SWITCH_ARROWS}
-    return {key_text(bound, choices), key_text(bound, choices, remote=False)} | switch_era
+    text = key_text(bound, choices)
+    switch_era = {without_remote(key_text(bound, {**choices, ARROWS: arrows, "ok_menu": False})) for arrows in SWITCH_ARROWS}
+    return {text, without_remote(text)} | switch_era
 
 
 def key_prompt(name):
     texts = translations.HELPER["shortcuts"]["PROMPTS"]
     return texts.get(kodi.spoken(), texts["en"])[name]
-
-
-def file_contents(path):
-    try:
-        return path.read_bytes()
-    except FileNotFoundError:
-        return None
 
 
 def apply_keys(previous_bound, previous, bound, choices):
@@ -492,9 +492,6 @@ def apply_keys(previous_bound, previous, bound, choices):
             return False
         original = file_contents(target)
         if original is not None and original not in owned | {text.replace(b"\n", b"\r\n") for text in owned}:
-            dialog.ok("LexMedia", key_prompt("foreign"))
-            return False
-        if target.is_symlink() or file_contents(target) != original:
             dialog.ok("LexMedia", key_prompt("foreign"))
             return False
         replace_contents(target, new_text.encode("utf-8") if new_text else None)
@@ -525,9 +522,9 @@ def change_choices(changed):
 def renew_keys():
     """A file from before the remotes gets them. It says nothing: the viewer has not asked for anything."""
     with KEY_LOCK:
-        bound, choices = bound_keys(), key_choices()
+        text = key_text(bound_keys(), key_choices())
         target = Path(xbmcvfs.translatePath(KEYMAP))
-        old, new = (key_text(bound, choices, remote).encode("utf-8") for remote in (False, True))
+        old, new = without_remote(text).encode("utf-8"), text.encode("utf-8")
         if old == new or target.is_symlink() or file_contents(target) not in (old, old.replace(b"\n", b"\r\n")):
             return
         try:

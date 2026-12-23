@@ -1069,11 +1069,8 @@ def move_row(delta, button="50"):
         give_focus("812" if row == 0 else "811" if row == length - 1 else button)
 
 
-def park_last(ran_out=""):
-    """The music stopped in its last seconds. When the queue ran out by itself, its last song stays, paused at its start."""
-    kodi.home().clearProperty("lm.queue.tail")
-    if not ran_out:
-        return
+def park_last(value=""):
+    """The queue ran out by itself: its last song stays, paused at its start."""
     length = int(label("Playlist.Length(music)") or 0)
     if not length or xbmc.getCondVisibility("PVR.IsPlayingRadio"):
         return

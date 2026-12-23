@@ -11,21 +11,18 @@ from test_ready_signal import built_timers
 TAIL = "lm.queue.tail"
 
 
-@pytest.mark.parametrize(("ran_out", "parked"), [("1", True), ("", False)])
-def test_only_a_queue_that_ran_out_waits_at_its_last_song(music_area, monkeypatch, ran_out, parked):
-    area, home = music_area
+def test_a_queue_that_ran_out_waits_at_its_last_song(music_area, monkeypatch):
+    area, _ = music_area
     calls = []
-    home.setProperty(TAIL, "1")
     monkeypatch.setattr(area, "label", lambda name: "4" if name == "Playlist.Length(music)" else "")
     monkeypatch.setattr(area, "park", lambda songs, at: calls.append(at))
-    area.park_last(ran_out)
-    assert calls == ([3] if parked else [])
-    assert not home.getProperty(TAIL)
+    area.park_last()
+    assert calls == [3]
 
 
 @pytest.mark.parametrize("end", [True, False])
 @pytest.mark.parametrize("tail", ["1", ""])
-def test_kodi_says_whether_the_music_ran_out(music_area, monkeypatch, end, tail):
+def test_only_a_queue_that_ran_out_is_parked(music_area, monkeypatch, end, tail):
     area, home = music_area
     package = area.__package__
     monkeypatch.setitem(sys.modules, f"{package}.main", ModuleType("main"))
@@ -37,7 +34,8 @@ def test_kodi_says_whether_the_music_ran_out(music_area, monkeypatch, end, tail)
     monkeypatch.setattr(listener, "start", started.append)
     home.setProperty(TAIL, tail)
     listener.onNotification("xbmc", "Player.OnStop", json.dumps({"end": end}))
-    assert [arguments for arguments in started if arguments[0] == "music_park"] == ([["music_park", "1" if end else ""]] if tail else [])
+    assert [arguments for arguments in started if arguments[0] == "music_park"] == ([["music_park"]] if tail and end else [])
+    assert not home.getProperty(TAIL)
 
 
 def test_the_timer_leaves_the_end_of_the_music_to_kodi(skin_built):
