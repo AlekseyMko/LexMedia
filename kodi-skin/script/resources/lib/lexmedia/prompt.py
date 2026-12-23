@@ -7,6 +7,7 @@ A playlist and an episode on repeat go on by themselves, so they get no button f
 At the end of an episode the button only shows how long the film still runs: the next one waits in Kodi's list, see up_next.
 """
 import os
+import threading
 import time
 
 import xbmc
@@ -15,13 +16,17 @@ from . import area_settings, kodi, segments, up_next, video_sleep
 
 WINDOW, SHEET = 1132, 1131
 BESIDE_ICON = " " * 6
-AHEAD_STEPS, EARLY_S = 1200, 0.3
+NAP_S, EARLY_S = (0.1, 1), 0.3
 TICK_S, FOCUS_STEPS = 0.25, 40
 EPISODE = ["season", "episode", "tvshowid", "title"]
 FREE = "Window.IsActive(fullscreenvideo) + !System.HasActiveModalDialog"
 KEY_IN_PANEL = "Window.IsActive(videoosd) + !System.IdleTime(1)"
 REPEATS = "Playlist.IsRepeat(video) | Playlist.IsRepeatOne(video)"
 OFFERED_AGAIN_S = 60  # with more than this to go the skin's timer lm_near_end is ready to call again
+NEW_FILM_STEPS = 40
+ALL_READ_S = 15  # Kodi reads some nine seconds ahead
+GOES_ON_ITSELF_S = 2  # Kodi told to play another entry while it closes the file closes that one too, and nothing plays
+lock = threading.RLock()  # each call of the skin has a thread of its own: a button is put up or taken away as a whole
 follows = {}  # the file that plays: its next episode. A long show is read once for each film; the start of a film empties it
 
 
@@ -61,7 +66,7 @@ def upcoming():
     film = playing_file()
     if film in follows:
         return follows[film]
-    playing =kodi.call("Player.GetItem", {"playerid": 1, "properties": EPISODE}).get("item", {})
+    playing = kodi.call("Player.GetItem", {"playerid": 1, "properties": EPISODE}).get("item", {})
     if playing.get("type") != "episode" or playing.get("tvshowid", -1) < 1:
         return None
     episodes = kodi.call("VideoLibrary.GetEpisodes", {"tvshowid": playing["tvshowid"], "properties": EPISODE}).get("episodes", [])
@@ -77,30 +82,68 @@ def arrived(number_now):
     if not (number_now.isdigit() and count.isdigit()):
         return True
 
-    def there():
-        state = kodi.call("Player.GetProperties", {"playerid": 1, "properties": ["time", "totaltime"]})
-        now, whole = (seconds(state.get(name, {})) for name in ("time", "totaltime"))
-        return now + EARLY_S >= segments.start_of(int(number_now), int(count), xbmc.getInfoLabel("Player.Chapters"), whole)
-    kodi.wait_for(lambda: kodi.home().getProperty("lm.chapter") != number_now or there(), AHEAD_STEPS)
-    return kodi.home().getProperty("lm.chapter") == number_now and there()
+    monitor, film = xbmc.Monitor(), playing_file()
+    while kodi.home().getProperty("lm.chapter") == number_now and film and playing_file() == film:
+        now, whole = times()
+        ahead = segments.start_of(int(number_now), int(count), xbmc.getInfoLabel("Player.Chapters"), whole) - EARLY_S - now
+        if ahead <= 0:
+            return True
+        if monitor.waitForAbort(min(max(ahead, NAP_S[0]), NAP_S[1])):
+            return False
+    return False
+
+
+def times():
+    """Where the picture is and how long the film is, in seconds."""
+    state = kodi.call("Player.GetProperties", {"playerid": 1, "properties": ["time", "totaltime"]})
+    return [seconds(state.get(name, {})) for name in ("time", "totaltime")]
 
 
 def seconds(clock):
-    return clock.get("hours", 0) * 3600 + clock.get("minutes", 0) * 60 + clock.get("seconds", 0)
+    return clock.get("hours", 0) * 3600 + clock.get("minutes", 0) * 60 + clock.get("seconds", 0) + clock.get("milliseconds", 0) / 1000
+
+
+def in_place(number_now, kind):
+    count = xbmc.getInfoLabel("Player.ChapterCount")
+    if not (number_now.isdigit() and count.isdigit()):
+        return True
+    return segments.in_place(kind, int(number_now), int(count), xbmc.getInfoLabel("Player.Chapters"), times()[1])
+
+
+def between_chapters():
+    """Kodi counts 0 where the file names no chapter, in the first moment of every film, and in its last seconds, when it has read all of the file."""
+    return xbmc.getInfoLabel("Player.ChapterCount").strip("0") and not xbmc.getInfoLabel("Player.Chapter").strip("0")
 
 
 def chapter(_=""):
     """The film has entered another chapter, as far as Kodi has read it: that is some seconds before the picture gets there."""
-    number_now = xbmc.getInfoLabel("Player.Chapter")
+    if kodi.home().getProperty("lm.chapter.path") == playing_file():
+        if between_chapters() and (video_sleep.remaining() or 0) <= ALL_READ_S:
+            return
+    elif not kodi.wait_for(lambda: kodi.home().getProperty(video_sleep.RUNS) == playing_file(), NEW_FILM_STEPS):
+        return  # Kodi still tells the chapter and the time of the film before; the skin asks again
+    else:
+        kodi.wait_for(lambda: not between_chapters(), NEW_FILM_STEPS)
+    number_now, name = xbmc.getInfoLabel("Player.Chapter"), xbmc.getInfoLabel("Player.ChapterName")
     kodi.home().setProperty("lm.chapter", number_now)
-    kind = segments.kind_of(xbmc.getInfoLabel("Player.ChapterName"), xbmc.getInfoLabel("Skin.String(intro_pattern)"), xbmc.getInfoLabel("Skin.String(credits_pattern)"))
-    if kind and not arrived(number_now):
+    kodi.home().setProperty("lm.chapter.path", playing_file())
+    kind = segments.kind_of(name, xbmc.getInfoLabel("Skin.String(intro_pattern)"), xbmc.getInfoLabel("Skin.String(credits_pattern)"),
+                            lambda found: in_place(number_now, found))
+    if not kind:  # OK on a button that skips would skip from the chapter that is read, on the next episode it does what it says
+        withdraw(when=lambda: get("") != "next" or get(".film") != playing_file())
+    if not arrived(number_now):
+        return
+    kodi.home().setProperty("lm.chapter.name", segments.chapter_title(name, number_now, xbmc.getLocalizedString(25010)))
+    if get("") == "next" and get(".at_end") and get(".film") == playing_file():
+        return
+    if not kind:
+        withdraw()
         return
     if kind == "credits" and video_sleep.blocks_next():
         withdraw()
     elif kind == "credits" and segments.next_at_credits(mode("credits")) and (after := upcoming()):
         offer("next", after)
-    elif kind and mode(kind) != "off":
+    elif mode(kind) != "off":
         offer(kind)
     else:
         withdraw()
@@ -167,12 +210,15 @@ def offer(kind, after=None, at_end=False):
     if kind != "next" and not segments.counts_down(segments.skip_key(kind, kodi.home().getProperty("lm.chapter")), skipped()):
         left = None
     text, shown = BESIDE_ICON + segments.text_of(kind, kodi.spoken(), after), 0
-    put(".stop", "")
-    put(".token", token)
-    put(".episode", str(after["episodeid"]) if after else "")
-    put(".counts", "" if left is None else "1")
-    put(".text", text if left is None else f"{text}  {left}")
-    put("", kind)
+    with lock:
+        put(".stop", "")
+        put(".token", token)
+        put(".film", file)
+        put(".episode", str(after["episodeid"]) if after else "")
+        put(".counts", "" if left is None else "1")
+        put(".at_end", "1" if at_end else "")
+        put(".text", text if left is None else f"{text}  {left}")
+        put("", kind)
     if left == 0:
         press()
         return
@@ -190,7 +236,7 @@ def offer(kind, after=None, at_end=False):
         same = playing_file() == file
         jumped_back = at_end and same and (remaining or 0) > OFFERED_AGAIN_S
         if kind == "next" and (jumped_back or not same or video_sleep.blocks_next()):
-            withdraw(at_once=True)
+            withdraw(at_once=True, when=lambda: get(".token") == token)
             if jumped_back:
                 up_next.take_out()
             return
@@ -254,11 +300,20 @@ def close(at_once=False):
         xbmc.executebuiltin(f"Dialog.Close({WINDOW}{',true' if at_once else ''})", True)
 
 
-def withdraw(_="", at_once=False):
-    refocus()
-    for name in (".token", "", ".text", ".episode", ".counts", ".stop"):
-        put(name, "")
-    close(at_once)
+def film_gone(_=""):
+    """The button goes with its film. The next one may have brought a button of its own already."""
+    withdraw(when=lambda: get(".film") != playing_file())
+
+
+def withdraw(_="", at_once=False, when=lambda: True):
+    """when: asked in the same breath, so that no new button is taken for the old one."""
+    with lock:
+        if not when():
+            return
+        refocus()
+        for name in (".token", ".film", "", ".text", ".episode", ".counts", ".at_end", ".stop"):
+            put(name, "")
+        close(at_once)
 
 
 def skipped():
@@ -274,6 +329,11 @@ def press(_=""):
         put(".skipped", ",".join(skipped() | {segments.skip_key(kind, kodi.home().getProperty("lm.chapter"))}))
     withdraw(at_once=True)
     if kind == "next":
-        up_next.go(episode)
+        now, whole = times()
+        if whole and whole - now < GOES_ON_ITSELF_S and not video_sleep.paused():
+            kodi.home().clearProperty("lm.next.ready")  # no page after this end
+            up_next.put_in(episode)
+        else:
+            up_next.go(episode)
     elif kind:
         xbmc.executebuiltin("Action(ChapterOrBigStepForward)")

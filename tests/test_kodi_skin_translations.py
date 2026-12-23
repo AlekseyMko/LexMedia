@@ -191,7 +191,7 @@ def test_settings_entries_match_the_pages_they_open():
     skin = next(row for row in settings.page_rows("advanced") if row["id"] == "advanced_skinsettings")
     assert set(skin["title"].values()) == {"LexMedia"}
     themes = {row["id"]: row["title"] for row in settings.theme_rows()}
-    assert themes["theme_custom"] == settings.own("custom") == settings.page_title("custom_theme")
+    assert settings.theme_labels()["custom"] == settings.own("custom") == settings.page_title("custom_theme")
     assert themes["theme_oled"] == palette.THEME_NAMES["oled"]
     assert set(themes["theme_oled"].values()) == {"OLED"}
 
@@ -348,7 +348,7 @@ def label_faults(built_xml):
         for match in pattern.finditer(text):
             body = match.group(1) if match.group(1) is not None else match.group(2)
             words = re.sub(r"[^A-Za-zА-Яа-яЁё]+", " ", stripped(body)).split()
-            if [word for word in words if len(word) >= 2] and body.strip() not in LABEL_LITERALS:
+            if [word for word in words if len(word) >= 2] and body.strip() not in LABEL_LITERALS and not re.fullmatch(r"#[0-9A-F]{6}", body):
                 found.append(f"{name}: {body!r}")
     return found
 

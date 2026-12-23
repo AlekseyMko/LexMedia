@@ -9,7 +9,7 @@ import traceback
 
 import xbmc
 
-from . import area_library, artcache, calls, kodi, main, own_keys
+from . import area_library, artcache, calls, kodi, main, own_keys, video_sleep
 
 SKIN = "skin.lexmedia"
 STOP_WITHIN_S = 4
@@ -48,6 +48,8 @@ class Listener(xbmc.Monitor):
             area_library.invalidate_trees(items=method == "VideoLibrary.OnRemove")
         if xbmc.getSkinDir() == SKIN and method in ("Player.OnAVStart", "Player.OnSeek", "Player.OnPause"):
             self.start(["music_keep"])
+        if method == "Player.OnAVStart":
+            video_sleep.film_runs()
         if xbmc.getSkinDir() == SKIN and method == "Player.OnStop":
             ran_out = json.loads(data).get("end")
             self.start(["film_over", "1" if ran_out else ""])
@@ -104,7 +106,9 @@ def serve():
 def attend(keys):
     from . import area_settings, next_episode
 
+    kodi.ask_one_at_a_time()
     next_episode.forget()
+    video_sleep.film_runs()
     listener = Listener()
     kodi.home().setProperty(LISTENING, "1")
     if xbmc.getSkinDir() == SKIN:  # another skin may have a list of its own under the same number

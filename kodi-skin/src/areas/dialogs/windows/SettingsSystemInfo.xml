@@ -2,52 +2,38 @@
 <window>
 	<defaultcontrol always="true">95</defaultcontrol>
 	<backgroundcolor>lm_background</backgroundcolor>
-	<animation effect="fade" start="0" end="100" time="220" condition="![$EXP[lm_reduced]]">WindowOpen</animation>
-	<animation effect="fade" start="100" end="0" time="180" condition="![$EXP[lm_reduced]]">WindowClose</animation>
 	<controls>
-		<control type="group">
-
-		<control type="label">
-			<left>{{88}}</left>
-			<top>{{12}}</top>
-			<width>{{1000}}</width>
-			<height>{{48}}</height>
-			<aligny>center</aligny>
-			<font>lm_section</font>
-			<textcolor>$VAR[LM_SheetInk]</textcolor>
-			<label>$LOCALIZE[10007]</label>
-			<scroll>true</scroll>
-		</control>
+		<control type="group" id="5000">
 		<control type="grouplist" id="9500">
-			<left>{{96}}</left>
-			<top>{{76}}</top>
-			<width>{{260}}</width>
+			<left>{{settings_pane_left}}</left>
+			<top>{{settings_top}}</top>
+			<width>{{settings_pane_width}}</width>
 			<height>{{448}}</height>
 			<orientation>vertical</orientation>
 			<itemgap>{{4}}</itemgap>
 			<onup>noop</onup>
 			<include content="LM_DownToMiniPlayer"/>
 			<ondown>noop</ondown>
-			<onleft>noop</onleft>
+			<onleft>Action(Back)</onleft>
 			<onright>60</onright>
 			<scrolltime tween="cubic" easing="out">200</scrolltime>
 			<repeat id,label="(95,20037),(94,13277),(96,13279),(97,13280),(98,13281),(99,19191),(100,12389)">
 			<control type="button" id="[[id]]">
-				<width>{{260}}</width>
+				<width>{{settings_pane_width}}</width>
 				[[piece("face", canvas, h=56, radius=12, rest="01000000")]]
 				<label>[[ '$LOCALIZE[' + str(label) + ']' ]]</label>
 			</control>
 			</repeat>
 		</control>
 		<control type="grouplist">
-			<left>{{388}}</left>
-			<top>{{76}}</top>
-			<width>{{796}}</width>
+			<left>{{settings_left}}</left>
+			<top>{{settings_top}}</top>
+			<width>{{settings_width}}</width>
 			<height>{{480}}</height>
 			<orientation>vertical</orientation>
 			<repeat id="2..13">
 			<control type="label" id="[[id]]">
-				<width>{{796}}</width>
+				<width>{{settings_width}}</width>
 				<height>{{40}}</height>
 				<aligny>center</aligny>
 				<font>lm_body</font>
@@ -57,9 +43,9 @@
 			</repeat>
 		</control>
 		<control type="textbox" id="30">
-			<left>{{388}}</left>
-			<top>{{76}}</top>
-			<width>{{796}}</width>
+			<left>{{settings_left}}</left>
+			<top>{{settings_top}}</top>
+			<width>{{settings_width}}</width>
 			<height>{{480}}</height>
 			<font>lm_body</font>
 			<textcolor>$VAR[LM_SheetInk]</textcolor>
@@ -72,27 +58,28 @@
 			<height>1</height>
 			<orientation>vertical</orientation>
 			<onleft>9500</onleft>
+			<onback>9500</onback>
 			<onright>9500</onright>
 			<onup>60</onup>
 			<ondown>60</ondown>
 			<visible>Control.IsVisible(30)</visible>
 		</control>
 		<control type="image">
-			<left>{{388}}</left>
+			<left>{{settings_left}}</left>
 			<top>{{564}}</top>
-			<width>{{796}}</width>
+			<width>{{settings_width}}</width>
 			<height>{{1}}</height>
 			<texture colordiffuse="$VAR[LM_SheetLine]">lexmedia/white.png</texture>
 		</control>
 		<control type="grouplist">
-			<left>{{388}}</left>
+			<left>{{settings_left}}</left>
 			<top>{{570}}</top>
-			<width>{{796}}</width>
+			<width>{{settings_width}}</width>
 			<height>{{84}}</height>
 			<orientation>vertical</orientation>
 			<repeat font,line="('lm_detail','$LOCALIZE[31030]: $INFO[system.memory(used)] / $INFO[system.memory(total)] - $INFO[system.memory(used.percent)]'),('lm_detail','$LOCALIZE[13271] $INFO[System.CPUUsage]'),('lm_detail','$LOCALIZE[144] $INFO[System.BuildVersionShort]$INFO[System.BuildVersionCode, (,)]')">
 			<control type="label">
-				<width>{{796}}</width>
+				<width>{{settings_width}}</width>
 				<height>{{28}}</height>
 				<aligny>center</aligny>
 				<font>[[font]]</font>
@@ -101,9 +88,11 @@
 			</control>
 			</repeat>
 		</control>
+		<include content="LM_PageTitle"><param name="text">$LOCALIZE[10007]</param></include>
 		</control>
+		<include>LM_MenuStrip</include>
 		<include content="LM_SideMenu">
-			<param name="content">9500</param>
+			<param name="content">5000</param>
 		</include>
 	</controls>
 </window>

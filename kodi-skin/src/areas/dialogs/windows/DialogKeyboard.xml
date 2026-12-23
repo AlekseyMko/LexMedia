@@ -117,8 +117,8 @@
 						<texturefocus border="{{12}}" colordiffuse="$VAR[LM_SheetFill]">lexmedia/[[canvas]]/box12.png</texturefocus>
 						<texturenofocus border="{{12}}" colordiffuse="$VAR[LM_SheetHigh]">lexmedia/[[canvas]]/box12.png</texturenofocus>
 						<repeat state="('on','off')">
-						<textureradio[[state]]focus colordiffuse="$VAR[LM_SheetFillInk]">icons/keyboard/[["accents" if id == 304 and state == "off" else icon]].png</textureradio[[state]]focus>
-						<textureradio[[state]]nofocus colordiffuse="$VAR[LM_SheetInk]">icons/keyboard/[["accents" if id == 304 and state == "off" else icon]].png</textureradio[[state]]nofocus>
+						<textureradio[[state]]focus colordiffuse="$VAR[LM_SheetFillInk]">[["lexmedia/icons/Backspace" if id == 8 else "icons/keyboard/accents" if id == 304 and state == "off" else "icons/keyboard/" + icon]].png</textureradio[[state]]focus>
+						<textureradio[[state]]nofocus colordiffuse="$VAR[LM_SheetInk]">[["lexmedia/icons/Backspace" if id == 8 else "icons/keyboard/accents" if id == 304 and state == "off" else "icons/keyboard/" + icon]].png</textureradio[[state]]nofocus>
 						</repeat>
 						<radioposx>{{(w - 24) / 2}}</radioposx>
 						<radioposy>{{12}}</radioposy>

@@ -18,19 +18,28 @@ def entry(name):
     return ENTRIES[name]
 
 
-def test_seek_steps_read_both_sizes_and_write_both_signs():
-    steps = "-600,-300,-180,-60,-30,-10,10,30,60,180,300,600"
-    assert settingmap.to_original(entry("seek_time_small"), steps) == "10"
-    assert settingmap.to_original(entry("seek_time_large"), steps) == "30"
-    written = settingmap.writes(entry("seek_time_small"), "15", {"videoplayer.seeksteps": steps})
-    assert written == {"videoplayer.seeksteps": "-30,-15,15,30"}
-    written = settingmap.writes(entry("seek_time_large"), "45", {"videoplayer.seeksteps": "-30,-15,15,30"})
-    assert written == {"videoplayer.seeksteps": "-45,-15,15,45"}
+USUAL_STEPS = "-600,-300,-180,-60,-30,-10,10,30,60,180,300,600"
 
 
-def test_seek_steps_stay_ordered_when_the_large_one_is_not_larger():
-    written = settingmap.writes(entry("seek_time_small"), "60", {"videoplayer.seeksteps": "-30,-10,10,30"})
-    assert written == {"videoplayer.seeksteps": "-60,60"}
+@pytest.mark.parametrize("size, given, before, after", [
+    ("small", "15", USUAL_STEPS, "-600,-300,-180,-60,-30,-15,15,30,60,180,300,600"),
+    ("large", "45", USUAL_STEPS, "-600,-300,-180,-60,-45,-10,10,45,60,180,300,600"),
+    ("large", "90", USUAL_STEPS, "-600,-300,-180,-90,-10,10,90,180,300,600"),  # 60 would be the second step otherwise
+    ("small", "30", USUAL_STEPS, "-600,-300,-180,-60,-30,30,60,180,300,600"),
+    ("small", "60", "-30,-10,10,30", "-60,60"),
+    ("large", "10", USUAL_STEPS, USUAL_STEPS),  # no longer than the short one
+    ("large", "45", "-10,10", "-45,-10,10,45"),
+    ("small", "15", "-60,60", "-60,-15,15,60"),  # the one step was the long jump too, and that stays
+    ("large", "10", "-20,-7,30,60", "-20,-7,30,60"),  # no longer than the short one that is shown
+    ("small", "15", "-20,-7,30,60", "-20,-15,15,60")])  # somebody goes back in other steps than forward
+def test_a_jump_changes_its_own_step_and_keeps_the_others(size, given, before, after):
+    """Kodi takes the next step with every further press, and its own page of settings offers all of them."""
+    assert settingmap.writes(entry(f"seek_time_{size}"), given, {"videoplayer.seeksteps": before}) == {"videoplayer.seeksteps": after}
+
+
+@pytest.mark.parametrize("steps, small, large", [(USUAL_STEPS, "10", "30"), ("-60,60", "60", "60"), ("-20,-7,30,60", "30", "60"), ("-20,-7", "7", "20"), ("", "", "")])
+def test_the_jumps_are_the_first_two_steps_forward(steps, small, large):
+    assert [settingmap.to_original(entry(f"seek_time_{size}"), steps) for size in ("small", "large")] == [small, large]
 
 
 def test_style_bits_are_one_setting_for_bold_and_italic():
@@ -47,7 +56,7 @@ def test_background_opacity_turns_the_box_on_and_off():
 
 @pytest.mark.parametrize("name, kodi, given", [
     ("subtitle_position", "4.95", "90"), ("subtitle_position", "0", "100"), ("subtitle_border_size", "25", "3"),
-    ("display_switch_delay", "10", "1"), ("audio_channel_limit", "8", "SURROUND_51"), ("auto_play_next_episode", "1,2", "1"),
+    ("display_switch_delay", "10", "1"), ("display_switch_delay", "0", "0"), ("display_switch_delay", "4", "1"), ("display_switch_delay", "70", "7"), ("audio_channel_limit", "8", "SURROUND_51"), ("auto_play_next_episode", "1,2", "1"),
     ("auto_play_next_episode", "", ""), ("match_refresh_rate", "0", ""), ("match_refresh_rate", "2", "1"),
     ("subtitle_use_margins", "2", "1"), ("subtitle_use_margins", "1", ""), ("startup_section", "10025", "LIBRARIES"), ("startup_section", "10700", "LIVE_TV"),
     ("language", "resource.language.ru_ru", "ru"), ("sub_ass_override", "3", "FORCE")])
@@ -67,7 +76,88 @@ def test_original_values_become_kodis(name, given, written):
 
 def test_the_value_of_a_number_is_kept_in_its_range():
     assert settingmap.writes(entry("subtitle_font_size"), "500", {}) == {"subtitles.fontsize": "74"}
-    assert settingmap.writes(entry("display_switch_delay"), "9", {}) == {"videoscreen.delayrefreshchange": "20"}
+    assert settingmap.writes(entry("display_switch_delay"), "99", {}) == {"videoscreen.delayrefreshchange": "200"}
+
+
+CHOICES = json.loads((LIB.parent / "i18n/choices.json").read_text(encoding="utf-8"))["entries"]
+
+
+def ask(monkeypatch, typed):
+    """number("auto_skip_delay") with these answers of the number pad: what the pad showed in grey, what was written, what was told."""
+    with patch.dict(sys.modules, {name: Mock() for name in ("xbmc", "xbmcaddon", "xbmcgui", "xbmcvfs")}):
+        sys.modules["xbmcgui"].WindowXMLDialog = object
+        from lexmedia import area_settings
+        properties, grey, answers = {}, [], iter(typed)
+        home = Mock(setProperty=properties.__setitem__, clearProperty=properties.pop)
+
+        def numeric(kind, title, default=""):
+            assert (kind, default) == (0, ""), "nothing to delete before a number is typed"
+            grey.append(properties["lm.number"])
+            return next(answers)
+
+        dialog = Mock(numeric=numeric)
+        monkeypatch.setattr(area_settings, "entries", lambda: {name: {**one, **CHOICES[name]} for name, one in ENTRIES.items()})
+        monkeypatch.setattr(area_settings, "skin_string", lambda name: "7")
+        monkeypatch.setattr(area_settings.kodi, "home", lambda: home)
+        monkeypatch.setattr(area_settings.kodi, "spoken", lambda: "en")
+        monkeypatch.setattr(area_settings.kodi, "xbmcgui", Mock(Dialog=lambda: dialog))
+        monkeypatch.setattr(area_settings, "xbmcgui", Mock(Dialog=lambda: dialog))
+        written = []
+        monkeypatch.setattr(area_settings, "mirror", lambda name, value: written.append((name, value)))
+        area_settings.number("auto_skip_delay")
+    assert properties == {}
+    return grey, written, dialog.ok.call_count
+
+
+@pytest.mark.parametrize("typed, grey, written, told", [
+    (["12"], ["7"], [("skip_delay", "12")], 0), ([""], ["7"], [], 0), (["99", "9"], ["7", "7"], [("skip_delay", "9")], 1), (["99", ""], ["7", "7"], [], 1)])
+def test_the_number_pad_starts_empty_with_the_old_number_in_grey(monkeypatch, typed, grey, written, told):
+    assert ask(monkeypatch, typed) == (grey, written, told)
+
+
+@pytest.mark.parametrize("given, shown", [({}, "0"), ({"value": 80}, "80"), ({"value": 0}, "0")])
+def test_the_background_is_off_while_kodi_hides_its_opacity(monkeypatch, given, shown):
+    with patch.dict(sys.modules, {name: Mock() for name in ("xbmc", "xbmcaddon", "xbmcgui", "xbmcvfs")}):
+        sys.modules["xbmcgui"].WindowXMLDialog = object
+        from lexmedia import area_settings
+
+        written = {}
+        monkeypatch.setattr(area_settings, "entries", lambda: {name: ENTRIES[name] for name in ("subtitle_background_opacity", "subtitle_font_size")})
+        monkeypatch.setattr(area_settings.kodi, "call", lambda method, params: given if params["setting"] == "subtitles.bgopacity" else {})
+        monkeypatch.setattr(area_settings, "mirror", written.__setitem__)
+        for name in ("sync_theme", "custom_sync", "library_folders", "kodi_pages", "xbmc"):
+            monkeypatch.setattr(area_settings, name, Mock())
+        area_settings.sync()
+    assert written == {"k_subtitle_background_opacity": shown}
+
+
+@pytest.mark.parametrize("name, given, accepts, steps, shown", [
+    ("seek_time_large", "90", True, [-600, -90, -10, 10, 90, 600], ("10", "90")), ("seek_time_small", "60", True, [-600, -60, 60, 600], ("60", "600")),
+    ("seek_time_large", "10", True, [-600, -30, -10, 10, 30, 600], ("10", "30")), ("seek_time_small", "15", False, [-600, -30, -10, 10, 30, 600], ("10", "30"))])
+def test_both_jumps_show_what_kodi_holds_after_the_change(monkeypatch, name, given, accepts, steps, shown):
+    with patch.dict(sys.modules, {name: Mock() for name in ("xbmc", "xbmcaddon", "xbmcgui", "xbmcvfs")}):
+        sys.modules["xbmcgui"].WindowXMLDialog = object
+        from lexmedia import area_settings
+
+        held, mirrored = {"videoplayer.seeksteps": [-600, -30, -10, 10, 30, 600]}, {}
+
+        def call(method, params):
+            if method == "Settings.SetSettingValue" and accepts:
+                assert all(isinstance(step, int) for step in params["value"]), "Kodi refuses a step that is text"
+                held[params["setting"]] = params["value"]
+            return {"value": held[params["setting"]]}
+
+        monkeypatch.setattr(area_settings, "entries", lambda: ENTRIES)
+        monkeypatch.setattr(area_settings.kodi, "call", call)
+        monkeypatch.setattr(area_settings, "mirror", mirrored.__setitem__)
+        area_settings.apply(entry(name), given)
+    assert held == {"videoplayer.seeksteps": steps}
+    assert mirrored == {"k_seek_time_small": shown[0], "k_seek_time_large": shown[1]}
+
+
+def test_every_number_is_asked_for_in_the_same_way():
+    asking = {path.name for path in (LIB / "lexmedia").glob("*.py") if ".numeric(0" in path.read_text(encoding="utf-8")}
+    assert asking == {"kodi.py"}
 
 
 @pytest.mark.parametrize("value, command", [("LIST", "Skin.SetBool(library_list)"), ("GRID", "Skin.Reset(library_list)")])
@@ -77,13 +167,10 @@ def test_default_library_view_reloads_cached_item_layouts(monkeypatch, value, co
         from lexmedia import area_settings
 
         builtin = Mock()
-        home = Mock()
-        home.getProperty.return_value = "view_mode"
         monkeypatch.setattr(area_settings, "entries", lambda: ENTRIES)
         monkeypatch.setattr(area_settings, "xbmc", Mock(executebuiltin=builtin))
-        monkeypatch.setattr(area_settings.kodi, "home", lambda: home)
-        area_settings.pick(value)
-        assert builtin.call_args_list == [call("Dialog.Close(1168)"), call(command), call("ReloadSkin()")]
+        area_settings.set_value("view_mode", value)
+        assert builtin.call_args_list == [call(command), call("ReloadSkin()")]
 
 
 def test_themes_map_to_kodis_colour_files_and_back():

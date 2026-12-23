@@ -1,28 +1,32 @@
 """What can be skipped in a film, told by the names of its chapters, and the episode that follows."""
 import re
+import unicodedata
 
 from . import titles
+from .chapter_names import CREDITS, INTRO
 from .translations import HELPER
 
-INTRO = r"(?:^|\b)(?:intro(?:duction)?|opening)(?:\b|$)|^op(?:\s?\d+)?$"
-CREDITS = r"(?:^|\b)(?:outro|credits?|ending)(?:\b|$)|^ed(?:\s?\d+)?$"
+INTRO_LONGEST_S = 300
 TEXTS = HELPER["segments"]["TEXTS"]
 PAGE = HELPER["segments"]["PAGE"]
 SHOWN_S = {"intro": 7, "credits": 7, "next": 8}
 
 
-def matches(pattern, usual, name):
-    try:
-        return re.search(pattern or usual, name, re.IGNORECASE) is not None
-    except re.error:
-        return re.search(usual, name, re.IGNORECASE) is not None
-
-
-def kind_of(name, intro="", credits=""):
-    """intro and credits are his own patterns; a broken one gives way to the usual one."""
+def kind_of(name, intro="", credits="", placed=lambda kind: True):
+    """intro and credits are his own patterns; a broken one gives way to the usual one. placed tells whether what the usual one found stands where it can."""
     if not name:
         return ""
-    return "intro" if matches(intro, INTRO, name) else "credits" if matches(credits, CREDITS, name) else ""
+    for kind, own, usual in (("intro", intro, INTRO), ("credits", credits, CREDITS)):
+        if own:
+            try:
+                if re.search(own, name, re.IGNORECASE):
+                    return kind
+                continue
+            except re.error:
+                pass
+        if re.search(usual, unicodedata.normalize("NFKC", name), re.IGNORECASE) and placed(kind):
+            return kind
+    return ""
 
 
 def following(episodes, season, episode):
@@ -68,3 +72,21 @@ def start_of(chapter, count, ranges, duration):
     ends = [float(value) for value in ranges.split(",")[1::2]] if ranges else []
     starts = [0.0] * (count - len(ends)) + ends
     return starts[chapter - 1] * duration / 100 if 0 < chapter <= len(starts) else 0.0
+
+
+def chapter_title(name, number, usual):
+    """As Kodi's list of chapters says it: one named by nothing but a number or its time gets the usual words. Before the first chapter Kodi counts 0."""
+    if not number.isdigit() or int(number) == 0:
+        return ""
+    return usual.format(int(number)) if re.match(r"\d*$|\d\d:\d\d:\d\d", name) else name
+
+
+def in_place(kind, chapter, count, ranges, duration):
+    """Credits begin in the last quarter of a film; an intro begins in its first half and is short. Without ranges or a length the name alone decides."""
+    if not (ranges and duration):
+        return True
+    start = start_of(chapter, count, ranges, duration)
+    if kind == "credits":
+        return start >= duration * 0.75
+    end = start_of(chapter + 1, count, ranges, duration) if chapter < count else duration
+    return start <= duration / 2 and end - start <= INTRO_LONGEST_S

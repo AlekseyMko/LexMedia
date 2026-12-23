@@ -8,7 +8,19 @@ PATTERNS = ("intro_pattern", "credits_pattern")
 BOOLS = ("true", "True", "1")
 OPTIONS = "options:"
 SECTION_FIRST = {"manage_libraries": 101, "keyboard_shortcuts": 106, "general": 193, "appearance": 122, "player_buttons": 119,
-                 "video_playback": 142, "advanced": 168, "theme": 181, "custom_theme": 181, "subtitle_styling": 181}
+                 "video_playback": 142, "advanced": 168, "theme": 501, "custom_theme": 521, "subtitle_styling": 541}
+
+
+KODI_PAGES = {"playersettings": "player", "mediasettings": "media", "pvrsettings": "pvr", "servicesettings": "services", "interfacesettings": "interface",
+              "systemsettings": "system", "gamesettings": "games"}  # {window: its section of Kodi's settings}
+KODI_ROWS = 10  # as many categories stand above the button for the level
+LEVELS = ("basic", "standard", "advanced", "expert")
+
+
+def level_of(guisettings):
+    """The number of the level of the settings that Kodi uses, from the text of its guisettings.xml, where it keeps a new one at once."""
+    found = re.search(r"<settinglevel[^>]*>([0-3])<", guisettings)
+    return int(found[1]) if found else 1
 
 
 def section_group(window):
@@ -55,30 +67,34 @@ def clamp(value, entry):
     return min(max(value, entry.get("min", value)), entry.get("max", value))
 
 
-def positive_steps(kodi):
-    return sorted({abs(int(step)) for step in kodi.split(",") if step.strip()})
+def steps_each_way(kodi):
+    """How far each press in a row goes, back and forward. Kodi's own page of settings lets the two differ."""
+    steps = {int(step) for step in kodi.split(",") if step.strip()}
+    return sorted(-step for step in steps if step < 0), sorted(step for step in steps if step > 0)
 
 
 def seek_value(entry, kodi):
-    steps = positive_steps(kodi)
+    back, forward = steps_each_way(kodi)
+    steps = forward or back
     if not steps:
         return ""
-    if entry["id"] == "seek_time_small":
-        return str(steps[0])
-    return str(steps[1] if len(steps) > 1 else steps[0])
+    return str(steps[0] if entry["id"] == "seek_time_small" else steps[min(1, len(steps) - 1)])
 
 
 def seek_write(entry, given, current):
-    steps = positive_steps(current.get(SEEK, "10,30"))
-    small, large = steps[0], steps[1] if len(steps) > 1 else steps[0]
-    value = int(clamp(int(given), entry))
-    if entry["id"] == "seek_time_small":
-        small = value
-    else:
-        large = value
-    large = max(large, small)
-    ordered = sorted({small, large})
-    return {SEEK: ",".join([f"-{step}" for step in reversed(ordered)] + [str(step) for step in ordered])}
+    """Only the first or the second step changes. The later ones stay, but for those that the new step passes. A single step is both jumps at once."""
+    value, held = int(clamp(int(given), entry)), current.get(SEEK, "")
+    short = entry["id"] == "seek_time_small"
+    if not short and value <= int(seek_value({"id": "seek_time_small"}, held) or 0):
+        return {SEEK: held}
+
+    def changed(steps):
+        if short:
+            return [value, *(step for step in steps[1:] or steps if step > value)]
+        return steps if steps and value <= steps[0] else [*steps[:1], value, *(step for step in steps[2:] if step > value)]
+
+    back, forward = map(changed, steps_each_way(held))
+    return {SEEK: ",".join(map(str, [*(-step for step in reversed(back)), *forward]))}
 
 
 def number_to_original(entry, kodi):
@@ -89,8 +105,13 @@ def number_to_original(entry, kodi):
     elif conv == "border":
         value = value * 3 / 25
     elif conv == "tenths":
-        value = value / 10
+        value = max(value / 10, 1) if value else 0  # a pause of a part of a second is not Off
     return str(int(clamp(round(value), entry)))
+
+
+def hidden_value(entry):
+    """What Kodi's setting counts as while Kodi hides it and gives no value: it hides the opacity of the subtitles' background while there is no background."""
+    return "0" if entry.get("conv") == "background" else ""
 
 
 def number_to_kodi(entry, given):
@@ -161,16 +182,6 @@ def theme_to_kodi(theme):
 
 def theme_from_kodi(colours):
     return "oled" if colours in ("SKINDEFAULT", "defaults", "") else colours
-
-
-def sheet_rows(entry, current, language):
-    """Rows of the choice sheet: the label in the spoken language, the detail line, and whether it is the value now."""
-    out = []
-    for option in entry["options"]:
-        detail = option.get("detail", {})
-        out.append({"value": option["value"], "label": option.get(language) or option["en"],
-                    "detail": detail.get(language) or detail.get("en", ""), "chosen": option["value"] == current})
-    return out
 
 
 def language_pack(entry, given):

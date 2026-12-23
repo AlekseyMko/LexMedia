@@ -208,5 +208,5 @@ def panel_rows(kind):
 
 
 PAGES = {}
-COMMANDS = {"film_started": film_started, "fit": fit, "previous": previous, "panel": open_panel, "choose": choose, "chapter": prompt.chapter, "near_end": prompt.near_end, "prompt": prompt.press, "prompt_away": prompt.withdraw, "prompt_dismiss": prompt.dismiss,
+COMMANDS = {"film_started": film_started, "fit": fit, "previous": previous, "panel": open_panel, "choose": choose, "chapter": prompt.chapter, "near_end": prompt.near_end, "prompt": prompt.press, "prompt_away": prompt.film_gone, "prompt_dismiss": prompt.dismiss,
             "next_ahead": next_episode.decide, "film_over": next_episode.film_over, "ended": next_episode.ended, "next_play": next_episode.play, "next_show": next_episode.open_show, "next_home": next_episode.open_home}

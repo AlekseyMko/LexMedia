@@ -23,10 +23,10 @@ def settings(monkeypatch, tmp_path):
         yield area_settings, calls, tmp_path / "zz-lexmedia-choices.xml"
 
 
-def test_arrow_choice_reloads_before_close_even_if_skin_still_reports_chapters(settings):
+def test_arrow_choice_reloads_the_keymap_even_if_skin_still_reports_chapters(settings):
     area, calls, keymap = settings
-    area.pick("VOLUME")
-    assert calls == ["Skin.SetString(player_arrows,volume)", "Action(reloadkeymaps)", "Dialog.Close(1168)"]
+    area.set_value("video_player_navigation", "VOLUME")
+    assert calls == ["Skin.SetString(player_arrows,volume)", "Action(reloadkeymaps)"]
     assert "<up>VolumeUp</up><down>VolumeDown</down>" in keymap.read_text()
 
 

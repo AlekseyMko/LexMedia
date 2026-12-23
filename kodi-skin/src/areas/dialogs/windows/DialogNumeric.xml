@@ -28,6 +28,18 @@
 				<textcolor>$VAR[LM_SheetInk]</textcolor>
 				<label></label>
 			</control>
+			<control type="label">
+				<description>The number that is set now, until another one is typed</description>
+				<left>{{48}}</left>
+				<top>{{96}}</top>
+				<width>{{400}}</width>
+				<height>{{64}}</height>
+				<aligny>center</aligny>
+				<font>lm_header</font>
+				<textcolor>$VAR[LM_SheetMuted]</textcolor>
+				<label>$INFO[Window(home).Property(lm.number)]</label>
+				<visible>String.IsEmpty(Control.GetLabel(4))</visible>
+			</control>
 			<repeat id,label,x,y,up,down,left,right="(11,'1',0,0,21,14,11,12),(12,'2',1,0,21,15,11,13),(13,'3',2,0,21,16,12,13),(14,'4',0,1,11,17,14,15),(15,'5',1,1,12,18,14,16),(16,'6',2,1,13,19,15,16),(17,'7',0,2,14,20,17,18),(18,'8',1,2,15,10,17,19),(19,'9',2,2,16,22,18,19),(20,'',0,3,17,23,20,10),(10,'0',1,3,18,21,10,22),(22,'',2,3,19,21,10,22)">
 			<control type="button" id="[[id]]">
 				<left>{{32 + x * 148}}</left>
@@ -71,17 +83,29 @@
 				<onright>noop</onright>
 				<onup>10</onup>
 				<ondown>noop</ondown>
-				<include content="LM_Pill">
-					<param name="id">23</param>
-					<param name="label">$LOCALIZE[20181]</param>
-					<param name="up">10</param>
-				</include>
+				<control type="radiobutton" id="23">
+					<width>{{88}}</width>
+					<height>{{48}}</height>
+					<texturefocus border="{{24}}" colordiffuse="$VAR[LM_SheetFill]">lexmedia/[[canvas]]/pill48.png</texturefocus>
+					<texturenofocus border="{{24}}" colordiffuse="$VAR[LM_SheetHigh]">lexmedia/[[canvas]]/pill48.png</texturenofocus>
+					<repeat state="('on','off')">
+					<textureradio[[state]]focus colordiffuse="$VAR[LM_SheetFillInk]">lexmedia/icons/Backspace.png</textureradio[[state]]focus>
+					<textureradio[[state]]nofocus colordiffuse="$VAR[LM_SheetInk]">lexmedia/icons/Backspace.png</textureradio[[state]]nofocus>
+					</repeat>
+					<radioposx>{{32}}</radioposx>
+					<radioposy>{{12}}</radioposy>
+					<radiowidth>{{24}}</radiowidth>
+					<radioheight>{{24}}</radioheight>
+					<onup>10</onup>
+					<ondown>noop</ondown>
+				</control>
 				<include content="LM_Pill">
 					<param name="id">21</param>
 					<param name="label">$LOCALIZE[20177]</param>
 					<param name="font">lm_strong</param>
 					<param name="rest">lm_primaryRest</param>
 					<param name="up">10</param>
+					<param name="grows">false</param>
 				</include>
 			</control>
 		</include>

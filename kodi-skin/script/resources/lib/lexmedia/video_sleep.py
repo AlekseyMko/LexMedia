@@ -5,11 +5,17 @@ import xbmc
 from . import kodi
 
 
+RUNS = "lm.film.runs"  # the file whose first pictures have come
 LAST_S = 1
 TICK_S = 0.1
 lock = threading.RLock()
 armed = None
 held = ""
+
+
+def film_runs():
+    """From now on Kodi tells the chapters and the time of this file. Its name comes earlier."""
+    kodi.home().setProperty(RUNS, playing_file())
 
 
 def playing_file():

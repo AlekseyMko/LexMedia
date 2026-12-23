@@ -3,6 +3,7 @@ import re
 
 from .translations import HELPER
 
+DECIMAL_POINT = ("en", "ja", "ko", "zh", "zh-Hant")  # every other language writes 4,5
 SIX = ("background", "surface", "outline", "text", "textMuted", "accent")
 ERROR = "FFFF453A"
 LOW_CONTRAST = 4.5
@@ -107,5 +108,6 @@ def display(value):
     return base if alpha(value) == 255 else f"{base} {rounded(alpha(value) * 100 / 255)}%"
 
 
-def ratio(first, second):
-    return f"{contrast(first, second):.1f}:1"
+def ratio(first, second, language="en"):
+    said = f"{contrast(first, second):.1f}:1"
+    return said if language in DECIMAL_POINT else said.replace(".", ",")

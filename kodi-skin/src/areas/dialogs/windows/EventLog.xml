@@ -3,28 +3,13 @@
 	<defaultcontrol always="true">50</defaultcontrol>
 	<backgroundcolor>lm_background</backgroundcolor>
 	<views>50</views>
-	<animation effect="fade" start="0" end="100" time="220" condition="![$EXP[lm_reduced]]">WindowOpen</animation>
-	<animation effect="fade" start="100" end="0" time="180" condition="![$EXP[lm_reduced]]">WindowClose</animation>
 	<controls>
-		<control type="group">
-
-		<control type="label">
-			<left>{{88}}</left>
-			<top>{{12}}</top>
-			<width>{{1000}}</width>
-			<height>{{48}}</height>
-			<aligny>center</aligny>
-			<font>lm_section</font>
-			<textcolor>$VAR[LM_SheetInk]</textcolor>
-			<label>$LOCALIZE[14111]</label>
-			<scroll>true</scroll>
-		</control>
-		<set name="menu" value="348"/>
-		<set name="log" value="1184 - 96 - menu - 32"/>
+		<control type="group" id="5000">
+		<set name="menu" value="settings_pane_width"/>
+		<set name="log" value="settings_width"/>
 		<control type="grouplist" id="9500">
-			<description>wide enough for "Show higher levels" beside its switch in Hungarian, the longest language</description>
-			<left>{{96}}</left>
-			<top>{{76}}</top>
+			<left>{{settings_pane_left}}</left>
+			<top>{{settings_top}}</top>
 			<width>{{menu}}</width>
 			<height>{{300}}</height>
 			<orientation>vertical</orientation>
@@ -32,7 +17,7 @@
 			<onup>noop</onup>
 			<include content="LM_DownToMiniPlayer"/>
 			<ondown>noop</ondown>
-			<onleft>noop</onleft>
+			<onleft>Action(Back)</onleft>
 			<onright>50</onright>
 			<scrolltime tween="cubic" easing="out">200</scrolltime>
 			<control type="togglebutton" id="4">
@@ -55,12 +40,13 @@
 			</repeat>
 		</control>
 		<control type="list" id="50">
-			<left>{{96 + menu + 32}}</left>
-			<top>{{76}}</top>
+			<left>{{settings_left}}</left>
+			<top>{{settings_top}}</top>
 			<width>{{log}}</width>
 			<height>{{576}}</height>
 			<orientation>vertical</orientation>
 			<onleft>9500</onleft>
+			<onback>9500</onback>
 			<onright>noop</onright>
 			<onup>50</onup>
 			<include content="LM_DownToMiniPlayer"/>
@@ -130,9 +116,11 @@
 			<onup>60</onup>
 			<ondown>60</ondown>
 		</control>
+		<include content="LM_PageTitle"><param name="text">$LOCALIZE[14111]</param></include>
 		</control>
+		<include>LM_MenuStrip</include>
 		<include content="LM_SideMenu">
-			<param name="content">9500</param>
+			<param name="content">5000</param>
 		</include>
 	</controls>
 </window>

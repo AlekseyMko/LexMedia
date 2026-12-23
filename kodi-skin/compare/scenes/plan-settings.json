@@ -1,36 +1,25 @@
 {"pictures": {
   "settings-general": {"plezy": "general-01.jpg", "checks": [
-    {"name": "title", "box": [80, 14, 400, 50], "shift": [456, 0], "sides": ["top", "bottom"]},
-    {"name": "first heading", "box": [166, 70, 400, 94], "level": 90, "shift": [334, 0], "sides": ["left", "top", "bottom"]},
-    {"name": "first row", "box": [150, 92, 400, 164], "level": 200, "shift": [334, 0], "sides": ["left", "top", "bottom"]}],
-   "masked": [[484, 94, 1280, 720], [0, 0, 484, 720]]},
+    {"name": "first row", "box": [150, 92, 400, 164], "level": 200, "shift": [-70, -36], "sides": ["left", "top", "bottom"]}],
+   "masked": [[484, 0, 1280, 720], [0, 0, 484, 720]]},
   "settings-appearance": {"plezy": "appearance-01.jpg", "checks": [
-    {"name": "title", "box": [80, 14, 400, 50], "shift": [456, 0], "sides": ["top", "bottom"]},
-    {"name": "first heading", "box": [166, 70, 400, 94], "level": 90, "shift": [334, 0], "sides": ["left", "top", "bottom"]},
-    {"name": "first row", "box": [150, 92, 400, 164], "level": 200, "shift": [334, 0], "sides": ["left", "top", "bottom"]}],
-   "masked": [[484, 94, 1280, 720], [0, 0, 484, 720]]},
+    {"name": "first row", "box": [150, 92, 400, 164], "level": 200, "shift": [-70, -36], "sides": ["left", "top", "bottom"]}],
+   "masked": [[484, 0, 1280, 720], [0, 0, 484, 720]]},
   "settings-theme": {"plezy": "appearance-06-theme.jpg", "checks": [
-    {"name": "title", "box": [80, 14, 400, 50], "shift": [456, 0], "sides": ["top", "bottom"]},
-    {"name": "chosen row", "box": [150, 268, 400, 336], "level": 200, "shift": [334, 0], "sides": ["left", "top", "bottom"]},
-    {"name": "heading of the presets", "box": [166, 342, 400, 366], "level": 90, "shift": [334, 0], "sides": ["left", "top", "bottom"]}],
-   "masked": [[484, 94, 1280, 720], [0, 0, 484, 720]]},
+    {"name": "chosen row", "box": [150, 268, 400, 336], "level": 200, "shift": [-70, -36], "sides": ["left", "top", "bottom"]},
+    {"name": "heading of the presets", "box": [166, 342, 400, 366], "level": 90, "shift": [-70, -36], "sides": ["left", "top", "bottom"]}],
+   "masked": [[484, 0, 1280, 720], [0, 0, 484, 720]]},
   "settings-video-playback": {"plezy": "playback-01.jpg", "checks": [
-    {"name": "title", "box": [80, 14, 500, 50], "shift": [456, 0], "sides": ["top", "bottom"]},
-    {"name": "first heading", "box": [166, 70, 400, 94], "level": 90, "shift": [334, 0], "sides": ["left", "top", "bottom"]}],
-   "masked": [[484, 94, 1280, 720], [0, 0, 484, 720]]},
+    {"name": "first row", "box": [150, 92, 400, 164], "level": 200, "shift": [-70, -36], "sides": ["left", "top", "bottom"]}],
+   "masked": [[484, 0, 1280, 720], [0, 0, 484, 720]]},
   "settings-subtitle-styling": {"plezy": "playback-13-subtitle-style.jpg", "checks": [
-    {"name": "title", "box": [80, 14, 500, 50], "shift": [456, 0], "sides": ["top", "bottom"]},
-    {"name": "first row", "box": [150, 92, 400, 164], "level": 200, "shift": [334, 0], "sides": ["left", "top", "bottom"]}],
-   "masked": [[484, 70, 1280, 720], [0, 0, 484, 720]]},
+    {"name": "first row", "box": [150, 92, 400, 164], "level": 200, "shift": [-70, -36], "sides": ["left", "top", "bottom"]}],
+   "masked": [[484, 0, 1280, 720], [0, 0, 484, 720]]},
   "settings-manage-libraries": {"plezy": "libraries-01.jpg", "checks": [
-    {"name": "title", "box": [80, 14, 500, 50], "shift": [456, 0], "sides": ["top", "bottom"]},
-    {"name": "first row", "box": [150, 66, 400, 138], "level": 200, "shift": [334, 0], "sides": ["left", "top", "bottom"]},
-    {"name": "button down of the first row", "box": [1108, 66, 1170, 138], "level": 22, "shift": [90, 0]}],
-   "masked": [[484, 70, 1280, 720], [0, 0, 484, 720]]},
+    {"name": "first row", "box": [150, 66, 400, 138], "level": 200, "shift": [-70, -16], "sides": ["left", "top", "bottom"]}],
+   "masked": [[484, 0, 1280, 720], [0, 0, 484, 720]]},
   "settings-keyboard-shortcuts": {"plezy": "more-01-player-controls.jpg", "checks": [
-    {"name": "title", "box": [80, 14, 500, 50], "shift": [456, 0], "sides": ["top", "bottom"]},
-    {"name": "button that resets", "box": [1110, 8, 1270, 68], "level": 22, "sides": ["top", "bottom", "height"]},
-    {"name": "first row", "box": [150, 88, 400, 164], "level": 200, "shift": [334, 0], "sides": ["left", "top", "bottom"]}],
-   "masked": [[484, 88, 1280, 720], [0, 0, 484, 720], [1110, 8, 1280, 68]]}
+    {"name": "first row", "box": [150, 88, 400, 164], "level": 200, "shift": [-70, -36], "sides": ["left", "top", "bottom"]}],
+   "masked": [[484, 0, 1280, 720], [0, 0, 484, 720]]}
  },
  "motion": {}}

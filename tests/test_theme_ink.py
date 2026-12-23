@@ -19,7 +19,6 @@ SAME_GROUND = {
     "Custom_1141_LexMediaPage": "the icons on the dark circles of a title's page",
     "DialogVideoInfo": "the same",
     "LM_WatchedInk": "the same",
-    "Settings": "the person on the violet circle of the profile",
     "LM_Sheet": "a sheet over a video; elsewhere it takes the theme's colours",
     **dict.fromkeys(("LM_InfoLine", "LM_TvBanner", "LM_Prompt", "LM_PlayerColour", "LM_RowInk", "LM_RowMuted", "Custom_1131_LexMediaPanel", "DialogFullScreenInfo",
                      "DialogPlayerProcessInfo", "DialogSeekBar", "DialogVolumeBar", "VideoFullScreen", "VideoOSD", "VideoOSDBookmarks"), "over a video"),
@@ -36,7 +35,7 @@ def inks(node, place):
             yield here, text
         elif child.tag == "param" and name.endswith("ink"):
             yield here, child.get("value") or text
-        elif "/icons/" in text and child.get("colordiffuse"):
+        elif "/icons/" in text and child.get("colordiffuse") and not text.endswith("/SetPerson.png"):  # the person on the violet circle of the profile
             yield here, child.get("colordiffuse")
         yield from inks(child, here)
 
@@ -47,7 +46,7 @@ def windows(skin_built):
 
 
 def test_ink_that_no_theme_changes_stands_only_on_a_ground_that_no_theme_changes(windows):
-    fixed = {re.sub(r"^LM_Sheet\w+$", "LM_Sheet", re.sub(r"^Custom_11\d\d_LexMediaSettings\w+$", "Settings", place)) for stem, root in windows.items() for place, colour in inks(root, stem) if FIXED.fullmatch(colour)}
+    fixed = {re.sub(r"^LM_Sheet\w+$", "LM_Sheet", place) for stem, root in windows.items() for place, colour in inks(root, stem) if FIXED.fullmatch(colour)}
     assert fixed - {*SAME_GROUND, *ESTUARYS_OWN} == set()
 
 
