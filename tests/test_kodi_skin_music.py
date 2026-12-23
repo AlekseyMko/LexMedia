@@ -150,3 +150,23 @@ def test_back_from_the_queue_leads_to_where_it_was_opened(skin_built):
     assert clear not in [node.text for node in window.findall("onload")], "the mark has to last as long as the queue is open"
     assert clear in [node.text for node in window.findall("onunload")]
     assert controls["708"].findtext("onfocus") == clear
+
+
+def the_bar(built, canvas):
+    return next(include for path in (built / canvas).glob("*.xml") for include in ET.parse(path).getroot().findall("include") if include.get("name") == "LM_MiniPlayer")
+
+
+def lit(bar, number):
+    """The button and the pictures beside it that show while it has the focus."""
+    group = next(control for control in bar.iter("control") if any(child.get("id") == number for child in control.findall("control")))
+    return group.find(f"control[@id='{number}']"), [child for child in group.findall("control[@type='image']") if child.findtext("visible") == f"Control.HasFocus({number})"]
+
+
+@pytest.mark.parametrize("canvas", ["xml", "uhd"])
+@pytest.mark.parametrize("number", [str(number) for number in range(8000, 8009)])
+def test_a_button_of_the_bar_is_lit_by_the_same_focus_as_its_icon(skin_built, canvas, number):
+    """Kodi can leave a button's own focus flag on when the pointer went from a list under the bar to the button; Control.HasFocus tells the truth."""
+    button, light = lit(the_bar(skin_built, canvas), number)
+    assert [button.find(look) is not None and not button.findtext(look) for look in ("texturefocus", "texturenofocus")] == [True, True]
+    assert len(light) == 1
+    assert [light[0].findtext(side) for side in ("left", "top", "width", "height")] == [button.findtext(side) for side in ("left", "top", "width", "height")]

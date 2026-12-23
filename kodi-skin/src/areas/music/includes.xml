@@ -1081,11 +1081,18 @@
 					<info>Player.Progress</info>
 					<visible>!PVR.IsPlayingRadio + Integer.IsGreater(Player.Duration(secs),0)</visible>
 				</control>
+				<control type="image">
+					<top>{{2}}</top>
+					<width>{{SCREEN[0]-MINI_LEFT}}</width>
+					<height>{{64}}</height>
+					<texture colordiffuse="1FFFFFFF">lexmedia/white.png</texture>
+					<visible>Control.HasFocus(8000)</visible>
+				</control>
 				<control type="button" id="8000">
 					<top>{{2}}</top>
 					<width>{{SCREEN[0]-MINI_LEFT}}</width>
 					<height>{{64}}</height>
-					<texturefocus colordiffuse="1FFFFFFF">lexmedia/white.png</texturefocus>
+					<texturefocus/>
 					<texturenofocus/>
 					<label/>
 					<onup condition="!String.IsEmpty(Window(home).Property(lm.before.bar))">SetFocus($INFO[Window(home).Property(lm.before.bar)])</onup>
@@ -1177,10 +1184,16 @@
 							<texture colordiffuse="lm_accentRest">lexmedia/circle.png</texture>
 							<visible>[[on]]</visible>
 						</control>
+						<control type="image">
+							<width>{{48}}</width>
+							<height>{{48}}</height>
+							<texture colordiffuse="$VAR[LM_FocusFill]">lexmedia/circle.png</texture>
+							<visible>Control.HasFocus([[id]])</visible>
+						</control>
 						<control type="button" id="[[id]]">
 							<width>{{48}}</width>
 							<height>{{48}}</height>
-							<texturefocus colordiffuse="$VAR[LM_FocusFill]">lexmedia/circle.png</texturefocus>
+							<texturefocus/>
 							<texturenofocus/>
 							<label/>
 							<onup condition="!String.IsEmpty(Window(home).Property(lm.before.bar))">SetFocus($INFO[Window(home).Property(lm.before.bar)])</onup>
