@@ -21,6 +21,11 @@ def shown(area, kind):
     return [area.props[f"r.{row}.name"] for row in range(area.module.search.ROWS) if area.props.get(f"r.{row}.kind") == kind]
 
 
+def natural(name):
+    """Kodi's order of names: numbers by their value, letters without case."""
+    return [(0, int(part), "") if part.isdigit() else (1, 0, part) for part in re.split(r"(\d+)", name.casefold()) if part]
+
+
 def like(value, text):
     """SQLite's LIKE; Kodi leaves the % and _ of a text as they are."""
     if not set("%_") & set(value):
@@ -31,18 +36,22 @@ def like(value, text):
 class FakeKodi:
     """Songs: songid, file, title, artist, artistid, album, albumid, thumbnail, dateadded, cover (their album's picture). `credited` are artists
     of an album without a song of their own: (artistid, name, albumid). `role` is what the library calls the first role; Jellyfin for Kodi 2.2.0
-    leaves it as "Composer"."""
+    leaves it as "Composer". `composed` are songs with a composer: (songid, artistid, name). Kodi links a song without an artist tag to artist 1,
+    "[Missing Tag]", and gives that name only with the artists, not with the song."""
 
-    def __init__(self, movies=(), shows=(), episodes=(), stations=(), songs=(), credited=(), sources=("/media/music/",), role="Artist", artist_pictures=None):
+    def __init__(self, movies=(), shows=(), episodes=(), stations=(), songs=(), credited=(), sources=("/media/music/",), role="Artist", artist_pictures=None, composed=()):
         self.video = {"Movie": movies, "TVShow": shows, "Episode": episodes}
         self.stations, self.songs, self.credited, self.sources = stations, songs, credited, sources
         self.changes = dict.fromkeys([*CHANGES, "songsmodified"], "2026-01-01 10:00:00")
         self.asked = []
-        self.role, self.artist_pictures = role, artist_pictures or {}
+        self.role, self.artist_pictures, self.composed = role, artist_pictures or {}, composed
 
     def artists(self):
         found = {number: name for song in self.songs for number, name in zip(song.get("artistid", []), song["artist"])}
         found.update({number: name for number, name, _ in self.credited})
+        found.update({number: name for _, number, name in self.composed})
+        if 1 in found and not found[1]:
+            found[1] = "[Missing Tag]"
         return [{"artistid": number, "artist": name, "label": name, "thumbnail": self.artist_pictures.get(number, "")} for number, name in sorted(found.items())]
 
     def albums(self):
@@ -71,11 +80,14 @@ class FakeKodi:
             return rule["operator"] == "is" and value == self.role and any(item["artistid"] in song.get("artistid", []) for song in self.songs)
         if field in ("path", "filename"):
             songs = [item] if kind == "songs" else self.songs_of(f"{kind[:-1]}id", item[f"{kind[:-1]}id"])
+            if kind == "artists":
+                songs = songs + [song for song in self.songs if (song["songid"], item["artistid"], item["artist"]) in self.composed]
             texts = [song["file"].rpartition("/")[2] if field == "filename" else song["file"].rpartition("/")[0] + "/" for song in songs]
         else:
             text = item["title" if kind == "albums" else field]
             texts = text if isinstance(text, list) else [text]
-        compare = {"contains": lambda text: like(value.translate(NOCASE), text.translate(NOCASE)), "startswith": lambda text: text.startswith(value),
+        compare = {"contains": lambda text: like(value.translate(NOCASE), text.translate(NOCASE)), "startswith": lambda text: like(value.translate(NOCASE) + "%", text.translate(NOCASE)) if set("%_") & set(value) else text.translate(NOCASE).startswith(value.translate(NOCASE)),
+                   "isnot": lambda text: text.translate(NOCASE) != value.translate(NOCASE),
                    "is": lambda text: text.translate(NOCASE) == value.translate(NOCASE), "lessthan": lambda text: text < value, "greaterthan": lambda text: text > value}[rule["operator"]]
         return any(compare(text) for text in texts)
 
@@ -88,7 +100,8 @@ class FakeKodi:
         sort = params.get("sort")
         if sort:
             field = {"artist": "label", "album": "label"}.get(sort["method"], sort["method"])
-            found.sort(key=lambda item: item.get(field, "").casefold(), reverse=sort["order"] == "descending")
+            number = {"artists": "artistid", "albums": "albumid", "songs": "songid"}[kind]
+            found.sort(key=lambda item: (natural(item.get(field, "")), item[number]), reverse=sort["order"] == "descending")
         limits = params.get("limits", {})
         start, end = limits.get("start", 0), min(limits.get("end", len(found)), len(found))
         joined = kind == "songs" and JOINED & set(params.get("properties", ()))
@@ -113,7 +126,7 @@ class FakeKodi:
         if method == "AudioLibrary.GetGenres":
             return {"genres": self.genres()}
         if method == "AudioLibrary.GetRoles":
-            return {"roles": [{"roleid": 1, "label": self.role}]}
+            return {"roles": [{"roleid": 1, "label": self.role}, *([{"roleid": 2, "label": "Composer"}] if self.composed else [])]}
         if method == "PVR.GetChannels":
             return {"channels": [self.answered(item, params) for item in self.stations]}
         kinds = {"Artist": self.artists, "Album": self.albums, "Song": lambda: self.songs} if area == "AudioLibrary" else {}

@@ -532,7 +532,7 @@ def test_playing_a_later_page_queues_all_songs_and_neither_entry(turning, monkey
     monkeypatch.setattr(area, "sorted_tagged", lambda options: songs)
     queued = []
     monkeypatch.setattr(area, "queue_up", lambda files, **how: queued.append((files, how["first"], how["song_ids"])))
-    assert area.tagged_selection("/music/3.mp3")
+    assert area.tagged_selection(3)
     assert queued == [(["/music/1.mp3", "/music/2.mp3", "/music/3.mp3"], 2, [1, 2, 3])]
     assert [song["songid"] for song in area.page_songs()] == [1, 2, 3]
 

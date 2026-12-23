@@ -237,19 +237,22 @@ def covers(groups):
 
 
 def artist_pictures(artists):
-    """Kodi's own picture of each artist, or the cover of an album of theirs, or that of an album they have a song on. Kodi has none for many
-    artists of music files. Asking for the songs of one artist takes as long as reading the numbers of thousands of songs."""
+    """Kodi's own picture of each artist, or the cover of an album of theirs, or that of an album they have a song on, or that of one of two
+    songs. Kodi has none for many artists of music files. Asking for the songs of one artist takes as long as reading the numbers of thousands
+    of songs. Only for a list that `library_rule` allows, so the rule for the folders holds for albums too."""
     found = {artist["artistid"]: artist["thumbnail"] for artist in artists}
     missing = {number for number, picture in found.items() if not picture}
     if not missing:
         return found
-    albums = {album["albumid"]: album for album in kodi.call("AudioLibrary.GetAlbums", {"properties": ["artistid", "thumbnail"]}).get("albums", [])}
+    rule = category_paths.scope_rule(music_scope())
+    asked = {"filter": rule} if rule else {}
+    albums = {album["albumid"]: album for album in kodi.call("AudioLibrary.GetAlbums", {"properties": ["artistid", "thumbnail"], **asked}).get("albums", [])}
     for album in albums.values():
         for number in missing.intersection(album["artistid"]):
             found[number] = found[number] or album["thumbnail"]
     songs = {number: [] for number in missing if not found[number]}
     if songs:
-        for answer in tag_music.song_blocks(kodi.call, ["artistid", "albumid"]):
+        for answer in tag_music.song_blocks(kodi.call, ["artistid", "albumid"], **asked):
             for song in answer.get("songs", []):
                 for number in songs.keys() & song["artistid"]:
                     songs[number].append({"songid": song["songid"], "thumbnail": albums.get(song["albumid"], {}).get("thumbnail", "")})
@@ -257,14 +260,11 @@ def artist_pictures(artists):
     return found
 
 
-def album_pictures(albums):
-    """Kodi's own picture of each album, or that of its first song."""
-    found = {album["albumid"]: album["thumbnail"] for album in albums}
-    missing = [number for number, picture in found.items() if not picture]
-    asked = [{"properties": ["thumbnail"], "filter": {"albumid": number}, "limits": {"start": 0, "end": 1}} for number in missing]
-    for number, answer in zip(missing, kodi.call_each("AudioLibrary.GetSongs", asked) if asked else []):
-        found[number] = next((song["thumbnail"] for song in answer.get("songs", [])), "")
-    return found
+def song_pictures(filters):
+    """The first picture among the songs of each of these, a page of songs at most."""
+    asked = [{"properties": ["thumbnail"], "filter": one, "limits": {"start": 0, "end": tag_music.PAGE}} for one in filters]
+    answers = kodi.call_each("AudioLibrary.GetSongs", asked) if asked else []
+    return [next((song["thumbnail"] for song in answer.get("songs", []) if song["thumbnail"]), "") for answer in answers]
 
 
 def pages_shown():
@@ -311,17 +311,22 @@ def turns(page, more, make):
 
 def library_rule(group):
     """The filter with which Kodi lists what `tagged_songs` would keep of the whole library, None when it cannot. A song has one path. An
-    artist or album has those of all its songs and may pass each part of a rule with another one, so two sources left out are too many."""
+    artist or album has those of all its songs and may pass each part of a rule with another one, so two sources left out are too many, and
+    for an artist one beside a role such as the composer. Kodi takes "_" and "%" in a folder's name for any character."""
     scope = music_scope()
-    if group != "tracks" and len(scope[1]) > 1:
+    selected, left_out = scope
+    inside = [root for root in selected if any(category_paths.contains(source, root) for source in left_out)]
+    if group != "tracks" and len(left_out) > 1 or any(set("%_") & set(root) for root in inside):
         return None
     hidden = kodi.call("AudioLibrary.GetSongs", {"properties": [], "filter": tag_music.hidden_rule(scope), "limits": {"start": 0, "end": 1}})
     if hidden.get("limits", {}).get("total") != 0:
         return None
     rules = [category_paths.scope_rule(scope)]
     if group == "artists":
-        roles = kodi.call("AudioLibrary.GetRoles", {}).get("roles", [])
-        rules += [{"field": "role", "operator": "is", "value": role["label"]} for role in roles if role["roleid"] == tag_music.ARTIST_ROLE]
+        roles = {role["roleid"]: role["label"] for role in kodi.call("AudioLibrary.GetRoles", {}).get("roles", [])}
+        if tag_music.ARTIST_ROLE not in roles or left_out and len(roles) > 1:
+            return None
+        rules += [{"field": "role", "operator": "is", "value": roles[tag_music.ARTIST_ROLE]}, {"field": "artist", "operator": "isnot", "value": tag_music.NO_ARTIST}]
     return category_paths.group("and", [rule for rule in rules if rule])
 
 
@@ -366,40 +371,50 @@ def library_page(options, *properties):
 
 
 def library_genres(options):
-    """The same for all genres, one short question for each. None with a source left out: Kodi finds the songs of a genre by its number only when
-    nothing else is asked, and by its name no faster than all songs can be read."""
+    """The cards of a page of all genres, with one short question for each genre. None with a source left out: Kodi finds the songs of a genre by
+    its number only when nothing else is asked, and by its name no faster than all songs can be read."""
     if any(kind in options for kind in tag_music.FILTERS) or library_rule("tracks") != {}:
         return None
     genres = kodi.call("AudioLibrary.GetGenres", {}).get("genres", [])
-    newest = {"properties": ["dateadded", "thumbnail"], "sort": {"method": "dateadded", "order": "descending"}, "limits": {"start": 0, "end": tag_music.SINGLE_ROUNDS}}
+    newest = {"properties": ["dateadded", "thumbnail"], "sort": {"method": "dateadded", "order": "descending"}, "limits": {"start": 0, "end": 1}}
     answers = kodi.call_each("AudioLibrary.GetSongs", [{**newest, "filter": {"genreid": genre["genreid"]}} for genre in genres])
-    found = sorted(((genre, answer["songs"], answer["limits"]["total"]) for genre, answer in zip(genres, answers) if genre["label"] and answer.get("songs")), key=lambda row: row[0]["label"].casefold())
+    found = [(genre, answer["songs"][0], answer["limits"]["total"]) for genre, answer in zip(genres, answers) if genre["label"] and answer.get("songs")]
+    found.sort(key=lambda row: row[0]["label"].casefold())
     field, descending = music.sort_of(label("Skin.String(music_sort)"))
     if field == "date":
-        found.sort(key=lambda row: row[1][0]["dateadded"])
+        found.sort(key=lambda row: row[1]["dateadded"])
     if descending:
         found.reverse()
     shown, page, more = tag_music.paged(found, page_shown(options))
-    words = say()
+    blank = [genre["genreid"] for genre, song, _ in shown if not song["thumbnail"]]
+    others, words = dict(zip(blank, song_pictures([{"genreid": number} for number in blank]))), say()
     return [(tag_music.address("tracks", genres=genre["genreid"], title=genre["label"]), genre["label"], music.counted(total, words, "tracks"),
-             next((song["thumbnail"] for song in songs if song["thumbnail"]), "")) for genre, songs, total in shown], page, more
+             song["thumbnail"] or others[genre["genreid"]]) for genre, song, total in shown], page, more
 
 
-def library_cards(options):
-    """The cards of a page of all artists, albums or genres as (address, name, subtitle, picture), the page and whether more follow."""
-    if options["group"] == "genres":
-        return library_genres(options)
-    artists = options["group"] == "artists"
-    found = library_page(options, ["thumbnail"]) if artists else library_page(options, tag_music.ALBUM_FIELDS, ["artist"])
+def library_artists(options):
+    found = library_page(options, ["thumbnail"])
+    if found is None:
+        return None
+    (artists,), page, more, _ = found
+    pictures = artist_pictures(artists)
+    return [(tag_music.address("albums", artists=artist["artistid"], title=artist["label"]), artist["label"], "", pictures[artist["artistid"]]) for artist in artists], page, more
+
+
+def library_albums_page(options):
+    found = library_page(options, tag_music.ALBUM_FIELDS, ["artist"])
     if found is None:
         return None
     answers, page, more, _ = found
-    if artists:
-        rows, pictures = answers[0], artist_pictures(answers[0])
-        return [(tag_music.address("albums", artists=row["artistid"], title=row["label"]), row["label"], "", pictures[row["artistid"]]) for row in rows], page, more
-    rows = list(tag_music.album_index(*answers).values())
-    pictures = album_pictures(rows)
-    return [(tag_music.address("tracks", albums=row["albumid"], title=row["label"]), row["label"], ", ".join(row["artist"]), pictures[row["albumid"]]) for row in rows], page, more
+    albums = tag_music.album_index(*answers)
+    blank = [number for number, album in albums.items() if not album["thumbnail"]]
+    others = dict(zip(blank, song_pictures([{"albumid": number} for number in blank])))
+    return [(tag_music.address("tracks", albums=number, title=album["label"]), album["label"], ", ".join(album["artist"]), album["thumbnail"] or others[number])
+            for number, album in albums.items()], page, more
+
+
+# The cards of a page of the whole library as Kodi gives them: (address, name, subtitle, picture), the page, and whether more follow.
+LIBRARY_CARDS = {"artists": library_artists, "albums": library_albums_page, "genres": library_genres}
 
 
 def card_songs(options):
@@ -424,23 +439,23 @@ def grouped_cards(options):
     cards = []
     filters = {kind: options[kind] for kind in tag_music.FILTERS if kind in options}
     if group == "albums" and "artists" in filters and songs:
-        cards.append((tag_music.address("tracks", **filters, title=options.get("title", "")), group_name("tracks"), music.counted(len(songs), words, "tracks"), songs))
+        cards.append((tag_music.address("tracks", **filters, title=options.get("title", "")), group_name("tracks"), music.counted(len(songs), words, "tracks"), None, songs))
     subtitles = {"artists": lambda tracks: "", "albums": lambda tracks: ", ".join(tracks[0].get("albumartist", [])), "genres": lambda tracks: music.counted(len(tracks), words, "tracks")}
     for key, name, tracks in entries:
-        cards.append((tag_music.address("albums" if group == "artists" else "tracks", **{**filters, group: key}, title=name), name, subtitles[group](tracks), tracks))
+        cards.append((tag_music.address("albums" if group == "artists" else "tracks", **{**filters, group: key}, title=name), name, subtitles[group](tracks), key, tracks))
     shown, page, more = tag_music.paged(cards, page_shown(options))
-    pictures = covers([tracks for *_, tracks in shown])
+    own = {}
     if group == "artists":
         artists = kodi.call("AudioLibrary.GetArtists", {"properties": ["thumbnail"], "albumartistsonly": False}).get("artists", [])
-        own = {tag_music.address("albums", **{**filters, "artists": artist["artistid"]}, title=artist["label"]): artist["thumbnail"] for artist in artists}
-        pictures = [own.get(path) or picture for (path, *_), picture in zip(shown, pictures)]
-    return [(*card, picture) for (*card, _), picture in zip(shown, pictures)], page, more
+        own = {artist["artistid"]: artist["thumbnail"] for artist in artists if artist["thumbnail"]}
+    others = iter(covers([tracks for *_, key, tracks in shown if key not in own]))
+    return [(path, name, subtitle, own[key] if key in own else next(others)) for path, name, subtitle, key, _ in shown], page, more
 
 
 def tagged_grid(options):
     order, heading = label("Skin.String(music_sort)"), options.get("title", "")
     density, face = int(label("Skin.String(density)") or 1), wrap.faces()["Regular"]
-    shown, page, more = library_cards(options) or grouped_cards(options)
+    shown, page, more = LIBRARY_CARDS[options["group"]](options) or grouped_cards(options)
     rows = [album_card({"label": name, "subtitle": subtitle, "path": path, "tag_path": path, "cover": cover}, order, heading, density, face) for path, name, subtitle, cover in shown]
     back, onward = turns(page, more, lambda text, path, back: album_card({"label": text, "subtitle": "", "path": path, "cover": "", "more": True, "back": back},
                                                                          order, heading, density, face))
@@ -736,8 +751,18 @@ def shows_part():
 def page_songs():
     """The songs of the page's menu: all of a tag list that shows only a page of them, else the rows as they stand."""
     if shows_part():
-        return [{**song, "artist": ", ".join(song.get("artist", [])), "cover": song.get("thumbnail", "")} for song in sorted_tagged(tag_music.options(label("Container.FolderPath")))]
+        return [{**song, "artist": ", ".join(song.get("artist", [])), "cover": song.get("thumbnail", "")} for song in every_track(tag_music.options(label("Container.FolderPath")))]
     return listed_songs()
+
+
+def every_track(options):
+    """All songs of a list of tracks in the order of its rows."""
+    question = library_question(options)
+    if question is None:
+        return sorted_tagged(options)
+    asked = question[2]
+    songs = [song for answer in tag_music.song_blocks(kodi.call, tag_music.fields(options, pictures=False), **asked) for song in answer.get("songs", [])]
+    return tag_music.with_albums(songs, library_albums(songs))
 
 
 def listed():
@@ -799,6 +824,10 @@ def play_all(value=""):
     """Every song in the current grouping in a random order."""
     path = label("Container.FolderPath")
     options = tag_music.options(path)
+    numbers = None if any(kind in options for kind in tag_music.FILTERS) else library_numbers({"group": "tracks"})
+    if numbers:
+        queue_up([song_file(numbers[0])], shuffled=True, source=say()["music"], song_ids=numbers)
+        return
     songs = tagged_songs(options if options.get("group") in tag_music.GROUPS else {"group": "tracks"}, pictures=False)
     queue_up([song["file"] for song in songs], shuffled=True, source=say()["music"], song_ids=[song["songid"] for song in songs])
 
@@ -1023,7 +1052,7 @@ def open_menu(kind="row"):
         entry = {"kind": "tagged" if tagged else "folder", "file": tagged or music.folder_of(label(f"Container({GRID}).ListItem.FolderPath")), "title": label(f"Container({GRID}).ListItem.Label")}
     else:
         return
-    tell(menu_row=label(f"Container({ROWS}).CurrentItem"), menu_file=entry["file"], menu_kind=entry["kind"],
+    tell(menu_row=label(f"Container({ROWS}).CurrentItem"), menu_song=label(f"Container({ROWS}).ListItem.DBID"), menu_file=entry["file"], menu_kind=entry["kind"],
          menu_title=entry["title"], menu_artist=label(f"Container({ROWS}).ListItem.Artist"), menu_album=label(f"Container({ROWS}).ListItem.Album"), menu_cover=label(f"Container({ROWS}).ListItem.Art(thumb)"),
          menu_folder="1" if entry["kind"] != "track" else "", menu_button=button)
     PAGE_SONGS[:] = (page_songs() if entry["kind"] == "page" else [])
@@ -1284,24 +1313,23 @@ def library_numbers(options):
     return [song["songid"] for song in kodi.call(method, {"properties": ["artistid"], **asked}).get(rows, [])]
 
 
-def tagged_selection(file="", shuffled=False):
-    """A page shows part of the list; the queue takes all of it in the same order."""
-    entries = [(path, dbid) for _, path, dbid in audio_rows()]
-    options = tag_music.options(label("Container.FolderPath"))
-    numbers = library_numbers(options) if shows_part() else None
+def song_file(number):
+    return kodi.call("AudioLibrary.GetSongDetails", {"songid": number, "properties": ["file"]}).get("songdetails", {}).get("file", "")
+
+
+def tagged_selection(number=None, shuffled=False):
+    """A page shows part of the list; the queue takes all of it in the same order, from the song of this number on. Its path does not tell which
+    song it is: Kodi keeps one for each part of a file with a cue sheet."""
+    options, part = tag_music.options(label("Container.FolderPath")), shows_part()
+    numbers = library_numbers(options) if part else None
     if numbers:
-        number = next((dbid for path, dbid in entries if path == file), None)
-        if file and number not in numbers:
-            return False
-        first = kodi.call("AudioLibrary.GetSongDetails", {"songid": numbers[0], "properties": ["file"]}).get("songdetails", {}).get("file", "")
-        queue_up([first], first=numbers.index(number) if file else 0, shuffled=shuffled, song_ids=numbers)
-        return True
-    if shows_part():
-        entries = [(song["file"], song["songid"]) for song in sorted_tagged(options)]
-    files = [path for path, _ in entries]
-    if not files or file and file not in files:
+        files = [song_file(numbers[0])]
+    else:
+        entries = [(song["file"], song["songid"]) for song in sorted_tagged(options)] if part else [(path, dbid) for _, path, dbid in audio_rows()]
+        files, numbers = [path for path, _ in entries], [dbid for _, dbid in entries]
+    if not numbers or number is not None and number not in numbers:
         return False
-    queue_up(files, first=files.index(file) if file else 0, shuffled=shuffled, song_ids=[dbid for _, dbid in entries])
+    queue_up(files, first=0 if number is None else numbers.index(number), shuffled=shuffled, song_ids=numbers)
     return True
 
 
@@ -1319,7 +1347,8 @@ def select_row():
         xbmc.executebuiltin("Action(Select)")
         return
     if control == str(ROWS) and label("Container.FolderPath").startswith(tag_music.SONGS):
-        if not tagged_selection(label(f"Container({ROWS}).ListItem.FileNameAndPath")):
+        number = label(f"Container({ROWS}).ListItem.DBID")
+        if not number.isdigit() or not tagged_selection(int(number)):
             xbmc.executebuiltin("Action(Select)")
         return
     native_grid = control == str(GRID) and folder_grid()
@@ -1351,7 +1380,9 @@ def play_row():
         return
     row = int(home.getProperty("lm.menu.row") or 1) - 1
     if label("Container.FolderPath").startswith(tag_music.SONGS):
-        tagged_selection(home.getProperty("lm.menu.file"))
+        number = home.getProperty("lm.menu.song")
+        if number.isdigit():
+            tagged_selection(int(number))
         return
     kodi.call("Player.SetShuffle", {"playerid": PLAYER, "shuffle": False})
     remember_page()

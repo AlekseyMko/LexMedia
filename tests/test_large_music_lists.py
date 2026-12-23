@@ -6,6 +6,15 @@ import pytest
 from fake_kodi_library import FakeKodi
 from test_kodi_skin_queue_edits import Row, music_area
 
+class NumberedRow(Row):
+    number = ""
+
+    def getMusicInfoTag(self):
+        tags = super().getMusicInfoTag()
+        tags.setDbId = lambda number, kind: setattr(self, "number", str(number))
+        return tags
+
+
 SOURCES = ("/music/", "/audiobooks/", "/lectures/")
 SERVER = "http://server/Audio/{0:04}/stream.mp3?static=true"
 
@@ -25,10 +34,10 @@ def lists(music_area, monkeypatch):
     monkeypatch.setattr(area, "library_folders", type("Folders", (), {"selected": staticmethod(lambda name: chosen.get(name, ()))}))
     monkeypatch.setattr(area.tag_music, "PAGE", 8)
     monkeypatch.setattr(area, "label", lambda name: shown.get(name, ""))
-    monkeypatch.setattr(area.xbmcgui, "ListItem", Row, raising=False)
+    monkeypatch.setattr(area.xbmcgui, "ListItem", NumberedRow, raising=False)
     monkeypatch.setattr(area.wrap, "faces", lambda: {"Regular": None}, raising=False)
     monkeypatch.setattr(area.wrap, "cut", lambda face, text, *rest: ([text], 0), raising=False)
-    monkeypatch.setattr(area, "say", lambda: {"load_more": "Load more", "back": "Back"})
+    monkeypatch.setattr(area, "say", lambda: {"load_more": "Load more", "back": "Back", "music": "Music"})
     monkeypatch.setattr(area.music, "counted", lambda number, words, key: f"{number} tracks")
 
     class Lists:
@@ -111,7 +120,7 @@ def test_the_pages_follow_the_chosen_order(lists, group, order):
 
 def test_genres_ask_for_a_song_or_two_of_each(lists):
     lists.library(songs(400)).opened("genres")
-    assert lists.answered() <= 6 and [row.art["thumb"] for row in lists.rows("genres")] == ["song58.jpg", "song59.jpg", "song60.jpg"]
+    assert lists.answered() <= 6 and [row.art["thumb"] for row in lists.rows("genres")] == ["song358.jpg", "song359.jpg", "song360.jpg"]
 
 
 def test_a_track_row_has_its_own_picture_its_number_and_the_size_of_the_list(lists):
@@ -166,9 +175,9 @@ def test_an_artist_with_songs_in_two_sources_left_out_is_not_listed(lists):
     assert lists.names("artists") == lists.names("albums") == ["Kept"]
 
 
-@pytest.mark.parametrize("group", ["artists", "albums", "tracks"])
+@pytest.mark.parametrize("group", ["artists", "albums", "tracks", "genres"])
 def test_songs_in_hidden_folders_stay_out(lists, group):
-    library = songs(8, ("/music/{:04}.mp3",)) + [{**song, "songid": 100, "artistid": [100], "artist": ["Hidden"], "albumid": 100, "album": "Hidden", "title": "Hidden"}
+    library = songs(8, ("/music/{:04}.mp3",)) + [{**song, "songid": 100, "artistid": [100], "artist": ["Hidden"], "albumid": 100, "album": "Hidden", "title": "Hidden", "genreid": [100], "genre": ["Hidden"]}
                                                for song in songs(1, ("/music/.trash/{:04}.mp3",))]
     assert "Hidden" not in lists.library(library).names(group)
 
@@ -195,11 +204,56 @@ def test_an_artist_without_a_picture_takes_the_cover_of_an_album_and_then_that_o
     assert pictures == {"Artist 0000": "own.jpg", "Artist 0001": "album3.jpg", "Artist 0002": "song9.jpg", "Artist 0003": "album7.jpg", "Guest": "album1.jpg"}
 
 
-def test_an_album_without_a_cover_takes_the_picture_of_a_song(lists):
+def test_an_album_without_a_cover_takes_the_picture_of_any_of_its_songs(lists):
     library = songs(8)
-    library[2]["cover"] = library[3]["cover"] = ""
+    library[2]["cover"] = library[3]["cover"] = library[2]["thumbnail"] = ""
     lists.library(library)
-    assert [row.art["thumb"] for row in lists.rows("albums")] == ["album1.jpg", "song3.jpg", "album3.jpg", "album4.jpg"]
+    assert [row.art["thumb"] for row in lists.rows("albums")] == ["album1.jpg", "song4.jpg", "album3.jpg", "album4.jpg"]
+
+
+def test_a_genre_whose_newest_songs_have_no_picture_takes_that_of_another(lists):
+    library = songs(30)
+    for song in library[6:]:
+        song["thumbnail"] = song["cover"] = ""
+    lists.library(library)
+    assert all(row.art["thumb"] for row in lists.rows("genres"))
+
+
+def test_an_artist_card_never_shows_a_cover_from_a_source_left_out(lists):
+    library = [{**song, "artist": ["Both"], "artistid": [7]} for song in songs(4, ("/audiobooks/{:04}.mp3", "/audiobooks/{:04}.mp3", "/music/{:04}.mp3", "/music/{:04}.mp3"))]
+    lists.library(library, ("/music/", "/lectures/"))
+    assert [row.art["thumb"] for row in lists.rows("artists")] == ["album2.jpg"]
+
+
+def test_songs_without_an_artist_tag_make_no_artist(lists):
+    untagged = {**songs(1)[0], "songid": 90, "title": "Untagged", "artistid": [1], "artist": [""], "file": SERVER.format(90)}
+    lists.library([{**song, "artistid": [song["artistid"][0] + 1]} for song in songs(8)] + [untagged])
+    assert lists.names("artists") == ["Artist 0000", "Artist 0001"] and "Untagged" in lists.names("tracks")
+
+
+def test_a_composer_in_scope_who_performs_only_in_a_source_left_out_is_not_listed(lists):
+    library = songs(4, ("/music/{:04}.mp3",)) + [{**songs(1)[0], "songid": 90, "artist": ["Elsewhere"], "artistid": [90], "file": "/audiobooks/90.mp3"}]
+    lists.library(library, ("/music/", "/lectures/"), composed=[(1, 90, "Elsewhere")])
+    assert lists.names("artists") == ["Artist 0000"]
+
+
+def test_a_chosen_folder_with_an_underscore_does_not_bring_its_neighbour(lists):
+    """Kodi compares the start of a path with LIKE, in which "_" stands for any character."""
+    library = songs(4, ("/audiobooks/my_own/{:04}.mp3", "/audiobooks/my-own/{:04}.mp3"))
+    lists.library(library, ("/audiobooks/my_own/",))
+    assert sorted(lists.names("tracks")) == ["Song 0002", "Song 0004"]
+
+
+def test_numbers_in_names_are_ordered_by_their_value(lists):
+    lists.library([{**song, "title": f"Part {n}"} for n, song in enumerate(songs(12), 1)])
+    assert lists.names("tracks") == [f"Part {n}" for n in range(1, 13)]
+
+
+def test_a_question_that_fails_leaves_the_list_to_the_songs(lists, monkeypatch):
+    lists.library(songs(20))
+    whole = lists.kodi.call
+    monkeypatch.setattr(lists.area.kodi, "call", lambda method, params: {} if method == "AudioLibrary.GetAlbums" and "sort" in params else whole(method, params))
+    assert lists.names("albums") == [f"Album {n:04}" for n in range(10)]
 
 
 def test_a_list_that_has_become_shorter_shows_its_last_page(lists):
@@ -224,8 +278,7 @@ def queue(lists, monkeypatch):
         view = "Container(51)."
         lists.shown.update({view + "NumItems": str(len(rows))})
         for at, (path, row, _) in enumerate(rows):
-            number = next((str(song["songid"]) for song in songs if song["file"] == path), "")
-            lists.shown.update({f"{view}ListItemAbsolute({at}).FileNameAndPath": path, f"{view}ListItemAbsolute({at}).DBID": number,
+            lists.shown.update({f"{view}ListItemAbsolute({at}).FileNameAndPath": path, f"{view}ListItemAbsolute({at}).DBID": row.number,
                                 f"{view}ListItemAbsolute({at}).Property(more)": row.properties.get("more", "")})
         lists.kodi.asked.clear()
         return lists.area, rows
@@ -239,7 +292,7 @@ def test_a_track_starts_the_whole_list_in_its_order(queue, order):
     library = songs(20)
     area, rows = queue(library, order)
     path = rows[3][0]
-    assert area.tagged_selection(path)
+    assert area.tagged_selection(next(song["songid"] for song in library if song["file"] == path))
     (files, how), = queue.queued
     by_number = {song["songid"]: song for song in library}
     listed = [by_number[number] for number in how["song_ids"]]
@@ -258,4 +311,31 @@ def test_shuffling_a_later_page_takes_the_whole_list_in_scope(queue):
 
 def test_a_song_that_has_left_the_library_starts_nothing(queue):
     area, _ = queue(songs(20))
-    assert not area.tagged_selection("/gone.mp3") and not queue.queued
+    assert not area.tagged_selection(999) and not queue.queued
+
+
+@pytest.mark.parametrize("count, page", [(6, 1), (20, 2)])
+def test_each_song_of_one_long_file_starts_itself(queue, count, page):
+    """An album in one file with a cue sheet: Kodi keeps a song for each part, all with one path."""
+    library = [{**song, "file": "/music/album.flac"} for song in songs(count)]
+    area, rows = queue(library, page=page)
+    chosen = library[2]["songid"]
+    assert area.tagged_selection(chosen)
+    (_, how), = queue.queued
+    assert len(how["song_ids"]) == count and how["song_ids"][how["first"]] == chosen
+
+
+def test_the_menu_of_the_page_takes_the_whole_list_in_the_order_of_the_rows(queue):
+    library = [{**song, "title": f"Part {n}"} for n, song in enumerate(songs(20), 1)]
+    area, _ = queue(library)
+    menu = area.page_songs()
+    assert [song["title"] for song in menu] == [f"Part {n}" for n in range(1, 21)]
+    assert (menu[0]["artist"], menu[0]["cover"]) == ("Artist 0000", "album1.jpg")
+
+
+def test_shuffling_the_library_reads_only_numbers(queue):
+    area, _ = queue(songs(40, ("/music/{:04}.mp3", "/audiobooks/{:04}.mp3")), music=("/music/", "/lectures/"))
+    area.play_all()
+    (_, how), = queue.queued
+    assert how["shuffled"] and sorted(how["song_ids"]) == list(range(1, 40, 2))
+    assert not [params for method, params in queue.kodi().asked if method == "AudioLibrary.GetSongs" and "title" in params["properties"]]

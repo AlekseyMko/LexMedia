@@ -20,6 +20,8 @@ KODI_LISTS = {"artists": ("AudioLibrary.GetArtists", "artist"), "albums": ("Audi
 CARD_FIELDS = {"artists": ["artist", "artistid", "albumid", "dateadded"], "albums": ["artist", "album", "albumid", "dateadded"], "genres": ["artist", "genre", "genreid", "albumid", "dateadded"]}
 # The role of the artists of a song. Its name differs: Jellyfin for Kodi 2.2.0 leaves it as "Composer".
 ARTIST_ROLE = 1
+# The artist of songs without an artist tag. Kodi gives this name with the artists, but not with the songs.
+NO_ARTIST = "[Missing Tag]"
 BLOCK = 5000
 SINGLE_ROUNDS = 2
 # Pictures are asked song by song for up to this part of the library, and read with the whole library for more.
@@ -60,7 +62,7 @@ def list_key(options):
 
 def opened_from(inner, outer):
     """Whether a list was opened from another one: it has all its filters and one more."""
-    inner, outer = ({kind: options[kind] for kind in ("artists", "albums", "genres") if kind in options} for options in (inner, outer))
+    inner, outer = ({kind: options[kind] for kind in FILTERS if kind in options} for options in (inner, outer))
     return outer.items() < inner.items()
 
 
@@ -198,7 +200,7 @@ def song_groups(song, group):
 
 
 def selected(songs, filters):
-    for group in ("artists", "albums", "genres"):
+    for group in FILTERS:
         if group in filters:
             songs = [song for song in songs if any(str(key) == filters[group] for key, _ in song_groups(song, group))]
     return songs
