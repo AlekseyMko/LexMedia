@@ -94,6 +94,7 @@ def test_only_confirmed_skin_return_restores_once(settings, monkeypatch):
         monkeypatch.setattr(settings, "skin_in_question", Mock(side_effect=[True, True, False, False]))
         ask = Mock(side_effect=lambda _: settings.theme_pending().unlink())
         monkeypatch.setattr(settings, "ask_after_queue", ask)
+    monkeypatch.setattr(listener.own_keys, "Keys", Mock())
         listener.serve()
         ask.assert_called_once_with("restore_theme")
 
