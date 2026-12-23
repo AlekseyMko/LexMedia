@@ -1,9 +1,9 @@
 <timers>
 	<timer>
 		<name>lm_chapter</name>
-		<description>Each chapter that is entered may be one to skip</description>
-		<start>Player.HasVideo + Window.IsActive(fullscreenvideo) + [!String.IsEqual(Player.Chapter,Window(home).Property(lm.chapter)) | !String.IsEqual(Player.FilenameAndPath,Window(home).Property(lm.chapter.path))]</start>
-		<stop>!Player.HasVideo | !Window.IsActive(fullscreenvideo) | [String.IsEqual(Player.Chapter,Window(home).Property(lm.chapter)) + String.IsEqual(Player.FilenameAndPath,Window(home).Property(lm.chapter.path))]</stop>
+		<description>Each chapter that is entered has a name to show and may be one to skip. The call is made again as long as the helper has noted another chapter or film</description>
+		<start reset="true">Player.HasVideo + Window.IsActive(fullscreenvideo) + [!String.IsEqual(Player.Chapter,Window(home).Property(lm.chapter)) | !String.IsEqual(Player.FilenameAndPath,Window(home).Property(lm.chapter.path))]</start>
+		<stop>!Player.HasVideo | !Window.IsActive(fullscreenvideo) | [String.IsEqual(Player.Chapter,Window(home).Property(lm.chapter)) + String.IsEqual(Player.FilenameAndPath,Window(home).Property(lm.chapter.path))] | Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(lm_chapter),2)</stop>
 		<onstart>LexMedia(chapter)</onstart>
 	</timer>
 	<timer>

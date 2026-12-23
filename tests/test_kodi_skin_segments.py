@@ -19,7 +19,7 @@ def test_chapter_names(name, kind):
 
 
 INTROS = [
-    "Intro", "INTRO", "Intro:", "Intro Start", "01 Intro", "Introduction", "Series Intro", "NF Intro",
+    "Intro Credits", "Intro Song", "Intro Sequence", "Intro/Opening", "Intro", "INTRO", "Intro:", "Intro Start", "01 Intro", "Introduction", "Series Intro", "NF Intro",
     "OP", "OP1", "OP 2", "OP1a", "OP 1v2", "ＯＰ", "[OP]", "♪ OP", "01. OP", "NCOP", "NCOP1", "NC OP", "Creditless Opening", "OP - 1", "OP: Black & White",
     "Opening", "Opening 2", "Opening Start", "Opening Credits", "Opening Titles", "Opening Theme", "Opening Song", "Opening Sequence", "Opening - Koi Kaze",
     "Opening (Song)", "Opening Credits/Skyfall", 'Opening Credits ("Twas a Long Time Ago...")', "Chapter 2: Opening", "Main Title", "Main Titles", "1. Main Titles",
@@ -40,7 +40,7 @@ INTROS = [
     "오프닝", "오프닝 크레딧",
 ]
 CREDIT_NAMES = [
-    "ED", "ED1", "ED 2", "ED2v2", "♪ ED", "NCED", "ED - Song", "ED - Insert", "ED / Nyaa Shougi Ondo 1",
+    "Outro Credits", "Outro Song", "Ending Sequence", "ED", "ED1", "ED 2", "ED2v2", "♪ ED", "NCED", "ED - Song", "ED - Insert", "ED / Nyaa Shougi Ondo 1",
     "Ending", "Ending 2", "Ending Start", "Ending Theme", "Ending Song", "Ending - Futari Dakara", "Ending Credits", "Ending Titles",
     "Credits", "CREDITS", "Credit", "Credits:", "Credits Start", "The Credits", "End Credits", "End credits", "28. End Credits / Конец", "Closing Credits", "Final Credits",
     "NF Credits", "End Titles", "End Title", "Closing Titles", "Closing", "Outro", "Staff Roll", "Staff Credits", "Credits Roll", "05: Credits",
@@ -101,6 +101,13 @@ def test_his_own_pattern_is_not_asked_where_the_chapter_stands():
 def ranges_of(*starts):
     """Player.Chapters for chapters that begin at these percents, the first of them at 0."""
     return ",".join(f"{before},{after}" for before, after in zip(starts, starts[1:]))
+
+
+@pytest.mark.parametrize("name, number, title", [
+    ("Part A", "02", "Part A"), ("", "02", "Chapter 2"), ("7", "02", "Chapter 2"), ("00:00:10.000", "2", "Chapter 2"), ("24 Hours", "3", "24 Hours"),
+    ("Prologue", "00", ""), ("", "00", ""), ("", "", "")])
+def test_a_chapter_is_called_as_in_the_list_of_kodi(name, number, title):
+    assert segments.chapter_title(name, number, "Chapter {0:d}") == title
 
 
 @pytest.mark.parametrize("start, placed", [(10, False), (74.9, False), (75, True), (99, True)])

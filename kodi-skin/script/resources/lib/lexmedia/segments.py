@@ -75,6 +75,13 @@ def start_of(chapter, count, ranges, duration):
     return starts[chapter - 1] * duration / 100 if 0 < chapter <= len(starts) else 0.0
 
 
+def chapter_title(name, number, usual):
+    """As Kodi's list of chapters says it: one named by nothing but a number or its time gets the usual words. Before the first chapter Kodi counts 0."""
+    if not number.isdigit() or int(number) == 0:
+        return ""
+    return usual.format(int(number)) if re.match(r"\d*$|\d\d:\d\d:\d\d", name) else name
+
+
 def in_place(kind, chapter, count, ranges, duration):
     """Credits begin in the last quarter of a film; an intro begins in its first half and is short. Without ranges or a length the name alone decides."""
     if not (ranges and duration):

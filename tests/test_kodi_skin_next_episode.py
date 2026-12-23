@@ -1229,7 +1229,9 @@ def test_the_same_chapter_number_of_the_next_film_in_a_playlist_is_another_chapt
     assert kodi.getProperty("lm.chapter.path") == kodi.film["file"]
     timer = built_timers(skin_built)["lm_chapter"]
     same = ("String.IsEqual(Player.Chapter,Window(home).Property(lm.chapter))", "String.IsEqual(Player.FilenameAndPath,Window(home).Property(lm.chapter.path))")
-    assert timer.findtext("start").endswith(f" + [!{same[0]} | !{same[1]}]") and timer.findtext("stop").endswith(f" | [{same[0]} + {same[1]}]")
+    assert timer.findtext("start").endswith(f" + [!{same[0]} | !{same[1]}]")
+    assert timer.findtext("stop").endswith(f" | [{same[0]} + {same[1]}] | Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(lm_chapter),2)")
+    assert timer.find("start").get("reset") == "true", "a film that went on while the helper took its notes is told again two seconds later"
 
 
 def test_an_unnamed_chapter_gets_its_number(kodi):

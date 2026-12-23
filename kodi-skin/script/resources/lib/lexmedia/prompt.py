@@ -103,8 +103,7 @@ def chapter(_=""):
         withdraw()
     if not arrived(number_now):
         return
-    if number_now.isdigit():
-        kodi.home().setProperty("lm.chapter.name", name or xbmc.getLocalizedString(25010).format(int(number_now)))
+    kodi.home().setProperty("lm.chapter.name", segments.chapter_title(name, number_now, xbmc.getLocalizedString(25010)))
     if not kind:
         return
     if kind == "credits" and video_sleep.blocks_next():

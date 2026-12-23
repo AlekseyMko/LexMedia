@@ -9,7 +9,7 @@ NUM = r"(?:\s?\d{1,2}[a-c]?)?(?:\s?v\d)?"
 TAIL = r"(?:\s+start)?\W{0,4}(?:$|(?<=[:/(（「『\"“])|(?<=\s[-–—]\s))"
 INTRO = (
     HEAD + NOT + r"(?:"
-    r"(?:(?:nf|series)\s+)?intro(?:duction)?" + NUM + r"(?:\s+start)?\W{0,4}$"
+    r"(?:(?:nf|series)\s+)?intro(?:duction|\s+(?:credits?|theme|song|music|sequence)|\s?/\s?opening)?" + NUM + r"(?:\s+start)?\W{0,4}$"
     r"|(?:"
     r"(?:nc\s?)?op|(?:creditless\s+)?opening(?:\s+(?:credits?|titles?|title\s+sequence|sequence|theme(?:\s+song)?|song|music|animation))?"
     r"|main\s+titles?(?:\s+sequence)?|title\s+sequence|theme\s+song"
@@ -32,9 +32,9 @@ INTRO = (
 )
 CREDITS = (
     HEAD + NOT + r"(?:"
-    r"(?:nc\s?)?ed|(?:creditless\s+)?ending(?:\s+(?:credits?|titles?|theme(?:\s+song)?|song|music|animation))?"
+    r"(?:nc\s?)?ed|(?:creditless\s+)?ending(?:\s+(?:credits?|titles?|sequence|theme(?:\s+song)?|song|music|animation))?"
     r"|(?:(?:the|nf|end|closing|final|staff)\s+)?credits?(?:\s+roll)?|(?:end|closing)\s+(?:titles?|theme|song)"
-    r"|outro|closing|(?:staff|end)\s+roll"
+    r"|outro(?:\s+(?:credits?|theme|song|music|sequence))?|closing|(?:staff|end)\s+roll"
     r"|(?:(?:финальные|конечные|заключительные)\s+)?титры|эндинг|аутро"
     r"|(?:(?:фінальні|кінцеві|прикінцеві)\s+)?титри|ендінг"
     r"|abspann|nachspann"
