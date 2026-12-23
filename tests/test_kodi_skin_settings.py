@@ -97,6 +97,66 @@ def test_setting_sheet_items_select_their_own_values():
     assert control.find("onclick") is None
 
 
+@pytest.mark.parametrize("name, unit", [
+    ("seek_time_small", "s"), ("seek_time_large", "s"), ("rewind_on_resume", "s"), ("play_next_countdown", "s"), ("auto_skip_delay", "s"), ("display_switch_delay", "s"),
+    ("sleep_timer_duration", "min"), ("subtitle_position", "%"), ("subtitle_background_opacity", "%"), ("subtitle_font_size", ""), ("subtitle_border_size", "")])
+def test_a_number_opens_its_list_and_is_shown_with_its_unit(name, unit):
+    import xml.etree.ElementTree as ET
+    row = next(row for page in pages.PAGES for row in pages.page_rows(page) if row["id"] == name)
+    assert pages.click_of(row) == f"LexMedia(choice,{name})"
+    shown = ET.fromstring(f"<all>{pages.setting_variables()}</all>").find(f"variable[@name='LMV_{name}']")
+    source = f"Skin.String({row['name']})" if row["how"] == "skin" else f"Skin.String(k_{name})"
+    said = f" $VAR[{pages.text_variable(pages.own('unit_' + unit))}]" if unit in ("s", "min") else unit
+    assert next(value.text for value in shown.findall("value") if value.get("condition") == f"!String.IsEmpty({source})") == f"$INFO[{source}]{said}"
+
+
+def test_every_number_setting_is_in_the_test_above():
+    assert {name for name, one in ENTRIES.items() if one.get("kind") == "number"} == {
+        case.args[0] if hasattr(case, "args") else case[0]
+        for case in test_a_number_opens_its_list_and_is_shown_with_its_unit.pytestmark[0].args[1]}
+
+
+@pytest.mark.parametrize("canvas", ["xml", "uhd"])
+@pytest.mark.parametrize("page", [page for page in pages.PAGES if page not in ("hub", "manage_libraries")])
+def test_the_parts_of_a_settings_row_stand_in_its_middle(page, canvas):
+    import xml.etree.ElementTree as ET
+    root = ET.fromstring(f"<all>{pages.page_window(page, canvas).split('?>', 1)[1]}{pages.section_includes(canvas)}</all>")
+    shapes = {str(row["control"]): row["shape"] for row in pages.page_rows(page) if row["control"]}
+    checked = 0
+    for group in root.iter("control"):
+        button = group.find("control[@type='button']")
+        if group.get("type") != "group" or button is None or shapes.get(button.get("id")) in (None, "slider"):
+            continue
+        middle = float(group.findtext("height")) / 2
+        spans = lambda nodes: [(float(node.findtext("top") or 0), float(node.findtext("top") or 0) + float(node.findtext("height"))) for node in nodes]
+        signs = [node for node in group.findall("control[@type='image']") if "lexmedia/icons/" in node.findtext("texture")]
+        values = [node for node in group.findall("control[@type='label']") if node.findtext("align") == "right"]
+        texts = [node for node in group.findall("control[@type='label']") if node not in values]
+        for block in [[span] for span in spans(signs + values)] + ([spans(texts)] if texts else []):
+            assert (min(top for top, _ in block) + max(end for _, end in block)) / 2 == pytest.approx(middle, abs=2), (button.get("id"), block)
+            checked += 1
+    assert checked >= len([shape for shape in shapes.values() if shape != "slider"])
+
+
+@pytest.mark.parametrize("canvas", ["xml", "uhd"])
+def test_a_choice_stands_in_the_middle_of_its_row(canvas):
+    import xml.etree.ElementTree as ET
+    from builder import assemble, calls, template
+
+    source = SKIN / "src/areas/settings/windows/Custom_1168_LexMediaSettingsSheet.xml"
+    window = ET.fromstring(calls.written(template.fill(source.read_text(), assemble.names(canvas), canvas)))
+    for name in ("itemlayout", "focusedlayout"):
+        layout = window.find(f".//control[@id='50']/{name}")
+        only = next(node for node in layout.iter("control") if node.findtext("visible") == "String.IsEmpty(ListItem.Label2)")
+        tick = next(node for node in layout.iter("control") if node.findtext("visible") == "String.IsEqual(ListItem.Property(chosen),true)")
+        pair = [node for node in layout.findall("control[@type='label']") if node is not only]
+        middle = float(layout.get("height")) / 2
+        for block in ([only], [tick], pair):
+            tops = [float(node.findtext("top") or 0) for node in block]
+            ends = [top + float(node.findtext("height")) for top, node in zip(tops, block)]
+            assert (min(tops) + max(ends)) / 2 == pytest.approx(middle, abs=1)
+
+
 def hub_pane():
     import xml.etree.ElementTree as ET
     root = ET.fromstring(pages.page_window("hub", "xml").split("?>", 1)[1])

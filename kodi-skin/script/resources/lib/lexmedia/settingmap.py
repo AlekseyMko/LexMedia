@@ -7,6 +7,7 @@ SEEK = "videoplayer.seeksteps"
 PATTERNS = ("intro_pattern", "credits_pattern")
 BOOLS = ("true", "True", "1")
 OPTIONS = "options:"
+OWN_NUMBER = "own"
 SECTION_FIRST = {"manage_libraries": 101, "keyboard_shortcuts": 106, "general": 193, "appearance": 122, "player_buttons": 119,
                  "video_playback": 142, "advanced": 168, "theme": 181, "custom_theme": 181, "subtitle_styling": 181}
 
@@ -93,6 +94,11 @@ def number_to_original(entry, kodi):
     return str(int(clamp(round(value), entry)))
 
 
+def hidden_value(entry):
+    """What Kodi's setting counts as while Kodi hides it and gives no value: it hides the opacity of the subtitles' background while there is no background."""
+    return "0" if entry.get("conv") == "background" else ""
+
+
 def number_to_kodi(entry, given):
     value = clamp(float(given), entry)
     conv = entry.get("conv")
@@ -165,8 +171,8 @@ def theme_from_kodi(colours):
 
 def sheet_rows(entry, current, language):
     """Rows of the choice sheet: the label in the spoken language, the detail line, and whether it is the value now."""
-    if "steps" in entry:
-        return step_rows(entry, current, language)
+    if entry["kind"] == "number":
+        return number_rows(entry, current, language)
     out = []
     for option in entry["options"]:
         detail = option.get("detail", {})
@@ -175,12 +181,16 @@ def sheet_rows(entry, current, language):
     return out
 
 
-def step_rows(entry, current, language):
-    """Rows for a number chosen from a list, where 0 is Off. A number that is set now and not in the list has a row too."""
-    now = int(current or entry.get("default", 0))
-    off, unit = (entry[key].get(language) or entry[key]["en"] for key in ("off_label", "unit_label"))
-    return [{"value": str(step), "label": f"{step} {unit}" if step else off, "detail": "", "chosen": step == now}
-            for step in sorted({*entry["steps"], now})]
+def number_rows(entry, current, language):
+    """Rows for a number: the usual ones, the one that is set now when it is another, and at the end a row to type one, unless the list has them all."""
+    def said(texts):
+        return texts.get(language) or texts["en"]
+
+    now = current or (str(entry["default"]) if entry["how"] == "skin" else "")
+    numbers = sorted({*entry["steps"], *([int(now)] if now else [])})
+    rows = [{"value": str(number), "label": said(entry["words"].get(str(number), entry["pattern"])).format(number), "detail": "", "chosen": str(number) == now}
+            for number in numbers]
+    return rows + ([{"value": OWN_NUMBER, "label": said(entry["own_number"]), "detail": "", "chosen": False}] if "own_number" in entry else [])
 
 
 def language_pack(entry, given):

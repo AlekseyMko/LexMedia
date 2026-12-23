@@ -47,7 +47,7 @@ def write_kodi(setting, text):
     if isinstance(current, bool):
         value = text == "true"
     elif isinstance(current, list):
-        value = [int(part) if part.isdigit() else part for part in text.split(",") if part]
+        value = [int(part) if part.lstrip("-").isdigit() else part for part in text.split(",") if part]
     elif isinstance(current, int):
         value = int(float(text))
     elif isinstance(current, float):
@@ -82,7 +82,7 @@ def sync(_=""):
             continue
         setting = entry["setting"]
         if setting not in cache:
-            cache[setting] = read_kodi(setting)
+            cache[setting] = read_kodi(setting) or settingmap.hidden_value(entry)
         if cache[setting] != "":
             mirror(f"k_{entry['id']}", settingmap.to_original(entry, cache[setting]))
     sync_theme()
@@ -110,8 +110,14 @@ def apply(entry, given):
     current = {setting: read_kodi(setting) for setting in {entry["setting"]}}
     if entry.get("conv") == "whitelist":
         current[settingmap.OPTIONS + entry["setting"]] = whitelist_modes(entry["setting"])
-    for setting, text in settingmap.writes(entry, given, current).items():
+    written = settingmap.writes(entry, given, current)
+    for setting, text in written.items():
         write_kodi(setting, text)
+    if entry["setting"] == settingmap.SEEK:
+        for one in entries().values():
+            if one.get("setting") == settingmap.SEEK:
+                mirror(f"k_{one['id']}", settingmap.seek_value(one, written[settingmap.SEEK]))
+        return
     mirror(f"k_{entry['id']}", given)
 
 
@@ -142,8 +148,7 @@ def toggle(name):
     apply(entry, "" if current_original(entry) else "1")
 
 
-def number(name):
-    entry = entries()[name]
+def number(entry):
     title = settingmap_title(entry)
     shown = current_original(entry) or str(entry.get("default", entry.get("min", 0)))
     while True:
@@ -183,6 +188,9 @@ def pick(value):
         return
     xbmc.executebuiltin(f"Dialog.Close({SHEET_WINDOW})")
     if entry is None:
+        return
+    if value == settingmap.OWN_NUMBER:
+        number(entry)
         return
     apply(entry, value)
     if entry.get("reload"):
@@ -614,5 +622,5 @@ def order_library(name, way):
 
 
 PAGES = {}
-COMMANDS = {"restore_theme": restore_pending_theme, "theme_saved": theme_saved, "manage_libraries": manage_libraries, "order_library": order_library, "keys_reset": keys_reset, "keys_changed": keys_changed, "rebind": rebind, "sync": sync, "toggle": toggle, "text": text, "choice": choice, "number": number, "pick_row": pick_row, "theme": theme,
+COMMANDS = {"restore_theme": restore_pending_theme, "theme_saved": theme_saved, "manage_libraries": manage_libraries, "order_library": order_library, "keys_reset": keys_reset, "keys_changed": keys_changed, "rebind": rebind, "sync": sync, "toggle": toggle, "text": text, "choice": choice, "pick_row": pick_row, "theme": theme,
             "library_folders": choose_folders, "custom_colour": custom_colour, "custom_from": custom_from, "custom_sync": custom_sync, "custom_choose": custom_choose, "custom_start": custom_start}

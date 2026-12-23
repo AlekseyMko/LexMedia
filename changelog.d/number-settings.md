@@ -1,4 +1,8 @@
-- **Delay before next episode**, **Step back on resume** and **Pause after display changes** are now chosen from a list that begins with **Off**, instead of typing 0. A number you typed before stays in the list.
-- These settings and **Delay before skipping** now say in small print what they are for.
-- When a number is typed, the old one stands in grey and goes with the first digit, so you no longer delete it first. Done without a digit keeps it.
+- Settings that hold a number, such as **Delay before next episode**, **Short jump** or **Sleep timer length**, are now chosen from a list. Where other numbers are allowed too, the last row, **Custom**, opens the number pad. A number you typed gets a row of its own. Plezy has a field to type in for all of them.
+- **Short jump** and **Long jump** both show what Kodi uses when one is set past the other.
+- **Background opacity** of the subtitles says **Off** while there is no background, and has a percent sign.
+- Where 0 switches something off, the list begins with **Off**.
+- **Delay before next episode**, **Step back on resume**, **Pause after display changes** and **Delay before skipping** now say in small print what they are for.
+- The number pad starts empty, with the old number in grey, so you no longer delete it first. Done without a digit keeps it.
 - Backspace has its usual sign in the number pad and on the keyboard.
+- Texts, signs and values stand in the middle of their rows in the settings and their lists. The two buttons below the number pad keep one height.

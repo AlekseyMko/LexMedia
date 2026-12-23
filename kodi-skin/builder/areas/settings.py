@@ -182,6 +182,21 @@ def off_label():
     return next(option["label"] for option in entries()["skip_intro_mode"]["options"] if option["value"] == "OFF")
 
 
+def number_words(item):
+    """The numbers of a list that are said with a word."""
+    if item["id"] == "subtitle_position":
+        return {0: own("top"), 100: own("bottom")}
+    return {0: off_label()} if 0 in item["steps"] else {}
+
+
+def number_pattern(item):
+    """How a number is written with its unit, one text per language."""
+    unit = item.get("unit")
+    if unit in ("s", "min"):
+        return {code: f"{{}} {word}" for code, word in said(own(f"unit_{unit}")).items()}
+    return spoken({"%": "{}%", None: "{}"}[unit])
+
+
 def page_of(item):
     return item["page"]
 
@@ -225,8 +240,7 @@ def kind_of(item):
     how = item["how"]
     if how in ("page", "kodi_page"):
         return "page"
-    kind = "choice" if "steps" in item else item["kind"]
-    return {"bool": "switch", "choice": "choice", "colour": "choice", "number": "number", "text": "text", "slider": "slider"}[kind]
+    return {"bool": "switch", "choice": "choice", "colour": "choice", "number": "choice", "text": "text", "slider": "slider"}[item["kind"]]
 
 
 def rows_for(page):
@@ -430,10 +444,8 @@ def click_of(item):
     kind = item["kind"]
     if kind == "bool":
         return f"Skin.ToggleSetting({item['name']})" if item["how"] == "skin" else f"LexMedia(toggle,{item['id']})"
-    if kind in ("choice", "colour") or "steps" in item:
+    if kind in ("choice", "colour", "number"):
         return f"LexMedia(choice,{item['id']})"
-    if kind == "number":
-        return f"LexMedia(number,{item['id']})"
     if kind == "text":
         return f"LexMedia(text,{item['id']})"
     return ""
@@ -519,13 +531,11 @@ def value_variables():
                            f'\t\t<value>$VAR[{text_variable(own("usual"))}]</value>\n\t</variable>\n')
             elif kind in ("number", "slider"):
                 source = f"Skin.String({row['name']})" if row["how"] == "skin" else f"Skin.String(k_{row['id']})"
-                unit = f" $VAR[{text_variable(own('unit_min' if row['unit'] == 'min' else 'unit_s'))}]" if row.get("unit") else ""
-                fallback = str(row["min"]) if kind == "slider" else f"{row['default']}{unit}" if row.get("default") is not None and row["how"] == "skin" else ""
-                words = ((0, own("top")), (100, own("bottom"))) if row["id"] == "subtitle_position" else ((0, off_label()),) if "steps" in row else ()
-                ends = "".join(f'\t\t<value condition="String.IsEqual({source},{at})">$VAR[{text_variable(word)}]</value>\n' for at, word in words)
-                if "steps" in row and row["how"] == "skin" and row["default"] == 0:
-                    fallback = f"$VAR[{text_variable(off_label())}]"
-                unit = "%" if row["id"] == "subtitle_position" else unit
+                unit = f" $VAR[{text_variable(own('unit_' + row['unit']))}]" if row.get("unit") in ("s", "min") else row.get("unit", "")
+                words = {at: f"$VAR[{text_variable(word)}]" for at, word in number_words(row).items()} if kind == "number" else {}
+                unset = row["min"] if kind == "slider" else row.get("default") if row["how"] == "skin" else None
+                fallback = "" if unset is None else words.get(unset, f"{unset}{unit}")
+                ends = "".join(f'\t\t<value condition="String.IsEqual({source},{at})">{word}</value>\n' for at, word in words.items())
                 out.append(f'\t<variable name="LMV_{row["id"]}">\n{ends}\t\t<value condition="!String.IsEmpty({source})">$INFO[{source}]{unit}</value>\n'
                            + (f"\t\t<value>{fallback}</value>\n" if fallback else "") + "\t</variable>\n")
     for page in PAGES:
@@ -742,9 +752,10 @@ def row_xml(c, row, number, rows, position):
     ends_group = last_when(rows, number)
     if ends_group:
         out.append(notch(c, 0, height - OUTER, wide, "bottom", ends_group))
-    top = 0 if kind != "slider" else 0
+    tall = ROW if kind == "slider" else height
+    sign_top = (tall - 22) / 2
     if row.get("icon") and kind not in ("theme", "key"):
-        out.append(image(c, PAD_ICON, (ROW - 22) / 2 if kind != "slider" else 17, 22, 22, f"lexmedia/icons/{icon_ref(row)}.png", muted))
+        out.append(image(c, PAD_ICON, sign_top, 22, 22, f"lexmedia/icons/{icon_ref(row)}.png", muted))
     if kind == "colour":
         out.append(label(c, 16, 0, 500, ROW, "lm_body", ink, f"$VAR[{text_variable(row['title'])}]"))
         out.append(label(c, wide - 340, 0, 250, ROW, "lm_title", muted, f"$INFO[Skin.String(custom_{row['role']}_hex)]", "right"))
@@ -769,7 +780,7 @@ def row_xml(c, row, number, rows, position):
         title_top, title_height = (9, 22) if row.get("description") else (0, ROW)
         if kind == "slider":
             title_top, title_height = 0, ROW
-        beside = kind in ("choice", "number", "text", "slider") or row["id"] in ("theme", "theme_custom")
+        beside = kind in ("choice", "text", "slider") or row["id"] in ("theme", "theme_custom")
         title_width = wide - PAD_TITLE - 340 - 8 if beside else min(640, wide - PAD_TITLE - 90)
         if row.get("library_icon"):
             title_width = wide - PAD_TITLE - 202
@@ -779,17 +790,17 @@ def row_xml(c, row, number, rows, position):
             line = "$VAR[LM_AppearanceLine]" if row["id"] == "appearance" else f"$VAR[LM_Note_{row['id']}]" if row["id"] in MODE_NOTES else f"$VAR[{text_variable(row['description'])}]"
             out.append(label(c, PAD_TITLE, 34, title_width if beside else min(780, wide - PAD_TITLE - 90), 20, "lm_caption", muted, line, ident=2000 + control))
     if kind == "choice":
-        out.append(label(c, wide - 340, 0, 290, ROW, "lm_title", muted, f"$VAR[LMV_{row['id']}]", "right", ident=3000 + control))
-        out.append(image(c, wide - 40, 17, 22, 22, "lexmedia/icons/SetArrowDropDown.png", ink))
-    elif kind in ("number", "text"):
-        out.append(label(c, wide - 340, 0, 290, ROW, "lm_title", muted, f"$VAR[LMV_{row['id']}]", "right", ident=3000 + control))
-        out.append(image(c, wide - 40, 17, 22, 22, "lexmedia/icons/SetChevronRight.png", ink))
+        out.append(label(c, wide - 340, 0, 290, tall, "lm_title", muted, f"$VAR[LMV_{row['id']}]", "right", ident=3000 + control))
+        out.append(image(c, wide - 40, sign_top, 22, 22, "lexmedia/icons/SetArrowDropDown.png", ink))
+    elif kind == "text":
+        out.append(label(c, wide - 340, 0, 290, tall, "lm_title", muted, f"$VAR[LMV_{row['id']}]", "right", ident=3000 + control))
+        out.append(image(c, wide - 40, sign_top, 22, 22, "lexmedia/icons/SetChevronRight.png", ink))
     elif kind == "page":
         if row["id"] == "theme":
-            out.append(label(c, wide - 340, 0, 290, ROW, "lm_title", muted, "$VAR[LM_AppearanceTheme]", "right", ident=3000 + control))
+            out.append(label(c, wide - 340, 0, 290, tall, "lm_title", muted, "$VAR[LM_AppearanceTheme]", "right", ident=3000 + control))
         if row["id"] == "theme_custom":
-            out.append(label(c, wide - 340, 0, 290, ROW, "lm_title", muted, "$VAR[LM_CustomState]", "right", ident=3000 + control))
-        out.append(image(c, wide - 40, 17, 22, 22, "lexmedia/icons/SetChevronRight.png", ink))
+            out.append(label(c, wide - 340, 0, 290, tall, "lm_title", muted, "$VAR[LM_CustomState]", "right", ident=3000 + control))
+        out.append(image(c, wide - 40, sign_top, 22, 22, "lexmedia/icons/SetChevronRight.png", ink))
     elif kind == "key":
         out.append(f'<control type="grouplist">\n<left>0</left>\n<top>{c.u((KEY_ROW - KEY_PILL) / 2)}</top>\n<width>{c.u(wide - 12)}</width>\n'
                    f'<height>{c.u(KEY_PILL)}</height>\n<align>right</align>\n<orientation>horizontal</orientation>\n<itemgap>0</itemgap>\n'
@@ -807,11 +818,11 @@ def row_xml(c, row, number, rows, position):
             out.append(image(c, wide - 108, 17, 22, 22, "lexmedia/icons/SetChevronRight.png", ink))
         if row.get("stop"):
             out.append(image(c, wide - 52 - 16 - 4, (ROW - 32) / 2 - 4, 60, 40, c.tex("st_track"), "$VAR[LM_FocusFill]", visible=f"Control.HasFocus({row['stop']})", border=16))
-        out.append(image(c, wide - 52 - 16, (ROW + (6 if row.get("description") else 0) - 32) / 2, 52, 32, c.tex("st_track"), ink, visible=state))
-        out.append(image(c, wide - 52 - 16, (ROW + (6 if row.get("description") else 0) - 32) / 2, 52, 32, c.tex("st_track_off"), muted, visible=f"!{bracket(state)}"))
-        mid = (ROW + (6 if row.get("description") else 0) - 24) / 2
+        out.append(image(c, wide - 52 - 16, (tall - 32) / 2, 52, 32, c.tex("st_track"), ink, visible=state))
+        out.append(image(c, wide - 52 - 16, (tall - 32) / 2, 52, 32, c.tex("st_track_off"), muted, visible=f"!{bracket(state)}"))
+        mid = (tall - 24) / 2
         out.append(image(c, wide - 52 - 16 + 24, mid, 24, 24, "lexmedia/circle.png", f"$VAR[LM_SetKnob_{control}]", visible=state))
-        out.append(image(c, wide - 52 - 16 + 8, (ROW + (6 if row.get("description") else 0) - 16) / 2, 16, 16, "lexmedia/circle.png", muted, visible=f"!{bracket(state)}"))
+        out.append(image(c, wide - 52 - 16 + 8, (tall - 16) / 2, 16, 16, "lexmedia/circle.png", muted, visible=f"!{bracket(state)}"))
     elif kind == "slider":
         out.append(label(c, wide - 320, 0, 300, ROW, "lm_title", muted, f"$VAR[LMV_{row['id']}]", "right"))
         out.append(slider_xml(c, row, ink, muted, control, wide))
@@ -1204,8 +1215,10 @@ def script_choices():
         piece = {"title": spoken(item["title"])}
         if item["kind"] == "choice":
             piece["options"] = options(item)
-        if "steps" in item:
-            piece |= {"off_label": said(off_label()), "unit_label": said(own("unit_s"))}
+        if item["kind"] == "number":
+            piece |= {"words": {str(at): said(word) for at, word in number_words(item).items()}, "pattern": number_pattern(item)}
+            if len(item["steps"]) <= item["max"] - item["min"]:
+                piece["own_number"] = said(own("own_number"))
         out[name] = piece
     return json.dumps({"entries": out, "swatches": mapping()["swatches"]}, ensure_ascii=False, indent=1, sort_keys=True) + "\n"
 
