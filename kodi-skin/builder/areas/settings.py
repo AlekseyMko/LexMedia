@@ -1112,7 +1112,8 @@ def row_xml(c, page, row, number, rows, position):
         moves = into("onclick", row["opens"]) + into("onright", row["opens"])
     else:
         clicks = [*through(row), *clicks_of(row)]
-        moves = actions_xml("onclick", clicks) + actions_xml("onright", clicks if kodi_window(row) else ["noop"])
+        opening = kodi_window(row) or row["id"].startswith("advanced_")  # CoreELEC opens an add-on, no window of Kodi
+        moves = actions_xml("onclick", clicks) + actions_xml("onright", clicks if opening else ["noop"])
     moves = clicked(page, row) + moves + "".join(actions_xml(tag, [way_to(level_of(page))]) for tag in ("onup", "ondown") if level_of(page))
     if row.get("ways"):
         moves += "".join(actions_xml(tag, actions) for tag, actions in row["ways"])
