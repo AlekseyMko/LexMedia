@@ -1384,7 +1384,9 @@ def page_window(page, canvas):
     first = page_rows(page)[0]["control"]
     sync = "<onload>LexMedia(sync)</onload>\n"  # lm.synced stays, or rows that hide would show for a moment whenever the window opens
     if page == "hub":
-        sync += "<onload>ClearProperty(lm.settings.page,home)</onload>\n"
+        # Out of another window of the settings: Kodi gives the focus to the row that had it when this one closed, but the way still belongs to the other window.
+        across = "!String.IsEmpty(Window(home).Property(lm.settings.page)) + [!String.IsEmpty(Window(home).Property(lm.settings.reopen)) | !String.IsEmpty(Window(home).Property(lm.settings.way))]"
+        sync += f'<onload condition="{across}">SetFocus({list_of("hub")})</onload>\n<onload>ClearProperty(lm.settings.page,home)</onload>\n'
     else:
         entering = f"!String.IsEqual(Window(home).Property(lm.settings.page),{window_id}) | !String.IsEmpty(Window(home).Property(lm.settings.reopen))"
         sync += (f'<onload condition="{entering}">SetProperty(lm.settings.1,{page},home)</onload>\n<onload>SetProperty(lm.settings.page,{window_id},home)</onload>\n'
@@ -1392,7 +1394,7 @@ def page_window(page, canvas):
     sync += "<onload>ClearProperty(lm.settings.reopen,home)</onload>\n"
     sync = "<onload>ClearProperty(lm.settings.way,home)</onload>\n" + sync
     return (f'<?xml version="1.0" encoding="UTF-8"?>\n{head}<defaultcontrol>{first}</defaultcontrol>\n<backgroundcolor>lm_background</backgroundcolor>\n{sync}'
-            f'<onunload>ClearProperty(lm.menu,home)</onunload>\n<onunload>ClearProperty(lm.settings.lifted,home)</onunload>\n<controls>\n<control type="group" id="{LIST}">\n<include>LM_SettingsSurface</include>\n</control>\n{menu_strip(canvas)}'
+            f'<onunload>ClearProperty(lm.menu,home)</onunload>\n<onunload>ClearProperty(lm.settings.lifted,home)</onunload>\n<onunload>ClearProperty(lm.settings.way,home)</onunload>\n<controls>\n<control type="group" id="{LIST}">\n<include>LM_SettingsSurface</include>\n</control>\n{menu_strip(canvas)}'
             f'<include content="LM_SideMenu"><param name="content">{PANE}</param></include>\n</controls>\n</window>\n')
 
 
