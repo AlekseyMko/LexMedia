@@ -101,6 +101,15 @@
 		<onstop>ClearProperty(lm.queue.tail,home)</onstop>
 	</timer>
 	<timer>
+		<name>lm_queue_focus</name>
+		<description>The pointer left the open queue and took its focus: the queue gets it back, so the keys, Back too, go on from there</description>
+		<start>Window.IsActive(musicplaylist) + !String.IsEmpty(Window(home).Property(lm.queue.open)) + Player.HasAudio + !ControlGroup(7100).HasFocus + !System.HasActiveModalDialog</start>
+		<pending>start</pending>
+		<stop>![Window.IsActive(musicplaylist) + !String.IsEmpty(Window(home).Property(lm.queue.open)) + Player.HasAudio + !ControlGroup(7100).HasFocus + !System.HasActiveModalDialog]</stop>
+		<onstart condition="Integer.IsGreater(Container(50).NumItems,0)">SetFocus(50)</onstart>
+		<onstart condition="!Integer.IsGreater(Container(50).NumItems,0)">SetFocus(911)</onstart>
+	</timer>
+	<timer>
 		<name>lm_now_gone</name>
 		<description>The screen of the playing track closes when the music has ended, not between two tracks</description>
 		<start>Window.IsActive(musicplaylist) + !Player.HasAudio + String.IsEmpty(Window(home).Property(lm.parking))</start>
