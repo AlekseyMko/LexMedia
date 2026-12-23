@@ -1304,9 +1304,14 @@ def pick(value=""):
 
 
 def song_info():
-    """Kodi's own information about the playing song; Action(Info) is lost while the sheet closes and knows no song outside a list."""
+    """Kodi's own information about the playing song; Action(Info) is lost while the sheet closes and knows no song outside a list.
+    Kodi opens it only for an item with a music tag, which asking for the tag creates; a song outside the library has none."""
+    player = xbmc.Player()
     try:
-        song = xbmc.Player().getPlayingItem()
+        song = player.getPlayingItem()
+        if not song.getPath().startswith("plugin://"):
+            song = xbmcgui.ListItem(song.getLabel(), path=player.getPlayingFile())
+            song.getMusicInfoTag()
     except RuntimeError:  # the music has just ended
         return
     xbmcgui.Dialog().info(song)

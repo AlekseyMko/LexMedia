@@ -583,23 +583,53 @@ def test_a_list_that_cannot_be_opened_is_reported_to_kodi(monkeypatch):
     assert ended == [{"succeeded": False}]
 
 
-@pytest.mark.parametrize("playing", [True, False])
-def test_track_information_opens_kodis_dialog_for_the_playing_song(music_area, monkeypatch, playing):
-    area, player = music_area
-    song, shown, builtins = object(), [], []
+class SongItem:
+    """A list item as Kodi keeps it: the music tag exists only once it was asked for."""
 
-    def playing_item():
-        if not playing:
-            raise RuntimeError("Kodi is not playing any item")
-        return song
+    def __init__(self, label="", path=""):
+        self.label, self.path, self.tagged = label, path, False
+
+    def getLabel(self):
+        return self.label
+
+    def getPath(self):
+        return self.path
+
+    def getMusicInfoTag(self):
+        self.tagged = True
+
+
+@pytest.mark.parametrize("path,file,shown_as", [
+    ("musicdb://songs/7.flac", "/fixtures/Music/Jazz/007.flac", "/fixtures/Music/Jazz/007.flac"),
+    ("/fixtures/Radio/Sample FM/007.mp3", "/fixtures/Radio/Sample FM/007.mp3", "/fixtures/Radio/Sample FM/007.mp3"),
+    ("plugin://plugin.audio.sample/7", "http://127.0.0.1/7.mp3", "plugin://plugin.audio.sample/7"),
+])
+@pytest.mark.parametrize("ended", ["", "getPlayingItem", "getPlayingFile"])
+def test_track_information_opens_kodis_dialog_for_the_playing_song(music_area, monkeypatch, path, file, shown_as, ended):
+    """Kodi shows nothing for a song without a music tag or without its file, such as one outside the library."""
+    area, player = music_area
+    shown, builtins = [], []
+
+    def answer(name, value):
+        def asked():
+            if name == ended:
+                raise RuntimeError("Kodi is not playing any file")
+            return value
+        return asked
 
     label = player.label
     monkeypatch.setattr(area.xbmc, "getInfoLabel", lambda name: "info" if name.endswith("Property(choice)") else label(name))
     monkeypatch.setattr(area.xbmc, "executebuiltin", lambda command, wait=False: builtins.append(command))
-    monkeypatch.setattr(area.xbmc, "Player", lambda: SimpleNamespace(getPlayingItem=playing_item), raising=False)
+    monkeypatch.setattr(area.xbmc, "Player", lambda: SimpleNamespace(getPlayingItem=answer("getPlayingItem", SongItem("Sample Song", path)),
+                                                                      getPlayingFile=answer("getPlayingFile", file)), raising=False)
+    monkeypatch.setattr(area.xbmcgui, "ListItem", SongItem, raising=False)
     monkeypatch.setattr(area.xbmcgui, "Dialog", lambda: SimpleNamespace(info=shown.append), raising=False)
     area.pick()
-    assert shown == ([song] if playing else [])
+    if not ended:
+        (song,), plugin = shown, path.startswith("plugin://")
+        assert (song.getLabel(), song.getPath(), song.tagged) == ("Sample Song", shown_as, not plugin)
+    elif not (ended == "getPlayingFile" and path.startswith("plugin://")):
+        assert shown == []
     assert builtins == ["Dialog.Close(1152)"]
 
 
