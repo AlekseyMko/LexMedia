@@ -338,6 +338,22 @@ def test_the_count_never_goes_up_again_whatever_the_length_of_the_film(kodi, cou
     assert numbers == sorted(numbers, reverse=True) and numbers[-1] == 1 and ON in kodi.done
 
 
+def test_a_film_that_changes_between_two_looks_brings_no_number_over_the_next_one(kodi, counted, monkeypatch):
+    kodi.plays_on, kodi.left = [1, 2], 5
+    label, looks = kodi.label, []
+
+    def goes_on_meanwhile(name):
+        said = label(name)
+        if name == "Player.Filenameandpath" and kodi.now > 2:
+            looks.append(name)
+            if len(looks) == 1:
+                kodi.goes_to(1, "over")
+        return said
+    monkeypatch.setattr(sys.modules["xbmc"], "getInfoLabel", goes_on_meanwhile)
+    kodi.call("near_end")
+    assert [number for number, _ in counted] == [5, 4, 3] and kodi.getProperty("lm.prompt") == ""
+
+
 def test_a_pause_holds_the_countdown(kodi, counted, monkeypatch):
     kodi.plays_on, kodi.left = [1, 2], 4
     wait = kodi.wait

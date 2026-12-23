@@ -163,8 +163,7 @@ def offer(kind, after=None, at_end=False):
     if kind == "next" and (get(".cancelled") == file or video_sleep.blocks_next()):
         return
     token, monitor = os.urandom(8).hex(), xbmc.Monitor()
-    left_of_film = lambda: segments.left_of_film(countdown(), video_sleep.remaining())
-    left = left_of_film() if at_end else segments.wait_of(kind, {name: mode(name) for name in ("intro", "credits")}, number("skip_delay", 5), countdown(), plays_on())
+    left = segments.left_of_film(countdown(), video_sleep.remaining()) if at_end else segments.wait_of(kind, {name: mode(name) for name in ("intro", "credits")}, number("skip_delay", 5), countdown(), plays_on())
     if kind != "next" and not segments.counts_down(segments.skip_key(kind, kodi.home().getProperty("lm.chapter")), skipped()):
         left = None
     text, shown = BESIDE_ICON + segments.text_of(kind, kodi.spoken(), after), 0
@@ -187,8 +186,10 @@ def offer(kind, after=None, at_end=False):
     next_second = time.monotonic() + 1
     keys_from = next_second + (TICK_S if under_sheet else 0)
     while not monitor.waitForAbort(TICK_S) and get(".token") == token:
-        jumped_back = at_end and (video_sleep.remaining() or 0) > OFFERED_AGAIN_S
-        if kind == "next" and (jumped_back or video_sleep.blocks_next() or playing_file() != file):
+        remaining = video_sleep.remaining()  # before the look at the file: it may be the next one a moment later
+        same = playing_file() == file
+        jumped_back = at_end and same and (remaining or 0) > OFFERED_AGAIN_S
+        if kind == "next" and (jumped_back or not same or video_sleep.blocks_next()):
             withdraw(at_once=True)
             if jumped_back:
                 up_next.take_out()
@@ -207,7 +208,7 @@ def offer(kind, after=None, at_end=False):
                 put(".stopped", file)
                 up_next.take_out()
         if at_end and left is not None:
-            left = left_of_film()
+            left = segments.left_of_film(countdown(), remaining)
             put(".text", f"{text}  {left}")
         if now < next_second:
             continue
