@@ -1,0 +1,1 @@
+- On the page of the next episode, Home or Back right after Play now leads there in time. It could take over five seconds, or nothing happened.

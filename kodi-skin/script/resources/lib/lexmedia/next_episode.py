@@ -166,16 +166,15 @@ def is_playing(file):
 def stop(file):
     """Another film is left alone.
 
-    The page waits until the skin has seen the end of this film too: ended() would take the focus from whatever opens next.
+    The page waits until Kodi has told the end of this film and the skin has seen it: film_over() would take the cover of the way out away, ended() the focus from whatever opens next.
     """
     if not is_playing(file):
         return
     pictured = xbmc.getCondVisibility("Player.HasVideo")
     end_seen.clear()
     xbmc.executebuiltin("PlayerControl(Stop)")
-    area_library.wait_for("!Player.HasMedia", kodi.WAIT_STEPS)
-    if pictured:
-        kodi.wait_for(end_seen.is_set, SEEN_STEPS)
+    area_library.wait_for("!Player.HasMedia", START_STEPS)
+    kodi.wait_for(lambda: end_told.is_set() and (end_seen.is_set() or not pictured), SEEN_STEPS)
 
 
 def open_show(_=""):
@@ -191,13 +190,15 @@ def leave(onward):
     """The cover stands while the page goes and what comes after it opens. A film that Play is still starting is stopped first, however late it comes."""
     if stays():
         return
-    if starting.locked():
+    starts = starting.locked()
+    if starts:
         called_off.set()
-        kodi.wait_for(lambda: not starting.locked())
+        kodi.wait_for(lambda: not starting.locked(), START_STEPS)
     put("ready", "1")
     try:
         area_library.wait_for(f"Window.IsActive({COVER}) | Player.HasVideo", kodi.WAIT_STEPS)
-        if not stays():
+        # the film may have taken the page away in the moment it was called off
+        if starts and xbmc.getCondVisibility("!Player.HasVideo") or not stays():
             xbmc.executebuiltin(f"Dialog.Close({WINDOW},true)", True)
             onward()
     finally:
