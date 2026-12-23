@@ -243,6 +243,29 @@
 			<texture colordiffuse="lm_accent">lexmedia/circle.png</texture>
 			<visible>$EXP[lm_settings_changed]</visible>
 		</control>
+		<control type="grouplist">
+			<left>{{458}}</left>
+			<top>{{640}}</top>
+			<width>{{550}}</width>
+			<height>{{48}}</height>
+			<orientation>horizontal</orientation>
+			<itemgap>{{8}}</itemgap>
+			<visible>Integer.IsGreater(Player.ChapterCount,1) + !String.IsEmpty(Window(home).Property(lm.chapter.name))</visible>
+			<control type="label">
+				<width max="{{510}}">auto</width>
+				<height>{{48}}</height>
+				<aligny>center</aligny>
+				<font>lm_menu</font>
+				<textcolor>FFFFFFFF</textcolor>
+				<label>$INFO[Window(home).Property(lm.chapter.name)]</label>
+			</control>
+			<control type="image">
+				<width>{{24}}</width>
+				<height>{{48}}</height>
+				<aspectratio>keep</aspectratio>
+				<texture colordiffuse="FFFFFFFF">lexmedia/icons/KeyboardArrowDown.png</texture>
+			</control>
+		</control>
 		<include content="LM_PlayerButton">
 			<param name="id">604</param>
 			<param name="x">{{206}}</param>

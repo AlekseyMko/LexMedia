@@ -15,7 +15,7 @@ from .text import quoted
 
 WINDOW, SHEET = 1132, 1131
 BESIDE_ICON = " " * 6
-AHEAD_STEPS, EARLY_S = 1200, 0.3
+NAP_S, EARLY_S = (0.1, 1), 0.3
 TICK_S, FOCUS_STEPS = 0.25, 40
 EPISODE = ["season", "episode", "tvshowid", "title"]
 FREE = "Window.IsActive(fullscreenvideo) + !System.HasActiveModalDialog"
@@ -64,30 +64,54 @@ def arrived(number_now):
     if not (number_now.isdigit() and count.isdigit()):
         return True
 
-    def there():
-        state = kodi.call("Player.GetProperties", {"playerid": 1, "properties": ["time", "totaltime"]})
-        now, whole = (seconds(state.get(name, {})) for name in ("time", "totaltime"))
-        return now + EARLY_S >= segments.start_of(int(number_now), int(count), xbmc.getInfoLabel("Player.Chapters"), whole)
-    kodi.wait_for(lambda: kodi.home().getProperty("lm.chapter") != number_now or there(), AHEAD_STEPS)
-    return kodi.home().getProperty("lm.chapter") == number_now and there()
+    monitor, film = xbmc.Monitor(), playing_file()
+    while kodi.home().getProperty("lm.chapter") == number_now and film and playing_file() == film:
+        now, whole = times()
+        ahead = segments.start_of(int(number_now), int(count), xbmc.getInfoLabel("Player.Chapters"), whole) - EARLY_S - now
+        if ahead <= 0:
+            return True
+        if monitor.waitForAbort(min(max(ahead, NAP_S[0]), NAP_S[1])):
+            return False
+    return False
+
+
+def times():
+    """Where the picture is and how long the film is, in seconds."""
+    state = kodi.call("Player.GetProperties", {"playerid": 1, "properties": ["time", "totaltime"]})
+    return [seconds(state.get(name, {})) for name in ("time", "totaltime")]
 
 
 def seconds(clock):
-    return clock.get("hours", 0) * 3600 + clock.get("minutes", 0) * 60 + clock.get("seconds", 0)
+    return clock.get("hours", 0) * 3600 + clock.get("minutes", 0) * 60 + clock.get("seconds", 0) + clock.get("milliseconds", 0) / 1000
+
+
+def in_place(number_now, kind):
+    count = xbmc.getInfoLabel("Player.ChapterCount")
+    if not (number_now.isdigit() and count.isdigit()):
+        return True
+    return segments.in_place(kind, int(number_now), int(count), xbmc.getInfoLabel("Player.Chapters"), times()[1])
 
 
 def chapter(_=""):
     """The film has entered another chapter, as far as Kodi has read it: that is some seconds before the picture gets there."""
-    number_now = xbmc.getInfoLabel("Player.Chapter")
+    number_now, name = xbmc.getInfoLabel("Player.Chapter"), xbmc.getInfoLabel("Player.ChapterName")
     kodi.home().setProperty("lm.chapter", number_now)
-    kind = segments.kind_of(xbmc.getInfoLabel("Player.ChapterName"), xbmc.getInfoLabel("Skin.String(intro_pattern)"), xbmc.getInfoLabel("Skin.String(credits_pattern)"))
-    if kind and not arrived(number_now):
+    kodi.home().setProperty("lm.chapter.path", playing_file())
+    kind = segments.kind_of(name, xbmc.getInfoLabel("Skin.String(intro_pattern)"), xbmc.getInfoLabel("Skin.String(credits_pattern)"),
+                            lambda found: in_place(number_now, found))
+    if not kind:
+        withdraw()
+    if not arrived(number_now):
+        return
+    if number_now.isdigit():
+        kodi.home().setProperty("lm.chapter.name", name or xbmc.getLocalizedString(25010).format(int(number_now)))
+    if not kind:
         return
     if kind == "credits" and video_sleep.blocks_next():
         withdraw()
     elif kind == "credits" and segments.next_at_credits(mode("credits")) and (after := upcoming()):
         offer("next", after)
-    elif kind and mode(kind) != "off":
+    elif mode(kind) != "off":
         offer(kind)
     else:
         withdraw()

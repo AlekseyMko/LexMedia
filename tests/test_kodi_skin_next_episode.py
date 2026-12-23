@@ -47,6 +47,7 @@ class Kodi:
         self.coming, self.covered_for, self.covers = {}, 0, []
         self.opens_file, self.start_fails, self.counted_before = False, False, False
         self.pressed = -10
+        self.number, self.count, self.ranges, self.clock, self.length, self.moving, self.waits = "", "", "", 0.0, 0, True, []
 
     getProperty = lambda self, name: self.properties.get(name, "")
     setProperty = lambda self, name, value: self.properties.__setitem__(name, value)
@@ -84,7 +85,14 @@ class Kodi:
     def label(self, name):
         film = self.film or {}
         return {"Player.Filenameandpath": film.get("file", ""), "Player.FilenameAndPath": film.get("file", ""), "Player.TimeRemaining(secs)": str(self.left),
-                "Player.Chapter": "2" if self.chapter else "", "Player.ChapterName": self.chapter}.get(name, "")
+                "Player.Chapter": self.number or ("2" if self.chapter else ""), "Player.ChapterName": self.chapter,
+                "Player.ChapterCount": self.count, "Player.Chapters": self.ranges}.get(name, "")
+
+    def position(self):
+        def clock(seconds):
+            whole = int(seconds)
+            return {"hours": whole // 3600, "minutes": whole // 60 % 60, "seconds": whole % 60, "milliseconds": int(seconds * 1000) % 1000}
+        return {"time": clock(self.clock), "totaltime": clock(self.length)} if self.length else {}
 
     def builtin(self, command, wait=False):
         self.done.append(command)
@@ -126,7 +134,7 @@ class Kodi:
         method, asked = request["method"], request["params"]
         self.asked.append(method)
         self.wanted[method] = asked.get("properties", [])
-        answer = {"Player.GetItem": {"item": self.film}, "Settings.GetSettingValue": {"value": self.plays_on},
+        answer = {"Player.GetItem": {"item": self.film}, "Player.GetProperties": self.position(),"Settings.GetSettingValue": {"value": self.plays_on},
                   "VideoLibrary.GetEpisodes": {"episodes": self.episodes}, "VideoLibrary.GetTVShowDetails": {"tvshowdetails": {"title": "Paper Cities"}},
                   "VideoLibrary.GetSeasons": {"seasons": [{"season": one, "seasonid": 70 + one, "title": f"Season {one}"} for one in sorted({one["season"] for one in self.episodes})]},
                   "VideoLibrary.GetSeasonDetails": {"seasondetails": {"season": asked.get("seasonid", 70) - 70, "tvshowid": 7, "title": "Season"}},
@@ -135,6 +143,8 @@ class Kodi:
 
     def wait(self, seconds):
         self.now += seconds
+        self.waits.append(seconds)
+        self.clock += seconds if self.moving else 0
         self.left = max(1, self.left - seconds)
         self.covered_for = self.covered_for + 1 if self.cover_is_asked_for() else 0
         self.coming = {what: waits - 1 for what, waits in self.coming.items()}
@@ -160,7 +170,7 @@ def kodi(monkeypatch):
     monkeypatch.setitem(sys.modules, "xbmc", SimpleNamespace(
         getInfoLabel=state.label, getCondVisibility=state.sees, executebuiltin=state.builtin, executeJSONRPC=state.rpc, getLanguage=lambda _: "English (UK)",
         getSkinDir=lambda: "skin.lexmedia", Monitor=lambda: SimpleNamespace(waitForAbort=state.wait), ENGLISH_NAME=1, LOGWARNING=2, log=lambda *_: None,
-        getLocalizedString=str))
+        getLocalizedString=lambda ident: {25010: "Chapter {0:d}"}.get(ident, str(ident))))
     monkeypatch.setitem(sys.modules, "xbmcgui", SimpleNamespace(Window=lambda _: state, WindowXMLDialog=object))
     for name in ("xbmcvfs", "xbmcaddon", "xbmcplugin"):
         monkeypatch.setitem(sys.modules, name, ModuleType(name))
@@ -1164,3 +1174,104 @@ def test_the_words_of_the_page_and_the_switch_are_there_in_every_language(code):
     assert segments.PAGE[code]["next"]
     assert settings.own("next_episode")[code]
     assert settings.entries()["auto_play_next_episode"]["title"][code] in settings.own("next_episode_note")[code]
+
+
+ARRIVES_AT = 10 - 0.3
+
+
+def read_ahead(kodi, number="2", name="Credits and more", clock=4.0):
+    """Kodi has read the chapter that begins at 10 s of 100; the picture is still before it."""
+    kodi.number, kodi.count, kodi.ranges, kodi.chapter = number, "3", "0,10,10,50", name
+    kodi.clock, kodi.length = clock, 100
+    kodi.properties["lm.chapter.name"] = "Prologue"
+
+
+def named(kodi):
+    return kodi.getProperty("lm.chapter.name")
+
+
+def test_the_name_of_the_chapter_is_written_when_the_picture_arrives_and_not_before(kodi):
+    read_ahead(kodi)
+    seen = []
+    kodi.later = [(5, lambda: seen.append(named(kodi)))]
+    kodi.module("prompt").chapter()
+    assert seen == ["Prologue"] and named(kodi) == "Credits and more"
+    assert ARRIVES_AT <= kodi.clock < ARRIVES_AT + 0.11
+    assert all(0.1 <= nap <= 1 for nap in kodi.waits) and len(kodi.waits) < 10, "it sleeps towards the start"
+
+
+def test_a_jump_back_while_waiting_leaves_the_name_of_the_older_chapter(kodi):
+    read_ahead(kodi)
+    kodi.later = [(2, lambda: kodi.setProperty("lm.chapter", "1"))]
+    kodi.module("prompt").chapter()
+    assert named(kodi) == "Prologue" and kodi.now < 3.1
+
+
+def test_a_long_pause_before_a_chapter_keeps_its_name_waiting(kodi):
+    read_ahead(kodi)
+    kodi.moving = False
+    kodi.later = [(50, lambda: setattr(kodi, "moving", True))]
+    kodi.module("prompt").chapter()
+    assert named(kodi) == "Credits and more"
+
+
+@pytest.mark.parametrize("instead", [None, "another film"])
+def test_the_wait_for_a_chapter_ends_with_its_film(kodi, instead):
+    read_ahead(kodi)
+    kodi.moving = False
+    kodi.later = [(5, lambda: setattr(kodi, "film", instead and {**kodi.film, "file": "/films/a.mkv"}))]
+    kodi.module("prompt").chapter()
+    assert named(kodi) == "Prologue" and kodi.now < 6.1
+
+
+def test_the_same_chapter_number_of_the_next_film_in_a_playlist_is_another_chapter(kodi, skin_built):
+    kodi.module("prompt").chapter()
+    assert kodi.getProperty("lm.chapter.path") == kodi.film["file"]
+    timer = built_timers(skin_built)["lm_chapter"]
+    same = ("String.IsEqual(Player.Chapter,Window(home).Property(lm.chapter))", "String.IsEqual(Player.FilenameAndPath,Window(home).Property(lm.chapter.path))")
+    assert timer.findtext("start").endswith(f" + [!{same[0]} | !{same[1]}]") and timer.findtext("stop").endswith(f" | [{same[0]} + {same[1]}]")
+
+
+def test_an_unnamed_chapter_gets_its_number(kodi):
+    read_ahead(kodi, name="")
+    kodi.module("prompt").chapter()
+    assert named(kodi) == "Chapter 2" and kodi.done == []
+
+
+def test_the_button_of_the_chapter_before_goes_before_the_wait_of_one_with_nothing_to_skip(kodi):
+    read_ahead(kodi)
+    kodi.properties["lm.prompt"], seen = "intro", []
+    kodi.later = [(1, lambda: seen.append(kodi.getProperty("lm.prompt")))]
+    kodi.module("prompt").chapter()
+    assert seen == [""]
+
+
+@pytest.mark.parametrize("name, number, offered", [("Intro", "2", ["intro"]), ("Intro", "3", []), ("Credits", "2", []), ("Credits", "3", ["credits"])])
+def test_the_usual_names_are_taken_only_where_such_a_chapter_can_be(kodi, monkeypatch, name, number, offered):
+    read_ahead(kodi, number=number, name=name, clock=90)
+    kodi.ranges, kodi.entries, seen = "0,10,10,80", 3, []
+    monkeypatch.setattr(kodi.module("prompt"), "offer", lambda kind, after=None: seen.append(kind))
+    kodi.module("prompt").chapter()
+    assert seen == offered and named(kodi) == name
+
+
+def test_the_name_goes_with_its_film(skin_built):
+    gone = built_timers(skin_built)["lm_prompt_gone"]
+    assert "ClearProperty(lm.chapter.name,home)" in [action.text for action in gone.findall("onstop")]
+
+
+@pytest.mark.parametrize("canvas", ["xml", "uhd"])
+def test_the_player_names_the_chapter_between_its_buttons(skin_built, canvas):
+    window = ET.parse(skin_built / canvas / "VideoOSD.xml").getroot()
+    label = "$INFO[Window(home).Property(lm.chapter.name)]"
+    hint = next(group for group in window.iter("control") if group.get("type") == "grouplist" and group.findtext("control/label") == label)
+    assert hint.findtext("visible") == "Integer.IsGreater(Player.ChapterCount,1) + !String.IsEmpty(Window(home).Property(lm.chapter.name))"
+    text, arrow = hint.findall("control")
+    assert (text.get("type"), arrow.get("type")) == ("label", "image") and hint.get("id") is None
+    assert arrow.findtext("texture") == "lexmedia/icons/KeyboardArrowDown.png"
+    buttons = {node.findtext("param[@name='id']"): {param.get("name"): param.text for param in node.findall("param")}
+               for node in window.iter("include") if node.get("content") == "LM_PlayerButton"}
+    widest = float(text.find("width").get("max")) + float(hint.findtext("itemgap")) + float(arrow.findtext("width"))
+    assert widest <= float(hint.findtext("width"))
+    assert float(hint.findtext("left")) + float(hint.findtext("width")) < float(buttons["608"]["x"])
+    assert (buttons["607"]["next"], buttons["608"]["prev"]) == ("608", "607")

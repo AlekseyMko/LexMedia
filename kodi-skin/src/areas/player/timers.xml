@@ -2,8 +2,8 @@
 	<timer>
 		<name>lm_chapter</name>
 		<description>Each chapter that is entered may be one to skip</description>
-		<start>Player.HasVideo + Window.IsActive(fullscreenvideo) + !String.IsEqual(Player.Chapter,Window(home).Property(lm.chapter))</start>
-		<stop>!Player.HasVideo | !Window.IsActive(fullscreenvideo) | String.IsEqual(Player.Chapter,Window(home).Property(lm.chapter))</stop>
+		<start>Player.HasVideo + Window.IsActive(fullscreenvideo) + [!String.IsEqual(Player.Chapter,Window(home).Property(lm.chapter)) | !String.IsEqual(Player.FilenameAndPath,Window(home).Property(lm.chapter.path))]</start>
+		<stop>!Player.HasVideo | !Window.IsActive(fullscreenvideo) | [String.IsEqual(Player.Chapter,Window(home).Property(lm.chapter)) + String.IsEqual(Player.FilenameAndPath,Window(home).Property(lm.chapter.path))]</stop>
 		<onstart>LexMedia(chapter)</onstart>
 	</timer>
 	<timer>
@@ -36,6 +36,7 @@
 		<onstart>SetProperty(lm.film.path,$ESCINFO[Player.FilenameAndPath],home)</onstart>
 		<onstart>LexMedia(film_started)</onstart>
 		<onstop>ClearProperty(lm.chapter,home)</onstop>
+		<onstop>ClearProperty(lm.chapter.name,home)</onstop>
 		<onstop>LexMedia(prompt_away)</onstop>
 	</timer>
 	<timer>
