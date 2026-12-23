@@ -149,13 +149,13 @@ def apply(entry, given):
     current = {setting: read_kodi(setting) for setting in {entry["setting"]}}
     if entry.get("conv") == "whitelist":
         current[settingmap.OPTIONS + entry["setting"]] = whitelist_modes(entry["setting"])
-    written = settingmap.writes(entry, given, current)
-    for setting, text in written.items():
+    for setting, text in settingmap.writes(entry, given, current).items():
         write_kodi(setting, text)
     if entry["setting"] == settingmap.SEEK:
+        held = read_kodi(settingmap.SEEK)
         for one in entries().values():
             if one.get("setting") == settingmap.SEEK:
-                mirror_setting(one, settingmap.to_original(one, written[settingmap.SEEK]))
+                mirror_setting(one, settingmap.to_original(one, held))
         return
     mirror_setting(entry, given)
 

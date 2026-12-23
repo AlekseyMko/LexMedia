@@ -67,30 +67,33 @@ def clamp(value, entry):
     return min(max(value, entry.get("min", value)), entry.get("max", value))
 
 
-def positive_steps(kodi):
-    return sorted({abs(int(step)) for step in kodi.split(",") if step.strip()})
+def steps_each_way(kodi):
+    """How far each press in a row goes, back and forward. Kodi's own page of settings lets the two differ."""
+    steps = {int(step) for step in kodi.split(",") if step.strip()}
+    return sorted(-step for step in steps if step < 0), sorted(step for step in steps if step > 0)
 
 
 def seek_value(entry, kodi):
-    steps = positive_steps(kodi)
+    back, forward = steps_each_way(kodi)
+    steps = forward or back
     if not steps:
         return ""
-    if entry["id"] == "seek_time_small":
-        return str(steps[0])
-    return str(steps[1] if len(steps) > 1 else steps[0])
+    return str(steps[0] if entry["id"] == "seek_time_small" else steps[min(1, len(steps) - 1)])
 
 
 def seek_write(entry, given, current):
-    steps = positive_steps(current.get(SEEK, "10,30"))
-    small, large = steps[0], steps[1] if len(steps) > 1 else steps[0]
+    """Only the first or the second step changes. The later ones stay, but for those that the new step passes."""
     value = int(clamp(int(given), entry))
-    if entry["id"] == "seek_time_small":
-        small = value
-    else:
-        large = value
-    large = max(large, small)
-    ordered = sorted({small, large})
-    return {SEEK: ",".join([f"-{step}" for step in reversed(ordered)] + [str(step) for step in ordered])}
+
+    def changed(steps):
+        if entry["id"] == "seek_time_small":
+            return [value, *(step for step in steps[1:] if step > value)]
+        if steps and value <= steps[0]:
+            return steps
+        return [*steps[:1], value, *(step for step in steps[2:] if step > value)]
+
+    back, forward = map(changed, steps_each_way(current.get(SEEK, "")))
+    return {SEEK: ",".join(map(str, [*(-step for step in reversed(back)), *forward]))}
 
 
 def number_to_original(entry, kodi):

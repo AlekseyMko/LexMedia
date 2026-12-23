@@ -18,19 +18,26 @@ def entry(name):
     return ENTRIES[name]
 
 
-def test_seek_steps_read_both_sizes_and_write_both_signs():
-    steps = "-600,-300,-180,-60,-30,-10,10,30,60,180,300,600"
-    assert settingmap.to_original(entry("seek_time_small"), steps) == "10"
-    assert settingmap.to_original(entry("seek_time_large"), steps) == "30"
-    written = settingmap.writes(entry("seek_time_small"), "15", {"videoplayer.seeksteps": steps})
-    assert written == {"videoplayer.seeksteps": "-30,-15,15,30"}
-    written = settingmap.writes(entry("seek_time_large"), "45", {"videoplayer.seeksteps": "-30,-15,15,30"})
-    assert written == {"videoplayer.seeksteps": "-45,-15,15,45"}
+USUAL_STEPS = "-600,-300,-180,-60,-30,-10,10,30,60,180,300,600"
 
 
-def test_seek_steps_stay_ordered_when_the_large_one_is_not_larger():
-    written = settingmap.writes(entry("seek_time_small"), "60", {"videoplayer.seeksteps": "-30,-10,10,30"})
-    assert written == {"videoplayer.seeksteps": "-60,60"}
+@pytest.mark.parametrize("size, given, before, after", [
+    ("small", "15", USUAL_STEPS, "-600,-300,-180,-60,-30,-15,15,30,60,180,300,600"),
+    ("large", "45", USUAL_STEPS, "-600,-300,-180,-60,-45,-10,10,45,60,180,300,600"),
+    ("large", "90", USUAL_STEPS, "-600,-300,-180,-90,-10,10,90,180,300,600"),  # 60 would be the second step otherwise
+    ("small", "30", USUAL_STEPS, "-600,-300,-180,-60,-30,30,60,180,300,600"),
+    ("small", "60", "-30,-10,10,30", "-60,60"),
+    ("large", "10", USUAL_STEPS, USUAL_STEPS),  # no longer than the short one
+    ("large", "45", "-10,10", "-45,-10,10,45"),
+    ("small", "15", "-20,-7,30,60", "-20,-15,15,60")])  # somebody goes back in other steps than forward
+def test_a_jump_changes_its_own_step_and_keeps_the_others(size, given, before, after):
+    """Kodi takes the next step with every further press, and its own page of settings offers all of them."""
+    assert settingmap.writes(entry(f"seek_time_{size}"), given, {"videoplayer.seeksteps": before}) == {"videoplayer.seeksteps": after}
+
+
+@pytest.mark.parametrize("steps, small, large", [(USUAL_STEPS, "10", "30"), ("-60,60", "60", "60"), ("-20,-7,30,60", "30", "60"), ("-20,-7", "7", "20"), ("", "", "")])
+def test_the_jumps_are_the_first_two_steps_forward(steps, small, large):
+    assert [settingmap.to_original(entry(f"seek_time_{size}"), steps) for size in ("small", "large")] == [small, large]
 
 
 def test_style_bits_are_one_setting_for_bold_and_italic():
@@ -122,27 +129,28 @@ def test_the_background_is_off_while_kodi_hides_its_opacity(monkeypatch, given, 
     assert written == {"k_subtitle_background_opacity": shown}
 
 
-@pytest.mark.parametrize("name, given, steps, shown", [
-    ("seek_time_large", "10", [-15, 15], {"small": "15", "large": "15"}), ("seek_time_small", "60", [-60, 60], {"small": "60", "large": "60"}),
-    ("seek_time_large", "90", [-90, -15, 15, 90], {"small": "15", "large": "90"})])
-def test_both_jumps_show_what_kodi_got(monkeypatch, name, given, steps, shown):
+@pytest.mark.parametrize("name, given, accepts, steps, shown", [
+    ("seek_time_large", "90", True, [-600, -90, -10, 10, 90, 600], ("10", "90")), ("seek_time_small", "60", True, [-600, -60, 60, 600], ("60", "600")),
+    ("seek_time_large", "10", True, [-600, -30, -10, 10, 30, 600], ("10", "30")), ("seek_time_small", "15", False, [-600, -30, -10, 10, 30, 600], ("10", "30"))])
+def test_both_jumps_show_what_kodi_holds_after_the_change(monkeypatch, name, given, accepts, steps, shown):
     with patch.dict(sys.modules, {name: Mock() for name in ("xbmc", "xbmcaddon", "xbmcgui", "xbmcvfs")}):
         sys.modules["xbmcgui"].WindowXMLDialog = object
         from lexmedia import area_settings
 
-        written, mirrored = [], {}
+        held, mirrored = {"videoplayer.seeksteps": [-600, -30, -10, 10, 30, 600]}, {}
 
         def call(method, params):
-            if method == "Settings.SetSettingValue":
-                written.append(params)
-            return {"value": [-30, -15, 15, 30]}
+            if method == "Settings.SetSettingValue" and accepts:
+                assert all(isinstance(step, int) for step in params["value"]), "Kodi refuses a step that is text"
+                held[params["setting"]] = params["value"]
+            return {"value": held[params["setting"]]}
 
         monkeypatch.setattr(area_settings, "entries", lambda: ENTRIES)
         monkeypatch.setattr(area_settings.kodi, "call", call)
         monkeypatch.setattr(area_settings, "mirror", mirrored.__setitem__)
         area_settings.apply(entry(name), given)
-    assert written == [{"setting": "videoplayer.seeksteps", "value": steps}]
-    assert mirrored == {f"k_seek_time_{size}": value for size, value in shown.items()}
+    assert held == {"videoplayer.seeksteps": steps}
+    assert mirrored == {"k_seek_time_small": shown[0], "k_seek_time_large": shown[1]}
 
 
 def test_every_number_is_asked_for_in_the_same_way():
