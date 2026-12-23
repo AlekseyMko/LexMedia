@@ -6,7 +6,7 @@ from . import titles
 from .chapter_names import CREDITS, INTRO
 from .translations import HELPER
 
-INTRO_LONGEST_S = 180
+INTRO_LONGEST_S = 300
 TEXTS = HELPER["segments"]["TEXTS"]
 PAGE = HELPER["segments"]["PAGE"]
 SHOWN_S = {"intro": 7, "credits": 7, "next": 8}

@@ -120,12 +120,12 @@ def test_an_intro_begins_in_the_first_half(start, placed):
     assert segments.in_place("intro", 2, 3, ranges_of(0, start, start + 5), 1000) is placed
 
 
-@pytest.mark.parametrize("end, placed", [(28, True), (28.1, False)])
-def test_an_intro_is_three_minutes_at_most(end, placed):
+@pytest.mark.parametrize("end, placed", [(40, True), (40.1, False)])
+def test_an_intro_is_five_minutes_at_most(end, placed):
     assert segments.in_place("intro", 2, 3, ranges_of(0, 10, end), 1000) is placed
 
 
-@pytest.mark.parametrize("duration, placed", [(360, True), (362, False)])
+@pytest.mark.parametrize("duration, placed", [(600, True), (602, False)])
 def test_the_last_chapter_ends_with_the_film(duration, placed):
     assert segments.in_place("intro", 2, 2, ranges_of(0, 50), duration) is placed
 

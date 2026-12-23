@@ -1,3 +1,3 @@
 - The player shows the name of the current chapter with a down arrow between its buttons. A chapter without a name shows its number. Down opens the list of chapters as before.
 - Intros and credits are recognised by more chapter names, in 15 languages. The whole title has to match, so a chapter called **Opening Night** or **Credit Card** is no longer taken for one. Your own patterns in the settings work as before.
-- With these built-in names, credits are only offered in the last quarter of a film, and an intro only in its first half and when it takes three minutes at most.
+- With these built-in names, credits are only offered in the last quarter of a film, and an intro only in its first half and when it takes five minutes at most.
