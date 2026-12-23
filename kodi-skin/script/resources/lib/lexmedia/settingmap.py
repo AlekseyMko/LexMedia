@@ -82,17 +82,18 @@ def seek_value(entry, kodi):
 
 
 def seek_write(entry, given, current):
-    """Only the first or the second step changes. The later ones stay, but for those that the new step passes."""
-    value = int(clamp(int(given), entry))
+    """Only the first or the second step changes. The later ones stay, but for those that the new step passes. A single step is both jumps at once."""
+    value, held = int(clamp(int(given), entry)), current.get(SEEK, "")
+    short = entry["id"] == "seek_time_small"
+    if not short and value <= int(seek_value({"id": "seek_time_small"}, held) or 0):
+        return {SEEK: held}
 
     def changed(steps):
-        if entry["id"] == "seek_time_small":
-            return [value, *(step for step in steps[1:] if step > value)]
-        if steps and value <= steps[0]:
-            return steps
-        return [*steps[:1], value, *(step for step in steps[2:] if step > value)]
+        if short:
+            return [value, *(step for step in steps[1:] or steps if step > value)]
+        return steps if steps and value <= steps[0] else [*steps[:1], value, *(step for step in steps[2:] if step > value)]
 
-    back, forward = map(changed, steps_each_way(current.get(SEEK, "")))
+    back, forward = map(changed, steps_each_way(held))
     return {SEEK: ",".join(map(str, [*(-step for step in reversed(back)), *forward]))}
 
 

@@ -29,6 +29,8 @@ USUAL_STEPS = "-600,-300,-180,-60,-30,-10,10,30,60,180,300,600"
     ("small", "60", "-30,-10,10,30", "-60,60"),
     ("large", "10", USUAL_STEPS, USUAL_STEPS),  # no longer than the short one
     ("large", "45", "-10,10", "-45,-10,10,45"),
+    ("small", "15", "-60,60", "-60,-15,15,60"),  # the one step was the long jump too, and that stays
+    ("large", "10", "-20,-7,30,60", "-20,-7,30,60"),  # no longer than the short one that is shown
     ("small", "15", "-20,-7,30,60", "-20,-15,15,60")])  # somebody goes back in other steps than forward
 def test_a_jump_changes_its_own_step_and_keeps_the_others(size, given, before, after):
     """Kodi takes the next step with every further press, and its own page of settings offers all of them."""
