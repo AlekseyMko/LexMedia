@@ -7,6 +7,7 @@ A playlist and an episode on repeat go on by themselves, so they get no button f
 At the end of an episode the button only shows how long the film still runs: the next one waits in Kodi's list, see up_next.
 """
 import os
+import threading
 import time
 
 import xbmc
@@ -22,6 +23,8 @@ FREE = "Window.IsActive(fullscreenvideo) + !System.HasActiveModalDialog"
 KEY_IN_PANEL = "Window.IsActive(videoosd) + !System.IdleTime(1)"
 REPEATS = "Playlist.IsRepeat(video) | Playlist.IsRepeatOne(video)"
 OFFERED_AGAIN_S = 60  # with more than this to go the skin's timer lm_near_end is ready to call again
+CHAPTER_STEPS = 40
+lock = threading.RLock()  # each call of the skin has a thread of its own: a button is put up or taken away as a whole
 follows = {}  # the file that plays: its next episode. A long show is read once for each film; the start of a film empties it
 
 
@@ -105,8 +108,15 @@ def in_place(number_now, kind):
     return segments.in_place(kind, int(number_now), int(count), xbmc.getInfoLabel("Player.Chapters"), times()[1])
 
 
+def between_chapters():
+    """Kodi counts 0 before the first chapter and also in the first moment of every film."""
+    return xbmc.getInfoLabel("Player.ChapterCount").strip("0") and not xbmc.getInfoLabel("Player.Chapter").strip("0")
+
+
 def chapter(_=""):
     """The film has entered another chapter, as far as Kodi has read it: that is some seconds before the picture gets there."""
+    if kodi.home().getProperty("lm.chapter.path") != playing_file():
+        kodi.wait_for(lambda: not between_chapters(), CHAPTER_STEPS)
     number_now, name = xbmc.getInfoLabel("Player.Chapter"), xbmc.getInfoLabel("Player.ChapterName")
     kodi.home().setProperty("lm.chapter", number_now)
     kodi.home().setProperty("lm.chapter.path", playing_file())
@@ -190,13 +200,14 @@ def offer(kind, after=None, at_end=False):
     if kind != "next" and not segments.counts_down(segments.skip_key(kind, kodi.home().getProperty("lm.chapter")), skipped()):
         left = None
     text, shown = BESIDE_ICON + segments.text_of(kind, kodi.spoken(), after), 0
-    put(".stop", "")
-    put(".token", token)
-    put(".film", file)
-    put(".episode", str(after["episodeid"]) if after else "")
-    put(".counts", "" if left is None else "1")
-    put(".text", text if left is None else f"{text}  {left}")
-    put("", kind)
+    with lock:
+        put(".stop", "")
+        put(".token", token)
+        put(".film", file)
+        put(".episode", str(after["episodeid"]) if after else "")
+        put(".counts", "" if left is None else "1")
+        put(".text", text if left is None else f"{text}  {left}")
+        put("", kind)
     if left == 0:
         press()
         return
@@ -214,7 +225,7 @@ def offer(kind, after=None, at_end=False):
         same = playing_file() == file
         jumped_back = at_end and same and (remaining or 0) > OFFERED_AGAIN_S
         if kind == "next" and (jumped_back or not same or video_sleep.blocks_next()):
-            withdraw(at_once=True)
+            withdraw(at_once=True, when=lambda: get(".token") == token)
             if jumped_back:
                 up_next.take_out()
             return
@@ -280,15 +291,18 @@ def close(at_once=False):
 
 def film_gone(_=""):
     """The button goes with its film. The next one may have brought a button of its own already."""
-    if get(".film") != playing_file():
-        withdraw()
+    withdraw(when=lambda: get(".film") != playing_file())
 
 
-def withdraw(_="", at_once=False):
-    refocus()
-    for name in (".token", ".film", "",".text", ".episode", ".counts", ".stop"):
-        put(name, "")
-    close(at_once)
+def withdraw(_="", at_once=False, when=lambda: True):
+    """when: asked in the same breath, so that no new button is taken for the old one."""
+    with lock:
+        if not when():
+            return
+        refocus()
+        for name in (".token", ".film", "", ".text", ".episode", ".counts", ".stop"):
+            put(name, "")
+        close(at_once)
 
 
 def skipped():

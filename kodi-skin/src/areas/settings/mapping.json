@@ -536,8 +536,8 @@
    "kind": "number",
    "name": "skip_delay",
    "description": {
-    "en": "Countdown on the skip button when skipping is automatic",
-    "ru": "Отсчёт на кнопке пропуска, если пропускать автоматически"
+    "en": "Countdown on the button when skipping automatically",
+    "ru": "Отсчёт на кнопке при автоматическом пропуске"
    },
    "default": 5,
    "min": 1,
@@ -887,12 +887,12 @@
     "ru": "Дать экрану время переключиться до начала видео"
    },
    "min": 0,
-   "max": 2,
-   "steps": [0, 1, 2],
+   "max": 20,
+   "steps": [0, 1, 2, 3, 5],
    "conv": "tenths",
    "visible": "!String.IsEmpty(Skin.String(k_match_refresh_rate)) | !String.IsEmpty(Skin.String(k_match_content_resolution))",
    "status": "works",
-   "note": "Kodi allows 0 to 2 s"
+   "note": "Kodi allows 0 to 20 s in tenths; a part of a second is shown as 1 s"
   },
   "match_content_resolution": {
    "how": "kodi",

@@ -117,7 +117,7 @@ The status `works` marks an implemented setting. A `table` entry stores a settin
 | `click_video_toggles_playback` | interface | video_playback | Click to pause or play | skin setting `click_pauses` (set = on) | works | a click on the film, and on the empty part of the panel, plays or pauses |
 | `match_refresh_rate` | player | video_playback | Sync display refresh rate | Kodi setting `videoplayer.adjustrefreshrate` | works |  |
 | `match_dynamic_range` | player | video_playback | Match video dynamic range | dropped | dropped | no counterpart in Kodi on Linux |
-| `display_switch_delay` | player | video_playback | Pause after display changes | Kodi setting `videoscreen.delayrefreshchange` | works | Kodi allows 0 to 2 s |
+| `display_switch_delay` | player | video_playback | Pause after display changes | Kodi setting `videoscreen.delayrefreshchange` | works | Kodi allows 0 to 20 s in tenths; a part of a second is shown as 1 s |
 | `always_keep_sidebar_open` | interface | appearance | Keep sidebar expanded | dropped | dropped | Plezy does not offer it on a television either, and it does nothing here |
 | `auto_pip` | player | video_playback | Automatic picture-in-picture | dropped | dropped | no picture in picture in Kodi |
 | `subtitle_render_resolution` | player | subtitle_styling | Subtitle rendering size | dropped | dropped | no counterpart in Kodi |

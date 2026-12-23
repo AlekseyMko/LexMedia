@@ -1502,21 +1502,29 @@ def test_the_helper_hears_of_the_next_episode_when_kodi_goes_on_without_a_break(
 
 
 @pytest.mark.parametrize("name", ["play_next_countdown", "auto_skip_delay", "rewind_on_resume", "display_switch_delay"])
-def test_a_delay_says_what_it_is_for_in_every_language(name):
+def test_a_delay_says_what_it_is_for_in_every_language(skin_built, name):
     from builder.areas import settings
+    from PIL import ImageFont
     row = next(row for row in settings.page_rows("video_playback") if row["id"] == name)
     said = [row["description"][code] for code in languages.CODES]
     assert all(said) and len(set(said)) == len(said), "every language has its own words"
+    small = next(font for font in ET.parse(skin_built / "xml/Font.xml").iter("font") if font.findtext("name") == "lm_caption")
+    drawn = ImageFont.truetype(str(skin_built / "fonts" / small.findtext("filename")), int(small.findtext("size")))
+    room = [float(label.findtext("width")) for file in (skin_built / "xml").glob("*Settings*.xml") for label in ET.parse(file).iter("control")
+            if label.get("id") == str(2000 + row["control"])]
+    assert room, "no line for the small print"
+    wide = {text: drawn.getlength(text) * float(small.findtext("aspect")) for text in said}
+    assert not {text: width for text, width in wide.items() if width > min(room) - 12}, "Kodi would end it with dots"
 
 
-@pytest.mark.parametrize("name, unset", [("play_next_countdown", "5 $VAR"), ("rewind_on_resume", "$VAR")])
+@pytest.mark.parametrize("name, unset", [("play_next_countdown", "5 $VAR"), ("rewind_on_resume", "$VAR"), ("display_switch_delay", "$INFO")])
 def test_zero_is_shown_as_off(name, unset):
     from builder.areas import settings
     off = f"$VAR[{settings.text_variable(settings.off_label())}]"
     shown = ET.fromstring(f"<all>{settings.setting_variables()}</all>").find(f"variable[@name='LMV_{name}']")
     first, *_, last = shown.findall("value")
     assert first.get("condition").endswith(",0)") and first.text == off
-    assert last.get("condition") is None and last.text.startswith(unset) and (last.text == off) == (name == "rewind_on_resume")
+    assert last.text.startswith(unset) and (last.text == off) == (name == "rewind_on_resume")
 
 
 def test_the_page_goes_when_a_film_has_the_screen(skin_built):
@@ -1645,6 +1653,38 @@ def test_the_word_that_a_film_is_gone_takes_only_its_own_button_away(kodi):
                   (2, lambda: (setattr(kodi, "film", None), kodi.call("prompt_away"), seen.append(kodi.getProperty("lm.prompt"))))]
     kodi.module("prompt").chapter()
     assert seen == ["intro", ""]
+
+
+def test_the_button_of_the_next_film_is_not_lost_while_the_old_one_goes(kodi, monkeypatch):
+    """Both words of the skin reach the helper in the same moment, each in a thread of its own."""
+    prompt, refocus, threads = kodi.module("prompt"), kodi.module("prompt").refocus, []
+    kodi.properties.update({"lm.prompt": "next", "lm.prompt.film": kodi.film["file"], "lm.prompt.token": "old"})
+    kodi.film = kodi.episodes[1]
+
+    def meanwhile():
+        if not threads:
+            threads.append(threading.Thread(target=prompt.offer, args=("intro",)))
+            threads[0].start()
+            threads[0].join(.3)
+        refocus()
+
+    monkeypatch.setattr(prompt, "refocus", meanwhile)
+    prompt.film_gone()
+    threads[0].join(10)
+    assert not threads[0].is_alive() and kodi.getProperty("lm.prompt") == "intro" and kodi.getProperty("lm.prompt.film") == kodi.film["file"]
+
+
+def test_a_film_has_no_chapter_yet_in_its_first_moment(kodi):
+    read_ahead(kodi, number="00", name="", clock=0)
+    kodi.later = [(.5, lambda: (setattr(kodi, "number", "01"), setattr(kodi, "chapter", "Intro")))]
+    kodi.module("prompt").chapter()
+    assert kodi.getProperty("lm.chapter") == "01" and named(kodi) == "Intro" and kodi.getProperty("lm.prompt") == "intro"
+
+
+def test_a_film_whose_first_chapter_begins_later_is_not_waited_for_long(kodi):
+    read_ahead(kodi, number="00", name="", clock=0)
+    kodi.module("prompt").chapter()
+    assert kodi.getProperty("lm.chapter") == "00" and named(kodi) == "" and .9 < kodi.now < 1.5
 
 
 def test_the_name_goes_with_its_film(skin_built):

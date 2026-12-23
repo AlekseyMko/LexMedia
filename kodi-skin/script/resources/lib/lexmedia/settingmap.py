@@ -89,7 +89,7 @@ def number_to_original(entry, kodi):
     elif conv == "border":
         value = value * 3 / 25
     elif conv == "tenths":
-        value = value / 10
+        value = max(value / 10, 1) if value else 0  # a pause of a part of a second is not Off
     return str(int(clamp(round(value), entry)))
 
 

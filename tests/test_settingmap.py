@@ -47,7 +47,7 @@ def test_background_opacity_turns_the_box_on_and_off():
 
 @pytest.mark.parametrize("name, kodi, given", [
     ("subtitle_position", "4.95", "90"), ("subtitle_position", "0", "100"), ("subtitle_border_size", "25", "3"),
-    ("display_switch_delay", "10", "1"), ("audio_channel_limit", "8", "SURROUND_51"), ("auto_play_next_episode", "1,2", "1"),
+    ("display_switch_delay", "10", "1"), ("display_switch_delay", "0", "0"), ("display_switch_delay", "4", "1"), ("display_switch_delay", "70", "7"), ("audio_channel_limit", "8", "SURROUND_51"), ("auto_play_next_episode", "1,2", "1"),
     ("auto_play_next_episode", "", ""), ("match_refresh_rate", "0", ""), ("match_refresh_rate", "2", "1"),
     ("subtitle_use_margins", "2", "1"), ("subtitle_use_margins", "1", ""), ("startup_section", "10025", "LIBRARIES"), ("startup_section", "10700", "LIVE_TV"),
     ("language", "resource.language.ru_ru", "ru"), ("sub_ass_override", "3", "FORCE")])
@@ -67,7 +67,7 @@ def test_original_values_become_kodis(name, given, written):
 
 def test_the_value_of_a_number_is_kept_in_its_range():
     assert settingmap.writes(entry("subtitle_font_size"), "500", {}) == {"subtitles.fontsize": "74"}
-    assert settingmap.writes(entry("display_switch_delay"), "9", {}) == {"videoscreen.delayrefreshchange": "20"}
+    assert settingmap.writes(entry("display_switch_delay"), "99", {}) == {"videoscreen.delayrefreshchange": "200"}
 
 
 CHOICES = json.loads((LIB.parent / "i18n/choices.json").read_text(encoding="utf-8"))["entries"]
@@ -78,7 +78,7 @@ CHOICES = json.loads((LIB.parent / "i18n/choices.json").read_text(encoding="utf-
     ("play_next_countdown", "0", "ru", ["Выкл.", "3 с", "5 с", "10 с", "15 с", "20 с", "30 с"], "Выкл."),
     ("play_next_countdown", "7", "en", ["Off", "3 s", "5 s", "7 s", "10 s", "15 s", "20 s", "30 s"], "7 s"),
     ("rewind_on_resume", "", "en", ["Off", "3 s", "5 s", "10 s"], "Off"),
-    ("display_switch_delay", "2", "en", ["Off", "1 s", "2 s"], "2 s")])
+    ("display_switch_delay", "7", "en", ["Off", "1 s", "2 s", "3 s", "5 s", "7 s"], "7 s")])
 def test_a_number_that_zero_switches_off_is_a_list_with_off(name, current, language, labels, chosen):
     rows = settingmap.sheet_rows({**entry(name), **CHOICES[name]}, current, language)
     assert [row["label"] for row in rows] == labels
@@ -90,7 +90,7 @@ def test_every_step_is_inside_the_range():
     stepped = {name: one for name, one in ENTRIES.items() if "steps" in one}
     assert set(stepped) == {"play_next_countdown", "rewind_on_resume", "display_switch_delay"}
     for one in stepped.values():
-        assert one["steps"][0] == one["min"] == 0 and one["steps"][-1] == one["max"] and one.get("default", 0) in one["steps"]
+        assert one["steps"][0] == one["min"] == 0 and one["steps"][-1] <= one["max"] and one.get("default", 0) in one["steps"]
 
 
 def ask(monkeypatch, typed):
@@ -124,6 +124,11 @@ def ask(monkeypatch, typed):
     (["12"], ["7"], [("skip_delay", "12")], 0), ([""], ["7"], [], 0), (["99", "9"], ["7", "7"], [("skip_delay", "9")], 1), (["99", ""], ["7", "7"], [], 1)])
 def test_the_number_pad_starts_empty_with_the_old_number_in_grey(monkeypatch, typed, grey, written, told):
     assert ask(monkeypatch, typed) == (grey, written, told)
+
+
+def test_every_number_is_asked_for_in_the_same_way():
+    asking = {path.name for path in (LIB / "lexmedia").glob("*.py") if ".numeric(0" in path.read_text(encoding="utf-8")}
+    assert asking == {"kodi.py"}
 
 
 @pytest.mark.parametrize("value, command", [("LIST", "Skin.SetBool(library_list)"), ("GRID", "Skin.Reset(library_list)")])

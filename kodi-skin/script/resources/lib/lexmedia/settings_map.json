@@ -84,13 +84,15 @@
    "how": "kodi",
    "id": "display_switch_delay",
    "kind": "number",
-   "max": 2,
+   "max": 20,
    "min": 0,
    "setting": "videoscreen.delayrefreshchange",
    "steps": [
     0,
     1,
-    2
+    2,
+    3,
+    5
    ],
    "unit": "с"
   },

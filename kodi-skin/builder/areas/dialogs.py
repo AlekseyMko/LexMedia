@@ -15,7 +15,7 @@ from . import settings
 
 SOURCE = ROOT / "src/areas/dialogs/pieces"
 ICONS = ROOT / "reference/assets/icons/ui/svg"
-USED = ("add", "backspace", "bedtime", "computer", "delete", "description", "edit", "folder", "fullscreen-exit", "history",
+USED = ("add", "bedtime", "computer", "delete", "description", "edit", "folder", "fullscreen-exit", "history",
         "keyboard-arrow-down", "keyboard-arrow-up", "lock", "logout", "person", "refresh", "remove", "schedule", "sort", "star",
         "tune", "volume-down", "volume-off", "volume-up")
 SWITCH = (52, 32)
