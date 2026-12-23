@@ -23,7 +23,9 @@ FREE = "Window.IsActive(fullscreenvideo) + !System.HasActiveModalDialog"
 KEY_IN_PANEL = "Window.IsActive(videoosd) + !System.IdleTime(1)"
 REPEATS = "Playlist.IsRepeat(video) | Playlist.IsRepeatOne(video)"
 OFFERED_AGAIN_S = 60  # with more than this to go the skin's timer lm_near_end is ready to call again
-CHAPTER_STEPS = 40
+NEW_FILM_STEPS = 40
+ALL_READ_S = 15  # Kodi reads some nine seconds ahead
+GOES_ON_ITSELF_S = 2  # Kodi told to play another entry while it closes the file closes that one too, and nothing plays
 lock = threading.RLock()  # each call of the skin has a thread of its own: a button is put up or taken away as a whole
 follows = {}  # the file that plays: its next episode. A long show is read once for each film; the start of a film empties it
 
@@ -109,25 +111,33 @@ def in_place(number_now, kind):
 
 
 def between_chapters():
-    """Kodi counts 0 before the first chapter and also in the first moment of every film."""
+    """Kodi counts 0 where the file names no chapter, in the first moment of every film, and in its last seconds, when it has read all of the file."""
     return xbmc.getInfoLabel("Player.ChapterCount").strip("0") and not xbmc.getInfoLabel("Player.Chapter").strip("0")
 
 
 def chapter(_=""):
     """The film has entered another chapter, as far as Kodi has read it: that is some seconds before the picture gets there."""
-    if kodi.home().getProperty("lm.chapter.path") != playing_file():
-        kodi.wait_for(lambda: not between_chapters(), CHAPTER_STEPS)
+    if kodi.home().getProperty("lm.chapter.path") == playing_file():
+        if between_chapters() and (video_sleep.remaining() or 0) <= ALL_READ_S:
+            return
+    elif not kodi.wait_for(lambda: kodi.home().getProperty(video_sleep.RUNS) == playing_file(), NEW_FILM_STEPS):
+        return  # Kodi still tells the chapter and the time of the film before; the skin asks again
+    else:
+        kodi.wait_for(lambda: not between_chapters(), NEW_FILM_STEPS)
     number_now, name = xbmc.getInfoLabel("Player.Chapter"), xbmc.getInfoLabel("Player.ChapterName")
     kodi.home().setProperty("lm.chapter", number_now)
     kodi.home().setProperty("lm.chapter.path", playing_file())
     kind = segments.kind_of(name, xbmc.getInfoLabel("Skin.String(intro_pattern)"), xbmc.getInfoLabel("Skin.String(credits_pattern)"),
                             lambda found: in_place(number_now, found))
-    if not kind:
-        withdraw()
+    if not kind:  # OK on a button that skips would skip from the chapter that is read, on the next episode it does what it says
+        withdraw(when=lambda: get("") != "next" or get(".film") != playing_file())
     if not arrived(number_now):
         return
     kodi.home().setProperty("lm.chapter.name", segments.chapter_title(name, number_now, xbmc.getLocalizedString(25010)))
+    if get("") == "next" and get(".at_end") and get(".film") == playing_file():
+        return
     if not kind:
+        withdraw()
         return
     if kind == "credits" and video_sleep.blocks_next():
         withdraw()
@@ -206,6 +216,7 @@ def offer(kind, after=None, at_end=False):
         put(".film", file)
         put(".episode", str(after["episodeid"]) if after else "")
         put(".counts", "" if left is None else "1")
+        put(".at_end", "1" if at_end else "")
         put(".text", text if left is None else f"{text}  {left}")
         put("", kind)
     if left == 0:
@@ -300,7 +311,7 @@ def withdraw(_="", at_once=False, when=lambda: True):
         if not when():
             return
         refocus()
-        for name in (".token", ".film", "", ".text", ".episode", ".counts", ".stop"):
+        for name in (".token", ".film", "", ".text", ".episode", ".counts", ".at_end", ".stop"):
             put(name, "")
         close(at_once)
 
@@ -318,6 +329,11 @@ def press(_=""):
         put(".skipped", ",".join(skipped() | {segments.skip_key(kind, kodi.home().getProperty("lm.chapter"))}))
     withdraw(at_once=True)
     if kind == "next":
-        up_next.go(episode)
+        now, whole = times()
+        if whole and whole - now < GOES_ON_ITSELF_S and not video_sleep.paused():
+            kodi.home().clearProperty("lm.next.ready")  # no page after this end
+            up_next.put_in(episode)
+        else:
+            up_next.go(episode)
     elif kind:
         xbmc.executebuiltin("Action(ChapterOrBigStepForward)")
