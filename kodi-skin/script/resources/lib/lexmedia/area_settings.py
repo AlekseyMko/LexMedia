@@ -202,6 +202,8 @@ def set_value(name="", value="", *_):
         choose_arrows(settingmap.skin_value(entry, value))
     else:
         apply(entry, value)
+        if entry.get("reload"):  # the library keeps the layout of its items otherwise
+            xbmc.executebuiltin("ReloadSkin()")
 
 
 def settingmap_title(entry):

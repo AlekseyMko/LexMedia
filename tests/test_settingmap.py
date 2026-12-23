@@ -2,7 +2,7 @@
 import json
 import sys
 from pathlib import Path
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 
 import pytest
 
@@ -125,6 +125,19 @@ def test_the_background_is_off_while_kodi_hides_its_opacity(monkeypatch, given, 
 def test_every_number_is_asked_for_in_the_same_way():
     asking = {path.name for path in (LIB / "lexmedia").glob("*.py") if ".numeric(0" in path.read_text(encoding="utf-8")}
     assert asking == {"kodi.py"}
+
+
+@pytest.mark.parametrize("value, command", [("LIST", "Skin.SetBool(library_list)"), ("GRID", "Skin.Reset(library_list)")])
+def test_default_library_view_reloads_cached_item_layouts(monkeypatch, value, command):
+    with patch.dict(sys.modules, {name: Mock() for name in ("xbmc", "xbmcaddon", "xbmcgui", "xbmcvfs")}):
+        sys.modules["xbmcgui"].WindowXMLDialog = object
+        from lexmedia import area_settings
+
+        builtin = Mock()
+        monkeypatch.setattr(area_settings, "entries", lambda: ENTRIES)
+        monkeypatch.setattr(area_settings, "xbmc", Mock(executebuiltin=builtin))
+        area_settings.set_value("view_mode", value)
+        assert builtin.call_args_list == [call(command), call("ReloadSkin()")]
 
 
 def test_themes_map_to_kodis_colour_files_and_back():

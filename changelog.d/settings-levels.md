@@ -1,6 +1,7 @@
 - Settings show two levels side by side, like Android TV. The page you use is on the left, and what belongs to the focused row stands dimmed on the right. Right or OK moves everything one level deeper, Left or Back moves it back to the row you came from. This is an intentional difference from the reference, which replaces the whole page.
 - The movement looks the same in both directions, turns round without a jump and takes further presses while it runs. With **Animation and effects** set to reduced, the pages change at once.
 - Every page of the settings remembers its row, also when you were on another page meanwhile.
+- With the mouse, passing the right column moves nothing. A click there goes one level deeper.
 - Settings with several values open as a page of their own instead of a panel at the edge. A check marks the value that applies.
 - **Card size** is a list from 1 to 5 instead of a slider.
 - Colours of the subtitles show a sample and their code, and you can enter a code of your own.

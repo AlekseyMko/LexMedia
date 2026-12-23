@@ -142,8 +142,8 @@ def test_advanced_offers_the_coreelec_settings_only_where_the_addon_is_enabled(s
     assert siblings[siblings.index(group) + 1].findtext("visible") == shown
     assert (skin_built / "media/lexmedia/icons/SetCoreelec.png").is_file()
     above, below = buttons["ActivateWindow(systemsettings)"], buttons["ActivateWindow(gamesettings)"]
-    assert [(node.get("condition"), node.text) for node in above.findall("ondown")] == [(shown, row.get("id")), (None, below.get("id"))]
-    assert [(node.get("condition"), node.text) for node in below.findall("onup")] == [(shown, row.get("id")), (None, above.get("id"))]
+    assert [(node.get("condition"), node.text) for node in above.findall("ondown")] == [(None, "SetProperty(lm.settings.way,1,home)"), (shown, row.get("id")), (None, below.get("id"))]
+    assert [(node.get("condition"), node.text) for node in below.findall("onup")] == [(None, "SetProperty(lm.settings.way,1,home)"), (shown, row.get("id")), (None, above.get("id"))]
 
 
 PICKER = [("en", "English", "en_gb"), ("az", "Azərbaycanca", "az_az"), ("bg", "Български", "bg_bg"), ("cs", "Čeština", "cs_cz"), ("da", "Dansk", "da_dk"),
