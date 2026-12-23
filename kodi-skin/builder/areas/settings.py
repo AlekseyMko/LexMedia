@@ -346,18 +346,14 @@ def number_label(item, value):
 
 
 def number_rows(item):
-    """The steps of a number, a row for a typed one at its place among them, and at the end the row to type one, unless the steps are all there is."""
-    source, steps = number_source(item), item["steps"]
-    usual = item.get("default") if item["how"] == "skin" else None  # a setting of the skin is empty until someone changes it
-    rows, typed = [], len(steps) <= item["max"] - item["min"]
-    for low, step in zip([item["min"] - 1, *steps], [*steps, None]):
-        if typed and (step is None or step - low > 1):  # Kodi may hold more than can be typed here, such as a jump of 180 s
-            between = f"Integer.IsGreater({source},{low})" + (f" + Integer.IsLess({source},{step})" if step is not None else "")
-            rows.append({"label": f"$VAR[LMV_{item['id']}]", "state": between, "visible": between, "click": "noop"})
-        if step is not None:
-            rows.append({"label": number_label(item, step), "state": f"String.IsEqual({source},{step})" + (f" | String.IsEmpty({source})" if step == usual else ""),
-                         "click": choose(item, str(step)) if item["how"] == "skin" else f"LexMedia(set,{item['id']},{step})"})
-    return rows + ([{"title": HELP["own_number"], "state": "false", "click": f"LexMedia(number,{item['id']})"}] if typed else [])
+    """The steps of a number, and at the end the row for any other one, unless the steps are all there is."""
+    source, usual = number_source(item), item.get("default") if item["how"] == "skin" else None  # a setting of the skin is empty until someone changes it
+    states = [f"String.IsEqual({source},{step})" + (f" | String.IsEmpty({source})" if step == usual else "") for step in item["steps"]]
+    rows = [{"label": number_label(item, step), "state": state, "click": choose(item, str(step)) if item["how"] == "skin" else f"LexMedia(set,{item['id']},{step})"}
+            for step, state in zip(item["steps"], states)]
+    if len(rows) > item["max"] - item["min"]:
+        return rows
+    return [*rows, other_row(HELP["own_number"], source, states, f"$VAR[LMV_{item['id']}]", f"LexMedia(number,{item['id']})")]
 
 
 def other_row(title, source, states, value, click):
@@ -727,18 +723,6 @@ def group_positions(group):
     return ["first"] + ["mid"] * (len(group) - 2) + ["last"]
 
 
-def first_when(rows, number):
-    """When a row begins its group although others come before it: all of those can hide. Empty when it never does."""
-    before = []
-    for row in reversed(rows[:number]):
-        if row["section"] != rows[number]["section"]:
-            break
-        if not row.get("visible"):
-            return ""
-        before.append(f"![{row['visible']}]")
-    return " + ".join(before)
-
-
 def last_when(rows, number):
     """When a row ends its group although others follow: all of those can hide. Empty when it never does."""
     after = []
@@ -965,7 +949,7 @@ def into(tag, page):
     states = [(row["state"], row["control"]) for row in rows if row["shape"] == "pick" and row.get("state")]
     none = " + ".join(f"!{bracket(state)}" for state, _ in states)
     out = way + "".join(f'<{tag} condition="{escape(state)}">SetFocus({control})</{tag}>\n' for state, control in states)
-    first = next(row["control"] for row in rows if not row.get("visible"))  # Kodi loses the focus on the way to a row that hides
+    first = next((row["control"] for row in rows if row["shape"] == "pick" and not row.get("state")), rows[0]["control"]) if states else rows[0]["control"]
     return out + (f'<{tag} condition="{escape(none)}">' if none else f"<{tag}>") + f"SetFocus({first})</{tag}>\n"
 
 
@@ -1136,7 +1120,7 @@ def row_xml(c, page, row, number, rows, position):
     else:
         moves += ways("onup", rows, number, -1, row.get("up", "noop")) + ways("ondown", rows, number, 1, "noop") + up_a_level(page)
     look = "radiobutton" if kind in ("switch", "pick") else "button"
-    begins_group, ends_group = first_when(rows, number), last_when(rows, number)
+    ends_group = last_when(rows, number)
     out = (f'<control type="group">\n<width>{c.u(WIDTH)}</width>\n<height>{c.u(ROW)}</height>\n{group_when(row)}'
            f'<control type="{look}" id="{control}">\n<width>{c.u(WIDTH)}</width>\n<height>{c.u(ROW)}</height>\n'
            f"<font>lm_body</font>\n<textcolor>lm_text</textcolor>\n<focusedcolor>$VAR[LM_FocusInk]</focusedcolor>\n<disabledcolor>lm_textFaint</disabledcolor>\n"
@@ -1146,7 +1130,7 @@ def row_xml(c, page, row, number, rows, position):
            + (radio_xml(c, row) if look == "radiobutton" else "") + f"<label>{label_of(row)}</label>\n"
            + (f"<visible>{escape(row['visible'])}</visible>\n" if row.get("visible") else "") + (f"<enable>{escape(row['enabled'])}</enable>\n" if row.get("enabled") else "")
            + moves + entered(page, beside(row), control) + "</control>\n"
-           + (notch(c, 0, 0, WIDTH, "top", begins_group) if begins_group else "") + (notch(c, 0, ROW - OUTER, WIDTH, "bottom", ends_group) if ends_group else ""))
+           + (notch(c, 0, ROW - OUTER, WIDTH, "bottom", ends_group) if ends_group else ""))
     if row.get("theme"):
         out += theme_xml(c, row["theme"])
     elif picture:

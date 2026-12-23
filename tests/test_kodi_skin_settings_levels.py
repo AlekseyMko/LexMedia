@@ -42,8 +42,7 @@ def holds(condition, values):
     text = re.sub(r"Control\.HasFocus\((\d+)\)", lambda found: str(values.get("focus") == found[1]), text)
     text = re.sub(r"String\.IsEqual\(((?:Skin\.String|Window\(home\)\.Property)\([\w.]+\)),([^)]*)\)", lambda found: str(values.get(found[1], "") == found[2]), text)
     text = re.sub(r"String\.IsEmpty\(((?:Skin\.String|Window\(home\)\.Property)\([\w.]+\))\)", lambda found: str(not values.get(found[1])), text)
-    text = re.sub(r"Integer\.Is(Greater|Less)\((Skin\.String\(\w+\)),(-?\d+)\)", lambda found: str(values.get(found[2], "") != "" and (int(values[found[2]]) > int(found[3])) == (found[1] == "Greater") and int(values[found[2]]) != int(found[3])), text)
-    for sign, word in (("!", " not "), ("[", "("), ("]", ")"), ("|", " or "), ("+", " and "), ("true", "True"), ("false", "False")):
+    for sign, word in (("!", " not "), ("[", "("), ("]", ")"), ("|", " or "), ("+", " and "), ("true", "True")):
         text = text.replace(sign, word)
     return eval(text.strip(), {"__builtins__": {}})
 
@@ -174,8 +173,7 @@ def test_a_value_is_set_in_place_and_only_the_one_that_applies_has_a_check(drawn
                 assert not any("Focus" in action or "ReloadSkin" in action for action in actions(button, "onclick"))
                 assert button.findtext("textureradioonnofocus") == button.findtext("textureradioonfocus") == "lexmedia/icons/SetCheck.png"
                 assert not button.findtext("textureradiooffnofocus") and not button.findtext("textureradioofffocus")
-                asks = any(action.startswith("LexMedia(number,") for action in actions(button, "onclick"))
-                assert (button.findtext("selected") == "false") == (page == "pick_custom_theme" or asks)  # a theme to start from and the row to type a number are no values
+                assert (button.findtext("selected") == "false") == (page == "pick_custom_theme")  # a theme to start from is no value
 
 
 def test_no_choice_opens_the_panel(drawn):
@@ -288,39 +286,24 @@ def in_english(row):
 def test_every_number_has_the_same_kind_of_list():
     assert set(NUMBER_LISTS) == {name for name, item in pages.entries().items() if item.get("kind") == "number"}
     for name, wanted in NUMBER_LISTS.items():
-        assert [in_english(row) for row in pages.page_rows(f"pick_{name}") if not row.get("visible")] == wanted, name
+        assert [in_english(row) for row in pages.page_rows(f"pick_{name}")] == wanted, name
 
 
 def test_every_number_that_is_allowed_has_one_row_with_the_check(drawn):
+    """One that is no step has it in the last row, beside the number. Kodi's own page of settings offers jumps of 180 s and more."""
     for name in NUMBER_LISTS:
         item, rows = pages.entries()[name], pages.page_rows(f"pick_{name}")
         opener = control(drawn, pages.above(f"pick_{name}"))
-        for number in [*range(item["min"], item["max"] + 1), *([""] if item["how"] == "skin" else [])]:
+        for number in [*range(item["min"], item["max"] + 1), *([180] if name.startswith("seek_") else []), *([""] if item["how"] == "skin" else [])]:
             values = {pages.number_source(item): str(number)}
             chosen = [row for row in rows if holds(row["state"], values)]
-            assert len(chosen) == 1 and holds(chosen[0].get("visible", "true"), values), (name, number)
-            assert bool(chosen[0].get("visible")) == (number != "" and number not in item["steps"]), (name, number)
+            assert len(chosen) == 1, (name, number)
+            assert (chosen[0] is rows[-1] and "value" in chosen[0]) == (number != "" and number not in item["steps"]), (name, number)
             assert pressed(opener, "onclick", values)[-1] == f"SetFocus({chosen[0]['control']})"
+        assert pressed(opener, "onclick", {})[-1] in {f"SetFocus({row['control']})" for row in rows}, "before the first look at Kodi's settings no value applies"
         if "Custom" in NUMBER_LISTS[name]:
             assert pressed(control(drawn, rows[-1]["control"]), "onclick", {}) == [f"LexMedia(number,{name})"]
-            assert not holds(rows[-1]["state"], {pages.number_source(item): "7"})
-
-
-def test_a_number_beyond_what_can_be_typed_has_a_row_too(drawn):
-    """Kodi's own page of settings offers jumps of 180 s and more."""
-    values = {"Skin.String(k_seek_time_large)": "180"}
-    chosen = [row for row in pages.page_rows("pick_seek_time_large") if holds(row["state"], values)]
-    assert len(chosen) == 1 and holds(chosen[0]["visible"], values)
-    assert pressed(control(drawn, row_of("video_playback", "seek_time_large")["control"]), "onclick", values)[-1] == f"SetFocus({chosen[0]['control']})"
-
-
-def test_ok_and_right_never_lead_to_a_row_that_hides(drawn):
-    """Before the first look at Kodi's settings no value applies."""
-    for name in NUMBER_LISTS:
-        shown = [row["control"] for row in pages.page_rows(f"pick_{name}") if not row.get("visible")]
-        for tag in ("onclick", "onright"):
-            target = pressed(control(drawn, pages.above(f"pick_{name}")), tag, {})[-1]
-            assert int(target[9:-1]) in shown, (name, tag)
+            assert rows[-1]["value"] == f"$VAR[LMV_{name}]" and rows[-1]["value_when"] == rows[-1]["state"], "the number is there only while it applies"
 
 
 def window_of(page, canvas="xml"):

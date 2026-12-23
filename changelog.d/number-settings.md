@@ -1,4 +1,4 @@
-- Settings that hold a number, such as **Delay before next episode**, **Short jump** or **Sleep timer length**, are now chosen from a list. Where other numbers are allowed too, the last row, **Custom**, opens the number pad. A number you typed gets a row of its own. Plezy has a field to type in for all of them.
+- Settings that hold a number, such as **Delay before next episode**, **Short jump** or **Sleep timer length**, are now chosen from a list. Where other numbers are allowed too, the last row, **Custom**, opens the number pad. A number you typed stands in that row. Plezy has a field to type in for all of them.
 - **Short jump** and **Long jump** now reach the player, and both show what Kodi uses when one is set past the other.
 - **Background opacity** of the subtitles says **Off** while there is no background, and has a percent sign.
 - Where 0 switches something off, the list begins with **Off**.
