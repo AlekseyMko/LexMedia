@@ -29,12 +29,19 @@
 		<onstart>Dialog.Close(1133)</onstart>
 	</timer>
 	<timer>
-		<name>lm_film_left</name>
-		<description>A video that is left ends, as nothing outside the full screen shows it and Kodi keeps a position only when it stops. The next one may start before it has the screen, so the file is compared</description>
-		<start>Player.HasVideo + Window.IsActive(fullscreenvideo) + !String.IsEmpty(Player.FilenameAndPath)</start>
-		<stop>!Player.HasVideo | !Window.IsActive(fullscreenvideo) | !String.IsEqual(Player.FilenameAndPath,Window(home).Property(lm.film.seen))</stop>
+		<name>lm_film_seen</name>
+		<description>The file that has the full screen. Start and stop do the same, so that every change is noted at once</description>
+		<start>Player.HasVideo + Window.IsActive(fullscreenvideo) + !String.IsEqual(Player.FilenameAndPath,Window(home).Property(lm.film.seen))</start>
+		<stop>Player.HasVideo + Window.IsActive(fullscreenvideo) + !String.IsEqual(Player.FilenameAndPath,Window(home).Property(lm.film.seen))</stop>
 		<onstart>SetProperty(lm.film.seen,$ESCINFO[Player.FilenameAndPath],home)</onstart>
-		<onstop condition="Player.HasVideo + !Window.IsActive(fullscreenvideo) + String.IsEqual(Player.FilenameAndPath,Window(home).Property(lm.film.seen))">PlayerControl(Stop)</onstop>
+		<onstop>SetProperty(lm.film.seen,$ESCINFO[Player.FilenameAndPath],home)</onstop>
+	</timer>
+	<timer>
+		<name>lm_film_left</name>
+		<description>A video that is left ends: Kodi keeps a position only when it stops, and only the windows named here show that it plays. The next one may start before it has the screen, so the file is compared</description>
+		<start>Player.HasVideo + Window.IsActive(fullscreenvideo)</start>
+		<stop>!Player.HasVideo | [![Window.IsActive(fullscreenvideo) | Window.IsActive(tvguide) | Window.IsActive(tvchannels) | Window.IsActive(videoplaylist) | Window.IsActive(screensaver)] + String.IsEqual(Player.FilenameAndPath,Window(home).Property(lm.film.seen))]</stop>
+		<onstop condition="Player.HasVideo + ![Window.IsActive(fullscreenvideo) | Window.IsActive(tvguide) | Window.IsActive(tvchannels) | Window.IsActive(videoplaylist) | Window.IsActive(screensaver)] + String.IsEqual(Player.FilenameAndPath,Window(home).Property(lm.film.seen))">PlayerControl(Stop)</onstop>
 	</timer>
 	<timer>
 		<name>lm_prompt_gone</name>

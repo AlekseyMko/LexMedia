@@ -6,49 +6,55 @@ from test_ready_signal import built_timers
 
 PATH, SEEN = "Player.FilenameAndPath", "Window(home).Property(lm.film.seen)"
 FILM, NEXT = "/films/Paper Harbor.mkv", "/films/Glass Orchard.mkv"
+SCREEN = "fullscreenvideo"
 
 
 class Kodi:
-    """Runs one skin timer the way Kodi 21 does: a step starts it or stops it, never both."""
+    """Runs the skin timers the way Kodi 21 does: a step starts a timer or stops it, never both. What they do is seen from the next step on."""
 
-    def __init__(self, timer):
-        self.timer, self.running, self.seen, self.stopped = timer, False, "", False
+    def __init__(self, timers):
+        self.timers, self.running, self.seen, self.stopped = timers, set(), "", False
 
-    def holds(self, condition, film, full_screen):
-        known = {"Player.HasVideo": bool(film), "Window.IsActive(fullscreenvideo)": full_screen,
-                 f"String.IsEmpty({PATH})": not film, f"String.IsEqual({PATH},{SEEN})": film == self.seen}
-        for text, value in known.items():
+    def holds(self, condition, film, window):
+        condition = re.sub(r"Window\.IsActive\((\w+)\)", lambda asked: str(asked[1] == window), condition)
+        for text, value in {"Player.HasVideo": bool(film), f"String.IsEqual({PATH},{SEEN})": film == self.seen, f"String.IsEmpty({PATH})": not film}.items():
             condition = condition.replace(text, str(value))
-        written = re.sub(r"!", " not ", condition).replace("+", " and ").replace("|", " or ").replace("[", "(").replace("]", ")")
+        written = condition.replace("!", " not ").replace("+", " and ").replace("|", " or ").replace("[", "(").replace("]", ")")
         assert not re.sub(r"True|False|not|and|or|[() ]", "", written), written
         return eval(written)  # noqa: S307 - only the words checked above
 
-    def step(self, film, full_screen):
-        edge = "onstop" if self.running else "onstart"
-        if not self.holds(self.timer.findtext("stop" if self.running else "start"), film, full_screen):
-            return
-        self.running = not self.running
-        for action in self.timer.findall(edge):
-            if action.get("condition") and not self.holds(action.get("condition"), film, full_screen):
-                continue
-            if action.text == f"SetProperty(lm.film.seen,$ESCINFO[{PATH}],home)":
-                self.seen = film
-            else:
-                assert action.text == "PlayerControl(Stop)"
+    def step(self, film, window):
+        done = []
+        for name, timer in self.timers.items():
+            edge = "stop" if name in self.running else "start"
+            if self.holds(timer.findtext(edge), film, window):
+                self.running ^= {name}
+                done += [action.text for action in timer.findall(f"on{edge}")
+                         if not action.get("condition") or self.holds(action.get("condition"), film, window)]
+        for action in done:
+            if action == "PlayerControl(Stop)":
                 self.stopped = True
+            else:
+                assert action == f"SetProperty(lm.film.seen,$ESCINFO[{PATH}],home)"
+                self.seen = film
 
 
 @pytest.mark.parametrize(("steps", "stopped"), [
-    pytest.param([(FILM, True), (FILM, True), (FILM, False)], True, id="back leaves a film that plays on"),
-    pytest.param([(FILM, True), (NEXT, True), (NEXT, True), (NEXT, False)], True, id="back leaves the second film of a queue"),
-    pytest.param([(FILM, True), (FILM, True), (FILM, True)], False, id="the film stays on the screen"),
-    pytest.param([(FILM, True), ("", False)], False, id="the film ends"),
-    pytest.param([(FILM, True), ("", True), (NEXT, True), (NEXT, True)], False, id="the next film follows on the screen"),
-    pytest.param([(FILM, True), (NEXT, False), (NEXT, False), (NEXT, True), (NEXT, True)], False, id="the next film starts before it has the screen"),
-    pytest.param([(FILM, False), (FILM, False)], False, id="a film that never had the screen"),
+    pytest.param([(FILM, SCREEN), (FILM, SCREEN), (FILM, "videos")], True, id="back leaves a film that plays on"),
+    pytest.param([(FILM, SCREEN), (NEXT, SCREEN), (NEXT, "videos")], True, id="back right after the next film came"),
+    pytest.param([(FILM, SCREEN), (NEXT, SCREEN), (FILM, SCREEN), (FILM, "home")], True, id="back right after two changes"),
+    pytest.param([(FILM, SCREEN), (FILM, "tvguide"), (FILM, "home")], True, id="the guide is left for a screen that shows nothing"),
+    pytest.param([(FILM, SCREEN), (FILM, SCREEN), (FILM, SCREEN)], False, id="the film stays on the screen"),
+    pytest.param([(FILM, SCREEN), ("", "videos")], False, id="the film ends"),
+    pytest.param([(FILM, SCREEN), ("", SCREEN), (NEXT, SCREEN), (NEXT, SCREEN)], False, id="the next film follows on the screen"),
+    pytest.param([(FILM, SCREEN), (NEXT, "home"), (NEXT, "home"), (NEXT, SCREEN), (NEXT, SCREEN)], False, id="the next film starts before it has the screen"),
+    pytest.param([(FILM, "home"), (FILM, "home")], False, id="a film that never had the screen"),
+    *(pytest.param([(FILM, SCREEN), (FILM, window), (FILM, window), (FILM, SCREEN)], False, id=f"{window} over the film")
+      for window in ("tvguide", "tvchannels", "videoplaylist", "screensaver")),
 ])
 def test_only_a_video_that_is_left_is_stopped(skin_built, steps, stopped):
-    kodi = Kodi(built_timers(skin_built)["lm_film_left"])
-    for film, full_screen in steps:
-        kodi.step(film, full_screen)
+    timers = built_timers(skin_built)
+    kodi = Kodi({name: timers[name] for name in ("lm_film_left", "lm_film_seen") if name in timers})
+    for film, window in steps:
+        kodi.step(film, window)
     assert kodi.stopped is stopped
