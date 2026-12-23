@@ -120,8 +120,11 @@ def every_song(area, options, **more):
 
 
 def expected(area, count):
-    """The cards worked out from every song of the library."""
-    entries = area.tag_music.entries(every_song(area, {"group": "albums"}, pictures=False), "albums")
+    """The cards worked out from every song of the library, the first one of each file."""
+    first = {}
+    for song in every_song(area, {"group": "albums"}, pictures=False):
+        first.setdefault(song["file"], song)
+    entries = area.tag_music.entries(list(first.values()), "albums")
     entries.sort(key=lambda row: max(song["dateadded"] for song in row[2]), reverse=True)
     shown = entries[:count]
     return [{"label": name, "subtitle": ", ".join(tracks[0]["albumartist"]), "thumb": cover, "path": area.tag_music.address("tracks", albums=key, title=name)}
