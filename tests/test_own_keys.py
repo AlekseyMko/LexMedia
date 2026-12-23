@@ -32,8 +32,14 @@ def kodi(monkeypatch, tmp_path):
     def passes(_):
         kodi.closing = max(0, kodi.closing - 1)
     kodi.dialog, kodi.leaves, kodi.language = Mock(), False, "English"
-    monkeypatch.setitem(sys.modules, "xbmcgui", Mock(Dialog=lambda: kodi.dialog, DLG_YESNO_YES_BTN=11))
-    xbmc = Mock(Monitor=lambda: Mock(abortRequested=lambda: kodi.leaves), getLanguage=lambda _: kodi.language, ENGLISH_NAME=2, executebuiltin=told, getSkinDir=lambda: kodi.skin, sleep=passes, getCondVisibility=lambda asked: {
+    kodi.marks = {}
+
+    def window(number):
+        """A window of the skin's own. Kodi makes it anew when it loads the skin again."""
+        return Mock(setProperty=kodi.marks.__setitem__, getProperty=lambda name: kodi.marks.get(name, ""))
+    monkeypatch.setitem(sys.modules, "xbmcgui", Mock(Dialog=lambda: kodi.dialog, Window=window, DLG_YESNO_YES_BTN=11))
+    # a monitor that is made after the question does not hear that Kodi ends
+    xbmc = Mock(Monitor=lambda: Mock(waitForAbort=lambda _, there=kodi.dialog.yesno.called: kodi.leaves and not there), getLanguage=lambda _: kodi.language, ENGLISH_NAME=2, executebuiltin=told, getSkinDir=lambda: kodi.skin, sleep=passes, getCondVisibility=lambda asked: {
         "Skin.HasSetting(own_keys)": "own_keys" in kodi.kept, "Skin.HasSetting(own_keys_asked)": "own_keys_asked" in kodi.kept,
         "Window.IsActive(home) + !System.HasActiveModalDialog + !Player.HasMedia + System.IdleTime(3)": kodi.resting, "Window.IsActive(yesnodialog)": kodi.asking,
         "System.HasVisibleModalDialog + !System.HasActiveModalDialog": kodi.closing > 0}[asked])
@@ -254,6 +260,28 @@ def test_kodi_that_ends_with_the_question_open_asks_again_at_the_next_start(kodi
     kodi.dialog.yesno.return_value = False
     kodi.ask()
     assert kodi.kept == set() and kodi.new().to_ask()
+
+
+def test_a_skin_that_kodi_loads_anew_closes_the_question_without_an_answer(kodi):
+    """An update of the skin does that, and Kodi says no for the viewer."""
+    kodi.kept = set()
+
+    def closed(*_, **__):
+        kodi.marks.clear()
+        return False
+    kodi.dialog.yesno.side_effect = closed
+    keys = kodi.new()
+    assert keys.to_ask()
+    kodi.ask()
+    assert kodi.kept == set() and keys.to_ask()
+
+
+def test_who_has_turned_the_keys_on_and_off_is_not_asked(kodi):
+    kodi.kept = {"own_keys"}
+    keys = kodi.new()
+    assert not keys.to_ask()
+    kodi.kept.discard("own_keys")
+    assert not keys.to_ask()
 
 
 @pytest.mark.parametrize("folder", ["profile", "master"])

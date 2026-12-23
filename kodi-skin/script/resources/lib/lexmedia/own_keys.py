@@ -1,6 +1,7 @@
 """LexMedia's keys. Kodi reads keys only from folders of its own, so the helper lays them there, and only while LexMedia is the skin and the
 helper runs: OK in Music and Videos goes through the helper and would be dead without it."""
 import hashlib
+import threading
 from pathlib import Path
 
 import xbmc
@@ -18,6 +19,9 @@ RELEASED = {"09f7b3b8f3054b67d69e19d369ef33b5d98a76d0eac602d0da24d5bd82ae7315", 
             "598771a952de6d87b70fdcb45ed79ce73e122fadc18d84e16cf88bae758efc0a",  # 0.2.0
             "949b6f4a3766b8fffa692ed6214609bd13593414778ffa6b3beb3e91fa95bbb7",  # the nightlies after 0.2.0
             "3b04e03bc1baa7de67305390685c3bb92ea091a180d03feb0e6714a9ccd749ba"}  # those with the settings in two levels
+
+
+asking = threading.Event()
 
 
 def known(path):
@@ -40,16 +44,27 @@ def reload():
 
 def answer(yes):
     if yes:
-        xbmc.executebuiltin("Skin.SetBool(own_keys)", True)
-    xbmc.executebuiltin("Skin.SetBool(own_keys_asked)", True)
+        xbmc.executebuiltin("Skin.SetBool(own_keys)")
+    xbmc.executebuiltin("Skin.SetBool(own_keys_asked)")
+
+
+def skin_window():
+    """Kodi makes a window of the skin's own anew when it loads the skin again, and a mark on it is gone."""
+    return xbmcgui.Window(11132)
 
 
 def ask(_=""):
     texts = translations.HELPER["key_offer"]["TEXT"]
     say = texts.get(kodi.spoken(), texts["en"])
-    yes = xbmcgui.Dialog().yesno(say["title"], say["text"], nolabel=say["no"], yeslabel=say["yes"], defaultbutton=xbmcgui.DLG_YESNO_YES_BTN)
-    if not xbmc.Monitor().abortRequested():  # Kodi closes the question with a no when it ends
-        answer(yes)
+    monitor = xbmc.Monitor()  # it hears only what comes after it is there
+    try:
+        skin_window().setProperty("lm.asking", "1")
+        yes = xbmcgui.Dialog().yesno(say["title"], say["text"], nolabel=say["no"], yeslabel=say["yes"], defaultbutton=xbmcgui.DLG_YESNO_YES_BTN)
+        # Kodi closes the question with a no when it ends or loads the skin again, as after an update. That is no answer.
+        if not monitor.waitForAbort(1) and skin_window().getProperty("lm.asking"):
+            answer(yes)
+    finally:
+        asking.clear()
 
 
 class Keys:
@@ -58,17 +73,17 @@ class Keys:
         self.file = everyones / NAME  # Kodi reads this folder for every profile, and first
         self.copies = [mine / COPIED, everyones / COPIED]
         self.laid = None
-        self.unheard = self.failed = self.asked = False
+        self.unheard = self.failed = False
 
     def to_ask(self):
-        """Whether the viewer is to be asked now: once, on the home screen. Who has copied the keys by hand has said yes."""
-        if self.asked or xbmc.getSkinDir() != SKIN or xbmc.getCondVisibility("Skin.HasSetting(own_keys)") or xbmc.getCondVisibility("Skin.HasSetting(own_keys_asked)"):
+        """Whether the viewer is to be asked now: once, on the home screen. Who has turned the keys on or copied them by hand has said yes."""
+        if asking.is_set() or xbmc.getSkinDir() != SKIN or xbmc.getCondVisibility("Skin.HasSetting(own_keys_asked)"):
             return False
-        if any(copy.exists() for copy in self.copies):
+        if xbmc.getCondVisibility("Skin.HasSetting(own_keys)") or any(copy.exists() for copy in self.copies):
             answer(True)
-            return False
-        self.asked = xbmc.getCondVisibility("Window.IsActive(home) + !System.HasActiveModalDialog + !Player.HasMedia + System.IdleTime(3)")  # a second OK on the question about the skin is no answer
-        return self.asked
+        elif xbmc.getCondVisibility("Window.IsActive(home) + !System.HasActiveModalDialog + !Player.HasMedia + System.IdleTime(3)"):  # a second OK on the question about the skin is no answer
+            asking.set()
+        return asking.is_set()
 
     def settle(self):
         """Kodi has no word for a change of the skin, so the service asks again and again."""
