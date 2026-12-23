@@ -50,7 +50,7 @@ class Kodi:
     pytest.param([(FILM, SCREEN), (NEXT, "home"), (NEXT, "home"), (NEXT, SCREEN), (NEXT, SCREEN)], False, id="the next film starts before it has the screen"),
     pytest.param([(FILM, "home"), (FILM, "home")], False, id="a film that never had the screen"),
     *(pytest.param([(FILM, SCREEN), (FILM, window), (FILM, window), (FILM, SCREEN)], False, id=f"{window} over the film")
-      for window in ("tvguide", "tvchannels", "videoplaylist", "screensaver")),
+      for window in ("tvguide", "tvchannels", "videoplaylist", "musicplaylist", "screensaver")),
 ])
 def test_only_a_video_that_is_left_is_stopped(skin_built, steps, stopped):
     timers = built_timers(skin_built)
