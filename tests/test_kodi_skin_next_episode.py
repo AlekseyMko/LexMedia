@@ -1140,7 +1140,7 @@ def test_the_way_out_waits_for_the_end_of_the_film_it_calls_off_however_long_kod
 
 @pytest.mark.parametrize("away", AWAY)
 @pytest.mark.parametrize("stopped", [True, False])
-def test_the_way_out_goes_on_though_the_film_it_calls_off_has_just_taken_the_page_away(kodi, leaves, away, stopped):
+def test_the_way_out_goes_on_though_the_film_it_calls_off_has_just_taken_the_page_away(kodi, leaves, shows, away, stopped):
     """The film may get the screen in the moment it is called off. Once it is stopped, nothing else would bring the viewer where they wanted to go."""
     on_the_page(kodi)
     page, at = kodi.module("next_episode"), kodi.now
@@ -1152,17 +1152,36 @@ def test_the_way_out_goes_on_though_the_film_it_calls_off_has_just_taken_the_pag
     def over():
         kodi.film, kodi.windows = None, kodi.windows - {"fullscreenvideo"}
         kodi.call("film_over", "")
+        kodi.call("ended")
     kodi.later = [(at + 0.1, takes_the_screen), *([(at + 0.5, over)] if stopped else []), (at + 0.6, page.starting.release)]
     kodi.call(away)
     assert (AWAY[away] in kodi.done) == stopped, "nothing opens over a film that plays on"
     assert not shown(kodi, "ready")
+    assert shows == [], "the end of the film takes no focus from what opens"
 
 
-@pytest.mark.parametrize("gone_after, told_after", [(0.1, 0.4), (2.5, 2.6)])
+@pytest.mark.parametrize("first, second", [("next_show", "next_home"), ("next_home", "next_show"), ("next_home", "next_home")])
+def test_only_the_first_of_two_ways_out_is_taken_while_kodi_stops_the_film(kodi, leaves, first, second):
+    on_the_page(kodi)
+    page, at, kodi.opens_file = kodi.module("next_episode"), kodi.now, True
+    page.starting.acquire()
+
+    def over():
+        kodi.opens_file = False
+        kodi.call("film_over", "")
+    kodi.later = [(at + 0.3, lambda: kodi.call(second)), (at + 1.5, over), (at + 1.6, page.starting.release)]
+    kodi.call(first)
+    assert kodi.done == [PAGE, "Dialog.Close(1133,true)", AWAY[first]]
+    kodi.windows.add("1133")
+    kodi.call(second)
+    assert kodi.done[-1] == AWAY[second], "the next page can be left again"
+
+
+@pytest.mark.parametrize("gone_after, told_after", [(0.1, 0.4), (2.5, 2.6), (3.5, 3.6)])
 def test_a_film_called_off_is_over_only_when_kodi_has_told_its_end(kodi, nothing_plays, gone_after, told_after):
     page, over = kodi.module("next_episode"), []
     kodi.opens_file, kodi.files = True, [NEXT]
-    page.end_told.clear()
+    page.end_told.set()  # the end of the film that played before
 
     def told():
         over.append(page.starting.locked())

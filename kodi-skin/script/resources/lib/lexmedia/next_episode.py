@@ -19,7 +19,7 @@ ON_SCREEN = "Player.HasVideo + Window.IsActive(fullscreenvideo)"
 # Kodi may take the runtime from the stream details
 DETAILS = ["title", "season", "episode", "tvshowid", "showtitle", "plot", "art", "playcount", "runtime", "streamdetails", "file"]
 lock = threading.RLock()
-starting = threading.Lock()
+starting, leaving = threading.Lock(), threading.Lock()
 led_to_page = threading.Event()  # the last film did, and ended() has not come for it yet
 called_off, end_told, end_seen = threading.Event(), threading.Event(), threading.Event()  # the film that Play starts; film_over() and ended() have come for it
 
@@ -96,14 +96,17 @@ def forget():
 
 def film_over(ran_out=""):
     """Kodi tells how the film ended: `ran_out` when it came to its end by itself. The page opens at once, before the skin's timers see the film gone."""
-    end_told.set()
     if not ran_out:
         up_next.take_out()
     with lock:
-        if not (ran_out and get("ready")):
+        leads = ran_out and get("ready")
+        if leads:
+            led_to_page.set()
+        else:
             forget()
-            return
-        led_to_page.set()
+    end_told.set()
+    if not leads:
+        return
     xbmc.executebuiltin(f"ActivateWindow({WINDOW})")
     area_library.wait_for(f"Window.IsActive({WINDOW})", kodi.WAIT_STEPS)
     put("ready", "")
@@ -112,7 +115,7 @@ def film_over(ran_out=""):
 def ended(_=""):
     """The skin sees the film gone, before or after Kodi tells its end. With the question of the page settled: the row to continue, then the page below.
 
-    The page below would take the focus, so it stays as it is when the film led to the page, even to one that Kodi is slow to open or that has been left.
+    The page below would take the focus, so it stays as it is when the film led to the page, even to one that Kodi is slow to open or that has been left, and while the viewer is on the way out.
     Without word from Kodi there is no page, and a late word finds nothing ready.
     """
     kodi.wait_for(lambda: not get("ready"))
@@ -121,7 +124,7 @@ def ended(_=""):
         led_to_page.clear()
         if not page:
             put("ready", "")
-    below = not page and not xbmc.getCondVisibility(f"Window.IsActive({WINDOW})")
+    below = not page and not leaving.locked() and not xbmc.getCondVisibility(f"Window.IsActive({WINDOW})")
     end_seen.set()
     area_home.refresh("list")
     if below:
@@ -172,6 +175,7 @@ def stop(file):
         return
     pictured = xbmc.getCondVisibility("Player.HasVideo")
     end_seen.clear()
+    end_told.clear()
     xbmc.executebuiltin("PlayerControl(Stop)")
     area_library.wait_for("!Player.HasMedia", START_STEPS)
     kodi.wait_for(lambda: end_told.is_set() and (end_seen.is_set() or not pictured), SEEN_STEPS)
@@ -187,15 +191,15 @@ def open_home(_=""):
 
 
 def leave(onward):
-    """The cover stands while the page goes and what comes after it opens. A film that Play is still starting is stopped first, however late it comes."""
-    if stays():
+    """The cover stands while the page goes and what comes after it opens. A film that Play is still starting is stopped first, however late it comes. The first of two ways out is taken."""
+    if stays() or not leaving.acquire(blocking=False):
         return
-    starts = starting.locked()
-    if starts:
-        called_off.set()
-        kodi.wait_for(lambda: not starting.locked(), START_STEPS)
-    put("ready", "1")
     try:
+        starts = starting.locked()
+        if starts:
+            called_off.set()
+            kodi.wait_for(lambda: not starting.locked(), START_STEPS)
+        put("ready", "1")
         area_library.wait_for(f"Window.IsActive({COVER}) | Player.HasVideo", kodi.WAIT_STEPS)
         # the film may have taken the page away in the moment it was called off
         if starts and xbmc.getCondVisibility("!Player.HasVideo") or not stays():
@@ -203,6 +207,7 @@ def leave(onward):
             onward()
     finally:
         put("ready", "")
+        leaving.release()
 
 
 def stays():
