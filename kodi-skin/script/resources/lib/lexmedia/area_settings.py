@@ -143,7 +143,8 @@ def apply(entry, given):
         return
     pack = settingmap.language_pack(entry, given)
     if pack and not xbmc.getCondVisibility(f"System.HasAddon({pack})"):
-        xbmc.executebuiltin("ActivateWindow(InterfaceSettings,locale.language)")
+        for step in ("ClearProperty(lm.settings.through,home)", "SetProperty(lm.settings.inside,1,home)", "ActivateWindow(InterfaceSettings,locale.language)"):
+            xbmc.executebuiltin(step)  # inside: the focus is among the settings of a category at once
         return
     current = {setting: read_kodi(setting) for setting in {entry["setting"]}}
     if entry.get("conv") == "whitelist":

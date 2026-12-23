@@ -1418,7 +1418,9 @@ def page_window(page, canvas):
         sync += (f'<onload condition="{entering}">SetProperty(lm.settings.1,{page},home)</onload>\n<onload>SetProperty(lm.settings.page,{window_id},home)</onload>\n'
                  f'<onload condition="!String.IsEmpty(Window(home).Property(lm.settings.reopen))">SetFocus({above(page)})</onload>\n')
     sync += "<onload>ClearProperty(lm.settings.reopen,home)</onload>\n"
-    remembered = f'<onload condition="Control.HasFocus({CATCHER})">SetFocus({LIST if page == "hub" else first})</onload>\n'  # the pointer was over nothing when the window closed
+    # Kodi gives the focus back to where it was when the window closed: in the side menu, or on nothing with the pointer.
+    beside = f"Control.HasFocus({CATCHER}) | ControlGroup(9000).HasFocus"
+    remembered = f'<onload condition="{beside}">SetFocus({LIST if page == "hub" else first})</onload>\n'
     sync = "<onload>ClearProperty(lm.settings.way,home)</onload>\n" + remembered + sync
     return (f'<?xml version="1.0" encoding="UTF-8"?>\n{head}<defaultcontrol>{first}</defaultcontrol>\n<backgroundcolor>lm_background</backgroundcolor>\n{sync}'
             f'<onunload>ClearProperty(lm.menu,home)</onunload>\n<onunload>ClearProperty(lm.settings.lifted,home)</onunload>\n<onunload>ClearProperty(lm.settings.way,home)</onunload>\n<controls>\n{catcher_xml(canvas)}{way_up_xml()}<control type="group" id="{LIST}">\n<defaultcontrol always="true">{WAY_IN}</defaultcontrol>\n{way_in_xml()}<include>LM_SettingsSurface</include>\n</control>\n{menu_strip(canvas)}'

@@ -39,6 +39,7 @@ def holds(condition, values):
     for name, meaning in levels.items():
         condition = condition.replace(f"$EXP[{name}]", f"[{meaning}]")
     text = condition.replace("$EXP[lm_reduced]", "False")
+    text = re.sub(r"ControlGroup\((\d+)\)\.HasFocus", r"Control.HasFocus(\1)", text)
     text = re.sub(r"Control\.HasFocus\((\d+)\)", lambda found: str(values.get("focus") == found[1]), text)
     text = re.sub(r"String\.IsEqual\(((?:Skin\.String|Window\(home\)\.Property)\([\w.]+\)),([^)]*)\)", lambda found: str(values.get(found[1], "") == found[2]), text)
     text = re.sub(r"String\.IsEmpty\(((?:Skin\.String|Window\(home\)\.Property)\([\w.]+\))\)", lambda found: str(not values.get(found[1])), text)
@@ -325,8 +326,8 @@ def test_the_pointer_over_nothing_does_not_lose_the_row(canvas, scale):
         assert actions(below, "onclick") == [f"SetFocus({pages.LIST})"] and actions(below, "onfocus") == [pages.FOLD_MENU]
         default = group.find("defaultcontrol")
         assert (default.text, default.get("always")) == (str(pages.WAY_IN), "true") and group.find("control").get("id") == str(pages.WAY_IN)
-        opened = [node.text for node in window.findall("onload") if node.get("condition") == f"Control.HasFocus({pages.CATCHER})"]
-        assert opened == [f"SetFocus({pages.LIST if page == 'hub' else pages.page_rows(page)[0]['control']})"], "the pointer was over nothing when the window closed"
+        opened = [node.text for node in window.findall("onload") if node.get("condition") == f"Control.HasFocus({pages.CATCHER}) | ControlGroup(9000).HasFocus"]
+        assert opened == [f"SetFocus({pages.LIST if page == 'hub' else pages.page_rows(page)[0]['control']})"], "a window that opens has a row with the focus"
 
 
 def test_the_way_in_leads_to_the_row_that_had_the_focus(drawn):
