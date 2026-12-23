@@ -148,6 +148,8 @@ def test_it_waits_only_when_it_may_act_by_itself():
     modes = {"intro": "auto", "credits": ""}
     assert segments.wait_of("intro", modes, 7, 5, True) == 7
     assert segments.wait_of("credits", modes, 7, 5, True) is None
+    assert segments.wait_of("next", modes, 7, 5, True) is None, "the credits are only offered to be skipped"
+    modes["credits"] = "auto"
     assert segments.wait_of("next", modes, 7, 5, True) == 5
     assert segments.wait_of("next", modes, 7, 5, False) is None
     assert segments.wait_of("next", modes, 7, 0, True) == 0
@@ -158,9 +160,9 @@ def test_the_button_names_the_episode():
     assert segments.text_of("intro", "ru") == "Пропустить заставку"
 
 
-def test_the_next_one_starts_before_this_one_ends():
-    assert segments.before_the_end(12, "12") == 10 and segments.before_the_end(5, "300") == 5
-    assert segments.before_the_end(5, "1") == 1 and segments.before_the_end(5, "") == 5
+def test_the_countdown_shows_the_seconds_the_film_still_has():
+    assert [segments.left_of_film(5, left) for left in (40, 5, 4, 1, 0)] == [5, 5, 4, 1, 1], "Kodi says 1 until the last picture"
+    assert segments.left_of_film(5, None) == 1, "Kodi says nothing once no second is left"
 
 
 def test_where_a_chapter_begins():

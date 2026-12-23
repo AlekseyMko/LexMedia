@@ -10,7 +10,6 @@ INTRO_LONGEST_S = 180
 TEXTS = HELPER["segments"]["TEXTS"]
 PAGE = HELPER["segments"]["PAGE"]
 SHOWN_S = {"intro": 7, "credits": 7, "next": 8}
-EARLY_S = 2
 
 
 def kind_of(name, intro="", credits="", placed=lambda kind: True):
@@ -57,15 +56,15 @@ def text_of(kind, spoken, upcoming=None):
 
 
 def wait_of(kind, modes, delay, next_after, plays_on):
-    """Seconds until it presses itself, or None when it only offers. modes: the settings for intro and credits."""
+    """Seconds until it presses itself, or None when it only offers. modes: the settings for intro and credits. The next episode skips the credits."""
     if kind == "next":
-        return next_after if plays_on and next_after >= 0 else None
+        return next_after if plays_on and modes["credits"] == "auto" else None
     return delay if modes[kind] == "auto" else None
 
 
-def before_the_end(left, remaining):
-    """The next episode has to start while this one still plays: with its last picture the player closes and takes the button along."""
-    return max(1, min(left, int(remaining) - EARLY_S)) if remaining.isdigit() else left
+def left_of_film(count, remaining):
+    """The number of a countdown that ends with the film, from count to 1. Kodi names no seconds any more when less than one is left."""
+    return max(1, min(count, remaining or 0))
 
 
 def start_of(chapter, count, ranges, duration):

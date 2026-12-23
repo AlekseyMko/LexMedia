@@ -33,8 +33,13 @@ def normalized_path(path):
     return normalized.casefold() if len(normalized) > 1 and normalized[1] == ":" else normalized
 
 
+def files_of(path):
+    """The files of a film in several parts, which Kodi writes as one path with every comma of a name doubled; else the path itself."""
+    return [part.replace(",,", ",") for part in without_prefix(path, "stack://").split(" , ")] if path.startswith("stack://") else [path]
+
+
 def first_file(path):
-    return without_prefix(path, "stack://").split(" , ", 1)[0] if path.startswith("stack://") else path
+    return files_of(path)[0]
 
 
 def contains(root, path):
