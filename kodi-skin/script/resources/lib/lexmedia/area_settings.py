@@ -8,15 +8,19 @@ import xbmc
 import xbmcgui
 import xbmcvfs
 
-from . import key_window, kodi, languages, library_folders, music, order, palette, settingmap, shortcuts, translations
+from . import key_window, kodi, languages, library_folders, music, palette, settingmap, shortcuts, translations
 from .profile_files import replace_contents
 from .text import quoted
 
-SHEET_WINDOW = 1168
 MAP = Path(__file__).with_name("settings_map.json")
 CHOICES = translations.ROOT / "choices.json"
 COLOURS = "lookandfeel.skincolors"
 THEME_LOCK = Lock()
+ORDER_LOCK = Lock()
+PAGES_LOCK = Lock()
+AFTER_GLIDE_S = 0.5
+GLIDE_S = 0.25  # a little more than the page takes
+LEAVES = [0]
 
 
 def choice_texts():
@@ -28,8 +32,6 @@ def entries():
     choices = choice_texts()
     for name, entry in entries.items():
         entry.update(choices["entries"][name])
-        if entry["kind"] == "colour":
-            entry["options"] = choices["swatches"]
     return entries
 
 
@@ -47,7 +49,7 @@ def write_kodi(setting, text):
     if isinstance(current, bool):
         value = text == "true"
     elif isinstance(current, list):
-        value = [int(part) if part.isdigit() else part for part in text.split(",") if part]
+        value = [int(part) if part.lstrip("-").isdigit() else part for part in text.split(",") if part]
     elif isinstance(current, int):
         value = int(float(text))
     elif isinstance(current, float):
@@ -58,7 +60,24 @@ def write_kodi(setting, text):
 
 
 def mirror(name, value):
-    xbmc.executebuiltin(f"Skin.SetString({name},{value})" if value else f"Skin.Reset({name})")
+    if value != skin_string(name):  # Kodi writes its settings to the disk with every string of the skin
+        put_string(name, value)
+
+
+def switched(name, on):
+    if on != xbmc.getCondVisibility(f"Skin.HasSetting({name})"):
+        xbmc.executebuiltin(f"Skin.SetBool({name})" if on else f"Skin.Reset({name})")
+
+
+def put_string(name, value):
+    """A value with a comma is quoted, or Kodi would cut one such as 17,9:1 there."""
+    xbmc.executebuiltin(f"Skin.SetString({name},{quoted(value) if ',' in value else value})" if value else f"Skin.Reset({name})")
+
+
+def mirror_setting(entry, value):
+    mirror(f"k_{entry['id']}", value)
+    if entry["kind"] == "colour":
+        mirror(f"k_{entry['id']}_hex", palette.display(palette.colour(value) or value))
 
 
 def skin_string(name):
@@ -76,20 +95,39 @@ def current_original(entry):
 
 
 def sync(_=""):
+    if kodi.home().getProperty("lm.synced"):  # nothing waits for it then, so a page that opens or closes glides first
+        xbmc.Monitor().waitForAbort(AFTER_GLIDE_S)
     cache = {}
     for entry in entries().values():
         if entry["how"] != "kodi":
             continue
         setting = entry["setting"]
         if setting not in cache:
-            cache[setting] = read_kodi(setting)
+            cache[setting] = read_kodi(setting) or settingmap.hidden_value(entry)
         if cache[setting] != "":
-            mirror(f"k_{entry['id']}", settingmap.to_original(entry, cache[setting]))
+            mirror_setting(entry, settingmap.to_original(entry, cache[setting]))
     sync_theme()
     custom_sync()
     library_folders.publish(kodi.home().setProperty)
     xbmc.Monitor().waitForAbort(0.3)
     xbmc.executebuiltin("SetProperty(lm.synced,1,home)")
+    kodi_pages()
+
+
+def kodi_pages(*_):
+    """The categories of Kodi's own pages for the preview beside the page Advanced, as the level of the settings that is chosen now has them."""
+    with PAGES_LOCK:
+        try:
+            level = settingmap.level_of(Path(xbmcvfs.translatePath("special://profile/guisettings.xml")).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            level = settingmap.level_of("")
+        put = kodi.home().setProperty
+        for window, section in settingmap.KODI_PAGES.items():
+            found = kodi.call("Settings.GetCategories", {"section": section, "level": settingmap.LEVELS[level]}).get("categories", [])
+            names = [one["label"] for one in found if one.get("label")]
+            for row in range(settingmap.KODI_ROWS + 1):
+                put(f"lm.kodi.{window}.{row + 1}", names[row] if row < len(names) else "")
+        put("lm.kodi.level", xbmc.getLocalizedString(10036 + level))
 
 
 def apply(entry, given):
@@ -105,14 +143,23 @@ def apply(entry, given):
         return
     pack = settingmap.language_pack(entry, given)
     if pack and not xbmc.getCondVisibility(f"System.HasAddon({pack})"):
-        xbmc.executebuiltin("ActivateWindow(InterfaceSettings,locale.language)")
+        category = quoted(xbmc.getLocalizedString(14222))  # inside: the focus is among the settings of this category at once
+        for step in ("ClearProperty(lm.settings.through,home)", f"SetProperty(lm.settings.category,{category},home)", "SetProperty(lm.settings.inside,1,home)",
+                     "ActivateWindow(InterfaceSettings,locale.language)"):
+            xbmc.executebuiltin(step)
         return
     current = {setting: read_kodi(setting) for setting in {entry["setting"]}}
     if entry.get("conv") == "whitelist":
         current[settingmap.OPTIONS + entry["setting"]] = whitelist_modes(entry["setting"])
     for setting, text in settingmap.writes(entry, given, current).items():
         write_kodi(setting, text)
-    mirror(f"k_{entry['id']}", given)
+    if entry["setting"] == settingmap.SEEK:
+        held = read_kodi(settingmap.SEEK)
+        for one in entries().values():
+            if one.get("setting") == settingmap.SEEK:
+                mirror_setting(one, settingmap.to_original(one, held))
+        return
+    mirror_setting(entry, given)
 
 
 def whitelist_modes(setting):
@@ -147,57 +194,32 @@ def number(name):
     title = settingmap_title(entry)
     shown = current_original(entry) or str(entry.get("default", entry.get("min", 0)))
     while True:
-        typed = xbmcgui.Dialog().numeric(0, title, shown)
+        typed = kodi.ask_number(title, shown)
         value, said = settingmap.number_answer(typed, entry, kodi.spoken())
         if not said:
             break
         xbmcgui.Dialog().ok(title, said)
-        shown = typed
     if value is not None:
         apply(entry, value)
+
+
+def set_value(name="", value="", *_):
+    """A value from the list of a setting."""
+    entry = entries().get(name)
+    if entry is None:
+        return
+    if entry.get("keymap"):
+        choose_arrows(settingmap.skin_value(entry, value))
+    else:
+        apply(entry, value)
+        if entry.get("reload"):  # the library keeps the layout of its items otherwise
+            xbmc.executebuiltin("ReloadSkin()")
 
 
 def settingmap_title(entry):
     return entry["title"].get(kodi.spoken()) or entry["title"]["en"]
 
 
-def choice(name):
-    entry = entries()[name]
-    home = kodi.home()
-    home.setProperty("lm.set", name)
-    home.setProperty("lm.set.title", settingmap_title(entry))
-    kodi.show_sheet(SHEET_WINDOW, "set", settingmap.sheet_rows(entry, current_original(entry), kodi.spoken()))
-
-
-def pick(value):
-    name = kodi.home().getProperty("lm.set")
-    if name.startswith("custom:"):
-        pick_custom(name, value)
-        return
-    entry = entries().get(name)
-    if entry and entry.get("keymap"):
-        # Kodi ignores reloadkeymaps during the sheet's closing animation.
-        try:
-            choose_arrows(settingmap.skin_value(entry, value))
-        finally:
-            xbmc.executebuiltin(f"Dialog.Close({SHEET_WINDOW})")
-        return
-    xbmc.executebuiltin(f"Dialog.Close({SHEET_WINDOW})")
-    if entry is None:
-        return
-    apply(entry, value)
-    if entry.get("reload"):
-        xbmc.executebuiltin("ReloadSkin()")
-
-
-def pick_row(row):
-    home = kodi.home()
-    if home.getProperty(f"lm.set.{row}.label"):
-        pick(home.getProperty(f"lm.set.{row}.value"))
-
-
-CUSTOM_PAGE = 1169
-CUSTOM_FIRST_ROW = settingmap.SECTION_FIRST["custom_theme"]
 DATA = "special://profile/addon_data/script.lexmedia/"
 PORTAL = ("gdbus", "call", "--session", "--dest", "org.freedesktop.portal.Desktop", "--object-path", "/org/freedesktop/portal/desktop",
           "--method", "org.freedesktop.portal.Settings.Read", "org.freedesktop.appearance", "color-scheme")
@@ -248,15 +270,15 @@ def keep_custom(six):
 
 
 def mirror_custom(six, made=True):
-    xbmc.executebuiltin("Skin.SetBool(custom_made)" if made else "Skin.Reset(custom_made)")
+    switched("custom_made", made)
     for role, value in palette.whole(six).items():
         if isinstance(value, str):
             mirror(f"custom_{role}", value)
     for role in palette.SIX:
         mirror(f"custom_{role}_hex", palette.display(six[role]) if role in six else "")
     ratio = palette.contrast(six["text"], six["background"]) if six else 0
-    mirror("custom_contrast", palette.ratio(six["text"], six["background"]) if six else "")
-    xbmc.executebuiltin("Skin.SetBool(custom_low)" if six and ratio < palette.LOW_CONTRAST else "Skin.Reset(custom_low)")
+    mirror("custom_contrast", palette.ratio(six["text"], six["background"], kodi.spoken()) if six else "")
+    switched("custom_low", bool(six) and ratio < palette.LOW_CONTRAST)
 
 
 def custom_sync(_=""):
@@ -264,20 +286,11 @@ def custom_sync(_=""):
     mirror_custom(saved or starting_six(), made=bool(saved))
 
 
-def on_custom_page():
-    return kodi.home().getProperty("lm.settings.page") == str(CUSTOM_PAGE)
-
-
-def apply_custom(six, row):
-    page = on_custom_page()
+def apply_custom(six):
     keep_custom(six)
     if read_kodi(COLOURS) != "custom":
         write_kodi(COLOURS, "custom")
     mirror("k_theme", "custom")
-    if page:
-        xbmc.Monitor().waitForAbort(0.5)
-        kodi.wait_for(lambda: xbmc.getCondVisibility(f"Window.IsActive({CUSTOM_PAGE})"))
-        xbmc.executebuiltin(f"SetFocus({row})")
 
 
 def theme(value):
@@ -331,7 +344,7 @@ def restore_pending_theme(_=""):
         if theme_pending().exists() and xbmc.getSkinDir() == "skin.lexmedia" and not skin_in_question():
             chosen = skin_string("k_theme")
             restore_theme()
-            mirror("k_theme", chosen)  # Kodi saves its settings with a skin string, not with a change over JSON-RPC
+            put_string("k_theme", chosen)  # Kodi saves its settings with a skin string, not with a change over JSON-RPC
             ask_after_queue("theme_saved")
 
 
@@ -374,67 +387,49 @@ def custom_colour(role="", given="", *_):
     code = palette.colour(given)
     if role not in palette.SIX or code is None:
         return
-    apply_custom({**(saved_six() or starting_six()), role: code}, CUSTOM_FIRST_ROW + palette.SIX.index(role))
+    apply_custom({**(saved_six() or starting_six()), role: code})
 
 
 def custom_from(name="", *_):
     found = colour_data()["themes"].get(name)
     if found is None:
         return
-    apply_custom(dict(found), CUSTOM_FIRST_ROW + len(palette.SIX))
-
-
-def sheet_choice(name, title, rows):
-    home = kodi.home()
-    home.setProperty("lm.set", name)
-    home.setProperty("lm.set.title", title)
-    kodi.show_sheet(SHEET_WINDOW, "set", rows)
-
-
-def custom_choose(role="", *_):
-    if role not in palette.SIX:
-        return
-    language, now = kodi.spoken(), (saved_six() or starting_six())[role]
-    rows = [{"value": swatch["value"], "label": swatch[language] if language in swatch else swatch["en"], "detail": palette.display(swatch["value"]),
-             "chosen": swatch["value"] == now} for swatch in choice_texts()["swatches"]]
-    rows.append({"value": "code", "label": word("enter_code"), "detail": palette.display(now)})
-    sheet_choice(f"custom:{role}", palette.ROLE_NAMES[role].get(language, palette.ROLE_NAMES[role]["en"]), rows)
-
-
-def custom_start(*_):
-    language = kodi.spoken()
-    rows = [{"value": name, "label": names.get(language, names["en"])} for name, names in palette.THEME_NAMES.items()]
-    sheet_choice("custom:from", word("start_from"), rows)
+    apply_custom(dict(found))
 
 
 def word(name):
     return palette.WORDS[name].get(kodi.spoken()) or palette.WORDS[name]["en"]
 
 
-def enter_code(role):
-    title = palette.ROLE_NAMES[role].get(kodi.spoken()) or palette.ROLE_NAMES[role]["en"]
-    shown = palette.display((saved_six() or starting_six())[role]).split(" ")[0]
+def typed_colour(title, shown):
+    """The colour of the code that somebody types, None when they leave."""
     while True:
         typed = xbmcgui.Dialog().input(title, shown)
         if typed == "":
-            return
+            return None
         code = palette.colour(typed)
         if code is not None:
-            custom_colour(role, code)
-            return
+            return code
         xbmcgui.Dialog().ok(title, word("bad_code"))
         shown = typed
 
 
-def pick_custom(name, value):
-    xbmc.executebuiltin(f"Dialog.Close({SHEET_WINDOW})")
-    kind = name.split(":", 1)[1]
-    if kind == "from":
-        custom_from(value)
-    elif value == "code":
-        enter_code(kind)
-    else:
-        custom_colour(kind, value)
+def custom_code(role="", *_):
+    if role not in palette.SIX:
+        return
+    title = palette.ROLE_NAMES[role].get(kodi.spoken()) or palette.ROLE_NAMES[role]["en"]
+    code = typed_colour(title, palette.display((saved_six() or starting_six())[role]).split(" ")[0])
+    if code is not None:
+        custom_colour(role, code)
+
+
+def colour_code(name="", *_):
+    entry = entries().get(name)
+    if entry is None or entry["kind"] != "colour":
+        return
+    code = typed_colour(settingmap_title(entry), palette.display(current_original(entry) or "FFFFFFFF").split(" ")[0])
+    if code is not None:
+        apply(entry, code)
 
 
 KEYMAP = "special://profile/keymaps/zz-lexmedia-choices.xml"
@@ -603,17 +598,29 @@ def choose_folders(name):
                 put("lm.albums", "")
 
 
-def order_library(name, way):
-    changed = order.moved(skin_string("library_order"), name, way)
-    place = order.read(changed).index(name) + 1
-    mirror("library_order", changed)
-    xbmc.executebuiltin("ReloadSkin()")
-    xbmc.Monitor().waitForAbort(0.4)
-    kodi.wait_for(lambda: xbmc.getCondVisibility(f"Control.IsVisible({settingmap.section_group(1165)})"))
-    faint = (way == "up" and place == 1) or (way == "down" and place == 4)
-    xbmc.executebuiltin(f"SetFocus({(300 if way == 'up' else 200) + place if faint else (200 if way == 'up' else 300) + place})")
+def leave_kodi(key="", *_):
+    """Closes a page of Kodi once it has glided away, or at once for another key, which the page behind it then gets."""
+    LEAVES[0] += 1
+    mine = LEAVES[0]
+    if not key:
+        xbmc.Monitor().waitForAbort(GLIDE_S)
+    if mine == LEAVES[0] and kodi.home().getProperty("lm.settings.leaving"):
+        xbmc.executebuiltin("Action(PreviousMenu)")
+        if key:
+            xbmc.executebuiltin(f"Action({key})")
+
+
+def put_down(*_):
+    """Puts the library down that the page for their order holds. The side menu of the open window is built for one order, so a new one needs a reload."""
+    home = kodi.home()
+    with ORDER_LOCK:
+        before = home.getProperty("lm.settings.lifted")
+        home.clearProperty("lm.settings.lifted")
+    if before and before != skin_string("library_order"):
+        mirror("settings_page", "library_order")
+        xbmc.executebuiltin("ReloadSkin()")
 
 
 PAGES = {}
-COMMANDS = {"restore_theme": restore_pending_theme, "theme_saved": theme_saved, "manage_libraries": manage_libraries, "order_library": order_library, "keys_reset": keys_reset, "keys_changed": keys_changed, "rebind": rebind, "sync": sync, "toggle": toggle, "text": text, "choice": choice, "number": number, "pick_row": pick_row, "theme": theme,
-            "library_folders": choose_folders, "custom_colour": custom_colour, "custom_from": custom_from, "custom_sync": custom_sync, "custom_choose": custom_choose, "custom_start": custom_start}
+COMMANDS = {"restore_theme": restore_pending_theme, "theme_saved": theme_saved, "manage_libraries": manage_libraries, "keys_reset": keys_reset, "keys_changed": keys_changed, "rebind": rebind, "sync": sync, "toggle": toggle, "text": text, "number": number, "theme": theme,
+            "library_folders": choose_folders, "custom_colour": custom_colour, "custom_from": custom_from, "custom_sync": custom_sync, "custom_code": custom_code, "colour_code": colour_code, "set": set_value, "put_down": put_down, "kodi_pages": kodi_pages, "leave_kodi": leave_kodi}

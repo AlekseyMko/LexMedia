@@ -14,9 +14,9 @@
 	[[piece("spin", canvas, native=native)]]
 </control>
 <control type="image" id="11">
-	<description>between two groups</description>
+	<description>the space between two groups</description>
 	<height>{{17}}</height>
-	<texture colordiffuse="[[line]]">lexmedia/[[canvas]]/dialogs/divider.png</texture>
+	<texture/>
 </control>
 <control type="edit" id="12">
 	<description>a row with a text</description>
@@ -31,7 +31,7 @@
 </control>
 <control type="label" id="14">
 	<description>heading of a group</description>
-	<height>{{36}}</height>
+	<height>{{group_title}}</height>
 	<textoffsetx>{{16}}</textoffsetx>
 	<aligny>center</aligny>
 	<font>[[ 'lm_set_head' if native else 'lm_strong' ]]</font>

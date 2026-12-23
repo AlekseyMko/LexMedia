@@ -3,12 +3,9 @@
 	<defaultcontrol always="true">50</defaultcontrol>
 	<backgroundcolor>lm_background</backgroundcolor>
 	<views>50</views>
-	<animation effect="fade" start="0" end="100" time="220" condition="![$EXP[lm_reduced]]">WindowOpen</animation>
-	<animation effect="fade" start="100" end="0" time="180" condition="![$EXP[lm_reduced]]">WindowClose</animation>
 	<onunload>ClearProperty(lm.menu,home)</onunload>
 	<controls>
-		<control type="group">
-
+		<control type="group" id="5000">
 			<include>LM_HideWhenCovered</include>
 			<control type="label">
 				<left>{{88}}</left>
@@ -30,8 +27,7 @@
 				<usecontrolcoords>true</usecontrolcoords>
 				<onup>noop</onup>
 				<ondown>50</ondown>
-				<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
-				<onleft>9000</onleft>
+				<onleft>Action(Back)</onleft>
 				<onright>noop</onright>
 				<repeat id,label,setting="(7,25001,'general.addonforeignfilter'),(8,24999,'general.addonbrokenfilter')">
 				[[piece("switch_pill", canvas, own=True, id=id, after=5000 + id, pill=20, label="$LOCALIZE[" + str(label) + "]", on="System.GetBool(" + setting + ")", up="noop", down=50, ink="lm_text", focus_ink="$VAR[LM_FocusInk]", rest="lm_surfaceHigh", focus="$VAR[LM_FocusFill]")]]
@@ -64,8 +60,7 @@
 				<onup>9500</onup>
 			<include content="LM_DownToMiniPlayer"/>
 			<ondown>noop</ondown>
-				<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
-				<onleft>9000</onleft>
+				<onleft>Action(Back)</onleft>
 				<onright>noop</onright>
 				<scrolltime tween="cubic" easing="out">200</scrolltime>
 				<repeat look,ink,muted="('item','lm_text','lm_textMuted'),('focused','$VAR[LM_RowInk_50]','$VAR[LM_RowMuted_50]')">
@@ -141,8 +136,9 @@
 				<label>$INFO[Container(50).NumItems]</label>
 			</control>
 		</control>
+		<include>LM_MenuStrip</include>
 		<include content="LM_SideMenu">
-			<param name="content">50</param>
+			<param name="content">5000</param>
 		</include>
 	</controls>
 </window>

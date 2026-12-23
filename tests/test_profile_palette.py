@@ -18,6 +18,8 @@ def settings(monkeypatch, tmp_path):
         monkeypatch.setattr(area_settings, "read_kodi", lambda _: "custom")
         monkeypatch.setattr(area_settings, "skin_string", lambda _: "custom")
         monkeypatch.setattr(area_settings, "mirror", Mock())
+        monkeypatch.setattr(area_settings, "put_string", Mock())
+        monkeypatch.setattr(area_settings.kodi, "spoken", lambda: "en")
         monkeypatch.setattr(area_settings, "colour_data", lambda: {"stock": {}, "roles": {}})
         monkeypatch.setattr(area_settings, "xbmcvfs", Mock(translatePath=Mock(side_effect=AssertionError)))
         yield area_settings
@@ -69,7 +71,7 @@ def test_settings_sync_imports_native_colours_only_after_a_pending_return(settin
     settings.mirror.assert_not_called()
     settings.COMMANDS["restore_theme"]()
     assert colours[settings.COLOURS] == "forest"
-    settings.mirror.assert_called_once_with("k_theme", "forest")
+    settings.put_string.assert_called_once_with("k_theme", "forest")  # written although nothing changed: Kodi saves its settings with it
     settings.COMMANDS["theme_saved"]()
     colours[settings.COLOURS] = "SKINDEFAULT"
     settings.sync_theme()
@@ -88,6 +90,7 @@ def test_only_confirmed_skin_return_restores_once(settings, monkeypatch):
         observer.waitForAbort.side_effect = [False] * 5 + [True]
         monkeypatch.setattr(listener, "Listener", lambda: observer)
         monkeypatch.setattr(listener, "kodi", Mock())
+        monkeypatch.setattr(listener, "video_sleep", Mock())
         monkeypatch.setattr(listener, "time", Mock(monotonic=Mock(side_effect=range(5))))
         monkeypatch.setattr(listener.xbmc, "getSkinDir", Mock(side_effect=[
             "skin.estuary", "skin.lexmedia", "skin.estuary", "skin.lexmedia", "skin.lexmedia", "skin.lexmedia"]))

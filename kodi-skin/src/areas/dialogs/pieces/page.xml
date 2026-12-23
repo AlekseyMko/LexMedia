@@ -1,25 +1,10 @@
-<set name="radius" value="20 if native else 12"/>
-<set name="rest" value="'lm_surface' if native else '01000000'"/>
-<set name="shape" value="'st_row_mid' if native else 'box12'"/>
-<repeat f="(1,) if native else ()">
-<control type="grouplist" id="9310">
-	<description>The categories and, over the lower corners of the last one, the end of their group: Kodi copies them all from one control, so none can be the last. Up and Down pass through.</description>
+<control type="grouplist" id="3">
+	<description>categories</description>
 	<left>{{cx}}</left>
 	<top>{{top}}</top>
 	<width>{{cw}}</width>
 	<height>{{height}}</height>
-	<itemgap>{{-OUTER}}</itemgap>
-	<orientation>vertical</orientation>
-	<onup>noop</onup>
-	<ondown>20</ondown>
-</repeat>
-<control type="grouplist" id="3">
-	<description>categories</description>
-	<left>{{0 if native else cx}}</left>
-	<top>{{0 if native else top}}</top>
-	<width>{{cw}}</width>
-	<height>{{height}}</height>
-	<itemgap>{{settings_gap if native else 4}}</itemgap>
+	<itemgap>{{4}}</itemgap>
 	<orientation>vertical</orientation>
 	<scrolltime tween="cubic" easing="out">200</scrolltime>
 	<onleft>noop</onleft>
@@ -27,46 +12,35 @@
 	<onup>noop</onup>
 	<ondown>20</ondown>
 </control>
-<repeat f="(1,) if native else ()">
-[[notch(Canvas(canvas), 0, 0, cw, "bottom", ident=9311)]]
-</control>
-[[notch(Canvas(canvas), cx, top, cw, "top")]]
-</repeat>
 <control type="button" id="10">
 	<description>a category</description>
 	<width>{{cw}}</width>
-	<height>{{settings_row if native else 56}}</height>
+	<height>{{56}}</height>
 	<font>lm_body</font>
 	<textcolor>[[row_ink]]</textcolor>
 	<focusedcolor>[[row_focus_ink]]</focusedcolor>
-	<repeat f="(1,) if native else ()">
-	<disabledcolor>[[row_faint]]</disabledcolor>
-	</repeat>
 	<textoffsetx>{{16}}</textoffsetx>
 	<aligny>center</aligny>
-	<texturefocus border="{{radius}}" colordiffuse="[[row_fill]]">lexmedia/[[canvas]]/[[shape]].png</texturefocus>
-	<texturenofocus border="{{radius}}" colordiffuse="[[rest]]">lexmedia/[[canvas]]/[[shape]].png</texturenofocus>
+	<texturefocus border="{{12}}" colordiffuse="[[row_fill]]">lexmedia/[[canvas]]/box12.png</texturefocus>
+	<texturenofocus border="{{12}}" colordiffuse="01000000">lexmedia/[[canvas]]/box12.png</texturenofocus>
 	<onup></onup>
 	<ondown></ondown>
 	<onleft></onleft>
 	<onright></onright>
 </control>
 <control type="grouplist" id="5">
-	<description>The settings of the category. Kodi copies the rows from the controls below, so none can know where its group starts or ends: native ones all have the small corners, which keep a group together.</description>
+	<description>The settings of the category.</description>
 	<left>{{sx}}</left>
 	<top>{{top}}</top>
 	<width>{{sw}}</width>
 	<height>{{height}}</height>
-	<repeat f="(1,) if native else ()">
-	<itemgap>{{settings_gap}}</itemgap>
-	</repeat>
 	<scrolltime tween="cubic" easing="out">200</scrolltime>
 	<onleft>3</onleft>
 	<onright>noop</onright>
 	<onup>noop</onup>
 	<ondown>[[9000 if buttons else 20]]</ondown>
 </control>
-[[piece("settings", canvas, h=settings_row if native else 48, radius=radius, rest=rest, w=sw, line="lm_outline" if native else "$VAR[LM_SheetLine]", native=native)]]
+[[piece("settings", canvas, h=48, radius=12, rest="01000000", w=sw)]]
 <control type="textbox" id="6">
 	<description>help text</description>
 	<left>{{sx}}</left>
@@ -86,15 +60,11 @@
 	<font>lm_title</font>
 	<textcolor>[[row_muted]]</textcolor>
 	<focusedcolor>[[row_focus_ink]]</focusedcolor>
-	<repeat f="(1,) if native else ()">
-	<disabledcolor>[[row_faint]]</disabledcolor>
-	</repeat>
 	<textoffsetx>{{48}}</textoffsetx>
 	<aligny>center</aligny>
 	<onclick>SettingsLevelChange</onclick>
-	<set name="shape" value="'st_row_only' if native else 'box12'"/>
-	<texturefocus border="{{radius}}" colordiffuse="[[row_fill]]">lexmedia/[[canvas]]/[[shape]].png</texturefocus>
-	<texturenofocus border="{{radius}}" colordiffuse="[[rest]]">lexmedia/[[canvas]]/[[shape]].png</texturenofocus>
+	<texturefocus border="{{12}}" colordiffuse="[[row_fill]]">lexmedia/[[canvas]]/box12.png</texturefocus>
+	<texturenofocus border="{{12}}" colordiffuse="01000000">lexmedia/[[canvas]]/box12.png</texturenofocus>
 	<radioposx>{{14}}</radioposx>
 	<radioposy>{{12}}</radioposy>
 	<radiowidth>{{24}}</radiowidth>
@@ -102,9 +72,6 @@
 	<repeat state="('on','off')">
 	<textureradio[[state]]focus colordiffuse="[[row_focus_ink]]">lexmedia/dialogs/Tune.png</textureradio[[state]]focus>
 	<textureradio[[state]]nofocus colordiffuse="[[row_muted]]">lexmedia/dialogs/Tune.png</textureradio[[state]]nofocus>
-	<repeat f="(1,) if native else ()">
-	<textureradio[[state]]disabled colordiffuse="[[row_faint]]">lexmedia/dialogs/Tune.png</textureradio[[state]]disabled>
-	</repeat>
 	</repeat>
 	<onleft>noop</onleft>
 	<onright>5</onright>

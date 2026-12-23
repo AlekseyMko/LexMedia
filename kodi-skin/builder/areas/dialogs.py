@@ -15,7 +15,7 @@ from . import settings
 
 SOURCE = ROOT / "src/areas/dialogs/pieces"
 ICONS = ROOT / "reference/assets/icons/ui/svg"
-USED = ("add", "backspace", "bedtime", "computer", "delete", "description", "edit", "folder", "fullscreen-exit", "history",
+USED = ("add", "bedtime", "computer", "delete", "description", "edit", "folder", "fullscreen-exit", "history",
         "keyboard-arrow-down", "keyboard-arrow-up", "lock", "logout", "person", "refresh", "remove", "schedule", "sort", "star",
         "tune", "volume-down", "volume-off", "volume-up")
 SWITCH = (52, 32)
@@ -48,10 +48,14 @@ PILL_PADDING, SWITCH_EDGE = 20, 12  # space before the text and space around the
 SWITCH_ROOM = SWITCH_EDGE + SWITCH[0] + SWITCH_EDGE
 SWITCH_INSET = SWITCH_ROOM - PILL_PADDING  # Kodi pads a label equally on both sides, so the pill in pill48_switch begins this much later than its button
 SWITCH_BLANK = "\N{NO-BREAK SPACE}" * 15  # as wide as SWITCH_INSET in lm_title
+PANE_LEFT, PANE_WIDTH, PAGE_LEFT, PAGE_WIDTH = 88, 380, 492, 760  # the two columns of Kodi's own windows
 NAMES = {"piece": piece, "BUTTONS": BUTTONS, "PILL_PADDING": PILL_PADDING, "SWITCH_BLANK": SWITCH_BLANK, "SWITCH": SWITCH, "SWITCH_EDGE": SWITCH_EDGE, "SWITCH_ROOM": SWITCH_ROOM,
-         "SWITCH_INSET": SWITCH_INSET, "settings_pane_left": settings.PANE_LEFT, "settings_pane_width": settings.PANE_WIDTH,
-         "settings_left": settings.LEFT, "settings_width": settings.WIDTH, "settings_top": settings.TOP,
-         "settings_row": settings.ROW, "settings_gap": settings.GAP, "OUTER": settings.OUTER, "notch": settings.notch, "Canvas": settings.Canvas}
+         "SWITCH_INSET": SWITCH_INSET, "settings_pane_left": PANE_LEFT, "settings_pane_width": PANE_WIDTH,
+         "settings_left": PAGE_LEFT, "settings_width": PAGE_WIDTH, "settings_top": settings.TOP,
+         "settings_row": settings.ROW, "settings_gap": settings.GAP, "group_title": 36, "OUTER": settings.OUTER, "notch": settings.notch, "Canvas": settings.Canvas,
+         "COLUMN": settings.WIDTH, "STEP": settings.STEP, "LEAVING": settings.LEAVING, "SCROLL_MS": settings.SCROLL_MS, "advanced_copy": settings.advanced_copy,
+         "kodi_slides": settings.kodi_slides, "kodi_columns": settings.kodi_columns, "kodi_dimmed": settings.kodi_dimmed, "kodi_title": settings.kodi_title, "kodi_hidden": settings.kodi_hidden,
+         "kodi_still": settings.kodi_still, "kodi_leave": settings.kodi_leave, "kodi_leave_button": settings.kodi_leave_button, "kodi_back_to_place": settings.kodi_back_to_place}
 
 
 def picture(name):
@@ -131,5 +135,5 @@ def textures():
 def canvas_textures(scale, px):
     drawn = {"switch_on": switch(px, True), "switch_off": switch(px, False), "tick_on": tick_box(px, True), "tick_off": tick_box(px, False),
              "pill48_switch": framed(px(SWITCH_INSET + 52), px(48), shapes.rounded(px(52), px(48), px(24)), px(SWITCH_INSET), 0),
-             "divider": line(8, px(17), px(1)), "box20": shapes.rounded(px(48), px(48), px(20)), "ring8": shapes.ring(px(24), px(24), px(8), px(2))}
+             "box20": shapes.rounded(px(48), px(48), px(20)), "ring8": shapes.ring(px(24), px(24), px(8), px(2))}
     return {f"dialogs/{name}": alpha for name, alpha in drawn.items()}

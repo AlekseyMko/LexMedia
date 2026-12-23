@@ -9,13 +9,3 @@ def digits(text):
 
 def read(text):
     return [NAMES[digit] for digit in digits(text)]
-
-
-def moved(text, name, way):
-    found = list(digits(text))
-    digit = next(key for key, value in NAMES.items() if value == name)
-    place = found.index(digit)
-    target = place - 1 if way == "up" else place + 1
-    if 0 <= target < 4:
-        found[place], found[target] = found[target], found[place]
-    return "".join(found)

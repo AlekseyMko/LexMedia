@@ -57,7 +57,7 @@ class Sheet(xbmcgui.WindowXMLDialog):
             return
         entered = ""
         if one["kind"] == "number":
-            entered = xbmcgui.Dialog().numeric(0, self.say[one["key"]], one["value"])
+            entered = kodi.ask_number(self.say[one["key"]], one["value"])
         elif one["kind"] == "text":
             entered = xbmcgui.Dialog().input(self.say["hint"], self.chosen.get(self.page, {}).get("text", ""))
         before = len(self.rows)

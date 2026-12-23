@@ -84,10 +84,10 @@
    "how": "kodi",
    "id": "display_switch_delay",
    "kind": "number",
-   "max": 2,
+   "max": 20,
    "min": 0,
    "setting": "videoscreen.delayrefreshchange",
-   "unit": "с"
+   "unit": "s"
   },
   "episode_action": {
    "default": "PLAY",

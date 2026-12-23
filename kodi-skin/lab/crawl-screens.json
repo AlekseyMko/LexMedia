@@ -20,13 +20,12 @@
  "settings": {"file": "Settings.xml", "open": "ActivateWindow(Settings)"},
  "settings-general": {"file": "Custom_1160_LexMediaSettingsGeneral.xml", "open": "ActivateWindow(1160)"},
  "settings-appearance": {"file": "Custom_1161_LexMediaSettingsAppearance.xml", "open": "ActivateWindow(1161)"},
- "settings-theme": {"file": "Custom_1162_LexMediaSettingsTheme.xml", "open": "ActivateWindow(1162)"},
+ "settings-theme": {"file": "Custom_1161_LexMediaSettingsAppearance.xml", "open": ["ActivateWindow(1161)", "SetFocus(122)", "Action(Select)"]},
  "settings-playback": {"file": "Custom_1163_LexMediaSettingsPlayback.xml", "open": "ActivateWindow(1163)"},
- "settings-subtitles": {"file": "Custom_1164_LexMediaSettingsSubtitles.xml", "open": "ActivateWindow(1164)"},
+ "settings-subtitles": {"file": "Custom_1163_LexMediaSettingsPlayback.xml", "open": ["ActivateWindow(1163)", "SetFocus(149)", "Action(Select)"]},
  "settings-libraries": {"file": "Custom_1165_LexMediaSettingsLibraries.xml", "open": "ActivateWindow(1165)"},
  "settings-keys": {"file": "Custom_1166_LexMediaSettingsKeys.xml", "open": "ActivateWindow(1166)"},
  "settings-advanced": {"file": "Custom_1167_LexMediaSettingsAdvanced.xml", "open": "ActivateWindow(1167)"},
- "settings-sheet": {"file": "Custom_1168_LexMediaSettingsSheet.xml", "open": ["ActivateWindow(1161)", "NotifyAll(script.lexmedia,choice|visual_effects)"]},
  "kodi-settings": {"file": "SettingsCategory.xml", "open": "ActivateWindow(PlayerSettings)"},
  "power-menu": {"file": "DialogButtonMenu.xml", "open": "ActivateWindow(ShutdownMenu)"}
 }

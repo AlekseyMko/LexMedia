@@ -11,6 +11,9 @@ Card size, settings, player, music, search and library labels,
 2026-12-22, by LexMedia contributors, based on the original LexMedia
 interface catalogs.
 
+Help texts of the settings, 2026-12-23, by LexMedia contributors, based
+on the original LexMedia interface catalogs.
+
 LexMedia adapts Estuary by phil65 and Ichabod Fletchman (Team Kodi).
 Estuary code is licensed under GPLv2 and artwork under CC BY-SA 4.0.
 LexMedia changes the navigation, window layouts, colors and textures.

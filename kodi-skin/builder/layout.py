@@ -3,6 +3,7 @@ A change here shows on every screen: keep the comparison of phase 1 green. Numbe
 SCREEN = (1280, 720)
 MINI_HEIGHT = 66
 MINI_LEFT = 72
+POWER_TOP = 645
 CONTENT = 1144
 GUTTER = 16
 POSTER_COLUMNS = {1: 6, 2: 5, 3: 4, 4: 4, 5: 3}
@@ -32,4 +33,4 @@ def growth(width, height):
 def names():
     return {"size": size, "growth": growth, "GUTTER": GUTTER, "round": round, "min": min, "max": max, "int": int,
             "str": str, "range": range, "enumerate": enumerate, "len": len,
-            "MINI_HEIGHT": MINI_HEIGHT, "MINI_LEFT": MINI_LEFT, "SCREEN": SCREEN}
+            "MINI_HEIGHT": MINI_HEIGHT, "MINI_LEFT": MINI_LEFT, "POWER_TOP": POWER_TOP, "SCREEN": SCREEN}

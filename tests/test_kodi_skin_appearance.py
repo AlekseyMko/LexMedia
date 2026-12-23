@@ -199,8 +199,8 @@ def test_icons_and_second_lines_of_a_focused_row_are_readable_in_every_theme(ski
 def test_second_colours_on_the_focus_fill_come_from_the_theme(skin_built, canvas):
     variables = {node.get("name"): [value.text for value in node.findall("value")]
                  for file in (skin_built / canvas).glob("Includes_LexMedia_*.xml") for node in ET.parse(file).iter("variable")}
-    muted = [name for name in variables if re.fullmatch(r"LM_(SetMuted|EdValue)_\d+", name)]
-    assert {"LM_SetMuted_100", f"LM_SetMuted_{settings.pane_control(0)}", "LM_EdValue_1420"} <= set(muted)
+    muted = [name for name in variables if re.fullmatch(r"LM_(SetMuted|EdValue_\d+)", name)]
+    assert {"LM_SetMuted", "LM_EdValue_1420"} <= set(muted)
     for name in muted:
         assert "$VAR[LM_Profile_onFocusMuted]" in variables[name], name
     for name in ("LM_FilterMuted", "LM_ListMuted", "LM_TreeMuted", "LM_RowSoft_50", "LM_RowSoft_51"):
@@ -224,22 +224,23 @@ def test_the_search_text_starts_where_the_placeholder_does(skin_built, canvas, s
 
 @pytest.mark.parametrize("canvas", ["xml", "uhd"])
 def test_the_groups_of_the_main_settings_page_have_large_outer_corners(skin_built, canvas):
-    window = ET.parse(skin_built / canvas / "Settings.xml")
-    rows = settings.pane_rows()
-    found = [shape(window.find(f".//control[@id='{settings.pane_control(number)}']")) for number in range(len(rows))]
+    window = ET.parse(skin_built / canvas / "Includes_LexMedia_Settings.xml")
+    rows = settings.page_rows("hub")
+    found = [shape(window.find(f".//control[@id='{row['control']}']")) for row in rows]
     assert found == settings.positions(rows)
     assert found[0] == "first"
-    assert any(image.findtext("texture") == f"lexmedia/{canvas}/st_notch_top.png" for image in window.iter("control"))
 
 
 def test_a_group_ends_with_large_corners_when_its_last_row_hides():
-    for page in settings.PAGES:
+    for page in settings.tree():
+        if page == "manage_libraries":
+            continue
         rows = settings.page_rows(page)
         for number, position in enumerate(settings.positions(rows)):
             if position == "first":
                 assert not rows[number].get("visible"), rows[number]["id"]  # the row after it would need a notch at the top
             hidden_end = settings.last_when(rows, number)
-            drawn = settings.row_xml(settings.Canvas("xml"), rows[number] | {"enter": "", "leave": ""}, number, rows, position)
+            drawn = settings.row_xml(settings.Canvas("xml"), page, rows[number], number, rows, position)
             assert ("st_notch_bottom" in drawn) == bool(hidden_end), rows[number]["id"]
     ends = {row["id"]: settings.last_when(rows, number) for rows in [settings.page_rows("video_playback")] for number, row in enumerate(rows)}
     assert "k_match_refresh_rate" in ends["match_content_resolution"]

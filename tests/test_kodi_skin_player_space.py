@@ -33,6 +33,8 @@ def test_player_space_follows_audio_on_every_side_menu_page(skin_built, canvas):
         assert float(count.findtext("top")) < float(files.find(".//control[@id='20']/top").text)
     for name in ("Home.xml", "Settings.xml", "MyVideoNav.xml", "MyMusicNav.xml", "Custom_1140_LexMediaLibrary.xml"):
         window = ET.parse(folder / name)
+        if name == "Settings.xml":
+            window = ET.parse(folder / "Includes_LexMedia_Settings.xml").find("include[@name='LM_SettingsSurface']")
         if name in ("MyVideoNav.xml", "MyMusicNav.xml"):
             assert window.find(".//include[@content='LM_FilesList']") is not None
             window = shared.find("include[@name='LM_FilesList']")
