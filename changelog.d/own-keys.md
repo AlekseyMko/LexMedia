@@ -1,4 +1,5 @@
 - LexMedia brings its own keys now. There is no `lexmedia.xml` to copy any more: the keys work from the first start, only while LexMedia is your skin, and Kodi updates them together with the skin. A copy you made earlier is removed. If you have changed it, it stays and wins over the new keys. Your own key files win too.
-- **LexMedia keys** under Settings > Player buttons turns them off, for those who prefer the keys of Kodi.
+- If you never copied that file, some buttons change for you. During a video OK pauses instead of opening the player menu, Up and Down open that menu instead of jumping, and Back stops the video. You can choose what OK, Up and Down do under Settings > Player buttons.
+- **LexMedia keys** on the same page turns all of them off, for those who prefer the keys of Kodi.
 - Remotes that reach Kodi through the TV (HDMI-CEC) have the same keys, and the choices under Player buttons work with them too.
 - LexMedia no longer asks two technical questions when you choose a player button or a key.
