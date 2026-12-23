@@ -1,5 +1,6 @@
 import re
 import sys
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pytest
@@ -78,7 +79,8 @@ def test_sheets_mark_what_is_chosen():
     assert [row["label"] for row in music.sheet("library", EN, current="radio")[1] if row["chosen"]] == ["Radio"]
     assert [row["label"] for row in music.sheet("library", EN, hidden=lambda flag: flag in ("hide_movies", "hide_cartoons"))[1]] == ["Music", "Radio", "TV shows"]
     assert [row["choice"] for row in music.sheet("now", EN, station="X")[1]] == ["page", "open:sleep"]
-    assert music.sheet("now", EN)[1][0]["choice"] == "folder"
+    assert [row["choice"] for row in music.sheet("now", EN)[1]] == ["folder", "info", "open:sleep"]
+    assert [music.sheet("now", music.texts(code))[1][1]["label"] for code in ("en", "de")] == ["Track information", "Track-Informationen"]
 
 
 def test_music_more_offers_refresh_then_localized_manage_libraries():
@@ -116,3 +118,35 @@ def test_the_station_head_has_no_record_button_and_the_logo_is_fitted(skin_built
     assert 'id="5391"' in (built / "uhd/MyMusicNav.xml").read_text()
     fitted = re.findall(r'<aspectratio scalediffuse="false">keep</aspectratio>\s*<texture[^>]*>\$VAR\[LM_NowCover\]', (built / "uhd/MyPlaylist.xml").read_text())
     assert len(fitted) >= 2
+
+
+@pytest.mark.parametrize("canvas", ["xml", "uhd"])
+def test_the_playing_screen_shows_kodis_visualisation_under_a_shade_or_the_blurred_cover(skin_built, canvas):
+    window = ET.parse(skin_built / canvas / "MyPlaylist.xml").getroot()
+    picture, shade, cover, front = window.findall("controls/control")
+    assert (picture.get("type"), picture.findtext("visible")) == ("visualisation", "$EXP[lm_visualisation]")
+    assert (shade.findtext("visible"), shade.find("animation").get("start"), shade.find("animation").get("end")) == ("$EXP[lm_visualisation]", "75", "75")
+    assert (cover.findtext("texture"), cover.findtext("visible")) == ("$INFO[Window(home).Property(lm.now.blur)]", "![$EXP[lm_visualisation]]")
+    assert [(control.findtext("width"), control.findtext("height")) for control in (picture, shade)] == [(cover.findtext("width"), cover.findtext("height"))] * 2
+    assert window.find("animation") is None, "a fading window would show the visualisation without its shade"
+    assert all("LM_NowFades" in [include.text for include in control.findall("include")] for control in (cover, front))
+
+
+def test_the_playing_screen_takes_its_text_colours_from_the_theme(skin_built):
+    window = ET.parse(skin_built / "uhd/MyPlaylist.xml").getroot()
+    colours = [node.text for node in window.iter("textcolor") if node.text != "00FFFFFF"]
+    assert colours and all(colour.startswith("$VAR[") for colour in colours)
+
+
+def test_back_from_the_queue_leads_to_where_it_was_opened(skin_built):
+    window = ET.parse(skin_built / "uhd/MyPlaylist.xml").getroot()
+    controls = {control.get("id"): control for control in window.iter("control")}
+    queue = ("911", "26", "21", "913", "50", "811", "812")
+    assert all([include.text for include in controls[number].findall("include")] == ["LM_QueueBack"] and controls[number].find("onback") is None for number in queue)
+    back = next(include for path in (skin_built / "uhd").glob("*.xml") for include in ET.parse(path).getroot().findall("include") if include.get("name") == "LM_QueueBack")
+    unmarked = "String.IsEmpty(Window(home).Property(lm.np.queue))"
+    assert [(way.get("condition"), way.text) for way in back.iter("onback")] == [(unmarked, "708"), ("!" + unmarked, "Action(PreviousMenu)"), ("!" + unmarked, "SetFocus(8008)")]
+    clear = "ClearProperty(lm.np.queue,home)"
+    assert clear not in [node.text for node in window.findall("onload")], "the mark has to last as long as the queue is open"
+    assert clear in [node.text for node in window.findall("onunload")]
+    assert controls["708"].findtext("onfocus") == clear
