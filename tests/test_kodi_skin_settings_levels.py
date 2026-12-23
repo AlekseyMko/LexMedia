@@ -418,7 +418,7 @@ def test_a_string_of_the_skin_is_written_only_when_it_changes(monkeypatch):
         monkeypatch.setattr(area_settings, "skin_string", lambda name: "5")
         area_settings.mirror("k_one", "5")
         area_settings.mirror("k_two", "6")
-        assert [call.args[0] for call in area_settings.xbmc.executebuiltin.call_args_list] == ['Skin.SetString(k_two,"6")']
+        assert [call.args[0] for call in area_settings.xbmc.executebuiltin.call_args_list] == ["Skin.SetString(k_two,6)"]
 
 
 def test_a_number_that_zero_switches_off_begins_with_off_and_keeps_a_typed_one():

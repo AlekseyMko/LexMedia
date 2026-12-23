@@ -25,7 +25,7 @@ def settings(monkeypatch, tmp_path):
 def test_arrow_choice_reloads_the_keymap_even_if_skin_still_reports_chapters(settings):
     area, calls, keymap = settings
     area.set_value("video_player_navigation", "VOLUME")
-    assert calls == ['Skin.SetString(player_arrows,"volume")', "Action(reloadkeymaps)"]
+    assert calls == ["Skin.SetString(player_arrows,volume)", "Action(reloadkeymaps)"]
     assert "<up>VolumeUp</up><down>VolumeDown</down>" in keymap.read_text()
 
 

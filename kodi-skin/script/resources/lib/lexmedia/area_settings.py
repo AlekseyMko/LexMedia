@@ -70,8 +70,8 @@ def switched(name, on):
 
 
 def put_string(name, value):
-    """Quoted, or Kodi would cut a value such as 17,9:1 at its comma."""
-    xbmc.executebuiltin(f"Skin.SetString({name},{quoted(value)})" if value else f"Skin.Reset({name})")
+    """A value with a comma is quoted, or Kodi would cut one such as 17,9:1 there."""
+    xbmc.executebuiltin(f"Skin.SetString({name},{quoted(value) if ',' in value else value})" if value else f"Skin.Reset({name})")
 
 
 def mirror_setting(entry, value):
