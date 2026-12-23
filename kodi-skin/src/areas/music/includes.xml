@@ -1095,14 +1095,16 @@
 					<texturefocus/>
 					<texturenofocus/>
 					<label/>
-					<onup condition="!String.IsEmpty(Window(home).Property(lm.before.bar))">SetFocus($INFO[Window(home).Property(lm.before.bar)])</onup>
-					<onup condition="String.IsEmpty(Window(home).Property(lm.before.bar))">$PARAM[above]</onup>
-					<onback condition="$EXP[lm_from_bar]">9009</onback>
-					<onback condition="![$EXP[lm_from_bar]] + $EXP[lm_menu_blocked]">5003</onback>
+					<onup condition="$EXP[lm_menu_blocked]">5000</onup>
+					<onup condition="![$EXP[lm_menu_blocked]] + !String.IsEmpty(Window(home).Property(lm.before.bar))">SetFocus($INFO[Window(home).Property(lm.before.bar)])</onup>
+					<onup condition="![$EXP[lm_menu_blocked]] + String.IsEmpty(Window(home).Property(lm.before.bar))">$PARAM[above]</onup>
+					<onback condition="$EXP[lm_menu_blocked]">5003</onback>
+					<onback condition="![$EXP[lm_menu_blocked]] + $EXP[lm_from_bar]">9009</onback>
 					<ondown>noop</ondown>
 					<onfocus>ClearProperty(lm.menu,home)</onfocus>
 					<onfocus>SetProperty(lm.bar.in,1,home)</onfocus>
 					<onleft>ClearProperty(lm.bar.in,home)</onleft>
+					<onleft condition="$EXP[lm_menu_blocked]">5003</onleft>
 					<onleft>9000</onleft>
 					<onright condition="PVR.IsPlayingRadio">8005</onright>
 					<onright>8004</onright>
@@ -1197,10 +1199,11 @@
 							<texturefocus/>
 							<texturenofocus/>
 							<label/>
-							<onup condition="!String.IsEmpty(Window(home).Property(lm.before.bar))">SetFocus($INFO[Window(home).Property(lm.before.bar)])</onup>
-							<onup condition="String.IsEmpty(Window(home).Property(lm.before.bar))">$PARAM[above]</onup>
-							<onback condition="$EXP[lm_from_bar]">9009</onback>
-							<onback condition="![$EXP[lm_from_bar]] + $EXP[lm_menu_blocked]">5003</onback>
+							<onup condition="$EXP[lm_menu_blocked]">5000</onup>
+							<onup condition="![$EXP[lm_menu_blocked]] + !String.IsEmpty(Window(home).Property(lm.before.bar))">SetFocus($INFO[Window(home).Property(lm.before.bar)])</onup>
+							<onup condition="![$EXP[lm_menu_blocked]] + String.IsEmpty(Window(home).Property(lm.before.bar))">$PARAM[above]</onup>
+							<onback condition="$EXP[lm_menu_blocked]">5003</onback>
+							<onback condition="![$EXP[lm_menu_blocked]] + $EXP[lm_from_bar]">9009</onback>
 							<ondown>noop</ondown>
 							<onfocus>SetProperty(lm.bar.in,1,home)</onfocus>
 							<visible>[[shown]]</visible>

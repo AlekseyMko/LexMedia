@@ -381,8 +381,12 @@ def test_the_side_menu_and_the_player_bar_lead_back_below_the_first_level(skin_b
     bar = [node for node in music.iter("control") if any(one.text == "9009" for one in node.findall("onback"))]
     assert len(bar) > 5
     for button in bar:
-        beside = [node for node in button.findall("onback") if node.text != "9009"]
-        assert [(node.text, node.get("condition")) for node in beside] == [(str(pages.WAY_UP), f"![$EXP[lm_from_bar]] + {blocked}")]
+        for tag, target in (("onup", pages.LIST), ("onback", pages.WAY_UP)):
+            first, *others = button.findall(tag)
+            assert (first.text, first.get("condition")) == (str(target), blocked)
+            assert others and all(node.get("condition").startswith(f"![{blocked}] + ") for node in others), "lm.before.bar may name a row of another level"
+    left = next(node for node in bar if node.get("id") == "8000").findall("onleft")
+    assert [(node.text, node.get("condition")) for node in left[1:]] == [(str(pages.WAY_UP), blocked), ("9000", None)]
 
 
 def test_the_texts_below_a_list_and_beside_a_value(drawn):
