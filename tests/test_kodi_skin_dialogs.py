@@ -53,6 +53,28 @@ def test_a_window_keeps_the_controls_kodi_expects(skin, window):
         assert KEPT_IDS[window] <= ids, (canvas, KEPT_IDS[window] - ids)
 
 
+@pytest.mark.parametrize("window, key", [("DialogNumeric", "23"), ("DialogKeyboard", "8")])
+def test_backspace_is_a_sign_and_not_squeezed(skin, window, key):
+    for canvas in ("xml", "uhd"):
+        button = ET.parse(skin / canvas / f"{window}.xml").find(f".//control[@id='{key}']")
+        signs = {button.findtext(f"textureradio{state}{focus}") for state in ("on", "off") for focus in ("focus", "nofocus")}
+        assert signs == {"lexmedia/icons/Backspace.png"} and button.find("label") is None
+        width, height, left, top = (float(button.findtext(name)) for name in ("radiowidth", "radioheight", "radioposx", "radioposy"))
+        assert width == height
+        assert abs(left * 2 + width - float(button.findtext("width"))) <= 1 and abs(top * 2 + height - float(button.findtext("height"))) <= 1
+    assert (skin / "media/lexmedia/icons/Backspace.png").exists()
+
+
+def test_the_old_number_is_grey_until_one_is_typed(skin):
+    for canvas in ("xml", "uhd"):
+        window = ET.parse(skin / canvas / "DialogNumeric.xml")
+        typed = window.find(".//control[@id='4']")
+        old = next(node for node in window.iter("control") if node.findtext("label") == "$INFO[Window(home).Property(lm.number)]")
+        assert old.findtext("visible") == "String.IsEmpty(Control.GetLabel(4))"
+        assert old.findtext("textcolor") == "$VAR[LM_SheetMuted]" != typed.findtext("textcolor")
+        assert [old.findtext(name) for name in ("left", "top", "width", "height", "font")] == [typed.findtext(name) for name in ("left", "top", "width", "height", "font")]
+
+
 def test_the_background_progress_stays_while_the_volume_is_shown(skin):
     """Kodi keeps the volume bar open for as long as the sound is muted."""
     for canvas in ("xml", "uhd"):

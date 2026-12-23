@@ -1,0 +1,4 @@
+- **Delay before next episode**, **Step back on resume** and **Pause after display changes** are now chosen from a list that begins with **Off**, instead of typing 0. A number you typed before stays in the list.
+- These settings and **Delay before skipping** now say in small print what they are for.
+- When a number is typed, the old one stands in grey and goes with the first digit, so you no longer delete it first. Done without a digit keeps it.
+- Backspace has its usual sign in the number pad and on the keyboard.

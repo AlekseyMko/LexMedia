@@ -1205,32 +1205,6 @@
    "zh-Hant": "動畫"
   }
  },
- "PLAY_IMMEDIATELY": {
-  "en": "Play now",
-  "ru": "Воспроизвести сейчас",
-  "az": "İndi oynat",
-  "bg": "Възпроизвеждане сега",
-  "cs": "Přehrát nyní",
-  "da": "Afspil nu",
-  "de": "Jetzt wiedergeben",
-  "es": "Reproducir ahora",
-  "fr": "Lire maintenant",
-  "hu": "Lejátszás most",
-  "it": "Riproduci ora",
-  "ja": "今すぐ再生",
-  "kk": "Қазір ойнату",
-  "ko": "지금 재생",
-  "nb": "Spill av nå",
-  "nl": "Nu afspelen",
-  "pl": "Odtwórz teraz",
-  "pt": "Reproduzir agora",
-  "pt-PT": "Reproduzir agora",
-  "sv": "Spela nu",
-  "tr": "Şimdi oynat",
-  "uz": "Hozir ijro etish",
-  "zh": "立即播放",
-  "zh-Hant": "立即播放"
- },
  "DENSITY_WORD": {
   "en": "Card density",
   "ru": "Плотность карточек",

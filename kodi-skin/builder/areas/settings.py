@@ -62,7 +62,6 @@ CAPTIONS = translations.read(AREA / "captions.json", AREA / "captions.overrides.
 OWN = CAPTIONS["OWN"]
 MODE_NOTES = {key: tuple(notes[str(i)] for i in range(3)) for key, notes in CAPTIONS["MODE_NOTES"].items()}
 LIBRARIES = tuple((key, CAPTIONS["LIBRARIES"][key]) for key in ("movies", "series", "music", "radio", "cartoons"))
-PLAY_IMMEDIATELY = CAPTIONS["PLAY_IMMEDIATELY"]
 DENSITY_WORD = CAPTIONS["DENSITY_WORD"]
 SHORTCUTS = (("play_pause", "Enter, Space"), ("volume_up", "+"), ("volume_down", "-"), ("seek_forward", "Right"), ("seek_backward", "Left"),
              ("chapter_next", "Up"), ("chapter_previous", "Down"), ("mute_toggle", "F8"), ("subtitle_toggle", "T"), ("subtitle_track_next", "L"), ("audio_track_next", "Ctrl + A"),
@@ -179,6 +178,10 @@ def options(item):
     return out
 
 
+def off_label():
+    return next(option["label"] for option in entries()["skip_intro_mode"]["options"] if option["value"] == "OFF")
+
+
 def page_of(item):
     return item["page"]
 
@@ -222,7 +225,7 @@ def kind_of(item):
     how = item["how"]
     if how in ("page", "kodi_page"):
         return "page"
-    kind = item["kind"]
+    kind = "choice" if "steps" in item else item["kind"]
     return {"bool": "switch", "choice": "choice", "colour": "choice", "number": "number", "text": "text", "slider": "slider"}[kind]
 
 
@@ -313,7 +316,6 @@ def texts():
         for note in notes:
             add(note)
     add(DENSITY_WORD)
-    add(PLAY_IMMEDIATELY)
     for theme in reference()["themes"]:
         add(own("custom") if theme["value"] == "custom" else theme["label"])
     return found
@@ -428,7 +430,7 @@ def click_of(item):
     kind = item["kind"]
     if kind == "bool":
         return f"Skin.ToggleSetting({item['name']})" if item["how"] == "skin" else f"LexMedia(toggle,{item['id']})"
-    if kind in ("choice", "colour"):
+    if kind in ("choice", "colour") or "steps" in item:
         return f"LexMedia(choice,{item['id']})"
     if kind == "number":
         return f"LexMedia(number,{item['id']})"
@@ -519,12 +521,13 @@ def value_variables():
                 source = f"Skin.String({row['name']})" if row["how"] == "skin" else f"Skin.String(k_{row['id']})"
                 unit = f" $VAR[{text_variable(own('unit_min' if row['unit'] == 'min' else 'unit_s'))}]" if row.get("unit") else ""
                 fallback = str(row["min"]) if kind == "slider" else f"{row['default']}{unit}" if row.get("default") is not None and row["how"] == "skin" else ""
-                ends = "".join(f'\t\t<value condition="String.IsEqual({source},{at})">$VAR[{text_variable(own(word))}]</value>\n'
-                               for at, word in ((0, "top"), (100, "bottom"))) if row["id"] == "subtitle_position" else ""
+                words = ((0, own("top")), (100, own("bottom"))) if row["id"] == "subtitle_position" else ((0, off_label()),) if "steps" in row else ()
+                ends = "".join(f'\t\t<value condition="String.IsEqual({source},{at})">$VAR[{text_variable(word)}]</value>\n' for at, word in words)
+                if "steps" in row and row["how"] == "skin" and row["default"] == 0:
+                    fallback = f"$VAR[{text_variable(off_label())}]"
                 unit = "%" if row["id"] == "subtitle_position" else unit
                 out.append(f'\t<variable name="LMV_{row["id"]}">\n{ends}\t\t<value condition="!String.IsEmpty({source})">$INFO[{source}]{unit}</value>\n'
                            + (f"\t\t<value>{fallback}</value>\n" if fallback else "") + "\t</variable>\n")
-    out[:] = [immediate_variable(text) for text in out]
     for page in PAGES:
         for row in page_rows(page):
             if row.get("enabled"):
@@ -561,13 +564,6 @@ def mode_note_variables():
         body = "".join(f'\t\t<value condition="{escape(cond)}">$VAR[{text_variable(note)}]</value>\n' for cond, note in cases[:1] + cases[2:])
         out.append(f'\t<variable name="LM_Note_{name}">\n{body}\t\t<value>$VAR[{text_variable(notes[1])}]</value>\n\t</variable>\n')
     return "".join(out)
-
-
-def immediate_variable(text):
-    if 'name="LMV_play_next_countdown"' not in text:
-        return text
-    now = f'\t\t<value condition="String.IsEqual(Skin.String(next_countdown),0)">$VAR[{text_variable(PLAY_IMMEDIATELY)}]</value>\n'
-    return text.replace("\t\t<value condition", now + "\t\t<value condition", 1)
 
 
 def dim_variable(prefix, row, normal):
@@ -1196,7 +1192,7 @@ def script_entries():
 def script_map():
     out = {}
     for name, item in script_entries().items():
-        piece = {key: item[key] for key in ("id", "how", "kind", "setting", "name", "values", "min", "max", "conv", "bit", "on", "off", "unit", "default", "invert", "reload", "as_bool", "keymap")
+        piece = {key: item[key] for key in ("id", "how", "kind", "setting", "name", "values", "min", "max", "steps", "conv", "bit", "on", "off", "unit", "default", "invert", "reload", "as_bool", "keymap")
                  if key in item}
         out[name] = piece
     return json.dumps({"entries": out}, ensure_ascii=False, indent=1, sort_keys=True) + "\n"
@@ -1208,6 +1204,8 @@ def script_choices():
         piece = {"title": spoken(item["title"])}
         if item["kind"] == "choice":
             piece["options"] = options(item)
+        if "steps" in item:
+            piece |= {"off_label": said(off_label()), "unit_label": said(own("unit_s"))}
         out[name] = piece
     return json.dumps({"entries": out, "swatches": mapping()["swatches"]}, ensure_ascii=False, indent=1, sort_keys=True) + "\n"
 

@@ -87,6 +87,11 @@
    "max": 2,
    "min": 0,
    "setting": "videoscreen.delayrefreshchange",
+   "steps": [
+    0,
+    1,
+    2
+   ],
    "unit": "с"
   },
   "episode_action": {
@@ -219,6 +224,15 @@
    "max": 30,
    "min": 0,
    "name": "next_countdown",
+   "steps": [
+    0,
+    3,
+    5,
+    10,
+    15,
+    20,
+    30
+   ],
    "unit": "s"
   },
   "require_profile_selection_on_open": {
@@ -243,6 +257,12 @@
    "max": 10,
    "min": 0,
    "name": "resume_rewind",
+   "steps": [
+    0,
+    3,
+    5,
+    10
+   ],
    "unit": "s"
   },
   "seek_time_large": {

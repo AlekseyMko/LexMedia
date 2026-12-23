@@ -1,4 +1,4 @@
 - With **Continue to next episode** on, an episode now plays to its last picture and the next one follows without the show page in between. Before, the last two seconds were cut off. The next episode waits in Kodi's own video queue. Your music queue and your playlists stay as they are.
-- The button counts down all the seconds set in **Delay before next episode**, and pausing holds the countdown. With 0 there is no button: the next episode starts right after the end. The setting now says so.
+- The button counts down all the seconds set in **Delay before next episode**, and pausing holds the countdown. With **Off** there is no button: the next episode starts right after the end.
 - When a file has a chapter for the credits, the next episode starts there by itself only with **End credits** set to skip them. With **Show a button** you can go on with OK, or watch the credits to the end. Plezy starts the countdown at the credits in both cases.
 - Switching on **Continue to next episode** in the last seconds of an episode no longer returns to the list instead of playing the next one.

@@ -147,12 +147,11 @@ def number(name):
     title = settingmap_title(entry)
     shown = current_original(entry) or str(entry.get("default", entry.get("min", 0)))
     while True:
-        typed = xbmcgui.Dialog().numeric(0, title, shown)
+        typed = kodi.ask_number(title, shown)
         value, said = settingmap.number_answer(typed, entry, kodi.spoken())
         if not said:
             break
         xbmcgui.Dialog().ok(title, said)
-        shown = typed
     if value is not None:
         apply(entry, value)
 

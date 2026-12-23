@@ -1501,11 +1501,22 @@ def test_the_helper_hears_of_the_next_episode_when_kodi_goes_on_without_a_break(
     assert 'WAITING = "lm.next.waiting"' in (LIB / "up_next.py").read_text()
 
 
-def test_the_delay_says_what_none_means(skin_built):
+@pytest.mark.parametrize("name", ["play_next_countdown", "auto_skip_delay", "rewind_on_resume", "display_switch_delay"])
+def test_a_delay_says_what_it_is_for_in_every_language(name):
     from builder.areas import settings
-    row = next(row for row in settings.page_rows("video_playback") if row["id"] == "play_next_countdown")
+    row = next(row for row in settings.page_rows("video_playback") if row["id"] == name)
     said = [row["description"][code] for code in languages.CODES]
-    assert all(one.startswith("0") for one in said) and len(set(said)) == len(said), "every language has its own words"
+    assert all(said) and len(set(said)) == len(said), "every language has its own words"
+
+
+@pytest.mark.parametrize("name, unset", [("play_next_countdown", "5 $VAR"), ("rewind_on_resume", "$VAR")])
+def test_zero_is_shown_as_off(name, unset):
+    from builder.areas import settings
+    off = f"$VAR[{settings.text_variable(settings.off_label())}]"
+    shown = ET.fromstring(f"<all>{settings.setting_variables()}</all>").find(f"variable[@name='LMV_{name}']")
+    first, *_, last = shown.findall("value")
+    assert first.get("condition").endswith(",0)") and first.text == off
+    assert last.get("condition") is None and last.text.startswith(unset) and (last.text == off) == (name == "rewind_on_resume")
 
 
 def test_the_page_goes_when_a_film_has_the_screen(skin_built):
@@ -1534,7 +1545,7 @@ def test_the_switch_follows_continue_to_next_episode_and_is_on_until_switched_of
 def test_the_table_of_settings_says_when_the_countdown_offers_the_next_episode(skin_built):
     said = json.loads((SKIN / "src/areas/settings/mapping.json").read_text())["entries"]["play_next_countdown"]["effect"]
     start = built_timers(skin_built)["lm_near_end"].findtext("start")
-    assert "next_countdown),0)" not in start and "none for 0" in said and "with Auto-Play Next Episode on" in said and "with it off" in said
+    assert "next_countdown),0)" not in start and "none when it is Off (0)" in said and "with Auto-Play Next Episode on" in said and "with it off" in said
     assert said in (SKIN / "SETTINGS.md").read_text()
 
 

@@ -70,6 +70,62 @@ def test_the_value_of_a_number_is_kept_in_its_range():
     assert settingmap.writes(entry("display_switch_delay"), "9", {}) == {"videoscreen.delayrefreshchange": "20"}
 
 
+CHOICES = json.loads((LIB.parent / "i18n/choices.json").read_text(encoding="utf-8"))["entries"]
+
+
+@pytest.mark.parametrize("name, current, language, labels, chosen", [
+    ("play_next_countdown", "", "en", ["Off", "3 s", "5 s", "10 s", "15 s", "20 s", "30 s"], "5 s"),
+    ("play_next_countdown", "0", "ru", ["Выкл.", "3 с", "5 с", "10 с", "15 с", "20 с", "30 с"], "Выкл."),
+    ("play_next_countdown", "7", "en", ["Off", "3 s", "5 s", "7 s", "10 s", "15 s", "20 s", "30 s"], "7 s"),
+    ("rewind_on_resume", "", "en", ["Off", "3 s", "5 s", "10 s"], "Off"),
+    ("display_switch_delay", "2", "en", ["Off", "1 s", "2 s"], "2 s")])
+def test_a_number_that_zero_switches_off_is_a_list_with_off(name, current, language, labels, chosen):
+    rows = settingmap.sheet_rows({**entry(name), **CHOICES[name]}, current, language)
+    assert [row["label"] for row in rows] == labels
+    assert [row["label"] for row in rows if row["chosen"]] == [chosen]
+    assert rows[0]["value"] == "0"
+
+
+def test_every_step_is_inside_the_range():
+    stepped = {name: one for name, one in ENTRIES.items() if "steps" in one}
+    assert set(stepped) == {"play_next_countdown", "rewind_on_resume", "display_switch_delay"}
+    for one in stepped.values():
+        assert one["steps"][0] == one["min"] == 0 and one["steps"][-1] == one["max"] and one.get("default", 0) in one["steps"]
+
+
+def ask(monkeypatch, typed):
+    """number("auto_skip_delay") with these answers of the number pad: what the pad showed in grey, what was written, what was told."""
+    with patch.dict(sys.modules, {name: Mock() for name in ("xbmc", "xbmcaddon", "xbmcgui", "xbmcvfs")}):
+        sys.modules["xbmcgui"].WindowXMLDialog = object
+        from lexmedia import area_settings
+        properties, grey, answers = {}, [], iter(typed)
+        home = Mock(setProperty=properties.__setitem__, clearProperty=properties.pop)
+
+        def numeric(kind, title, default=""):
+            assert (kind, default) == (0, ""), "nothing to delete before a number is typed"
+            grey.append(properties["lm.number"])
+            return next(answers)
+
+        dialog = Mock(numeric=numeric)
+        monkeypatch.setattr(area_settings, "entries", lambda: {name: {**one, **CHOICES[name]} for name, one in ENTRIES.items()})
+        monkeypatch.setattr(area_settings, "skin_string", lambda name: "7")
+        monkeypatch.setattr(area_settings.kodi, "home", lambda: home)
+        monkeypatch.setattr(area_settings.kodi, "spoken", lambda: "en")
+        monkeypatch.setattr(area_settings.kodi, "xbmcgui", Mock(Dialog=lambda: dialog))
+        monkeypatch.setattr(area_settings, "xbmcgui", Mock(Dialog=lambda: dialog))
+        written = []
+        monkeypatch.setattr(area_settings, "mirror", lambda name, value: written.append((name, value)))
+        area_settings.number("auto_skip_delay")
+    assert properties == {}
+    return grey, written, dialog.ok.call_count
+
+
+@pytest.mark.parametrize("typed, grey, written, told", [
+    (["12"], ["7"], [("skip_delay", "12")], 0), ([""], ["7"], [], 0), (["99", "9"], ["7", "7"], [("skip_delay", "9")], 1), (["99", ""], ["7", "7"], [], 1)])
+def test_the_number_pad_starts_empty_with_the_old_number_in_grey(monkeypatch, typed, grey, written, told):
+    assert ask(monkeypatch, typed) == (grey, written, told)
+
+
 @pytest.mark.parametrize("value, command", [("LIST", "Skin.SetBool(library_list)"), ("GRID", "Skin.Reset(library_list)")])
 def test_default_library_view_reloads_cached_item_layouts(monkeypatch, value, command):
     with patch.dict(sys.modules, {name: Mock() for name in ("xbmc", "xbmcaddon", "xbmcgui", "xbmcvfs")}):

@@ -165,12 +165,22 @@ def theme_from_kodi(colours):
 
 def sheet_rows(entry, current, language):
     """Rows of the choice sheet: the label in the spoken language, the detail line, and whether it is the value now."""
+    if "steps" in entry:
+        return step_rows(entry, current, language)
     out = []
     for option in entry["options"]:
         detail = option.get("detail", {})
         out.append({"value": option["value"], "label": option.get(language) or option["en"],
                     "detail": detail.get(language) or detail.get("en", ""), "chosen": option["value"] == current})
     return out
+
+
+def step_rows(entry, current, language):
+    """Rows for a number chosen from a list, where 0 is Off. A number that is set now and not in the list has a row too."""
+    now = int(current or entry.get("default", 0))
+    off, unit = (entry[key].get(language) or entry[key]["en"] for key in ("off_label", "unit_label"))
+    return [{"value": str(step), "label": f"{step} {unit}" if step else off, "detail": "", "chosen": step == now}
+            for step in sorted({*entry["steps"], now})]
 
 
 def language_pack(entry, given):

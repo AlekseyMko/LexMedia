@@ -90,6 +90,15 @@ def show_sheet(window, name, rows, place=None, last=False):
         home().clearProperty("lm.sheet.settling")
 
 
+def ask_number(title, now):
+    """What is typed on Kodi's number pad, "" after Back or Done without a digit. The pad starts empty and shows the number set now in grey, so nothing has to be deleted first."""
+    home().setProperty("lm.number", now)
+    try:
+        return xbmcgui.Dialog().numeric(0, title)
+    finally:
+        home().clearProperty("lm.number")
+
+
 def read(picture):
     address = picture if picture.startswith("image://") else f"image://{quote(picture, safe='')}/"
     with xbmcvfs.File(address) as file:

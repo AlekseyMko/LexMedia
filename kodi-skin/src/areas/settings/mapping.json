@@ -493,16 +493,17 @@
    "kind": "number",
    "name": "next_countdown",
    "description": {
-    "en": "0: no button, the next episode starts right after the end",
-    "ru": "0: без кнопки, следующий эпизод начнётся сразу после конца"
+    "en": "Button with a countdown at the end of an episode",
+    "ru": "Кнопка с обратным отсчётом в конце эпизода"
    },
    "default": 5,
    "min": 0,
    "max": 30,
+   "steps": [0, 3, 5, 10, 15, 20, 30],
    "unit": "s",
    "status": "nearest",
    "owner": "player",
-   "effect": "with Auto-Play Next Episode on, a button counts down the last seconds of an episode, as many as are set, none for 0, and Kodi goes on to the next one after the last picture; the chapter of the credits offers the next episode too, and starts it after the same seconds when End credits is set to skip them; with it off, only the chapter of the credits offers it, without a countdown, and a page with the next episode follows the end unless Next episode screen is off"
+   "effect": "with Auto-Play Next Episode on, a button counts down the last seconds of an episode, as many as are set, none when it is Off (0), and Kodi goes on to the next one after the last picture; the chapter of the credits offers the next episode too, and starts it after the same seconds when End credits is set to skip them; with it off, only the chapter of the credits offers it, without a countdown, and a page with the next episode follows the end unless Next episode screen is off"
   },
   "skip_intro_mode": {
    "how": "skin",
@@ -534,6 +535,10 @@
    "how": "skin",
    "kind": "number",
    "name": "skip_delay",
+   "description": {
+    "en": "Countdown on the skip button when skipping is automatic",
+    "ru": "Отсчёт на кнопке пропуска, если пропускать автоматически"
+   },
    "default": 5,
    "min": 1,
    "max": 30,
@@ -646,13 +651,18 @@
    "how": "skin",
    "kind": "number",
    "name": "resume_rewind",
+   "description": {
+    "en": "Start a little earlier when you continue watching",
+    "ru": "Начинать чуть раньше, когда продолжаете просмотр"
+   },
    "default": 0,
    "min": 0,
    "max": 10,
+   "steps": [0, 3, 5, 10],
    "unit": "s",
    "status": "works",
    "owner": "player",
-   "effect": "a film that starts after its first 10 seconds jumps back by this many seconds"
+   "effect": "a film that starts after its first 10 seconds jumps back by this many seconds, not at all when it is Off (0)"
   },
   "sleep_timer_duration": {
    "how": "skin",
@@ -872,8 +882,13 @@
    "how": "kodi",
    "setting": "videoscreen.delayrefreshchange",
    "kind": "number",
+   "description": {
+    "en": "Give the screen time to switch before the video starts",
+    "ru": "Дать экрану время переключиться до начала видео"
+   },
    "min": 0,
    "max": 2,
+   "steps": [0, 1, 2],
    "conv": "tenths",
    "visible": "!String.IsEmpty(Skin.String(k_match_refresh_rate)) | !String.IsEmpty(Skin.String(k_match_content_resolution))",
    "status": "works",
