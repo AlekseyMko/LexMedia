@@ -213,6 +213,7 @@
 								<param name="inset">{{12}}</param>
 								<param name="width">{{78}}</param>
 								<param name="rest">[["$VAR[LM_WatchedRest]" if id == 805 else "D91F1F1F"]]</param>
+								<param name="rest_ink">[["$VAR[LM_WatchedInk]" if id == 805 else "FFEDEDED"]]</param>
 								<param name="grown">105</param>
 								<param name="place">title</param>
 								<param name="where">lm.row</param>

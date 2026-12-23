@@ -63,6 +63,7 @@
 				<param name="inset">{{12}}</param>
 				<param name="grown">105</param>
 				<param name="rest">D91F1F1F</param>
+				<param name="rest_ink">FFEDEDED</param>
 				<param name="icon">lexmedia/icons/[[icon]].png</param>
 				<param name="prev">[[prev if prev != 9999 else "noop"]]</param>
 				<param name="next">[[next if next != 9999 else "noop"]]</param>

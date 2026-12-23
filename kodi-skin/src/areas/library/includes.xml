@@ -1066,6 +1066,10 @@
 		<value condition="!String.IsEmpty(Window(home).Property(lm.p.watched))">lm_accentRest</value>
 		<value>D91F1F1F</value>
 	</variable>
+	<variable name="LM_WatchedInk">
+		<value condition="!String.IsEmpty(Window(home).Property(lm.p.watched))">lm_text</value>
+		<value>FFEDEDED</value>
+	</variable>
 	<variable name="LM_EpisodeArt">
 		<value condition="String.IsEqual(Skin.String(episode_poster),series) + !String.IsEmpty(ListItem.Art(tvshow.poster))">$INFO[ListItem.Art(tvshow.poster)]</value>
 		<value condition="String.IsEqual(Skin.String(episode_poster),season) + !String.IsEmpty(ListItem.Art(season.poster))">$INFO[ListItem.Art(season.poster)]</value>
@@ -1111,7 +1115,7 @@
 	<variable name="LM_SeasonInk_[[n]]">
 		<value condition="Control.HasFocus([[821 + n]])">$VAR[LM_FocusInk]</value>
 		<value condition="String.IsEqual(Window(home).Property(lm.season.at),[[n]])">lm_text</value>
-		<value>A6EDEDED</value>
+		<value>lm_textMuted</value>
 	</variable>
 	</repeat>
 
@@ -1348,7 +1352,7 @@
 					<width min="{{44}}" max="{{280}}">auto</width>
 					<height>{{40}}</height>
 					<font>lm_title</font>
-					<textcolor>A6EDEDED</textcolor>
+					<textcolor>$VAR[LM_SeasonInk_[[n]]]</textcolor>
 					<focusedcolor>$VAR[LM_FocusInk]</focusedcolor>
 					<textoffsetx>{{12}}</textoffsetx>
 					<aligny>center</aligny>
@@ -1524,7 +1528,7 @@
 								<top>{{dot_margin+dot_inset}}</top>
 								<width>{{dot_icon}}</width>
 								<height>{{dot_icon}}</height>
-								<texture colordiffuse="lm_text">lexmedia/icons/MoreVert.png</texture>
+								<texture colordiffuse="FFEDEDED">lexmedia/icons/MoreVert.png</texture>
 							</control>
 							<repeat f="(1,) if look == 'focused' else ()">
 							<control type="image">
