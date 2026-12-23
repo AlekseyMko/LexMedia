@@ -387,6 +387,16 @@ def channel(name):
     return next((entry for entry in found if entry["label"] == name), {})
 
 
+def start_page(path, title, station=""):
+    """The head of a page that opens has its title at once; what is read from the rows follows."""
+    tell(page_path=path, page_title=title, page_station=station, page_facts="", page_artist="", page_cover="", page_text="", page_songs="")
+
+
+def folder_picture(folder):
+    pictures = (music.slash(folder) + name for name in ("folder.jpg", "cover.jpg"))
+    return next((picture for picture in pictures if xbmcvfs.exists(picture)), "")
+
+
 def page(value=""):
     """What the head of a folder's page says."""
     path, words = label("Container.FolderPath"), say()
@@ -394,7 +404,7 @@ def page(value=""):
         return
     if path.startswith(tag_music.SONGS):
         options = tag_music.options(path)
-        heading = options.get("title") or group_name("tracks")
+        start_page(path, options.get("title") or group_name("tracks"))
         wait_for(lambda: label("Container.FolderPath") != path or label(f"Container({ROWS}).NumItems") not in ("", "0"))
         if label("Container.FolderPath") != path:
             return
@@ -406,17 +416,20 @@ def page(value=""):
         seconds = int(label(f"{first}.Property(seconds)") or 0)
         clock = f"{seconds // 3600}:{seconds // 60 % 60:02}:{seconds % 60:02}" if seconds else label("Container.TotalTime")
         facts = music.facts("", int(label(f"{first}.Property(total)") or label(f"Container({ROWS}).NumItems") or 0), clock, words)
-        tell(page_path=path, page_title=heading, page_station="", page_artist=artist, page_facts=facts, page_cover=cover, page_text="", page_songs="", left_music=path)
+        tell(page_artist=artist, page_facts=facts, page_cover=cover, left_music=path)
         return
     opened = kodi.home().getProperty("lm.station.open")
     station = music.station_of(path, station_overrides(), station_roots()) if path == opened or path.startswith(music.STATION) else ""
-    entry = channel(station) if station else {}
-    tell(**{f"left_{'radio' if station else 'music'}": path})
-    if not station and folder_grid():
+    grid = not station and folder_grid()
+    if grid:
         give_focus(GRID)
-        tell(page_path=path, page_title=music.path_title(path), page_station="", page_facts="", page_cover="",
-             page_songs="", page_artist="", page_text="")
+    if label("Container.FolderPath") != path:
         return
+    start_page(path, station or music.path_title(path), station)
+    tell(**{f"left_{'radio' if station else 'music'}": path})
+    if grid:
+        return
+    entry = channel(station) if station else {}
     native_page = not path.startswith("plugin://")
     if native_page:
         wait_for(lambda: label("Container.FolderPath") != path or label(f"Container({ROWS}).NumItems") not in ("", "0"))
@@ -427,14 +440,14 @@ def page(value=""):
                                          for row in music_rows())
     artists = {song["artist"] for song in native}
     artist = "" if station else (artists.pop() if len(artists) == 1 else "")
-    tell(page_path=path, page_title=station or music.path_title(path), page_station=station, page_facts="", page_artist=artist,
+    cover = entry.get("thumbnail") or next((song["cover"] for song in native if song["cover"]), "") or (folder_picture(path) if native_page else "")
+    if label("Container.FolderPath") != path:
+        return
+    tell(page_artist=artist, page_cover=cover,
          page_songs="1" if station and (native or native_folders) else "",
-         page_text=entry.get("broadcastnow", {}).get("plot", "") if station else "",
-         page_cover=entry.get("thumbnail") or next((song["cover"] for song in native if song["cover"]), ""))
+         page_text=entry.get("broadcastnow", {}).get("plot", "") if station else "")
     if station and not native and not native_folders:
         give_focus(LISTEN)
-        return
-    if label("Container.FolderPath") != path:
         return
     tell(page_facts=music.facts("" if station else label(f"Container({ROWS}).ListItemAbsolute({music_rows().start}).Year"), len(native), label("Container.TotalTime"), words))
 

@@ -583,6 +583,88 @@ def test_a_list_that_cannot_be_opened_is_reported_to_kodi(monkeypatch):
     assert ended == [{"succeeded": False}]
 
 
+FOLDER = "/fixtures/Music/Sample Folder/"
+TAGGED = "plugin://script.lexmedia/tagtracks?albums=7&title=Sample%20Album"
+
+
+@pytest.fixture
+def opened(music_area, monkeypatch):
+    """A page that opens after another one: `show` puts songs and folders into its list, `during` runs while the rows are awaited."""
+    area, home = music_area
+    before = {"path": "/before/", "title": "Before", "artist": "Sample Artist", "facts": "3 tracks", "cover": "before.jpg", "text": "Before", "songs": "1", "station": "Before FM"}
+    for name, value in before.items():
+        home.setProperty(f"lm.page.{name}", value)
+    labels, files, during = {}, set(), []
+
+    def show(path, songs=()):
+        labels.clear()
+        labels.update({"Container.FolderPath": path, "Container(51).NumItems": str(len(songs)), "Container.TotalTime": "3:00"})
+        for row, song in enumerate(songs):
+            labels.update({f"Container(51).ListItemAbsolute({row}).{field}": value for field, value in song.items()})
+
+    def wait_for(ready):
+        for act in during:
+            act()
+        return ready()
+
+    monkeypatch.setattr(area, "label", lambda name: labels.get(name, ""))
+    monkeypatch.setattr(area, "say", lambda: area.music.texts("en"))
+    monkeypatch.setattr(area, "wait_for", wait_for)
+    monkeypatch.setattr(area, "give_focus", lambda control: None)
+    monkeypatch.setattr(area, "station_roots", lambda: ())
+    monkeypatch.setattr(area.xbmcvfs, "exists", lambda path: path in files, raising=False)
+    return SimpleNamespace(area=area, home=home, show=show, files=files, during=during, head=lambda: {name: home.getProperty(f"lm.page.{name}") for name in before})
+
+
+def song_row(name, cover="", artist="Sample Singer"):
+    return {"FileNameAndPath": f"{FOLDER}{name}.mp3", "Title": name, "Artist": artist, "Art(thumb)": cover}
+
+
+@pytest.mark.parametrize("path,title", [(FOLDER, "Sample Folder"), (TAGGED, "Sample Album")])
+def test_an_opened_page_has_its_title_before_its_rows_are_read(opened, path, title):
+    opened.show(path)
+    seen = []
+    opened.during.append(lambda: seen.append(opened.head()))
+    opened.area.page()
+    assert seen == [{"path": path, "title": title, "artist": "", "facts": "", "cover": "", "text": "", "songs": "", "station": ""}]
+
+
+@pytest.mark.parametrize("path,moment", [(TAGGED, "wait_for"), (FOLDER, "station_roots"), (FOLDER, "wait_for"), (FOLDER, "listed_songs"), (FOLDER, "exists")])
+def test_a_late_answer_for_a_page_that_was_left_changes_nothing(opened, monkeypatch, path, moment):
+    opened.home.setProperty("lm.station.open", path)
+    opened.show(path, [song_row("One")])
+    new_head = dict.fromkeys(opened.head(), "new")
+
+    def leave():
+        opened.show("/fixtures/Music/Next/", [song_row("Two")])
+        for name in new_head:
+            opened.home.setProperty(f"lm.page.{name}", "new")
+
+    if moment == "wait_for":
+        opened.during.append(leave)
+    else:
+        owner = opened.area.xbmcvfs if moment == "exists" else opened.area
+        answer = getattr(owner, moment)
+        monkeypatch.setattr(owner, moment, lambda *args: (answer(*args), leave())[0])
+    opened.area.page()
+    assert opened.head() == new_head
+
+
+@pytest.mark.parametrize("covers,files,shown", [
+    (["", "own.jpg"], ["folder.jpg", "cover.jpg"], "own.jpg"),
+    (["", ""], ["folder.jpg", "cover.jpg"], f"{FOLDER}folder.jpg"),
+    ([""], ["cover.jpg"], f"{FOLDER}cover.jpg"),
+    ([], ["cover.jpg"], f"{FOLDER}cover.jpg"),
+    ([""], [], ""),
+])
+def test_a_page_whose_songs_have_no_picture_shows_the_one_of_its_folder(opened, covers, files, shown):
+    opened.show(FOLDER, [song_row(f"Song {number}", cover) for number, cover in enumerate(covers)])
+    opened.files.update(FOLDER + name for name in files)
+    opened.area.page()
+    assert opened.head()["cover"] == shown
+    assert opened.head()["artist"] == ("Sample Singer" if covers else "")
+
+
 class SongItem:
     """A list item as Kodi keeps it: the music tag exists only once it was asked for."""
 
