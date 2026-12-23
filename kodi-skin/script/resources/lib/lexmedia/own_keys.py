@@ -29,6 +29,15 @@ def known(path):
     return text == contents(SHIPPED) or hashlib.sha256(text).hexdigest() in RELEASED
 
 
+def reload():
+    """Kodi drops every action while a dialog closes, and the question about a new skin has just been answered."""
+    for _ in range(30):
+        if not xbmc.getCondVisibility("System.HasVisibleModalDialog + !System.HasActiveModalDialog"):
+            break
+        xbmc.sleep(50)
+    xbmc.executebuiltin("Action(reloadkeymaps)")
+
+
 class Keys:
     def __init__(self):
         folders = [Path(xbmcvfs.translatePath(f"special://{profile}/keymaps/")) for profile in ("profile", "masterprofile")]
@@ -55,7 +64,7 @@ class Keys:
             xbmc.log(f"script.lexmedia: the keys could not be written: {type(problem).__name__}", xbmc.LOGWARNING)
             return
         if changed:
-            xbmc.executebuiltin("Action(reloadkeymaps)")
+            reload()
 
     def write(self, text):
         old = [copy for copy in self.copies if text and known(copy)]

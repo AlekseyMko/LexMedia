@@ -17,9 +17,18 @@ def kodi(monkeypatch, tmp_path):
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "kodi-skin/script/resources/lib"))
     for name in [name for name in sys.modules if name.partition(".")[0] == "lexmedia"]:
         monkeypatch.delitem(sys.modules, name)
-    kodi = Mock(skin="skin.lexmedia", off=False, asking=False, calls=[], profile=tmp_path / "profile/keymaps", master=tmp_path / "master/keymaps")
-    xbmc = Mock(executebuiltin=kodi.calls.append, getSkinDir=lambda: kodi.skin,
-                getCondVisibility=lambda asked: {"Skin.HasSetting(no_own_keys)": kodi.off, "Window.IsActive(yesnodialog)": kodi.asking}[asked])
+    kodi = Mock(skin="skin.lexmedia", off=False, asking=False, closing=0, calls=[], profile=tmp_path / "profile/keymaps", master=tmp_path / "master/keymaps")
+
+    def told(command):
+        """Kodi drops every action while a dialog closes."""
+        if not kodi.closing:
+            kodi.calls.append(command)
+
+    def passes(_):
+        kodi.closing = max(0, kodi.closing - 1)
+    xbmc = Mock(executebuiltin=told, getSkinDir=lambda: kodi.skin, sleep=passes, getCondVisibility=lambda asked: {
+        "Skin.HasSetting(no_own_keys)": kodi.off, "Window.IsActive(yesnodialog)": kodi.asking,
+        "System.HasVisibleModalDialog + !System.HasActiveModalDialog": kodi.closing > 0}[asked])
     monkeypatch.setitem(sys.modules, "xbmc", xbmc)
     folders = {"special://profile/keymaps/": kodi.profile, "special://masterprofile/keymaps/": kodi.master}
     monkeypatch.setitem(sys.modules, "xbmcvfs", Mock(translatePath=lambda path: str(folders[path])))
@@ -99,6 +108,18 @@ def test_the_keys_wait_until_the_viewer_has_kept_the_skin(kodi):
     assert found(kodi.file) is None
     kodi.asking = False
     keys.settle()
+    assert found(kodi.file) == SHIPPED
+
+
+def test_kodi_hears_of_the_keys_though_the_question_about_the_skin_is_still_closing(kodi):
+    kodi.closing = 3
+    kodi.new().settle()
+    assert kodi.calls == [RELOAD]
+
+
+def test_a_dialog_that_never_ends_closing_does_not_hold_the_helper(kodi):
+    kodi.closing = 10 ** 9
+    kodi.new().settle()
     assert found(kodi.file) == SHIPPED
 
 
