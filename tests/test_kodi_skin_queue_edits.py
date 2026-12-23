@@ -679,17 +679,21 @@ class SongItem:
 
     def getMusicInfoTag(self):
         self.tagged = True
+        return SimpleNamespace(getDbId=lambda: self.dbid)
 
 
-@pytest.mark.parametrize("path,file,shown_as", [
-    ("musicdb://songs/7.flac", "/fixtures/Music/Jazz/007.flac", "/fixtures/Music/Jazz/007.flac"),
-    ("/fixtures/Radio/Sample FM/007.mp3", "/fixtures/Radio/Sample FM/007.mp3", "/fixtures/Radio/Sample FM/007.mp3"),
-    ("plugin://plugin.audio.sample/7", "http://127.0.0.1/7.mp3", "plugin://plugin.audio.sample/7"),
+@pytest.mark.parametrize("path,file,dbid,own", [
+    ("musicdb://songs/7.flac", "/fixtures/Music/Jazz/007.flac", 7, True),
+    ("/fixtures/Radio/Sample FM/007.mp3", "/fixtures/Radio/Sample FM/007.mp3", -1, False),
+    ("plugin://plugin.audio.sample/7", "http://127.0.0.1/7.mp3", -1, True),
 ])
 @pytest.mark.parametrize("ended", ["", "getPlayingItem", "getPlayingFile"])
-def test_track_information_opens_kodis_dialog_for_the_playing_song(music_area, monkeypatch, path, file, shown_as, ended):
-    """Kodi shows nothing for a song without a music tag or without its file, such as one outside the library."""
+def test_track_information_opens_kodis_dialog_for_the_playing_song(music_area, monkeypatch, path, file, dbid, own, ended):
+    """Kodi shows nothing for a song without a music tag, such as one outside the library. One of the library stays as it is: the tracks of
+    an album in one file differ in their number alone."""
     area, player = music_area
+    playing = SongItem("Sample Song", path)
+    playing.dbid = dbid
     shown, builtins = [], []
 
     def answer(name, value):
@@ -702,16 +706,19 @@ def test_track_information_opens_kodis_dialog_for_the_playing_song(music_area, m
     label = player.label
     monkeypatch.setattr(area.xbmc, "getInfoLabel", lambda name: "info" if name.endswith("Property(choice)") else label(name))
     monkeypatch.setattr(area.xbmc, "executebuiltin", lambda command, wait=False: builtins.append(command))
-    monkeypatch.setattr(area.xbmc, "Player", lambda: SimpleNamespace(getPlayingItem=answer("getPlayingItem", SongItem("Sample Song", path)),
+    monkeypatch.setattr(area.xbmc, "Player", lambda: SimpleNamespace(getPlayingItem=answer("getPlayingItem", playing),
                                                                       getPlayingFile=answer("getPlayingFile", file)), raising=False)
     monkeypatch.setattr(area.xbmcgui, "ListItem", SongItem, raising=False)
     monkeypatch.setattr(area.xbmcgui, "Dialog", lambda: SimpleNamespace(info=shown.append), raising=False)
     area.pick()
-    if not ended:
-        (song,), plugin = shown, path.startswith("plugin://")
-        assert (song.getLabel(), song.getPath(), song.tagged) == ("Sample Song", shown_as, not plugin)
-    elif not (ended == "getPlayingFile" and path.startswith("plugin://")):
+    if ended == "getPlayingItem" or ended and not own:
         assert shown == []
+    elif own:
+        assert shown == [playing]
+    else:
+        (song,) = shown
+        assert song is not playing
+        assert (song.getLabel(), song.getPath(), song.tagged) == ("Sample Song", file, True)
     assert builtins == ["Dialog.Close(1152)"]
 
 

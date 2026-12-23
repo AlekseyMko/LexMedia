@@ -178,7 +178,8 @@ def test_the_queue_stays_open_when_the_pointer_leaves_it(skin_built, canvas):
     assert {"911", "26", "913", "21", "50", "811", "812", "5410", "5427"} <= {control.get("id") for control in inside}
     assert all(mark in [node.text for node in control.findall("onfocus")] for control in inside)
     assert [number for number, control in controls.items() if number and clear in [node.text for node in control.findall("onfocus")]] == ["708"]
-    assert clear in [node.text for node in window.findall("onunload")]
+    assert {clear, "ClearProperty(lm.now.path,home)"} <= {node.text for node in window.findall("onunload")}
+    assert controls["911"].findtext("onleft") == "912", "the arrow is for the keys too"
 
 
 def test_the_open_queue_gets_its_focus_back_when_the_pointer_took_it(skin_built):
@@ -186,7 +187,8 @@ def test_the_open_queue_gets_its_focus_back_when_the_pointer_took_it(skin_built)
     timer = next(timer for timer in ET.parse(skin_built / "xml/Timers.xml").findall("timer") if timer.findtext("name") == "lm_queue_focus")
     lost = ("Window.IsActive(musicplaylist) + !String.IsEmpty(Window(home).Property(lm.queue.open)) + Player.HasAudio"
             " + !ControlGroup(7100).HasFocus + !System.HasActiveModalDialog")
-    assert (timer.findtext("start"), timer.findtext("stop")) == (lost, f"![{lost}]")
+    again = "Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(lm_queue_focus),1)"
+    assert (timer.findtext("start"), timer.findtext("stop")) == (lost, f"![{lost}] | {again}"), "a pointer that keeps moving takes the focus again"
     songs = "Integer.IsGreater(Container(50).NumItems,0)"
     assert [(way.get("condition"), way.text) for way in timer.findall("onstart")] == [(songs, "SetFocus(50)"), (f"!{songs}", "SetFocus(911)")]
     window = ET.parse(skin_built / "uhd/MyPlaylist.xml").getroot()

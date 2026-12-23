@@ -1148,7 +1148,7 @@ def select_row():
         else:
             xbmc.executebuiltin("PlayerControl(RandomOff)", True)
     if song:
-        remember_page()
+        remember_page(label(f"Container({control}).ListItem.FileNameAndPath"))
     if control == str(GRID):
         tell(opening=network_source(label(f"Container({GRID}).ListItem.FolderPath")))
     xbmc.executebuiltin("Action(Select)")
@@ -1336,11 +1336,12 @@ def pick(value=""):
 
 def song_info():
     """Kodi's own information about the playing song; Action(Info) is lost while the sheet closes and knows no song outside a list.
-    Kodi opens it only for an item with a music tag, which asking for the tag creates; a song outside the library has none."""
+    Kodi opens it only for an item with a music tag, which asking for the tag creates; a song outside the library has none. One of the library
+    stays as it is: the tracks of an album in one file differ in their number alone."""
     player = xbmc.Player()
     try:
         song = player.getPlayingItem()
-        if not song.getPath().startswith("plugin://"):
+        if song.getMusicInfoTag().getDbId() <= 0 and not song.getPath().startswith("plugin://"):
             song = xbmcgui.ListItem(song.getLabel(), path=player.getPlayingFile())
             song.getMusicInfoTag()
     except RuntimeError:  # the music has just ended

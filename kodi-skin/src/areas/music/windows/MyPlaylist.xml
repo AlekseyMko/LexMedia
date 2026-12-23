@@ -10,6 +10,7 @@
 	<onload condition="!String.IsEmpty(Window(home).Property(lm.np.queue)) + PVR.IsPlayingRadio + !String.IsEmpty(Window(home).Property(lm.queue.at))">SetFocus(50,$INFO[Window(home).Property(lm.queue.at)],absolute)</onload>
 	<onunload>ClearProperty(lm.np.queue,home)</onunload>
 	<onunload>ClearProperty(lm.queue.open,home)</onunload>
+	<onunload>ClearProperty(lm.now.path,home)</onunload>
 	<controls>
 		<control type="visualisation">
 			<description>Kodi draws it at full strength whatever fades around it, so the shade over it never fades and only what is in front does</description>
@@ -429,7 +430,7 @@
 						<visible>[[spoken]] + Window.IsActive(musicplaylist)</visible>
 					</control>
 					</repeat>
-					<repeat id,x,icon,on,prev,next,click="(911,1060,'lexmedia/icons/Shuffle.png','Playlist.IsRandom',50,26,'LexMedia(music_shuffle)'),(26,1108,'$VAR[LM_RepeatIcon]','Playlist.IsRepeat | Playlist.IsRepeatOne',911,913,''),(913,1156,'lexmedia/icons/PlaylistRemove.png','false',26,21,'LexMedia(queue_clear)'),(21,1204,'lexmedia/icons/PlaylistAdd.png','false',913,'noop','')">
+					<repeat id,x,icon,on,prev,next,click="(911,1060,'lexmedia/icons/Shuffle.png','Playlist.IsRandom',912,26,'LexMedia(music_shuffle)'),(26,1108,'$VAR[LM_RepeatIcon]','Playlist.IsRepeat | Playlist.IsRepeatOne',911,913,''),(913,1156,'lexmedia/icons/PlaylistRemove.png','false',26,21,'LexMedia(queue_clear)'),(21,1204,'lexmedia/icons/PlaylistAdd.png','false',913,'noop','')">
 					<control type="group">
 						<left>{{x}}</left>
 						<top>{{16}}</top>

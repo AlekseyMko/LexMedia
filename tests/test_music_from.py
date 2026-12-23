@@ -67,6 +67,13 @@ def test_ok_on_a_song_keeps_the_page_as_its_source(page):
     assert source(page.home) == ("Rock Page", ROCK)
 
 
+def test_ok_on_a_song_of_an_add_on_keeps_the_song_with_its_source(page):
+    page.labels.update({"Container.FolderPath": "plugin://plugin.audio.sample/list", "Container(51).ListItem.FileNameAndPath": "plugin://plugin.audio.sample/7"})
+    page.area.select_row()
+    assert source(page.home) == ("Rock Page", "")
+    assert page.home.getProperty("lm.now.from.song") == "plugin://plugin.audio.sample/7"
+
+
 def test_ok_on_a_folder_leaves_the_source_of_what_plays(page):
     page.true.add("Container(51).ListItem.IsFolder")
     page.area.select_row()
