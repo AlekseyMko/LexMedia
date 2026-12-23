@@ -1,0 +1,67 @@
+"""LexMedia's keys. Kodi reads keys only from folders of its own, so the helper lays them there, and only while LexMedia is the skin and the
+helper runs: OK in Music and Videos goes through the helper and would be dead without it."""
+import hashlib
+from pathlib import Path
+
+import xbmc
+import xbmcvfs
+
+from .profile_files import replace_contents
+
+SKIN = "skin.lexmedia"
+SHIPPED = Path(__file__).with_name("keymap.xml")
+NAME = "00-lexmedia.xml"  # Kodi reads the files by name and the last one wins, so the viewer's own files win
+COPIED = "lexmedia.xml"  # up to 0.2.0 the viewer copied the keys by hand
+RELEASED = {"09f7b3b8f3054b67d69e19d369ef33b5d98a76d0eac602d0da24d5bd82ae7315",  # 0.1.0
+            "598771a952de6d87b70fdcb45ed79ce73e122fadc18d84e16cf88bae758efc0a",  # 0.2.0
+            "949b6f4a3766b8fffa692ed6214609bd13593414778ffa6b3beb3e91fa95bbb7"}  # the nightlies after 0.2.0
+
+
+def contents(path):
+    return path.read_bytes() if path.is_file() else None
+
+
+def known(path):
+    text = contents(path)
+    if text is None:
+        return False
+    text = text.replace(b"\r\n", b"\n")
+    return text == contents(SHIPPED) or hashlib.sha256(text).hexdigest() in RELEASED
+
+
+class Keys:
+    def __init__(self):
+        folders = [Path(xbmcvfs.translatePath(f"special://{profile}/keymaps/")) for profile in ("profile", "masterprofile")]
+        self.file = folders[0] / NAME
+        self.copies = [folder / COPIED for folder in folders]
+        self.laid = None
+
+    def settle(self):
+        """Kodi has no word for a change of the skin, so the service asks again and again."""
+        if xbmc.getCondVisibility("Window.IsActive(yesnodialog)"):  # the viewer may still take the skin back
+            return
+        self.lay(xbmc.getSkinDir() == SKIN and not xbmc.getCondVisibility("Skin.HasSetting(no_own_keys)"))
+
+    def leave(self):
+        self.lay(False)
+
+    def lay(self, wanted):
+        if wanted is self.laid:
+            return
+        self.laid = wanted
+        try:
+            changed = self.write(contents(SHIPPED) if wanted else None)
+        except OSError as problem:
+            xbmc.log(f"script.lexmedia: the keys could not be written: {type(problem).__name__}", xbmc.LOGWARNING)
+            return
+        if changed:
+            xbmc.executebuiltin("Action(reloadkeymaps)")
+
+    def write(self, text):
+        old = [copy for copy in self.copies if text and known(copy)]
+        for copy in old:
+            copy.unlink(missing_ok=True)
+        if contents(self.file) == text:
+            return bool(old)
+        replace_contents(self.file, text)
+        return True

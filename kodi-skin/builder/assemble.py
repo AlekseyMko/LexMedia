@@ -169,12 +169,26 @@ def with_ready(timers):
     return re.sub(r"[ \t]*<pending>.*?</pending>\n", "", timers, flags=re.S) + ready
 
 
+REMOTE = {"back": "escape", "select": "return", "up": "up", "down": "down", "title": "menu", "menu": "menu"}
+
+
+def with_remote(section):
+    """The TV's own remote, over HDMI-CEC, sends names that Kodi keeps apart from the keys of a keyboard: they do what the keys do."""
+    keys = dict(re.findall(r"<(\w+)>([^<]+)</", inside(section, "keyboard"))) if "<keyboard>" in section else {}
+    buttons = "".join(f"      <{button}>{keys[key]}</{button}>\n" for button, key in REMOTE.items() if key in keys)
+    if not buttons:
+        return section
+    if "<remote>\n" in section:
+        return section.replace("<remote>\n", f"<remote>\n{buttons}", 1)
+    return f"{section}    <remote>\n{buttons}    </remote>\n"
+
+
 def keymap():
     """One keymap of the areas' sections. A window belongs to one area: Kodi would merge two sections of it without a word."""
     sections = merged("keymap section", ((area, dict(re.findall(r"^  <(\w+)>\n(.*?)^  </\1>\n", text, re.S | re.M)))
                                          for area, text in area_files("keymap.xml")))
     head = area_files("keymap.xml")[0][1].split("<keymap>")[0]
-    return calls.written(head + "<keymap>\n" + "".join(f"  <{name}>\n{body}  </{name}>\n" for name, body in sections.items()) + "</keymap>\n")
+    return calls.written(head + "<!-- LexMedia writes this file at every start. Keys of your own go into another file beside it. -->\n<keymap>\n" + "".join(f"  <{name}>\n{with_remote(body)}  </{name}>\n" for name, body in sections.items()) + "</keymap>\n")
 
 
 def textures():
@@ -385,6 +399,7 @@ def build(out):
     shutil.copyfile(script / "licenses/GPL-2.0.txt", script / "LICENSE.txt")
     for addon in (target, script):
         shutil.copytree(ROOT / "src/branding", addon / "resources", dirs_exist_ok=True)
+    (script / "resources/lib/lexmedia/keymap.xml").write_text(keymap())
     (script / "resources/lib/lexmedia/widths.json").write_text(json.dumps(widths(), ensure_ascii=False))
     finished = dict(re.findall(r'<color name="([^"]+)">([^<]+)</color>', (target / "colors/defaults.xml").read_text()))
     six = {theme: {role: palettes[theme][role] for role in SIX} for theme in THEMES}

@@ -126,7 +126,8 @@ def helper(monkeypatch, tmp_path):
         monkeypatch.setattr(listener, "time", Mock(monotonic=count().__next__))
         commands = {**area_settings.COMMANDS, "start": area_settings.theme_at_start, "refresh": lambda: None}
         monkeypatch.setattr(listener.Listener, "start", lambda _, arguments: commands[arguments[0]]())
-        run.settings = area_settings
+        run.settings, run.keys = area_settings, Mock()
+        monkeypatch.setattr(listener.own_keys, "Keys", lambda: run.keys)
         listener.serve()
         kodi.notify = Mock()
 
@@ -243,3 +244,16 @@ def test_chosen_oled_stays_oled(helper):
     helper(kodi, *round_trip(kodi))
     helper(kodi, *settings_page(kodi, helper))
     assert_kept(kodi, "oled", "SKINDEFAULT")
+
+
+
+def test_the_service_looks_after_the_keys_and_takes_them_away_at_its_end(helper):
+    kodi = Kodi("forest", "forest")
+    helper(kodi, lambda: None, lambda: None)
+    assert [call[0] for call in helper.keys.mock_calls] == ["settle"] * 3 + ["leave"]
+
+
+def test_the_keys_go_too_when_the_service_breaks(helper):
+    with pytest.raises(ZeroDivisionError):
+        helper(Kodi("forest", "forest"), lambda: 1 / 0)
+    assert helper.keys.leave.called

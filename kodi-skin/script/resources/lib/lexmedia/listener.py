@@ -9,7 +9,7 @@ import traceback
 
 import xbmc
 
-from . import area_library, artcache, calls, kodi, main
+from . import area_library, artcache, calls, kodi, main, own_keys
 
 SKIN = "skin.lexmedia"
 STOP_WITHIN_S = 4
@@ -92,6 +92,14 @@ def art_enabled():
 
 
 def serve():
+    keys = own_keys.Keys()
+    try:
+        attend(keys)
+    finally:
+        keys.leave()
+
+
+def attend(keys):
     from . import area_settings, next_episode
 
     next_episode.forget()
@@ -100,6 +108,7 @@ def serve():
     if xbmc.getSkinDir() == SKIN:  # another skin may have a list of its own under the same number
         listener.start(["refresh"])
         listener.start(["start"])
+    keys.settle()
     away, returning = False, True
     check = 0
     while not listener.waitForAbort(HEARS_EVERY_S):  # Kodi hands the calls over only between two waits, which are 100 ms long by themselves
@@ -107,6 +116,7 @@ def serve():
         if now < check:
             continue
         check = now + 1
+        keys.settle()
         if xbmc.getSkinDir() != SKIN:
             if not away:
                 area_settings.expect_theme_reset()
