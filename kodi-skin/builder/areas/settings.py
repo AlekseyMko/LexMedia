@@ -139,6 +139,8 @@ def entries():
             out[name] = base | mapped[name]
         else:
             out[name] = base | {"how": "dropped", "why": others[name]}
+        if f"{name}_note" in OWN:
+            out[name]["description"] = own(f"{name}_note")
         if out[name]["how"] == "dropped" and not out[name].get("why"):
             out[name]["why"] = "no counterpart"
     return out

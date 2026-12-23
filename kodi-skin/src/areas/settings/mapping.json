@@ -498,7 +498,7 @@
    "unit": "s",
    "status": "nearest",
    "owner": "player",
-   "effect": "with Auto-Play Next Episode on, the next episode is offered at the chapter of the credits, else in the last seconds, as many as the countdown has (1 for 0), and starts by itself; with it off, only the chapter of the credits offers it, without a countdown, and a page with the next episode follows the end unless Next episode screen is off"
+   "effect": "with Auto-Play Next Episode on, a button counts down the last seconds of an episode, as many as are set, none for 0, and Kodi goes on to the next one after the last picture; the chapter of the credits offers the next episode too, and starts it after the same seconds when End credits is set to skip them; with it off, only the chapter of the credits offers it, without a countdown, and a page with the next episode follows the end unless Next episode screen is off"
   },
   "skip_intro_mode": {
    "how": "skin",

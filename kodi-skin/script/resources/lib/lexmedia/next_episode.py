@@ -7,7 +7,7 @@ import threading
 
 import xbmc
 
-from . import area_home, area_library, kodi, languages, prompt, segments, titles, video_sleep, wrap
+from . import area_home, area_library, kodi, languages, prompt, segments, titles, up_next, video_sleep, wrap
 from .menu import texts as menu_texts
 from .text import quoted
 
@@ -38,9 +38,10 @@ def ending():
 
 
 def decide(_=""):
-    """Whether this episode leads to the page, from how things stand now. Asked at the start of its last seconds and after every switch that matters in them."""
+    """Whether this episode plays on or leads to the page, from how things stand now. Asked at the start of its last seconds and after every switch that matters in them."""
     with lock:
         film = ending()
+        prompt.arrange(near=bool(film))
         if not film:
             return
         after = follows()
@@ -96,6 +97,8 @@ def forget():
 def film_over(ran_out=""):
     """Kodi tells how the film ended: `ran_out` when it came to its end by itself. The page opens at once, before the skin's timers see the film gone."""
     end_told.set()
+    if not ran_out:
+        up_next.take_out()
     with lock:
         if not (ran_out and get("ready")):
             forget()

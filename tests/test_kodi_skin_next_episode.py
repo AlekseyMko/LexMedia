@@ -23,6 +23,8 @@ PACKAGE = "next_episode_fixture"
 NEXT_BUTTON = "ActivateWindow(1132)"
 PAGE = "ActivateWindow(1133)"
 PLAY = 'PlayMedia("/shows/1-2.mkv",noresume)'
+NEXT = "/shows/1-2.mkv"
+ON, OK = ("over", NEXT), ("OK", NEXT)  # Kodi goes on by itself after the last picture, or the button makes it
 LATE = 3
 
 
@@ -41,12 +43,13 @@ class Kodi:
         self.episodes = [episode(1, 1), episode(1, 2), episode(2, 1)]
         self.film = self.episodes[0]
         self.left, self.entries, self.now, self.chapter, self.repeat = 15, 1, 0.0, "", ""
-        self.plays_on, self.stored = [], {}
+        self.plays_on, self.stored, self.delay, self.credits = [], {}, "", ""
         self.properties, self.windows, self.done, self.asked = {}, {"fullscreenvideo"}, [], []
         self.slow_window, self.later, self.wanted = False, [], {}
         self.coming, self.covered_for, self.covers = {}, 0, []
         self.opens_file, self.start_fails, self.counted_before = False, False, False
         self.pressed = -10
+        self.queue, self.position = [11], 0  # Kodi's list of videos: the episodes in it and the one that plays; entries counts more of the user's own
 
     getProperty = lambda self, name: self.properties.get(name, "")
     setProperty = lambda self, name, value: self.properties.__setitem__(name, value)
@@ -74,7 +77,7 @@ class Kodi:
             return True
         if condition.startswith("String.IsEqual(Container(860).ListItem.Season,"):
             return condition[:-1].rpartition(",")[2] == self.getProperty("lm.season")
-        return {"Player.HasVideo": bool(self.film), "Player.HasMedia": bool(self.film) or self.opens_file, "Integer.IsGreater(Playlist.Length(video),1)": self.entries > 1,
+        return {"Player.HasVideo": bool(self.film), "Player.HasMedia": bool(self.film) or self.opens_file, "Integer.IsGreater(Playlist.Length(video),1)": self.entries + len(self.queue) > 2,
                 "Skin.TimerIsRunning(lm_next_ahead)": bool(self.film) and self.left <= 15 and "fullscreenvideo" in self.windows,
                 "Skin.TimerIsRunning(lm_near_end)": bool(self.film) and (self.left <= 5 or self.counted_before) and "fullscreenvideo" in self.windows,
                 "System.HasActiveModalDialog": bool(self.windows - {"fullscreenvideo", "1141"}), "System.IdleTime(1)": self.now - self.pressed >= 1,
@@ -83,8 +86,9 @@ class Kodi:
 
     def label(self, name):
         film = self.film or {}
-        return {"Player.Filenameandpath": film.get("file", ""), "Player.FilenameAndPath": film.get("file", ""), "Player.TimeRemaining(secs)": str(self.left),
-                "Player.Chapter": "2" if self.chapter else "", "Player.ChapterName": self.chapter}.get(name, "")
+        return {"Player.Filenameandpath": film.get("file", ""), "Player.FilenameAndPath": film.get("file", ""), "Player.TimeRemaining(secs)": str(int(self.left)),
+                "Player.Chapter": "2" if self.chapter else "", "Player.ChapterName": self.chapter, "Skin.String(next_countdown)": self.delay,
+                "Skin.String(skip_credits)": self.credits}.get(name, "")
 
     def builtin(self, command, wait=False):
         self.done.append(command)
@@ -130,12 +134,30 @@ class Kodi:
                   "VideoLibrary.GetEpisodes": {"episodes": self.episodes}, "VideoLibrary.GetTVShowDetails": {"tvshowdetails": {"title": "Paper Cities"}},
                   "VideoLibrary.GetSeasons": {"seasons": [{"season": one, "seasonid": 70 + one, "title": f"Season {one}"} for one in sorted({one["season"] for one in self.episodes})]},
                   "VideoLibrary.GetSeasonDetails": {"seasondetails": {"season": asked.get("seasonid", 70) - 70, "tvshowid": 7, "title": "Season"}},
-                  "VideoLibrary.GetEpisodeDetails": {"episodedetails": next((one for one in self.episodes if one["episodeid"] == asked.get("episodeid")), None)}}
+                  "VideoLibrary.GetEpisodeDetails": {"episodedetails": next((one for one in self.episodes if one["episodeid"] == asked.get("episodeid")), None)},
+                  "Playlist.GetItems": {"items": [{"id": one, "type": "episode"} for one in self.queue]}, "Player.GetProperties": {"position": self.position}}
+        if method == "Playlist.Add":
+            self.queue.append(asked["item"]["episodeid"])
+        if method == "Playlist.Remove":
+            assert asked["position"] != self.position, "Kodi refuses to take out the entry that plays"
+            self.queue.pop(asked["position"])
+            self.position -= asked["position"] < self.position
+        if method == "Player.GoTo":
+            self.goes_to(asked["to"], "OK")
         return json.dumps({"id": 1, "result": answer.get(method, {})})
+
+    def goes_to(self, position, why):
+        """Another entry of the list plays, without a moment in which nothing does."""
+        self.position = position
+        self.film, self.left = next(one for one in self.episodes if one["episodeid"] == self.queue[position]), 2520
+        self.done.append((why, self.film["file"]))
 
     def wait(self, seconds):
         self.now += seconds
-        self.left = max(1, self.left - seconds)
+        follows = bool(self.film) and self.position + 1 < len(self.queue)
+        self.left = max(0 if follows else 1, self.left - seconds)
+        if self.left == 0:
+            self.goes_to(self.position + 1, "over")
         self.covered_for = self.covered_for + 1 if self.cover_is_asked_for() else 0
         self.coming = {what: waits - 1 for what, waits in self.coming.items()}
         for what in [what for what, waits in self.coming.items() if waits <= 0]:
@@ -257,31 +279,232 @@ def test_nothing_pauses_or_shows_in_the_last_seconds_of_an_episode_that_does_not
     assert kodi.done == []
 
 
-def test_the_button_with_its_countdown_plays_the_next_episode_when_it_plays_on(kodi):
-    kodi.plays_on, kodi.left = [1, 2], 5
+@pytest.fixture
+def counted(kodi, monkeypatch):
+    """The numbers on the button, each with the seconds the film still had."""
+    numbers = []
+    put = kodi.setProperty
+
+    def noted(name, value):
+        put(name, value)
+        if name == "lm.prompt.text" and (number := re.search(r"  (\d+)$", value)) and (not numbers or numbers[-1][0] != int(number[1])):
+            numbers.append((int(number[1]), kodi.left))
+    monkeypatch.setattr(kodi, "setProperty", noted)
+    return numbers
+
+
+def test_an_episode_that_plays_on_has_the_next_one_behind_it_before_its_end_and_nothing_shows(kodi):
+    kodi.plays_on = [1, 2]
     kodi.call("next_ahead")
+    assert kodi.queue == [11, 12] and kodi.done == []
     assert not shown(kodi, "ready"), "no page while the next episode plays by itself"
-    kodi.module("prompt").near_end()
-    assert kodi.done[0] == NEXT_BUTTON and kodi.done[-1] == 'PlayMedia("/shows/1-2.mkv",noresume)'
+    kodi.call("next_ahead")
+    assert kodi.queue == [11, 12], "it is put in once"
 
 
-def test_the_button_at_the_credits_goes_after_its_seconds_and_plays_nothing(kodi):
-    kodi.chapter = "Credits"
-    kodi.module("prompt").chapter()
-    assert kodi.done == [NEXT_BUTTON, "Dialog.Close(1132)"]
+@pytest.mark.parametrize("delay, left, numbers", [("", 5.9, [5, 4, 3, 2, 1]), ("3", 3.9, [3, 2, 1]), ("20", 20.9, [*range(20, 0, -1)])])
+def test_the_button_counts_the_seconds_that_are_set_and_kodi_goes_on_after_the_last_picture(kodi, counted, delay, left, numbers):
+    kodi.plays_on, kodi.left, kodi.delay = [1, 2], left, delay
+    kodi.call("near_end")
+    assert [number for number, _ in counted] == numbers
+    assert all(number - 1 <= left <= number + 1 for number, left in counted)
+    assert kodi.done[0] == NEXT_BUTTON and ON in kodi.done and kodi.film["file"] == NEXT
+    assert not [one for one in kodi.done if one[0] == "OK" or "PlayMedia" in one], "nobody starts it early"
+    assert kodi.getProperty("lm.prompt") == "", "the button goes with its film"
+
+
+def test_a_pause_holds_the_countdown(kodi, counted, monkeypatch):
+    kodi.plays_on, kodi.left = [1, 2], 4
+    wait = kodi.wait
+
+    def paused(seconds):
+        left = kodi.left
+        over = wait(seconds)
+        if 1 < kodi.now < 9:
+            kodi.left = left
+        return over
+    monkeypatch.setattr(kodi, "wait", paused)
+    monkeypatch.setattr(sys.modules["xbmc"], "Monitor", lambda: SimpleNamespace(waitForAbort=paused))
+    kodi.call("near_end")
+    assert ON in kodi.done and kodi.now > 11 and [number for number, _ in counted] == [5, 4, 3, 2, 1]
+
+
+def test_the_played_episode_leaves_the_list_so_that_it_looks_like_a_single_film_again(kodi):
+    kodi.plays_on = [1, 2]
+    kodi.call("next_ahead")
+    kodi.goes_to(1, "over")
+    kodi.call("film_started")
+    assert (kodi.queue, kodi.position) == ([12], 0)
+    kodi.left = 15
+    kodi.call("next_ahead")
+    assert kodi.queue == [12, 21], "and the next one can follow"
+
+
+def test_the_end_of_an_episode_takes_nothing_out_of_the_list(kodi):
+    kodi.plays_on = [1, 2]
+    kodi.call("next_ahead")
+    kodi.call("film_over", "1")
+    assert kodi.queue == [11, 12], "Kodi is about to go on to it"
+
+
+def test_an_episode_stopped_by_the_user_leaves_nothing_behind_in_the_list(kodi):
+    kodi.plays_on = [1, 2]
+    kodi.call("next_ahead")
+    ends(kodi, by_itself=False)
+    assert kodi.queue == [11]
+
+
+def test_the_word_that_a_replaced_episode_was_stopped_leaves_the_one_that_plays_in_the_list(kodi):
+    kodi.plays_on = [1, 2]
+    kodi.call("next_ahead")
+    kodi.goes_to(1, "OK")
+    kodi.call("film_over", "")
+    kodi.call("film_started")
+    assert (kodi.queue, kodi.position) == ([12], 0)
+
+
+def test_another_film_started_meanwhile_keeps_its_own_list(kodi):
+    kodi.plays_on = [1, 2]
+    kodi.call("next_ahead")
+    kodi.queue, kodi.position, kodi.film, kodi.entries = [21], 0, kodi.episodes[2], 3
+    kodi.call("film_started")
+    assert kodi.queue == [21]
+    kodi.film = kodi.episodes[0]
+    kodi.call("next_ahead")
+    assert kodi.queue == [21], "a list of the user stays as he made it"
+
+
+def test_a_key_stops_the_countdown_and_the_episode_ends_alone(kodi, counted):
+    kodi.plays_on, kodi.left = [1, 2], 12
+    kodi.call("next_ahead")
+    kodi.left = 5
+    kodi.later = [(1.1, lambda: kodi.setProperty("lm.prompt.stop", "1"))]
+    kodi.call("near_end")
+    assert kodi.queue == [11] and ON not in kodi.done and counted[-1][0] >= 3
+    kodi.call("next_ahead")
+    assert kodi.queue == [11], "nothing brings it back in this end"
+
+
+def test_a_stopped_countdown_still_has_its_button(kodi):
+    kodi.plays_on, kodi.left = [1, 2], 5
+    kodi.later = [(1.1, lambda: kodi.setProperty("lm.prompt.stop", "1")), (2.1, lambda: kodi.call("prompt"))]
+    kodi.call("near_end")
+    assert OK in kodi.done
+
+
+def test_the_button_put_away_takes_the_next_episode_out_and_is_not_offered_again_in_this_film(kodi):
+    kodi.plays_on = [1, 2]
+    kodi.call("next_ahead")
+    kodi.properties["lm.prompt"] = "next"
+    kodi.call("prompt_dismiss")
+    assert kodi.queue == [11]
+    kodi.call("next_ahead")
+    kodi.left = 5
+    kodi.call("near_end")
+    assert kodi.queue == [11] and NEXT_BUTTON not in kodi.done
+
+
+def test_ok_on_the_button_goes_on_at_once(kodi):
+    kodi.plays_on, kodi.left = [1, 2], 5
+    kodi.later = [(1.1, lambda: kodi.call("prompt"))]
+    kodi.call("near_end")
+    assert kodi.done[-1] == OK and kodi.now < 2
+
+
+def test_no_delay_means_no_button_and_the_next_episode_right_after_the_end(kodi):
+    kodi.plays_on, kodi.delay = [1, 2], "0"
+    kodi.call("next_ahead")
+    kodi.left = 1
+    kodi.call("near_end")
+    assert kodi.done == [] and kodi.queue == [11, 12]
+
+
+@pytest.mark.parametrize("plays_on", [[], [1, 2]])
+def test_the_button_at_the_credits_goes_after_its_seconds_and_plays_nothing(kodi, counted, plays_on):
+    kodi.chapter, kodi.left, kodi.plays_on = "Credits", 90, plays_on
+    kodi.call("chapter")
+    assert kodi.done == [NEXT_BUTTON, "Dialog.Close(1132)"] and not counted and kodi.queue == [11]
     assert kodi.getProperty("lm.prompt") == "" and kodi.now < segments.SHOWN_S["next"] + 1, "the call ends with the button"
 
 
 def test_the_button_at_the_credits_plays_the_next_episode_when_pressed(kodi):
-    kodi.properties.update({"lm.prompt": "next", "lm.prompt.file": "/shows/1-2.mkv"})
-    kodi.module("prompt").press()
-    assert kodi.done[-1] == 'PlayMedia("/shows/1-2.mkv",noresume)'
+    kodi.chapter, kodi.left = "Credits", 90
+    kodi.later = [(2, lambda: kodi.call("prompt"))]
+    kodi.call("chapter")
+    assert kodi.done[-1] == OK
 
 
-def test_a_button_put_away_is_not_offered_again_in_this_film(kodi):
-    kodi.properties["lm.prompt"] = "next"
-    kodi.module("prompt").dismiss()
-    assert kodi.getProperty("lm.prompt.cancelled") == "/shows/1-1.mkv"
+def test_credits_that_are_skipped_by_themselves_count_down_and_go_on(kodi, counted):
+    kodi.chapter, kodi.left, kodi.plays_on, kodi.credits = "Credits", 90, [1, 2], "auto"
+    kodi.call("chapter")
+    assert [number for number, _ in counted] == [5, 4, 3, 2, 1] and kodi.done[-1] == OK and kodi.now < 6
+
+
+def test_credits_that_are_skipped_by_themselves_without_a_delay_go_on_at_once(kodi):
+    kodi.chapter, kodi.left, kodi.plays_on, kodi.credits, kodi.delay = "Credits", 90, [1, 2], "auto", "0"
+    kodi.call("chapter")
+    assert kodi.done == [OK] and kodi.now == 0
+
+
+def test_credits_shorter_than_their_countdown_lead_to_the_next_episode_too(kodi):
+    kodi.chapter, kodi.left, kodi.plays_on, kodi.credits = "Credits", 3, [1, 2], "auto"
+    kodi.call("chapter")
+    assert ON in kodi.done and OK not in kodi.done and kodi.getProperty("lm.prompt") == ""
+
+
+def test_a_countdown_stopped_at_the_credits_comes_again_at_the_end(kodi, counted):
+    kodi.chapter, kodi.left, kodi.plays_on, kodi.credits = "Credits", 60, [1, 2], "auto"
+    kodi.later = [(1.1, lambda: kodi.setProperty("lm.prompt.stop", "1"))]
+    kodi.call("chapter")
+    assert kodi.queue == [11] and ON not in kodi.done
+    kodi.left, counted[:] = 5.9, []
+    kodi.call("near_end")
+    assert [number for number, _ in counted] == [5, 4, 3, 2, 1] and ON in kodi.done
+
+
+def test_the_countdown_takes_over_from_the_button_of_short_credits(kodi, counted):
+    kodi.chapter, kodi.left, kodi.plays_on = "Credits", 7, [1, 2]
+    kodi.later = [(2, lambda: kodi.call("near_end"))]
+    kodi.call("chapter")
+    assert [number for number, _ in counted] == [5, 4, 3, 2, 1] and ON in kodi.done
+
+
+def test_the_last_seconds_do_not_start_a_countdown_that_runs_again(kodi, counted):
+    kodi.chapter, kodi.left, kodi.plays_on, kodi.credits = "Credits", 7, [1, 2], "auto"
+    kodi.later = [(2, lambda: kodi.call("near_end"))]
+    kodi.call("chapter")
+    assert [number for number, _ in counted] == [5, 4, 3, 2, 1] and kodi.done[-1] == OK
+
+
+@pytest.mark.parametrize("ends_it", ["switched off", "sleep timer", "repeat"])
+@pytest.mark.parametrize("left", [10, 40])
+def test_what_ends_playing_on_takes_the_next_episode_out_again(kodi, monkeypatch, ends_it, left):
+    player = kodi.module("area_player")
+    monkeypatch.setattr(player, "show", lambda *_: None)
+    monkeypatch.setattr(player, "sleep_timer", lambda minutes: None)
+    monkeypatch.setattr(player.video_sleep, "watch", lambda token: None)
+    monkeypatch.setattr(player.area_settings, "toggle", lambda name: setattr(kodi, "plays_on", []))
+    kodi.plays_on = [1, 2]
+    kodi.call("next_ahead")
+    kodi.left = left
+    if ends_it == "repeat":
+        kodi.repeat, kodi.left = "Playlist.IsRepeatOne", 15
+        kodi.call("next_ahead")
+    else:
+        kodi.call("choose", {"switched off": "toggle:autoplay", "sleep timer": "sleep:video"}[ends_it])
+    assert kodi.queue == [11]
+
+
+def test_the_sheet_offers_no_list_for_the_next_episode_that_waits(kodi):
+    kodi.plays_on = [1, 2]
+    player = kodi.module("area_player")
+    single = player.panel_rows("settings")
+    kodi.call("next_ahead")
+    assert kodi.queue == [11, 12] and player.panel_rows("settings") == single
+    kodi.entries = 3
+    kodi.queue = [11]
+    kodi.call("film_started")
+    assert len(player.panel_rows("settings")) == len(single) + 1, "a list of the user has its row"
 
 
 @pytest.mark.parametrize("plays_on", [[], [1, 2]])
@@ -380,7 +603,7 @@ def test_continue_to_next_episode_switched_on_in_the_seconds_of_the_countdown_pl
     kodi.call("near_end")
     assert kodi.done == []
     switched_on()
-    assert kodi.done[0] == NEXT_BUTTON and kodi.done[-1] == PLAY and PAGE not in kodi.done
+    assert kodi.done[0] == NEXT_BUTTON and ON in kodi.done and PAGE not in kodi.done
 
 
 def test_a_sleep_timer_taken_back_in_the_seconds_of_the_countdown_plays_the_next_one(kodi):
@@ -389,7 +612,7 @@ def test_a_sleep_timer_taken_back_in_the_seconds_of_the_countdown_plays_the_next
     kodi.call("near_end")
     assert kodi.done == []
     kodi.call("choose", "sleep:0")
-    assert NEXT_BUTTON in kodi.done and kodi.done[-1] == PLAY
+    assert NEXT_BUTTON in kodi.done and ON in kodi.done
 
 
 @pytest.fixture
@@ -430,7 +653,7 @@ def test_the_keys_of_the_sheet_and_the_one_that_closes_it_leave_the_countdown_al
     kodi.left = 5
     in_the_sheet(*moments)
     starts_the_countdown(kodi, switched_on, how)
-    assert kodi.done[-1] == PLAY and kodi.now < 3.5
+    assert ON in kodi.done and kodi.now < 5.5
     assert "SetFocus(620)" in kodi.done, "with the sheet gone OK presses the button on the panel"
 
 
@@ -439,7 +662,7 @@ def test_a_key_after_the_sheet_was_closed_stops_the_countdown(kodi, switched_on,
     kodi.left = 5
     in_the_sheet(0.3, then=[0.9])
     starts_the_countdown(kodi, switched_on, how)
-    assert PLAY not in kodi.done and kodi.getProperty("lm.prompt") == ""
+    assert ON not in kodi.done and kodi.queue == [11] and kodi.getProperty("lm.prompt") == ""
 
 
 def test_continue_to_next_episode_switched_off_in_the_sheet_ends_the_countdown_and_brings_the_page(kodi, monkeypatch):
@@ -457,25 +680,27 @@ def test_continue_to_next_episode_switched_off_in_the_sheet_ends_the_countdown_a
     kodi.call("next_ahead")
     kodi.call("near_end")
     assert re.search(r"  \d$", seen[0]), "the countdown was running"
-    assert PLAY not in kodi.done and kodi.getProperty("lm.prompt") == "" and kodi.now < 2
+    assert ON not in kodi.done and kodi.queue == [11] and kodi.getProperty("lm.prompt") == "" and kodi.now < 2
     kodi.windows -= {"videoosd", "1131"}
     ends(kodi)
     assert kodi.done[-1] == PAGE
 
 
 @pytest.mark.parametrize("left", [1, 2])
-def test_continue_to_next_episode_switched_on_with_the_end_at_hand_plays_the_next_one_at_once(kodi, switched_on, left):
-    kodi.left = left
+def test_continue_to_next_episode_switched_on_with_the_end_at_hand_puts_the_next_one_behind_it_at_once(kodi, switched_on, left, monkeypatch):
+    kodi.left, put_in = left, []
     kodi.windows |= {"videoosd", "1131"}
+    rpc = kodi.rpc
+    monkeypatch.setattr(sys.modules["xbmc"], "executeJSONRPC", lambda text: ('"Playlist.Add"' in text and put_in.append(kodi.now)) or rpc(text))
     switched_on()
-    assert kodi.done[-1] == PLAY and kodi.now == 0
+    assert put_in == [0] and ON in kodi.done and kodi.now <= left + 0.5
 
 
 @pytest.mark.parametrize("choice", ["sleep:0", "sleep:30", "sleep:extend"])
 def test_a_sleep_timer_that_held_nothing_back_starts_no_countdown_that_was_stopped(kodi, choice):
     kodi.left, kodi.plays_on = 4, [1, 2]
     kodi.call("choose", choice)
-    assert NEXT_BUTTON not in kodi.done and PLAY not in kodi.done
+    assert NEXT_BUTTON not in kodi.done and ON not in kodi.done
 
 
 @pytest.mark.parametrize("left, counted_before", [(12, False), (40, True)])
@@ -1127,6 +1352,22 @@ def test_the_countdown_is_asked_for_only_in_an_episode(skin_built):
     assert near.findtext("onstart") == "NotifyAll(script.lexmedia,near_end)"
 
 
+def test_the_helper_hears_of_the_next_episode_when_kodi_goes_on_without_a_break(skin_built):
+    gone = built_timers(skin_built)["lm_prompt_gone"]
+    stop = gone.findtext("stop")
+    assert stop.startswith("!Player.HasVideo | [!String.IsEmpty(Player.FilenameAndPath) + [!String.IsEmpty(Window(home).Property(lm.next.waiting)) | ")
+    assert stop.endswith("+ !String.IsEqual(Player.FilenameAndPath,Window(home).Property(lm.film.path))]")
+    assert gone.findall("onstart")[-1].text == "NotifyAll(script.lexmedia,film_started)"
+    assert 'WAITING = "lm.next.waiting"' in (LIB / "up_next.py").read_text()
+
+
+def test_the_delay_says_what_none_means(skin_built):
+    from builder.areas import settings
+    row = next(row for row in settings.page_rows("video_playback") if row["id"] == "play_next_countdown")
+    assert row["description"] == settings.own("play_next_countdown_note")
+    assert all(row["description"][code].startswith("0") for code in languages.CODES)
+
+
 def test_the_page_goes_when_a_film_has_the_screen(skin_built):
     gone = built_timers(skin_built)["lm_next_gone"]
     assert gone.findtext("start") == "Window.IsActive(1133) + Window.IsActive(fullscreenvideo) + Player.HasVideo"
@@ -1153,8 +1394,7 @@ def test_the_switch_follows_continue_to_next_episode_and_is_on_until_switched_of
 def test_the_table_of_settings_says_when_the_countdown_offers_the_next_episode(skin_built):
     said = json.loads((SKIN / "src/areas/settings/mapping.json").read_text())["entries"]["play_next_countdown"]["effect"]
     start = built_timers(skin_built)["lm_near_end"].findtext("start")
-    of_zero = re.search(r"String\.IsEqual\(Skin\.String\(next_countdown\),0\) \+ Integer\.IsLessOrEqual\(Player\.TimeRemaining\(secs\),(\d+)\)", start)[1]
-    assert f"({of_zero} for 0)" in said and "with Auto-Play Next Episode on" in said and "with it off" in said
+    assert "next_countdown),0)" not in start and "none for 0" in said and "with Auto-Play Next Episode on" in said and "with it off" in said
     assert said in (SKIN / "SETTINGS.md").read_text()
 
 

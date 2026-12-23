@@ -183,7 +183,7 @@ def test_restart_only_the_active_shuffled_video_before_rewind(area, monkeypatch,
     player = importlib.import_module("lexmedia.area_player")
     current = "/fixtures/Video/TV Shows/Favorites/S01E07.mkv"
     monkeypatch.setattr(player.prompt, "put", lambda *args: None)
-    monkeypatch.setattr(player.kodi, "home", lambda: SimpleNamespace(setProperty=lambda *args: None, clearProperty=lambda *args: None))
+    monkeypatch.setattr(player.kodi, "home", lambda: SimpleNamespace(getProperty=lambda name: "", setProperty=lambda *args: None, clearProperty=lambda *args: None))
     paths = iter([current, "/other.mkv" if target is None else current])
     monkeypatch.setattr(player.kodi, "wait_for", lambda ready, steps: ready())
     monkeypatch.setattr(player.xbmc, "getInfoLabel", lambda label: {
