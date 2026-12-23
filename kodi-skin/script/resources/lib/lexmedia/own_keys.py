@@ -4,8 +4,10 @@ import hashlib
 from pathlib import Path
 
 import xbmc
+import xbmcgui
 import xbmcvfs
 
+from . import kodi, translations
 from .profile_files import file_contents, replace_contents
 
 SKIN = "skin.lexmedia"
@@ -36,17 +38,41 @@ def reload():
     return False
 
 
+def answer(yes):
+    if yes:
+        xbmc.executebuiltin("Skin.SetBool(own_keys)", True)
+    xbmc.executebuiltin("Skin.SetBool(own_keys_asked)", True)
+
+
+def ask(_=""):
+    texts = translations.HELPER["key_offer"]["TEXT"]
+    say = texts.get(kodi.spoken(), texts["en"])
+    yes = xbmcgui.Dialog().yesno(say["title"], say["text"], nolabel=say["no"], yeslabel=say["yes"], defaultbutton=xbmcgui.DLG_YESNO_YES_BTN)
+    if not xbmc.Monitor().abortRequested():  # Kodi closes the question with a no when it ends
+        answer(yes)
+
+
 class Keys:
     def __init__(self):
         mine, everyones = (Path(xbmcvfs.translatePath(f"special://{profile}/keymaps/")) for profile in ("profile", "masterprofile"))
         self.file = everyones / NAME  # Kodi reads this folder for every profile, and first
         self.copies = [mine / COPIED, everyones / COPIED]
         self.laid = None
-        self.unheard = self.failed = False
+        self.unheard = self.failed = self.asked = False
+
+    def to_ask(self):
+        """Whether the viewer is to be asked now: once, on the home screen. Who has copied the keys by hand has said yes."""
+        if self.asked or xbmc.getSkinDir() != SKIN or xbmc.getCondVisibility("Skin.HasSetting(own_keys)") or xbmc.getCondVisibility("Skin.HasSetting(own_keys_asked)"):
+            return False
+        if any(copy.exists() for copy in self.copies):
+            answer(True)
+            return False
+        self.asked = xbmc.getCondVisibility("Window.IsActive(home) + !System.HasActiveModalDialog + !Player.HasMedia + System.IdleTime(3)")  # a second OK on the question about the skin is no answer
+        return self.asked
 
     def settle(self):
         """Kodi has no word for a change of the skin, so the service asks again and again."""
-        wanted = xbmc.getSkinDir() == SKIN and not xbmc.getCondVisibility("Skin.HasSetting(no_own_keys)")
+        wanted = xbmc.getSkinDir() == SKIN and xbmc.getCondVisibility("Skin.HasSetting(own_keys)")
         if wanted is not self.laid and xbmc.getCondVisibility("Window.IsActive(yesnodialog)"):  # the viewer may still take the skin back
             return
         self.lay(wanted)

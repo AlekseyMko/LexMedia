@@ -29,6 +29,7 @@ PAGES = ("hub", "general", "appearance", "theme", "custom_theme", "video_playbac
 WINDOWS = {"hub": "settings", "general": 1160, "appearance": 1161, "video_playback": 1163, "manage_libraries": 1165, "keyboard_shortcuts": 1166,
            "player_buttons": 1170, "advanced": 1167}
 
+OWN_KEYS = "Skin.HasSetting(own_keys)"
 STRING_BLOCKS = ((31421, 179), (31612, 168))  # the free runs of the skin's string numbers: (first, how many)
 
 
@@ -203,9 +204,9 @@ def synthetic(page):
                  "opens": "player_buttons", "how": "page", "synthetic": True}]
     if page == "player_buttons":
         return [{"id": "own_keys", "shape": "switch", "page": "player_buttons", "order": [1, 0], "title": own("own_keys"),
-                 "icon": "gamepad", "state": "!Skin.HasSetting(no_own_keys)", "click": "Skin.ToggleSetting(no_own_keys)", "synthetic": True},
+                 "icon": "gamepad", "state": OWN_KEYS, "click": "Skin.ToggleSetting(own_keys)", "synthetic": True},
                 {"id": "ok_menu", "shape": "switch", "page": "player_buttons", "order": [1, 2], "title": own("ok_menu"),
-                 "icon": "tune", "state": "Skin.HasSetting(ok_menu)", "click": "LexMedia(keys_changed,ok_menu)", "synthetic": True}]
+                 "icon": "tune", "state": "Skin.HasSetting(ok_menu)", "click": "LexMedia(keys_changed,ok_menu)", "enabled": OWN_KEYS, "synthetic": True}]
     if page == "video_playback":
         return [{"id": "next_episode", "shape": "switch", "page": "video_playback", "order": [7, 1.5], "title": own("next_episode"),
                  "icon": "queue-play-next", "state": "!Skin.HasSetting(no_next_episode)", "click": "Skin.ToggleSetting(no_next_episode)", "synthetic": True}]

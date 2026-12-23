@@ -135,6 +135,8 @@ def attend(keys):
                 returning = area_settings.theme_pending().exists()
                 if returning:
                     area_settings.ask_after_queue("restore_theme")
+            if not returning and keys.to_ask():
+                listener.start(["key_offer"])
         if listener.art.due is None:
             continue
         enabled = art_enabled()

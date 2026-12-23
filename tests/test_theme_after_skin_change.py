@@ -124,15 +124,22 @@ def helper(monkeypatch, tmp_path):
 
         monkeypatch.setattr(area_settings, "desktop_theme", lambda: "dark")
         monkeypatch.setattr(listener, "time", Mock(monotonic=count().__next__))
-        commands = {**area_settings.COMMANDS, "start": area_settings.theme_at_start, "refresh": lambda: None}
+        commands = {**area_settings.COMMANDS, "start": area_settings.theme_at_start, "refresh": lambda: None, "key_offer": lambda: run.asked.append(area_settings.theme_pending().exists())}
         monkeypatch.setattr(listener.Listener, "start", lambda _, arguments: commands[arguments[0]]())
-        run.settings, run.keys = area_settings, Mock()
+        run.settings, run.keys, run.asked = area_settings, Mock(), []
         monkeypatch.setattr(listener.own_keys, "Keys", lambda: run.keys)
         listener.serve()
         kodi.notify = Mock()
 
     run.open_settings = lambda: run.settings.sync_theme()
     return run
+
+
+def test_the_question_about_the_keys_waits_until_the_theme_is_back(helper):
+    """A change of the theme loads the skin anew, which would take the question away."""
+    kodi = Kodi(*THEMES[0])
+    helper(kodi, *round_trip(kodi))
+    assert helper.asked and not any(helper.asked)
 
 
 def round_trip(kodi):

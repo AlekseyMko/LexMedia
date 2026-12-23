@@ -1227,7 +1227,7 @@ def test_a_cover_left_by_a_helper_or_a_skin_that_went_away_is_taken_down(kodi, m
     for name in ("expect_theme_reset", "ask_after_queue"):
         monkeypatch.setattr(settings, name, lambda *_: None)
     monkeypatch.setattr(settings, "skin_in_question", lambda: True)
-    monkeypatch.setattr(listener.own_keys, "Keys", lambda: SimpleNamespace(settle=lambda: None, leave=lambda: None))
+    monkeypatch.setattr(listener.own_keys, "Keys", lambda: SimpleNamespace(settle=lambda: None, to_ask=lambda: False, leave=lambda: None))
     kodi.properties.update({"lm.next.ready": "1", "lm.film.runs": "/shows/before.mkv"})
     listener.serve()
     assert seen[0] == "" and shown(kodi, "ready") == ""

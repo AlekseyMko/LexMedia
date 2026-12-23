@@ -59,9 +59,9 @@ If the switch times out, go to **Settings > Interface > Skin > Skin > LexMedia**
 
 ### Keys and remote buttons
 
-LexMedia brings its own keys for keyboards and TV remotes. OK pauses a video and Back stops it. On Home, title pages, library pages, playlists, search and in Music, hold Enter to open the LexMedia menu for the selected item, as the Menu key does. The keys work from the first start and only while LexMedia is your skin. Kodi's `keymaps/` folder may hold files of your own, and those win over LexMedia's. To use Kodi's keys, turn off **LexMedia keys** under **Settings > Player buttons**.
+LexMedia brings its own keys for keyboards and TV remotes and asks once, on the home screen, whether you want them. With them OK pauses a video, Up and Down open the player menu, and holding Back leads to the home screen. On Home, title pages, library pages, playlists, search and in Music, hold Enter to open the LexMedia menu for the selected item, as the Menu key does. The keys work only while LexMedia is your skin. Kodi's `keymaps/` folder may hold files of your own, and those win over LexMedia's. The switch **LexMedia keys** under **Settings > Player buttons** turns them on and off at any time.
 
-Version 0.2.0 and older need a file instead: copy `lexmedia.xml` from [that release](https://github.com/AlekseyMko/LexMedia/releases/tag/v0.2.0) to the active profile's `keymaps/` directory and restart Kodi. Later versions remove this copy. If you have changed it, it stays and wins over the new keys. Delete it to get them.
+Version 0.2.0 and older need a file instead: copy `lexmedia.xml` from [that release](https://github.com/AlekseyMko/LexMedia/releases/tag/v0.2.0) to the active profile's `keymaps/` directory and restart Kodi. Later versions take this copy for a yes, do not ask and remove it. If you have changed it, it stays and wins over the new keys. Delete it to get them.
 
 ### Manual installation
 

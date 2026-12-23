@@ -7817,5 +7817,153 @@
     "note": "按返回鍵取消。"
    }
   }
+ },
+ "key_offer": {
+  "TEXT": {
+   "en": {
+    "title": "Turn on the LexMedia keys?",
+    "text": "They are made for this skin, for a remote and a keyboard:\n\nOK: pauses a video\nUp, Down: open the player menu\nHold OK: LexMedia menu in lists\nHold Back: home screen\n\nIf you do not like them, turn off “LexMedia keys” under Settings > Controls > Player buttons. Kodi's own keys then come back.",
+    "no": "Keep Kodi's",
+    "yes": "Try them"
+   },
+   "ru": {
+    "title": "Включить клавиши LexMedia?",
+    "text": "Они сделаны под этот скин, для пульта и клавиатуры:\n\nOK: пауза в видео\nВверх, вниз: меню плеера\nУдержать OK: меню LexMedia в списках\nУдержать «Назад»: главный экран\n\nНе понравится - выключите «Клавиши LexMedia» в разделе Настройки > Управление > Кнопки плеера. Вернутся обычные клавиши Kodi.",
+    "no": "Оставить как в Kodi",
+    "yes": "Попробовать"
+   },
+   "az": {
+    "title": "LexMedia düymələri yandırılsın?",
+    "text": "Onlar bu üzlük üçün, pult və klaviatura üçün hazırlanıb:\n\nOK: videonu fasiləyə qoyur\nYuxarı, aşağı: pleyer menyusu\nOK-ni basılı saxla: siyahılarda LexMedia menyusu\nGeri düyməsini basılı saxla: əsas ekran\n\nXoşunuza gəlməsə, “LexMedia düymələri” seçimini söndürün: Parametrlər > İdarəetmə > Pleyer düymələri. Kodi-nin öz düymələri qayıdacaq.",
+    "no": "Kodi-ninki qalsın",
+    "yes": "Yoxla"
+   },
+   "bg": {
+    "title": "Да се включат ли клавишите на LexMedia?",
+    "text": "Направени са за този скин, за дистанционно и клавиатура:\n\nOK: пауза на видеото\nНагоре, надолу: менюто на плейъра\nЗадържане на OK: менюто на LexMedia в списъците\nЗадържане на Назад: начален екран\n\nАко не ви харесат, изключете „Клавиши на LexMedia“ в Настройки > Контроли > Бутони на плейъра. Клавишите на Kodi се връщат.",
+    "no": "Остави на Kodi",
+    "yes": "Опитай"
+   },
+   "cs": {
+    "title": "Zapnout klávesy LexMedia?",
+    "text": "Jsou udělané pro tento vzhled, pro ovladač i klávesnici:\n\nOK: pozastaví video\nNahoru, dolů: nabídka přehrávače\nPodržet OK: nabídka LexMedia v seznamech\nPodržet Zpět: domovská obrazovka\n\nKdyž se vám nebudou líbit, vypněte „Klávesy LexMedia“ v Nastavení > Ovládání > Tlačítka přehrávače. Vrátí se vlastní klávesy Kodi.",
+    "no": "Nechat klávesy Kodi",
+    "yes": "Vyzkoušet"
+   },
+   "da": {
+    "title": "Slå LexMedia-tasterne til?",
+    "text": "De er lavet til dette skin, til fjernbetjening og tastatur:\n\nOK: sætter videoen på pause\nOp, ned: afspillerens menu\nHold OK nede: LexMedia-menu i lister\nHold Tilbage nede: startskærm\n\nHvis du ikke kan lide dem, så slå “LexMedia-taster” fra under Indstillinger > Betjening > Afspillerknapper. Så kommer Kodis egne taster tilbage.",
+    "no": "Behold Kodis",
+    "yes": "Prøv dem"
+   },
+   "de": {
+    "title": "LexMedia-Tasten einschalten?",
+    "text": "Sie sind für diesen Skin gemacht, für Fernbedienung und Tastatur:\n\nOK: pausiert ein Video\nHoch, Runter: Menü des Players\nOK halten: LexMedia-Menü in Listen\nZurück halten: Startbildschirm\n\nGefallen sie nicht, „LexMedia-Tasten“ ausschalten unter Einstellungen > Steuerung > Player-Tasten. Dann gelten wieder Kodis eigene Tasten.",
+    "no": "Kodi-Tasten behalten",
+    "yes": "Ausprobieren"
+   },
+   "es": {
+    "title": "¿Activar las teclas de LexMedia?",
+    "text": "Están hechas para este skin, para mando y teclado:\n\nOK: pausa el vídeo\nArriba, abajo: menú del reproductor\nMantener OK: menú de LexMedia en las listas\nMantener Atrás: pantalla de inicio\n\nSi no te gustan, desactiva «Teclas de LexMedia» en Ajustes > Controles > Botones del reproductor. Vuelven las teclas propias de Kodi.",
+    "no": "Dejar las de Kodi",
+    "yes": "Probar"
+   },
+   "fr": {
+    "title": "Activer les touches LexMedia ?",
+    "text": "Elles sont faites pour ce skin, pour télécommande et clavier :\n\nOK : met la vidéo en pause\nHaut, bas : menu du lecteur\nMaintenir OK : menu LexMedia dans les listes\nMaintenir Retour : écran d’accueil\n\nSi elles ne vous plaisent pas, désactivez « Touches LexMedia » dans Paramètres > Commandes > Touches du lecteur. Les touches de Kodi reviennent.",
+    "no": "Garder celles de Kodi",
+    "yes": "Essayer"
+   },
+   "hu": {
+    "title": "Bekapcsolja a LexMedia-billentyűket?",
+    "text": "Ehhez a felülethez készültek, távirányítóra és billentyűzetre:\n\nOK: szünetelteti a videót\nFel, le: a lejátszó menüje\nOK nyomva tartása: LexMedia-menü a listákban\nVissza nyomva tartása: kezdőképernyő\n\nHa nem tetszenek, kapcsolja ki itt: Beállítások > Vezérlők > Lejátszó gombjai, „LexMedia-billentyűk”. Ekkor visszatérnek a Kodi saját billentyűi.",
+    "no": "Maradjon a Kodié",
+    "yes": "Kipróbálom"
+   },
+   "it": {
+    "title": "Attivare i tasti LexMedia?",
+    "text": "Sono fatti per questa skin, per telecomando e tastiera:\n\nOK: mette in pausa il video\nSu, giù: menu del lettore\nTenere premuto OK: menu LexMedia negli elenchi\nTenere premuto Indietro: schermata iniziale\n\nSe non ti piacciono, disattiva “Tasti LexMedia” in Impostazioni > Controlli > Tasti del lettore. Tornano i tasti di Kodi.",
+    "no": "Tieni quelli di Kodi",
+    "yes": "Prova"
+   },
+   "ja": {
+    "title": "LexMediaのキーをオンにしますか？",
+    "text": "このスキンのために作られた、リモコンとキーボード用のキーです:\n\nOK: 動画を一時停止\n上、下: プレーヤーのメニュー\nOK長押し: リストでLexMediaのメニュー\n戻る長押し: ホーム画面\n\n気に入らないときは、設定 > 操作 > プレーヤーのボタン で「LexMediaのキー」をオフにすると、Kodi標準のキーに戻ります。",
+    "no": "Kodiのまま",
+    "yes": "試す"
+   },
+   "kk": {
+    "title": "LexMedia пернелерін қосу керек пе?",
+    "text": "Олар осы скинге, пульт пен пернетақтаға арналған:\n\nOK: бейнені кідіртеді\nЖоғары, төмен: ойнатқыш мәзірі\nOK басып тұру: тізімдерде LexMedia мәзірі\nАртқа басып тұру: басты экран\n\nҰнамаса, «LexMedia пернелері» параметрін өшіріңіз: Параметрлер > Басқару > Ойнатқыш түймелері. Kodi-дің өз пернелері қайтады.",
+    "no": "Kodi-дікі қалсын",
+    "yes": "Байқап көру"
+   },
+   "ko": {
+    "title": "LexMedia 키를 켤까요?",
+    "text": "이 스킨에 맞춘 리모컨과 키보드용 키입니다:\n\nOK: 동영상 일시정지\n위, 아래: 플레이어 메뉴\nOK 길게 누르기: 목록에서 LexMedia 메뉴\n뒤로 길게 누르기: 홈 화면\n\n마음에 들지 않으면 설정 > 컨트롤 > 플레이어 버튼에서 ‘LexMedia 키’를 끄세요. Kodi 기본 키로 돌아갑니다.",
+    "no": "Kodi 키 유지",
+    "yes": "사용해 보기"
+   },
+   "nb": {
+    "title": "Slå på LexMedia-tastene?",
+    "text": "De er laget for dette skallet, for fjernkontroll og tastatur:\n\nOK: setter videoen på pause\nOpp, ned: spillerens meny\nHold inne OK: LexMedia-meny i lister\nHold inne Tilbake: startskjerm\n\nHvis du ikke liker dem, slår du av «LexMedia-taster» under Innstillinger > Kontroller > Avspillerknapper. Da kommer Kodis egne taster tilbake.",
+    "no": "Behold Kodis",
+    "yes": "Prøv dem"
+   },
+   "nl": {
+    "title": "LexMedia-toetsen inschakelen?",
+    "text": "Ze zijn gemaakt voor deze skin, voor afstandsbediening en toetsenbord:\n\nOK: pauzeert de video\nOmhoog, omlaag: menu van de speler\nOK ingedrukt houden: LexMedia-menu in lijsten\nTerug ingedrukt houden: beginscherm\n\nBevallen ze niet, zet dan “LexMedia-toetsen” uit onder Instellingen > Bediening > Spelerknoppen. Kodi's eigen toetsen komen dan terug.",
+    "no": "Die van Kodi houden",
+    "yes": "Proberen"
+   },
+   "pl": {
+    "title": "Włączyć klawisze LexMedia?",
+    "text": "Są zrobione dla tej skórki, na pilota i klawiaturę:\n\nOK: wstrzymuje wideo\nGóra, dół: menu odtwarzacza\nPrzytrzymaj OK: menu LexMedia na listach\nPrzytrzymaj Wstecz: ekran główny\n\nJeśli się nie spodobają, wyłącz „Klawisze LexMedia” w Ustawienia > Sterowanie > Przyciski odtwarzacza. Wrócą własne klawisze Kodi.",
+    "no": "Zostaw klawisze Kodi",
+    "yes": "Wypróbuj"
+   },
+   "pt": {
+    "title": "Ativar as teclas do LexMedia?",
+    "text": "Elas foram feitas para esta skin, para controle remoto e teclado:\n\nOK: pausa o vídeo\nCima, baixo: menu do player\nSegurar OK: menu do LexMedia nas listas\nSegurar Voltar: tela inicial\n\nSe não gostar, desative “Teclas do LexMedia” em Configurações > Controles > Botões do player. As teclas do próprio Kodi voltam.",
+    "no": "Manter as do Kodi",
+    "yes": "Experimentar"
+   },
+   "pt-PT": {
+    "title": "Ativar as teclas do LexMedia?",
+    "text": "Foram feitas para esta skin, para comando e teclado:\n\nOK: pausa o vídeo\nCima, baixo: menu do leitor\nManter OK premido: menu do LexMedia nas listas\nManter Voltar premido: ecrã inicial\n\nSe não gostar, desative “Teclas do LexMedia” em Definições > Controlos > Botões do leitor. As teclas do próprio Kodi regressam.",
+    "no": "Manter as do Kodi",
+    "yes": "Experimentar"
+   },
+   "sv": {
+    "title": "Slå på LexMedia-knapparna?",
+    "text": "De är gjorda för det här skalet, för fjärrkontroll och tangentbord:\n\nOK: pausar videon\nUpp, ned: spelarens meny\nHåll in OK: LexMedia-meny i listor\nHåll in Tillbaka: startskärm\n\nOm du inte gillar dem stänger du av ”LexMedia-knappar” under Inställningar > Reglage > Spelarknappar. Då kommer Kodis egna knappar tillbaka.",
+    "no": "Behåll Kodis",
+    "yes": "Prova"
+   },
+   "tr": {
+    "title": "LexMedia tuşları açılsın mı?",
+    "text": "Bu görünüm için, kumanda ve klavye için yapıldılar:\n\nOK: videoyu duraklatır\nYukarı, aşağı: oynatıcı menüsü\nOK'u basılı tut: listelerde LexMedia menüsü\nGeri'yi basılı tut: ana ekran\n\nBeğenmezseniz “LexMedia tuşları” ayarını kapatın: Ayarlar > Denetimler > Oynatıcı tuşları. Kodi'nin kendi tuşları geri gelir.",
+    "no": "Kodi'ninkiler kalsın",
+    "yes": "Dene"
+   },
+   "uz": {
+    "title": "LexMedia tugmalari yoqilsinmi?",
+    "text": "Ular shu bezak uchun, pult va klaviatura uchun yaratilgan:\n\nOK: videoni pauza qiladi\nYuqori, past: pleyer menyusi\nOK ni bosib turish: ro‘yxatlarda LexMedia menyusi\nOrqaga ni bosib turish: bosh ekran\n\nYoqmasa, “LexMedia tugmalari” sozlamasini o‘chiring: Sozlamalar > Boshqaruv > Pleyer tugmalari. Kodi’ning o‘z tugmalari qaytadi.",
+    "no": "Kodi’niki qolsin",
+    "yes": "Sinab ko‘rish"
+   },
+   "zh": {
+    "title": "要启用 LexMedia 按键吗？",
+    "text": "这些按键专为本皮肤设计，适用于遥控器和键盘：\n\n确定键：暂停视频\n上、下键：播放器菜单\n长按确定键：在列表中打开 LexMedia 菜单\n长按返回键：回到首页\n\n如果不喜欢，请在 设置 > 控制 > 播放器按键 中关闭“LexMedia 按键”，即可恢复 Kodi 自带按键。",
+    "no": "保留 Kodi 按键",
+    "yes": "试用"
+   },
+   "zh-Hant": {
+    "title": "要啟用 LexMedia 按鍵嗎？",
+    "text": "這些按鍵專為本佈景主題設計，適用於遙控器和鍵盤：\n\n確定鍵：暫停影片\n上、下鍵：播放器選單\n長按確定鍵：在清單中開啟 LexMedia 選單\n長按返回鍵：回到首頁\n\n如果不喜歡，請在 設定 > 控制項 > 播放器按鍵 中關閉「LexMedia 按鍵」，即可恢復 Kodi 內建按鍵。",
+    "no": "保留 Kodi 按鍵",
+    "yes": "試用"
+   }
+  }
  }
 }

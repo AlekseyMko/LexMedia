@@ -143,6 +143,7 @@
    "how": "skin",
    "kind": "choice",
    "name": "player_arrows",
+   "enabled": "Skin.HasSetting(own_keys)",
    "values": {
     "MENU": "",
     "VOLUME": "volume",

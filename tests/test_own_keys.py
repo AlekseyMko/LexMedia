@@ -1,5 +1,6 @@
 """LexMedia's keys lie in Kodi's folder only while LexMedia is the skin and its helper runs."""
 import hashlib
+import json
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -8,6 +9,7 @@ from unittest.mock import Mock
 
 import pytest
 
+ROOT = Path(__file__).resolve().parents[1]
 SHIPPED, OLD = b"<keymap>shipped</keymap>\n", b"<keymap>released</keymap>\n"
 RELOAD = "Action(reloadkeymaps)"
 
@@ -17,17 +19,23 @@ def kodi(monkeypatch, tmp_path):
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "kodi-skin/script/resources/lib"))
     for name in [name for name in sys.modules if name.partition(".")[0] == "lexmedia"]:
         monkeypatch.delitem(sys.modules, name)
-    kodi = Mock(skin="skin.lexmedia", off=False, asking=False, closing=0, calls=[], profile=tmp_path / "profile/keymaps", master=tmp_path / "master/keymaps")
+    kodi = Mock(skin="skin.lexmedia", kept={"own_keys", "own_keys_asked"}, asking=False, closing=0, resting=True, calls=[], profile=tmp_path / "profile/keymaps", master=tmp_path / "master/keymaps")
 
-    def told(command):
+    def told(command, wait=False):
         """Kodi drops every action while a dialog closes."""
-        if not kodi.closing:
+        setting = re.fullmatch(r"Skin.SetBool\((\w+)\)", command)
+        if setting:
+            kodi.kept.add(setting[1])
+        elif not kodi.closing:
             kodi.calls.append(command)
 
     def passes(_):
         kodi.closing = max(0, kodi.closing - 1)
-    xbmc = Mock(executebuiltin=told, getSkinDir=lambda: kodi.skin, sleep=passes, getCondVisibility=lambda asked: {
-        "Skin.HasSetting(no_own_keys)": kodi.off, "Window.IsActive(yesnodialog)": kodi.asking,
+    kodi.dialog, kodi.leaves, kodi.language = Mock(), False, "English"
+    monkeypatch.setitem(sys.modules, "xbmcgui", Mock(Dialog=lambda: kodi.dialog, DLG_YESNO_YES_BTN=11))
+    xbmc = Mock(Monitor=lambda: Mock(abortRequested=lambda: kodi.leaves), getLanguage=lambda _: kodi.language, ENGLISH_NAME=2, executebuiltin=told, getSkinDir=lambda: kodi.skin, sleep=passes, getCondVisibility=lambda asked: {
+        "Skin.HasSetting(own_keys)": "own_keys" in kodi.kept, "Skin.HasSetting(own_keys_asked)": "own_keys_asked" in kodi.kept,
+        "Window.IsActive(home) + !System.HasActiveModalDialog + !Player.HasMedia + System.IdleTime(3)": kodi.resting, "Window.IsActive(yesnodialog)": kodi.asking,
         "System.HasVisibleModalDialog + !System.HasActiveModalDialog": kodi.closing > 0}[asked])
     monkeypatch.setitem(sys.modules, "xbmc", xbmc)
     folders = {"special://profile/keymaps/": kodi.profile, "special://masterprofile/keymaps/": kodi.master}
@@ -37,7 +45,7 @@ def kodi(monkeypatch, tmp_path):
     shipped.write_bytes(SHIPPED)
     monkeypatch.setattr(own_keys, "SHIPPED", shipped)
     monkeypatch.setattr(own_keys, "RELEASED", {hashlib.sha256(OLD).hexdigest()})
-    kodi.new = own_keys.Keys
+    kodi.new, kodi.ask = own_keys.Keys, own_keys.ask
     kodi.file = kodi.master / own_keys.NAME
     kodi.copied = kodi.profile / own_keys.COPIED
     return kodi
@@ -68,7 +76,7 @@ def test_an_older_file_is_brought_up_to_date(kodi):
     assert found(kodi.file) == SHIPPED
 
 
-@pytest.mark.parametrize("change", [{"skin": "skin.estuary"}, {"off": True}])
+@pytest.mark.parametrize("change", [{"skin": "skin.estuary"}, {"kept": {"own_keys_asked"}}])
 def test_another_skin_or_the_switch_takes_them_away_and_they_come_back(kodi, change):
     keys = kodi.new()
     keys.settle()
@@ -207,6 +215,114 @@ def test_the_helper_carries_the_keys_and_knows_every_released_file(skin_built):
     lib = skin_built.parent / "script.lexmedia/resources/lib/lexmedia"
     assert (lib / "keymap.xml").read_text() == (skin_built.parent / "lexmedia.xml").read_text()
     assert len(set(re.findall(r'"([0-9a-f]{64})"', (lib / "own_keys.py").read_text()))) == 4
+
+
+def test_kodis_own_keys_stay_until_the_viewer_has_said_yes(kodi):
+    kodi.kept = set()
+    kodi.new().settle()
+    assert found(kodi.file) is None and kodi.calls == []
+
+
+def test_the_question_comes_once_when_the_viewer_rests_on_the_home_screen(kodi):
+    kodi.kept, kodi.resting = set(), False
+    keys = kodi.new()
+    assert not keys.to_ask()
+    kodi.resting = True
+    assert keys.to_ask()
+    assert not keys.to_ask()  # the window is still opening
+
+
+@pytest.mark.parametrize("change", [{"skin": "skin.estuary"}, {"kept": {"own_keys_asked"}}, {"kept": {"own_keys"}}])
+def test_nobody_is_asked_in_another_skin_after_an_answer_or_with_the_keys_on(kodi, change):
+    kodi.configure_mock(**{"kept": set(), **change})
+    assert not kodi.new().to_ask()
+
+
+@pytest.mark.parametrize("answer, kept", [(True, {"own_keys", "own_keys_asked"}), (False, {"own_keys_asked"})])
+def test_the_answer_holds_and_back_is_a_no(kodi, answer, kept):
+    kodi.kept = set()
+    kodi.dialog.yesno.return_value = answer
+    kodi.ask()
+    assert kodi.kept == kept
+    assert not kodi.new().to_ask()
+    kodi.new().settle()
+    assert found(kodi.file) == (SHIPPED if answer else None)
+
+
+def test_kodi_that_ends_with_the_question_open_asks_again_at_the_next_start(kodi):
+    kodi.kept, kodi.leaves = set(), True
+    kodi.dialog.yesno.return_value = False
+    kodi.ask()
+    assert kodi.kept == set() and kodi.new().to_ask()
+
+
+@pytest.mark.parametrize("folder", ["profile", "master"])
+@pytest.mark.parametrize("contents", [OLD, b"<keymap>changed by hand</keymap>"])
+def test_who_has_copied_the_keys_before_keeps_them_without_a_question(kodi, folder, contents):
+    kodi.kept = set()
+    copied = getattr(kodi, folder) / kodi.copied.name
+    copied.parent.mkdir(parents=True)
+    copied.write_bytes(contents)
+    keys = kodi.new()
+    assert not keys.to_ask()
+    keys.settle()
+    assert found(kodi.file) == SHIPPED
+    assert kodi.kept == {"own_keys", "own_keys_asked"}
+
+
+def test_a_copy_made_after_a_no_does_not_turn_the_switch(kodi):
+    kodi.kept = {"own_keys_asked"}
+    kodi.copied.parent.mkdir(parents=True)
+    kodi.copied.write_bytes(OLD)
+    keys = kodi.new()
+    keys.settle()
+    assert not keys.to_ask() and found(kodi.file) is None and found(kodi.copied) == OLD
+
+
+def offers():
+    return json.loads((ROOT / "kodi-skin/script/resources/i18n/helper.json").read_text())["key_offer"]["TEXT"]
+
+
+def captions():
+    from builder.areas import settings
+    hub = {row["id"]: row for row in settings.page_rows("hub")}
+    rows = {row["id"]: row for row in settings.page_rows("player_buttons")}
+    return [hub["video_player_controls"].get("heading") or hub["video_player_controls"]["sectionTitle"], hub["player_buttons"]["title"], rows["own_keys"]["title"], settings.own("settings_title")]
+
+
+def test_the_question_says_where_the_switch_is_in_the_words_of_the_settings():
+    names = captions()
+    offered = offers()
+    assert offered.keys() == names[1].keys()
+    assert [(language, name[language]) for language in offered for name in names if name[language] not in offered[language]["text"]] == []
+
+
+def test_the_question_fits_its_window():
+    from builder.assemble import widths
+    from lexmedia import wrap
+    faces = {name: wrap.Face(table) for name, table in widths().items()}
+    wide, long = [], []
+    for language, said in offers().items():
+        pills = sum(max(64, faces["Bold"].width(said[button], 14, 1.015) + 40) for button in ("yes", "no")) + 8
+        rows = len(wrap.lines(faces["Regular"], said["text"], 16, 432, 1.045))
+        wide += [(language, round(pills))] if pills > 432 else []
+        long += [(language, rows)] if rows * 24 > 440 else []
+    assert wide == [] and long == []
+
+
+def test_the_question_is_in_the_language_of_kodi(kodi):
+    kodi.language = "German"
+    kodi.ask()
+    said = offers()["de"]
+    assert kodi.dialog.yesno.call_args.args == (said["title"], said["text"])
+    assert kodi.dialog.yesno.call_args.kwargs == {"nolabel": said["no"], "yeslabel": said["yes"], "defaultbutton": 11}
+
+
+def test_the_question_can_be_called(kodi, monkeypatch):
+    for name in ("xbmcaddon", "xbmcplugin"):
+        monkeypatch.setitem(sys.modules, name, Mock())
+    from lexmedia import area_shared
+    assert area_shared.COMMANDS["key_offer"] is kodi.ask
 
 
 REMOTE = {"back": "escape", "select": "return", "up": "up", "down": "down", "title": "menu", "menu": "menu"}
