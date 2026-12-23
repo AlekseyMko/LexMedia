@@ -314,9 +314,8 @@ def library_rule(group):
     artist or album has those of all its songs and may pass each part of a rule with another one, so two sources left out are too many, and
     for an artist one beside a role such as the composer. Kodi takes "_" and "%" in a folder's name for any character."""
     scope = music_scope()
-    selected, left_out = scope
-    inside = [root for root in selected if any(category_paths.contains(source, root) for source in left_out)]
-    if group != "tracks" and len(left_out) > 1 or any(set("%_") & set(root) for root in inside):
+    left_out = scope[1]
+    if group != "tracks" and len(left_out) > 1 or any(set("%_") & set(root) for root in category_paths.selected_inside(scope)):
         return None
     hidden = kodi.call("AudioLibrary.GetSongs", {"properties": [], "filter": tag_music.hidden_rule(scope), "limits": {"start": 0, "end": 1}})
     if hidden.get("limits", {}).get("total") != 0:
@@ -370,7 +369,7 @@ def library_page(options, *properties):
     return [found.get(name, []) for found in answers], page, page < last, total
 
 
-def library_genres(options):
+def genre_cards(options):
     """The cards of a page of all genres, with one short question for each genre. None with a source left out: Kodi finds the songs of a genre by
     its number only when nothing else is asked, and by its name no faster than all songs can be read."""
     if any(kind in options for kind in tag_music.FILTERS) or library_rule("tracks") != {}:
@@ -392,7 +391,7 @@ def library_genres(options):
              song["thumbnail"] or others[genre["genreid"]]) for genre, song, total in shown], page, more
 
 
-def library_artists(options):
+def artist_cards(options):
     found = library_page(options, ["thumbnail"])
     if found is None:
         return None
@@ -401,7 +400,7 @@ def library_artists(options):
     return [(tag_music.address("albums", artists=artist["artistid"], title=artist["label"]), artist["label"], "", pictures[artist["artistid"]]) for artist in artists], page, more
 
 
-def library_albums_page(options):
+def album_cards(options):
     found = library_page(options, tag_music.ALBUM_FIELDS, ["artist"])
     if found is None:
         return None
@@ -414,7 +413,7 @@ def library_albums_page(options):
 
 
 # The cards of a page of the whole library as Kodi gives them: (address, name, subtitle, picture), the page, and whether more follow.
-LIBRARY_CARDS = {"artists": library_artists, "albums": library_albums_page, "genres": library_genres}
+LIBRARY_CARDS = {"artists": artist_cards, "albums": album_cards, "genres": genre_cards}
 
 
 def card_songs(options):
@@ -1075,12 +1074,18 @@ def menu_songs():
     if kind == "tagged":
         options = tag_music.options(home.getProperty("lm.menu.file"))
         return [{**song, "artist": ", ".join(song.get("artist", [])), "cover": song.get("thumbnail", "")} for song in tag_music.sorted_tracks(tagged_songs(options), "", "albums" in options)]
-    return [{"file": home.getProperty("lm.menu.file"), "title": home.getProperty("lm.menu.title"), "artist": home.getProperty("lm.menu.artist"),
+    number = home.getProperty("lm.menu.song")
+    return [{**({"songid": int(number)} if number.isdigit() and int(number) else {}), "file": home.getProperty("lm.menu.file"), "title": home.getProperty("lm.menu.title"), "artist": home.getProperty("lm.menu.artist"),
              "album": home.getProperty("lm.menu.album"), "cover": home.getProperty("lm.menu.cover")}]
 
 
 def put(songs, position):
-    """Songs into the queue with the tags that are known: Kodi reads a tag only when a song is played, and a queue entry without one shows no title."""
+    """Songs into the queue with the tags that are known: Kodi reads a tag only when a song is played, and a queue entry without one shows no title.
+    Kodi finds the part of a file with a cue sheet only by the number of its song. That takes longer, so many songs go in this way only if some share a file."""
+    if all(song.get("songid") for song in songs) and (len(songs) == 1 or len({song["file"] for song in songs}) < len(songs)):
+        items = [{"songid": song["songid"]} for song in songs]
+        kodi.call(*(("Playlist.Add", {"playlistid": QUEUE, "item": items}) if position is None else ("Playlist.Insert", {"playlistid": QUEUE, "position": position, "item": items})))
+        return
     playlist = xbmc.PlayList(xbmc.PLAYLIST_MUSIC)
     for number, song in enumerate(songs):
         item = xbmcgui.ListItem(music.path_title(song["file"]), path=song["file"])

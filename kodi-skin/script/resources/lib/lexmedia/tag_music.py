@@ -161,10 +161,10 @@ def shown_songs(songs, root, left_out=()):
 
 
 def scoped_songs(songs, root, left_out=()):
-    """The songs of a music list, the first one of each path."""
+    """The songs of a music list, each once. The parts of a file with a cue sheet share its path and are songs of their own."""
     first = {}
     for path, song in shown_songs(sorted(songs, key=lambda row: (row.get("file", ""), row.get("songid", 0))), root, left_out):
-        first.setdefault(path, song)
+        first.setdefault((path, song.get("disc"), song.get("track"), song.get("title")), song)
     return list(first.values())
 
 

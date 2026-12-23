@@ -283,7 +283,7 @@ def queue(lists, monkeypatch):
         lists.kodi.asked.clear()
         return lists.area, rows
 
-    show.queued, show.kodi = queued, lambda: lists.kodi
+    show.queued, show.kodi, show.shown = queued, lambda: lists.kodi, lists.shown
     return show
 
 
@@ -323,6 +323,67 @@ def test_each_song_of_one_long_file_starts_itself(queue, count, page):
     assert area.tagged_selection(chosen)
     (_, how), = queue.queued
     assert len(how["song_ids"]) == count and how["song_ids"][how["first"]] == chosen
+
+
+@pytest.mark.parametrize("filters", [{}, {"albums": "1"}, {"genres": "1"}])
+def test_every_list_shows_each_song_of_one_long_file(lists, filters):
+    lists.library([{**song, "file": "/music/album.flac", "track": n, "albumid": 1, "album": "Album", "genre": ["Jazz"], "genreid": [1]} for n, song in enumerate(songs(6), 1)])
+    assert len(lists.names("tracks", **filters)) == 6
+
+
+@pytest.mark.parametrize("position, method", [(None, "Playlist.Add"), (4, "Playlist.Insert")])
+@pytest.mark.parametrize("numbers", [[3], [2, 3]])
+def test_songs_of_one_long_file_go_into_the_queue_by_their_numbers(area, monkeypatch, position, method, numbers):
+    asked = []
+    monkeypatch.setattr(area.music.kodi, "call", lambda name, params: asked.append((name, params)))
+    area.music.put([{"songid": number, "file": "/music/album.flac", "title": str(number)} for number in numbers], position)
+    (name, params), = asked
+    assert name == method and params["item"] == [{"songid": number} for number in numbers] and params.get("position") == position
+
+
+def on_screen(queue, row):
+    """The labels Kodi has for the row in focus."""
+    for name in ("DBID", "FileNameAndPath"):
+        queue.shown[f"Container(51).ListItem.{name}"] = queue.shown[f"Container(51).ListItemAbsolute({row}).{name}"]
+    queue.shown["System.CurrentControlID"] = "51"
+
+
+def test_ok_on_a_row_starts_its_song(queue, monkeypatch):
+    area, _ = queue([{**song, "file": "/music/album.flac"} for song in songs(20)])
+    on_screen(queue, 3)
+    monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda condition: False)
+    area.select_row()
+    (_, how), = queue.queued
+    assert str(how["song_ids"][how["first"]]) == queue.shown["Container(51).ListItem.DBID"]
+
+
+def test_play_in_the_menu_of_a_row_starts_its_song_and_the_queue_gets_that_song(queue, monkeypatch):
+    area, _ = queue([{**song, "file": "/music/album.flac"} for song in songs(20)])
+    on_screen(queue, 3)
+    monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda condition: False)
+    monkeypatch.setattr(area.kodi, "show_sheet", lambda *_, **more: None, raising=False)
+    monkeypatch.setattr(area.music, "sheet", lambda *_: ("", []))
+    area.open_menu()
+    number = int(queue.shown["Container(51).ListItem.DBID"])
+    assert [song["songid"] for song in area.menu_songs()] == [number]
+    area.play_row()
+    (_, how), = queue.queued
+    assert how["song_ids"][how["first"]] == number
+
+
+def test_shuffling_the_albums_of_an_artist_stays_with_the_artist(queue):
+    area, _ = queue(songs(40))
+    queue.shown["Container.FolderPath"] = area.tag_music.address("albums", artists=2)
+    area.play_all()
+    (_, how), = queue.queued
+    assert sorted(how["song_ids"]) == [5, 6, 7, 8]
+
+
+def test_a_song_in_a_source_left_out_lends_no_picture(lists):
+    library = [{**song, "cover": "", "artist": ["Both"], "artistid": [7]} for song in songs(2, ("/audiobooks/{:04}.mp3", "/music/{:04}.mp3"))]
+    library[1]["albumid"], library[1]["album"] = 9, "Other"
+    lists.library(library, ("/music/", "/lectures/"))
+    assert [row.art["thumb"] for row in lists.rows("artists")] == ["song2.jpg"]
 
 
 def test_the_menu_of_the_page_takes_the_whole_list_in_the_order_of_the_rows(queue):
