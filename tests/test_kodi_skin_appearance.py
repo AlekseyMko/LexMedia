@@ -231,17 +231,17 @@ def test_the_groups_of_the_main_settings_page_have_large_outer_corners(skin_buil
     assert found[0] == "first"
 
 
-def test_a_group_ends_with_large_corners_when_its_last_row_hides():
+def test_a_group_has_large_corners_when_its_first_or_last_row_hides():
     for page in settings.tree():
         if page == "manage_libraries":
             continue
         rows = settings.page_rows(page)
         for number, position in enumerate(settings.positions(rows)):
-            if position == "first":
-                assert not rows[number].get("visible"), rows[number]["id"]  # the row after it would need a notch at the top
             hidden_end = settings.last_when(rows, number)
             drawn = settings.row_xml(settings.Canvas("xml"), page, rows[number], number, rows, position)
             assert ("st_notch_bottom" in drawn) == bool(hidden_end), rows[number]["id"]
+            before = [row for row in rows[:number] if row["section"] == rows[number]["section"]]
+            assert ("st_notch_top" in drawn) == bool(before and all(row.get("visible") for row in before)), rows[number]["id"]
     ends = {row["id"]: settings.last_when(rows, number) for rows in [settings.page_rows("video_playback")] for number, row in enumerate(rows)}
     assert "k_match_refresh_rate" in ends["match_content_resolution"]
     assert "k_audio_channel_limit" in ends["audio_channel_limit"]

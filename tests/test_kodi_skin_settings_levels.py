@@ -41,7 +41,8 @@ def holds(condition, values):
     text = condition.replace("$EXP[lm_reduced]", "False")
     text = re.sub(r"String\.IsEqual\(((?:Skin\.String|Window\(home\)\.Property)\([\w.]+\)),([^)]*)\)", lambda found: str(values.get(found[1], "") == found[2]), text)
     text = re.sub(r"String\.IsEmpty\(((?:Skin\.String|Window\(home\)\.Property)\([\w.]+\))\)", lambda found: str(not values.get(found[1])), text)
-    for sign, word in (("!", " not "), ("[", "("), ("]", ")"), ("|", " or "), ("+", " and "), ("true", "True")):
+    text = re.sub(r"Integer\.Is(Greater|Less)\((Skin\.String\(\w+\)),(-?\d+)\)", lambda found: str(values.get(found[2], "") != "" and (int(values[found[2]]) > int(found[3])) == (found[1] == "Greater") and int(values[found[2]]) != int(found[3])), text)
+    for sign, word in (("!", " not "), ("[", "("), ("]", ")"), ("|", " or "), ("+", " and "), ("true", "True"), ("false", "False")):
         text = text.replace(sign, word)
     return eval(text.strip(), {"__builtins__": {}})
 
@@ -160,7 +161,8 @@ def test_a_value_is_set_in_place_and_only_the_one_that_applies_has_a_check(drawn
                 assert not any("Focus" in action or "ReloadSkin" in action for action in actions(button, "onclick"))
                 assert button.findtext("textureradioonnofocus") == button.findtext("textureradioonfocus") == "lexmedia/icons/SetCheck.png"
                 assert not button.findtext("textureradiooffnofocus") and not button.findtext("textureradioofffocus")
-                assert (button.findtext("selected") == "false") == (page == "pick_custom_theme")  # a theme to start from is no value
+                asks = any(action.startswith("LexMedia(number,") for action in actions(button, "onclick"))
+                assert (button.findtext("selected") == "false") == (page == "pick_custom_theme" or asks)  # a theme to start from and the row to type a number are no values
 
 
 def test_no_choice_opens_the_panel(drawn):
@@ -255,20 +257,78 @@ def pressed(button, tag, values):
     return [node.text for node in button.findall(tag) if holds(node.get("condition", "true"), values)]
 
 
-def test_a_number_that_the_list_does_not_have_has_the_check_in_the_last_row(drawn):
-    rows = pages.page_rows("pick_sleep_timer_duration")
-    for value, wanted in (("", "30"), ("90", "90"), ("37", None)):
-        values = {"Skin.String(sleep_minutes)": value}
-        chosen = [row for row in rows if holds(row["state"], values)]
-        assert len(chosen) == 1 and (chosen[0] is rows[-1] if wanted is None else chosen[0]["label"].startswith(f"{wanted} "))
-        assert pressed(control(drawn, row_of("video_playback", "sleep_timer_duration")["control"]), "onclick", values) == [way(2), f"SetFocus({chosen[0]['control']})"]
-    assert pressed(control(drawn, rows[-1]["control"]), "onclick", {}) == ["LexMedia(number,sleep_timer_duration)"]
+NUMBER_LISTS = {
+    "play_next_countdown": ["Off", "3 s", "5 s", "10 s", "15 s", "20 s", "30 s", "Custom"], "rewind_on_resume": ["Off", "3 s", "5 s", "10 s", "Custom"],
+    "display_switch_delay": ["Off", "1 s", "2 s", "3 s", "5 s", "Custom"], "auto_skip_delay": ["1 s", "3 s", "5 s", "10 s", "15 s", "20 s", "30 s", "Custom"],
+    "sleep_timer_duration": ["5 min", "10 min", "15 min", "30 min", "45 min", "60 min", "90 min", "120 min", "180 min", "240 min", "Custom"],
+    "seek_time_small": ["5 s", "10 s", "15 s", "20 s", "30 s", "45 s", "60 s", "Custom"], "seek_time_large": ["10 s", "15 s", "20 s", "30 s", "45 s", "60 s", "90 s", "120 s", "Custom"],
+    "subtitle_font_size": ["24", "30", "36", "42", "48", "54", "60", "66", "72", "Custom"], "subtitle_position": ["Top", *(f"{at}%" for at in range(10, 100, 10)), "Bottom", "Custom"],
+    "subtitle_background_opacity": ["Off", "20%", "40%", "60%", "80%", "100%", "Custom"], "subtitle_border_size": ["Off", "1", "2", "3", "4", "5"]}
 
 
-def test_every_number_offers_only_what_its_setting_allows():
-    for name, values in pages.NUMBERS.items():
-        item = pages.entries()[name]
-        assert all(item["min"] <= float(value) <= item["max"] for value in values), name
+def in_english(row):
+    text = pages.label_of(row)
+    text = re.sub(r"\$NUMBER\[(\d+)\]", r"\1", text)
+    return re.sub(r"\$LOCALIZE\[(\d+)\]", lambda found: pages.strings()[int(found[1])]["en"], text)
+
+
+def test_every_number_has_the_same_kind_of_list():
+    assert set(NUMBER_LISTS) == {name for name, item in pages.entries().items() if item.get("kind") == "number"}
+    for name, wanted in NUMBER_LISTS.items():
+        assert [in_english(row) for row in pages.page_rows(f"pick_{name}") if not row.get("visible")] == wanted, name
+
+
+def test_every_number_that_is_allowed_has_one_row_with_the_check(drawn):
+    for name in NUMBER_LISTS:
+        item, rows = pages.entries()[name], pages.page_rows(f"pick_{name}")
+        opener = control(drawn, next(row["control"] for page in pages.tree() for row in pages.page_rows(page) if row.get("opens") == f"pick_{name}"))
+        for number in [*range(item["min"], item["max"] + 1), *([""] if item["how"] == "skin" else [])]:
+            values = {pages.number_source(item): str(number)}
+            chosen = [row for row in rows if holds(row["state"], values)]
+            assert len(chosen) == 1 and holds(chosen[0].get("visible", "true"), values), (name, number)
+            assert bool(chosen[0].get("visible")) == (number != "" and number not in item["steps"]), (name, number)
+            assert pressed(opener, "onclick", values)[-1] == f"SetFocus({chosen[0]['control']})"
+        if "Custom" in NUMBER_LISTS[name]:
+            assert pressed(control(drawn, rows[-1]["control"]), "onclick", {}) == [f"LexMedia(number,{name})"]
+            assert not holds(rows[-1]["state"], {pages.number_source(item): "7"})
+
+
+def open_list(values):
+    """The list that $VAR[LM_SettingsList] names."""
+    variable = ET.fromstring(pages.open_list_variable())
+    return next(node.text for node in variable if holds(node.get("condition", "true"), values))
+
+
+@pytest.mark.parametrize("canvas,scale", CANVASES)
+def test_the_pointer_over_nothing_does_not_lose_the_open_page(drawn, canvas, scale):
+    """Kodi gives a key without a focus to the first row of the window, and with Back it closes the window."""
+    for page in pages.WINDOWS:
+        below = ET.fromstring(pages.page_window(page, canvas).split("?>", 1)[1]).find("controls")[0]
+        assert below.get("id") == str(pages.CATCHER) and (float(below.findtext("width")) / scale, float(below.findtext("height")) / scale) == (1280, 720)
+        assert not below.findall("onfocus")
+        for tag, then in (("onup", []), ("ondown", []), ("onright", []), ("onclick", []), ("onleft", ["Action(Left)", "5000"]), ("onback", ["Action(Back)", "5000"])):
+            assert actions(below, tag) == ["SetFocus($VAR[LM_SettingsList])", *then]
+    for page in pages.tree():
+        for row in pages.page_rows(page):
+            assert open_list(focused(control(drawn, row["control"]), {})) == str(pages.list_of(page)), (page, row["id"])
+    assert open_list({}) == str(pages.PANE)
+    assert open_list({"Skin.String(settings_page)": "pick_language"}) == str(pages.list_of("pick_language"))
+
+
+def test_the_side_menu_leads_back_below_the_first_level(skin_built):
+    blocked = "$EXP[lm_menu_blocked]"
+    includes = ET.parse(skin_built / "xml/Includes_LexMedia_Shared.xml").getroot()
+    keys = includes.find("include[@name='LM_MenuBlocked']/definition")
+    assert {node.get("condition") for node in keys} == {blocked}
+    for tag, then in (("onup", []), ("ondown", []), ("onleft", ["Action(Left)"]), ("onback", ["Action(Back)"])):
+        assert actions(keys, tag) == ["SetFocus($VAR[LM_SettingsList])", "5000", *then]  # Kodi closes the window after a Back that names no control
+    buttons = [node for node in includes.iter("control") if node.find("include[@content='LM_MenuBlocked']") is not None]
+    assert {node.get("id") for node in buttons} == {"$PARAM[id]", "9010"}
+    for button in buttons:
+        ways = [node.get("content") or node.tag for node in button if node.tag in ("onup", "ondown", "onleft") or node.get("content") == "LM_MenuBlocked"]
+        assert ways[0] == "LM_MenuBlocked", "Kodi goes to the first control that a key names"
+        assert {node.get("condition") for node in button if node.text == "SetProperty(lm.menu,open,home)"} == {f"![{blocked}]"}
+    assert includes.findtext("expression[@name='lm_menu_open']").endswith(f"![{blocked}]")
 
 
 def test_the_texts_below_a_list_and_beside_a_value(drawn):
@@ -396,19 +456,6 @@ def test_a_string_of_the_skin_is_written_only_when_it_changes(monkeypatch):
         area_settings.mirror("k_one", "5")
         area_settings.mirror("k_two", "6")
         assert [call.args[0] for call in area_settings.xbmc.executebuiltin.call_args_list] == ["Skin.SetString(k_two,6)"]
-
-
-def test_a_number_that_zero_switches_off_begins_with_off_and_keeps_a_typed_one():
-    stepped = [row for row in pages.page_rows("video_playback") if "steps" in row]
-    assert {row["id"] for row in stepped} == {"play_next_countdown", "rewind_on_resume", "display_switch_delay"}
-    for row in stepped:
-        steps, rows = row["steps"], pages.page_rows(row["opens"])
-        assert steps[0] == row["min"] == 0 and steps[-1] <= row["max"] and row.get("default", 0) in steps
-        assert rows[0]["label"] == pages.text_label(pages.off_label()) and [one["label"].split(" ")[0] for one in rows if not one.get("visible")][1:] == [str(step) for step in steps[1:]]
-        typed = [one["visible"] for one in rows if one.get("visible")]
-        bounds = [tuple(int(found) for found in re.findall(r",(\d+)\)", condition)) for condition in typed]
-        for number in set(range(row["min"], row["max"] + 1)) - set(steps):
-            assert sum(low < number < high for low, high in bounds) == 1, (row["id"], number)
 
 
 def test_every_help_text_has_its_own_words_in_every_language():

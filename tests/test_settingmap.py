@@ -122,6 +122,29 @@ def test_the_background_is_off_while_kodi_hides_its_opacity(monkeypatch, given, 
     assert written == {"k_subtitle_background_opacity": shown}
 
 
+@pytest.mark.parametrize("name, given, steps, shown", [
+    ("seek_time_large", "10", [-15, 15], {"small": "15", "large": "15"}), ("seek_time_small", "60", [-60, 60], {"small": "60", "large": "60"}),
+    ("seek_time_large", "90", [-90, -15, 15, 90], {"small": "15", "large": "90"})])
+def test_both_jumps_show_what_kodi_got(monkeypatch, name, given, steps, shown):
+    with patch.dict(sys.modules, {name: Mock() for name in ("xbmc", "xbmcaddon", "xbmcgui", "xbmcvfs")}):
+        sys.modules["xbmcgui"].WindowXMLDialog = object
+        from lexmedia import area_settings
+
+        written, mirrored = [], {}
+
+        def call(method, params):
+            if method == "Settings.SetSettingValue":
+                written.append(params)
+            return {"value": [-30, -15, 15, 30]}
+
+        monkeypatch.setattr(area_settings, "entries", lambda: ENTRIES)
+        monkeypatch.setattr(area_settings.kodi, "call", call)
+        monkeypatch.setattr(area_settings, "mirror", mirrored.__setitem__)
+        area_settings.apply(entry(name), given)
+    assert written == [{"setting": "videoplayer.seeksteps", "value": steps}]
+    assert mirrored == {f"k_seek_time_{size}": value for size, value in shown.items()}
+
+
 def test_every_number_is_asked_for_in_the_same_way():
     asking = {path.name for path in (LIB / "lexmedia").glob("*.py") if ".numeric(0" in path.read_text(encoding="utf-8")}
     assert asking == {"kodi.py"}

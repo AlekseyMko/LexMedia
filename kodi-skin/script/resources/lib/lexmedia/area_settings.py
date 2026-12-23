@@ -49,7 +49,7 @@ def write_kodi(setting, text):
     if isinstance(current, bool):
         value = text == "true"
     elif isinstance(current, list):
-        value = [int(part) if part.isdigit() else part for part in text.split(",") if part]
+        value = [int(part) if part.lstrip("-").isdigit() else part for part in text.split(",") if part]
     elif isinstance(current, int):
         value = int(float(text))
     elif isinstance(current, float):
@@ -147,8 +147,14 @@ def apply(entry, given):
     current = {setting: read_kodi(setting) for setting in {entry["setting"]}}
     if entry.get("conv") == "whitelist":
         current[settingmap.OPTIONS + entry["setting"]] = whitelist_modes(entry["setting"])
-    for setting, text in settingmap.writes(entry, given, current).items():
+    written = settingmap.writes(entry, given, current)
+    for setting, text in written.items():
         write_kodi(setting, text)
+    if entry["setting"] == settingmap.SEEK:
+        for one in entries().values():
+            if one.get("setting") == settingmap.SEEK:
+                mirror_setting(one, settingmap.seek_value(one, written[settingmap.SEEK]))
+        return
     mirror_setting(entry, given)
 
 

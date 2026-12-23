@@ -40,6 +40,7 @@ def string_number(number):
     raise ValueError("the settings have more texts than free string numbers")
 TRANSLATIONS = AREA / "languages.json"
 LIST = 5000
+CATCHER = 5001
 FALLBACK_ORDER = {"subtitle_font": [1, 99]}
 FONTS = {"lm_set_head": ("labelLarge", 1, {"drawn": "Bold"}), "lm_set_title": ("titleLarge", 1, {"drawn": "Bold"})}
 NAMES = {}
@@ -62,10 +63,6 @@ CAPTIONS = translations.read(AREA / "captions.json", AREA / "captions.overrides.
 OWN = CAPTIONS["OWN"]
 HELP = CAPTIONS["HELP"]
 LIBRARIES = tuple((key, CAPTIONS["LIBRARIES"][key]) for key in ("movies", "series", "music", "radio", "cartoons"))
-# {number: the values its list offers}. The last row of such a list asks for any other one. A number that is not here lists its steps, where 0 is Off, or all it can be.
-NUMBERS = {"seek_time_small": (5, 10, 15, 20, 30), "seek_time_large": (30, 45, 60, 90, 120),
-           "sleep_timer_duration": (15, 30, 45, 60, 90, 120, 180, 240), "auto_skip_delay": (1, 3, 5, 10, 15, 20, 30),
-           "subtitle_font_size": range(22, 61, 2), "subtitle_position": (0, 25, 50, 75, 80, 85, 90, 95, 100), "subtitle_background_opacity": range(0, 101, 10)}
 SHORT_TITLES = {"pick_language": "language_short", "pick_display_switch_delay": "delay_display", "pick_play_next_countdown": "delay", "pick_auto_skip_delay": "delay"}  # {list of values: its text in HELP}
 UNDER = {"pick_sub_ass_override": "under_ass", "pick_skip_intro_mode": "under_intro", "pick_skip_credits_mode": "under_credits"}  # below a list
 DESCRIBED = ("play_next_countdown", "rewind_on_resume", "display_switch_delay", "auto_skip_delay")  # the description of these stands below their list
@@ -330,36 +327,38 @@ def number_source(item):
     return f"Skin.String({item['name']})" if item["how"] == "skin" else f"Skin.String(k_{item['id']})"
 
 
+def number_words(item):
+    """The numbers that a list says with a word."""
+    if item["id"] == "subtitle_position":
+        return {0: own("top"), 100: own("bottom")}
+    return {0: off_label()} if 0 in item.get("steps", ()) else {}
+
+
+def unit_text(item):
+    unit = item.get("unit")
+    return f" {text_label(own(f'unit_{unit}'))}" if unit in ("s", "min") else unit or ""
+
+
 def number_label(item, value):
-    """A number with its unit. On its own Kodi would take one for the number of a text."""
-    if "steps" in item and str(value) == "0":
-        return text_label(off_label())
-    unit = {"%": "%", None: ""}.get(item.get("unit"), f" {text_label(own('unit_min' if item.get('unit') == 'min' else 'unit_s'))}")
-    return f"{value}{unit}" if unit else f"$NUMBER[{value}]"
+    """A number with its unit or the word for it. On its own Kodi would take one for the number of a text."""
+    words, unit = number_words(item), unit_text(item)
+    return text_label(words[value]) if value in words else f"{value}{unit}" if unit else f"$NUMBER[{value}]"
 
 
 def number_rows(item):
-    source, some, steps = number_source(item), NUMBERS.get(item["id"]), item.get("steps")
-    values = [str(value) for value in some or steps or range(int(item["min"]), int(item["max"]) + 1)]
-    usual = str(item.get("default")) if item["how"] == "skin" else None  # a setting of the skin is empty until someone changes it
-    states = [f"String.IsEqual({source},{value})" + (f" | String.IsEmpty({source})" if value == usual else "") for value in values]
-    tags = {"0": own("top"), "100": own("bottom")} if item["id"] == "subtitle_position" else {}
-    rows = [{"label": number_label(item, value), "state": state, "click": f"Skin.SetString({item['name']},{value})" if item["how"] == "skin" else f"LexMedia(set,{item['id']},{value})"}
-            | ({"tag": tags[value]} if value in tags else {}) for value, state in zip(values, states)]
-    if some:
-        rows.append(other_row(HELP["other_value"], source, states, f"$VAR[LMV_{item['id']}]", f"LexMedia(number,{item['id']})"))
-    return with_typed(item, source, steps, rows) if steps else rows
-
-
-def with_typed(item, source, steps, rows):
-    """A number that somebody typed when that was still possible has a row of its own at its place among the steps."""
-    out = []
-    for row, low, high in zip(rows, steps, [*steps[1:], item["max"] + 1]):
-        out.append(row)
-        if high - low > 1:
-            between = f"Integer.IsGreater({source},{low}) + Integer.IsLess({source},{high})"
-            out.append({"label": f"$VAR[LMV_{item['id']}]", "state": between, "visible": between, "click": "noop"})
-    return out
+    """The steps of a number, a row for a typed one at its place among them, and at the end the row to type one, unless the steps are all there is."""
+    source, steps = number_source(item), item["steps"]
+    usual = item.get("default") if item["how"] == "skin" else None  # a setting of the skin is empty until someone changes it
+    rows, typed = [], False
+    for low, step in zip([item["min"] - 1, *steps], [*steps, item["max"] + 1]):
+        if step - low > 1:
+            typed = True
+            between = f"Integer.IsGreater({source},{low}) + Integer.IsLess({source},{step})"
+            rows.append({"label": f"$VAR[LMV_{item['id']}]", "state": between, "visible": between, "click": "noop"})
+        if step in steps:
+            rows.append({"label": number_label(item, step), "state": f"String.IsEqual({source},{step})" + (f" | String.IsEmpty({source})" if step == usual else ""),
+                         "click": f"Skin.SetString({item['name']},{step})" if item["how"] == "skin" else f"LexMedia(set,{item['id']},{step})"})
+    return rows + ([{"title": HELP["own_number"], "state": "false", "click": f"LexMedia(number,{item['id']})"}] if typed else [])
 
 
 def other_row(title, source, states, value, click):
@@ -695,12 +694,11 @@ def value_variables():
                            f'\t\t<value>{text_label(own("usual"))}</value>\n\t</variable>\n')
             elif kind in ("number", "slider"):
                 source = number_source(row)
-                off = f'\t\t<value condition="String.IsEqual({source},0)">{text_label(off_label())}</value>\n' if "steps" in row else ""
+                words = "".join(f'\t\t<value condition="String.IsEqual({source},{at})">{text_label(word)}</value>\n' for at, word in number_words(row).items())
                 usual = row["min"] if kind == "slider" else row.get("default") if row["how"] == "skin" else None
-                unit = number_label(row, "").replace("$NUMBER[]", "")
-                out.append(f'\t<variable name="LMV_{row["id"]}">\n{off}\t\t<value condition="!String.IsEmpty({source})">$INFO[{source}]{unit}</value>\n'
-                           + (f"\t\t<value>{number_label(row, usual) if 'steps' in row else f'{usual}{unit}'}</value>\n" if usual is not None else "") + "\t</variable>\n")
-    return "".join(out) + appearance_variables() + place_variables()
+                out.append(f'\t<variable name="LMV_{row["id"]}">\n{words}\t\t<value condition="!String.IsEmpty({source})">$INFO[{source}]{unit_text(row)}</value>\n'
+                           + (f"\t\t<value>{number_label(row, usual)}</value>\n" if usual is not None else "") + "\t</variable>\n")
+    return "".join(out) + appearance_variables() + place_variables() + open_list_variable()
 
 
 @cache
@@ -728,6 +726,18 @@ def group_positions(group):
     if len(group) == 1:
         return ["only"]
     return ["first"] + ["mid"] * (len(group) - 2) + ["last"]
+
+
+def first_when(rows, number):
+    """When a row begins its group although others come before it: all of those can hide. Empty when it never does."""
+    before = []
+    for row in reversed(rows[:number]):
+        if row["section"] != rows[number]["section"]:
+            break
+        if not row.get("visible"):
+            return ""
+        before.append(f"![{row['visible']}]")
+    return " + ".join(before)
 
 
 def last_when(rows, number):
@@ -880,10 +890,15 @@ def after_reload(pages):
 
 
 def level_expressions():
-    """lm_set_N: the focus is on level N or deeper."""
+    """lm_set_N: the focus is on level N or deeper. lm_menu_blocked: a page of the settings below the first one is open."""
     return "".join(f'\t<expression name="lm_set_{level}">'
                    + " | ".join(f"String.IsEqual({AT},{deeper})" for deeper in range(level, DEEPEST + 1))
-                   + after_reload(page for page in reloading() if level_of(page) >= level) + "</expression>\n" for level in range(1, DEEPEST + 1))
+                   + after_reload(page for page in reloading() if level_of(page) >= level) + "</expression>\n" for level in range(1, DEEPEST + 1)) \
+        + f'\t<expression name="lm_menu_blocked">Control.IsVisible({CATCHER}) + $EXP[lm_set_1]</expression>\n'
+
+
+def is_shown(name, level):
+    return f"String.IsEqual({shown_at(level)},{name}){after_reload(page for page in reloading() if name in trail(page))}"
 
 
 def on_level(level):
@@ -998,10 +1013,8 @@ def group_xml(*parts):
 
 def column_xml(c, name, level, share, *parts):
     """One column on the surface. The one on the right stays until the surface has moved when the focus goes back by a level, and changes at once otherwise."""
-    pages = [page for page in reloading() if name in trail(page)]
-    there = f"String.IsEqual({shown_at(level)},{name}){after_reload(pages)}"
     before = on_level(level - 1)
-    return group_xml(f"<left>{c.u(level * STEP)}</left>\n<visible>[{there}] + [{before}]</visible>\n",
+    return group_xml(f"<left>{c.u(level * STEP)}</left>\n<visible>[{is_shown(name, level)}] + [{before}]</visible>\n",
                      f'<animation effect="fade" start="100" end="100" time="{SLIDE_MS}" condition="![{before}] + ![$EXP[lm_reduced]]">Hidden</animation>\n' if level > 1 else "",
                      dimmed(level, share) if share < 100 else "", *parts)
 
@@ -1126,7 +1139,7 @@ def row_xml(c, page, row, number, rows, position):
     else:
         moves += ways("onup", rows, number, -1, row.get("up", "noop")) + ways("ondown", rows, number, 1, "noop") + up_a_level(page)
     look = "radiobutton" if kind in ("switch", "pick") else "button"
-    ends_group = last_when(rows, number)
+    begins_group, ends_group = first_when(rows, number), last_when(rows, number)
     out = (f'<control type="group">\n<width>{c.u(WIDTH)}</width>\n<height>{c.u(ROW)}</height>\n{group_when(row)}'
            f'<control type="{look}" id="{control}">\n<width>{c.u(WIDTH)}</width>\n<height>{c.u(ROW)}</height>\n'
            f"<font>lm_body</font>\n<textcolor>lm_text</textcolor>\n<focusedcolor>$VAR[LM_FocusInk]</focusedcolor>\n<disabledcolor>lm_textFaint</disabledcolor>\n"
@@ -1136,7 +1149,7 @@ def row_xml(c, page, row, number, rows, position):
            + (radio_xml(c, row) if look == "radiobutton" else "") + f"<label>{label_of(row)}</label>\n"
            + (f"<visible>{escape(row['visible'])}</visible>\n" if row.get("visible") else "") + (f"<enable>{escape(row['enabled'])}</enable>\n" if row.get("enabled") else "")
            + moves + entered(page, beside(row)) + "</control>\n"
-           + (notch(c, 0, ROW - OUTER, WIDTH, "bottom", ends_group) if ends_group else ""))
+           + (notch(c, 0, 0, WIDTH, "top", begins_group) if begins_group else "") + (notch(c, 0, ROW - OUTER, WIDTH, "bottom", ends_group) if ends_group else ""))
     if row.get("theme"):
         out += theme_xml(c, row["theme"])
     elif picture:
@@ -1235,6 +1248,22 @@ def sample_xml(c, name, level, theme):
     bars = "".join(image(c, 22, TOP + 50 + 27 * number, 214, 18, c.tex("st_bar16"), colours[role], border=8) for number, role in enumerate(("surface", "accent", "surface")))
     return column_xml(c, name, level, 100, image(c, 0, TOP, 258, 146, c.tex("box16"), colours["textMuted"], border=16) + image(c, 1.5, TOP + 1.5, 255, 143, c.tex("box16"), colours["background"], border=16)
                       + label(c, 22, TOP + 16, 220, 26,"lm_body", colours["text"], text_label(HELP["sample"])) + bars)
+
+
+def open_list_variable():
+    """LM_SettingsList: the list of the page in the left column."""
+    deeper = sorted((page for page in tree() if page != "hub"), key=level_of, reverse=True)
+    values = "".join(f'\t\t<value condition="{on_level(level_of(page))} + [{is_shown(page, level_of(page))}]">{list_of(page)}</value>\n' for page in deeper)
+    return f'\t<variable name="LM_SettingsList">\n{values}\t\t<value>{PANE}</value>\n\t</variable>\n'
+
+
+def catcher_xml(canvas):
+    """The pointer takes the focus from a row when it moves over nothing. Kodi would then begin at the first row with the next key, or leave the settings with
+    Back. This button below everything has the focus instead, and any key gives it back to the page that is open, where Left and Back do the rest.
+    Kodi goes on to close the window after a Back that names no control."""
+    c, back = Canvas(canvas), "SetFocus($VAR[LM_SettingsList])"
+    keys = "".join(actions_xml(tag, [back]) for tag in ("onup", "ondown", "onright", "onclick")) + "".join(actions_xml(f"on{key.lower()}", [back, f"Action({key})", LIST]) for key in ("Left", "Back"))
+    return f'<control type="button" id="{CATCHER}">\n<width>{c.u(1280)}</width>\n<height>{c.u(720)}</height>\n<texturefocus/>\n<texturenofocus/>\n<label/>\n{keys}</control>\n'
 
 
 def surface_xml(canvas):
@@ -1392,7 +1421,7 @@ def page_window(page, canvas):
     sync += "<onload>ClearProperty(lm.settings.reopen,home)</onload>\n"
     sync = "<onload>ClearProperty(lm.settings.way,home)</onload>\n" + sync
     return (f'<?xml version="1.0" encoding="UTF-8"?>\n{head}<defaultcontrol>{first}</defaultcontrol>\n<backgroundcolor>lm_background</backgroundcolor>\n{sync}'
-            f'<onunload>ClearProperty(lm.menu,home)</onunload>\n<onunload>ClearProperty(lm.settings.lifted,home)</onunload>\n<controls>\n<control type="group" id="{LIST}">\n<include>LM_SettingsSurface</include>\n</control>\n{menu_strip(canvas)}'
+            f'<onunload>ClearProperty(lm.menu,home)</onunload>\n<onunload>ClearProperty(lm.settings.lifted,home)</onunload>\n<controls>\n{catcher_xml(canvas)}<control type="group" id="{LIST}">\n<include>LM_SettingsSurface</include>\n</control>\n{menu_strip(canvas)}'
             f'<include content="LM_SideMenu"><param name="content">{PANE}</param></include>\n</controls>\n</window>\n')
 
 

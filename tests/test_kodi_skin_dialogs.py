@@ -65,6 +65,17 @@ def test_backspace_is_a_sign_and_not_squeezed(skin, window, key):
     assert (skin / "media/lexmedia/icons/Backspace.png").exists()
 
 
+def test_the_buttons_below_the_number_pad_keep_one_height(skin):
+    for canvas in ("xml", "uhd"):
+        window = ET.parse(skin / canvas / "DialogNumeric.xml")
+        done = next(node for node in window.iter("include") if node.get("content") == "LM_Pill")
+        assert window.find(".//control[@id='23']").find("animation") is None
+        assert done.find("param[@name='grows']").text == "false"
+        pill = ET.parse(skin / canvas / "Includes_LexMedia_Dialogs.xml").find("include[@name='LM_Pill']")
+        assert pill.find("param[@name='grows']").text == "true"
+        assert pill.find(".//animation").get("condition").startswith("$PARAM[grows] + ")
+
+
 def test_the_old_number_is_grey_until_one_is_typed(skin):
     for canvas in ("xml", "uhd"):
         window = ET.parse(skin / canvas / "DialogNumeric.xml")
