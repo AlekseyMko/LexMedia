@@ -206,7 +206,7 @@ def test_a_folder_that_cannot_be_written_does_not_stop_the_helper(kodi):
 def test_the_helper_carries_the_keys_and_knows_every_released_file(skin_built):
     lib = skin_built.parent / "script.lexmedia/resources/lib/lexmedia"
     assert (lib / "keymap.xml").read_text() == (skin_built.parent / "lexmedia.xml").read_text()
-    assert len(set(re.findall(r'"([0-9a-f]{64})"', (lib / "own_keys.py").read_text()))) == 3
+    assert len(set(re.findall(r'"([0-9a-f]{64})"', (lib / "own_keys.py").read_text()))) == 4
 
 
 REMOTE = {"back": "escape", "select": "return", "up": "up", "down": "down", "title": "menu", "menu": "menu"}

@@ -14,7 +14,8 @@ NAME = "00-lexmedia.xml"  # Kodi reads the files by name and the last one wins, 
 COPIED = "lexmedia.xml"  # up to 0.2.0 the viewer copied the keys by hand
 RELEASED = {"09f7b3b8f3054b67d69e19d369ef33b5d98a76d0eac602d0da24d5bd82ae7315",  # 0.1.0
             "598771a952de6d87b70fdcb45ed79ce73e122fadc18d84e16cf88bae758efc0a",  # 0.2.0
-            "949b6f4a3766b8fffa692ed6214609bd13593414778ffa6b3beb3e91fa95bbb7"}  # the nightlies after 0.2.0
+            "949b6f4a3766b8fffa692ed6214609bd13593414778ffa6b3beb3e91fa95bbb7",  # the nightlies after 0.2.0
+            "3b04e03bc1baa7de67305390685c3bb92ea091a180d03feb0e6714a9ccd749ba"}  # those with the settings in two levels
 
 
 def known(path):
