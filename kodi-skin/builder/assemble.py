@@ -13,7 +13,7 @@ from .template import SCALE, fill
 from .tokens import ROOT, tokens
 
 sys.path.insert(0, str(ROOT / "script/resources/lib"))
-from lexmedia import languages, palette, translations  # noqa: E402
+from lexmedia import languages, palette, shortcuts, translations  # noqa: E402
 
 ADDON = "skin.lexmedia"
 MODIFICATION = "Modified for LexMedia on 2026-12-19."
@@ -169,15 +169,11 @@ def with_ready(timers):
     return re.sub(r"[ \t]*<pending>.*?</pending>\n", "", timers, flags=re.S) + ready
 
 
-REMOTE = {"back": "escape", "select": "return", "up": "up", "down": "down", "title": "menu", "menu": "menu"}
-
-
 def with_remote(section):
-    """The TV's own remote, over HDMI-CEC, sends names that Kodi keeps apart from the keys of a keyboard: they do what the keys do."""
-    keys = dict(re.findall(r"<(\w+)>([^<]+)</", inside(section, "keyboard"))) if "<keyboard>" in section else {}
-    buttons = "".join(f"      <{button}>{keys[key]}</{button}>\n" for button, key in REMOTE.items() if key in keys)
-    if not buttons:
+    found = shortcuts.for_remote(inside(section, "keyboard")) if "<keyboard>" in section else []
+    if not found:
         return section
+    buttons = "".join(f"      {button}\n" for button in found)
     if "<remote>\n" in section:
         return section.replace("<remote>\n", f"<remote>\n{buttons}", 1)
     return f"{section}    <remote>\n{buttons}    </remote>\n"

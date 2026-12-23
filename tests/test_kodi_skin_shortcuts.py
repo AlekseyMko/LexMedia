@@ -38,6 +38,7 @@ def settings(monkeypatch, tmp_path):
         filesystem = Mock()
         filesystem.translatePath.side_effect = lambda value: value.replace("special://profile", str(profile)).replace("special://masterprofile", str(master))
         monkeypatch.setattr(area_settings, "xbmc", xbmc)
+        monkeypatch.setattr(area_settings.own_keys, "xbmc", xbmc)
         monkeypatch.setattr(area_settings, "xbmcvfs", filesystem)
         monkeypatch.setattr(area_settings, "xbmcgui", Mock(Dialog=Mock(return_value=dialog)))
         monkeypatch.setattr(area_settings.kodi, "spoken", lambda: "en")

@@ -16,6 +16,7 @@ def settings(monkeypatch, tmp_path):
         xbmc.getCondVisibility.return_value = False
         xbmc.getInfoLabel.return_value = "chapters"
         monkeypatch.setattr(area_settings, "xbmc", xbmc)
+        monkeypatch.setattr(area_settings.own_keys, "xbmc", xbmc)
         monkeypatch.setattr(area_settings, "xbmcvfs", Mock(translatePath=lambda path: tmp_path / Path(path).name))
         monkeypatch.setattr(area_settings.kodi, "home", Mock())
         area_settings.kodi.home().getProperty.return_value = "video_player_navigation"

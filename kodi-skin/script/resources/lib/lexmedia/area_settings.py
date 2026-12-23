@@ -9,7 +9,7 @@ import xbmc
 import xbmcgui
 import xbmcvfs
 
-from . import key_window, kodi, languages, library_folders, music, order, palette, settingmap, shortcuts, translations
+from . import key_window, kodi, languages, library_folders, music, order, own_keys, palette, settingmap, shortcuts, translations
 from .profile_files import file_contents, replace_contents
 from .text import quoted
 
@@ -516,7 +516,7 @@ def change_choices(changed):
     with KEY_LOCK:
         bound, choices = bound_keys(), key_choices()
         if apply_keys(bound, choices, bound, {**choices, **changed(choices)}):
-            xbmc.executebuiltin("Action(reloadkeymaps)")
+            own_keys.reload()
 
 
 def renew_keys():
@@ -531,7 +531,7 @@ def renew_keys():
             replace_contents(target, new)
         except OSError:
             return
-        xbmc.executebuiltin("Action(reloadkeymaps)")
+        own_keys.reload()
 
 
 def keys_changed(switch="", *_):
@@ -560,7 +560,7 @@ def bind_key(name, code):
     mirror(f"key_{name}", shortcuts.name_of(code))
     for other in languages.CODES[1:]:
         mirror(f"key_{name}_{languages.slug(other)}", shortcuts.name_of(code, other))
-    xbmc.executebuiltin("Action(reloadkeymaps)")
+    own_keys.reload()
 
 
 def keys_reset(*_):
@@ -571,7 +571,7 @@ def keys_reset(*_):
             xbmc.executebuiltin(f"Skin.Reset(key_{name})", True)
             for other in languages.CODES[1:]:
                 xbmc.executebuiltin(f"Skin.Reset(key_{name}_{languages.slug(other)})", True)
-        xbmc.executebuiltin("Action(reloadkeymaps)")
+        own_keys.reload()
 
 
 def manage_libraries(_=""):

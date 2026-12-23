@@ -26,12 +26,13 @@ def known(path):
 
 
 def reload():
-    """Kodi drops every action while a dialog closes, and the question about a new skin has just been answered."""
+    """Whether Kodi was told to read the keys again. It drops every action while a dialog closes."""
     for _ in range(30):
         if not xbmc.getCondVisibility("System.HasVisibleModalDialog + !System.HasActiveModalDialog"):
-            break
+            xbmc.executebuiltin("Action(reloadkeymaps)")
+            return True
         xbmc.sleep(50)
-    xbmc.executebuiltin("Action(reloadkeymaps)")
+    return False
 
 
 class Keys:
@@ -40,11 +41,12 @@ class Keys:
         self.file = folders[0] / NAME
         self.copies = [folder / COPIED for folder in folders]
         self.laid = None
+        self.unheard = self.failed = False
 
     def settle(self):
         """Kodi has no word for a change of the skin, so the service asks again and again."""
         wanted = xbmc.getSkinDir() == SKIN and not xbmc.getCondVisibility("Skin.HasSetting(no_own_keys)")
-        if wanted is self.laid or xbmc.getCondVisibility("Window.IsActive(yesnodialog)"):  # the viewer may still take the skin back
+        if wanted is not self.laid and xbmc.getCondVisibility("Window.IsActive(yesnodialog)"):  # the viewer may still take the skin back
             return
         self.lay(wanted)
 
@@ -52,16 +54,18 @@ class Keys:
         self.lay(False)
 
     def lay(self, wanted):
-        if wanted is self.laid:
-            return
-        self.laid = wanted
-        try:
-            changed = self.write(file_contents(SHIPPED) if wanted else None)
-        except OSError as problem:
-            xbmc.log(f"script.lexmedia: the keys could not be written: {type(problem).__name__}", xbmc.LOGWARNING)
-            return
-        if changed:
-            reload()
+        """What does not succeed is tried again at the next look."""
+        if wanted is not self.laid:
+            try:
+                self.unheard = self.write(file_contents(SHIPPED) if wanted else None) or self.unheard
+            except OSError as problem:
+                if not self.failed:
+                    xbmc.log(f"script.lexmedia: the keys could not be written: {type(problem).__name__}", xbmc.LOGWARNING)
+                self.failed = True
+                return
+            self.laid, self.failed = wanted, False
+        if self.unheard:
+            self.unheard = not reload()
 
     def write(self, text):
         old = [copy for copy in self.copies if text and known(copy)]

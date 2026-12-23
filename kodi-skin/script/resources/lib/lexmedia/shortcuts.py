@@ -50,21 +50,26 @@ def refused(code):
 
 UP_DOWN = {"": [], "volume": ["<up>VolumeUp</up>", "<down>VolumeDown</down>"],
           "chapters": ["<up>ChapterOrBigStepForward</up>", "<down>ChapterOrBigStepBack</down>"]}
+REMOTE = {"back": "escape", "select": "return", "up": "up", "down": "down", "title": "menu", "menu": "menu"}
+
+
+def for_remote(keyboard):
+    """The remote of a TV, over HDMI-CEC, sends names that Kodi keeps apart from the keys of a keyboard: they do what the keys do."""
+    does = dict(re.findall(r"<(\w+)>([^<]+)</", keyboard))
+    return [f"<{button}>{does[key]}</{button}>" for button, key in REMOTE.items() if key in does]
 
 
 def keymap(arrows, click, bound, menu):
     """The file for userdata/keymaps, or "" when nothing departs from the usual.
 
-    arrows: what Up and Down do, "" for the panel, "volume" or "chapters" as in Kodi. menu: OK opens the panel as in Kodi. Kodi keeps the remote of a TV apart from a keyboard.
+    arrows: what Up and Down do, "" for the panel, "volume" or "chapters" as in Kodi. menu: OK opens the panel as in Kodi.
     """
     keys = [f'<key id="{code}">{ACTIONS[name]}</key>' for name, code in bound.items() if name in ACTIONS]
     if not keys and not UP_DOWN.get(arrows) and not click and not menu:
         return ""
     ok = ["<return>OSD</return>", "<enter>OSD</enter>"] if menu else []
-    up_down = UP_DOWN.get(arrows, [])
-    keyboard = ok + up_down + keys
-    buttons = (["<select>OSD</select>"] if menu else []) + up_down
+    keyboard = ok + UP_DOWN.get(arrows, []) + keys
     mouse = ["<leftclick>PlayPause</leftclick>"] if click else []
-    inner = "".join(f"<{device}>{''.join(found)}</{device}>" for device, found in (("keyboard", keyboard), ("remote", buttons), ("mouse", mouse)) if found)
+    inner = "".join(f"<{device}>{''.join(found)}</{device}>" for device, found in (("keyboard", keyboard), ("remote", for_remote("".join(keyboard))), ("mouse", mouse)) if found)
     window = WINDOWS[0]
     return f'<?xml version="1.0" encoding="UTF-8"?>\n<keymap>\n<{window}>{inner}</{window}>\n</keymap>\n'

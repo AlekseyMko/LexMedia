@@ -117,10 +117,38 @@ def test_kodi_hears_of_the_keys_though_the_question_about_the_skin_is_still_clos
     assert kodi.calls == [RELOAD]
 
 
-def test_a_dialog_that_never_ends_closing_does_not_hold_the_helper(kodi):
+def test_a_dialog_that_is_long_in_closing_does_not_hold_the_helper_and_kodi_hears_of_the_keys_later(kodi):
     kodi.closing = 10 ** 9
-    kodi.new().settle()
+    keys = kodi.new()
+    keys.settle()
     assert found(kodi.file) == SHIPPED
+    kodi.closing = 0
+    keys.settle()
+    keys.settle()
+    assert kodi.calls == [RELOAD]
+
+
+def test_keys_that_could_not_be_taken_away_go_at_the_next_look(kodi, monkeypatch):
+    keys = kodi.new()
+    keys.settle()
+    replace, module = sys.modules["lexmedia.own_keys"].replace_contents, sys.modules["lexmedia.own_keys"]
+    monkeypatch.setattr(module, "replace_contents", Mock(side_effect=PermissionError))
+    kodi.skin = "skin.estuary"
+    keys.settle()
+    assert found(kodi.file) == SHIPPED
+    monkeypatch.setattr(module, "replace_contents", replace)
+    keys.leave()
+    assert found(kodi.file) is None
+    assert kodi.calls == [RELOAD] * 2
+
+
+def test_a_folder_that_stays_closed_is_told_once(kodi, monkeypatch):
+    module = sys.modules["lexmedia.own_keys"]
+    monkeypatch.setattr(module, "replace_contents", Mock(side_effect=PermissionError))
+    keys = kodi.new()
+    keys.settle()
+    keys.settle()
+    assert module.xbmc.log.call_count == 1
 
 
 @pytest.mark.parametrize("folder", ["profile", "master"])
