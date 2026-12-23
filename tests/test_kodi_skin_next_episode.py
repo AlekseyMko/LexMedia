@@ -86,7 +86,7 @@ class Kodi:
 
     def label(self, name):
         film = self.film or {}
-        return {"Player.Filenameandpath": film.get("file", ""), "Player.FilenameAndPath": film.get("file", ""), "Player.TimeRemaining(secs)": str(int(self.left)),
+        return {"Player.Filenameandpath": film.get("file", ""), "Player.FilenameAndPath": film.get("file", ""), "Player.TimeRemaining(secs)": str(math.ceil(self.left)),
                 "Player.Chapter": "2" if self.chapter else "", "Player.ChapterName": self.chapter, "Skin.String(next_countdown)": self.delay,
                 "Skin.String(skip_credits)": self.credits}.get(name, "")
 
@@ -302,7 +302,7 @@ def test_an_episode_that_plays_on_has_the_next_one_behind_it_before_its_end_and_
     assert kodi.queue == [11, 12], "it is put in once"
 
 
-@pytest.mark.parametrize("delay, left, numbers", [("", 5.9, [5, 4, 3, 2, 1]), ("3", 3.9, [3, 2, 1]), ("20", 20.9, [*range(20, 0, -1)])])
+@pytest.mark.parametrize("delay, left, numbers", [("", 5, [5, 4, 3, 2, 1]), ("3", 3, [3, 2, 1]), ("20", 20, [*range(20, 0, -1)])])
 def test_the_button_counts_the_seconds_that_are_set_and_kodi_goes_on_after_the_last_picture(kodi, counted, delay, left, numbers):
     kodi.plays_on, kodi.left, kodi.delay = [1, 2], left, delay
     kodi.call("near_end")
@@ -326,7 +326,7 @@ def test_a_pause_holds_the_countdown(kodi, counted, monkeypatch):
     monkeypatch.setattr(kodi, "wait", paused)
     monkeypatch.setattr(sys.modules["xbmc"], "Monitor", lambda: SimpleNamespace(waitForAbort=paused))
     kodi.call("near_end")
-    assert ON in kodi.done and kodi.now > 11 and [number for number, _ in counted] == [5, 4, 3, 2, 1]
+    assert ON in kodi.done and kodi.now > 11 and [number for number, _ in counted] == [4, 3, 2, 1]
 
 
 def test_the_played_episode_leaves_the_list_so_that_it_looks_like_a_single_film_again(kodi):
@@ -457,7 +457,7 @@ def test_a_countdown_stopped_at_the_credits_comes_again_at_the_end(kodi, counted
     kodi.later = [(1.1, lambda: kodi.setProperty("lm.prompt.stop", "1"))]
     kodi.call("chapter")
     assert kodi.queue == [11] and ON not in kodi.done
-    kodi.left, counted[:] = 5.9, []
+    kodi.left, counted[:] = 5, []
     kodi.call("near_end")
     assert [number for number, _ in counted] == [5, 4, 3, 2, 1] and ON in kodi.done
 
