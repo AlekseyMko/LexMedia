@@ -56,30 +56,17 @@ def statefile(profile):
     return profile / "addon_data/script.lexmedia/keys.json"
 
 
-@pytest.mark.parametrize("change", [lambda area: area.keys_changed("ok_menu"), lambda area: area.choose_arrows("volume")])
-def test_declined_change_keeps_original_state_and_does_not_access_keymaps(settings, change):
-    area, flags, builtin, dialog, profile, _ = settings
-    dialog.yesno.return_value = False
-    change(area)
-    assert not keyfile(profile).exists() and not statefile(profile).exists()
-    assert not flags and area.skin_string("player_arrows") == "" and not builtin.called
-    assert not any("keymaps" in call.args[0] for call in area.xbmcvfs.translatePath.call_args_list)
-
-
-def test_other_keymaps_are_preserved_and_require_confirmation(settings):
+def test_a_choice_is_saved_at_once_and_leaves_the_files_of_others_alone(settings):
     area, flags, builtin, dialog, profile, master = settings
-    for path in (profile / "keymaps/custom.xml", master / "keymaps/custom.xml"):
+    others = (profile / "keymaps/custom.xml", master / "keymaps/custom.xml")
+    for path in others:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("<keymap/>")
-    dialog.yesno.side_effect = [True, False, True, True]
-    area.choose_arrows("volume")
-    assert not keyfile(profile).exists() and area.skin_string("player_arrows") == ""
     area.choose_arrows("volume")
     assert "<up>VolumeUp</up>" in keyfile(profile).read_text()
     assert area.skin_string("player_arrows") == "volume"
-    assert dialog.yesno.call_count == 4
-    for path in (profile / "keymaps/custom.xml", master / "keymaps/custom.xml"):
-        assert path.read_text() == "<keymap/>"
+    assert not dialog.yesno.called and not dialog.ok.called
+    assert [path.read_text() for path in others] == ["<keymap/>"] * 2
     assert builtin.call_args_list[-1].args[0] == "Action(reloadkeymaps)"
 
 
@@ -100,10 +87,6 @@ def test_reset_removes_owned_file_but_leaves_other_maps(settings):
     area.choose_arrows("chapters")
     other = profile / "keymaps/lexmedia.xml"
     other.write_text("<keymap/>")
-    dialog.yesno.return_value = False
-    area.keys_reset()
-    assert keyfile(profile).exists() and statefile(profile).exists() and flags and area.skin_string("player_arrows") == "chapters"
-    dialog.yesno.return_value = True
     area.keys_reset()
     assert not keyfile(profile).exists() and not statefile(profile).exists() and not flags and area.skin_string("player_arrows") == ""
     assert other.read_text() == "<keymap/>"

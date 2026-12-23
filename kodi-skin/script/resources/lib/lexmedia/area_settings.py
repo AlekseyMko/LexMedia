@@ -473,11 +473,6 @@ def key_prompt(name):
     return texts.get(kodi.spoken(), texts["en"])[name]
 
 
-def key_files(target):
-    master = Path(xbmcvfs.translatePath("special://masterprofile/keymaps/"))
-    return any(path != target for folder in {target.parent, master} if folder.exists() for path in folder.rglob("*.xml"))
-
-
 def file_contents(path):
     try:
         return path.read_bytes()
@@ -487,8 +482,6 @@ def file_contents(path):
 
 def apply_keys(previous_bound, previous, bound, choices):
     dialog = xbmcgui.Dialog()
-    if not dialog.yesno("LexMedia", key_prompt("consent")):
-        return False
     target = Path(xbmcvfs.translatePath(KEYMAP))
     state = Path(xbmcvfs.translatePath(KEYS))
     owned = {(text or "<keymap/>\n").encode("utf-8") for text in owned_texts(previous_bound, previous)}
@@ -500,8 +493,6 @@ def apply_keys(previous_bound, previous, bound, choices):
         original = file_contents(target)
         if original is not None and original not in owned | {text.replace(b"\n", b"\r\n") for text in owned}:
             dialog.ok("LexMedia", key_prompt("foreign"))
-            return False
-        if new_text and key_files(target) and not dialog.yesno("LexMedia", key_prompt("conflict")):
             return False
         if target.is_symlink() or file_contents(target) != original:
             dialog.ok("LexMedia", key_prompt("foreign"))

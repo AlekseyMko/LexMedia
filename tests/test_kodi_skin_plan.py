@@ -120,7 +120,7 @@ def test_s2_settings_are_there():
 def test_s2_the_player_buttons_page_and_the_key_list_follow_the_choices():
     from builder.areas import settings
     rows = {row["id"]: row for row in settings.page_rows("player_buttons")}
-    assert list(rows) == ["video_player_navigation", "ok_menu"]
+    assert list(rows) == ["own_keys", "video_player_navigation", "ok_menu"]
     assert rows["video_player_navigation"]["shape"] == "choice" and rows["ok_menu"]["click"] == "LexMedia(keys_changed,ok_menu)"
     hub = {row["id"]: row for row in settings.page_rows("hub")}
     assert hub["player_buttons"]["opens"] == "player_buttons" and "video_player_navigation" not in hub
