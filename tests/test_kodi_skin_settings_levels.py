@@ -156,6 +156,16 @@ def test_right_does_nothing_on_a_switch_and_on_a_value(drawn):
                 assert actions(control(drawn, row["control"]), "onright") == ["noop"], row["id"]
 
 
+def test_right_opens_every_row_of_advanced_as_ok_does(drawn):
+    rows = pages.page_rows("advanced")
+    assert "advanced_coreelec" in [row["id"] for row in rows]
+    for row in rows:
+        button = control(drawn, row["control"])
+        assert pressed(button, "onright", {}) == pressed(button, "onclick", {}) != ["noop"], row["id"]
+    coreelec = control(drawn, next(row["control"] for row in rows if row["id"] == "advanced_coreelec"))
+    assert actions(coreelec, "onright") == ["RunAddon(service.coreelec.settings)"]
+
+
 def test_a_list_of_values_opens_on_the_value_that_applies(drawn):
     spacing = next(row for row in pages.page_rows("appearance") if row["id"] == "grid_spacing")
     opener = control(drawn, spacing["control"])
