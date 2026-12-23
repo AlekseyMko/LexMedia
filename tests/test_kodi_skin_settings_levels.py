@@ -478,7 +478,7 @@ def test_a_string_of_the_skin_is_written_only_when_it_changes(monkeypatch):
         monkeypatch.setattr(area_settings, "skin_string", lambda name: "5")
         area_settings.mirror("k_one", "5")
         area_settings.mirror("k_two", "6")
-        assert [call.args[0] for call in area_settings.xbmc.executebuiltin.call_args_list] == ['Skin.SetString(k_two,"6")']
+        assert [call.args[0] for call in area_settings.xbmc.executebuiltin.call_args_list] == ["Skin.SetString(k_two,6)"]
 
 
 def test_every_help_text_has_its_own_words_in_every_language():
