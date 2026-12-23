@@ -63,12 +63,13 @@ def test_held_escape_moves_once_and_accepts_a_second_tap(music_area, monkeypatch
 def test_native_grid_menu_and_song_after_shuffle(music_area, monkeypatch):
     area, player = music_area
     player.setProperty("lm.page.title", "Music")
+    player.setProperty("lm.page.path", "/music/")
     calls = []
     monkeypatch.setattr(area, "label", lambda name: {"System.CurrentControlID": "50", "Container.FolderPath": "/music/"}.get(name, ""))
     monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda name: name in {
         "Control.IsVisible(50) + Container.HasFolders", "Playlist.IsRandom(music)"})
     monkeypatch.setattr(area.xbmc, "executebuiltin", lambda action, *args: calls.append(action))
-    monkeypatch.setattr(area, "remember_source", calls.append)
+    monkeypatch.setattr(area, "remember_source", lambda title, folder: calls.append(title))
     area.open_menu()
     area.select_row()
     assert calls == ["Action(ContextMenu)", "PlayerControl(RandomOff)", "Music", "Action(Select)"]
