@@ -105,7 +105,7 @@ def test_a_page_asks_only_for_the_pictures_it_needs():
     groups = [[{"songid": 1, "thumbnail": "album1.jpg"}], [{"songid": 3, "thumbnail": ""}, {"songid": 2, "thumbnail": ""}],
               [{"songid": 4, "thumbnail": ""}, {"songid": 5, "thumbnail": ""}], [{"songid": 3, "thumbnail": ""}]]
     assert tag_music.covers(groups, pictures, None) == ["album1.jpg", "own2.jpg", "own5.jpg", ""]
-    assert asked == [[1, 3, 4, 3], [2, 5]]
+    assert asked == [[3, 4, 3], [2, 5]]
 
 
 @pytest.mark.parametrize("roots, left_out, kept", [

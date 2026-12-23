@@ -89,11 +89,15 @@ def in_scope(path, scope):
     return not any(contains(root, path) for root in left_out) or any(contains(root, path) for root in selected)
 
 
+def selected_inside(scope):
+    """The selected folders inside a source left out."""
+    selected, left_out = scope
+    return [root for root in selected if any(contains(source, root) for source in left_out)]
+
+
 def scope_rule(scope):
     """The rule for paths in scope: none in a source left out, but those in a selected folder inside one."""
-    selected, left_out = scope
-    inside = [root for root in selected if any(contains(source, root) for source in left_out)]
-    return group("or", [rule for rule in (included(inside), group("and", excluded(left_out))) if rule])
+    return group("or", [rule for rule in (included(selected_inside(scope)), group("and", excluded(scope[1]))) if rule])
 
 
 def tag_rule(name):

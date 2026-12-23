@@ -397,7 +397,10 @@ class Card:
 
 
 def test_overview_shows_a_page_of_cards_with_their_pictures_and_load_more(music_area, monkeypatch):
+    """A list that Kodi cannot cut into pages itself; test_large_music_lists has the others."""
     area, _ = music_area
+    monkeypatch.setattr(area, "library_question", lambda options: None)
+    monkeypatch.setattr(area.kodi, "call", lambda method, params: {})
     songs = [{"songid": n, "file": f"http://server/Audio/{n:05}", "albumid": n, "artistid": [n // 2 + 1], "artist": [f"Artist {n // 2:04}"], "title": f"Song {n}"}
              for n in range(2402)]
     asked = []
@@ -411,7 +414,7 @@ def test_overview_shows_a_page_of_cards_with_their_pictures_and_load_more(music_
     monkeypatch.setattr(area, "label", lambda name: area.tag_music.address("artists") if name == "Container.FolderPath" else "")
     rows = area.tagged_grid({"group": "artists"})
     assert len(rows) == area.tag_music.PAGE + 1
-    assert rows[0][1].label == "Artist 0000" and rows[0][1].art["thumb"] == "0.jpg" and rows[0][1].properties["subtitle"] == "2 tracks"
+    assert rows[0][1].label == "Artist 0000" and rows[0][1].art["thumb"] == "0.jpg" and rows[0][1].properties["subtitle"] == ""
     assert rows[-1][1].properties["more"] == "true" and "tag_path" not in rows[-1][1].properties
     assert rows[-1][0] == area.tag_music.turn_address(2) and rows[-1][2] is True
     assert asked == [("songs", False), ("pictures", area.tag_music.PAGE)]
@@ -435,6 +438,7 @@ class Row(Card):
 
 def test_track_list_shows_a_page_counts_the_whole_list_and_loads_more(music_area, monkeypatch):
     area, _ = music_area
+    monkeypatch.setattr(area, "library_question", lambda options: None)
     songs = [{"songid": n, "file": f"http://server/Audio/{n:05}", "albumid": 1, "title": f"Song {n:05}", "duration": 10, "thumbnail": "album.jpg"} for n in range(1, 1203)]
     monkeypatch.setattr(area, "tagged_songs", lambda options, pictures=True: songs)
     monkeypatch.setattr(area, "own_pictures", lambda songids: {songid: "" if songid % 2 else f"{songid}.jpg" for songid in songids})
@@ -524,10 +528,11 @@ def test_playing_a_later_page_queues_all_songs_and_neither_entry(turning, monkey
     shown = area.label
     extra = {"Container(51).NumItems": "3", "Container(51).ListItemAbsolute(0).Property(more)": "true"}
     monkeypatch.setattr(area, "label", lambda name: extra.get(name) or shown(name))
+    monkeypatch.setattr(area, "library_question", lambda options: None)
     monkeypatch.setattr(area, "sorted_tagged", lambda options: songs)
     queued = []
     monkeypatch.setattr(area, "queue_up", lambda files, **how: queued.append((files, how["first"], how["song_ids"])))
-    assert area.tagged_selection("/music/3.mp3")
+    assert area.tagged_selection(3)
     assert queued == [(["/music/1.mp3", "/music/2.mp3", "/music/3.mp3"], 2, [1, 2, 3])]
     assert [song["songid"] for song in area.page_songs()] == [1, 2, 3]
 
