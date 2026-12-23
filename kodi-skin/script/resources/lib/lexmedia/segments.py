@@ -59,8 +59,8 @@ def wait_of(kind, modes, delay, next_after, plays_on):
 
 
 def left_of_film(count, remaining):
-    """The number of a countdown that ends with the film, from count to 1. Kodi counts a second that has begun as a whole one."""
-    return count if remaining is None else max(1, min(count, remaining))
+    """The number of a countdown that ends with the film, from count to 1. Kodi names no seconds any more when less than one is left."""
+    return max(1, min(count, remaining or 0))
 
 
 def start_of(chapter, count, ranges, duration):

@@ -111,12 +111,14 @@ def held_back():
 
 
 def arrange(near):
-    """Puts the next episode behind the one that plays or takes it out, from how things stand now. near: the film is in its last seconds."""
+    """Puts the next episode behind the one that plays or takes it out, from how things stand now. near: the film is in its last seconds.
+
+    Before them it stays only for a countdown that runs already, one that was set longer or one at the credits."""
     after = upcoming() if near and not held_back() and not declined() else None
     with up_next.lock:
         if after and not declined():  # a key may have come while the show was read
             up_next.put_in(after["episodeid"])
-        elif near or held_back():
+        elif near or held_back() or not get(".counts"):
             up_next.take_out()
 
 
@@ -185,8 +187,11 @@ def offer(kind, after=None, at_end=False):
     next_second = time.monotonic() + 1
     keys_from = next_second + (TICK_S if under_sheet else 0)
     while not monitor.waitForAbort(TICK_S) and get(".token") == token:
-        if kind == "next" and (video_sleep.blocks_next() or playing_file() != file or (at_end and (video_sleep.remaining() or 0) > OFFERED_AGAIN_S)):
+        jumped_back = at_end and (video_sleep.remaining() or 0) > OFFERED_AGAIN_S
+        if kind == "next" and (jumped_back or video_sleep.blocks_next() or playing_file() != file):
             withdraw(at_once=True)
+            if jumped_back:
+                up_next.take_out()
             return
         now = time.monotonic()
         if xbmc.getCondVisibility(f"Window.IsActive({SHEET})"):

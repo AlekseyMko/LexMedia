@@ -38,7 +38,7 @@ def ending():
 
 
 def decide(_=""):
-    """Whether this episode plays on or leads to the page, from how things stand now. Asked at the start of its last seconds and after every switch that matters in them."""
+    """Whether this episode plays on or leads to the page, from how things stand now. Asked at the start of its last seconds, when a jump back ends them and after every switch that matters in them."""
     with lock:
         film = ending()
         prompt.arrange(near=bool(film))
@@ -156,7 +156,7 @@ def start():
 
 
 def is_playing(file):
-    """Kodi names the film, of a stack only the part that plays, once it has opened it. Until then the film stands in the list of videos, where Kodi puts it first."""
+    """Kodi names the film, a stack or the part of it that plays, once it has opened it. Until then the film stands in the list of videos, where Kodi puts it first."""
     named = xbmc.getInfoLabel("Player.FilenameAndPath")
     if named:
         return named in (file, *category_paths.files_of(file))

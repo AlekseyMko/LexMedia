@@ -18,10 +18,10 @@ def waiting():
 
 
 def places():
-    """Where it stands in the list, None when it is not there, and where the film that plays stands."""
+    """Where it stands in the list, None when it is not there, where the film that plays stands, and how long the list is."""
     items = kodi.call("Playlist.GetItems", VIDEOS).get("items", [])
     place = next((at for at, item in enumerate(items) if item.get("type") == "episode" and str(item.get("id")) == waiting()), None)
-    return place, kodi.call("Player.GetProperties", {"playerid": 1, "properties": ["position"]}).get("position", -1)
+    return place, kodi.call("Player.GetProperties", {"playerid": 1, "properties": ["position"]}).get("position", -1), len(items)
 
 
 def put_in(episode):
@@ -37,7 +37,7 @@ def take_out():
     with lock:
         if not waiting():
             return
-        place, playing = places()
+        place, playing, _ = places()
         if place == playing:
             return
         if place is not None:
@@ -48,16 +48,22 @@ def take_out():
 def go(episode):
     with lock:
         put_in(episode)
-        place, _ = places()
+        place, _, _ = places()
         if place is not None:
             kodi.call("Player.GoTo", {"playerid": 1, "to": place})
 
 
 def started():
-    """A film has started. When it is the one that waited, those before it leave the list, and it stands alone again like any film."""
+    """A film has started. When it is the one that waited, the one before it leaves the list, and it stands alone again like any film.
+
+    A list that is not the two films put together here belongs to the user."""
     with lock:
-        if waiting():
-            place, playing = places()
-            for _ in range(playing if place == playing else 0):
-                kodi.call("Playlist.Remove", {**VIDEOS, "position": 0})
-            kodi.home().clearProperty(WAITING)
+        if not waiting():
+            return
+        place, playing, length = places()
+        ours = (place, length) == (1, 2)
+        if ours and playing == 0:  # the skin tells the start of the same film again
+            return
+        if ours and playing == 1:
+            kodi.call("Playlist.Remove", {**VIDEOS, "position": 0})
+        kodi.home().clearProperty(WAITING)
