@@ -1061,7 +1061,8 @@
 				<control type="image">
 					<width>{{SCREEN[0]-MINI_LEFT}}</width>
 					<height>{{MINI_HEIGHT}}</height>
-					<texture colordiffuse="14EDEDED">lexmedia/white.png</texture>
+					<texture colordiffuse="lm_text">lexmedia/white.png</texture>
+					<animation effect="fade" start="8" end="8" time="0" condition="true">Conditional</animation>
 				</control>
 				<control type="image">
 					<width>{{SCREEN[0]-MINI_LEFT}}</width>
@@ -1083,7 +1084,8 @@
 					<top>{{2}}</top>
 					<width>{{SCREEN[0]-MINI_LEFT}}</width>
 					<height>{{64}}</height>
-					<texture colordiffuse="1FFFFFFF">lexmedia/white.png</texture>
+					<texture colordiffuse="lm_text">lexmedia/white.png</texture>
+					<animation effect="fade" start="12" end="12" time="0" condition="true">Conditional</animation>
 					<visible>Control.HasFocus(8000)</visible>
 				</control>
 				<control type="button" id="8000">

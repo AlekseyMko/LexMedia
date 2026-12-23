@@ -172,6 +172,37 @@ def test_a_button_of_the_bar_is_lit_by_the_same_focus_as_its_icon(skin_built, ca
     assert [light[0].findtext(side) for side in ("left", "top", "width", "height")] == [button.findtext(side) for side in ("left", "top", "width", "height")]
 
 
+def tint(picture):
+    """(colour role, share) of a picture that fills the bar with a thin coat of a theme colour."""
+    fade = picture.find("animation[@effect='fade']")
+    assert fade is not None and (fade.get("start"), fade.get("time"), fade.get("condition")) == (fade.get("end"), "0", "true")
+    return re.search(r"_([A-Za-z]+)\]?$", picture.find("texture").get("colordiffuse"))[1], float(fade.get("start")) / 100
+
+
+def coated(top, bottom, share):
+    return [above * share + below * (1 - share) for above, below in zip(top, bottom)]
+
+
+def test_the_focus_on_the_body_of_the_bar_shows_in_every_theme(skin_built):
+    from builder.tokens import tokens
+    from lexmedia.palette import channels
+    bar = the_bar(skin_built, "uhd")
+    (_, coat), (_, (focus,)) = bar.findall("definition/control/control[@type='image']")[:2], lit(bar, "8000")
+    (role, share), (focus_role, focus_share) = tint(coat), tint(focus)
+    assert (role, focus_role) == ("text", "text")
+    themes = {name: theme for name, theme in tokens()["themes"]["palettes"].items() if name != "over_video"}
+    assert {theme["dark"] for theme in themes.values()} == {True, False}
+    for name, theme in themes.items():
+        text, surface = channels(theme["text"]), channels(theme["surface"])
+        rest = coated(text, surface, share)
+        focused = coated(text, rest, focus_share)
+        assert min(abs(one - other) for one, other in zip(rest, focused)) > 15, name
+        if theme["dark"]:
+            rest_before = coated((237, 237, 237), surface, 20 / 255)
+            focused_before = coated((255, 255, 255), rest_before, 31 / 255)
+            assert max(abs(one - other) for one, other in zip(rest + focused, rest_before + focused_before)) < 5, name
+
+
 @pytest.mark.parametrize("number,end,click", [("8005", "lm_queue_first", "PlayerControl(Previous)"), ("8002", "lm_queue_last", "PlayerControl(Next)")])
 def test_next_and_previous_keep_the_focus_at_the_ends_of_the_queue(skin_built, number, end, click):
     """A disabled button cannot hold the focus, so a press that led to the end of the queue left nothing focused."""
