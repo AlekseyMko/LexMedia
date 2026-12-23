@@ -91,6 +91,7 @@ def art_enabled():
 def serve():
     from . import area_settings, next_episode
 
+    kodi.ask_one_at_a_time()
     next_episode.forget()
     listener = Listener()
     kodi.home().setProperty(LISTENING, "1")

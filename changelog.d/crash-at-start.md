@@ -1,0 +1,1 @@
+- Kodi no longer crashes now and then right after its start. The helper asked Kodi two things at the same moment, which Kodi cannot take.

@@ -1,5 +1,6 @@
 """What every area needs to talk to Kodi."""
 import json
+import threading
 import time
 from urllib.parse import quote
 
@@ -38,6 +39,20 @@ def call_each(method, many, size=50):
         found = {answer.get("id"): answer.get("result", {}) for answer in answers} if isinstance(answers, list) else {}
         out += [found.get(number, {}) for number in range(len(batch))]
     return out
+
+
+def ask_one_at_a_time():
+    """Kodi 21 keeps everything it was ever asked for in one list (CGUIInfoManager::AddMultiInfo), which getInfoLabel extends without a lock. Two calls of the
+    helper that ask at the same moment bring Kodi down, most likely at its start."""
+    asking = threading.Lock()
+
+    def alone(ask):
+        def asked(*arguments):
+            with asking:
+                return ask(*arguments)
+        return asked
+
+    xbmc.getInfoLabel, xbmc.getCondVisibility = alone(xbmc.getInfoLabel), alone(xbmc.getCondVisibility)
 
 
 def home():
