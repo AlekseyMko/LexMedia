@@ -7839,7 +7839,7 @@
     "yes": "Yoxla"
    },
    "bg": {
-    "title": "Да се включат ли клавишите на LexMedia?",
+    "title": "Клавишите на LexMedia?",
     "text": "Направени са за този скин, за дистанционно и клавиатура:\n\nOK: пауза на видеото\nНагоре, надолу: менюто на плейъра\nЗадържане на OK: менюто на LexMedia в списъците\nЗадържане на Назад: начален екран\n\nАко не ви харесат, изключете „Клавиши на LexMedia“ в Настройки > Контроли > Бутони на плейъра. Клавишите на Kodi се връщат.",
     "no": "Остави на Kodi",
     "yes": "Опитай"
@@ -7875,7 +7875,7 @@
     "yes": "Essayer"
    },
    "hu": {
-    "title": "Bekapcsolja a LexMedia-billentyűket?",
+    "title": "LexMedia-billentyűk?",
     "text": "Ehhez a felülethez készültek, távirányítóra és billentyűzetre:\n\nOK: szünetelteti a videót\nFel, le: a lejátszó menüje\nOK nyomva tartása: LexMedia-menü a listákban\nVissza nyomva tartása: kezdőképernyő\n\nHa nem tetszenek, kapcsolja ki itt: Beállítások > Vezérlők > Lejátszó gombjai, „LexMedia-billentyűk”. Ekkor visszatérnek a Kodi saját billentyűi.",
     "no": "Maradjon a Kodié",
     "yes": "Kipróbálom"
@@ -7893,7 +7893,7 @@
     "yes": "試す"
    },
    "kk": {
-    "title": "LexMedia пернелерін қосу керек пе?",
+    "title": "LexMedia пернелерін қосу?",
     "text": "Олар осы скинге, пульт пен пернетақтаға арналған:\n\nOK: бейнені кідіртеді\nЖоғары, төмен: ойнатқыш мәзірі\nOK басып тұру: тізімдерде LexMedia мәзірі\nАртқа басып тұру: басты экран\n\nҰнамаса, «LexMedia пернелері» параметрін өшіріңіз: Параметрлер > Басқару > Ойнатқыш түймелері. Kodi-дің өз пернелері қайтады.",
     "no": "Kodi-дікі қалсын",
     "yes": "Байқап көру"

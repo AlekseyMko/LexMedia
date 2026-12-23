@@ -303,6 +303,7 @@ def test_the_question_fits_its_window():
     faces = {name: wrap.Face(table) for name, table in widths().items()}
     wide, long = [], []
     for language, said in offers().items():
+        wide += [(language, said["title"])] if faces["Bold"].width(said["title"], 24) > 432 else []
         pills = sum(max(64, faces["Bold"].width(said[button], 14, 1.015) + 40) for button in ("yes", "no")) + 8
         rows = len(wrap.lines(faces["Regular"], said["text"], 16, 432, 1.045))
         wide += [(language, round(pills))] if pills > 432 else []
