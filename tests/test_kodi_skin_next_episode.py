@@ -1350,6 +1350,8 @@ def test_the_countdown_is_asked_for_only_in_an_episode(skin_built):
     near = built_timers(skin_built)["lm_near_end"]
     assert near.findtext("start").startswith("Window.IsActive(fullscreenvideo) + !String.IsEmpty(VideoPlayer.TVShowTitle) + Integer.IsGreater(Player.TimeRemaining(secs),0) + [")
     assert near.findtext("onstart") == "NotifyAll(script.lexmedia,near_end)"
+    assert near.findtext("stop").endswith("| [!String.IsEmpty(Player.FilenameAndPath) + !String.IsEqual(Player.FilenameAndPath,Window(home).Property(lm.film.path))]"), \
+        "the next episode has a countdown of its own, however short it is"
 
 
 def test_the_helper_hears_of_the_next_episode_when_kodi_goes_on_without_a_break(skin_built):
