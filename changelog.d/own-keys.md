@@ -1,0 +1,4 @@
+- LexMedia brings its own keys now. There is no `lexmedia.xml` to copy any more: the keys work from the first start, only while LexMedia is your skin, and Kodi updates them together with the skin. A copy you made earlier is removed. If you have changed it, it stays and wins over the new keys. Your own key files win too.
+- **LexMedia keys** under Settings > Player buttons turns them off, for those who prefer the keys of Kodi.
+- Remotes that reach Kodi through the TV (HDMI-CEC) have the same keys, and the choices under Player buttons work with them too.
+- Kodi no longer asks two technical questions when you choose a player button or a key.

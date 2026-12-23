@@ -458,14 +458,14 @@ def key_choices():
     return {ARROWS: skin_string(ARROWS), **{name: xbmc.getCondVisibility(f"Skin.HasSetting({name})") for name in SWITCHES}}
 
 
-def key_text(bound, choices):
-    return shortcuts.keymap(choices[ARROWS], choices["click_pauses"], bound, choices["ok_menu"])
+def key_text(bound, choices, remote=True):
+    return shortcuts.keymap(choices[ARROWS], choices["click_pauses"], bound, choices["ok_menu"], remote)
 
 
 def owned_texts(bound, choices):
-    """The file as LexMedia last wrote it: for these choices, or by the Up and Down on/off switch that the arrows choice replaced."""
-    switch_era = {key_text(bound, {**choices, ARROWS: arrows, "ok_menu": False}) for arrows in SWITCH_ARROWS}
-    return {key_text(bound, choices)} | switch_era
+    """The file as LexMedia last wrote it: for these choices, without the remotes, or by the Up and Down on/off switch that the arrows choice replaced."""
+    switch_era = {key_text(bound, {**choices, ARROWS: arrows, "ok_menu": False}, remote=False) for arrows in SWITCH_ARROWS}
+    return {key_text(bound, choices), key_text(bound, choices, remote=False)} | switch_era
 
 
 def key_prompt(name):
@@ -520,6 +520,21 @@ def change_choices(changed):
         bound, choices = bound_keys(), key_choices()
         if apply_keys(bound, choices, bound, {**choices, **changed(choices)}):
             xbmc.executebuiltin("Action(reloadkeymaps)")
+
+
+def renew_keys():
+    """A file from before the remotes gets them. It says nothing: the viewer has not asked for anything."""
+    with KEY_LOCK:
+        bound, choices = bound_keys(), key_choices()
+        target = Path(xbmcvfs.translatePath(KEYMAP))
+        old, new = (key_text(bound, choices, remote).encode("utf-8") for remote in (False, True))
+        if old == new or target.is_symlink() or file_contents(target) not in (old, old.replace(b"\n", b"\r\n")):
+            return
+        try:
+            replace_contents(target, new)
+        except OSError:
+            return
+        xbmc.executebuiltin("Action(reloadkeymaps)")
 
 
 def keys_changed(switch="", *_):

@@ -1203,6 +1203,7 @@ def test_a_cover_left_by_a_helper_or_a_skin_that_went_away_is_taken_down(kodi, m
     for name in ("expect_theme_reset", "ask_after_queue"):
         monkeypatch.setattr(settings, name, lambda *_: None)
     monkeypatch.setattr(settings, "skin_in_question", lambda: True)
+    monkeypatch.setattr(listener.own_keys, "Keys", lambda: SimpleNamespace(settle=lambda: None, leave=lambda: None))
     kodi.properties["lm.next.ready"] = "1"
     listener.serve()
     assert seen[0] == "" and shown(kodi, "ready") == ""
@@ -1446,7 +1447,7 @@ def test_the_keys_that_leave_the_page_go_to_the_show_or_home(skin_out):
         return {(section.tag, key.tag, key.get("mod")) for section in keymap.find(window) for key in section if key.text == does}
     back, home = keys("window1133", "SetFocus(9990)"), keys("window1133", "NotifyAll(script.lexmedia,next_home)")
     assert back == {("mouse", "rightclick", None), ("keyboard", "browser_back", None), ("keyboard", "escape", None), ("keyboard", "backspace", None),
-                    ("keyboard", "f4", "alt"), ("remote", "contentsmenu", None), ("remote", "rootmenu", None), ("remote", "start", None)}
+                    ("keyboard", "f4", "alt"), ("remote", "back", None), ("remote", "contentsmenu", None), ("remote", "rootmenu", None), ("remote", "start", None)}
     assert home == {("keyboard", "browser_home", None), ("keyboard", "homepage", None), *keys("window1141", "ActivateWindow(Home)")}
     assert len(back | home) == sum(len(section) for section in keymap.find("window1133"))
 

@@ -52,17 +52,20 @@ UP_DOWN = {"": [], "volume": ["<up>VolumeUp</up>", "<down>VolumeDown</down>"],
           "chapters": ["<up>ChapterOrBigStepForward</up>", "<down>ChapterOrBigStepBack</down>"]}
 
 
-def keymap(arrows, click, bound, menu):
+def keymap(arrows, click, bound, menu, remote=True):
     """The file for userdata/keymaps, or "" when nothing departs from the usual.
 
     arrows: what Up and Down do, "" for the panel, "volume" or "chapters" as in Kodi. menu: OK opens the panel as in Kodi.
+    remote: the same for the remote of a TV, which Kodi keeps apart from a keyboard. Files written up to 0.2.0 are without it.
     """
     keys = [f'<key id="{code}">{ACTIONS[name]}</key>' for name, code in bound.items() if name in ACTIONS]
     if not keys and not UP_DOWN.get(arrows) and not click and not menu:
         return ""
     ok = ["<return>OSD</return>", "<enter>OSD</enter>"] if menu else []
-    keyboard = ok + UP_DOWN.get(arrows, []) + keys
+    up_down = UP_DOWN.get(arrows, [])
+    keyboard = ok + up_down + keys
+    buttons = (["<select>OSD</select>"] if menu else []) + up_down if remote else []
     mouse = ["<leftclick>PlayPause</leftclick>"] if click else []
-    inner = (f"<keyboard>{''.join(keyboard)}</keyboard>" if keyboard else "") + (f"<mouse>{''.join(mouse)}</mouse>" if mouse else "")
+    inner = "".join(f"<{device}>{''.join(found)}</{device}>" for device, found in (("keyboard", keyboard), ("remote", buttons), ("mouse", mouse)) if found)
     window = WINDOWS[0]
     return f'<?xml version="1.0" encoding="UTF-8"?>\n<keymap>\n<{window}>{inner}</{window}>\n</keymap>\n'

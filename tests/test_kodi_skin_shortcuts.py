@@ -188,3 +188,48 @@ def test_switch_era_file_for_other_keys_stays_foreign(settings):
     area.keys_changed("ok_menu")
     assert keyfile(profile).read_text() == SWITCH_ERA_VOLUME
     assert not flags and dialog.ok.called
+
+
+WITHOUT_REMOTE = '<?xml version="1.0" encoding="UTF-8"?>\n<keymap>\n<FullscreenVideo><keyboard><return>OSD</return><enter>OSD</enter><up>VolumeUp</up><down>VolumeDown</down></keyboard></FullscreenVideo>\n</keymap>\n'
+
+
+def test_the_choices_hold_for_a_remote_over_hdmi_too(settings):
+    area, _, _, _, profile, _ = settings
+    area.keys_changed("ok_menu")
+    area.choose_arrows("chapters")
+    assert "<remote><select>OSD</select><up>ChapterOrBigStepForward</up><down>ChapterOrBigStepBack</down></remote>" in keyfile(profile).read_text()
+
+
+def test_a_file_from_before_the_remotes_gets_them_at_the_start(settings):
+    area, flags, builtin, dialog, profile, _ = settings
+    area.keys_changed("ok_menu")
+    area.choose_arrows("volume")
+    now = keyfile(profile).read_text()
+    keyfile(profile).write_text(WITHOUT_REMOTE)
+    builtin.reset_mock()
+    area.renew_keys()
+    area.renew_keys()
+    assert keyfile(profile).read_text() == now
+    assert [call.args[0] for call in builtin.call_args_list] == ["Action(reloadkeymaps)"]
+
+
+@pytest.mark.parametrize("text", [None, "<keymap/>"])
+def test_the_start_leaves_a_missing_or_changed_file_alone_and_says_nothing(settings, text):
+    area, _, builtin, dialog, profile, _ = settings
+    area.keys_changed("ok_menu")
+    keyfile(profile).unlink()
+    if text:
+        keyfile(profile).write_text(text)
+    builtin.reset_mock()
+    area.renew_keys()
+    assert (keyfile(profile).read_text() if text else keyfile(profile).exists()) == (text or False)
+    assert not dialog.ok.called and not builtin.called
+
+
+def test_a_file_from_before_the_remotes_is_still_ours(settings):
+    area, flags, _, dialog, profile, _ = settings
+    area.keys_changed("ok_menu")
+    area.choose_arrows("volume")
+    keyfile(profile).write_text(WITHOUT_REMOTE)
+    area.keys_changed("ok_menu")
+    assert not flags and not dialog.ok.called and "<remote><up>VolumeUp</up><down>VolumeDown</down></remote>" in keyfile(profile).read_text()
