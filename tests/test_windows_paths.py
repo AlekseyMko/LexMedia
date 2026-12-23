@@ -19,14 +19,14 @@ WINDOWS = SimpleNamespace(path=ntpath, sep="\\", altsep="/", pardir="..")
 def areas():
     with patch.dict(sys.modules, {name: Mock() for name in ("xbmc", "xbmcaddon", "xbmcgui", "xbmcvfs")}):
         sys.modules["xbmcgui"].WindowXMLDialog = object
-        from lexmedia import area_library, area_music, area_settings, prompt
-        yield SimpleNamespace(library=area_library, music=area_music, prompt=prompt, settings=area_settings)
+        from lexmedia import area_library, area_music, area_settings, next_episode
+        yield SimpleNamespace(library=area_library, music=area_music, next_episode=next_episode, settings=area_settings)
 
 
 @pytest.fixture
 def sent(areas, monkeypatch):
     commands = []
-    for area in (areas.library, areas.music, areas.prompt, areas.settings):
+    for area in (areas.library, areas.music, areas.next_episode, areas.settings):
         monkeypatch.setattr(area, "xbmc", Mock(executebuiltin=lambda command, wait=False: commands.append(command), getCondVisibility=lambda condition: True))
     return commands
 
@@ -143,13 +143,10 @@ def test_a_film_on_a_shared_folder_starts(areas, sent, monkeypatch):
 
 
 def test_the_next_episode_on_a_shared_folder_starts(areas, sent, monkeypatch):
-    monkeypatch.setattr(areas.prompt, "get", {"": "next", ".file": "\\\\server\\shows\\2.mkv", ".playlist": ""}.get)
-    monkeypatch.setattr(areas.prompt, "withdraw", Mock())
-    monkeypatch.setattr(areas.prompt.video_sleep, "blocks_next", lambda: False)
-    asked = []
-    monkeypatch.setattr(areas.prompt.kodi, "call", lambda method, params: asked.append((method, params["item"])))
-    areas.prompt.press()
-    assert asked == [("Player.Open", {"file": "\\\\server\\shows\\2.mkv"})] and sent == []
+    monkeypatch.setattr(areas.next_episode, "get", {"file": "\\\\server\\shows\\2.mkv"}.get)
+    monkeypatch.setattr(areas.next_episode.kodi, "wait_for", lambda *_: True)
+    areas.next_episode.start()
+    assert sent[:1] == ['PlayMedia("\\\\\\\\server\\\\shows\\\\2.mkv",noresume)']
 
 
 def test_a_setting_keeps_a_value_that_ends_with_a_backslash(areas, sent):

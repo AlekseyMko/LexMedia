@@ -7,7 +7,7 @@ import threading
 
 import xbmc
 
-from . import area_home, area_library, kodi, languages, prompt, segments, titles, video_sleep, wrap
+from . import area_home, area_library, category_paths, kodi, languages, prompt, segments, titles, up_next, video_sleep, wrap
 from .menu import texts as menu_texts
 from .text import quoted
 
@@ -38,9 +38,10 @@ def ending():
 
 
 def decide(_=""):
-    """Whether this episode leads to the page, from how things stand now. Asked at the start of its last seconds and after every switch that matters in them."""
+    """Whether this episode plays on or leads to the page, from how things stand now. Asked at the start of its last seconds, when a jump back ends them and after every switch that matters in them."""
     with lock:
         film = ending()
+        prompt.arrange(near=bool(film))
         if not film:
             return
         after = follows()
@@ -96,6 +97,8 @@ def forget():
 def film_over(ran_out=""):
     """Kodi tells how the film ended: `ran_out` when it came to its end by itself. The page opens at once, before the skin's timers see the film gone."""
     end_told.set()
+    if not ran_out:
+        up_next.take_out()
     with lock:
         if not (ran_out and get("ready")):
             forget()
@@ -152,12 +155,20 @@ def start():
         starting.release()
 
 
+def is_playing(file):
+    """Kodi names the film, a stack or the part of it that plays, once it has opened it. Until then the film stands in the list of videos, where Kodi puts it first."""
+    named = xbmc.getInfoLabel("Player.FilenameAndPath")
+    if named:
+        return named in (file, *category_paths.files_of(file))
+    return [item.get("file") for item in kodi.call("Playlist.GetItems", {**up_next.VIDEOS, "properties": ["file"]}).get("items", [])] == [file]
+
+
 def stop(file):
-    """Kodi names the film once it knows it, of a stack only the part that plays; another one is left alone.
+    """Another film is left alone.
 
     The page waits until the skin has seen the end of this film too: ended() would take the focus from whatever opens next.
     """
-    if xbmc.getInfoLabel("Player.FilenameAndPath") not in file:
+    if not is_playing(file):
         return
     pictured = xbmc.getCondVisibility("Player.HasVideo")
     end_seen.clear()

@@ -3,7 +3,7 @@ import time
 
 import xbmc
 
-from . import area_settings, kodi, music, next_episode, panel, playback, prompt, video_sleep
+from . import area_settings, kodi, music, next_episode, panel, playback, prompt, up_next, video_sleep
 from .area_music import sleep_timer
 
 RESTART_AFTER_S = 3
@@ -125,7 +125,10 @@ def fit(_=""):
 
 def film_started(_=""):
     path = xbmc.getInfoLabel("Player.FilenameAndPath")
+    up_next.started()
+    prompt.follows.clear()
     prompt.put(".cancelled", "")
+    prompt.put(".stopped", "")
     prompt.put(".skipped", "")
     mode = kodi.call("Player.GetViewMode", {}).get("viewmode")
     kept = [name for name, view in FIT_VIEW_MODES.items() if view == mode]
@@ -182,7 +185,7 @@ def panel_rows(kind):
         return panel.settings_rows(tempo(), say, xbmc.getCondVisibility("Player.TempoEnabled"),
                                    xbmc.getCondVisibility("Skin.HasSetting(playback_info)"),
                                    area_settings.read_kodi("videoplayer.autoplaynextitem") != "",
-                                   xbmc.getCondVisibility("Integer.IsGreater(Playlist.Length(video),1)"),
+                                   prompt.in_playlist(),
                                    sleep_detail, panel.sound_line(stream, say))
     if kind == "speed":
         return panel.speed_rows(tempo(), say)

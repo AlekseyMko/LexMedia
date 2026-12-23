@@ -9,17 +9,20 @@
 	<timer>
 		<name>lm_near_end</name>
 		<description>The next episode is offered in the last seconds, as many as its countdown has</description>
-		<start>Window.IsActive(fullscreenvideo) + !String.IsEmpty(VideoPlayer.TVShowTitle) + Integer.IsGreater(Player.TimeRemaining(secs),0) + [[String.IsEmpty(Skin.String(next_countdown)) + Integer.IsLessOrEqual(Player.TimeRemaining(secs),5)] | [String.IsEqual(Skin.String(next_countdown),0) + Integer.IsLessOrEqual(Player.TimeRemaining(secs),1)] | [!String.IsEmpty(Skin.String(next_countdown)) + Integer.IsLessOrEqual(Player.TimeRemaining(secs),Skin.String(next_countdown))]]</start>
-		<stop>!Window.IsActive(fullscreenvideo) | Integer.IsGreater(Player.TimeRemaining(secs),60)</stop>
+		<start>Window.IsActive(fullscreenvideo) + !String.IsEmpty(VideoPlayer.TVShowTitle) + Integer.IsGreater(Player.TimeRemaining(secs),0) + [[String.IsEmpty(Skin.String(next_countdown)) + Integer.IsLessOrEqual(Player.TimeRemaining(secs),5)] | [!String.IsEmpty(Skin.String(next_countdown)) + Integer.IsLessOrEqual(Player.TimeRemaining(secs),Skin.String(next_countdown))]]</start>
+		<stop>!Window.IsActive(fullscreenvideo) | Integer.IsGreater(Player.TimeRemaining(secs),60) | [!String.IsEmpty(Player.FilenameAndPath) + !String.IsEqual(Player.FilenameAndPath,Window(home).Property(lm.near_end.path))]</stop>
+		<onstart>SetProperty(lm.near_end.path,$ESCINFO[Player.FilenameAndPath],home)</onstart>
 		<onstart>LexMedia(near_end)</onstart>
 	</timer>
 	<timer>
 		<name>lm_next_ahead</name>
-		<description>The page of the next episode is written before the film ends; a jump back takes it away again</description>
+		<description>What comes after the film is settled before it ends: the next episode waits behind it, or its page is written. A jump back takes either away again</description>
 		<start>Window.IsActive(fullscreenvideo) + !String.IsEmpty(VideoPlayer.TVShowTitle) + Integer.IsGreater(Player.TimeRemaining(secs),0) + Integer.IsLessOrEqual(Player.TimeRemaining(secs),15)</start>
-		<stop>!Window.IsActive(fullscreenvideo) | Integer.IsGreater(Player.TimeRemaining(secs),15)</stop>
+		<stop>!Window.IsActive(fullscreenvideo) | Integer.IsGreater(Player.TimeRemaining(secs),15) | [!String.IsEmpty(Player.FilenameAndPath) + !String.IsEqual(Player.FilenameAndPath,Window(home).Property(lm.next_ahead.path))]</stop>
+		<onstart>SetProperty(lm.next_ahead.path,$ESCINFO[Player.FilenameAndPath],home)</onstart>
 		<onstart>LexMedia(next_ahead)</onstart>
 		<onstop condition="Player.HasVideo">ClearProperty(lm.next.ready,home)</onstop>
+		<onstop condition="Player.HasVideo">LexMedia(next_ahead)</onstop>
 	</timer>
 	<timer>
 		<name>lm_next_gone</name>
@@ -53,9 +56,9 @@
 	</timer>
 	<timer>
 		<name>lm_prompt_gone</name>
-		<description>The button goes with its film</description>
+		<description>The button goes with its film, also when Kodi goes on to the next episode without a moment in which nothing plays</description>
 		<start>Player.HasVideo + !String.IsEmpty(Player.FilenameAndPath)</start>
-		<stop>!Player.HasVideo | [Skin.HasSetting(shuffle_from_start) + Playlist.IsRandom(video) + !String.IsEqual(Player.FilenameAndPath,Window(home).Property(lm.film.path))]</stop>
+		<stop>!Player.HasVideo | [!String.IsEmpty(Player.FilenameAndPath) + [!String.IsEmpty(Window(home).Property(lm.next.waiting)) | [Skin.HasSetting(shuffle_from_start) + Playlist.IsRandom(video)]] + !String.IsEqual(Player.FilenameAndPath,Window(home).Property(lm.film.path))]</stop>
 		<onstart>SetProperty(lm.film.path,$ESCINFO[Player.FilenameAndPath],home)</onstart>
 		<onstart>LexMedia(film_started)</onstart>
 		<onstop>ClearProperty(lm.chapter,home)</onstop>
