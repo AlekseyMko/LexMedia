@@ -118,11 +118,13 @@ def attend(keys):
     video_sleep.film_runs()
     listener = Listener()
     kodi.home().setProperty(LISTENING, "1")
-    kodi_started = "" if kodi.home().getProperty(KODI_STARTED) else "1"
+    started_before = kodi.home().getProperty(KODI_STARTED)
     kodi.home().setProperty(KODI_STARTED, "1")
     if xbmc.getSkinDir() == SKIN:  # another skin may have a list of its own under the same number
+        if not started_before:
+            listener.start(["ask_profile"])
         listener.start(["refresh"])
-        listener.start(["start", kodi_started])
+        listener.start(["start"])
     keys.settle()
     away, returning = False, True
     check = 0

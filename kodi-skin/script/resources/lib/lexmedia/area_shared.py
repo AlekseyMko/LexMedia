@@ -1,13 +1,30 @@
 import xbmc
 import xbmcgui
+import xbmcvfs
 
-from . import area_livetv, area_music, area_settings, keys, kodi, library_folders, own_keys, startup
+from . import area_livetv, area_music, area_settings, keys, kodi, library_folders, own_keys
 
 
-def start(kodi_started=""):
+QUESTION_LOOKS, QUESTION_LOOK_S = 40, 0.5
+
+
+def ask_profile(_=""):
+    """The question at the start of Kodi. Its login window alone does not lead back into the profile that is loaded, unless it is the master's;
+    System.LogOff does. But LogOff stops the PVR, and Kodi 21.3 hangs for good when the PVR is still starting."""
+    if not xbmc.getCondVisibility("Skin.HasSetting(ask_profile) + !System.HasLoginScreen"):
+        return
+    monitor, master = xbmc.Monitor(), xbmcvfs.translatePath("special://profile/") == xbmcvfs.translatePath("special://masterprofile/")
+    for _ in range(0 if master else QUESTION_LOOKS):
+        if not xbmc.getCondVisibility("System.HasPVRAddon") or area_livetv.pvr_ready():
+            xbmc.executebuiltin("System.LogOff")
+            return
+        if monitor.waitForAbort(QUESTION_LOOK_S):
+            return
+    xbmc.executebuiltin("ActivateWindow(loginscreen)")
+
+
+def start(_=""):
     """The service starts with Kodi, and again after every profile that is loaded and every update of the helper."""
-    for builtin in startup.at_start(kodi_started and xbmc.getCondVisibility("Skin.HasSetting(ask_profile) + !System.HasLoginScreen")):
-        xbmc.executebuiltin(builtin)
     area_settings.theme_at_start()
     library_folders.publish(kodi.home().setProperty)
     area_music.resume_session()
@@ -29,4 +46,4 @@ def files(value=""):
 
 
 PAGES = {}
-COMMANDS = {"keys": keys.handle, "start": start, "files": files, "key_offer": own_keys.ask}
+COMMANDS = {"keys": keys.handle, "start": start, "ask_profile": ask_profile, "files": files, "key_offer": own_keys.ask}
