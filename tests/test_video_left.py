@@ -7,6 +7,8 @@ from test_ready_signal import built_timers
 PATH, SEEN = "Player.FilenameAndPath", "Window(home).Property(lm.film.seen)"
 FILM, NEXT = "/films/Paper Harbor.mkv", "/films/Glass Orchard.mkv"
 SCREEN = "fullscreenvideo"
+BESIDE = ("tvguide", "tvchannels", "videoplaylist", "musicplaylist", "screensaver", "screencalibration",
+          *(f"{kind}{page}" for kind in ("tv", "radio") for page in ("search", "recordings", "timers", "timerrules")))
 
 
 class Kodi:
@@ -56,7 +58,8 @@ class Kodi:
     pytest.param([(FILM, SCREEN), (FILM, "home"), (NEXT, "home"), (NEXT, SCREEN), (NEXT, SCREEN)], False, id="the next film still bears the name of the last one"),
     pytest.param([(FILM, SCREEN), (FILM, "home"), (NEXT, SCREEN), (NEXT, SCREEN), (NEXT, "home"), (NEXT, "home"), (NEXT, "home")], True, id="and is left later"),
     *(pytest.param([(FILM, SCREEN), (FILM, window), (FILM, window), (FILM, SCREEN)], False, id=f"{window} over the film")
-      for window in ("tvguide", "tvchannels", "videoplaylist", "musicplaylist", "screensaver")),
+      for window in BESIDE),
+    *(pytest.param([(FILM, SCREEN), (FILM, window), (FILM, "home")], True, id=f"{window} is left for a screen that shows nothing") for window in BESIDE),
 ])
 def test_only_a_video_that_is_left_is_stopped(skin_built, steps, stopped):
     timers = built_timers(skin_built)

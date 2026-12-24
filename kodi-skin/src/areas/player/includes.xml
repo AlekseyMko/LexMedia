@@ -6,6 +6,8 @@
 	<expression name="lm_settings_changed">!String.IsEqual(Player.PlaySpeed,1.00) + !String.IsEqual(Player.PlaySpeed,1) | !String.IsEmpty(Window(home).Property(lm.sleep.until))</expression>
 	<expression name="lm_prompt">!String.IsEmpty(Window(home).Property(lm.prompt))</expression>
 	<expression name="lm_video">Window.IsActive(fullscreenvideo)</expression>
+	<expression name="lm_film_beside">Window.IsActive(tvguide) | Window.IsActive(tvchannels) | Window.IsActive(videoplaylist) | Window.IsActive(musicplaylist) | Window.IsActive(screensaver) | Window.IsActive(screencalibration)[["".join(f" | Window.IsActive({kind}{page})" for kind in ("tv", "radio") for page in ("search", "recordings", "timers", "timerrules"))]]</expression>
+	<expression name="lm_film_left">![$EXP[lm_video] | $EXP[lm_film_beside]] + String.IsEqual(Player.FilenameAndPath,Window(home).Property(lm.film.seen))</expression>
 	<expression name="lm_sign_paused">Player.Paused + Integer.IsLess(Skin.TimerElapsedSecs(lm_pause),1)</expression>
 	<expression name="lm_sign_resumed">!Player.Paused + [Skin.TimerIsRunning(lm_pause) | [String.IsEqual(Window(home).Property(lm.sign),resumed) + Integer.IsLess(Skin.TimerElapsedSecs(lm_sign),1)]]</expression>
 	<expression name="lm_seek_back">String.StartsWith(Player.SeekStepSize,-)</expression>
