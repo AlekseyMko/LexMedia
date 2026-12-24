@@ -1,6 +1,8 @@
 name: Publish website and Kodi repository
 on:
-  push:
+  workflow_run:
+    workflows: [Check LexMedia]
+    types: [completed]
     branches: [main]
   release:
     types: [published, released]
@@ -10,18 +12,42 @@ permissions:
   contents: read
 
 concurrency:
-  group: lexmedia-pages
+  # a run that skips itself must not take the place of a waiting release
+  group: >-
+    lexmedia-pages${{ (github.event_name == 'workflow_run'
+    && (github.event.workflow_run.conclusion != 'success' || github.event.workflow_run.event != 'push')
+    || github.event.release.prerelease) && github.run_id || '' }}
   cancel-in-progress: false
 
 jobs:
   build:
-    if: github.ref == 'refs/heads/main' || (github.event_name == 'release' && !github.event.release.prerelease)
+    if: >-
+      github.event_name == 'workflow_run'
+      && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+      || github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+      || github.event_name == 'release' && !github.event.release.prerelease
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
     steps:
+      - name: Find the newest commit of main that passed the check
+        id: passed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sha=$(gh api "repos/$GH_REPO/actions/workflows/check.yml/runs?branch=main&event=push&status=success&per_page=1" --jq '.workflow_runs[0].head_sha')
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::No commit of main has passed the check"; exit 1; }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ steps.passed.outputs.sha }}
           persist-credentials: false
+      - uses: actions/cache@v4
+        with:
+          path: kodi-skin/build/.cache/fonts
+          key: lexmedia-fonts-${{ hashFiles('kodi-skin/builder/fonts*', 'uv.lock') }}
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.12"
