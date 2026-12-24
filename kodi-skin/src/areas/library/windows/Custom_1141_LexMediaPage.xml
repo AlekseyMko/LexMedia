@@ -608,7 +608,7 @@
 			<texturefocus/>
 			<texturenofocus/>
 			<label/>
-			<onback condition="!String.IsEmpty(Window(home).Property(lm.p.under))">LexMedia(back)</onback>
+			<onback condition="$EXP[lm_page_helper_back]">LexMedia(back)</onback>
 			<onback condition="$EXP[lm_page_helper_back]">9991</onback>
 			<onup>noop</onup>
 			<ondown>noop</ondown>

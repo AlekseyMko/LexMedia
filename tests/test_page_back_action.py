@@ -5,13 +5,14 @@ import json
 import xml.etree.ElementTree as ET
 
 import pytest
+from test_home_focus_after_menu import holds
 
 from builder.check import FOCUSABLE
 from builder.ways import filled
 
 PAGE = "Custom_1141_LexMediaPage.xml"
 HERE = "Window.IsActive(1141)"
-UNDER = "!String.IsEmpty(Window(home).Property(lm.p.under))"
+LAST, READY = (f"String.IsEmpty(Window(home).Property(lm.p.{name}))" for name in ("under", "loading"))
 
 
 @pytest.fixture(scope="module")
@@ -66,7 +67,13 @@ def test_a_page_that_still_loads_knows_whether_another_lies_under_it(area, monke
 
 
 def test_back_while_the_page_below_loads_goes_on_down_and_stays_in_the_window(library):
-    """The focus is still on the step then. Its own Back out of the last page must reach the window."""
+    """The focus is still on the step then. The helper hears of every Back until the page is ready, also of one from the last page, where nothing
+    lies under it any more. For the helper's own Back out of the window neither fact is true, and the step leaves it to the window."""
     page, _ = library
     step = page.find(".//control[@id='9990']")
-    assert [(way.get("condition"), way.text) for way in step.findall("onback")] == [(UNDER, "NotifyAll(script.lexmedia,back)"), ("$EXP[lm_page_helper_back]", "9991")]
+
+    def ways(*true):
+        return [way.text for way in step.findall("onback") if holds(way.get("condition"), *true)]
+
+    on = ["NotifyAll(script.lexmedia,back)", "9991"]
+    assert (ways(), ways(READY), ways(LAST), ways(LAST, READY)) == (on, on, on, [])
