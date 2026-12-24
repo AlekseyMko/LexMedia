@@ -17,7 +17,7 @@ class Kodi:
 
 
 @pytest.fixture
-def helper_starts(monkeypatch):
+def helper_starts(monkeypatch, tmp_path):
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "kodi-skin/script/resources/lib"))
 
     def loaded():
@@ -41,6 +41,7 @@ def helper_starts(monkeypatch):
         xbmc.getCondVisibility = lambda condition: condition == "Skin.HasSetting(ask_profile)" and kodi.asks
         xbmc.executebuiltin = done.append
         sys.modules["xbmcgui"].WindowXMLDialog = object
+        sys.modules["xbmcvfs"].translatePath = lambda _: str(tmp_path)
         from lexmedia import area_shared, listener, main
 
         home = SimpleNamespace(getProperty=lambda key: kodi.home.get(key, ""), setProperty=kodi.home.__setitem__, clearProperty=lambda key: kodi.home.pop(key, None))
@@ -51,6 +52,7 @@ def helper_starts(monkeypatch):
         monkeypatch.setattr(listener.Listener, "start", lambda _, arguments: arguments[0] == "start" and main.run(arguments))
         listener.serve()
         kodi.logins += done.count(LOGIN)
+        starts.music = area_shared.area_music
 
     yield starts
     forget()
@@ -65,6 +67,15 @@ def test_the_login_screen_opens_once_in_a_session_and_again_in_the_next(helper_s
     assert first.logins == 1, "a profile that was just chosen asks for a profile"
     helper_starts(second)
     assert second.logins == 1
+
+
+def test_a_music_queue_put_away_between_two_starts_brings_no_question(helper_starts):
+    kodi = Kodi()
+    helper_starts(kodi)
+    helper_starts.music.music_forget()
+    helper_starts(kodi)
+    assert kodi.logins == 1
+    assert "lm.session" not in kodi.home, "it names the song of the queue"
 
 
 @pytest.mark.parametrize("change", [{"asks": False}, {"skin": "skin.estuary"}])
