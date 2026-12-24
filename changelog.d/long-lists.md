@@ -1,0 +1,1 @@
+- **Play** and **Shuffle** on the page of a playlist take all of its items. Before, they left out what comes after the first 500.

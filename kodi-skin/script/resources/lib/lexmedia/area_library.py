@@ -1503,6 +1503,7 @@ def delete_item(kind, ident, item, say):
 
 PLAYLIST_PAGE, PLAYLIST_CARDS, PLAYLIST_ROWS = 1143, 200, 500
 PLAYLIST_EDIT = None
+PLAYLIST_FILES = "", []  # the open playlist and its files
 PLAYLIST_FOLDER = "special://profile/playlists/video/"
 PLAYLIST_MUSIC_FOLDER = "special://profile/playlists/music/"
 PLAYLIST_ITEM = ["title", "art", "runtime", "showtitle", "season", "episode", "duration", "artist", "year", "file"]
@@ -1606,11 +1607,19 @@ def playlist_notice(name, text):
     xbmcgui.Dialog().notification(name, text, "", 3000, False)
 
 
+def playlist_listed(path):
+    """The items of the open playlist as Kodi reads them now. Their files are kept for Play."""
+    global PLAYLIST_FILES
+    items = playlist_items(path, bool(place("pl.music")))
+    PLAYLIST_FILES = path, [item["file"] for item in items]
+    return items
+
+
 def playlist_read_rows():
     """Writes the rows of the open playlist and tells their stamp; the list takes them within a second."""
     stamp = str(time.time())
     language = kodi.spoken()
-    rows = [{**playlists.row(item, language), "stamp": stamp} for item in playlist_items(place("pl.file"), bool(place("pl.music")))]
+    rows = [{**playlists.row(item, language), "stamp": stamp} for item in playlist_listed(place("pl.file"))]
     put_rows("pl", rows, PLAYLIST_ROWS, ("name", "subtitle", "thumb", "file", "kind", "ident", "stamp"))
     kodi.home().setProperty("lm.pl.count", str(len(rows)))
     return stamp, len(rows)
@@ -1667,7 +1676,11 @@ def start_playlist(files, music_files, at=0, shuffled=False):
 
 
 def playlist_files():
-    return [place(f"pl.{at}.file") for at in range(number(place("pl.count")))]
+    """The files of the open playlist, also those its page does not show."""
+    path = place("pl.file")
+    if PLAYLIST_FILES[0] != path:
+        playlist_listed(path)
+    return PLAYLIST_FILES[1]
 
 
 def playlist_play(at="0"):
@@ -1697,8 +1710,7 @@ def playlist_matches_rows(path, entries):
     count = number(place("pl.count"))
     if target is None or count != len(entries) or count > PLAYLIST_ROWS:
         return False
-    files = playlist_files()
-    for entry, shown in zip(entries, files):
+    for entry, (shown, *_) in zip(entries, playlist_displayed()):
         raw = entry.rsplit("\n", 1)[-1]
         if raw == shown:
             continue
