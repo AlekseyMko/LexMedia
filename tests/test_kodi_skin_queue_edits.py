@@ -150,7 +150,7 @@ def test_indexed_queue_appends_song_ids_in_batches_and_keeps_selected_index(musi
     monkeypatch.setattr(area, "keep", lambda *_: None)
     area.queue_up(files, song_ids=ids, first=37)
     assert player.files == files
-    assert batches == [ids[:50], ids[50:]]
+    assert batches == [ids[:37], ids[37:87], ids[87:]]
     assert opened == [37]
 
 

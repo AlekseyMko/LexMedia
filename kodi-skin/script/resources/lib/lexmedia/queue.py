@@ -1,6 +1,18 @@
 """Order of a queue: where new songs go and which swaps bring the queue to that order."""
 
 
+def begun(add, size, items, first, batch):
+    """Adds the items before the one that plays, then that one and what follows it. Tells its place in the queue and how many items were handed over: Kodi
+    leaves out files it does not find, so the place is counted by Kodi, and for an item that is not there the next one plays."""
+    if first:
+        add(items[:first])
+    place, given = size(), first
+    while given < len(items) and size() == place:
+        add(items[given:given + batch])
+        given += batch
+    return place, given
+
+
 def inserted(files, position, new):
     return [*files[:position], *new, *files[position:]]
 

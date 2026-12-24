@@ -4,6 +4,7 @@ import functools
 import json
 import ntpath
 import os
+import random
 import threading
 import time
 import uuid
@@ -13,7 +14,7 @@ import xbmc
 import xbmcgui
 import xbmcvfs
 
-from . import area_home, category_paths, continue_watching, kodi, library, library_folders, menu, music, music_names, panel, playlists, search, tag_music, titles, tree, wrap
+from . import area_home, category_paths, continue_watching, kodi, library, library_folders, menu, music, music_names, panel, playlists, queue, search, tag_music, titles, tree, wrap
 from .category_paths import file_folder, file_name, first_file, normalized_path
 from .profile_files import replace_contents
 from .text import natural, quoted, without_prefix
@@ -1721,27 +1722,52 @@ def open_playlist(at, music_files=False):
     xbmc.executebuiltin(f"ActivateWindow({PLAYLIST_PAGE})")
 
 
+FILMS, FILMS_BATCH = 1, 50
+FILMS_LOCK = threading.RLock()
+FILLING = 0  # the number of the list that went into the queue of films last
+
+
 def start_playlist(files, music_files, at=0, shuffled=False):
     if not files:
         nothing_to_play()
         return
-    kind = 0 if music_files else 1
     put("return", "1")
-    songs = [{"file": file} for file in files]
-    if not music_files:
-        kodi.call("Playlist.Clear", {"playlistid": kind})
-    else:
+    if music_files:
         from . import area_music
-        area_music.clear_queue()
-        songs = area_music.queue_items(files)
-        area_music.remember_source(place("pl.name"), song=files[0])
-    kodi.call("Playlist.Add", {"playlistid": kind, "item": songs})
-    asked = {"item": {"playlistid": kind} if shuffled else {"playlistid": kind, "position": at}}
+        area_music.queue_up(files, shuffled=shuffled, source=place("pl.name"), first=at)
+    else:
+        play_films(files, at, shuffled)
+
+
+def add_films(files):
+    kodi.call("Playlist.Add", {"playlistid": FILMS, "item": [{"file": file} for file in files]})
+
+
+def films_queued():
+    """(the first film of Kodi's queue, how many it has)"""
+    found = kodi.call("Playlist.GetItems", {"playlistid": FILMS, "properties": ["file"], "limits": {"start": 0, "end": 1}})
+    return next((item["file"] for item in found.get("items", [])), ""), found.get("limits", {}).get("total", 0)
+
+
+def play_films(files, at, shuffled):
+    """The first films play while the rest is added. Something else that is played meanwhile keeps its queue: it begins with another film or is shorter."""
+    global FILLING
     if shuffled:
-        asked["options"] = {"shuffled": True}
-    elif not music_files:
-        asked["options"] = {"shuffled": False}
-    kodi.call("Player.Open", asked)
+        files = random.sample(files, len(files))
+    with FILMS_LOCK:
+        FILLING = filling = FILLING + 1
+        kodi.call("Playlist.Clear", {"playlistid": FILMS})
+        position, added = queue.begun(add_films, lambda: films_queued()[1], files, at, FILMS_BATCH)
+        kodi.call("Player.Open", {"item": {"playlistid": FILMS} if shuffled else {"playlistid": FILMS, "position": position}, "options": {"shuffled": shuffled}})
+        first, length = films_queued()
+    monitor = xbmc.Monitor()
+    for start in range(added, len(files), FILMS_BATCH):
+        with FILMS_LOCK:
+            now, size = films_queued()
+            if monitor.abortRequested() or filling != FILLING or now != first or size < length:
+                return
+            length = size
+            add_films(files[start:start + FILMS_BATCH])
 
 
 def playlist_files():

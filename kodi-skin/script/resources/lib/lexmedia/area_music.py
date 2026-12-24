@@ -747,19 +747,17 @@ def queue_up(files, shuffled=False, source="", first=0, song_ids=None):
             kodi.call("Player.Stop", {"playerid": PLAYER})
         clear_queue()
         clears = WAITING["clears"]
-        added = FIRST_BATCH
-        while added <= first:
-            added += BATCH
-        kodi.call("Playlist.Add", {"playlistid": QUEUE, "item": items[:added]})
+        place, added = queue.begun(lambda part: kodi.call("Playlist.Add", {"playlistid": QUEUE, "item": part}), queue_size, items, first, FIRST_BATCH)
         if source:
             remember_source(source, song=files[0])
         else:
             remember_page(files[0])
-        kodi.call("Player.Open", {"item": {"playlistid": QUEUE, "position": first}, "options": {"shuffled": False, **playback.shuffle_options(xbmc.getCondVisibility("Skin.HasSetting(shuffle_from_start)"))}})
+        kodi.call("Player.Open", {"item": {"playlistid": QUEUE, "position": place}, "options": {"shuffled": False, **playback.shuffle_options(xbmc.getCondVisibility("Skin.HasSetting(shuffle_from_start)"))}})
+        length = queue_size()
     if shuffled:
         kodi.call("Player.SetShuffle", {"playerid": PLAYER, "shuffle": True})
         wait_for(lambda: xbmc.getCondVisibility("Playlist.IsRandom(music)"))
-    monitor, length = xbmc.Monitor(), added
+    monitor = xbmc.Monitor()
     for start in range(added, len(items), BATCH):
         # Another length may mean another queue: Kodi tells of an emptied one only a moment later.
         kodi.wait_for(lambda: queue_size() == length, TOLD_STEPS)
