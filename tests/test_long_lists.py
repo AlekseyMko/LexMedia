@@ -1,8 +1,10 @@
 """Lists longer than a page: nothing is lost on the way, and Play and Shuffle take all of it."""
 import xml.etree.ElementTree as ET
+from collections import Counter
 from types import SimpleNamespace
 
 import pytest
+from test_kodi_skin_next_episode import window
 from test_listening_bar_skin import holds
 
 LONG = 1203
@@ -180,6 +182,16 @@ def test_a_show_opens_on_the_page_of_its_next_episode(show, seen):
     assert (show.props["season"], show.props[f"season.{at}.name"], show.props[f"season.{at}.number"]) == (str(seen + 1), f"Season {seen + 1}", str(seen + 1))
 
 
+def test_right_goes_from_every_season_to_the_next_one(skin_built):
+    """Kodi goes along a row by the numbers of its controls and takes the first control of the window with the number, wherever it stands."""
+    page = window(skin_built, "xml", "Custom_1141_LexMediaPage.xml")
+    rows = [row for row in page.iter("control") if row.get("id") == "820"]
+    own = [{one.get("id") for one in row.findall("control")} for row in rows]
+    assert len(own) == 5 and len(own[0]) == 30 * 3 + 1 and all(ids == own[0] for ids in own), "one row for each size of the cards"
+    everywhere = Counter(one.get("id") for one in page.iter("control"))
+    assert {number for number in own[0] if everywhere[number] != len(rows)} == set()
+
+
 def test_a_step_between_the_seasons_shows_no_season_of_its_own(skin_built):
     chip = next(one for one in ET.parse(skin_built / "xml/Includes_LexMedia_Library.xml").iter("control") if one.get("id") == "821")
 
@@ -193,9 +205,9 @@ def test_a_step_between_the_seasons_shows_no_season_of_its_own(skin_built):
     assert does("onclick", season) == ["noop"]
 
 
-@pytest.mark.parametrize("window, control, name, rows", [("Custom_1143_LexMediaPlaylist.xml", "1350", "pl", 500), ("Custom_1140_LexMediaLibrary.xml", "55", "tree", 300)])
-def test_the_skin_has_a_place_for_every_row_and_both_steps(skin_built, window, control, name, rows):
-    items = next(one for one in ET.parse(skin_built / "xml" / window).iter("control") if one.get("id") == control).findall("content/item")
+@pytest.mark.parametrize("file, control, name, rows", [("Custom_1143_LexMediaPlaylist.xml", "1350", "pl", 500), ("Custom_1140_LexMediaLibrary.xml", "55", "tree", 300)])
+def test_the_skin_has_a_place_for_every_row_and_both_steps(skin_built, file, control, name, rows):
+    items = next(one for one in ET.parse(skin_built / "xml" / file).iter("control") if one.get("id") == control).findall("content/item")
     assert len(items) == rows + 2
     steps = {at: item.findtext("property[@name='turn']") for at, item in enumerate(items) if item.find("property[@name='turn']") is not None}
     assert steps == {at: f"$INFO[Window(home).Property(lm.{name}.{at}.turn)]" for at in (0, rows, rows + 1)}, "Kodi reads every property once a second"
