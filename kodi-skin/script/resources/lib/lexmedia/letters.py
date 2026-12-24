@@ -10,7 +10,6 @@ BAR = "#ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 SOUNDS = {"A": "АЯӘΑÆ", "B": "Б", "C": "ЦЧЋΧ", "D": "ДЂЏΔÐ", "E": "ЕЁЭЄΕƏ", "F": "ФΦ", "G": "ГΓ", "H": "ХҺ", "I": "ИІΙΗ", "J": "ЙЈ", "K": "КΚ", "L": "ЛЉΛ",
           "M": "МΜ", "N": "НЊΝŊ", "O": "ОӨΟΩŒ", "P": "ПΠΨ", "R": "РΡ", "S": "СШЩΣ", "T": "ТΤΘÞ", "U": "УЮҮ", "V": "ВΒ", "X": "Ξ", "Y": "ЫΥ", "Z": "ЗЖЅΖ"}
 ALPHABETS = (range(ord("A"), 0x250), range(0x370, 0x530), range(0x1E00, 0x1F00))
-PAST_ALPHABETS = "\u1f00"
 IN_ONE_RULE = 200  # SQLite refuses a condition more than 1000 levels deep, and every value of a rule is one
 
 
@@ -55,8 +54,7 @@ def begins(field, letter, skipped=0):
     before = "_" * skipped
     if letter != "#":
         return rule(field, "startswith", [before + sign for sign in BEGINNINGS[letter]])
-    others = {"and": [rule(field, "isnot", [f"{before}{sign}%" for sign in ALL[at:at + IN_ONE_RULE]]) for at in range(0, len(ALL), IN_ONE_RULE)]}
-    return others if skipped else {"or": [rule(field, "greaterthan", [PAST_ALPHABETS]), others]}
+    return {"and": [rule(field, "isnot", [f"{before}{sign}%" for sign in ALL[at:at + IN_ONE_RULE]]) for at in range(0, len(ALL), IN_ONE_RULE)]}
 
 
 def sorted_at(field, letter, without):

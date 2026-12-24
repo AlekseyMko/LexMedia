@@ -17,7 +17,7 @@ from lexmedia import letters  # noqa: E402
 ENGLISH = "<addon><extension><sorttokens><token>The</token></sorttokens></extension></addon>"
 FRENCH = "<addon><extension><sorttokens><token separators=\"'\">L</token><token>Le</token><token>La</token><token>Les</token></sorttokens></extension></addon>"
 FIELDS = {"title": "title", "sorttitle": "sort"}
-LIKE = {"startswith": "{} LIKE '{}%'", "is": "{} LIKE '{}'", "isnot": "{} NOT LIKE '{}'", "greaterthan": "{} > '{}'"}
+LIKE = {"startswith": "{} LIKE '{}%'", "is": "{} LIKE '{}'", "isnot": "{} NOT LIKE '{}'"}
 
 
 def where(rules):
@@ -70,6 +70,18 @@ def test_every_cyrillic_letter_stands_under_a_latin_one():
     known = {"А": "A", "Я": "A", "Ц": "C", "Ч": "C", "Х": "H", "И": "I", "Й": "J", "Ш": "S", "Щ": "S", "Ю": "U", "Ы": "Y", "Ж": "Z", "З": "Z"}
     found = {sign: letters.bar_letter(sign) for sign in "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЫЭЮЯ"}
     assert all(found.values()) and {sign: found[sign] for sign in known} == known
+
+
+def operators(rules):
+    if "field" in rules:
+        return {rules["operator"]}
+    return set().union(*(operators(rule) for inside in rules.values() for rule in inside))
+
+
+@pytest.mark.parametrize("without", [(), ("The ",)])
+def test_no_rule_asks_which_character_comes_first(without):
+    """SQLite and MySQL answer that in different ways: for MySQL a Greek letter with an accent is the same as the plain one, so every Cyrillic title comes after it."""
+    assert set().union(*(operators(json.loads(unquote(letters.address(letter, without)))) for letter in letters.BAR)) == {"startswith", "is", "isnot"}
 
 
 def test_the_sort_title_goes_before_the_title():
