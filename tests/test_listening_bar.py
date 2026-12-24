@@ -368,11 +368,13 @@ def test_a_film_started_right_after_the_start_leaves_the_queue_whole(heard, monk
 def test_play_waits_until_the_queue_has_come(heard, monkeypatch):
     area, player = heard
     stop(area, player)
-    asked = []
-    monkeypatch.setattr(area.kodi, "wait_for", lambda check, steps=1: asked.append(area.WAITING["coming"]) or check())
-    monkeypatch.setattr(area, "resume_last", lambda step: None)
+    waited = []
+    monkeypatch.setattr(area.kodi, "wait_for", lambda check, steps=1: waited.append(check()) or waited[-1])
+    monkeypatch.setattr(area, "resume_last", lambda step: waited.append("pressed"))
     in_parts(area, player, monkeypatch, area.resume)
-    assert asked[0] is True and not area.WAITING["coming"]
+    assert waited[:2] == [False, "pressed"], "it asked whether the queue has come, and it had not"
+    area.resume()
+    assert waited[-2:] == [True, "pressed"]
 
 
 def test_a_playlist_empties_the_queue_as_new_music(heard):
@@ -386,21 +388,13 @@ def test_an_album_started_while_kodi_takes_the_songs_stays_alone(heard, monkeypa
     """Kodi looks up all songs of one call before it adds them."""
     area, player = heard
     stop(area, player)
-    player.files, player.properties, call, album = [], {}, area.kodi.call, ["/fixtures/Music/Rock/1.flac"]
 
-    def answer(method, params):
-        if method == "Playlist.Add":
-            if player.files:
-                area.queue_cleared()
-                player.files, player.audio, player.at = album.copy(), True, 0
-            else:
-                player.files = [item["file"] for item in params["item"]]
-            return "OK"
-        return call(method, params)
+    def play_an_album():
+        area.queue_cleared()
+        player.files, player.audio, player.at = ["/fixtures/Music/Rock/1.flac"], True, 0
 
-    monkeypatch.setattr(area.kodi, "call", answer)
-    area.resume_session()
-    assert player.files == album and not player.getProperty("lm.queue.at")
+    in_parts(area, player, monkeypatch, play_an_album)
+    assert player.files == ["/fixtures/Music/Rock/1.flac"] and not player.getProperty("lm.queue.at")
 
 
 def test_what_is_played_while_the_queue_comes_back_keeps_its_own(heard, monkeypatch):
