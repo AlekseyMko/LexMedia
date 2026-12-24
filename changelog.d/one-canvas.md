@@ -1,0 +1,2 @@
+- With the interface in 4K, the player menu is now right when the screen switches to the resolution of the film; its buttons used to lie over each other.
+- The skin takes about 18 MB less room once installed, and its download is about 0.7 MB smaller.
