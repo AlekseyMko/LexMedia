@@ -1,0 +1,72 @@
+"""Home that was left through its side menu comes back with the focus on its content, not in the folded menu."""
+import re
+import xml.etree.ElementTree as ET
+
+import pytest
+from test_ready_signal import built_timers
+
+from builder.assemble import without_expressions
+
+FACT = re.compile(r"[A-Za-z][\w.]*(?:\([^()]*(?:\([^()]*\)[^()]*)*\)[\w.]*)*")
+HOME, PICK = "Window.IsActive(home)", "SetProperty(lm.home.pick,1,home)"
+WAITS_FOR_NOTHING = "String.IsEmpty(Window(home).Property(lm.home.pick))"
+NEVER_LEFT = "String.IsEmpty(Window(home).Property(lm.home.row))"
+CONTINUE_EMPTY = "String.IsEmpty(Window(home).Property(lm.continue))"
+NOT_LISTED = "String.IsEmpty(Window(home).Property(lm.continue.listed))"
+NO_ALBUMS = "String.IsEmpty(Window(home).Property(lm.albums))"
+RADIO = "PVR.HasRadioChannels"
+
+
+def holds(condition, *true):
+    """A condition of Kodi with these facts true and every other one false."""
+    text = FACT.sub(lambda fact: str(fact[0] in true), without_expressions(condition))
+    return eval(text.replace("[", "(").replace("]", ")").replace("!", " not ").replace("+", " and ").replace("|", " or ").strip())
+
+
+def left_on(row):
+    return f"String.IsEqual(Window(home).Property(lm.home.row),{row})"
+
+
+def filled(row):
+    return f"Integer.IsGreater(Container({row}).NumItems,0)"
+
+
+def loading(row):
+    return f"Container({row}).IsUpdating"
+
+
+def left(skin_built, *true):
+    home = ET.parse(skin_built / "xml/Home.xml").getroot()
+    return [way.text for way in home.findall("onunload") if holds(way.get("condition") or "true", "true", *true)]
+
+
+def lands(skin_built, *true):
+    """Where the timer puts the focus, or None while it waits."""
+    timer = built_timers(skin_built)["lm_home_back"]
+    if not holds(timer.findtext("start"), HOME, *true):
+        return None
+    name = re.fullmatch(r"SetFocus\(\$VAR\[(\w+)\]\)", timer.findtext("onstart"))[1]
+    places = next(one for one in ET.parse(skin_built / "xml/Includes_LexMedia_Home.xml").iter("variable") if one.get("name") == name)
+    return next(place.text for place in places.findall("value") if holds(place.get("condition") or "true", "true", *true))
+
+
+def test_home_left_through_the_menu_asks_for_its_content_again(skin_built):
+    assert left(skin_built, "ControlGroup(9000).HasFocus")[-1] == PICK
+    assert PICK not in left(skin_built), "from the content Kodi gives the focus back by itself"
+
+
+@pytest.mark.parametrize(("true", "place"), [
+    pytest.param([left_on(103), filled(103)], "103", id="the row it was left on"),
+    pytest.param([left_on(103), loading(103)], None, id="the row still comes"),
+    pytest.param([left_on(103), NOT_LISTED], None, id="Home has just opened and nothing is asked for yet"),
+    pytest.param([left_on(103)], "101,0,absolute", id="the row has gone"),
+    pytest.param([left_on(103), filled(103), "Skin.HasSetting(hide_movies)", CONTINUE_EMPTY], "110", id="the row is hidden now"),
+    pytest.param([left_on(104), NO_ALBUMS], "101,0,absolute", id="no albums any more"),
+    pytest.param([left_on(105), filled(105)], "101,0,absolute", id="no radio any more"),
+    pytest.param([left_on(105), filled(105), RADIO], "105", id="the stations"),
+    pytest.param([left_on(110)], "110", id="the chips"),
+    pytest.param([NEVER_LEFT, CONTINUE_EMPTY], "110", id="an empty library"),
+    pytest.param([left_on(106), WAITS_FOR_NOTHING], None, id="the menu was opened with Left"),
+])
+def test_the_focus_goes_to_the_place_home_was_left_on_or_the_first_that_is_there(skin_built, true, place):
+    assert lands(skin_built, *true) == place

@@ -12,13 +12,14 @@
 		<value condition="String.IsEqual(Window(home).Property(lm.row),105)">$INFO[Container(105).ListItem.Icon]</value>
 	</variable>
 	<variable name="LM_HomeBack">
-		<description>Where the focus goes when Home is picked in the side menu: the row it was left on once that row is there, the first one when it was never left; nothing while the row is still arriving.</description>
+		<description>Where the focus goes when Home comes back from the side menu: the row it was left on, the first one when it was never left or that row has gone.</description>
 		<repeat part="PARTS">
 		<value condition="String.IsEqual(Window(home).Property(lm.home.row),[[part]]) + [[part_is_there(part)]]">[[part]]</value>
 		</repeat>
-		<value condition="String.IsEmpty(Window(home).Property(lm.home.row)) + !String.IsEmpty(Window(home).Property(lm.continue))">101,0,absolute</value>
-		<value condition="String.IsEmpty(Window(home).Property(lm.home.row)) | String.IsEqual(Window(home).Property(lm.home.row),101)">110</value>
+		<value condition="!String.IsEmpty(Window(home).Property(lm.continue))">101,0,absolute</value>
+		<value>110</value>
 	</variable>
+	<expression name="lm_home_row_gone">!String.IsEmpty(Window(home).Property(lm.continue.listed)) + [ [[HOME_ROW_GONE]] ]</expression>
 	<variable name="LM_HomeFirst">
 		<value condition="!String.IsEmpty(Window(home).Property(lm.continue))">101,0,absolute</value>
 		<value>110</value>
