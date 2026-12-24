@@ -28,6 +28,7 @@ SORT_CHIPS = {"name": 513, "date": 510}
 GRID, ROWS, SHEET, SHEET_LIST, QUEUE_LIST = 50, 51, 1152, 50, 50
 DOTS = range(5311, 5321)
 WAIT_STEPS, WAIT_STEP_MS = 60, 50
+READING_WAITS = 100  # of three seconds each
 DATA = "special://profile/addon_data/script.lexmedia/"
 BLURS = 40
 PLAY_STEPS = 200
@@ -571,12 +572,38 @@ def channel(name):
 
 def start_page(path, title, station=""):
     """The head of a page that opens has its title at once; what is read from the rows follows."""
-    tell(page_path=path, page_title=title, page_station=station, page_facts="", page_artist="", page_cover="", page_text="", page_songs="")
+    tell(page_path=path, page_title=title, page_station=station, page_facts="", page_artist="", page_cover="", page_covers="", page_text="", page_songs="")
 
 
 def folder_picture(folder):
-    pictures = (music.slash(folder) + name for name in ("folder.jpg", "cover.jpg"))
-    return next((picture for picture in pictures if xbmcvfs.exists(picture)), "")
+    """The one on the tile of the open folder: Kodi finds it by the names in its settings, else the tile tries folder.jpg."""
+    picture = music.slash(folder) + "folder.jpg"
+    return label("Container.Art(thumb)") or (picture if xbmcvfs.exists(picture) else "")
+
+
+def page_album():
+    """Whether the songs of the page are one album, and whether each of them has its number there."""
+    names, numbered = set(), True
+    for at, *_ in audio_rows():
+        names.add(label(f"{at}.Album"))
+        numbered = numbered and bool(label(f"{at}.TrackNumber"))
+        if len(names) > 1 or "" in names:
+            return False, False
+    return bool(names), numbered
+
+
+def rows_read(path):
+    """Kodi reads the tags of a folder under its progress window, a minute or more on a slow disk; until then the list is empty or has the rows
+    of the page before, and it is filled a moment after the window has closed."""
+    def reading():
+        return xbmc.getCondVisibility("Window.IsVisible(progressdialog)")
+
+    for _ in range(READING_WAITS):
+        was_reading = reading()
+        if wait_for(lambda: label("Container.FolderPath") != path or not reading() and label(f"Container({ROWS}).NumItems") not in ("", "0")):
+            return
+        if not was_reading and not reading():
+            return
 
 
 def page(value=""):
@@ -615,15 +642,21 @@ def page(value=""):
     entry = channel(station) if station else {}
     native_page = not path.startswith("plugin://")
     if native_page:
-        wait_for(lambda: label("Container.FolderPath") != path or label(f"Container({ROWS}).NumItems") not in ("", "0"))
+        rows_read(path)
         if label("Container.FolderPath") != path:
             return
+    one_album, numbered = page_album() if native_page else (False, False)
+    if label("Container.FolderPath") != path:
+        return
+    tell(page_covers="" if numbered else "1")
     native = listed_songs() if native_page else []
     native_folders = native_page and any(xbmc.getCondVisibility(f"Container({ROWS}).ListItemAbsolute({row}).IsFolder")
                                          for row in music_rows())
     artists = {song["artist"] for song in native}
     artist = "" if station else (artists.pop() if len(artists) == 1 else "")
-    cover = entry.get("thumbnail") or next((song["cover"] for song in native if song["cover"]), "") or (folder_picture(path) if native_page else "")
+    cover = entry.get("thumbnail") or (folder_picture(path) if native_page else "")
+    if station and not cover:
+        cover = next((song["cover"] for song in native if song["cover"]), "")
     if label("Container.FolderPath") != path:
         return
     tell(page_artist=artist, page_cover=cover,
@@ -632,7 +665,13 @@ def page(value=""):
     if station and not native and not native_folders:
         give_focus(LISTEN)
         return
-    tell(page_facts=music.facts("" if station else label(f"Container({ROWS}).ListItemAbsolute({music_rows().start}).Year"), len(native), label("Container.TotalTime"), words))
+    first = f"Container({ROWS}).ListItemAbsolute({first_music_item(ROWS)})"
+    tell(page_facts=music.facts(label(f"{first}.Year") if one_album and not station else "", len(native), label("Container.TotalTime"), words))
+    if one_album and not cover:
+        wait_for(lambda: label("Container.FolderPath") != path or label(f"{first}.Art(thumb)"))  # Kodi reads the covers after the list is there
+        cover = next(filter(None, (label(f"{at}.Art(thumb)") for at, *_ in audio_rows())), "")
+        if label("Container.FolderPath") == path:
+            tell(page_cover=cover)
 
 
 def restore(owner=""):

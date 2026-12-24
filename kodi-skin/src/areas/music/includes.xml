@@ -63,6 +63,7 @@
 	<expression name="lm_station_art">$EXP[lm_station_page] | Window.IsActive(radiochannels)</expression>
 	<expression name="lm_quick_folder">!Skin.HasSetting(no_quick_jumps) + Integer.IsGreater(Container(51).CurrentItem,1) + String.IsEmpty(Container(51).ListItemNoWrap(-1).Property(back))</expression>
 	<expression name="lm_collection">$EXP[lm_station_page] | [$EXP[lm_tag_tracks] + !String.Contains(Container.FolderPath,albums=)]</expression>
+	<expression name="lm_row_cover">$EXP[lm_collection] | !Integer.IsGreater(ListItem.TrackNumber,0) | [!String.IsEmpty(Window(home).Property(lm.page.covers)) + $EXP[lm_page_ready]]</expression>
 	<expression name="lm_folder_plays">Player.HasAudio + !$EXP[lm_station_page] + !PVR.IsPlayingRadio + String.IsEqual(Player.Folderpath,Container.FolderPath)</expression>
 	<expression name="lm_station_plays">$EXP[lm_station_page] + PVR.IsPlayingRadio + String.IsEqual(MusicPlayer.ChannelName,Window(home).Property(lm.page.station))</expression>
 	<expression name="lm_page_plays">$EXP[lm_folder_plays] | $EXP[lm_station_plays]</expression>
@@ -315,7 +316,7 @@
 		<control type="group">
 			<visible>!ListItem.IsParentFolder</visible>
 			<control type="group">
-				<visible>$EXP[lm_collection] | ListItem.IsFolder</visible>
+				<visible>$EXP[lm_row_cover] | ListItem.IsFolder</visible>
 				<control type="image">
 					<left>{{12}}</left>
 					<top>{{14}}</top>
@@ -391,7 +392,7 @@
 			</repeat>
 			</control>
 			<control type="group">
-				<visible>![$EXP[lm_collection]] + !ListItem.IsFolder</visible>
+				<visible>![$EXP[lm_row_cover]] + !ListItem.IsFolder</visible>
 				<control type="label">
 					<left>{{4}}</left>
 					<width>{{48}}</width>
@@ -402,7 +403,7 @@
 					<textcolor>$PARAM[soft]</textcolor>
 					<selectedcolor>$PARAM[soft]</selectedcolor>
 					<label>$VAR[LM_RowNumber]</label>
-					<visible>!ListItem.IsPlaying + Integer.IsGreater(ListItem.TrackNumber,0)</visible>
+					<visible>!ListItem.IsPlaying</visible>
 				</control>
 				<control type="group">
 					<left>{{19}}</left>
