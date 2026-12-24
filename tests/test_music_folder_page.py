@@ -10,58 +10,51 @@ from test_music_parent import includes
 FOLDER = "/music/Station One/"
 
 
-def song(title, album="", number="", cover="", year="", artist="Band", folder=False):
-    return {"title": title, "album": album, "number": number, "cover": cover, "year": year, "artist": artist, "folder": folder}
+def song(title, album="", number="", cover="", year=""):
+    return {"Title": title, "Label": title, "Album": album, "TrackNumber": number, "Art(thumb)": cover, "Year": year, "FileNameAndPath": f"{FOLDER}{title}.mp3"}
 
 
-def album(count, name="First Album", **more):
-    return [song(f"Song {n}", name, f"{n:02}", f"song{n}.jpg", "1999", **more) for n in range(1, count + 1)]
+def album(count, name="First Album"):
+    return [song(f"Song {n}", name, f"{n:02}", f"song{n}.jpg", "1999") for n in range(1, count + 1)]
+
+
+def without(rows, field):
+    return [{**row, field: ""} for row in rows]
 
 
 @pytest.fixture
 def page(music_area, monkeypatch):  # noqa: F811
     area, home = music_area
 
-    def opened(rows, files=(), path=FOLDER, thumbs=("folder.jpg", "cover.jpg"), late=(), parent=False):
+    def opened(rows, files=(), thumbs=("folder.jpg", "cover.jpg"), late=(), parent=False, path=FOLDER):
         """`late`: the covers that Kodi has read only after a while."""
-        rows = [*([{**song(".."), "folder": True}] if parent else []), *rows]
-        waits = []
+        rows = [*([song("..")] if parent else []), *rows]
+        page = {"Container.FolderPath": path, "Container(51).NumItems": str(len(rows) - parent), "Container.TotalTime": "10:00"}
+        waited = []
 
         def label(name):
-            fields = {"Label": "title", "Title": "title", "Artist": "artist", "Album": "album", "TrackNumber": "number", "Year": "year", "Art(thumb)": "cover"}
             found = re.fullmatch(r"Container\(51\)\.ListItemAbsolute\((\d+)\)\.(.+)", name)
-            if found:
-                row = rows[int(found[1])] if int(found[1]) < len(rows) else song("")
-                if found[2] == "FileNameAndPath":
-                    return f"{path}{row['title']}" + ("/" if row["folder"] else ".mp3")
-                if found[2] == "Art(thumb)" and row["cover"] in late and not waits:
-                    return ""
-                return row.get(fields.get(found[2], ""), "")
-            return {"Container.FolderPath": path, "Container(51).NumItems": str(len(rows) - parent), "Container.TotalTime": "10:00"}.get(name, "")
-
-        def visible(condition):
-            found = re.fullmatch(r"Container\(51\)\.ListItemAbsolute\((\d+)\)\.IsFolder", condition)
-            return bool(found) and rows[int(found[1])]["folder"]
+            text = rows[int(found[1])].get(found[2], "") if found else page.get(name, "")
+            return "" if text in late and not waited else text
 
         def wait_for(ready):
             if not ready():
-                waits.append(1)
+                waited.append(True)
             return ready()
 
         monkeypatch.setattr(area, "label", label)
         monkeypatch.setattr(area, "wait_for", wait_for)
-        monkeypatch.setattr(area, "say", lambda: {"minutes": "{} min", "hours": "{} h {} min"})
+        monkeypatch.setattr(area, "say", lambda: {"minutes": "{} min"})
         monkeypatch.setattr(area.music, "counted", lambda number, words, key: f"{number} tracks")
-        monkeypatch.setattr(area.xbmc, "getCondVisibility", visible)
         monkeypatch.setattr(area.kodi, "call", lambda method, params: {"value": list(thumbs)} if params == {"setting": "musiclibrary.musicthumbs"} else {})
-        monkeypatch.setattr(area, "xbmcvfs", SimpleNamespace(listdir=lambda folder: ([], list(files) if folder == path else [])))
+        monkeypatch.setattr(area.xbmcvfs, "listdir", lambda folder: ([], list(files)), raising=False)
         area.page()
-        return SimpleNamespace(**{name: home.getProperty(f"lm.page.{name}") for name in ("cover", "covers", "facts", "artist", "title")})
+        return SimpleNamespace(**{name: home.getProperty(f"lm.page.{name}") for name in ("cover", "covers", "facts")})
 
     return opened
 
 
-MIXED = [song("One", "First Album", cover="one.jpg", year="2002"), song("Two", "Second Album", cover="two.jpg", year="1987", artist="Duo"), song("Three")]
+MIXED = [song("One", "First Album", cover="one.jpg", year="2002"), song("Two", "Second Album", cover="two.jpg", year="1987"), song("Three")]
 
 
 @pytest.mark.parametrize("rows", [MIXED, album(3)], ids=["many albums", "one album"])
@@ -85,26 +78,33 @@ def test_a_folder_of_many_albums_without_a_picture_shows_no_cover_of_a_song(page
 def test_an_album_without_a_picture_shows_the_cover_of_its_first_song_even_when_kodi_reads_it_late(page):
     assert page(album(3), []).cover == "song1.jpg"
     assert page(album(3), [], late=["song1.jpg"]).cover == "song1.jpg"
-    assert page([{**album(1)[0], "cover": ""}, *album(3)[1:]], []).cover == "song2.jpg"
+    assert page([*without(album(1), "Art(thumb)"), *album(3)[1:]], []).cover == "song2.jpg"
 
 
 @pytest.mark.parametrize("rows, covers", [
     (album(3), ""),
     (MIXED, "1"),
     (album(2) + album(2, "Second Album"), "1"),
-    ([{**row, "number": ""} for row in album(3)], "1"),
-    ([*album(2), {**album(3)[2], "number": ""}], "1"),
-    ([{**row, "album": ""} for row in album(3)], "1"),
+    (without(album(3), "TrackNumber"), "1"),
+    ([*album(2), *without(album(3)[2:], "TrackNumber")], "1"),
+    (without(album(3), "Album"), "1"),
 ], ids=["an album", "recordings", "two albums with numbers", "an album without numbers", "one song without a number", "no album named"])
 @pytest.mark.parametrize("parent", [False, True])
 def test_the_rows_show_numbers_only_for_one_album_that_has_them_all(page, rows, covers, parent):
     assert page(rows, ["folder.jpg"], parent=parent).covers == covers
 
 
+@pytest.mark.parametrize("filters, rows, covers", [("albums=7", album(3), ""), ("albums=7", [*album(2), *without(album(3)[2:], "TrackNumber")], "1"), ("genres=7", MIXED, "")])
+def test_an_album_of_the_library_goes_by_the_same_rule(page, filters, rows, covers):
+    """Other lists of the library have covers anyway."""
+    rows = [{**row, "DBID": str(at + 1)} for at, row in enumerate(rows)]
+    assert page(rows, path=f"plugin://script.lexmedia/tagtracks?group=tracks&{filters}&title=First").covers == covers
+
+
 def test_the_year_is_named_only_for_one_album(page):
     assert page(MIXED, []).facts == "3 tracks · 10 min"
     assert page(album(3), []).facts == "1999 · 3 tracks · 10 min"
-    assert page([{**row, "number": ""} for row in album(3)], []).facts.startswith("1999")
+    assert page(without(album(3), "TrackNumber"), []).facts.startswith("1999")
 
 
 def holds(condition, facts):

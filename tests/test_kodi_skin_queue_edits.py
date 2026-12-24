@@ -596,7 +596,7 @@ TAGGED = "plugin://script.lexmedia/tagtracks?albums=7&title=Sample%20Album"
 def opened(music_area, monkeypatch):
     """A page that opens after another one: `show` puts songs and folders into its list, `during` runs while the rows are awaited."""
     area, home = music_area
-    before = {"path": "/before/", "title": "Before", "artist": "Sample Artist", "facts": "3 tracks", "cover": "before.jpg", "text": "Before", "songs": "1", "station": "Before FM"}
+    before = {"path": "/before/", "title": "Before", "artist": "Sample Artist", "facts": "3 tracks", "cover": "before.jpg", "text": "Before", "songs": "1", "station": "Before FM", "covers": "1"}
     for name, value in before.items():
         home.setProperty(f"lm.page.{name}", value)
     labels, files, during = {}, set(), []
@@ -617,7 +617,9 @@ def opened(music_area, monkeypatch):
     monkeypatch.setattr(area, "wait_for", wait_for)
     monkeypatch.setattr(area, "give_focus", lambda control: None)
     monkeypatch.setattr(area, "station_roots", lambda: ())
-    monkeypatch.setattr(area.xbmcvfs, "exists", lambda path: path in files, raising=False)
+    monkeypatch.setattr(area.xbmcvfs, "listdir", lambda path: ([], [file[len(path):] for file in files]), raising=False)
+    answer = area.kodi.call
+    monkeypatch.setattr(area.kodi, "call", lambda method, params: {"value": ["folder.jpg", "cover.jpg"]} if params.get("setting") == "musiclibrary.musicthumbs" else answer(method, params))
     return SimpleNamespace(area=area, home=home, show=show, files=files, during=during, head=lambda: {name: home.getProperty(f"lm.page.{name}") for name in before})
 
 
@@ -631,10 +633,10 @@ def test_an_opened_page_has_its_title_before_its_rows_are_read(opened, path, tit
     seen = []
     opened.during.append(lambda: seen.append(opened.head()))
     opened.area.page()
-    assert seen == [{"path": path, "title": title, "artist": "", "facts": "", "cover": "", "text": "", "songs": "", "station": ""}]
+    assert seen == [{"path": path, "title": title, "artist": "", "facts": "", "cover": "", "text": "", "songs": "", "station": "", "covers": ""}]
 
 
-@pytest.mark.parametrize("path,moment", [(TAGGED, "wait_for"), (FOLDER, "station_roots"), (FOLDER, "wait_for"), (FOLDER, "listed_songs"), (FOLDER, "exists")])
+@pytest.mark.parametrize("path,moment", [(TAGGED, "wait_for"), (FOLDER, "station_roots"), (FOLDER, "wait_for"), (FOLDER, "page_album"), (FOLDER, "listed_songs"), (FOLDER, "listdir")])
 def test_a_late_answer_for_a_page_that_was_left_changes_nothing(opened, monkeypatch, path, moment):
     opened.home.setProperty("lm.station.open", path)
     opened.show(path, [song_row("One")])
@@ -648,7 +650,7 @@ def test_a_late_answer_for_a_page_that_was_left_changes_nothing(opened, monkeypa
     if moment == "wait_for":
         opened.during.append(leave)
     else:
-        owner = opened.area.xbmcvfs if moment == "exists" else opened.area
+        owner = opened.area.xbmcvfs if moment == "listdir" else opened.area
         answer = getattr(owner, moment)
         monkeypatch.setattr(owner, moment, lambda *args: (answer(*args), leave())[0])
     opened.area.page()
@@ -656,13 +658,13 @@ def test_a_late_answer_for_a_page_that_was_left_changes_nothing(opened, monkeypa
 
 
 @pytest.mark.parametrize("covers,files,shown", [
-    (["", "own.jpg"], ["folder.jpg", "cover.jpg"], "own.jpg"),
+    (["", "own.jpg"], ["folder.jpg", "cover.jpg"], f"{FOLDER}folder.jpg"),
     (["", ""], ["folder.jpg", "cover.jpg"], f"{FOLDER}folder.jpg"),
     ([""], ["cover.jpg"], f"{FOLDER}cover.jpg"),
     ([], ["cover.jpg"], f"{FOLDER}cover.jpg"),
     ([""], [], ""),
 ])
-def test_a_page_whose_songs_have_no_picture_shows_the_one_of_its_folder(opened, covers, files, shown):
+def test_a_page_shows_the_picture_of_its_folder(opened, covers, files, shown):
     opened.show(FOLDER, [song_row(f"Song {number}", cover) for number, cover in enumerate(covers)])
     opened.files.update(FOLDER + name for name in files)
     opened.area.page()

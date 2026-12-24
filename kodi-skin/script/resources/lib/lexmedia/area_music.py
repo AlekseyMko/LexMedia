@@ -606,7 +606,7 @@ def page(value=""):
         total = label(f"{first}.Property(total)")
         clock = f"{seconds // 3600}:{seconds // 60 % 60:02}:{seconds % 60:02}" if seconds else "" if total else label("Container.TotalTime")
         facts = music.facts("", int(total or label(f"Container({ROWS}).NumItems") or 0), clock, words)
-        tell(page_artist=artist, page_facts=facts, page_cover=cover, left_music=path)
+        tell(page_artist=artist, page_facts=facts, page_cover=cover, page_covers="1" if "albums" in options and not page_album()[1] else "", left_music=path)
         return
     opened = kodi.home().getProperty("lm.station.open")
     station = music.station_of(path, station_overrides(), station_roots()) if path == opened or path.startswith(music.STATION) else ""
@@ -643,11 +643,11 @@ def page(value=""):
     if station and not native and not native_folders:
         give_focus(LISTEN)
         return
-    first = f"Container({ROWS}).ListItemAbsolute({music_rows().start})"
+    first = f"Container({ROWS}).ListItemAbsolute({first_music_item(ROWS)})"
     tell(page_facts=music.facts(label(f"{first}.Year") if one_album and not station else "", len(native), label("Container.TotalTime"), words))
     if one_album and not cover:
         wait_for(lambda: label("Container.FolderPath") != path or label(f"{first}.Art(thumb)"))  # Kodi reads the covers after the list is there
-        cover = next((song["cover"] for song in listed_songs() if song["cover"]), "")
+        cover = next(filter(None, (label(f"{at}.Art(thumb)") for at, *_ in audio_rows())), "")
         if label("Container.FolderPath") == path:
             tell(page_cover=cover)
 
