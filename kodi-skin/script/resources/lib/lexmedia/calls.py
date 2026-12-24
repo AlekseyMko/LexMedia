@@ -1,7 +1,8 @@
-"""A call of the skin, as the builder writes it: NotifyAll(script.lexmedia,<command>|<value>|...)."""
+"""A call of the skin, as the builder writes it: NotifyAll(script.lexmedia,<command>|<value>|...), with BETWEEN_FILLED for | when Kodi fills in a value."""
 from .text import without_prefix
 
 SENDER = "script.lexmedia"
+BETWEEN_FILLED = "\ufdd0"
 PREFIX = "Other."  # Kodi puts it before the name of every NotifyAll
 
 
@@ -14,4 +15,5 @@ def arguments(sender, method):
     """[command, value, ...], or None when the message is for somebody else."""
     if sender != SENDER or not method.startswith(PREFIX):
         return None
-    return [bare(part) for part in without_prefix(method, PREFIX).split("|")]
+    message = without_prefix(method, PREFIX)
+    return [bare(part) for part in message.split(BETWEEN_FILLED if BETWEEN_FILLED in message else "|")]
