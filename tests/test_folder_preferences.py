@@ -36,7 +36,8 @@ def test_profile_preserves_other_choices_and_reset(profile):
 def test_settings_apply_choices_to_home(profile, monkeypatch):
     with patch.dict(sys.modules, {name: Mock() for name in ("xbmc", "xbmcaddon", "xbmcgui")}):
         sys.modules["xbmcgui"].WindowXMLDialog = object
-        from lexmedia import area_settings, area_home
+        from lexmedia import area_home, area_library, area_settings
+        monkeypatch.setattr(area_library, "invalidate_trees", Mock())
         props = Window()
         api = Mock()
         api.home.return_value = props
