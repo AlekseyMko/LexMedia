@@ -364,6 +364,7 @@ def test_the_question_promises_nothing_that_the_viewer_has_chosen_otherwise(kodi
     said, text = offers()["en"], kodi.dialog.yesno.call_args.args[1]
     assert [name for name in ("ok", "arrows", "hold_ok", "hold_back") if said[name] in text] == promised
     assert (said["kept"] in text) == (len(promised) < 4) and text.endswith(said["outro"])
+    assert f"\n\n[B]{said['heading']}[/B]\n" in text
 
 
 def test_the_question_can_be_called(kodi, monkeypatch):

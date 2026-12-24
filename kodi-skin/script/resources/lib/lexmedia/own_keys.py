@@ -134,7 +134,7 @@ def skin_window():
 def question(say, ok_chosen, arrows_chosen):
     """What the keys do, but for the buttons that the viewer has set: the answer does not change those."""
     intro = [say["intro"], *([say["kept"]] if ok_chosen or arrows_chosen else [])]
-    lines = [say["heading"], *([] if ok_chosen else [say["ok"]]), *([] if arrows_chosen else [say["arrows"]]), say["hold_ok"], say["hold_back"]]
+    lines = [f"[B]{say['heading']}[/B]", *([] if ok_chosen else [say["ok"]]), *([] if arrows_chosen else [say["arrows"]]), say["hold_ok"], say["hold_back"]]
     return "\n\n".join([" ".join(intro), "\n".join(lines), say["outro"]])
 
 
