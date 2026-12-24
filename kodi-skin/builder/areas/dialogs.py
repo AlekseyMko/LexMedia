@@ -1,7 +1,6 @@
 """Kodi's own dialogs and windows in the look of the skin.
 
-Their parts are in src/areas/dialogs/pieces, not in Kodi includes: a Custom window lives only in the 1080 canvas, where
-Kodi would hand it the includes of the 4K one.
+Their parts are in src/areas/dialogs/pieces and are written into the windows themselves, not into Kodi includes.
 """
 import re
 from functools import cache
@@ -37,10 +36,10 @@ def source(name):
     return (SOURCE / f"{name}.xml").read_text().rstrip("\n")
 
 
-def piece(name, canvas, native=False, **given):
-    """The text of a part, filled with the numbers of its canvas and with what the window hands it."""
+def piece(name, native=False, **given):
+    """The text of a part, filled with its numbers and with what the window hands it."""
     palette = NATIVE_ROW_PALETTE if native else SHEET_ROW_PALETTE
-    return fill(source(name), NAMES | layout.names() | palette | {"canvas": canvas, "native": native} | given, canvas)
+    return fill(source(name), NAMES | layout.names() | palette | {"native": native} | given)
 
 
 BUTTONS = 400  # room for Defaults, Cancel and OK under a settings page: 373 dp in Dutch, the longest language
@@ -52,7 +51,7 @@ PANE_LEFT, PANE_WIDTH, PAGE_LEFT, PAGE_WIDTH = 88, 380, 492, 760  # the two colu
 NAMES = {"piece": piece, "BUTTONS": BUTTONS, "PILL_PADDING": PILL_PADDING, "SWITCH_BLANK": SWITCH_BLANK, "SWITCH": SWITCH, "SWITCH_EDGE": SWITCH_EDGE, "SWITCH_ROOM": SWITCH_ROOM,
          "SWITCH_INSET": SWITCH_INSET, "settings_pane_left": PANE_LEFT, "settings_pane_width": PANE_WIDTH,
          "settings_left": PAGE_LEFT, "settings_width": PAGE_WIDTH, "settings_top": settings.TOP,
-         "settings_row": settings.ROW, "settings_gap": settings.GAP, "group_title": 36, "OUTER": settings.OUTER, "notch": settings.notch, "Canvas": settings.Canvas,
+         "settings_row": settings.ROW, "settings_gap": settings.GAP, "group_title": 36, "OUTER": settings.OUTER, "notch": settings.notch,
          "COLUMN": settings.WIDTH, "STEP": settings.STEP, "LEAVING": settings.LEAVING, "SCROLL_MS": settings.SCROLL_MS, "advanced_copy": settings.advanced_copy,
          "kodi_slides": settings.kodi_slides, "kodi_columns": settings.kodi_columns, "kodi_dimmed": settings.kodi_dimmed, "kodi_title": settings.kodi_title, "kodi_hidden": settings.kodi_hidden,
          "kodi_still": settings.kodi_still, "kodi_leave": settings.kodi_leave, "kodi_leave_button": settings.kodi_leave_button, "kodi_back_to_place": settings.kodi_back_to_place}
@@ -132,7 +131,7 @@ def textures():
                     "dialogs/track": shapes.tinted(line(480, 60, 12) * 0.7, (140, 140, 140))}
 
 
-def canvas_textures(scale, px):
+def shape_textures(px):
     drawn = {"switch_on": switch(px, True), "switch_off": switch(px, False), "tick_on": tick_box(px, True), "tick_off": tick_box(px, False),
              "pill48_switch": framed(px(SWITCH_INSET + 52), px(48), shapes.rounded(px(52), px(48), px(24)), px(SWITCH_INSET), 0),
              "box20": shapes.rounded(px(48), px(48), px(20)), "ring8": shapes.ring(px(24), px(24), px(8), px(2))}

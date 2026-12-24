@@ -123,7 +123,7 @@
 					<control type="image">
 						<width>{{544}}</width>
 						<height>{{78}}</height>
-						<texture border="{{12}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/box12.png</texture>
+						<texture border="{{12}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/box12.png</texture>
 						<visible>Control.HasFocus([[TV_LIST]])</visible>
 					</control>
 					</repeat>
@@ -133,7 +133,7 @@
 						<control type="image">
 							<width>{{58}}</width>
 							<height>{{58}}</height>
-							<texture border="{{6}}" colordiffuse="lm_surfaceHigh">lexmedia/[[canvas]]/box6.png</texture>
+							<texture border="{{6}}" colordiffuse="lm_surfaceHigh">lexmedia/xml/box6.png</texture>
 						</control>
 						<control type="image">
 							<left>{{15}}</left>
@@ -217,7 +217,7 @@
 					<left>{{140}}</left>
 					<width>{{280}}</width>
 					<height>{{158}}</height>
-					<texture border="{{16}}" colordiffuse="lm_surfaceHigh">lexmedia/[[canvas]]/box16.png</texture>
+					<texture border="{{16}}" colordiffuse="lm_surfaceHigh">lexmedia/xml/box16.png</texture>
 				</control>
 				<control type="image">
 					<left>{{240}}</left>
@@ -343,7 +343,7 @@
 			<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
 			<onleft>9000</onleft>
 			<onright>noop</onright>
-			<progresstexture border="0,0,{{2}},0" colordiffuse="lm_accent">lexmedia/[[canvas]]/now_line.png</progresstexture>
+			<progresstexture border="0,0,{{2}},0" colordiffuse="lm_accent">lexmedia/xml/now_line.png</progresstexture>
 			<rulerlayout width="{{TV_CHANNEL}}" height="{{TV_RULER}}">
 				<control type="label" id="1">
 					<left>{{8}}</left>
@@ -362,7 +362,7 @@
 					<top>{{2}}</top>
 					<width>{{TV_CHANNEL - 8}}</width>
 					<height>{{TV_GUIDE_ROW - 4}}</height>
-					<texture border="{{10}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/box10.png</texture>
+					<texture border="{{10}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/box10.png</texture>
 				</control>
 				</repeat>
 				<control type="image">
@@ -390,7 +390,7 @@
 					<top>{{2}}</top>
 					<width>{{56}}</width>
 					<height>{{TV_GUIDE_ROW - 4}}</height>
-					<texture border="{{6}}" colordiffuse="[['$VAR[LM_TvBlockFill]' if layout == 'focused' else 'lm_surfaceHigh']]">lexmedia/[[canvas]]/box6.png</texture>
+					<texture border="{{6}}" colordiffuse="[['$VAR[LM_TvBlockFill]' if layout == 'focused' else 'lm_surfaceHigh']]">lexmedia/xml/box6.png</texture>
 				</control>
 				<control type="label" id="1">
 					<left>{{10}}</left>
@@ -488,14 +488,14 @@
 			<control type="image">
 				<width>{{640}}</width>
 				<height>{{120}}</height>
-				<texture border="{{12}}" colordiffuse="B3000000">lexmedia/[[canvas]]/box12.png</texture>
+				<texture border="{{12}}" colordiffuse="B3000000">lexmedia/xml/box12.png</texture>
 			</control>
 			<control type="image">
 				<left>{{16}}</left>
 				<top>{{16}}</top>
 				<width>{{88}}</width>
 				<height>{{88}}</height>
-				<texture border="{{6}}" colordiffuse="1AFFFFFF">lexmedia/[[canvas]]/box6.png</texture>
+				<texture border="{{6}}" colordiffuse="1AFFFFFF">lexmedia/xml/box6.png</texture>
 			</control>
 			<control type="image">
 				<left>{{40}}</left>

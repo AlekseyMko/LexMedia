@@ -6,6 +6,7 @@ from pathlib import Path
 from lexmedia import languages
 
 from .fontmetrics import load
+from .tokens import ROOT
 
 NAVIGATION = ("onup", "ondown", "onleft", "onright")
 KODI_FONT = "arial.ttf"
@@ -41,6 +42,11 @@ def only_in_grouplists(trees):
     return frozenset(name for name, kinds in places.items() if kinds == {"grouplist"})
 
 
+def our_files(skin):
+    windows = {file.name for file in ROOT.glob("src/areas/*/windows/*.xml")}
+    return [file for file in sorted((skin / "xml").glob("*.xml")) if file.name in windows or "LexMedia" in file.name]
+
+
 def missing_glyphs(skin):
     """Every character of our texts and labels must be in our font: Kodi draws an empty box for one that is not."""
     glyphs = load(skin / "fonts/LexMediaSans-Bold.ttf").glyphs.keys() & load(skin / "fonts/LexMediaSans-Regular.ttf").glyphs.keys()
@@ -48,19 +54,19 @@ def missing_glyphs(skin):
         for number, english, other in re.findall(r'msgctxt "#(\d+)"\nmsgid "(.*)"\nmsgstr "(.*)"', file.read_text()):
             if lost := {char for char in english + other if ord(char) not in glyphs} - {"\n"}:
                 yield f"{file.parent.name}: string {number} has {''.join(sorted(lost))}, which the font does not have"
-    for file in sorted((skin / "uhd").glob("*.xml")):
+    for file in our_files(skin):
         for label in re.findall(r"<label>([^<]*)</label>", file.read_text()):
             if lost := {char for char in label if ord(char) not in glyphs}:
-                yield f"uhd/{file.name}: a label has {''.join(sorted(lost))}, which the font does not have"
+                yield f"xml/{file.name}: a label has {''.join(sorted(lost))}, which the font does not have"
 
 
 def custom_ids(trees):
-    """Kodi registers every custom*.xml of both folders, so the same id twice is refused and written to its log."""
+    """Kodi refuses a custom window whose id another one has, and writes that to its log."""
     seen = {}
     for file, tree in trees.items():
         if file.name.lower().startswith("custom"):
             number = tree.get("id") or tree.findtext("id")
-            place = f"{file.parent.name}/{file.name}"
+            place = f"xml/{file.name}"
             if number in seen:
                 yield f"{place}: window {number} is already {seen[number]}"
             seen.setdefault(number, place)
@@ -133,12 +139,11 @@ def name_faults(skin, text, tree, defined, strings):
 
 def faults(skin):
     skin, found, trees = Path(skin), [], {}
-    for folder in ("xml", "uhd"):
-        for file in sorted((skin / folder).glob("*.xml")):
-            try:
-                trees[file] = ET.parse(file).getroot()
-            except ET.ParseError as problem:
-                found.append(f"{folder}/{file.name}: {problem}")
+    for file in sorted((skin / "xml").glob("*.xml")):
+        try:
+            trees[file] = ET.parse(file).getroot()
+        except ET.ParseError as problem:
+            found.append(f"xml/{file.name}: {problem}")
     defined = {kind: {node.get("name") for tree in trees.values() for node in tree.iter(kind) if node.get("name")}
                for kind in ("variable", "expression", "include")}
     includes = {node.get("name"): node for tree in trees.values() for node in tree.iter("include") if node.get("name")}
@@ -153,14 +158,11 @@ def faults(skin):
     for file in sorted(skin.glob("language/*/strings.po")):
         held = set(re.findall(r'msgctxt "#(\d+)"', file.read_text()))
         strings = held if strings is None else strings & held if file.parent.name.endswith(OUR_LANGUAGES) else strings
-    ours = {file.name for file in (skin / "uhd").glob("*.xml")}
+    ours = {file.name for file in our_files(skin)}
     found += custom_ids(trees)
     found += missing_glyphs(skin)
-    ours |= {file.name for file in (skin / "xml").glob("*.xml") if "LexMedia" in file.name}
-    for name in sorted(ours - {file.name for file in (skin / "xml").glob("*.xml")}):
-        found.append(f"not in both canvases: {name}")
     for file, tree in trees.items():
-        place, text = f"{file.parent.name}/{file.name}", file.read_text()
+        place, text = f"xml/{file.name}", file.read_text()
         found += [f"{place}: {fault}" for fault in name_faults(skin, text, tree, defined, strings)]
         if file.name in ours:
             if left := re.findall(r"\{\{|\}\}|<repeat|<set ", text):

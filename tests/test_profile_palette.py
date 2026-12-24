@@ -120,11 +120,10 @@ def test_custom_palette_is_profile_local(settings, tmp_path, monkeypatch):
 
 def test_profile_colours_cover_native_rows_and_lexmedia(skin_built):
     assert (skin_built / "colors/custom.xml").is_file()
-    for canvas in ("xml", "uhd"):
-        page = ET.parse(skin_built / canvas / "SettingsCategory.xml")
-        assert page.findtext(".//control[@id='7']/disabledcolor") == "$VAR[LM_Profile_textFaint]"
-        includes = ET.parse(skin_built / canvas / "Includes_LexMedia_Shared.xml")
-        role = includes.find("variable[@name='LM_Profile_textFaint']")
-        assert role.find("value[@condition]").text == "$INFO[Skin.String(custom_textFaint)]"
-        assert role.findall("value")[-1].text == "lm_textFaint"
-        assert all(node.text != "lm_text" for node in includes.iter("textcolor"))
+    page = ET.parse(skin_built / "xml" / "SettingsCategory.xml")
+    assert page.findtext(".//control[@id='7']/disabledcolor") == "$VAR[LM_Profile_textFaint]"
+    includes = ET.parse(skin_built / "xml" / "Includes_LexMedia_Shared.xml")
+    role = includes.find("variable[@name='LM_Profile_textFaint']")
+    assert role.find("value[@condition]").text == "$INFO[Skin.String(custom_textFaint)]"
+    assert role.findall("value")[-1].text == "lm_textFaint"
+    assert all(node.text != "lm_text" for node in includes.iter("textcolor"))

@@ -161,9 +161,9 @@
 				<control type="progress">
 					<width>{{w}}</width>
 					<height>{{bar}}</height>
-					<texturebg border="{{bar/2}}" colordiffuse="3DFFFFFF">lexmedia/[[canvas]]/bar[[bar]].png</texturebg>
+					<texturebg border="{{bar/2}}" colordiffuse="3DFFFFFF">lexmedia/xml/bar[[bar]].png</texturebg>
 					<lefttexture/>
-					<midtexture border="{{bar/2}}" colordiffuse="3DFFFFFF">lexmedia/[[canvas]]/bar[[bar]].png</midtexture>
+					<midtexture border="{{bar/2}}" colordiffuse="3DFFFFFF">lexmedia/xml/bar[[bar]].png</midtexture>
 					<righttexture/>
 					<overlaytexture/>
 					<info>Player.ProgressCache</info>
@@ -171,9 +171,9 @@
 				<control type="progress">
 					<width>{{w}}</width>
 					<height>{{bar}}</height>
-					<texturebg colordiffuse="00FFFFFF">lexmedia/[[canvas]]/bar[[bar]].png</texturebg>
+					<texturebg colordiffuse="00FFFFFF">lexmedia/xml/bar[[bar]].png</texturebg>
 					<lefttexture/>
-					<midtexture border="{{bar/2}}" colordiffuse="FFFFFFFF">lexmedia/[[canvas]]/bar[[bar]].png</midtexture>
+					<midtexture border="{{bar/2}}" colordiffuse="FFFFFFFF">lexmedia/xml/bar[[bar]].png</midtexture>
 					<righttexture/>
 					<overlaytexture/>
 					<info>Player.SeekBar</info>
@@ -181,10 +181,10 @@
 				<control type="ranges">
 					<width>{{w}}</width>
 					<height>{{bar}}</height>
-					<texturebg colordiffuse="00FFFFFF">lexmedia/[[canvas]]/bar[[bar]].png</texturebg>
+					<texturebg colordiffuse="00FFFFFF">lexmedia/xml/bar[[bar]].png</texturebg>
 					<lefttexture/>
 					<midtexture/>
-					<righttexture colordiffuse="B3000000">lexmedia/[[canvas]]/chapter[[bar]].png</righttexture>
+					<righttexture colordiffuse="B3000000">lexmedia/xml/chapter[[bar]].png</righttexture>
 					<info>Player.Chapters</info>
 					<visible>Integer.IsGreater(Player.ChapterCount,0) + !Skin.HasSetting(hide_chapter_marks)</visible>
 				</control>
@@ -197,9 +197,9 @@
 				<top>{{20-s/2}}</top>
 				<width>{{w+s}}</width>
 				<height>{{s}}</height>
-				<texturesliderbar colordiffuse="00FFFFFF">lexmedia/[[canvas]]/[[nib]].png</texturesliderbar>
-				<textureslidernib>lexmedia/[[canvas]]/[[nib]].png</textureslidernib>
-				<textureslidernibfocus>lexmedia/[[canvas]]/[[nib]].png</textureslidernibfocus>
+				<texturesliderbar colordiffuse="00FFFFFF">lexmedia/xml/[[nib]].png</texturesliderbar>
+				<textureslidernib>lexmedia/xml/[[nib]].png</textureslidernib>
+				<textureslidernibfocus>lexmedia/xml/[[nib]].png</textureslidernibfocus>
 				<info>Player.SeekBar</info>
 				<visible>[[state]]</visible>
 			</control>
@@ -209,9 +209,9 @@
 				<top>{{4}}</top>
 				<width>{{w+32}}</width>
 				<height>{{32}}</height>
-				<texturesliderbar colordiffuse="00FFFFFF">lexmedia/[[canvas]]/thumb32.png</texturesliderbar>
-				<textureslidernib colordiffuse="00FFFFFF">lexmedia/[[canvas]]/thumb32.png</textureslidernib>
-				<textureslidernibfocus colordiffuse="00FFFFFF">lexmedia/[[canvas]]/thumb32.png</textureslidernibfocus>
+				<texturesliderbar colordiffuse="00FFFFFF">lexmedia/xml/thumb32.png</texturesliderbar>
+				<textureslidernib colordiffuse="00FFFFFF">lexmedia/xml/thumb32.png</textureslidernib>
+				<textureslidernibfocus colordiffuse="00FFFFFF">lexmedia/xml/thumb32.png</textureslidernibfocus>
 				<info>Player.SeekBar</info>
 				<action>seek</action>
 				<onup condition="$EXP[lm_prompt]">SetFocus(620)</onup>

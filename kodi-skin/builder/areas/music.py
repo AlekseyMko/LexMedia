@@ -20,7 +20,7 @@ def textures():
     return {"clear": shapes.tinted(np.zeros((8, 8))), "station_glow": shapes.tinted(glow)}
 
 
-def canvas_textures(scale, px):
+def shape_textures(px):
     disc, inner = shapes.rounded(px(40), px(40), px(20)), px(2)
     disc[inner:-inner, inner:-inner] -= shapes.ring(px(40) - 2 * inner, px(40) - 2 * inner, px(18), inner)
     return {"circle_focus": disc.clip(0, 1), "mask_mini": shapes.rounded(px(44), px(44), px(8)), "mask_head": shapes.rounded(px(COVER), px(COVER), px(16)), "mask_info": shapes.rounded(px(240), px(240), px(16)),

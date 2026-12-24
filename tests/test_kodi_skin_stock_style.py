@@ -80,7 +80,8 @@ def test_stock_control_ids_actions_conditions_and_special_masks_are_preserved(st
 
 def test_stock_chrome_and_action_masks_are_part_of_the_build(monkeypatch):
     monkeypatch.setattr(assemble.areas, "textures", lambda: {})
-    monkeypatch.setattr(assemble.areas, "canvas_textures", lambda *_: {})
+    monkeypatch.setattr(assemble.areas, "shape_textures", lambda *_: {})
+    monkeypatch.setattr(assemble.areas, "fine_textures", lambda *_: {})
     monkeypatch.setattr(assemble, "icons", lambda: {})
     pictures = assemble.textures()
     chrome = pictures["stock/chrome"][:, :, 3]

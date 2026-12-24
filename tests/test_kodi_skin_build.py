@@ -1,4 +1,5 @@
 import json
+import re
 import shutil
 import sys
 import xml.etree.ElementTree as ET
@@ -23,16 +24,15 @@ def built(skin_built):
     return skin_built
 
 
-def test_dp_become_the_units_of_each_canvas():
-    assert units(88, "uhd") == "264"
-    assert units(88, "xml") == "132"
-    assert units(5, "xml") == "7.5"
-    assert units(177.3333, "uhd") == "532"
-    assert units(-10, "xml") == "-15"
+def test_dp_become_the_units_of_the_windows():
+    assert units(88) == "132"
+    assert units(5) == "7.5"
+    assert units(177.3333) == "266"
+    assert units(-10) == "-15"
 
 
 @pytest.mark.parametrize("text, filled", [
-    ("<w>{{2+1}}</w>", "<w>9</w>"),
+    ("<w>{{2+1}}</w>", "<w>4.5</w>"),
     ('<repeat d="1..3">[[d]]</repeat>', "123"),
     ('<repeat a,b="(1,\'x\'),(2,\'y\')">[[a]][[b]] </repeat>', "1x 2y "),
     ('<repeat a="(1,2)"><repeat b="(3,4)">[[a*b]] </repeat></repeat>', "3 4 6 8 "),
@@ -41,13 +41,13 @@ def test_dp_become_the_units_of_each_canvas():
     ('<repeat n="()">gone</repeat>', ""),
 ])
 def test_template_forms(text, filled):
-    assert fill(text, {"name": "art"}, "uhd") == filled
+    assert fill(text, {"name": "art"}) == filled
 
 
 @pytest.mark.parametrize("text", ['<repeat d="1..2">', "</repeat>", "[[unknown]]", "[[__import__('os')]]", '<repeat a="3">x</repeat>'])
 def test_template_faults_are_reported(text):
     with pytest.raises(TemplateError):
-        fill(text, {}, "uhd")
+        fill(text, {})
 
 
 @pytest.mark.parametrize("density, width", [(1, 177.33), (2, 216), (3, 274), (4, 274), (5, 370.67)])
@@ -95,7 +95,7 @@ def test_characters_written_by_the_skin_are_in_its_font():
 
 def test_modified_estuary_files_have_dated_notices(built):
     notice = "Modified for LexMedia on 2026-12-19."
-    for name in ("addon.xml", "xml/Includes.xml", "uhd/Home.xml"):
+    for name in ("addon.xml", "xml/Includes.xml", "xml/Home.xml"):
         declaration, comment = (built / name).read_text().splitlines()[:2]
         assert declaration.startswith("<?xml ")
         assert comment == f"<!-- {notice} -->"
@@ -110,21 +110,14 @@ def test_built_skin_has_no_faults(built):
     assert faults(built) == []
 
 
-def test_both_canvases_hold_the_same_windows_at_three_to_one_and_a_half(built):
-    large, small = (ET.parse(built / folder / "VideoOSD.xml").getroot() for folder in ("uhd", "xml"))
-    sizes = [[float(node.text) for node in tree.iter("left") if node.text.strip("-").replace(".", "").isdigit()] for tree in (large, small)]
-    assert len(sizes[0]) == len(sizes[1]) > 20
-    assert all(abs(a - 2 * b) <= 1 for a, b in zip(*sizes))
-
-
 def control(built, number):
     """A control of home, wherever its include is kept."""
-    files = [built / "uhd/Home.xml", *sorted((built / "uhd").glob("Includes_LexMedia_*.xml"))]
+    files = [built / "xml/Home.xml", *sorted((built / "xml").glob("Includes_LexMedia_*.xml"))]
     return next(found for file in files if (found := ET.parse(file).getroot().find(f".//control[@id='{number}']")) is not None)
 
 
 def test_home_keeps_the_side_menu_that_the_remote_focuses(built):
-    assert "LM_SideMenu" in {node.get("content") for node in ET.parse(built / "uhd/Home.xml").getroot().iter("include")}
+    assert "LM_SideMenu" in {node.get("content") for node in ET.parse(built / "xml/Home.xml").getroot().iter("include")}
     assert control(built, 9000).get("type") == "group"
 
 
@@ -140,6 +133,20 @@ def test_addon_is_ours(built):
     assert "plezy" not in text.lower()
     resolutions = root.find("extension[@point='xbmc.gui.skin']").findall("res")
     assert [res.get("folder") for res in resolutions if res.get("default") == "true"] == ["xml"]
+
+
+def test_the_skin_is_built_once_and_names_no_4k_folder(built):
+    resolutions = ET.parse(built / "addon.xml").getroot().find("extension[@point='xbmc.gui.skin']").findall("res")
+    assert not [res for res in resolutions if (res.get("width"), res.get("height")) == ("3840", "2160")]
+    assert not (built / "uhd").exists()
+    assert not (built / "media/lexmedia/uhd").exists()
+
+
+def test_every_fine_texture_is_named_by_a_window_and_every_named_texture_exists(built):
+    named = {name for file in (built / "xml").glob("*.xml") for name in re.findall(r"(?<=[>\"])lexmedia/[^<\"$]+?\.png", file.read_text())}
+    fine = {f"lexmedia/fine/{file.name}" for file in (built / "media/lexmedia/fine").iterdir()}
+    assert fine and fine <= named
+    assert [name for name in sorted(named) if not (built / "media" / name).is_file()] == []
 
 
 def test_skin_requires_the_helper_version_of_the_helper(monkeypatch, tmp_path):
@@ -175,7 +182,7 @@ def test_kodi_catalog_assets(built, addon_id):
 def test_checker_sees_a_missing_texture_and_a_dead_end(built, tmp_path):
     copy = shutil.copytree(built, tmp_path / "skin")
     (copy / "media/lexmedia/icons/Home.png").unlink()
-    home = copy / "uhd/Home.xml"
+    home = copy / "xml/Home.xml"
     home.write_text(home.read_text().replace("<ondown>102</ondown>", "<ondown>777</ondown>"))
     found = "\n".join(faults(copy))
     assert "no texture lexmedia/icons/Home.png" in found
@@ -275,9 +282,9 @@ def copy_of(built, tmp_path):
 
 
 @pytest.mark.parametrize("file, old, new, fault", [
-    ("uhd/VideoFullScreen.xml", "<font>lm_caption</font>", "<font>lm_gone</font>", "uhd/VideoFullScreen.xml: no font lm_gone"),
+    ("xml/VideoFullScreen.xml", "<font>lm_caption</font>", "<font>lm_gone</font>", "xml/VideoFullScreen.xml: no font lm_gone"),
     ("xml/DialogButtonMenu.xml", "$LOCALIZE[13014]", "$LOCALIZE[31999]", "xml/DialogButtonMenu.xml: no string 31999"),
-    ("uhd/Home.xml", "$LOCALIZE[31950]", "$LOCALIZE[31998]", "uhd/Home.xml: no string 31998"),
+    ("xml/Home.xml", "$LOCALIZE[31950]", "$LOCALIZE[31998]", "xml/Home.xml: no string 31998"),
     ("xml/Custom_1109_TopBarOverlay.xml", "$VAR[SeekLabel]", "$VAR[SeekGone]", "xml/Custom_1109_TopBarOverlay.xml: no variable SeekGone"),
     ("xml/Font.xml", "LexMediaSans-Bold.ttf", "Gone.ttf", "xml/Font.xml: no font file Gone.ttf"),
 ])
@@ -293,7 +300,7 @@ def test_string_must_be_in_both_languages(built, tmp_path):
     copy = copy_of(built, tmp_path)
     po = copy / "language/resource.language.ru_ru/strings.po"
     po.write_text(po.read_text().replace('msgctxt "#31950"', 'msgctxt "#31997"'))
-    assert "uhd/Home.xml: no string 31950" in faults(copy)
+    assert "xml/Home.xml: no string 31950" in faults(copy)
 
 
 def test_only_credit_notices_name_plezy(built):
@@ -310,7 +317,7 @@ def test_licences_travel_with_the_skin(built):
 
 
 def test_home_default_focus_does_not_depend_on_a_row_with_content(built):
-    tree = ET.parse(built / "uhd/Home.xml").getroot()
+    tree = ET.parse(built / "xml/Home.xml").getroot()
     default = tree.find("defaultcontrol").text
     control = tree.find(f".//control[@id='{default}']")
     assert control.get("type") == "grouplist" and control.find("visible") is None

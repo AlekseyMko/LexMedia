@@ -239,11 +239,6 @@ def test_every_cyrillic_letter_stands_under_one_latin_one(built):
     assert json.loads(f"[{built.titles_with('C')}]") == ["C", "Ц", "Ч", "ц", "ч"]
 
 
-def test_custom_windows_load_from_both_canvases_without_a_clash():
-    from builder.assemble import STAND_IN, stand_in
-    assert stand_in('<window type="window" id="1140">\n<control id="50">') == f'<window type="window" id="{1140 + STAND_IN}">\n<control id="50">'
-
-
 def test_music_is_asked_in_the_spellings_kodi_tells_apart():
     assert search.spellings(" cat ") == ["cat"]
     assert search.spellings("") == []

@@ -26,25 +26,24 @@ from builder.template import fill
     ("dialogs/windows/EventLog.xml", "50"),
 ])
 def test_bottom_container_has_audio_only_bar_route(file, control):
-    window = ET.fromstring(fill((AREAS / file).read_text(), names("xml"), "xml"))
+    window = ET.fromstring(fill((AREAS / file).read_text(), names()))
     body = window.find(f".//control[@id='{control}']")
     if file in ("library/windows/MyVideoNav.xml", "music/windows/MyMusicNav.xml"):
         assert window.find(".//include[@content='LM_FilesList']/param[@name='id']").text == control
-        shared = ET.fromstring(fill((AREAS / "shared/includes.xml").read_text(), names("xml"), "xml"))
+        shared = ET.fromstring(fill((AREAS / "shared/includes.xml").read_text(), names()))
         body = shared.find("include[@name='LM_FilesList']/definition/control[@type='list']")
     assert body.find("include[@content='LM_DownToMiniPlayer']") is not None
     assert body.find("ondown").get("condition") is None
 
 
-@pytest.mark.parametrize("canvas", ["xml", "uhd"])
-def test_native_detail_return_only_restores_its_own_destination(canvas):
+def test_native_detail_return_only_restores_its_own_destination():
     source = (AREAS / "library/windows/Custom_1141_LexMediaPage.xml").read_text()
-    page = ET.fromstring(fill(source, names(canvas), canvas))
+    page = ET.fromstring(fill(source, names()))
     actions = [node for node in page.findall("onunload") if node.text in {
         "SetProperty(lm.return,1,home)", "LexMedia(page_done)"}]
     assert [node.text for node in actions] == ["LexMedia(page_done)", "SetProperty(lm.return,1,home)"]
     assert all(node.get("condition") == "$EXP[lm_native_detail_return]" for node in actions)
-    includes = ET.fromstring(fill((AREAS / "library/includes.xml").read_text(), names(canvas), canvas))
+    includes = ET.fromstring(fill((AREAS / "library/includes.xml").read_text(), names()))
     condition = includes.findtext("expression[@name='lm_native_detail_return']")
     assert "String.IsEmpty(Window(home).Property(lm.return))" in condition
     for window, origin in (("1140", "library"), ("1107", "search"), ("home", "home")):
@@ -57,7 +56,7 @@ def test_page_shelf_and_mini_player_have_distinct_ids():
 
 
 def test_show_has_separate_episode_and_season_menus_without_a_vertical_stop():
-    root = ET.fromstring(fill((AREAS / "library/includes.xml").read_text(), names("xml"), "xml"))
+    root = ET.fromstring(fill((AREAS / "library/includes.xml").read_text(), names()))
     rows = [node for node in root.findall("include") if node.get("name", "").startswith("LM_Episodes_")]
     assert rows
     for row in rows:
@@ -69,14 +68,14 @@ def test_show_has_separate_episode_and_season_menus_without_a_vertical_stop():
         assert seasons[-1] is buttons["859"]
         assert seasons.find("control[@id='821']/onright") is None
         assert row.find(".//control[@id='860']/onright").text == "861"
-    page = ET.fromstring(fill((AREAS / "library/windows/Custom_1141_LexMediaPage.xml").read_text(), names("xml"), "xml"))
+    page = ET.fromstring(fill((AREAS / "library/windows/Custom_1141_LexMediaPage.xml").read_text(), names()))
     header = next(node for node in page.findall(".//include[@content='LM_RoundButton']") if node.findtext("param[@name='id']") == "806")
     assert header.findtext("param[@name='click']") == "LexMedia(menu,page)"
     assert header.findtext("param[@name='next']") == "SetFocus($VAR[LM_HeaderMenuNext])"
 
 
 def test_conditional_down_records_the_source_before_the_bar():
-    root = ET.fromstring(fill((AREAS / "shared/includes.xml").read_text(), names("xml"), "xml"))
+    root = ET.fromstring(fill((AREAS / "shared/includes.xml").read_text(), names()))
     actions = root.findall("include[@name='LM_DownToMiniPlayer']/definition/ondown")
     assert [action.text for action in actions] == [
         "SetProperty(lm.before.bar,$INFO[System.CurrentControlID],home)", "8000"
@@ -104,7 +103,7 @@ def test_settings_bottom_routes_skip_hidden_rows_and_keep_no_audio_fallback():
 
 
 def test_mini_player_up_uses_only_the_saved_origin_when_present():
-    root = ET.fromstring(fill((AREAS / "music/includes.xml").read_text(), names("xml"), "xml"))
+    root = ET.fromstring(fill((AREAS / "music/includes.xml").read_text(), names()))
     player = root.find("include[@name='LM_MiniPlayer']")
     for control_id in range(8000, 8009):
         control = player.find(f".//control[@id='{control_id}']")
@@ -116,7 +115,7 @@ def test_mini_player_up_uses_only_the_saved_origin_when_present():
 
 
 def test_leaving_bar_for_a_menu_destination_discards_the_old_origin():
-    root = ET.fromstring(fill((AREAS / "shared/includes.xml").read_text(), names("xml"), "xml"))
+    root = ET.fromstring(fill((AREAS / "shared/includes.xml").read_text(), names()))
     item = root.find("include[@name='LM_MenuItem']")
     control = item.find(".//control[@type='button']")
     actions = [action.text for action in control.findall("onclick")]

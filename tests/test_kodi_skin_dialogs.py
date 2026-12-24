@@ -30,9 +30,8 @@ def skin(skin_built):
     return skin_built
 
 
-@pytest.mark.parametrize("canvas", ["xml", "uhd"])
-def test_versions_guards_only_the_running_skin(skin, canvas):
-    root = ET.parse(skin / canvas / "DialogAddonInfo.xml")
+def test_versions_guards_only_the_running_skin(skin):
+    root = ET.parse(skin / "xml" / "DialogAddonInfo.xml")
     pills = {p.findtext("param[@name='id']"): p for p in root.findall(".//include[@content='LM_Pill']")}
     matches = "String.IsEqual(ListItem.Property(Addon.ID),skin.lexmedia)"
     assert pills["14"].findtext("param[@name='visible']") == "!" + matches
@@ -46,59 +45,53 @@ def test_versions_guards_only_the_running_skin(skin, canvas):
 
 @pytest.mark.parametrize("window", sorted(KEPT_IDS))
 def test_a_window_keeps_the_controls_kodi_expects(skin, window):
-    for canvas in ("xml", "uhd"):
-        text = (skin / canvas / f"{window}.xml").read_text()
-        ids = {int(number) for number in re.findall(r'<control[^>]* id="(\d+)"', text)}
-        ids |= {int(number) for number in re.findall(r'<param name="id">(\d+)</param>', text)}
-        assert KEPT_IDS[window] <= ids, (canvas, KEPT_IDS[window] - ids)
+    text = (skin / "xml" / f"{window}.xml").read_text()
+    ids = {int(number) for number in re.findall(r'<control[^>]* id="(\d+)"', text)}
+    ids |= {int(number) for number in re.findall(r'<param name="id">(\d+)</param>', text)}
+    assert KEPT_IDS[window] <= ids, KEPT_IDS[window] - ids
 
 
 @pytest.mark.parametrize("window, key", [("DialogNumeric", "23"), ("DialogKeyboard", "8")])
 def test_backspace_is_a_sign_and_not_squeezed(skin, window, key):
-    for canvas in ("xml", "uhd"):
-        button = ET.parse(skin / canvas / f"{window}.xml").find(f".//control[@id='{key}']")
-        signs = {button.findtext(f"textureradio{state}{focus}") for state in ("on", "off") for focus in ("focus", "nofocus")}
-        assert signs == {"lexmedia/icons/Backspace.png"} and button.find("label") is None
-        width, height, left, top = (float(button.findtext(name)) for name in ("radiowidth", "radioheight", "radioposx", "radioposy"))
-        assert width == height
-        assert abs(left * 2 + width - float(button.findtext("width"))) <= 1 and abs(top * 2 + height - float(button.findtext("height"))) <= 1
+    button = ET.parse(skin / "xml" / f"{window}.xml").find(f".//control[@id='{key}']")
+    signs = {button.findtext(f"textureradio{state}{focus}") for state in ("on", "off") for focus in ("focus", "nofocus")}
+    assert signs == {"lexmedia/icons/Backspace.png"} and button.find("label") is None
+    width, height, left, top = (float(button.findtext(name)) for name in ("radiowidth", "radioheight", "radioposx", "radioposy"))
+    assert width == height
+    assert abs(left * 2 + width - float(button.findtext("width"))) <= 1 and abs(top * 2 + height - float(button.findtext("height"))) <= 1
     assert (skin / "media/lexmedia/icons/Backspace.png").exists()
 
 
 def test_the_buttons_below_the_number_pad_keep_one_height(skin):
-    for canvas in ("xml", "uhd"):
-        window = ET.parse(skin / canvas / "DialogNumeric.xml")
-        done = next(node for node in window.iter("include") if node.get("content") == "LM_Pill")
-        assert window.find(".//control[@id='23']").find("animation") is None
-        assert done.find("param[@name='grows']").text == "false"
-        pill = ET.parse(skin / canvas / "Includes_LexMedia_Dialogs.xml").find("include[@name='LM_Pill']")
-        assert pill.find("param[@name='grows']").text == "true"
-        assert pill.find(".//animation").get("condition").startswith("$PARAM[grows] + ")
+    window = ET.parse(skin / "xml" / "DialogNumeric.xml")
+    done = next(node for node in window.iter("include") if node.get("content") == "LM_Pill")
+    assert window.find(".//control[@id='23']").find("animation") is None
+    assert done.find("param[@name='grows']").text == "false"
+    pill = ET.parse(skin / "xml" / "Includes_LexMedia_Dialogs.xml").find("include[@name='LM_Pill']")
+    assert pill.find("param[@name='grows']").text == "true"
+    assert pill.find(".//animation").get("condition").startswith("$PARAM[grows] + ")
 
 
 def test_the_old_number_is_grey_until_one_is_typed(skin):
-    for canvas in ("xml", "uhd"):
-        window = ET.parse(skin / canvas / "DialogNumeric.xml")
-        typed = window.find(".//control[@id='4']")
-        old = next(node for node in window.iter("control") if node.findtext("label") == "$INFO[Window(home).Property(lm.number)]")
-        assert old.findtext("visible") == "String.IsEmpty(Control.GetLabel(4))"
-        assert old.findtext("textcolor") == "$VAR[LM_SheetMuted]" != typed.findtext("textcolor")
-        assert [old.findtext(name) for name in ("left", "top", "width", "height", "font")] == [typed.findtext(name) for name in ("left", "top", "width", "height", "font")]
+    window = ET.parse(skin / "xml" / "DialogNumeric.xml")
+    typed = window.find(".//control[@id='4']")
+    old = next(node for node in window.iter("control") if node.findtext("label") == "$INFO[Window(home).Property(lm.number)]")
+    assert old.findtext("visible") == "String.IsEmpty(Control.GetLabel(4))"
+    assert old.findtext("textcolor") == "$VAR[LM_SheetMuted]" != typed.findtext("textcolor")
+    assert [old.findtext(name) for name in ("left", "top", "width", "height", "font")] == [typed.findtext(name) for name in ("left", "top", "width", "height", "font")]
 
 
 def test_the_background_progress_stays_while_the_volume_is_shown(skin):
     """Kodi keeps the volume bar open for as long as the sound is muted."""
-    for canvas in ("xml", "uhd"):
-        assert ET.parse(skin / canvas / "DialogExtendedProgressBar.xml").find(".//visible") is None
+    assert ET.parse(skin / "xml" / "DialogExtendedProgressBar.xml").find(".//visible") is None
 
 
 def test_reboot_to_android_requires_an_android_partition(skin):
     import xml.etree.ElementTree as ET
 
-    for canvas in ("xml", "uhd"):
-        menu = ET.parse(skin / canvas / "DialogButtonMenu.xml")
-        item = next(node for node in menu.iter("item") if node.findtext("label") == "$LOCALIZE[31790]")
-        assert item.findtext("visible") == 'System.PathExist("/dev/system") | System.PathExist("/dev/userdata") | System.PathExist("/dev/data")'
+    menu = ET.parse(skin / "xml" / "DialogButtonMenu.xml")
+    item = next(node for node in menu.iter("item") if node.findtext("label") == "$LOCALIZE[31790]")
+    assert item.findtext("visible") == 'System.PathExist("/dev/system") | System.PathExist("/dev/userdata") | System.PathExist("/dev/data")'
 
 
 def test_the_stock_pictures_are_drawn_again(skin):
@@ -115,27 +108,25 @@ def test_no_dialog_names_plezy(skin):
 def test_a_notification_is_centered_at_every_text_width(skin):
     import xml.etree.ElementTree as ET
 
-    for canvas in ("xml", "uhd"):
-        root = ET.parse(skin / canvas / "DialogNotification.xml").getroot()
-        row = next(g for g in root.iter("control") if g.find("control[@id='403']") is not None)
-        pill = row.find("control[@id='403']")
-        frame = root.find("controls/control")
-        assert row.get("type") == "grouplist", canvas
-        assert row.findtext("orientation") == "horizontal", canvas
-        assert row.findtext("align") == "center", canvas
-        assert row.findtext("left") == "0", canvas
-        assert row.findtext("width") == frame.findtext("width"), canvas
-        assert pill.find("centerleft") is None and pill.find("left") is None, canvas
-        assert pill.findtext("width") == "auto", canvas
+    root = ET.parse(skin / "xml" / "DialogNotification.xml").getroot()
+    row = next(g for g in root.iter("control") if g.find("control[@id='403']") is not None)
+    pill = row.find("control[@id='403']")
+    frame = root.find("controls/control")
+    assert row.get("type") == "grouplist"
+    assert row.findtext("orientation") == "horizontal"
+    assert row.findtext("align") == "center"
+    assert row.findtext("left") == "0"
+    assert row.findtext("width") == frame.findtext("width")
+    assert pill.find("centerleft") is None and pill.find("left") is None
+    assert pill.findtext("width") == "auto"
 
 
 def test_a_pill_leaves_left_and_right_to_its_grouplist(skin):
     """Kodi keeps an empty <onleft> as an action, and a grouplist then no longer gives its own: Left from the keyboard's buttons led nowhere."""
     import xml.etree.ElementTree as ET
 
-    for canvas in ("xml", "uhd"):
-        includes = ET.parse(skin / canvas / "Includes_LexMedia_Dialogs.xml").getroot()
-        pill = includes.find("include[@name='LM_Pill']/definition/control")
-        assert pill.find("onleft") is None and pill.find("onright") is None, canvas
-        keys = ET.parse(skin / canvas / "DialogKeyboard.xml").getroot()
-        assert keys.find(".//control[@id='95200']").findtext("onleft") == "78500", canvas
+    includes = ET.parse(skin / "xml" / "Includes_LexMedia_Dialogs.xml").getroot()
+    pill = includes.find("include[@name='LM_Pill']/definition/control")
+    assert pill.find("onleft") is None and pill.find("onright") is None
+    keys = ET.parse(skin / "xml" / "DialogKeyboard.xml").getroot()
+    assert keys.find(".//control[@id='95200']").findtext("onleft") == "78500"

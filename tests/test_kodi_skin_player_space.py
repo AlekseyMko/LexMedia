@@ -1,11 +1,8 @@
 import xml.etree.ElementTree as ET
 
-import pytest
 
-
-@pytest.mark.parametrize("canvas", ["xml", "uhd"])
-def test_player_space_follows_audio_on_every_side_menu_page(skin_built, canvas):
-    folder = skin_built / canvas
+def test_player_space_follows_audio_on_every_side_menu_page(skin_built):
+    folder = skin_built / "xml"
     checked = set()
     for path in folder.glob("*.xml"):
         window = ET.parse(path).getroot()
@@ -41,9 +38,8 @@ def test_player_space_follows_audio_on_every_side_menu_page(skin_built, canvas):
         assert window.find(".//include[@content='LM_PlayerScroll']") is not None, name
 
 
-@pytest.mark.parametrize("canvas", ["xml", "uhd"])
-def test_root_tracks_toolbar_stays_above_the_scrolling_list(skin_built, canvas):
-    folder = skin_built / canvas
+def test_root_tracks_toolbar_stays_above_the_scrolling_list(skin_built):
+    folder = skin_built / "xml"
     music = ET.parse(folder / "MyMusicNav.xml")
     includes = ET.parse(folder / "Includes_LexMedia_Music.xml")
     chips = next(group for group in music.iter("control") if any(node.text == "LM_LibraryHead_music" for node in group.findall("include")))

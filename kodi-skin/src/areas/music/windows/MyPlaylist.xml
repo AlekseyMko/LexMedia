@@ -48,7 +48,7 @@
 					<control type="image">
 						<width>{{396.6667}}</width>
 						<height>{{396.6667}}</height>
-						<texture colordiffuse="lm_surfaceHigh">lexmedia/[[canvas]]/[[mask]].png</texture>
+						<texture colordiffuse="lm_surfaceHigh">lexmedia/xml/[[mask]].png</texture>
 						<visible>[[when]]</visible>
 					</control>
 					</repeat>
@@ -65,7 +65,7 @@
 						<width>{{396.6667}}</width>
 						<height>{{396.6667}}</height>
 						<aspectratio scalediffuse="false">[[fit]]</aspectratio>
-						<texture background="true" diffuse="lexmedia/[[canvas]]/[[mask]].png">$VAR[LM_NowCover]</texture>
+						<texture background="true" diffuse="lexmedia/xml/[[mask]].png">$VAR[LM_NowCover]</texture>
 						<visible>[[when]] + [[shown]]</visible>
 					</control>
 					</repeat>
@@ -178,7 +178,7 @@
 							<param name="height">{{6}}</param>
 							<param name="colour">lm_text</param>
 							<param name="border">{{3}}</param>
-							<param name="texture">lexmedia/[[canvas]]/bar6.png</param>
+							<param name="texture">lexmedia/xml/bar6.png</param>
 						</include>
 					</control>
 					<control type="button" id="701">
@@ -198,16 +198,16 @@
 						<top>{{8.7}}</top>
 						<width>{{618}}</width>
 						<height>{{6}}</height>
-						<texture border="{{3}}" colordiffuse="lm_text">lexmedia/[[canvas]]/bar6.png</texture>
+						<texture border="{{3}}" colordiffuse="lm_text">lexmedia/xml/bar6.png</texture>
 						<animation effect="fade" start="30" end="30" time="0" condition="true">Conditional</animation>
 					</control>
 					<control type="progress">
 						<top>{{8.7}}</top>
 						<width>{{618}}</width>
 						<height>{{6}}</height>
-						<texturebg border="{{3}}" colordiffuse="00FFFFFF">lexmedia/[[canvas]]/bar6.png</texturebg>
+						<texturebg border="{{3}}" colordiffuse="00FFFFFF">lexmedia/xml/bar6.png</texturebg>
 						<lefttexture/>
-						<midtexture border="{{3}}" colordiffuse="lm_text">lexmedia/[[canvas]]/bar6.png</midtexture>
+						<midtexture border="{{3}}" colordiffuse="lm_text">lexmedia/xml/bar6.png</midtexture>
 						<righttexture/>
 						<overlaytexture/>
 						<info>Player.SeekBar</info>
@@ -219,9 +219,9 @@
 						<top>{{4.7}}</top>
 						<width>{{632}}</width>
 						<height>{{14}}</height>
-						<texturesliderbar colordiffuse="00FFFFFF">lexmedia/[[canvas]]/knob14.png</texturesliderbar>
-						<textureslidernib colordiffuse="$VAR[LM_Knob]">lexmedia/[[canvas]]/knob14.png</textureslidernib>
-						<textureslidernibfocus colordiffuse="lm_text">lexmedia/[[canvas]]/knob14.png</textureslidernibfocus>
+						<texturesliderbar colordiffuse="00FFFFFF">lexmedia/xml/knob14.png</texturesliderbar>
+						<textureslidernib colordiffuse="$VAR[LM_Knob]">lexmedia/xml/knob14.png</textureslidernib>
+						<textureslidernibfocus colordiffuse="lm_text">lexmedia/xml/knob14.png</textureslidernibfocus>
 						<info>Player.SeekBar</info>
 						<action>seek</action>
 						<onup>709</onup>
@@ -519,12 +519,12 @@
 							<control type="image">
 								<width>{{938}}</width>
 								<height>{{64}}</height>
-								<texture border="{{4}}" colordiffuse="lm_surfaceHigh">lexmedia/[[canvas]]/box4.png</texture>
+								<texture border="{{4}}" colordiffuse="lm_surfaceHigh">lexmedia/xml/box4.png</texture>
 							</control>
 							<control type="image">
 								<width>{{938}}</width>
 								<height>{{64}}</height>
-								<texture border="{{4}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/box4.png</texture>
+								<texture border="{{4}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/box4.png</texture>
 								<visible>[[focus]]</visible>
 							</control>
 							<control type="image">
@@ -533,7 +533,7 @@
 								<width>{{44}}</width>
 								<height>{{44}}</height>
 								<aspectratio scalediffuse="false">scale</aspectratio>
-								<texture background="true" diffuse="lexmedia/[[canvas]]/mask_mini.png">$VAR[LM_RowCover]</texture>
+								<texture background="true" diffuse="lexmedia/xml/mask_mini.png">$VAR[LM_RowCover]</texture>
 							</control>
 							<control type="group">
 								<left>{{12}}</left>
@@ -542,7 +542,7 @@
 								<control type="image">
 									<width>{{44}}</width>
 									<height>{{44}}</height>
-									<texture colordiffuse="A6000000">lexmedia/[[canvas]]/mask_mini.png</texture>
+									<texture colordiffuse="A6000000">lexmedia/xml/mask_mini.png</texture>
 								</control>
 								<control type="group">
 									<left>{{13}}</left>

@@ -91,8 +91,8 @@
 				<focusedcolor>$VAR[LM_SheetFillInk]</focusedcolor>
 				<textoffsetx>{{16}}</textoffsetx>
 				<aligny>center</aligny>
-				<texturefocus border="{{12}}" colordiffuse="$VAR[LM_SheetFill]">lexmedia/[[canvas]]/box12.png</texturefocus>
-				<texturenofocus border="{{12}}" colordiffuse="$VAR[LM_SheetHigh]">lexmedia/[[canvas]]/box12.png</texturenofocus>
+				<texturefocus border="{{12}}" colordiffuse="$VAR[LM_SheetFill]">lexmedia/xml/box12.png</texturefocus>
+				<texturenofocus border="{{12}}" colordiffuse="$VAR[LM_SheetHigh]">lexmedia/xml/box12.png</texturenofocus>
 				<label></label>
 				<onleft>noop</onleft>
 				<onright>noop</onright>

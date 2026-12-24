@@ -335,7 +335,7 @@
 				<top>{{78+2/3}}</top>
 				<width>{{24}}</width>
 				<height>{{612}}</height>
-				<texture border="0,{{11}},0,{{11}}" colordiffuse="lm_surfaceHigh">lexmedia/[[canvas]]/pill24.png</texture>
+				<texture border="0,{{11}},0,{{11}}" colordiffuse="lm_surfaceHigh">lexmedia/xml/pill24.png</texture>
 				<visible>$EXP[lm_rail]</visible>
 			</control>
 			<control type="list" id="60">

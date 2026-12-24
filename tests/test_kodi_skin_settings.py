@@ -48,7 +48,7 @@ def test_every_generated_file_is_current():
 
 
 def test_nothing_of_the_original_is_named_in_the_pages():
-    text = " ".join(pages.page_window(page, "xml") for page in pages.WINDOWS) + pages.surface_xml("xml")
+    text = " ".join(pages.page_window(page) for page in pages.WINDOWS) + pages.surface_xml()
     assert "given" not in text.lower()
 
 
@@ -59,7 +59,7 @@ def test_options_of_a_choice_are_in_both_languages():
 
 
 def test_a_page_window_is_built_for_every_page_and_is_balanced():
-    for text in [*(pages.page_window(page, "xml") for page in pages.WINDOWS), pages.surface_xml("xml")]:
+    for text in [*(pages.page_window(page) for page in pages.WINDOWS), pages.surface_xml()]:
         assert text.count("<control ") == text.count("</control>") + len(re.findall(r"<control [^>]*/>", text))
         assert "{{" not in text
 
@@ -90,7 +90,7 @@ def test_every_number_setting_is_in_the_test_above():
 
 def hub_pane():
     import xml.etree.ElementTree as ET
-    return next(node for node in ET.fromstring(pages.surface_xml("xml")).iter("control") if node.get("id") == str(pages.PANE))
+    return next(node for node in ET.fromstring(pages.surface_xml()).iter("control") if node.get("id") == str(pages.PANE))
 
 
 def test_library_reentry_restores_the_shortcut_section(skin_built):
@@ -123,15 +123,14 @@ def test_left_pane_skips_the_auto_hide_row_while_it_is_off():
     assert [(node.get("condition"), node.text) for node in below.findall("onup")] == [(rows[7]["enabled"], str(ids["auto_hide_playback_info"])), (None, str(ids["show_playback_info"]))]
 
 
-@pytest.mark.parametrize("canvas", ["xml", "uhd"])
 @pytest.mark.parametrize("source", ["Includes_LexMedia_Settings.xml"])
-def test_advanced_offers_the_coreelec_settings_only_where_the_addon_is_enabled(skin_built, canvas, source):
+def test_advanced_offers_the_coreelec_settings_only_where_the_addon_is_enabled(skin_built, source):
     import xml.etree.ElementTree as ET
     shown = "System.AddonIsEnabled(service.coreelec.settings)"
     rows = pages.page_rows("advanced")
     names = [row["id"] for row in rows]
     assert names.index("advanced_coreelec") == names.index("advanced_systemsettings") + 1
-    window = ET.parse(skin_built / canvas / source)
+    window = ET.parse(skin_built / "xml" / source)
     buttons = {node.findall("onclick")[-1].text: node for node in window.iter("control") if node.get("type") == "button" and node.find("onclick") is not None}
     row = buttons["RunAddon(service.coreelec.settings)"]
     assert row.findtext("visible") == shown

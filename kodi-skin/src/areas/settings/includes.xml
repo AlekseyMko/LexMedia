@@ -54,7 +54,7 @@
 		</definition>
 	</include>
 	<include name="LM_MenuStrip">
-		[[menu_strip(canvas)]]
+		[[menu_strip()]]
 	</include>
 [[setting_variables()]]
 	<include name="LM_Sheet">
@@ -111,5 +111,5 @@
 			</control>
 		</definition>
 	</include>
-	<include name="LM_SettingsSurface">[[surface_xml(canvas)]]</include>
+	<include name="LM_SettingsSurface">[[surface_xml()]]</include>
 </includes>

@@ -31,19 +31,18 @@ def test_home_manage_libraries_is_after_refresh_in_every_order(skin_built):
         assert ways[117][0][0] == (116, "true") and ways[117][1] == ()
         assert all(condition == f"!Skin.HasSetting({home.CHIP_FLAGS[chip]})" for chip, condition in ways[116][0])
 
-    for canvas in ("xml", "uhd"):
-        folder = skin_built / canvas
-        row = ET.parse(folder / "Home.xml").find(".//control[@id='110']")
-        width, gap = float(row.findtext("width")), float(row.findtext("itemgap"))
-        includes = ET.parse(folder / "Includes_LexMedia_Home.xml")
-        for variant in includes.findall("include"):
-            if not variant.get("name", "").startswith("LM_Chips_"):
-                continue
-            groups = variant.findall("control")
-            assert [group.get("id") for group in groups[-2:]] == ["1116", "1117"]
-            button = groups[-1].find("control[@id='117']")
-            assert any(action.text == "NotifyAll(script.lexmedia,manage_libraries)" for action in button.findall("onclick"))
-            assert sum(float(group.findtext("width")) for group in groups) + gap * (len(groups) - 1) <= width
+    folder = skin_built / "xml"
+    row = ET.parse(folder / "Home.xml").find(".//control[@id='110']")
+    width, gap = float(row.findtext("width")), float(row.findtext("itemgap"))
+    includes = ET.parse(folder / "Includes_LexMedia_Home.xml")
+    for variant in includes.findall("include"):
+        if not variant.get("name", "").startswith("LM_Chips_"):
+            continue
+        groups = variant.findall("control")
+        assert [group.get("id") for group in groups[-2:]] == ["1116", "1117"]
+        button = groups[-1].find("control[@id='117']")
+        assert any(action.text == "NotifyAll(script.lexmedia,manage_libraries)" for action in button.findall("onclick"))
+        assert sum(float(group.findtext("width")) for group in groups) + gap * (len(groups) - 1) <= width
 
 
 def test_the_music_sheet_follows_the_order_and_leaves_hidden_ones_out():
@@ -63,7 +62,7 @@ def test_the_menu_passes_over_a_library_that_is_not_shown():
 
 def test_every_order_has_its_side_menu(skin_built):
     built = skin_built
-    shared_text = (built / "uhd/Includes_LexMedia_Shared.xml").read_text()
+    shared_text = (built / "xml/Includes_LexMedia_Shared.xml").read_text()
     assert len(set(re.findall(r'<include name="LM_MenuLibs_(\d{4})">', shared_text))) == 24
 
 
@@ -89,7 +88,7 @@ def test_one_icon_per_library_type_in_menu_chips_and_picker():
 
 
 def test_the_libraries_entry_gives_way_to_the_libraries_in_the_menu(skin_built):
-    includes = ET.parse(skin_built / "uhd/Includes_LexMedia_Shared.xml")
+    includes = ET.parse(skin_built / "xml/Includes_LexMedia_Shared.xml")
     variants = [variant for variant in includes.findall("include") if variant.get("name", "").startswith("LM_MenuLibs_")]
     assert len(variants) == 24
     for variant in variants:
@@ -117,37 +116,36 @@ def test_the_libraries_entry_gives_way_to_the_libraries_in_the_menu(skin_built):
 
 
 def test_up_and_down_follow_every_visible_side_menu_entry(skin_built):
-    for canvas in ("xml", "uhd"):
-        includes = ET.parse(skin_built / canvas / "Includes_LexMedia_Shared.xml")
-        template = includes.find("include[@name='LM_MenuItem']")
-        defaults = {p.get("name"): p.text for p in template.findall("param")}
-        # Follow the actions in the order Kodi sees them, including the final unconditional target.
-        directions = {}
-        for direction in ("up", "down"):
-            actions = template.findall(f".//on{direction}")
-            directions[direction] = [(a.get("condition", "")[7:-1], a.text[7:-1]) for a in actions if a.text.startswith("$PARAM[")]
+    includes = ET.parse(skin_built / "xml" / "Includes_LexMedia_Shared.xml")
+    template = includes.find("include[@name='LM_MenuItem']")
+    defaults = {p.get("name"): p.text for p in template.findall("param")}
+    # Follow the actions in the order Kodi sees them, including the final unconditional target.
+    directions = {}
+    for direction in ("up", "down"):
+        actions = template.findall(f".//on{direction}")
+        directions[direction] = [(a.get("condition", "")[7:-1], a.text[7:-1]) for a in actions if a.text.startswith("$PARAM[")]
 
-        for digits in shared.orders():
-            variant = includes.find(f"include[@name='LM_MenuLibs_{digits}']")
-            entries = {}
-            for item in variant.iter("include"):
-                if item.get("content") == "LM_MenuItem":
-                    params = defaults | {p.get("name"): p.text for p in item.findall("param")}
-                    entries[params["id"]] = params
-            libraries = shared.menu_libraries(digits)
-            for shortcuts, live_tv, favourites, audio in product((False, True), repeat=4):
-                for mask in range(1 << len(libraries) if shortcuts else 1):
-                    shown = {"true": True, "false": False, "$EXP[lm_bar]": audio, "Skin.HasSetting(no_menu_libraries)": not shortcuts,
-                             "$EXP[lm_menu_libs]": shortcuts, "$EXP[lm_menu_live_tv]": live_tv, "$EXP[lm_menu_favourites]": favourites}
-                    for i, (name, *_) in enumerate(libraries):
-                        shown[f"$EXP[lm_menulib_{name}]"] = bool(mask & (1 << i))
-                    visible = [key for key, entry in entries.items() if shown[entry["visible"]]]
-                    for upper, lower in zip(visible, visible[1:]):
-                        for key, direction, expected in ((upper, "down", lower), (lower, "up", upper)):
-                            entry = entries[key]
-                            target = next(entry[to] for condition, to in directions[direction]
-                                          if not condition or all(shown[part] for part in entry[condition].split(" + ")))
-                            assert target == expected, (canvas, digits, visible, key, direction)
+    for digits in shared.orders():
+        variant = includes.find(f"include[@name='LM_MenuLibs_{digits}']")
+        entries = {}
+        for item in variant.iter("include"):
+            if item.get("content") == "LM_MenuItem":
+                params = defaults | {p.get("name"): p.text for p in item.findall("param")}
+                entries[params["id"]] = params
+        libraries = shared.menu_libraries(digits)
+        for shortcuts, live_tv, favourites, audio in product((False, True), repeat=4):
+            for mask in range(1 << len(libraries) if shortcuts else 1):
+                shown = {"true": True, "false": False, "$EXP[lm_bar]": audio, "Skin.HasSetting(no_menu_libraries)": not shortcuts,
+                         "$EXP[lm_menu_libs]": shortcuts, "$EXP[lm_menu_live_tv]": live_tv, "$EXP[lm_menu_favourites]": favourites}
+                for i, (name, *_) in enumerate(libraries):
+                    shown[f"$EXP[lm_menulib_{name}]"] = bool(mask & (1 << i))
+                visible = [key for key, entry in entries.items() if shown[entry["visible"]]]
+                for upper, lower in zip(visible, visible[1:]):
+                    for key, direction, expected in ((upper, "down", lower), (lower, "up", upper)):
+                        entry = entries[key]
+                        target = next(entry[to] for condition, to in directions[direction]
+                                      if not condition or all(shown[part] for part in entry[condition].split(" + ")))
+                        assert target == expected, (digits, visible, key, direction)
 
 
 def test_radio_opened_through_libraries_marks_libraries():
@@ -163,7 +161,7 @@ def param_of(item, name):
 
 
 def test_the_favourites_entry_stands_before_search_in_every_order(skin_built):
-    includes = ET.parse(skin_built / "uhd/Includes_LexMedia_Shared.xml")
+    includes = ET.parse(skin_built / "xml/Includes_LexMedia_Shared.xml")
     variants = [variant for variant in includes.findall("include") if variant.get("name", "").startswith("LM_MenuLibs_")]
     assert len(variants) == 24
     for variant in variants:
@@ -181,24 +179,22 @@ def test_the_favourites_entry_stands_before_search_in_every_order(skin_built):
 
 
 def test_favourites_is_a_section_with_the_side_menu_and_music_cards(skin_built):
-    for canvas in ("xml", "uhd"):
-        window = ET.parse(skin_built / canvas / "MyFavourites.xml").getroot()
-        assert window.findtext("defaultcontrol") == "50" and window.findtext("views") == "50"
-        assert any(item.get("content") == "LM_SideMenu" for item in window.iter("include"))
-        panel = window.find(".//control[@id='50']")
-        assert panel.get("type") == "panel"
-        assert sorted(item.get("content") for item in panel.findall("include")) == [f"LM_MusicGrid_{d}" for d in range(1, 6)]
-        assert [action.text for action in panel.findall("onleft")][-1] == "9000"
-    shared_text = (skin_built / "uhd/Includes_LexMedia_Shared.xml").read_text()
+    window = ET.parse(skin_built / "xml" / "MyFavourites.xml").getroot()
+    assert window.findtext("defaultcontrol") == "50" and window.findtext("views") == "50"
+    assert any(item.get("content") == "LM_SideMenu" for item in window.iter("include"))
+    panel = window.find(".//control[@id='50']")
+    assert panel.get("type") == "panel"
+    assert sorted(item.get("content") for item in panel.findall("include")) == [f"LM_MusicGrid_{d}" for d in range(1, 6)]
+    assert [action.text for action in panel.findall("onleft")][-1] == "9000"
+    shared_text = (skin_built / "xml/Includes_LexMedia_Shared.xml").read_text()
     assert '<expression name="lm_section_9007">Window.IsActive(favouritesbrowser) + $EXP[lm_menu_favourites]</expression>' in shared_text
 
 
 def test_empty_favourites_show_the_message_instead_of_the_parent_item(skin_built):
     """With no favourites Kodi still lists a ".." item: the panel fades out while the message shows, and stays focusable."""
-    for canvas in ("xml", "uhd"):
-        window = ET.parse(skin_built / canvas / "MyFavourites.xml").getroot()
-        panel = window.find(".//control[@id='50']")
-        message = next(group for group in window.iter("control") if group.get("type") == "group" and any(label.findtext("label") == "$LOCALIZE[31945]" for label in group.findall("control")))
-        hidden = [node.get("condition") for node in panel.findall("animation") if node.text == "Conditional"]
-        assert hidden == [message.findtext("visible")]
-        assert panel.find("visible") is None
+    window = ET.parse(skin_built / "xml" / "MyFavourites.xml").getroot()
+    panel = window.find(".//control[@id='50']")
+    message = next(group for group in window.iter("control") if group.get("type") == "group" and any(label.findtext("label") == "$LOCALIZE[31945]" for label in group.findall("control")))
+    hidden = [node.get("condition") for node in panel.findall("animation") if node.text == "Conditional"]
+    assert hidden == [message.findtext("visible")]
+    assert panel.find("visible") is None

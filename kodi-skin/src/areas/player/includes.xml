@@ -106,8 +106,8 @@
 					<font>lm_menu</font>
 					<textcolor>FF000000</textcolor>
 					<focusedcolor>FF000000</focusedcolor>
-					<texturefocus border="{{44}},0,{{24}},0">lexmedia/[[canvas]]/prompt_[[picture]].png</texturefocus>
-					<texturenofocus border="{{44}},0,{{24}},0">lexmedia/[[canvas]]/prompt_[[picture]].png</texturenofocus>
+					<texturefocus border="{{44}},0,{{24}},0">lexmedia/xml/prompt_[[picture]].png</texturefocus>
+					<texturenofocus border="{{44}},0,{{24}},0">lexmedia/xml/prompt_[[picture]].png</texturenofocus>
 					<label>$INFO[Window(home).Property(lm.prompt.text)]</label>
 					<onclick>LexMedia(prompt)</onclick>
 				</control>

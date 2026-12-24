@@ -36,7 +36,7 @@
 			<scrolltime tween="cubic" easing="out">300</scrolltime>
 			<repeat look="('item','focused')">
 			<[[look]]layout width="{{160}}" height="{{190}}">
-				[[piece("avatar", canvas, x=32, y=20, w=96, add="false", ring="false" if look == "item" else "Control.HasFocus(52)")]]
+				[[piece("avatar", x=32, y=20, w=96, add="false", ring="false" if look == "item" else "Control.HasFocus(52)")]]
 				<control type="label">
 					<left>{{4}}</left>
 					<top>{{132}}</top>

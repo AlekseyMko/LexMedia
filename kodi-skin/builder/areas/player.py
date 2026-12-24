@@ -32,7 +32,7 @@ def prompt(px, path):
     return out
 
 
-def canvas_textures(scale, px):
+def shape_textures(px):
     put = {f"bar{bar}": shapes.rounded(px(bar) + 4, px(bar), px(bar) / 2) for bar in (4, 8)}
     put |= {f"chapter{bar}": np.ones((px(bar), px(2))) for bar in (4, 6, 8)}
     put |= {f"thumb{thumb}": shapes.rounded(px(thumb), px(thumb), px(thumb) / 2) for thumb in (12, 16)}

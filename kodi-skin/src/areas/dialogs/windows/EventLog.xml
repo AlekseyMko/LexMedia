@@ -22,7 +22,7 @@
 			<scrolltime tween="cubic" easing="out">200</scrolltime>
 			<control type="togglebutton" id="4">
 				<width>{{menu}}</width>
-				[[piece("face", canvas, h=48, radius=12, rest="01000000")]]
+				[[piece("face", h=48, radius=12, rest="01000000")]]
 				<altlabel>$LOCALIZE[31032]: $LOCALIZE[585]</altlabel>
 				<label>$LOCALIZE[31032]: $LOCALIZE[584]</label>
 			</control>
@@ -32,8 +32,8 @@
 				<repeat f="(1,) if id == 22 else ()">
 				<textwidth>{{menu - 64 + 8}}</textwidth>
 				</repeat>
-				[[piece("face", canvas, h=48, radius=12, rest="01000000")]]
-				[[ piece("switch", canvas, w=menu) if id == 22 else "" ]]
+				[[piece("face", h=48, radius=12, rest="01000000")]]
+				[[ piece("switch", w=menu) if id == 22 else "" ]]
 				<label>[[label]]</label>
 				[[ '<onclick>ActivateWindow(systemsettings,logging)</onclick>' if id == 501 else '' ]]
 			</control>
@@ -60,7 +60,7 @@
 				<control type="image">
 					<width>{{log}}</width>
 					<height>{{72}}</height>
-					<texture border="{{12}}" colordiffuse="$VAR[LM_SheetFill]">lexmedia/[[canvas]]/box12.png</texture>
+					<texture border="{{12}}" colordiffuse="$VAR[LM_SheetFill]">lexmedia/xml/box12.png</texture>
 					<visible>Control.HasFocus(50)</visible>
 				</control>
 				</repeat>

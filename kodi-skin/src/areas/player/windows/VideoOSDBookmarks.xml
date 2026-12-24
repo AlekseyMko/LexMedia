@@ -64,7 +64,7 @@
 					<control type="image">
 						<width>{{432}}</width>
 						<height>{{74}}</height>
-						<texture border="{{12}}" colordiffuse="$VAR[LM_RowFill]">lexmedia/[[canvas]]/box12.png</texture>
+						<texture border="{{12}}" colordiffuse="$VAR[LM_RowFill]">lexmedia/xml/box12.png</texture>
 					</control>
 					</repeat>
 					<control type="image">
@@ -73,7 +73,7 @@
 						<width>{{96}}</width>
 						<height>{{54}}</height>
 						<aspectratio scalediffuse="false">scale</aspectratio>
-						<texture background="true" diffuse="lexmedia/[[canvas]]/mask_chapter.png" fallback="lexmedia/white.png">$INFO[ListItem.Art(thumb)]</texture>
+						<texture background="true" diffuse="lexmedia/xml/mask_chapter.png" fallback="lexmedia/white.png">$INFO[ListItem.Art(thumb)]</texture>
 					</control>
 					<control type="label">
 						<left>{{124}}</left>

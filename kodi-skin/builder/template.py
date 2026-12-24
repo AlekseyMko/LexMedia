@@ -1,6 +1,6 @@
 """Fills the numbers of the hand-written windows.
 
-{{72}}        dp, written in the units of the canvas being built
+{{72}}        dp, written in the units of the windows
 [[expr]]      the value as it is (ids, conditions)
 <repeat d="1..5"> ... </repeat>            the body once per value, with the name bound
 <repeat a,b="(1,'x'),(2,'y')"> ... </repeat>   the same for tuples
@@ -8,7 +8,7 @@
 """
 import re
 
-SCALE = {"uhd": 3.0, "xml": 1.5}
+SCALE = 1.5
 TAG = re.compile(r"<repeat\s+([\w,]+)=\"([^\"]*)\">|</repeat>|<set\s+name=\"(\w+)\"\s+value=\"([^\"]*)\"\s*/>|\{\{(.+?)\}\}|\[\[(?!\[)(.+?)\]\]",
                  re.DOTALL)
 RANGE = re.compile(r"^\s*(\d+)\.\.(\d+)\s*$")
@@ -18,10 +18,8 @@ class TemplateError(ValueError):
     pass
 
 
-def units(dp, canvas):
-    pixels = dp * SCALE[canvas]
-    if canvas == "uhd":
-        return str(int(pixels // 1 + (pixels % 1 >= 0.5)))
+def units(dp):
+    pixels = dp * SCALE
     return f"{int(pixels * 2 + (0.5 if pixels >= 0 else -0.5)) / 2:g}"
 
 
@@ -54,7 +52,7 @@ def closing(text, start):
     raise TemplateError("repeat without its end")
 
 
-def fill(text, names, canvas):
+def fill(text, names):
     out, at, names = [], 0, dict(names)
     while tag := TAG.search(text, at):
         out.append(text[at:tag.start()])
@@ -66,12 +64,12 @@ def fill(text, names, canvas):
             keys = tag[1].split(",")
             for value in values(tag[2], names):
                 bound = dict(zip(keys, value, strict=True)) if len(keys) > 1 else {keys[0]: value}
-                out.append(fill(text[at:end.start()], names | bound, canvas))
+                out.append(fill(text[at:end.start()], names | bound))
             at = end.end()
         elif tag[3]:
             names[tag[3]] = evaluate(tag[4], names)
         elif tag[5]:
-            out.append(units(evaluate(tag[5], names), canvas))
+            out.append(units(evaluate(tag[5], names)))
         else:
             out.append(str(evaluate(tag[6], names)))
     out.append(text[at:])

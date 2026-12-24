@@ -126,9 +126,8 @@ def test_start_waits_for_pvr_and_only_replaces_an_empty_tv_window(pvr, monkeypat
         assert not state.commands
 
 
-@pytest.mark.parametrize("canvas", ["xml", "uhd"])
-def test_the_tv_channels_share_the_radio_window_and_show_only_while_tv_is_open(skin_built, canvas):
-    window = ET.parse(skin_built / canvas / "MyPVRChannels.xml").getroot()
+def test_the_tv_channels_share_the_radio_window_and_show_only_while_tv_is_open(skin_built):
+    window = ET.parse(skin_built / "xml" / "MyPVRChannels.xml").getroot()
     loads = {node.text: node.get("condition") for node in window.findall("onload")}
     assert loads == {"NotifyAll(script.lexmedia,radio_sort_apply)": "!$EXP[lm_tv]"}
     timers = (skin_built / "xml/Timers.xml").read_text()
@@ -138,7 +137,7 @@ def test_the_tv_channels_share_the_radio_window_and_show_only_while_tv_is_open(s
     radio = window.find("controls/control[@id='5000']/control[@type='group']")
     assert radio.findtext("visible") == "!$EXP[lm_tv]"
     assert "LM_StationsList" in {node.text for node in radio.iter("include")}
-    includes = ET.parse(skin_built / canvas / "Includes_LexMedia_Livetv.xml").getroot()
+    includes = ET.parse(skin_built / "xml" / "Includes_LexMedia_Livetv.xml").getroot()
     channels = includes.find("include[@name='LM_TvChannels']/control")
     assert channels.findtext("visible") == "$EXP[lm_tv]"
     listing = channels.find(f"control[@type='list'][@id='{livetv.LIST}']")
@@ -146,11 +145,10 @@ def test_the_tv_channels_share_the_radio_window_and_show_only_while_tv_is_open(s
     assert "ListItem.Progress" in "".join(listing.itertext())
 
 
-@pytest.mark.parametrize("canvas", ["xml", "uhd"])
-def test_the_guide_is_a_grid_of_the_skin_with_the_head_of_live_tv(skin_built, canvas):
-    window = ET.parse(skin_built / canvas / "MyPVRGuide.xml").getroot()
+def test_the_guide_is_a_grid_of_the_skin_with_the_head_of_live_tv(skin_built):
+    window = ET.parse(skin_built / "xml" / "MyPVRGuide.xml").getroot()
     assert window.findtext("views") == str(livetv.GRID)
-    includes = ET.parse(skin_built / canvas / "Includes_LexMedia_Livetv.xml").getroot()
+    includes = ET.parse(skin_built / "xml" / "Includes_LexMedia_Livetv.xml").getroot()
     grid = includes.find(f"include[@name='LM_TvGuide']/control[@type='epggrid'][@id='{livetv.GRID}']")
     assert grid.findtext("orientation") == "vertical" and grid.findtext("onup") == "549"
     for layout in ("rulerlayout", "channellayout", "focusedchannellayout", "itemlayout", "focusedlayout"):
@@ -160,7 +158,7 @@ def test_the_guide_is_a_grid_of_the_skin_with_the_head_of_live_tv(skin_built, ca
     clicks = [node.text for node in head.iter("param") if node.get("name") == "click"]
     assert "NotifyAll(script.lexmedia,live_tv_sheet)" in clicks and "SendClick(28)" in clicks
     assert "ActivateWindow(PVRGuideControls)" in clicks
-    assert (skin_built / f"media/lexmedia/{canvas}/now_line.png").exists()
+    assert (skin_built / "media/lexmedia/xml/now_line.png").exists()
 
 
 def test_without_tv_channels_live_tv_explains_and_leads_to_the_pvr_add_ons(skin_built):
@@ -176,9 +174,8 @@ def test_without_tv_channels_live_tv_explains_and_leads_to_the_pvr_add_ons(skin_
     assert livetv.HINT not in settings.WINDOWS.values()
 
 
-@pytest.mark.parametrize("canvas", ["xml", "uhd"])
-def test_empty_tv_actions_share_the_page_center_and_hide_the_menu_entry(skin_built, canvas):
-    folder = skin_built / canvas
+def test_empty_tv_actions_share_the_page_center_and_hide_the_menu_entry(skin_built):
+    folder = skin_built / "xml"
     window = ET.parse(folder / f"Custom_{livetv.HINT}_LexMediaLiveTv.xml")
     page = window.find("controls/control[@id='5000']")
     pill = ET.parse(folder / "Includes_LexMedia_Library.xml").find("include[@name='LM_StatePill']")
@@ -257,13 +254,12 @@ def test_the_placeholder_shows_only_for_a_channel_without_a_logo(skin_built):
     assert {node.findtext("visible") for node in placeholders} >= {"$EXP[lm_tv_no_logo]", "$EXP[lm_tv_selected_no_logo]"}
 
 
-@pytest.mark.parametrize("canvas", ["xml", "uhd"])
-def test_the_seek_bar_shows_the_channel_chosen_with_up_and_down(skin_built, canvas):
+def test_the_seek_bar_shows_the_channel_chosen_with_up_and_down(skin_built):
     """Kodi marks a channel with Up and Down in live TV (Player.ShowInfo, Player.ChannelPreviewActive) and switches to it with OK."""
-    window = ET.parse(skin_built / canvas / "DialogSeekBar.xml").getroot()
+    window = ET.parse(skin_built / "xml" / "DialogSeekBar.xml").getroot()
     assert window.findtext("visible").endswith(" | $EXP[lm_tv_banner]")
     assert "LM_TvBanner" in {node.text for node in window.iter("include")}
-    includes = ET.parse(skin_built / canvas / "Includes_LexMedia_Livetv.xml").getroot()
+    includes = ET.parse(skin_built / "xml" / "Includes_LexMedia_Livetv.xml").getroot()
     expression = includes.find("expression[@name='lm_tv_banner']").text
     assert "VideoPlayer.Content(LiveTV) + Player.ShowInfo" in expression
     for covered in ("videoosd", "pvrosdchannels", "pvrchannelguide"):

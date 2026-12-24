@@ -1,5 +1,5 @@
 <control type="grouplist" id="[[id]]">
-	[[f"<left>{32 * (3 if canvas == 'uhd' else 1.5):g}</left>" if left else ""]]
+	[["<left>48</left>" if left else ""]]
 	<width>{{432}}</width>
 	<height>{{48}}</height>
 	<orientation>horizontal</orientation>
@@ -11,6 +11,6 @@
 	<onup>[[up]]</onup>
 	<ondown>[[down]]</ondown>
 	<repeat item="items">
-	[[piece("pill", canvas, **item)]]
+	[[piece("pill",**item)]]
 	</repeat>
 </control>

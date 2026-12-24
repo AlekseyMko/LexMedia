@@ -43,7 +43,7 @@
 				<height>{{212}}</height>
 				<aspectratio scalediffuse="false">scale</aspectratio>
 				<fadetime>280</fadetime>
-				<texture background="true" diffuse="lexmedia/[[canvas]]/mask_still.png">$INFO[Window(home).Property(lm.next.still)]</texture>
+				<texture background="true" diffuse="lexmedia/xml/mask_still.png">$INFO[Window(home).Property(lm.next.still)]</texture>
 			</control>
 			<control type="grouplist">
 				<left>{{88}}</left>
