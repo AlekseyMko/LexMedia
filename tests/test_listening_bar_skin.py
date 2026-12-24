@@ -10,7 +10,8 @@ FACT = re.compile(r"[A-Za-z][\w.]*(?:\([^()]*(?:\([^()]*\)[^()]*)*\))?")
 LAST = "String.IsEmpty(Window(home).Property(lm.last))"
 RADIO_LAST = "String.IsEqual(Window(home).Property(lm.last),radio)"
 MUSIC, RADIO, PLAYLIST = "Window.IsActive(music)", "Window.IsActive(radiochannels)", "Window.IsActive(1143)"
-NO_KIND = "String.IsEmpty(Window(home).Property(lm.pl.music))"
+NO_LYRICS = "String.IsEmpty(MusicPlayer.Lyrics)"
+NO_KIND ="String.IsEmpty(Window(home).Property(lm.pl.music))"
 SONG, STATION, FILM = ("Player.HasMedia", "Player.HasAudio"), ("Player.HasMedia", "Player.HasAudio", "PVR.IsPlayingRadio"), ("Player.HasMedia", "Player.HasVideo")
 
 
@@ -73,10 +74,33 @@ def test_a_waiting_station_has_play_alone(bar, playing_screen):
         assert holds(control(playing_screen, ident).findtext("enable"), *STATION)
 
 
-def test_lyrics_and_the_menu_need_a_player(bar, playing_screen):
-    assert not clicks(control(bar, 8007)) and clicks(control(bar, 8007), *SONG)
-    for ident in (707, 709):
-        assert not holds(control(playing_screen, ident).findtext("enable"), "true") and holds(control(playing_screen, ident).findtext("enable"), *SONG)
+def test_the_menu_needs_a_player(playing_screen):
+    menu = control(playing_screen, 709).findtext("enable")
+    assert not holds(menu, "true") and holds(menu, *SONG)
+
+
+def ink(built, name, *true):
+    """The colour a variable gives, without the skin's own prefix."""
+    found = next(variable for file in (built / "uhd").glob("*.xml") for variable in ET.parse(file).getroot().findall("variable") if variable.get("name") == name)
+    colour = next(value.text for value in found.findall("value") if holds(value.get("condition") or "true", "true", *true))
+    return re.search(r"([A-Za-z]+)\]?$", colour)[1]
+
+
+@pytest.mark.parametrize("name,number,rest", [("LM_MiniColour_8007", 8007, "text"), ("LM_MusicInk_707", 707, "textMuted")])
+def test_the_lyrics_button_is_grey_without_lyrics(skin_built, name, number, rest):
+    closed, focus = "String.IsEmpty(Window(home).Property(lm.lyrics))", f"Control.HasFocus({number})"
+    assert ink(skin_built, name, *SONG, closed, NO_LYRICS) == "textFaint"
+    assert ink(skin_built, name, *SONG, closed, NO_LYRICS, focus) == "onFocusMuted"
+    assert ink(skin_built, name, *SONG, closed) == rest
+
+
+def test_the_lyrics_button_opens_only_what_is_there_and_always_closes(bar, playing_screen):
+    closed, player = "String.IsEmpty(Window(home).Property(lm.lyrics))", control(playing_screen, 707)
+    assert not clicks(control(bar, 8007), *SONG, NO_LYRICS) and not clicks(player, *SONG, NO_LYRICS, closed)
+    assert clicks(control(bar, 8007), *SONG) == ["SetProperty(lm.lyrics.open,1,home)", "ActivateWindow(MusicPlaylist)"]
+    assert clicks(player, *SONG, closed) == ["SetProperty(lm.lyrics,1,home)", "SetFocus(7061)"]
+    assert clicks(player, *SONG, NO_LYRICS) == ["ClearProperty(lm.lyrics,home)"], "the next song has none"
+    assert player.findtext("enable") == "true", "a disabled button cannot hold the focus when the song changes"
 
 
 def test_close_forgets_and_leaves_the_bar(bar):

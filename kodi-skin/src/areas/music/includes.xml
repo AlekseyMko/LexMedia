@@ -2,7 +2,7 @@
 <includes>
 	<repeat id="8001..8008">
 	<variable name="LM_MiniColour_[[id]]">
-		<repeat idle="{8005: ('$EXP[lm_idle_radio]',), 8002: ('$EXP[lm_idle_radio]',), 8007: ('$EXP[lm_idle]',)}.get(id, ())">
+		<repeat idle="{8005: ('$EXP[lm_idle_radio]',), 8002: ('$EXP[lm_idle_radio]',), 8007: ('String.IsEmpty(MusicPlayer.Lyrics)',)}.get(id, ())">
 		<value condition="[[idle]] + Control.HasFocus([[id]]) + ![$EXP[lm_pointer]]">lm_onFocusMuted</value>
 		<value condition="[[idle]]">lm_textFaint</value>
 		</repeat>
@@ -22,7 +22,8 @@
 	<expression name="lm_still">Player.Paused | $EXP[lm_idle]</expression>
 	<expression name="lm_queue_behind">Integer.IsGreater(Playlist.Length(music),0)</expression>
 	<expression name="lm_queue_waits">[PVR.IsPlayingRadio | $EXP[lm_idle]] + !String.IsEmpty(Window(home).Property(lm.queue.place))</expression>
-	<expression name="lm_needs_player">Window.IsActive(musicplaylist) + $EXP[lm_idle] + String.IsEmpty(Window(home).Property(lm.parking)) + [!String.IsEmpty(Window(home).Property(lm.lyrics)) | Control.HasFocus(701) | Control.HasFocus(707) | Control.HasFocus(709) | Control.HasFocus(710) | Control.HasFocus(7061) | [$EXP[lm_idle_radio] + [Control.HasFocus(703) | Control.HasFocus(705)]]]</expression>
+	<expression name="lm_no_lyrics">String.IsEmpty(MusicPlayer.Lyrics) + String.IsEmpty(Window(home).Property(lm.lyrics))</expression>
+	<expression name="lm_needs_player">Window.IsActive(musicplaylist) + $EXP[lm_idle] + String.IsEmpty(Window(home).Property(lm.parking)) + [!String.IsEmpty(Window(home).Property(lm.lyrics)) | Control.HasFocus(701) |Control.HasFocus(709) | Control.HasFocus(710) | Control.HasFocus(7061) | [$EXP[lm_idle_radio] + [Control.HasFocus(703) | Control.HasFocus(705)]]]</expression>
 	<expression name="lm_row_waits">$EXP[lm_queue_waits] + String.IsEqual(ListItem.CurrentItem,Window(home).Property(lm.queue.place))</expression>
 	<variable name="LM_MiniTitle">
 		<value condition="$EXP[lm_idle]">$INFO[Window(home).Property(lm.last.title)]</value>
@@ -159,9 +160,9 @@
 	</repeat>
 	<repeat id="(702,706,707,708,911,26,913,21)">
 	<variable name="LM_MusicInk_[[id]]">
-		<repeat r="(1,) if id == 911 else ()">
-		<value condition="PVR.IsPlayingRadio + Control.HasFocus([[id]])">lm_onFocusMuted</value>
-		<value condition="PVR.IsPlayingRadio">lm_textFaint</value>
+		<repeat dead="{911: ('PVR.IsPlayingRadio',), 707: ('$EXP[lm_no_lyrics]',)}.get(id, ())">
+		<value condition="[[dead]] + Control.HasFocus([[id]]) + ![$EXP[lm_pointer]]">lm_onFocusMuted</value>
+		<value condition="[[dead]]">lm_textFaint</value>
 		</repeat>
 		<value condition="Control.HasFocus([[id]])">$VAR[LM_FocusInk]</value>
 		<value condition="[[{702: 'Playlist.IsRandom(music)', 911: 'Playlist.IsRandom(music)', 706: 'Playlist.IsRepeat(music) | Playlist.IsRepeatOne(music)', 26: 'Playlist.IsRepeat(music) | Playlist.IsRepeatOne(music)', 707: '!String.IsEmpty(Window(home).Property(lm.lyrics))'}.get(id, 'false')]]">lm_text</value>
@@ -1300,7 +1301,8 @@
 							</repeat>
 							<onright>[[next]]</onright>
 							<repeat r="(1,) if id == 8007 else ()">
-							<onclick condition="Player.HasAudio">SetProperty(lm.lyrics.open,1,home)</onclick>
+							<onclick condition="!String.IsEmpty(MusicPlayer.Lyrics)">SetProperty(lm.lyrics.open,1,home)</onclick>
+							<onclick condition="!String.IsEmpty(MusicPlayer.Lyrics)">[[click]]</onclick>
 							</repeat>
 							<repeat r="(1,) if id == 8008 else ()">
 							<onclick>SetProperty(lm.np.queue,1,home)</onclick>
@@ -1309,7 +1311,7 @@
 							<onclick condition="Player.HasAudio + [PVR.IsPlayingRadio | ![$EXP[[[end]]]]]">[[click]]</onclick>
 							<onclick condition="$EXP[lm_idle] + !$EXP[lm_idle_radio] + ![$EXP[[[end]]]]">LexMedia(music_resume,[[step]])</onclick>
 							</repeat>
-							<repeat r="(1,) if id in (8001, 8006, 8007) else ()">
+							<repeat r="(1,) if id in (8001, 8006) else ()">
 							<onclick condition="Player.HasAudio">[[click]]</onclick>
 							</repeat>
 							<repeat idle="{8001: ('music_resume',), 8006: ('music_repeat',)}.get(id, ())">
