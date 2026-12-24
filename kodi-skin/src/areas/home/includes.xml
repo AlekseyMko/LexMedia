@@ -17,11 +17,15 @@
 		<value condition="String.IsEqual(Window(home).Property(lm.home.row),[[part]]) + [[part_is_there(part)]]">[[part]]</value>
 		</repeat>
 		<value condition="!String.IsEmpty(Window(home).Property(lm.continue))">101,0,absolute</value>
+		<value condition="$EXP[lm_home_empty]">[[FILES]]</value>
 		<value>110</value>
 	</variable>
+	<expression name="lm_home_empty">[[HOME_EMPTY]]</expression>
+	<expression name="lm_home_files_gone">Control.HasFocus([[FILES]]) + ![$EXP[lm_home_empty]]<repeat row="(102,103,105,106)"> + !Container([[row]]).IsUpdating</repeat></expression>
 	<expression name="lm_home_row_gone">!String.IsEmpty(Window(home).Property(lm.continue.listed)) + [ [[HOME_ROW_GONE]] ]</expression>
 	<variable name="LM_HomeFirst">
 		<value condition="!String.IsEmpty(Window(home).Property(lm.continue))">101,0,absolute</value>
+		<value condition="$EXP[lm_home_empty]">[[FILES]]</value>
 		<value>110</value>
 	</variable>
 	<repeat way,own,steps="HOME_WAYS">

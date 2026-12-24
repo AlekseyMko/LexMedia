@@ -1207,6 +1207,8 @@
 
 	<include name="LM_StatePill">
 		<description>A 300 by 40 dp action on an empty page. Down from the last action reaches the mini player.</description>
+		<param name="focus">noop</param>
+		<param name="focus2">noop</param>
 		<param name="left">{{490}}</param>
 		<param name="up">noop</param>
 		<param name="down">noop</param>
@@ -1239,6 +1241,8 @@
 					<onleft>9000</onleft>
 					<onright>noop</onright>
 					<onfocus>ClearProperty(lm.menu,home)</onfocus>
+					<onfocus>$PARAM[focus]</onfocus>
+					<onfocus>$PARAM[focus2]</onfocus>
 					<onclick>$PARAM[click]</onclick>
 					<onclick>$PARAM[then]</onclick>
 				</control>

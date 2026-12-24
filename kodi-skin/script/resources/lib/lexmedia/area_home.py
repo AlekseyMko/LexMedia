@@ -59,6 +59,7 @@ def refresh(what=""):
         return
     if what or not kodi.home().getProperty("lm.albums"):
         show_albums()
+    kodi.home().setProperty("lm.albums.listed", "1")
     if kodi.home().getProperty("lm.baking"):
         return
     kodi.home().setProperty("lm.baking", "1")

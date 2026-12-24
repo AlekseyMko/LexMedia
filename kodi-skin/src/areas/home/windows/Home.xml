@@ -105,36 +105,49 @@
 			</include>
 			</repeat>
 			</repeat>
+			<control type="group" id="140">
+				<width>{{1280}}</width>
+				<height>{{312}}</height>
+				<visible>[[HOME_EMPTY]]</visible>
+				<animation effect="fade" start="0" end="100" time="200" delay="600">Visible</animation>
+				<control type="label">
+					<left>{{88}}</left>
+					<top>{{188}}</top>
+					<width>{{1144}}</width>
+					<height>{{36}}</height>
+					<align>center</align>
+					<aligny>center</aligny>
+					<font>lm_title</font>
+					<textcolor>lm_text</textcolor>
+					<label>$LOCALIZE[31964]</label>
+				</control>
+				<control type="label">
+					<left>{{88}}</left>
+					<top>{{228}}</top>
+					<width>{{1144}}</width>
+					<height>{{28}}</height>
+					<align>center</align>
+					<aligny>center</aligny>
+					<font>lm_body</font>
+					<textcolor>lm_textMuted</textcolor>
+					<label>$LOCALIZE[31965]</label>
+				</control>
+				<include content="LM_StatePill">
+					<param name="id">[[FILES]]</param>
+					<param name="left">{{510}}</param>
+					<param name="top">{{272}}</param>
+					<param name="label">$LOCALIZE[744]</param>
+					<param name="icon">lexmedia/icons/Folder.png</param>
+					<param name="click">LexMedia(files)</param>
+					<param name="visible">true</param>
+					<param name="up">110</param>
+					<param name="focus">SetProperty(lm.row,[[FILES]],home)</param>
+					<param name="focus2">SetProperty(lm.home.row,[[FILES]],home)</param>
+				</include>
+			</control>
 			<control type="group" id="5199">
 				<width>{{1280}}</width>
 				<height>{{HOME_FOOTER}}</height>
-			</control>
-		</control>
-		<control type="group" id="140">
-			<left>{{88}}</left>
-			<top>{{240}}</top>
-			<width>{{1144}}</width>
-			<height>{{80}}</height>
-			<visible>[[HOME_EMPTY]]</visible>
-			<animation effect="fade" start="0" end="100" time="200" delay="600">Visible</animation>
-			<control type="label">
-				<width>{{1144}}</width>
-				<height>{{36}}</height>
-				<align>center</align>
-				<aligny>center</aligny>
-				<font>lm_title</font>
-				<textcolor>lm_text</textcolor>
-				<label>$LOCALIZE[31964]</label>
-			</control>
-			<control type="label">
-				<top>{{40}}</top>
-				<width>{{1144}}</width>
-				<height>{{28}}</height>
-				<align>center</align>
-				<aligny>center</aligny>
-				<font>lm_body</font>
-				<textcolor>lm_textMuted</textcolor>
-				<label>$LOCALIZE[31965]</label>
 			</control>
 		</control>
 		<include content="LM_SideMenu">
