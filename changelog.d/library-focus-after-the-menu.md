@@ -1,0 +1,1 @@
+- A library that you left through the side menu opens with the focus on its content also while a playlist or a song from the search plays. Before, the focus could stay in the folded side menu.
