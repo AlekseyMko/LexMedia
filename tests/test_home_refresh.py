@@ -104,6 +104,16 @@ def test_a_scan_that_somebody_else_began_shows_what_is_new_and_begins_none(home,
     assert home.log == shown
 
 
+def test_home_is_known_to_be_empty_only_after_the_albums_were_looked_for(home, monkeypatch):
+    window = SimpleNamespace(getProperty=lambda name: "", clearProperty=lambda name: None, setProperty=lambda name, value: home.log.append((name, value)))
+    monkeypatch.setattr(home.area.kodi, "home", lambda: window)
+    home.area.refresh()
+    assert home.log.index("row albums") < home.log.index(("lm.albums.listed", "1"))
+    home.log.clear()
+    home.area.refresh("list")
+    assert ("lm.albums.listed", "1") not in home.log
+
+
 def test_the_rows_wait_while_another_skin_is_on(home):
     home.skin = "skin.estuary"
     home.scans += ["video", "music"]

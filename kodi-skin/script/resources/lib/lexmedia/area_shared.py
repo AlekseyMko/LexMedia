@@ -1,7 +1,8 @@
 import xbmc
 import xbmcgui
+import xbmcvfs
 
-from . import area_livetv, area_music, area_settings, keys, kodi, library_folders, own_keys, startup
+from . import area_livetv, area_music, area_settings, keys, kodi, letters, library_folders, own_keys, startup
 
 
 def start(kodi_started=""):
@@ -28,5 +29,18 @@ def files(value=""):
         xbmc.executebuiltin(f"ActivateWindow({window},{path},return)")
 
 
+def library_letters(_=""):
+    """What stands under each letter beside the library, by the order Kodi has now: its setting, its language and the user's own articles."""
+    without = ()
+    if xbmc.getCondVisibility("System.GetBool(filelists.ignorethewhensorting)"):
+        language = kodi.call("Settings.GetSettingValue", {"setting": "locale.language"})["value"]
+        folder = kodi.call("Addons.GetAddonDetails", {"addonid": language, "properties": ["path"]})["addon"]["path"]
+        for path in (f"{folder}/addon.xml", "special://profile/advancedsettings.xml"):
+            if xbmcvfs.exists(path):
+                without += letters.articles(xbmcvfs.File(path).read())
+    for letter in letters.BAR:
+        kodi.home().setProperty(f"lm.letter.{letter}", letters.address(letter, without))
+
+
 PAGES = {}
-COMMANDS = {"keys": keys.handle, "start": start, "files": files, "key_offer": own_keys.ask}
+COMMANDS = {"keys": keys.handle, "start": start, "files": files, "key_offer": own_keys.ask, "letters": library_letters}

@@ -34,14 +34,19 @@ def chip_chain(digits):
 
 CHIP_FLAGS = {111: "hide_cartoons", 112: "hide_movies", 113: "hide_music", 114: "hide_radio", 115: "hide_series"}
 ROW_FLAGS = {102: "hide_cartoons", 103: "hide_movies", 104: "hide_music", 105: "hide_radio", 106: "hide_series"}
-PARTS = (101, 110, 102, 103, 104, 105, 106)
+CHIP_ROW, FILES = 110, 141
+ROWS = (101, 102, 103, 104, 105, 106)
+PARTS = (101, CHIP_ROW, *ROWS[1:], FILES)
 ALBUMS_READY = "!String.IsEmpty(Window(home).Property(lm.albums))"
+ALBUMS_LISTED = "String.IsEqual(Window(home).Property(lm.albums.listed),1)"
 
 
 def part_is_there(part):
+    if part == FILES:
+        return " + ".join([ALBUMS_LISTED, *(f"![ {part_is_there(row)} ]" for row in ROWS)])
     if part == 101:
         return "!String.IsEmpty(Window(home).Property(lm.continue))"
-    if part == 110:
+    if part == CHIP_ROW:
         return "true"
     if part == 104:
         return f"{ALBUMS_READY} + {row_shown(part)}"
@@ -76,8 +81,8 @@ def row_shown(part):
 
 
 NAMES = {"shelf_height": shelf_height, "chip_chain": chip_chain, "home_ways": home_ways, "chip_ways": chip_ways, "HOME_WAYS": home_ways(), "CHIP_FLAGS": CHIP_FLAGS, "row_shown": row_shown, "part_is_there": part_is_there, "PARTS": PARTS, "ALBUMS_READY": ALBUMS_READY,
-         "HOME_EMPTY": " + ".join(f"![ {part_is_there(row)} ]" for row in PARTS if row != 110),
-         "HOME_ROW_GONE": " | ".join(f"[String.IsEqual(Window(home).Property(lm.home.row),{row}) + ![{part_is_there(row)}]]" for row in ROW_FLAGS),
+         "HOME_EMPTY": part_is_there(FILES), "FILES": FILES,
+         "HOME_ROW_GONE": " | ".join(f"[String.IsEqual(Window(home).Property(lm.home.row),{row}) + ![{part_is_there(row)}]]" for row in (*ROW_FLAGS, FILES)),
          "HOME_FOOTER": HOME_FOOTER, "HOME_PLAYER_OFFSET": HOME_PLAYER_OFFSET}
 
 

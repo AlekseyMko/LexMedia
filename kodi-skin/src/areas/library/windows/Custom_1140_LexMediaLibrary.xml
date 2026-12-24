@@ -9,6 +9,7 @@
 	<onload condition="String.IsEmpty(Window(home).Property(lm.two.density)) | ![[[" | ".join("[$EXP[lm_density_%d] + String.IsEqual(Window(home).Property(lm.two.density),%d)]" % (d, d) for d in range(1, 6))]]]">LexMedia(lines)</onload>
 	<onload condition="$EXP[lm_folders]">LexMedia(tree,keep)</onload>
 	<onload>LexMedia(tab_sync)</onload>
+	<onload>LexMedia(letters)</onload>
 	<onload condition="String.IsEmpty(Window(home).Property(lm.filters.loaded))">LexMedia(filters_back)</onload>
 	<onload>ClearProperty(lm.return,home)</onload>
 	<onload>SetProperty(lm.from,library,home)</onload>
@@ -404,7 +405,7 @@
 					<top>{{320}}</top>
 					<width>{{48}}</width>
 					<height>{{48}}</height>
-					<texture colordiffuse="lm_textFaint">lexmedia/icons/FilterAlt.png</texture>
+					<texture colordiffuse="lm_textFaint">$VAR[LM_EmptyIcon]</texture>
 				</control>
 				<control type="label">
 					<left>{{88}}</left>
@@ -417,6 +418,16 @@
 					<textcolor>lm_textMuted</textcolor>
 					<label>$VAR[LM_EmptyText]</label>
 				</control>
+				<include content="LM_StatePill">
+					<param name="id">992</param>
+					<param name="left">{{510}}</param>
+					<param name="top">{{424}}</param>
+					<param name="label">$LOCALIZE[744]</param>
+					<param name="icon">lexmedia/icons/Folder.png</param>
+					<param name="click">LexMedia(files)</param>
+					<param name="visible">$EXP[lm_library_empty]</param>
+					<param name="up">302</param>
+				</include>
 			</control>
 			<control type="image">
 				<left>{{628}}</left>

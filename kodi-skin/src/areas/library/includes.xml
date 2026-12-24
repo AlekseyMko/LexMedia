@@ -22,6 +22,7 @@
 	<expression name="lm_lettered">!String.IsEmpty(Window(home).Property(lm.lettered))</expression>
 	<expression name="lm_rail">$EXP[lm_tab_browse] + !$EXP[lm_folders] + $EXP[lm_not_grouped] + [$EXP[lm_by_title]] + [$EXP[lm_lettered] | Integer.IsGreater(Container(50).NumItems,79)]</expression>
 	<expression name="lm_filtered">[[FILTERED]]</expression>
+	<expression name="lm_library_empty">$EXP[lm_tab_browse] + ![$EXP[lm_folders]] + ![$EXP[lm_lettered]] + ![$EXP[lm_filtered]] + ![$EXP[lm_all_hidden]] + !Container(50).IsUpdating + !Integer.IsGreater(Container(50).NumItems,0)</expression>
 	<expression name="lm_library_list">[[LIBRARY_LIST]]</expression>
 	<expression name="lm_as_list">[$EXP[lm_tab_browse] | $EXP[lm_tab_collections]] + [$EXP[lm_library_list]]</expression>
 	<repeat rail,end="(0,'wide'),(1,'rail')">
@@ -35,7 +36,7 @@
 	<variable name="LM_LetterFilter">
 		<repeat kind,libs="('tvshows','$EXP[lm_lib_shows]'),('movies','!$EXP[lm_lib_shows]')">
 		<repeat letter="LETTERS">
-		<value condition="$EXP[lm_lettered] + [[libs]] + String.IsEqual(Container(60).ListItem.Label,[[letter]])">&amp;filter={"rules":{"and":[{"field":"title","operator":"startswith","value":[[[titles_with(letter)]]]}]},"type":"[[kind]]"}</value>
+		<value condition="$EXP[lm_lettered] + [[libs]] + String.IsEqual(Container(60).ListItem.Label,[[letter]])">&amp;filter={"rules":$INFO[Window(home).Property(lm.letter.[[letter]])],"type":"[[kind]]"}</value>
 		</repeat>
 		</repeat>
 	</variable>
@@ -135,6 +136,11 @@
 		<value condition="$EXP[lm_lettered]">$LOCALIZE[31234] $INFO[Container(60).ListItem.Label]</value>
 		<value condition="$EXP[lm_filtered]">$LOCALIZE[31232]</value>
 		<value>$LOCALIZE[31231]</value>
+	</variable>
+	<variable name="LM_EmptyIcon">
+		<value condition="$EXP[lm_tab_collections]">lexmedia/icons/Collections.png</value>
+		<value condition="$EXP[lm_library_empty]">$VAR[LM_LibraryIcon]</value>
+		<value>lexmedia/icons/FilterAlt.png</value>
 	</variable>
 	<variable name="LM_GridSubtitle">
 		<value condition="!String.IsEmpty(ListItem.Property(subtitle))">$INFO[ListItem.Property(subtitle)]</value>
@@ -276,7 +282,7 @@
 				<ondown condition="![$PARAM[own]] + $EXP[lm_tab_playlists] + Integer.IsGreater(Window(home).Property(lm.plist.count),0)">SetFocus(75,0,absolute)</ondown>
 				<include content="LM_DownToMiniPlayer"><param name="when">![$PARAM[own]] + $EXP[lm_tab_playlists] + !Integer.IsGreater(Window(home).Property(lm.plist.count),0)</param></include>
 				<ondown condition="![$PARAM[own]] + $EXP[lm_tab_playlists]">noop</ondown>
-				<ondown condition="![$PARAM[own]] + !$EXP[lm_tab_recommended] + !$EXP[lm_tab_genres] + !$EXP[lm_folders]">SetFocus(50,0,absolute)</ondown>
+				<ondown condition="![$PARAM[own]] + !$EXP[lm_tab_recommended] + !$EXP[lm_tab_genres] + !$EXP[lm_folders] + !$EXP[lm_tab_playlists]">SetFocus($VAR[LM_BelowHeader])</ondown>
 				<ondown condition="![$PARAM[own]] + $EXP[lm_tab_genres]">SetFocus(70,0,absolute)</ondown>
 				<ondown condition="![$PARAM[own]] + $EXP[lm_tab_recommended]">5060</ondown>
 				<onfocus>ClearProperty(lm.menu,home)</onfocus>
@@ -319,7 +325,7 @@
 				<ondown condition="![$PARAM[own]] + $EXP[lm_tab_playlists] + Integer.IsGreater(Window(home).Property(lm.plist.count),0)">SetFocus(75,0,absolute)</ondown>
 				<include content="LM_DownToMiniPlayer"><param name="when">![$PARAM[own]] + $EXP[lm_tab_playlists] + !Integer.IsGreater(Window(home).Property(lm.plist.count),0)</param></include>
 				<ondown condition="![$PARAM[own]] + $EXP[lm_tab_playlists]">noop</ondown>
-				<ondown condition="![$PARAM[own]] + !$EXP[lm_tab_recommended] + !$EXP[lm_tab_genres] + !$EXP[lm_folders]">SetFocus(50,0,absolute)</ondown>
+				<ondown condition="![$PARAM[own]] + !$EXP[lm_tab_recommended] + !$EXP[lm_tab_genres] + !$EXP[lm_folders] + !$EXP[lm_tab_playlists]">SetFocus($VAR[LM_BelowHeader])</ondown>
 				<ondown condition="![$PARAM[own]] + $EXP[lm_tab_genres]">SetFocus(70,0,absolute)</ondown>
 				<ondown condition="![$PARAM[own]] + $EXP[lm_tab_recommended]">5060</ondown>
 				<onfocus>ClearProperty(lm.menu,home)</onfocus>
@@ -457,6 +463,7 @@
 		<value condition="$EXP[lm_folders]">305</value>
 		<value condition="$EXP[lm_tab_recommended]">5060</value>
 		<value condition="$EXP[lm_tab_genres]">70,0,absolute</value>
+		<value condition="$EXP[lm_library_empty]">992</value>
 		<value>50,0,absolute</value>
 	</variable>
 	<include name="LM_RoundButton">
@@ -1208,6 +1215,8 @@
 
 	<include name="LM_StatePill">
 		<description>A 300 by 40 dp action on an empty page. Down from the last action reaches the mini player.</description>
+		<param name="focus">noop</param>
+		<param name="focus2">noop</param>
 		<param name="left">{{490}}</param>
 		<param name="up">noop</param>
 		<param name="down">noop</param>
@@ -1240,6 +1249,8 @@
 					<onleft>9000</onleft>
 					<onright>noop</onright>
 					<onfocus>ClearProperty(lm.menu,home)</onfocus>
+					<onfocus>$PARAM[focus]</onfocus>
+					<onfocus>$PARAM[focus2]</onfocus>
 					<onclick>$PARAM[click]</onclick>
 					<onclick>$PARAM[then]</onclick>
 				</control>

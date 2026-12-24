@@ -8,6 +8,9 @@ import re
 ADDON = "script.lexmedia"
 START = re.compile(r"\bLexMedia\(")
 BETWEEN = "|"
+BETWEEN_FILLED = "\ufdd0"  # Unicode never gives this code to a character, so no name holds it
+FILLED = re.compile(r"\$\w+\[[^$]*\]")
+RAW = re.compile(r"^\$(INFO|VAR)\[")
 
 
 class CallError(ValueError):
@@ -31,12 +34,21 @@ def parts(text, at):
     raise CallError(f"no end: {text[at:at + 60]!r}")
 
 
+def escaped(value):
+    """A value Kodi fills in comes between quotes, so its commas, brackets, quotes and spaces reach the add-on as they are. The add-on takes the
+    quotes off, but only around a whole value."""
+    if "$" in value and not FILLED.fullmatch(value):
+        raise CallError(f"a value of Kodi with something beside it: {value!r}")
+    return RAW.sub(r"$ESC\1[", value)
+
+
 def written(text):
     out, at = [], 0
     while found := START.search(text, at):
         values, end = parts(text, found.end())
         if wrong := [value for value in values if BETWEEN in value]:
             raise CallError(f"{BETWEEN!r} inside a value: {wrong[0]!r}")
-        out += [text[at:found.start()], f"NotifyAll({ADDON},{BETWEEN.join(values)})"]
+        between = BETWEEN_FILLED if any("$" in value for value in values) else BETWEEN
+        out += [text[at:found.start()], f"NotifyAll({ADDON},{between.join(escaped(value) for value in values)})"]
         at = end
     return "".join(out) + text[at:]

@@ -12,6 +12,7 @@ NEVER_LEFT = "String.IsEmpty(Window(home).Property(lm.home.row))"
 CONTINUE_EMPTY = "String.IsEmpty(Window(home).Property(lm.continue))"
 NOT_LISTED = "String.IsEmpty(Window(home).Property(lm.continue.listed))"
 NO_ALBUMS = "String.IsEmpty(Window(home).Property(lm.albums))"
+ALBUMS_KNOWN = "String.IsEqual(Window(home).Property(lm.albums.listed),1)"
 RADIO = "PVR.HasRadioChannels"
 
 
