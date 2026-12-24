@@ -1,1 +1,0 @@
-- "Open favorites first" finds the group of favourites in the language of Kodi too, and the groups of Enigma2 receivers such as "Favourites (TV)".

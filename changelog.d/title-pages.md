@@ -1,4 +1,0 @@
-- Back from the page of an actor or of another title returns to the page before it with every remote: a phone, a gamepad and Kodi's own keys too. Before, it led out of the pages at once.
-- A film opened right after another title has its page for itself. Before, Play could start the other one, and the focus could be out of sight.
-- Similar titles no longer lists the open film or show, nor titles that only have the same file name.
-- The title of a film page shows letters like g, p and y whole.

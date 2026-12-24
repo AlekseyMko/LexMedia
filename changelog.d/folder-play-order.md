@@ -1,1 +1,0 @@
-- **Play** on a folder of a library plays its episodes season by season, with the specials last, and other files in their natural order. Before, season 10 came right after season 1.

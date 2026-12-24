@@ -1,1 +1,0 @@
-- **Folders** of Music can be sorted by date: by the day a folder was last changed. Before, this order did nothing useful.

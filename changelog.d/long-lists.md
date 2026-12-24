@@ -1,4 +1,0 @@
-- **Play** and **Shuffle** on the page of a playlist take all of its items. Before, they left out what comes after the first 500.
-- A long playlist, folder or show starts to play much sooner, and the rest of it follows while it plays. With 3,000 films on a slow device the first picture came after 17 seconds and now comes after two or three.
-- OK on an item of a playlist plays that item also when files before it are missing. Before, a later one played.
-- The page of a playlist, **Folders** of a library and the seasons of a show have **Load more** and **Back**, as the lists of Music do. Before, they silently ended at 500 items, 300 rows and 30 seasons.

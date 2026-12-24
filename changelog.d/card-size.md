@@ -1,1 +1,0 @@
-- In Appearance, “Card density” is now “Card size”. The slider reads “Smaller cards” on the left and “Larger cards” on the right. Your saved setting stays the same.

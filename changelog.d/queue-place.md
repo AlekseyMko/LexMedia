@@ -1,1 +1,0 @@
-- While music plays, LexMedia writes a few bytes every five seconds instead of the whole queue. With 2,000 songs that was about 130 MB an hour, which wears the memory of a TV box.

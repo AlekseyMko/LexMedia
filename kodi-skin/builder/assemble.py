@@ -315,7 +315,7 @@ def helper_version():
 
 def addon_xml(stock):
     text = re.sub(r'<addon id="skin.estuary"[^>]*>',
-                  f'<addon id="{ADDON}" version="0.2.0" name="LexMedia" provider-name="Alex (Oleksii Mykhailenko)">', stock, count=1)
+                  f'<addon id="{ADDON}" version="0.3.0" name="LexMedia" provider-name="Alex (Oleksii Mykhailenko)">', stock, count=1)
     text = insert(text, "\t</requires>", f'\t\t<import addon="script.lexmedia" version="{helper_version()}"/>\n')
     head, _ = text.split('<extension point="xbmc.addon.metadata">')
     return head + """<extension point="xbmc.addon.metadata">

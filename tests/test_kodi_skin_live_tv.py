@@ -1,4 +1,5 @@
 import importlib
+import json
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -268,3 +269,12 @@ def test_the_seek_bar_shows_the_channel_chosen_with_up_and_down(skin_built):
     text = "".join(banner.itertext())
     assert "VideoPlayer.ChannelNumberLabel" in text and "VideoPlayer.ChannelName" in text and "Player.Icon" in text
     assert any(node.findtext("visible") == "Player.ChannelPreviewActive" for node in banner.iter("control"))
+
+
+def test_the_way_back_to_live_tv_names_the_page_that_has_its_switch():
+    def texts(area, number):
+        return json.loads((ROOT / f"src/areas/{area}/strings.json").read_text(encoding="utf-8"))[number]
+
+    way, page = texts("livetv", "31185"), texts("library", "31280")
+    assert way.keys() == page.keys()
+    assert [language for language in way if f"→ {page[language]}" not in way[language]] == []

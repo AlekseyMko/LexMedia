@@ -1,1 +1,0 @@
-- On the page of a show, Right reaches the seasons after the tenth. Before, the focus stopped there.
