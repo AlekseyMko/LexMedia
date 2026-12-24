@@ -4,14 +4,14 @@
 
 1. Check catalog provenance in [NOTICE.md](NOTICE.md). Verify new translations against the interface and document their origin. Review attribution for fonts, icons, artwork and settings data in source and packaged form.
 2. Inspect the complete Git history, contributor identities, screenshots, package contents and issue templates for private information. Use a clean checkout with an empty font cache. Follow [CONTRIBUTING.md](CONTRIBUTING.md) and check the package hashes.
-3. Use a new Kodi profile. Install the helper and skin via the ZIP installer, switch skins, restart, check empty and populated libraries, then uninstall. Test physical remote repeats and release, pointer controls, Back, focus after playback and the optional keymap. Verify recovery with the previous version.
+3. Use a new Kodi profile. Install the helper and skin via the ZIP installer, switch skins, restart, check empty and populated libraries, then uninstall. Test physical remote repeats and release, pointer controls, Back, focus after playback and the keys, also after a change to another skin and back. Verify recovery with the previous version.
 4. Enable Issues and private vulnerability reporting. Run CI for pull requests with read-only permissions. Require a passing check and review before merging. Follow the Pages setup below and validate the gallery and repository links.
 
 ## Publish a candidate
 
 1. After clearance, set the project version to match the skin. Use a new version for each release. Bump the helper version and the skin's dependency together if the interface changes. Run `uv run python changelog.py` to move the entries from changelog.d into the changelog, rename its Unreleased section to the version, and update the [release notes](RELEASE_NOTES.md) with tested versions, limitations, installation order and rollback steps.
-2. In Actions, run **Prepare release draft** on main. The workflow tests and packages that commit, verifies hashes and attaches the two ZIPs, keymap and SHA256SUMS to an unpublished draft.
-3. Verify the four files and confirm the release target matches the tested commit. Stop if the tag already exists. After approval, publish a regular release marked latest. Increment the version of every changed package, including the helper, even for compatible fixes.
+2. In Actions, run **Prepare release draft** on main. The workflow tests and packages that commit, verifies hashes and attaches the two ZIPs and SHA256SUMS to an unpublished draft.
+3. Verify the three files and confirm the release target matches the tested commit. Stop if the tag already exists. After approval, publish a regular release marked latest. Increment the version of every changed package, including the helper, even for compatible fixes.
 
 ## Automatic updates
 
@@ -19,7 +19,7 @@ Before the first deployment, publish a regular release marked latest with both v
 
 The Pages workflow builds the site and the [nightly repository](CONTRIBUTING.md#nightly-builds) from main and the Kodi catalog from the latest regular release. Drafts and prereleases do not enter the release feed. A failed build leaves the previous deployment in place. If the release predates the workflow or a deployment needs a retry, run **Publish website and Kodi repository** manually on main.
 
-Verify the repository ZIP from the installation page in a fresh Kodi 21 profile. Check the installed helper and skin versions and test an update from the previous release. For recovery publish a corrected pair with higher versions. Kodi will not automatically downgrade. Keep the optional keymap separate from updates.
+Verify the repository ZIP from the installation page in a fresh Kodi 21 profile. Check the installed helper and skin versions and test an update from the previous release. For recovery publish a corrected pair with higher versions. Kodi will not automatically downgrade.
 
 ## Kodi distribution
 

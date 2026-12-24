@@ -29,6 +29,7 @@ PAGES = ("hub", "general", "appearance", "theme", "custom_theme", "video_playbac
 WINDOWS = {"hub": "settings", "general": 1160, "appearance": 1161, "video_playback": 1163, "manage_libraries": 1165, "keyboard_shortcuts": 1166,
            "player_buttons": 1170, "advanced": 1167}
 
+OWN_KEYS = "Skin.HasSetting(own_keys)"
 STRING_BLOCKS = ((31421, 179), (31612, 168))  # the free runs of the skin's string numbers: (first, how many)
 
 
@@ -70,9 +71,10 @@ VALUE_HELP = {("skip_intro_mode", "AUTO"): "intro_auto", ("skip_credits_mode", "
 SHORTCUTS = (("play_pause", "Enter, Space"), ("volume_up", "+"), ("volume_down", "-"), ("seek_forward", "Right"), ("seek_backward", "Left"),
              ("chapter_next", "Up"), ("chapter_previous", "Down"), ("mute_toggle", "F8"), ("subtitle_toggle", "T"), ("subtitle_track_next", "L"), ("audio_track_next", "Ctrl + A"),
              ("speed_increase", "Alt + Right"), ("speed_decrease", "Alt + Left"))
+OK_MENU = f"Skin.HasSetting(ok_menu) | [!{OWN_KEYS} + !Skin.HasSetting(ok_pause)]"  # nothing chosen: as the keys in use have it
 VOLUME_ARROWS = "String.IsEqual(Skin.String(player_arrows),volume)"
-CHAPTER_ARROWS = "String.IsEqual(Skin.String(player_arrows),chapters)"
-CHOSEN_KEYS = {"play_pause": ("Skin.HasSetting(ok_menu)", "Space"), "volume_up": (VOLUME_ARROWS, "+, Up"), "volume_down": (VOLUME_ARROWS, "-, Down")}
+CHAPTER_ARROWS = f"String.IsEqual(Skin.String(player_arrows),chapters) | [String.IsEmpty(Skin.String(player_arrows)) + !{OWN_KEYS}]"
+CHOSEN_KEYS = {"play_pause": (OK_MENU, "Space"), "volume_up": (VOLUME_ARROWS, "+, Up"), "volume_down": (VOLUME_ARROWS, "-, Down")}
 KEY_SHOWN = {"chapter_next": CHAPTER_ARROWS, "chapter_previous": CHAPTER_ARROWS}
 # (key, caption, icon, action, condition for showing the row; empty = always)
 ADVANCED = (
@@ -202,8 +204,10 @@ def synthetic(page):
                 {"id": "player_buttons", "shape": "page", "page": "hub", "order": [5, 2], "title": own("player_buttons"), "icon": "gamepad",
                  "opens": "player_buttons", "how": "page", "synthetic": True}]
     if page == "player_buttons":
-        return [{"id": "ok_menu", "shape": "switch", "page": "player_buttons", "order": [1, 2], "title": own("ok_menu"),
-                 "icon": "tune", "state": "Skin.HasSetting(ok_menu)", "click": "LexMedia(keys_changed,ok_menu)", "synthetic": True}]
+        return [{"id": "own_keys", "shape": "switch", "page": "player_buttons", "order": [1, 0], "title": own("own_keys"),
+                 "icon": "gamepad", "state": OWN_KEYS, "click": "Skin.ToggleSetting(own_keys)", "synthetic": True},
+                {"id": "ok_menu", "shape": "switch", "page": "player_buttons", "order": [1, 2], "title": own("ok_menu"),
+                 "icon": "tune", "state": OK_MENU, "click": "LexMedia(keys_changed,ok_menu)", "synthetic": True}]
     if page == "video_playback":
         return [{"id": "next_episode", "shape": "switch", "page": "video_playback", "order": [7, 1.5], "title": own("next_episode"),
                  "icon": "queue-play-next", "state": "!Skin.HasSetting(no_next_episode)", "click": "Skin.ToggleSetting(no_next_episode)", "synthetic": True}]
@@ -598,7 +602,9 @@ def choice_state(item, option):
     skin = item["values"][option["value"]]
     if item.get("as_bool"):
         return f"Skin.HasSetting({item['name']})" if skin else f"!Skin.HasSetting({item['name']})"
-    return f"String.IsEmpty(Skin.String({item['name']}))" if skin == "" else f"String.IsEqual(Skin.String({item['name']}),{skin})"
+    chosen = f"String.IsEmpty(Skin.String({item['name']}))" if skin == "" else f"String.IsEqual(Skin.String({item['name']}),{skin})"
+    usual = item.get("usual", {}).get(option["value"])
+    return f"{chosen} | [String.IsEmpty(Skin.String({item['name']})) + {usual}]" if usual else chosen
 
 
 def click_of(item):
@@ -661,6 +667,7 @@ def value_variables():
                 usual = "".join(f'\t\t<value condition="$EXP[{languages.expression_name(code)}]">{escape(shortcuts.translated(row["keys"], code))}</value>\n' for code in others)
                 if action in CHOSEN_KEYS:
                     when, keys = CHOSEN_KEYS[action]
+                    when = bracket(when)
                     usual = ("".join(f'\t\t<value condition="$EXP[{languages.expression_name(code)}] + {escape(when)}">{escape(shortcuts.translated(keys, code))}</value>\n'
                                      for code in others)
                              + f'\t\t<value condition="{escape(when)}">{escape(keys)}</value>\n' + usual)

@@ -124,14 +124,22 @@ def helper(monkeypatch, tmp_path):
 
         monkeypatch.setattr(area_settings, "desktop_theme", lambda: "dark")
         monkeypatch.setattr(listener, "time", Mock(monotonic=count().__next__))
-        commands = {**area_settings.COMMANDS, "start": area_settings.theme_at_start, "refresh": lambda: None}
+        commands = {**area_settings.COMMANDS, "start": area_settings.theme_at_start, "refresh": lambda: None, "key_offer": lambda: run.asked.append(area_settings.theme_pending().exists())}
         monkeypatch.setattr(listener.Listener, "start", lambda _, arguments: commands[arguments[0]]())
-        run.settings = area_settings
+        run.settings, run.keys, run.asked = area_settings, Mock(), []
+        monkeypatch.setattr(listener.own_keys, "Keys", lambda: run.keys)
         listener.serve()
         kodi.notify = Mock()
 
     run.open_settings = lambda: run.settings.sync_theme()
     return run
+
+
+def test_the_question_about_the_keys_waits_until_the_theme_is_back(helper):
+    """A change of the theme loads the skin anew, which would take the question away."""
+    kodi = Kodi(*THEMES[0])
+    helper(kodi, *round_trip(kodi))
+    assert helper.asked and not any(helper.asked)
 
 
 def round_trip(kodi):
@@ -243,3 +251,17 @@ def test_chosen_oled_stays_oled(helper):
     helper(kodi, *round_trip(kodi))
     helper(kodi, *settings_page(kodi, helper))
     assert_kept(kodi, "oled", "SKINDEFAULT")
+
+
+
+def test_the_service_looks_after_the_keys_and_takes_them_away_at_its_end(helper):
+    kodi = Kodi("forest", "forest")
+    helper(kodi, lambda: None, lambda: None)
+    calls = [call[0] for call in helper.keys.mock_calls if call[0] in ("settle", "leave")]
+    assert calls[:4] == ["settle"] * 3 + ["leave"] and "settle" not in calls[4:]
+
+
+def test_the_keys_go_too_when_the_service_breaks(helper):
+    with pytest.raises(ZeroDivisionError):
+        helper(Kodi("forest", "forest"), lambda: 1 / 0)
+    assert helper.keys.leave.called

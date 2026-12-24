@@ -16,6 +16,13 @@ def staged(path):
         Path(file.name).unlink(missing_ok=True)
 
 
+def file_contents(path):
+    try:
+        return path.read_bytes()
+    except FileNotFoundError:
+        return None
+
+
 def replace_contents(path, contents):
     """`contents` is bytes, or None to remove the file."""
     if contents is None:

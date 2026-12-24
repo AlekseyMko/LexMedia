@@ -1122,6 +1122,76 @@ def test_a_film_play_has_started_but_that_does_not_take_the_screen_is_stopped_on
     assert shows == [], "the end of the stopped film takes no focus from what has opened"
 
 
+@pytest.mark.parametrize("told_after", [0.1, 1.9, 2.05, 3.0])
+def test_the_way_out_waits_for_the_end_of_the_film_it_calls_off_however_long_kodi_takes(kodi, told_after):
+    """Kodi may need two seconds to stop a film it has just opened, and its word of that end takes a cover away."""
+    on_the_page(kodi)
+    page, at, kodi.opens_file = kodi.module("next_episode"), kodi.now, True
+    page.starting.acquire()
+
+    def told():
+        kodi.opens_file = False
+        kodi.call("film_over", "")
+    kodi.later = [(at + told_after, told), (at + told_after + 0.1, page.starting.release)]
+    kodi.call("next_home")
+    assert kodi.done == [PAGE, "Dialog.Close(1133,true)", "ActivateWindow(Home)"] and kodi.covers[1:] == [("closes", True), ("Home", True)]
+    assert kodi.now - at < told_after + 0.5 and not shown(kodi, "ready")
+
+
+@pytest.mark.parametrize("away", AWAY)
+@pytest.mark.parametrize("stopped", [True, False])
+def test_the_way_out_goes_on_though_the_film_it_calls_off_has_just_taken_the_page_away(kodi, leaves, shows, away, stopped):
+    """The film may get the screen in the moment it is called off. Once it is stopped, nothing else would bring the viewer where they wanted to go."""
+    on_the_page(kodi)
+    page, at = kodi.module("next_episode"), kodi.now
+    page.starting.acquire()
+
+    def takes_the_screen():
+        kodi.film, kodi.windows = kodi.episodes[1], kodi.windows - {"1133"} | {"fullscreenvideo"}
+
+    def over():
+        kodi.film, kodi.windows = None, kodi.windows - {"fullscreenvideo"}
+        kodi.call("film_over", "")
+        kodi.call("ended")
+    kodi.later = [(at + 0.1, takes_the_screen), *([(at + 0.5, over)] if stopped else []), (at + 0.6, page.starting.release)]
+    kodi.call(away)
+    assert (AWAY[away] in kodi.done) == stopped, "nothing opens over a film that plays on"
+    assert not shown(kodi, "ready")
+    assert shows == [], "the end of the film takes no focus from what opens"
+
+
+@pytest.mark.parametrize("first, second", [("next_show", "next_home"), ("next_home", "next_show"), ("next_home", "next_home")])
+def test_only_the_first_of_two_ways_out_is_taken_while_kodi_stops_the_film(kodi, leaves, first, second):
+    on_the_page(kodi)
+    page, at, kodi.opens_file = kodi.module("next_episode"), kodi.now, True
+    page.starting.acquire()
+
+    def over():
+        kodi.opens_file = False
+        kodi.call("film_over", "")
+    kodi.later = [(at + 0.3, lambda: kodi.call(second)), (at + 1.5, over), (at + 1.6, page.starting.release)]
+    kodi.call(first)
+    assert kodi.done == [PAGE, "Dialog.Close(1133,true)", AWAY[first]]
+    kodi.windows.add("1133")
+    kodi.call(second)
+    assert kodi.done[-1] == AWAY[second], "the next page can be left again"
+
+
+@pytest.mark.parametrize("gone_after, told_after", [(0.1, 0.4), (2.5, 2.6), (3.5, 3.6)])
+def test_a_film_called_off_is_over_only_when_kodi_has_told_its_end(kodi, nothing_plays, gone_after, told_after):
+    page, over = kodi.module("next_episode"), []
+    kodi.opens_file, kodi.files = True, [NEXT]
+    page.end_told.set()  # the end of the film that played before
+
+    def told():
+        over.append(page.starting.locked())
+        kodi.call("film_over", "")
+    kodi.later = [(kodi.now + gone_after, lambda: setattr(kodi, "opens_file", False)), (kodi.now + told_after, told)]
+    with page.starting:
+        page.stop(NEXT)
+    assert over == [True]
+
+
 def test_a_film_that_comes_after_the_page_was_left_is_stopped_all_the_same(kodi):
     on_the_page(kodi)
     page = kodi.module("next_episode")
@@ -1227,10 +1297,23 @@ def test_a_cover_left_by_a_helper_or_a_skin_that_went_away_is_taken_down(kodi, m
     for name in ("expect_theme_reset", "ask_after_queue"):
         monkeypatch.setattr(settings, name, lambda *_: None)
     monkeypatch.setattr(settings, "skin_in_question", lambda: True)
+    monkeypatch.setattr(listener.own_keys, "Keys", lambda: SimpleNamespace(settle=lambda: None, to_ask=lambda: False, leave=lambda: None))
     kodi.properties.update({"lm.next.ready": "1", "lm.film.runs": "/shows/before.mkv"})
     listener.serve()
     assert seen[0] == "" and shown(kodi, "ready") == ""
     assert kodi.properties["lm.film.runs"] == kodi.film["file"], "a helper that starts while a film plays would give it no names"
+
+
+def test_the_keys_go_before_the_service_waits_for_its_last_work(kodi, monkeypatch):
+    """OK in Music and Videos goes through the service, which hears nothing any more while it waits."""
+    sys.modules["xbmc"].Monitor = object
+    listener, order = kodi.module("listener"), []
+    keys = SimpleNamespace(settle=lambda: None, leave=lambda: order.append("keys"))
+    monkeypatch.setattr(listener.own_keys, "Keys", lambda: keys)
+    working = SimpleNamespace(join=lambda _: order.append("work"))
+    monkeypatch.setattr(listener, "Listener", lambda: SimpleNamespace(start=lambda _: None, waitForAbort=lambda _: True, art=None, worker=working, running=[working]))
+    listener.serve()
+    assert order[:3] == ["keys", "work", "work"]
 
 
 def test_the_show_opens_on_the_next_episode_under_the_cover(kodi, monkeypatch):
@@ -1471,7 +1554,7 @@ def test_the_keys_that_leave_the_page_go_to_the_show_or_home(skin_out):
         return {(section.tag, key.tag, key.get("mod")) for section in keymap.find(window) for key in section if key.text == does}
     back, home = keys("window1133", "SetFocus(9990)"), keys("window1133", "NotifyAll(script.lexmedia,next_home)")
     assert back == {("mouse", "rightclick", None), ("keyboard", "browser_back", None), ("keyboard", "escape", None), ("keyboard", "backspace", None),
-                    ("keyboard", "f4", "alt"), ("remote", "contentsmenu", None), ("remote", "rootmenu", None), ("remote", "start", None)}
+                    ("keyboard", "f4", "alt"), ("remote", "back", None), ("remote", "contentsmenu", None), ("remote", "rootmenu", None), ("remote", "start", None)}
     assert home == {("keyboard", "browser_home", None), ("keyboard", "homepage", None), *keys("window1141", "ActivateWindow(Home)")}
     assert len(back | home) == sum(len(section) for section in keymap.find("window1133"))
 

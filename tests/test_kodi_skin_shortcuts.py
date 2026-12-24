@@ -1,5 +1,6 @@
 import json
 import sys
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest.mock import Mock, patch
 
@@ -7,6 +8,7 @@ import pytest
 
 
 LIB = Path(__file__).resolve().parents[1] / "kodi-skin/script/resources/lib"
+RELOAD = "Action(reloadkeymaps)"
 
 
 @pytest.fixture
@@ -16,7 +18,7 @@ def settings(monkeypatch, tmp_path):
         sys.modules["xbmcgui"].WindowXMLDialog = object
         from lexmedia import area_settings
 
-        flags, strings = set(), {}
+        flags, strings = {"own_keys"}, {}
 
         def skin(action, *_):
             name, _, value = action.partition("(")[2][:-1].partition(",")
@@ -34,12 +36,15 @@ def settings(monkeypatch, tmp_path):
         xbmc.getInfoLabel.side_effect = lambda label: strings.get(label[12:-1], "")
         xbmc.executebuiltin = builtin
         dialog = Mock()
-        dialog.yesno.return_value = True
         profile, master = tmp_path / "profile", tmp_path / "master"
         filesystem = Mock()
         filesystem.translatePath.side_effect = lambda value: value.replace("special://profile", str(profile)).replace("special://masterprofile", str(master))
-        monkeypatch.setattr(area_settings, "xbmc", xbmc)
-        monkeypatch.setattr(area_settings, "xbmcvfs", filesystem)
+        shipped = tmp_path / "keymap.xml"
+        shipped.write_text("<keymap><FullscreenVideo><keyboard><return>PlayPause</return><up>OSD</up><down>OSD</down></keyboard></FullscreenVideo></keymap>")
+        monkeypatch.setattr(area_settings.own_keys, "SHIPPED", shipped)
+        for module in (area_settings, area_settings.own_keys):
+            monkeypatch.setattr(module, "xbmc", xbmc)
+            monkeypatch.setattr(module, "xbmcvfs", filesystem)
         monkeypatch.setattr(area_settings, "xbmcgui", Mock(Dialog=Mock(return_value=dialog)))
         monkeypatch.setattr(area_settings.kodi, "spoken", lambda: "en")
         ask = Mock(side_effect=lambda on_key: on_key(ask.code))
@@ -48,120 +53,102 @@ def settings(monkeypatch, tmp_path):
         yield area_settings, flags, builtin, dialog, profile, master
 
 
-def keyfile(profile):
-    return profile / "keymaps/zz-lexmedia-choices.xml"
+def keyfile(master):
+    return master / "keymaps/00-lexmedia.xml"
 
 
 def statefile(profile):
     return profile / "addon_data/script.lexmedia/keys.json"
 
 
-@pytest.mark.parametrize("change", [lambda area: area.keys_changed("ok_menu"), lambda area: area.choose_arrows("volume")])
-def test_declined_change_keeps_original_state_and_does_not_access_keymaps(settings, change):
-    area, flags, builtin, dialog, profile, _ = settings
-    dialog.yesno.return_value = False
-    change(area)
-    assert not keyfile(profile).exists() and not statefile(profile).exists()
-    assert not flags and area.skin_string("player_arrows") == "" and not builtin.called
-    assert not any("keymaps" in call.args[0] for call in area.xbmcvfs.translatePath.call_args_list)
+def does(master, device="keyboard"):
+    if not keyfile(master).exists():
+        return {}
+    return {key.get("id", key.tag): key.text for key in ET.parse(keyfile(master)).getroot().iterfind(f"FullscreenVideo/{device}/*")}
 
 
-def test_other_keymaps_are_preserved_and_require_confirmation(settings):
+OURS = {"return": "PlayPause", "up": "OSD", "down": "OSD"}
+VOLUME = {"up": "VolumeUp", "down": "VolumeDown"}
+
+
+def test_a_choice_is_saved_at_once_and_leaves_the_files_of_others_alone(settings):
     area, flags, builtin, dialog, profile, master = settings
-    for path in (profile / "keymaps/custom.xml", master / "keymaps/custom.xml"):
+    others = (profile / "keymaps/custom.xml", master / "keymaps/custom.xml")
+    for path in others:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("<keymap/>")
-    dialog.yesno.side_effect = [True, False, True, True]
-    area.choose_arrows("volume")
-    assert not keyfile(profile).exists() and area.skin_string("player_arrows") == ""
-    area.choose_arrows("volume")
-    assert "<up>VolumeUp</up>" in keyfile(profile).read_text()
+    area.set_value("video_player_navigation", "VOLUME")
+    assert does(master) == {**OURS, **VOLUME}
     assert area.skin_string("player_arrows") == "volume"
-    assert dialog.yesno.call_count == 4
-    for path in (profile / "keymaps/custom.xml", master / "keymaps/custom.xml"):
-        assert path.read_text() == "<keymap/>"
-    assert builtin.call_args_list[-1].args[0] == "Action(reloadkeymaps)"
+    assert not dialog.yesno.called and not dialog.ok.called
+    assert [path.read_text() for path in others] == ["<keymap/>"] * 2
+    assert builtin.call_args_list[-1].args[0] == RELOAD
+
+
+@pytest.mark.parametrize("own, first, second", [(True, "ok_menu", "ok_pause"), (False, "ok_pause", "ok_menu")])
+def test_the_switch_of_ok_turns_what_ok_does_now_whoever_the_keys_belong_to(settings, own, first, second):
+    area, flags, _, _, _, master = settings
+    if not own:
+        flags.discard("own_keys")
+    action = {"ok_menu": "OSD", "ok_pause": "PlayPause"}
+    area.keys_changed("ok_menu")
+    assert flags - {"own_keys"} == {first} and does(master)["return"] == action[first]
+    area.keys_changed("ok_menu")
+    assert flags - {"own_keys"} == {second} and does(master)["return"] == action[second]
+
+
+def test_the_menu_chosen_for_up_and_down_holds_with_the_keys_of_kodi(settings):
+    area, flags, _, _, _, master = settings
+    flags.clear()
+    area.set_value("video_player_navigation", "MENU")
+    assert does(master) == {"up": "OSD", "down": "OSD"} and area.skin_string("player_arrows") == "menu"
 
 
 def test_rebinding_duplicate_keeps_original_mapping(settings):
-    area, _, _, dialog, profile, _ = settings
+    area, _, _, dialog, profile, master = settings
     area.rebind("mute_toggle")
-    xml = keyfile(profile).read_text()
+    before = keyfile(master).read_bytes()
     area.rebind("play_pause")
-    assert keyfile(profile).read_text() == xml
+    assert keyfile(master).read_bytes() == before and does(master)["61517"] == "Mute"
     assert json.loads(statefile(profile).read_text()) == {"mute_toggle": 0xF04D}
     assert dialog.ok.called
 
 
-def test_reset_removes_owned_file_but_leaves_other_maps(settings):
-    area, flags, _, dialog, profile, _ = settings
+@pytest.mark.parametrize("own", [True, False])
+def test_reset_leaves_the_usual_keys_and_other_maps(settings, own):
+    area, flags, _, dialog, profile, master = settings
+    if not own:
+        flags.discard("own_keys")
     area.rebind("mute_toggle")
     area.keys_changed("click_pauses")
-    area.choose_arrows("chapters")
-    other = profile / "keymaps/lexmedia.xml"
+    area.keys_changed("ok_menu")
+    area.set_value("video_player_navigation", "CHAPTERS")
+    other = profile / "keymaps/other.xml"
+    other.parent.mkdir(parents=True)
     other.write_text("<keymap/>")
-    dialog.yesno.return_value = False
     area.keys_reset()
-    assert keyfile(profile).exists() and statefile(profile).exists() and flags and area.skin_string("player_arrows") == "chapters"
-    dialog.yesno.return_value = True
-    area.keys_reset()
-    assert not keyfile(profile).exists() and not statefile(profile).exists() and not flags and area.skin_string("player_arrows") == ""
+    assert does(master) == (OURS if own else {}) and keyfile(master).exists() == own
+    assert not statefile(profile).exists() and flags == ({"own_keys"} if own else set()) and area.skin_string("player_arrows") == ""
     assert other.read_text() == "<keymap/>"
 
 
-def test_modified_file_is_never_overwritten_or_removed(settings):
-    area, flags, _, dialog, profile, _ = settings
+@pytest.mark.parametrize("broken", ["keymap", "state"])
+def test_a_key_that_cannot_be_saved_changes_nothing_and_says_so(settings, monkeypatch, broken):
+    area, _, _, dialog, profile, master = settings
     area.rebind("mute_toggle")
-    foreign = "<keymap><global><keyboard><m>Mute</m></keyboard></global></keymap>"
-    keyfile(profile).write_text(foreign)
-    area.keys_changed("click_pauses")
-    area.keys_reset()
-    assert keyfile(profile).read_text() == foreign
-    assert json.loads(statefile(profile).read_text()) == {"mute_toggle": 0xF04D}
-    assert not flags and dialog.ok.called
-
-
-@pytest.mark.parametrize("newline", [b"\n", b"\r\n"])
-def test_last_override_removes_generated_file_instead_of_writing_an_empty_map(settings, newline):
-    area, flags, _, _, profile, _ = settings
-    area.keys_changed("click_pauses")
-    assert keyfile(profile).is_file() and flags == {"click_pauses"}
-    keyfile(profile).write_bytes(keyfile(profile).read_bytes().replace(b"\n", newline))
-    area.keys_changed("click_pauses")
-    assert not keyfile(profile).exists() and not flags
-
-
-@pytest.mark.parametrize("newline", [b"\n", b"\r\n"])
-def test_legacy_empty_keymap_can_be_replaced_and_removed(settings, newline):
-    area, flags, _, _, profile, _ = settings
-    keyfile(profile).parent.mkdir(parents=True)
-    keyfile(profile).write_bytes(b"<keymap/>" + newline)
-    area.keys_changed("click_pauses")
-    assert "<leftclick>PlayPause</leftclick>" in keyfile(profile).read_text()
-    area.keys_reset()
-    assert not keyfile(profile).exists() and not flags
-
-
-@pytest.mark.parametrize("newline", [b"\n", b"\r\n"])
-def test_failed_settings_write_rolls_back_keymap(settings, monkeypatch, newline):
-    area, _, _, dialog, profile, _ = settings
-    area.rebind("mute_toggle")
-    original = keyfile(profile).read_bytes().replace(b"\n", newline)
-    keyfile(profile).write_bytes(original)
-    replace = area.replace_contents
-    attempts = []
+    before = keyfile(master).read_bytes()
+    replace = area.own_keys.replace_contents
+    target = keyfile(master) if broken == "keymap" else statefile(profile)
 
     def failed(path, contents):
-        if path == statefile(profile):
-            attempts.append(path)
+        if path == target:
             raise OSError("read-only")
         replace(path, contents)
 
-    monkeypatch.setattr(area, "replace_contents", failed)
+    monkeypatch.setattr(area.own_keys, "replace_contents", failed)
     area.key_window.ask.code = 0xF04E
     area.rebind("play_pause")
-    assert attempts == [statefile(profile)]
-    assert keyfile(profile).read_bytes() == original
+    assert keyfile(master).read_bytes() == before
     assert json.loads(statefile(profile).read_text()) == {"mute_toggle": 0xF04D}
     assert dialog.ok.called
 
@@ -176,32 +163,3 @@ def test_settings_rows_delegate_toggles_before_making_changes():
         assert "then" not in switches[row]
     arrows = entries["video_player_navigation"]
     assert arrows["keymap"] is True and "then" not in arrows and "click" not in arrows
-
-
-SWITCH_ERA_MUTE = '<?xml version="1.0" encoding="UTF-8"?>\n<keymap>\n<FullscreenVideo><keyboard>{}<key id="61517">Mute</key></keyboard></FullscreenVideo>\n</keymap>\n'
-SWITCH_ERA_VOLUME = '<?xml version="1.0" encoding="UTF-8"?>\n<keymap>\n<FullscreenVideo><keyboard><up>VolumeUp</up><down>VolumeDown</down></keyboard></FullscreenVideo>\n</keymap>\n'
-
-
-def switch_era_profile(profile, written):
-    statefile(profile).parent.mkdir(parents=True)
-    statefile(profile).write_text(json.dumps({"mute_toggle": 0xF04D}))
-    keyfile(profile).parent.mkdir(parents=True)
-    keyfile(profile).write_text(written)
-
-
-@pytest.mark.parametrize("arrows", ["<up>VolumeUp</up><down>VolumeDown</down>", ""])
-def test_file_written_by_the_up_and_down_switch_is_rewritten_under_the_arrows_choice(settings, arrows):
-    area, flags, _, dialog, profile, _ = settings
-    switch_era_profile(profile, SWITCH_ERA_MUTE.format(arrows))
-    area.keys_changed("ok_menu")
-    text = keyfile(profile).read_text()
-    assert "<return>OSD</return>" in text and '<key id="61517">Mute</key>' in text and "Volume" not in text
-    assert flags == {"ok_menu"} and not dialog.ok.called
-
-
-def test_switch_era_file_for_other_keys_stays_foreign(settings):
-    area, flags, _, dialog, profile, _ = settings
-    switch_era_profile(profile, SWITCH_ERA_VOLUME)
-    area.keys_changed("ok_menu")
-    assert keyfile(profile).read_text() == SWITCH_ERA_VOLUME
-    assert not flags and dialog.ok.called

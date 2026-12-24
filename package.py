@@ -49,7 +49,6 @@ def main(number=None):
         if number is not None:
             stamp(build, number)
         files = [archive(build / name, build) for name in ("script.lexmedia", "skin.lexmedia")]
-        files.append(build / "lexmedia.xml")
         sums = []
         for path in files:
             sums.append(f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}\n")

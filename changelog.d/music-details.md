@@ -1,0 +1,3 @@
+- After **Album**, or **Information** of a radio station, in the full-screen music view, Back returns to that view with the LexMedia controls, and so does the arrow on the screen. Before, it could lead to Home.
+- Music stays off when you stop or close it in its last seconds. Before, the last track could come back paused.
+- In Track information, the details of a film or episode, the library lists and the lists of tracks, there is no stray dot where one of the facts is missing.

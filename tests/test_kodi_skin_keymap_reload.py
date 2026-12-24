@@ -7,19 +7,22 @@ import pytest
 
 @pytest.fixture
 def settings(monkeypatch, tmp_path):
+    for name in [name for name in sys.modules if name.partition(".")[0] == "lexmedia"]:
+        monkeypatch.delitem(sys.modules, name)
     with patch.dict(sys.modules, {name: Mock() for name in ("xbmc", "xbmcaddon", "xbmcgui", "xbmcvfs")}):
         sys.modules["xbmcgui"].WindowXMLDialog = object
         from lexmedia import area_settings
 
         calls = []
-        xbmc = Mock(executebuiltin=calls.append)
+        xbmc = Mock(executebuiltin=lambda command, wait=False: calls.append(command))
         xbmc.getCondVisibility.return_value = False
         xbmc.getInfoLabel.return_value = "chapters"
         monkeypatch.setattr(area_settings, "xbmc", xbmc)
-        monkeypatch.setattr(area_settings, "xbmcvfs", Mock(translatePath=lambda path: tmp_path / Path(path).name))
+        monkeypatch.setattr(area_settings.own_keys, "xbmc", xbmc)
+        monkeypatch.setattr(area_settings.own_keys, "xbmcvfs", Mock(translatePath=lambda path: tmp_path / path.split("://")[1]))
         monkeypatch.setattr(area_settings.kodi, "home", Mock())
         area_settings.kodi.home().getProperty.return_value = "video_player_navigation"
-        yield area_settings, calls, tmp_path / "zz-lexmedia-choices.xml"
+        yield area_settings, calls, tmp_path / "masterprofile/keymaps/00-lexmedia.xml"
 
 
 def test_arrow_choice_reloads_the_keymap_even_if_skin_still_reports_chapters(settings):
@@ -44,5 +47,5 @@ def test_rebind_reloads_before_close_unless_cancelled(settings, monkeypatch, can
         assert calls == ["close"]
         assert not keymap.exists()
     else:
-        assert calls[-2:] == ["Action(reloadkeymaps)", "close"]
+        assert calls[-1] == "close" and "Action(reloadkeymaps)" in calls
         assert '<key id="61517">Mute</key>' in keymap.read_text()

@@ -93,12 +93,11 @@
 	</timer>
 	<timer>
 		<name>lm_queue_tail</name>
-		<description>The last song of the queue is about to end with repeat off: when it has ended it is put back paused at its start</description>
+		<description>The last song of the queue is about to end with repeat off: the helper puts it back paused at its start when Kodi says that it ran out</description>
 		<start>Player.HasAudio + !PVR.IsPlayingRadio + String.IsEqual(Playlist.Position(music),Playlist.Length(music)) + !Playlist.IsRepeat + !Playlist.IsRepeatOne + Integer.IsGreater(Player.Duration(secs),0) + !Integer.IsGreater(Player.TimeRemaining(secs),2)</start>
 		<stop>!Player.HasAudio | Integer.IsGreater(Player.TimeRemaining(secs),2)</stop>
 		<onstart>SetProperty(lm.queue.tail,1,home)</onstart>
-		<onstop condition="!Player.HasAudio + !String.IsEmpty(Window(home).Property(lm.queue.tail))">LexMedia(music_park)</onstop>
-		<onstop>ClearProperty(lm.queue.tail,home)</onstop>
+		<onstop condition="Player.HasAudio">ClearProperty(lm.queue.tail,home)</onstop>
 	</timer>
 	<timer>
 		<name>lm_queue_focus</name>
