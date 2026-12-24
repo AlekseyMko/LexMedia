@@ -26,6 +26,12 @@
 	<expression name="lm_came_[[row]]">!String.IsEmpty(Window(home).Property(lm.came.[[row]])) + Integer.IsGreater(Container([[row]]).NumItems,0)</expression>
 	</repeat>
 	<expression name="lm_home_row_gone">!String.IsEmpty(Window(home).Property(lm.continue.listed)) + [ [[HOME_ROW_GONE]] ]</expression>
+	<expression name="lm_home_focus_gone">!String.IsEmpty(Window(home).Property(lm.continue.listed)) + [ [[HOME_FOCUS_GONE]] ]</expression>
+	<variable name="LM_HomeNearest">
+		<description>Where the focus goes from a row, a bar or a button that has gone.</description>
+		<value condition="$EXP[lm_home_focus_gone] + !String.IsEmpty(Window(home).Property(lm.continue))">101,0,absolute</value>
+		<value>$VAR[LM_HomeBelow_110]</value>
+	</variable>
 	<variable name="LM_HomeFirst">
 		<value condition="!String.IsEmpty(Window(home).Property(lm.continue))">101,0,absolute</value>
 		<value condition="$EXP[lm_home_empty]">[[FILES]]</value>

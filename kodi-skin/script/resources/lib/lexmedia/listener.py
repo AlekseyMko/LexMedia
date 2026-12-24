@@ -47,6 +47,8 @@ class Listener(xbmc.Monitor):
     def onCleanFinished(self, library):
         if library == "video":
             area_library.invalidate_trees()
+            if xbmc.getSkinDir() == SKIN:
+                self.start(["refresh", "scanned"])
 
     def onNotification(self, sender, method, data):
         if method in ("VideoLibrary.OnUpdate", "VideoLibrary.OnRemove"):

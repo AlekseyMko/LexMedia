@@ -43,10 +43,10 @@
 	<timer>
 		<name>lm_home_focus</name>
 		<description>Focus never stays on a row, a bar or a button that has gone</description>
-		<start>Window.IsActive(home) + [[!Player.HasAudio + [Control.HasFocus(8000) | Control.HasFocus(8001) | Control.HasFocus(8002) | Control.HasFocus(8003)]] | [Control.HasFocus(101) + String.IsEmpty(Window(home).Property(lm.continue)) + !Integer.IsGreater(Container(101).NumItems,0) + !Container(101).IsUpdating] | [$EXP[lm_home_files_gone]]]</start>
-		<stop>!Window.IsActive(home) | ![[!Player.HasAudio + [Control.HasFocus(8000) | Control.HasFocus(8001) | Control.HasFocus(8002) | Control.HasFocus(8003)]] | [Control.HasFocus(101) + String.IsEmpty(Window(home).Property(lm.continue)) + !Integer.IsGreater(Container(101).NumItems,0) + !Container(101).IsUpdating] | [$EXP[lm_home_files_gone]]]</stop>
+		<start>Window.IsActive(home) + [[!Player.HasAudio + [Control.HasFocus(8000) | Control.HasFocus(8001) | Control.HasFocus(8002) | Control.HasFocus(8003)]] | [Control.HasFocus(101) + String.IsEmpty(Window(home).Property(lm.continue)) + !Integer.IsGreater(Container(101).NumItems,0) + !Container(101).IsUpdating] | [$EXP[lm_home_files_gone]] | [$EXP[lm_home_focus_gone]]]</start>
+		<stop>!Window.IsActive(home) | ![[!Player.HasAudio + [Control.HasFocus(8000) | Control.HasFocus(8001) | Control.HasFocus(8002) | Control.HasFocus(8003)]] | [Control.HasFocus(101) + String.IsEmpty(Window(home).Property(lm.continue)) + !Integer.IsGreater(Container(101).NumItems,0) + !Container(101).IsUpdating] | [$EXP[lm_home_files_gone]] | [$EXP[lm_home_focus_gone]]]</stop>
 		<pending>start</pending>
-		<onstart>SetFocus($VAR[LM_HomeBelow_110])</onstart>
+		<onstart>SetFocus($VAR[LM_HomeNearest])</onstart>
 	</timer>
 	<timer>
 		<name>lm_first_focus</name>

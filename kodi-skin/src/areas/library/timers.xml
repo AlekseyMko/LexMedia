@@ -30,6 +30,14 @@
 		<onstart>SetFocus(50,0,absolute)</onstart>
 	</timer>
 	<timer>
+		<name>lm_library_emptied</name>
+		<description>The last titles of a library have gone, and the focus goes from the empty grid to the button. An empty grid alone may also be one that Kodi has yet to fill</description>
+		<start>Window.IsActive(1140) + !System.HasActiveModalDialog + Control.HasFocus(50) + $EXP[lm_library_emptied]</start>
+		<stop>!Window.IsActive(1140) | System.HasActiveModalDialog | !Control.HasFocus(50) | !$EXP[lm_library_emptied]</stop>
+		<pending>start</pending>
+		<onstart>SetFocus(992)</onstart>
+	</timer>
+	<timer>
 		<name>lm_lines</name>
 		<description>New titles may take two lines under their cards</description>
 		<start>Library.IsScanningVideo</start>

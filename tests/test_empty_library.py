@@ -13,6 +13,8 @@ LIBRARY = "Window.IsActive(1140)"
 BROWSE, FILMS = "String.IsEmpty(Skin.String(library_tab))", "String.IsEmpty(Skin.String(library))"
 NO_FILTER = "String.IsEmpty(Window(home).Property(lm.filters.movies))"
 NO_LETTER = "String.IsEmpty(Window(home).Property(lm.lettered))"
+NOTHING_HELD = "String.IsEmpty(Window(home).Property(lm.held.movies))"
+NO_FILMS = (BROWSE, FILMS, NO_FILTER, NO_LETTER)
 
 
 def value(skin_built, area, name, *true):
@@ -23,8 +25,9 @@ def value(skin_built, area, name, *true):
 def goes_to(skin_built, area, action, *true):
     """Where SetFocus leads: a control or what a variable says."""
     target = re.fullmatch(r"SetFocus\((.*)\)", action)[1]
-    name = re.fullmatch(r"\$VAR\[(\w+)\]", target)
-    return value(skin_built, area, name[1], *true) if name else target
+    while name := re.fullmatch(r"\$VAR\[(\w+)\]", target):
+        target = value(skin_built, area, name[1], *true)
+    return target
 
 
 def pill(window, ident):
@@ -130,6 +133,48 @@ def test_the_focus_goes_from_files_to_the_films_that_have_come(skin_built, true,
     known = [LIBRARY, "Control.HasFocus(992)", BROWSE, FILMS, NO_FILTER, NO_LETTER, *true]
     assert holds(timer.findtext("start"), *known) == moves and holds(timer.findtext("stop"), *known) != moves
     assert timer.findtext("onstart") == "SetFocus(50,0,absolute)"
+
+
+@pytest.mark.parametrize("true, place", [
+    pytest.param([], None, id="there are films"),
+    pytest.param([*NO_FILMS, NOTHING_HELD], "992", id="all films have gone"),
+    pytest.param([*NO_FILMS], None, id="Kodi has not brought the films again yet"),
+    pytest.param([*NO_FILMS, NOTHING_HELD, "Container(50).IsUpdating"], None, id="Kodi still looks"),
+])
+def test_the_focus_goes_from_the_empty_grid_to_files(skin_built, true, place):
+    timer = built_timers(skin_built)["lm_library_emptied"]
+    known = [LIBRARY, "Control.HasFocus(50)", *([] if true else ["Integer.IsGreater(Container(50).NumItems,0)", *NO_FILMS]), *true]
+    moves = holds(timer.findtext("start"), *known)
+    assert moves == (place is not None) and holds(timer.findtext("stop"), *known) != moves
+    assert timer.findtext("onstart") == "SetFocus(992)"
+
+
+@pytest.mark.parametrize("row", [102, 103, 104, 105, 106])
+@pytest.mark.parametrize("true, place", [
+    pytest.param([*EMPTY], "141", id="everything has gone"),
+    pytest.param([NO_ALBUMS, ALBUMS_KNOWN], "101,0,absolute", id="films to continue are left"),
+    pytest.param([*EMPTY, NOT_LISTED], None, id="Home has just opened"),
+])
+def test_the_focus_of_home_leaves_a_row_that_has_gone(skin_built, row, true, place):
+    timer = built_timers(skin_built)["lm_home_focus"]
+    known = [HOME, f"Control.HasFocus({row})", *true]
+    moves = holds(timer.findtext("start"), *known)
+    assert moves == (place is not None) and holds(timer.findtext("stop"), *known) != moves
+    if moves:
+        assert goes_to(skin_built, "Home", timer.findtext("onstart"), *known) == place
+
+
+@pytest.mark.parametrize("there", [[filled(103)], [loading(103)]])
+def test_the_focus_of_home_stays_on_a_row_that_is_there(skin_built, there):
+    timer = built_timers(skin_built)["lm_home_focus"]
+    assert not holds(timer.findtext("start"), HOME, "Control.HasFocus(103)", *EMPTY, *there)
+
+
+def test_the_focus_goes_to_the_row_that_is_left(skin_built):
+    timer = built_timers(skin_built)["lm_home_focus"]
+    known = [HOME, "Control.HasFocus(103)", *EMPTY, filled(106)]
+    assert holds(timer.findtext("start"), *known)
+    assert goes_to(skin_built, "Home", timer.findtext("onstart"), *known) == "106"
 
 
 @pytest.mark.parametrize("true, place", [

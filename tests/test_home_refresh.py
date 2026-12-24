@@ -61,7 +61,7 @@ def home(music_area, monkeypatch):  # noqa: F811
             listener.onScanFinished(state.scans.pop(0))
         raise AssertionError("the scans never end")
 
-    state.scan_ends = scan_ends
+    state.scan_ends, state.listener = scan_ends, listener
     return state
 
 
@@ -104,6 +104,13 @@ def test_a_scan_that_somebody_else_began_shows_what_is_new_and_begins_none(home,
     home.scans.append(library)
     home.scan_ends()
     assert home.log == shown
+
+
+def test_a_cleaned_library_shows_what_is_left(home):
+    home.listener.onCleanFinished("video")
+    assert home.log == ["row continue", "row albums"]
+    home.listener.onCleanFinished("music")
+    assert len(home.log) == 2
 
 
 def test_home_is_known_to_be_empty_only_after_the_albums_were_looked_for(home, monkeypatch):
