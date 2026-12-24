@@ -89,10 +89,9 @@ def test_the_letters_are_written_once_for_the_same_articles(monkeypatch):
     monkeypatch.setattr(area_shared.kodi, "home", lambda: SimpleNamespace(setProperty=put.__setitem__, getProperty=lambda name: put.get(name, "")))
 
     def written_now():
-        before = dict(put)
-        put.update(dict.fromkeys((name for name in put if name != "lm.letter.#"), "old"))
+        put["lm.letter.A"] = "old"
         area_shared.library_letters()
-        return put["lm.letter.A"] != "old" and put != before | {"lm.letter.A": "old"}
+        return put["lm.letter.A"] != "old"
 
     area_shared.library_letters()
     assert not written_now()
