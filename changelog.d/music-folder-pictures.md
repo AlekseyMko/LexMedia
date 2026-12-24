@@ -1,3 +1,3 @@
 - The page of a music folder shows the folder's own picture, the same as in the grid. It used to show the cover of one of the songs, not always the same one.
-- Songs in a folder show their covers unless the folder is one album with track numbers. Songs without a number used to have an empty space there.
+- Songs in a folder show their covers, or the folder's picture where Kodi has that one for them, unless the folder is one album with track numbers. Songs without a number used to have an empty space there.
 - The number of songs and their length appear on the page of a large folder that Kodi reads for more than three seconds. They used to stay away until you opened it again.
