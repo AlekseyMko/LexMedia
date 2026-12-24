@@ -1,4 +1,5 @@
 """Edit details asks before it drops what was changed and not saved."""
+import re
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -137,16 +138,50 @@ def test_back_that_comes_as_an_action_goes_the_same_way(skin_built):
     assert page.find(".//control[@id='9990']").find("onback") is None
 
 
-def test_home_in_the_side_menu_and_a_long_back_ask_too(window, skin_built):
-    """Home in the menu may lead to the page that was left there, but not past the question."""
-    page, includes = window
-    menu = next(node for node in page.iter("include") if node.get("content") == "LM_SideMenu")
-    assert {node.get("name"): node.text for node in menu.findall("param")}["home"] == "NotifyAll(script.lexmedia,edit_leave|home)"
-    entries = [{node.get("name"): node.text for node in item.findall("param")} for name, include in includes.items() if name.startswith("LM_MenuLibs_")
-               for item in include.iter("include") if item.get("content") == "LM_MenuItem"]
-    ways = [entry["leftif"] for entry in entries if entry["id"] == "9001"]
-    assert ways and all("![Window.IsActive(1144) + !String.IsEmpty(Window(home).Property(lm.ed.dirty))]" in way for way in ways)
-    keys = ET.parse(LIB.parents[2] / "src/areas/library/keymap.xml").find("window1144/keyboard")
+EDITOR, CLEAN = "Window.IsActive(1144)", "String.IsEmpty(Window(home).Property(lm.ed.dirty))"
+KEPT_PAGE, NO_KEPT_PAGE = (), tuple(f"String.IsEmpty(Window(home).Property(lm.{name}))" for name in ("pages.home", "pages.movies", "pages.search", "left.music", "left.radio"))
+
+
+def menu_clicks(includes):
+    """{number of an entry of the side menu: what OK does there under these conditions}"""
+    from test_listening_bar_skin import holds
+
+    item = includes["LM_MenuItem"]
+    usual = {node.get("name"): node.text for node in item.findall("param")}
+    ways = [(way.get("condition") or "true", way.text) for button in item.iter("control") if button.get("id") == "$PARAM[id]" for way in button.findall("onclick")]
+    entries = {}
+    for one in includes["LM_MenuLibs_1234"].iter("include"):
+        if one.get("content") == "LM_MenuItem":
+            entries[one.findtext("param[@name='id']")] = usual | {node.get("name"): node.text for node in one.findall("param")}
+
+    def filled(text, given):
+        return re.sub(r"\$PARAM\[(\w+)\]", lambda name: given.get(name[1], name[0]), text)
+
+    return {number: lambda *true, given=given: [filled(text, given) for condition, text in ways if holds(filled(condition, given), "true", *true)] for number, given in entries.items()}
+
+
+@pytest.mark.parametrize("left", [KEPT_PAGE, NO_KEPT_PAGE], ids=["a page is kept", "no page is kept"])
+def test_every_entry_of_the_side_menu_asks_before_it_does_anything(window, left):
+    entries = menu_clicks(window[1])
+    assert set(entries) == {"9001", "9002", "9003", "9004", "9005", "9006", "9007", "9008", "9021", "9022", "9023", "9024", "9025"}
+    question = ["NotifyAll(script.lexmedia,edit_leave|select)"]
+    for number, does in entries.items():
+        assert does(EDITOR, *left) == question, number
+        without_a_change = does(EDITOR, CLEAN, *left)
+        assert question[0] not in without_a_change and len(without_a_change) > 3 and without_a_change == [way for way in does(*left) if way != question[0]], number
+
+
+def test_after_a_yes_the_entry_does_what_it_was_chosen_for(editor):
+    editor.type("title", "Other")
+    editor.edit.COMMANDS["edit_leave"]("select")
+    assert editor.done == ["SetFocus(1400)"] and editor.props["lm.ed.dirty"] == "1"
+    editor.answer = True
+    editor.edit.COMMANDS["edit_leave"]("select")
+    assert editor.done[-1] == "Action(Select)" and not editor.props.get("lm.ed.dirty")
+
+
+def test_a_long_back_asks_too():
+    keys =ET.parse(LIB.parents[2] / "src/areas/library/keymap.xml").find("window1144/keyboard")
     assert {key.text for key in keys if key.get("mod") == "longpress" and key.tag in ("browser_back", "escape")} == {"LexMedia(edit_leave,home)"}
 
 

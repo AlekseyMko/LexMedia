@@ -286,7 +286,9 @@
 	</repeat>
 	</repeat>
 
+	<expression name="lm_leave_asks">Window.IsActive(1144) + !String.IsEmpty(Window(home).Property(lm.ed.dirty))</expression>
 	<include name="LM_MenuItem">
+		<description>An entry of the side menu. Out of Edit details with changes it only asks, and after a yes the helper clicks it again.</description>
 		<param name="visible">true</param>
 		<param name="current">false</param>
 		<param name="plain">true</param>
@@ -359,20 +361,21 @@
 					<texturefocus/>
 					<texturenofocus/>
 					<label/>
-					<onclick>ClearProperty(lm.menu.last,home)</onclick>
-					<onclick>ClearProperty(lm.from,home)</onclick>
-				<onclick>ClearProperty(lm.before.bar,home)</onclick>
-					<onclick>$PARAM[pre]</onclick>
-					<onclick condition="[$PARAM[current]] + [$PARAM[popif]]">$PARAM[pop]</onclick>
-					<onclick condition="[$PARAM[current]] + [$PARAM[popif]]">$PARAM[pop2]</onclick>
-					<onclick condition="$PARAM[plain] + ![$PARAM[leftif]]">$PARAM[click]</onclick>
-					<onclick condition="$PARAM[plain] + [$PARAM[thenif]] + ![$PARAM[leftif]]">$PARAM[then]</onclick>
-					<onclick condition="$PARAM[plain] + [$PARAM[insideif]] + ![$PARAM[leftif]]">$PARAM[inside]</onclick>
-					<onclick condition="$PARAM[plain] + [$PARAM[leftif]]">$PARAM[left]</onclick>
-					<onclick condition="[$PARAM[current]] + [$PARAM[topif]]">$PARAM[top]</onclick>
-					<onclick condition="[$PARAM[current]] + [$PARAM[topif]]">$PARAM[top2]</onclick>
-					<onclick condition="![$PARAM[plain]]">ClearProperty(lm.menu,home)</onclick>
-					<onclick condition="![$PARAM[plain]]">ActivateWindow(MusicPlaylist)</onclick>
+					<onclick condition="$EXP[lm_leave_asks]">LexMedia(edit_leave,select)</onclick>
+					<onclick condition="!$EXP[lm_leave_asks]">ClearProperty(lm.menu.last,home)</onclick>
+					<onclick condition="!$EXP[lm_leave_asks]">ClearProperty(lm.from,home)</onclick>
+					<onclick condition="!$EXP[lm_leave_asks]">ClearProperty(lm.before.bar,home)</onclick>
+					<onclick condition="!$EXP[lm_leave_asks]">$PARAM[pre]</onclick>
+					<onclick condition="!$EXP[lm_leave_asks] + [$PARAM[current]] + [$PARAM[popif]]">$PARAM[pop]</onclick>
+					<onclick condition="!$EXP[lm_leave_asks] + [$PARAM[current]] + [$PARAM[popif]]">$PARAM[pop2]</onclick>
+					<onclick condition="!$EXP[lm_leave_asks] + $PARAM[plain] + ![$PARAM[leftif]]">$PARAM[click]</onclick>
+					<onclick condition="!$EXP[lm_leave_asks] + $PARAM[plain] + [$PARAM[thenif]] + ![$PARAM[leftif]]">$PARAM[then]</onclick>
+					<onclick condition="!$EXP[lm_leave_asks] + $PARAM[plain] + [$PARAM[insideif]] + ![$PARAM[leftif]]">$PARAM[inside]</onclick>
+					<onclick condition="!$EXP[lm_leave_asks] + $PARAM[plain] + [$PARAM[leftif]]">$PARAM[left]</onclick>
+					<onclick condition="!$EXP[lm_leave_asks] + [$PARAM[current]] + [$PARAM[topif]]">$PARAM[top]</onclick>
+					<onclick condition="!$EXP[lm_leave_asks] + [$PARAM[current]] + [$PARAM[topif]]">$PARAM[top2]</onclick>
+					<onclick condition="!$EXP[lm_leave_asks] + ![$PARAM[plain]]">ClearProperty(lm.menu,home)</onclick>
+					<onclick condition="!$EXP[lm_leave_asks] + ![$PARAM[plain]]">ActivateWindow(MusicPlaylist)</onclick>
 					<include content="LM_MenuBlocked"/>
 					<include content="LM_PageBack"/>
 					<onup>SetProperty(lm.menu,open,home)</onup>
@@ -482,7 +485,7 @@
 				<param name="label">$LOCALIZE[31940]</param>
 				<param name="click">$PARAM[home]</param>
 				<param name="pre">SetProperty(lm.home.pick,1,home)</param>
-				<param name="leftif">![$EXP[lm_section_9001]] + !String.IsEmpty(Window(home).Property(lm.pages.home)) + ![Window.IsActive(1144) + !String.IsEmpty(Window(home).Property(lm.ed.dirty))]</param>
+				<param name="leftif">![$EXP[lm_section_9001]] + !String.IsEmpty(Window(home).Property(lm.pages.home))</param>
 				<param name="left">LexMedia(page_restore,home)</param>
 				<param name="popif">!Window.IsActive(home)</param>
 				<param name="pop">ClearProperty(lm.home.row,home)</param>

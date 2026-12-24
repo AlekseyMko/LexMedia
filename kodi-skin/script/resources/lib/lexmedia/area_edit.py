@@ -147,7 +147,7 @@ def edit_save(_=""):
 
 
 def edit_leave(where=""):
-    """Back, or Home, out of the editor. Changes that are not saved go only after a yes."""
+    """Back, Home or an entry of the side menu, which is clicked again, out of the editor. Changes that are not saved go only after a yes."""
     if kodi.home().getProperty("lm.ed.saving") or not LOCK.acquire(blocking=False):
         return
     try:
@@ -156,7 +156,7 @@ def edit_leave(where=""):
             return
         EDIT["values"] = dict(EDIT["original"])
         put("dirty", "")
-        xbmc.executebuiltin("ActivateWindow(Home)" if where == "home" else "Action(Back)")
+        xbmc.executebuiltin({"home": "ActivateWindow(Home)", "select": "Action(Select)"}.get(where, "Action(Back)"))
     finally:
         LOCK.release()
 

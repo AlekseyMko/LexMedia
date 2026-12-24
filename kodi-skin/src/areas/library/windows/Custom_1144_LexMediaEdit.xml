@@ -270,7 +270,6 @@
 		</control>
 		<include content="LM_SideMenu">
 			<param name="content">1400</param>
-			<param name="home">LexMedia(edit_leave,home)</param>
 		</include>
 	</controls>
 </window>
