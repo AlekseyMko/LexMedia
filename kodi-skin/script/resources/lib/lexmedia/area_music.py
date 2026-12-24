@@ -587,10 +587,16 @@ def page_album():
 
 
 def rows_read(path):
-    """Kodi reads the tags of a folder under its progress window, a minute or more on a slow disk; the list is empty until then."""
+    """Kodi reads the tags of a folder under its progress window, a minute or more on a slow disk; until then the list is empty or has the rows
+    of the page before, and it is filled a moment after the window has closed."""
+    def reading():
+        return xbmc.getCondVisibility("Window.IsVisible(progressdialog)")
+
     for _ in range(READING_WAITS):
-        if (wait_for(lambda: label("Container.FolderPath") != path or label(f"Container({ROWS}).NumItems") not in ("", "0"))
-                or not xbmc.getCondVisibility("Window.IsVisible(progressdialog)")):
+        was_reading = reading()
+        if wait_for(lambda: label("Container.FolderPath") != path or not reading() and label(f"Container({ROWS}).NumItems") not in ("", "0")):
+            return
+        if not was_reading and not reading():
             return
 
 
