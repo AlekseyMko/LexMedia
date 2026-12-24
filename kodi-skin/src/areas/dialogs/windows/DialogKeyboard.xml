@@ -34,7 +34,7 @@
 				<top>{{356}}</top>
 				<width>{{1088}}</width>
 				<height>{{56}}</height>
-				<texture border="{{8}}" colordiffuse="$VAR[LM_SheetInk]">lexmedia/[[canvas]]/dialogs/ring8.png</texture>
+				<texture border="{{8}}" colordiffuse="$VAR[LM_SheetInk]">lexmedia/xml/dialogs/ring8.png</texture>
 			</control>
 			<control type="edit" id="312">
 				<left>{{112}}</left>
@@ -89,8 +89,8 @@
 						<aligny>center</aligny>
 						<textcolor>$VAR[LM_SheetInk]</textcolor>
 						<focusedcolor>$VAR[LM_SheetFillInk]</focusedcolor>
-						<texturefocus border="{{12}}" colordiffuse="$VAR[LM_SheetFill]">lexmedia/[[canvas]]/box12.png</texturefocus>
-						<texturenofocus border="{{12}}" colordiffuse="$VAR[LM_SheetHigh]">lexmedia/[[canvas]]/box12.png</texturenofocus>
+						<texturefocus border="{{12}}" colordiffuse="$VAR[LM_SheetFill]">lexmedia/xml/box12.png</texturefocus>
+						<texturenofocus border="{{12}}" colordiffuse="$VAR[LM_SheetHigh]">lexmedia/xml/box12.png</texturenofocus>
 						<onup>[["noop" if row == 0 else 100 + 20 * (row - 1) + col]]</onup>
 						<ondown>[[100 + 20 * (row + 1) + col if row < 3 else {0: 304, 1: 303, 2: 302, 3: 32, 4: 32, 5: 32, 6: 32, 7: 305, 8: 306}.get(col, 8)]]</ondown>
 						<onleft></onleft>
@@ -114,8 +114,8 @@
 					<control type="radiobutton" id="[[id]]">
 						<width>{{w}}</width>
 						<height>{{48}}</height>
-						<texturefocus border="{{12}}" colordiffuse="$VAR[LM_SheetFill]">lexmedia/[[canvas]]/box12.png</texturefocus>
-						<texturenofocus border="{{12}}" colordiffuse="$VAR[LM_SheetHigh]">lexmedia/[[canvas]]/box12.png</texturenofocus>
+						<texturefocus border="{{12}}" colordiffuse="$VAR[LM_SheetFill]">lexmedia/xml/box12.png</texturefocus>
+						<texturenofocus border="{{12}}" colordiffuse="$VAR[LM_SheetHigh]">lexmedia/xml/box12.png</texturenofocus>
 						<repeat state="('on','off')">
 						<textureradio[[state]]focus colordiffuse="$VAR[LM_SheetFillInk]">[["lexmedia/icons/Backspace" if id == 8 else "icons/keyboard/accents" if id == 304 and state == "off" else "icons/keyboard/" + icon]].png</textureradio[[state]]focus>
 						<textureradio[[state]]nofocus colordiffuse="$VAR[LM_SheetInk]">[["lexmedia/icons/Backspace" if id == 8 else "icons/keyboard/accents" if id == 304 and state == "off" else "icons/keyboard/" + icon]].png</textureradio[[state]]nofocus>

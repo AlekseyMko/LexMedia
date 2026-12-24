@@ -67,8 +67,8 @@
 							<aligny>center</aligny>
 							<onclick>SettingsLevelChange</onclick>
 							<onclick>LexMedia(kodi_pages)</onclick>
-							<texturefocus border="{{20}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/st_row_only.png</texturefocus>
-							<texturenofocus border="{{20}}" colordiffuse="lm_surface">lexmedia/[[canvas]]/st_row_only.png</texturenofocus>
+							<texturefocus border="{{20}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/st_row_only.png</texturefocus>
+							<texturenofocus border="{{20}}" colordiffuse="lm_surface">lexmedia/xml/st_row_only.png</texturenofocus>
 							<radioposx>{{14}}</radioposx>
 							<radioposy>{{12}}</radioposy>
 							<radiowidth>{{24}}</radiowidth>
@@ -101,8 +101,8 @@
 					<disabledcolor>lm_textFaint</disabledcolor>
 					<textoffsetx>{{16}}</textoffsetx>
 					<aligny>center</aligny>
-					<texturefocus border="{{20}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/st_row_mid.png</texturefocus>
-					<texturenofocus border="{{20}}" colordiffuse="lm_surface">lexmedia/[[canvas]]/st_row_mid.png</texturenofocus>
+					<texturefocus border="{{20}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/st_row_mid.png</texturefocus>
+					<texturenofocus border="{{20}}" colordiffuse="lm_surface">lexmedia/xml/st_row_mid.png</texturenofocus>
 					<onup></onup>
 					<ondown></ondown>
 					<onright></onright>

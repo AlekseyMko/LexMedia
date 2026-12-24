@@ -85,7 +85,7 @@
 			<width>{{1104}}</width>
 			<height>{{150}}</height>
 			<label/>
-			<texturefocus border="{{12}}" colordiffuse="$VAR[LM_SheetHigh]">lexmedia/[[canvas]]/box12.png</texturefocus>
+			<texturefocus border="{{12}}" colordiffuse="$VAR[LM_SheetHigh]">lexmedia/xml/box12.png</texturefocus>
 			<texturenofocus/>
 			<onup>noop</onup>
 			<ondown>9000</ondown>
@@ -196,7 +196,7 @@
 					<top>{{-4}}</top>
 					<width>{{328}}</width>
 					<height>{{188}}</height>
-					<texture border="{{14}}" colordiffuse="$VAR[LM_SheetFill]">lexmedia/[[canvas]]/ring12.png</texture>
+					<texture border="{{14}}" colordiffuse="$VAR[LM_SheetFill]">lexmedia/xml/ring12.png</texture>
 					<visible>Control.HasFocus(50)</visible>
 				</control>
 			</focusedlayout>

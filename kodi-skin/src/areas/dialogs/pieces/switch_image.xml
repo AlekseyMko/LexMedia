@@ -4,7 +4,7 @@
 	<top>{{y}}</top>
 	<width>{{SWITCH[0]}}</width>
 	<height>{{SWITCH[1]}}</height>
-	<texture colordiffuse="[[ink]]">lexmedia/[[canvas]]/dialogs/switch_[[state]].png</texture>
+	<texture colordiffuse="[[ink]]">lexmedia/xml/dialogs/switch_[[state]].png</texture>
 	<visible>[[c]][[[on]]][[seen]]</visible>
 </control>
 </repeat>

@@ -23,7 +23,7 @@
 				<focusedcolor>$VAR[LM_FocusInk]</focusedcolor>
 				<textoffsetx>{{16}}</textoffsetx>
 				<aligny>center</aligny>
-				<texturefocus border="{{12}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/box12.png</texturefocus>
+				<texturefocus border="{{12}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/box12.png</texturefocus>
 				<texturenofocus/>
 				<repeat tag,colour="('textureradioonfocus','$VAR[LM_FocusInk]'),('textureradioonnofocus','lm_text')">
 				<[[tag]] colordiffuse="[[colour]]">lexmedia/icons/Check.png</[[tag]]>
@@ -47,7 +47,7 @@
 				<focusedcolor>$VAR[LM_FocusInk]</focusedcolor>
 				<textoffsetx>{{16}}</textoffsetx>
 				<aligny>center</aligny>
-				<texturefocus border="{{12}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/box12.png</texturefocus>
+				<texturefocus border="{{12}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/box12.png</texturefocus>
 				<texturenofocus/>
 				[[piece("switch", canvas, w=settings_width, native=True)]]
 				<label>$LOCALIZE[31981]</label>

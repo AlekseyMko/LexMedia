@@ -162,7 +162,7 @@
 			<control type="image">
 				<width>{{w}}</width>
 				<height>{{h}}</height>
-				<texture border="{{12}}" colordiffuse="lm_surfaceHigh">lexmedia/[[canvas]]/box12.png</texture>
+				<texture border="{{12}}" colordiffuse="lm_surfaceHigh">lexmedia/xml/box12.png</texture>
 			</control>
 			<control type="group">
 				<visible>!String.IsEqual(ListItem.Property(node.type),target_folder)</visible>
@@ -179,7 +179,7 @@
 					<height>{{h}}</height>
 					<aspectratio scalediffuse="false">scale</aspectratio>
 					<visible>[["!$EXP[lm_station_art] + !ListItem.IsParentFolder" if shape == "square" else "true"]]</visible>
-					<texture background="true" diffuse="lexmedia/[[canvas]]/mask_[[shape]]_[[d]].png">$VAR[[[art]]]</texture>
+					<texture background="true" diffuse="lexmedia/xml/mask_[[shape]]_[[d]].png">$VAR[[[art]]]</texture>
 				</control>
 				<repeat v="(1,) if shape == 'square' else ()">
 				<control type="image">
@@ -187,7 +187,7 @@
 					<height>{{h}}</height>
 					<aspectratio scalediffuse="false">keep</aspectratio>
 					<visible>$EXP[lm_station_art] + !ListItem.IsParentFolder</visible>
-					<texture background="true" diffuse="lexmedia/[[canvas]]/mask_[[shape]]_[[d]].png">$VAR[[[art]]]</texture>
+					<texture background="true" diffuse="lexmedia/xml/mask_[[shape]]_[[d]].png">$VAR[[[art]]]</texture>
 				</control>
 				</repeat>
 				<repeat v="(1,) if kind == 'video' else ()">
@@ -196,7 +196,7 @@
 					<control type="image">
 						<width>{{w}}</width>
 						<height>{{h}}</height>
-						<texture diffuse="lexmedia/[[canvas]]/mask_[[shape]]_[[d]].png">lexmedia/card_fade.png</texture>
+						<texture diffuse="lexmedia/xml/mask_[[shape]]_[[d]].png">lexmedia/card_fade.png</texture>
 					</control>
 					<repeat own="(1,) if shape == 'wide' else ()">
 					<control type="image">
@@ -204,14 +204,14 @@
 						<top>{{h-16}}</top>
 						<width>{{w-20}}</width>
 						<height>{{6}}</height>
-						<texture border="{{3}}" colordiffuse="4DFFFFFF">lexmedia/[[canvas]]/bar6.png</texture>
+						<texture border="{{3}}" colordiffuse="4DFFFFFF">lexmedia/xml/bar6.png</texture>
 					</control>
 					<control type="image">
 						<left>{{10}}</left>
 						<top>{{h-16}}</top>
 						<width>{{w-20}}</width>
 						<height>{{6}}</height>
-						<texture>$INFO[ListItem.Property(played),lexmedia/[[canvas]]/played_,.png]</texture>
+						<texture>$INFO[ListItem.Property(played),lexmedia/xml/played_,.png]</texture>
 					</control>
 					</repeat>
 					<repeat kodis="(1,) if shape != 'wide' else ()">
@@ -220,9 +220,9 @@
 						<top>{{h-16}}</top>
 						<width>{{w-20}}</width>
 						<height>{{6}}</height>
-						<texturebg border="{{3}}" colordiffuse="4DFFFFFF">lexmedia/[[canvas]]/bar6.png</texturebg>
+						<texturebg border="{{3}}" colordiffuse="4DFFFFFF">lexmedia/xml/bar6.png</texturebg>
 						<lefttexture/>
-						<midtexture border="{{3}}" colordiffuse="FFFFFFFF">lexmedia/[[canvas]]/bar6.png</midtexture>
+						<midtexture border="{{3}}" colordiffuse="FFFFFFFF">lexmedia/xml/bar6.png</midtexture>
 						<righttexture/>
 						<overlaytexture/>
 						<info>ListItem.PercentPlayed</info>
@@ -246,7 +246,7 @@
 					<control type="image">
 						<width>{{bw}}</width>
 						<height>{{20}}</height>
-						<texture border="{{6}}" colordiffuse="lm_accent">lexmedia/[[canvas]]/box6.png</texture>
+						<texture border="{{6}}" colordiffuse="lm_accent">lexmedia/xml/box6.png</texture>
 					</control>
 					<control type="label">
 						<width>{{bw}}</width>
@@ -339,13 +339,13 @@
 				<control type="image">
 					<width>{{224}}</width>
 					<height>{{48}}</height>
-					<texture border="{{24}}" colordiffuse="lm_surfaceHigh">lexmedia/[[canvas]]/pill48.png</texture>
+					<texture border="{{24}}" colordiffuse="lm_surfaceHigh">lexmedia/xml/pill48.png</texture>
 					<visible>$PARAM[current] + $EXP[lm_menu_open] + !Control.HasFocus($PARAM[id])</visible>
 				</control>
 				<control type="image">
 					<width>{{224}}</width>
 					<height>{{48}}</height>
-					<texture border="{{24}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/pill48.png</texture>
+					<texture border="{{24}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/pill48.png</texture>
 					<visible>$EXP[lm_menu_open] + Control.HasFocus($PARAM[id])</visible>
 				</control>
 				<control type="image">
@@ -762,7 +762,7 @@
 						<top>{{8}}</top>
 						<width>{{48}}</width>
 						<height>{{48}}</height>
-						<texture colordiffuse="[[tint]]">lexmedia/uhd/play_start.png</texture>
+						<texture colordiffuse="[[tint]]">lexmedia/fine/play_start.png</texture>
 					</control>
 					<repeat c,x="('!',28),('',37)">
 					<control type="image">
@@ -785,8 +785,8 @@
 				<focusedcolor>$VAR[LM_FocusInk]</focusedcolor>
 				<textoffsetx>{{50}}</textoffsetx>
 				<aligny>center</aligny>
-				<texturefocus border="{{48}},0,{{54}},0" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/play_end.png</texturefocus>
-				<texturenofocus border="{{48}},0,{{54}},0" colordiffuse="$PARAM[rest]">lexmedia/[[canvas]]/play_end.png</texturenofocus>
+				<texturefocus border="{{48}},0,{{54}},0" colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/play_end.png</texturefocus>
+				<texturenofocus border="{{48}},0,{{54}},0" colordiffuse="$PARAM[rest]">lexmedia/xml/play_end.png</texturenofocus>
 				<animation effect="zoom" start="100" end="105" time="120" tween="cubic" easing="out" center="{{70}},{{32}}" condition="Control.HasFocus($PARAM[id]) + !$EXP[lm_pointer]">Conditional</animation>
 				<label>$PARAM[label]</label>
 				<nested/>
@@ -897,7 +897,7 @@
 					<control type="image">
 						<width>{{text(said(31943, lang), 14, 0.1) + 72}}</width>
 						<height>{{48}}</height>
-						<texture border="{{24}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/pill48.png</texture>
+						<texture border="{{24}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/pill48.png</texture>
 						<visible>[[spoken]] + $EXP[lm_menu_open] + Control.HasFocus(9010)</visible>
 					</control>
 					</repeat>
@@ -983,13 +983,13 @@
 					<control type="image">
 						<width>{{1144}}</width>
 						<height>{{62}}</height>
-						<texture border="{{12}}" colordiffuse="lm_surface">lexmedia/[[canvas]]/box12.png</texture>
+						<texture border="{{12}}" colordiffuse="lm_surface">lexmedia/xml/box12.png</texture>
 					</control>
 					<repeat f="(1,) if look == 'focused' else ()">
 					<control type="image">
 						<width>{{1144}}</width>
 						<height>{{62}}</height>
-						<texture border="{{12}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/box12.png</texture>
+						<texture border="{{12}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/box12.png</texture>
 						<visible>Control.HasFocus($PARAM[id])</visible>
 					</control>
 					</repeat>

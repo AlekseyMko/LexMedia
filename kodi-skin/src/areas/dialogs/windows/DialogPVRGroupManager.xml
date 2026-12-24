@@ -135,8 +135,8 @@
 				<disabledcolor>$VAR[LM_SheetFaint]</disabledcolor>
 				<textoffsetx>{{20}}</textoffsetx>
 				<aligny>center</aligny>
-				<texturefocus border="{{24}}" colordiffuse="$VAR[LM_SheetFill]">lexmedia/[[canvas]]/pill48.png</texturefocus>
-				<texturenofocus border="{{24}}" colordiffuse="$VAR[LM_SheetHigh]">lexmedia/[[canvas]]/pill48.png</texturenofocus>
+				<texturefocus border="{{24}}" colordiffuse="$VAR[LM_SheetFill]">lexmedia/xml/pill48.png</texturefocus>
+				<texturenofocus border="{{24}}" colordiffuse="$VAR[LM_SheetHigh]">lexmedia/xml/pill48.png</texturenofocus>
 				[[piece("switch", canvas, w=224)]]
 				<label>$LOCALIZE[19289]</label>
 				<onup>27</onup>

@@ -140,14 +140,14 @@
 					<control type="image">
 						<width>{{wide}}</width>
 						<height>{{96}}</height>
-						<texture border="{{4}}" colordiffuse="lm_surfaceHigh">lexmedia/[[canvas]]/box4.png</texture>
+						<texture border="{{4}}" colordiffuse="lm_surfaceHigh">lexmedia/xml/box4.png</texture>
 						<visible>[[when]]</visible>
 					</control>
 					<repeat f="(1,) if look == 'focused' else ()">
 					<control type="image">
 						<width>{{wide}}</width>
 						<height>{{96}}</height>
-						<texture border="{{4}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/box4.png</texture>
+						<texture border="{{4}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/box4.png</texture>
 						<visible>[[when]] + $EXP[lm_pl_row_focus]</visible>
 					</control>
 					</repeat>
@@ -158,7 +158,7 @@
 						<top>{{3}}</top>
 						<width>{{w}}</width>
 						<height>{{90}}</height>
-						<texture colordiffuse="lm_surfaceHighest">lexmedia/[[canvas]]/[[mask]].png</texture>
+						<texture colordiffuse="lm_surfaceHighest">lexmedia/xml/[[mask]].png</texture>
 						<visible>[[when]]</visible>
 					</control>
 					<control type="image">
@@ -167,7 +167,7 @@
 						<width>{{w}}</width>
 						<height>{{90}}</height>
 						<aspectratio scalediffuse="false">scale</aspectratio>
-						<texture background="true" diffuse="lexmedia/[[canvas]]/[[mask]].png">$INFO[ListItem.Art(thumb)]</texture>
+						<texture background="true" diffuse="lexmedia/xml/[[mask]].png">$INFO[ListItem.Art(thumb)]</texture>
 						<visible>[[when]]</visible>
 					</control>
 					<control type="image">

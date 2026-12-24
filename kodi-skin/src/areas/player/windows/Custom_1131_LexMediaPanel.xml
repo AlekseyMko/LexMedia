@@ -113,7 +113,7 @@
 					<control type="image">
 						<width>{{432}}</width>
 						<height>{{60}}</height>
-						<texture border="{{12}}" colordiffuse="$VAR[LM_RowFill]">lexmedia/[[canvas]]/box12.png</texture>
+						<texture border="{{12}}" colordiffuse="$VAR[LM_RowFill]">lexmedia/xml/box12.png</texture>
 					</control>
 					</repeat>
 					<control type="label">

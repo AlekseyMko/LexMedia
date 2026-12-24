@@ -269,7 +269,7 @@
 				<left>{{big * number * (BAR + BAR_GAP)}}</left>
 				<width>{{big * BAR}}</width>
 				<height>{{big * BARS}}</height>
-				<texture colordiffuse="$PARAM[ink]">lexmedia/[[canvas]]/bar.png</texture>
+				<texture colordiffuse="$PARAM[ink]">lexmedia/xml/bar.png</texture>
 				<animation effect="zoom" start="100,[[low]]" end="100,[[140 - low]]" center="0,{{big * BARS}}" time="[[beat]]" pulse="true" condition="!Player.Paused + Player.HasMedia + ![$PARAM[rests]]">Conditional</animation>
 				<animation effect="zoom" start="100,100" end="100,[[rest]]" center="0,{{big * BARS}}" time="0" condition="Player.Paused | !Player.HasMedia | [$PARAM[rests]]">Conditional</animation>
 			</control>
@@ -284,13 +284,13 @@
 		<control type="image">
 			<width>{{1168}}</width>
 			<height>{{72}}</height>
-			<texture border="{{12}}" colordiffuse="lm_surfaceHigh">lexmedia/[[canvas]]/box12.png</texture>
+			<texture border="{{12}}" colordiffuse="lm_surfaceHigh">lexmedia/xml/box12.png</texture>
 			<visible>ListItem.IsPlaying + !ListItem.IsParentFolder</visible>
 		</control>
 		<control type="image">
 			<width>{{1168}}</width>
 			<height>{{72}}</height>
-			<texture border="{{12}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/box12.png</texture>
+			<texture border="{{12}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/box12.png</texture>
 			<visible>$PARAM[focused]</visible>
 		</control>
 		<control type="group">
@@ -322,7 +322,7 @@
 					<top>{{14}}</top>
 					<width>{{44}}</width>
 					<height>{{44}}</height>
-					<texture border="{{6}}" colordiffuse="lm_surfaceHigh">lexmedia/[[canvas]]/box6.png</texture>
+					<texture border="{{6}}" colordiffuse="lm_surfaceHigh">lexmedia/xml/box6.png</texture>
 				</control>
 				<control type="image">
 					<left>{{23}}</left>
@@ -338,7 +338,7 @@
 					<height>{{44}}</height>
 					<aspectratio scalediffuse="false">scale</aspectratio>
 					<visible>!$EXP[lm_station_page]</visible>
-					<texture background="true" diffuse="lexmedia/[[canvas]]/mask_mini.png">$VAR[LM_RowCover]</texture>
+					<texture background="true" diffuse="lexmedia/xml/mask_mini.png">$VAR[LM_RowCover]</texture>
 				</control>
 				<control type="image">
 					<left>{{12}}</left>
@@ -347,7 +347,7 @@
 					<height>{{44}}</height>
 					<aspectratio scalediffuse="false">keep</aspectratio>
 					<visible>$EXP[lm_station_page]</visible>
-					<texture background="true" diffuse="lexmedia/[[canvas]]/mask_mini.png">$VAR[LM_RowCover]</texture>
+					<texture background="true" diffuse="lexmedia/xml/mask_mini.png">$VAR[LM_RowCover]</texture>
 				</control>
 				<control type="group">
 					<left>{{12}}</left>
@@ -356,7 +356,7 @@
 					<control type="image">
 						<width>{{44}}</width>
 						<height>{{44}}</height>
-						<texture colordiffuse="A6000000">lexmedia/[[canvas]]/mask_mini.png</texture>
+						<texture colordiffuse="A6000000">lexmedia/xml/mask_mini.png</texture>
 					</control>
 					<control type="group">
 						<left>{{13}}</left>
@@ -536,7 +536,7 @@
 						<control type="image">
 							<width>{{w}}</width>
 							<height>{{h}}</height>
-							<texture colordiffuse="80000000">lexmedia/[[canvas]]/mask_square_[[d]].png</texture>
+							<texture colordiffuse="80000000">lexmedia/xml/mask_square_[[d]].png</texture>
 						</control>
 						<control type="group">
 							<left>{{w/2-18}}</left>
@@ -550,7 +550,7 @@
 						<top>{{16}}</top>
 						<width>{{w}}</width>
 						<height>{{h}}</height>
-						<texture border="{{13}}" infill="false" colordiffuse="lm_text">lexmedia/[[canvas]]/ring12.png</texture>
+						<texture border="{{13}}" infill="false" colordiffuse="lm_text">lexmedia/xml/ring12.png</texture>
 						<animation effect="fade" start="0" end="100" time="120">Focus</animation>
 						<animation effect="fade" start="100" end="0" time="120">Unfocus</animation>
 						<visible>Control.HasFocus($PARAM[id]) +![$EXP[lm_pointer]]</visible>
@@ -560,7 +560,7 @@
 						<top>{{16}}</top>
 						<width>{{w}}</width>
 						<height>{{h}}</height>
-						<texture colordiffuse="14FFFFFF">lexmedia/[[canvas]]/mask_square_[[d]].png</texture>
+						<texture colordiffuse="14FFFFFF">lexmedia/xml/mask_square_[[d]].png</texture>
 						<visible>Control.HasFocus($PARAM[id]) +$EXP[lm_pointer]</visible>
 					</control>
 					</repeat>
@@ -624,7 +624,7 @@
 			<top>{{56}}</top>
 			<width>{{180}}</width>
 			<height>{{180}}</height>
-			<texture border="{{16}}" colordiffuse="lm_surfaceHigh">lexmedia/[[canvas]]/box16.png</texture>
+			<texture border="{{16}}" colordiffuse="lm_surfaceHigh">lexmedia/xml/box16.png</texture>
 		</control>
 		<control type="image">
 			<left>{{152}}</left>
@@ -640,7 +640,7 @@
 			<height>{{180}}</height>
 			<aspectratio scalediffuse="false">scale</aspectratio>
 			<visible>!$EXP[lm_station_page]</visible>
-			<texture background="true" diffuse="lexmedia/[[canvas]]/mask_head.png">$INFO[Window(home).Property(lm.page.cover)]</texture>
+			<texture background="true" diffuse="lexmedia/xml/mask_head.png">$INFO[Window(home).Property(lm.page.cover)]</texture>
 		</control>
 		<control type="image" id="5091">
 			<left>{{92}}</left>
@@ -649,7 +649,7 @@
 			<height>{{180}}</height>
 			<aspectratio scalediffuse="false">keep</aspectratio>
 			<visible>$EXP[lm_station_page]</visible>
-			<texture background="true" diffuse="lexmedia/[[canvas]]/mask_head.png">$INFO[Window(home).Property(lm.page.cover)]</texture>
+			<texture background="true" diffuse="lexmedia/xml/mask_head.png">$INFO[Window(home).Property(lm.page.cover)]</texture>
 		</control>
 		<repeat kind,title,facts,actions,when="('playlist',88,120,156,'$EXP[lm_collection] + ![$EXP[lm_station_page]]'),('plain',88,120,156,'![$EXP[lm_collection]] + String.IsEmpty(Window(home).Property(lm.page.artist))'),('album',74,134,170,'![$EXP[lm_collection]] + !String.IsEmpty(Window(home).Property(lm.page.artist))'),('station',56,88,188,'$EXP[lm_station_page]')">
 		<control type="group">
@@ -715,7 +715,7 @@
 				<control type="image">
 					<width>{{w}}</width>
 					<height>{{48}}</height>
-					<texture border="{{24}}" colordiffuse="lm_primaryRest">lexmedia/[[canvas]]/pill48.png</texture>
+					<texture border="{{24}}" colordiffuse="lm_primaryRest">lexmedia/xml/pill48.png</texture>
 				</control>
 				<control type="group">
 					<width>{{w}}</width>
@@ -724,7 +724,7 @@
 					<control type="image">
 						<width>{{w}}</width>
 						<height>{{48}}</height>
-						<texture border="{{24}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/pill48.png</texture>
+						<texture border="{{24}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/pill48.png</texture>
 						<visible>Control.HasFocus([[base]])</visible>
 					</control>
 					<repeat f="(1,) if icon else ()">
@@ -780,7 +780,7 @@
 					<control type="image">
 						<width>{{songs_width}}</width>
 						<height>{{48}}</height>
-						<texture border="{{24}}" colordiffuse="lm_surfaceHigh">lexmedia/[[canvas]]/pill48.png</texture>
+						<texture border="{{24}}" colordiffuse="lm_surfaceHigh">lexmedia/xml/pill48.png</texture>
 					</control>
 					<control type="group">
 						<width>{{songs_width}}</width>
@@ -789,7 +789,7 @@
 						<control type="image">
 							<width>{{songs_width}}</width>
 							<height>{{48}}</height>
-							<texture border="{{24}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/pill48.png</texture>
+							<texture border="{{24}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/pill48.png</texture>
 							<visible>Control.HasFocus(610[[lang]])</visible>
 						</control>
 						<control type="button" id="610[[lang]]">
@@ -970,7 +970,7 @@
 				<control type="image">
 					<width>{{544}}</width>
 					<height>{{78}}</height>
-					<texture border="{{12}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/box12.png</texture>
+					<texture border="{{12}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/box12.png</texture>
 					<visible>Control.HasFocus(51)</visible>
 				</control>
 				</repeat>
@@ -980,7 +980,7 @@
 					<control type="image">
 						<width>{{58}}</width>
 						<height>{{58}}</height>
-						<texture border="{{6}}" colordiffuse="lm_surfaceHigh">lexmedia/[[canvas]]/box6.png</texture>
+						<texture border="{{6}}" colordiffuse="lm_surfaceHigh">lexmedia/xml/box6.png</texture>
 					</control>
 					<control type="image">
 						<left>{{15}}</left>
@@ -994,7 +994,7 @@
 						<width>{{58}}</width>
 						<height>{{58}}</height>
 						<aspectratio scalediffuse="false">keep</aspectratio>
-						<texture background="true" diffuse="lexmedia/[[canvas]]/mask_mini.png">$VAR[LM_StationArt]</texture>
+						<texture background="true" diffuse="lexmedia/xml/mask_mini.png">$VAR[LM_StationArt]</texture>
 					</control>
 				</control>
 				<repeat when,colour="('!ListItem.IsPlaying','lm_text'),('ListItem.IsPlaying','lm_accent')">
@@ -1029,7 +1029,7 @@
 				<left>{{140}}</left>
 				<width>{{280}}</width>
 				<height>{{280}}</height>
-				<texture border="{{16}}" colordiffuse="lm_surfaceHigh">lexmedia/[[canvas]]/box16.png</texture>
+				<texture border="{{16}}" colordiffuse="lm_surfaceHigh">lexmedia/xml/box16.png</texture>
 			</control>
 			<control type="image">
 				<left>{{240}}</left>
@@ -1044,7 +1044,7 @@
 				<width>{{280}}</width>
 				<height>{{280}}</height>
 				<aspectratio scalediffuse="false">keep</aspectratio>
-				<texture background="true" diffuse="lexmedia/[[canvas]]/mask_info.png">$VAR[LM_SelectedStationArt]</texture>
+				<texture background="true" diffuse="lexmedia/xml/mask_info.png">$VAR[LM_SelectedStationArt]</texture>
 			</control>
 			<control type="label">
 				<top>{{296}}</top>
@@ -1198,7 +1198,7 @@
 					<top>{{12}}</top>
 					<width>{{44}}</width>
 					<height>{{44}}</height>
-					<texture border="{{6}}" colordiffuse="lm_surfaceHigh">lexmedia/[[canvas]]/box6.png</texture>
+					<texture border="{{6}}" colordiffuse="lm_surfaceHigh">lexmedia/xml/box6.png</texture>
 				</control>
 				<control type="image">
 					<left>{{23}}</left>
@@ -1214,7 +1214,7 @@
 					<height>{{44}}</height>
 					<aspectratio scalediffuse="false">scale</aspectratio>
 					<visible>!$EXP[lm_bar_radio]</visible>
-					<texture background="true" diffuse="lexmedia/[[canvas]]/mask_mini.png">$VAR[LM_NowCover]</texture>
+					<texture background="true" diffuse="lexmedia/xml/mask_mini.png">$VAR[LM_NowCover]</texture>
 				</control>
 				<control type="image">
 					<left>{{12}}</left>
@@ -1223,7 +1223,7 @@
 					<height>{{44}}</height>
 					<aspectratio scalediffuse="false">keep</aspectratio>
 					<visible>$EXP[lm_bar_radio]</visible>
-					<texture background="true" diffuse="lexmedia/[[canvas]]/mask_mini.png">$VAR[LM_NowCover]</texture>
+					<texture background="true" diffuse="lexmedia/xml/mask_mini.png">$VAR[LM_NowCover]</texture>
 				</control>
 					<control type="group" id="8150">
 						<left>{{68}}</left>

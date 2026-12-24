@@ -13,8 +13,8 @@
 	<textcolor>[[ink]]</textcolor>
 	<focusedcolor>[[focus_ink]]</focusedcolor>
 	<repeat kind="('',) if own else ('','alt')">
-	<[[kind]]texturefocus border="{{inset + pill}},{{pill}},{{pill}},{{pill}}" colordiffuse="[[focus]]">lexmedia/[[canvas]]/[[shape]].png</[[kind]]texturefocus>
-	<[[kind]]texturenofocus border="{{inset + pill}},{{pill}},{{pill}},{{pill}}" colordiffuse="[[rest]]">lexmedia/[[canvas]]/[[shape]].png</[[kind]]texturenofocus>
+	<[[kind]]texturefocus border="{{inset + pill}},{{pill}},{{pill}},{{pill}}" colordiffuse="[[focus]]">lexmedia/xml/[[shape]].png</[[kind]]texturefocus>
+	<[[kind]]texturenofocus border="{{inset + pill}},{{pill}},{{pill}},{{pill}}" colordiffuse="[[rest]]">lexmedia/xml/[[shape]].png</[[kind]]texturenofocus>
 	</repeat>
 	<label>[[label + SWITCH_BLANK if own else label]]</label>
 	<repeat f="() if own else (1,)">

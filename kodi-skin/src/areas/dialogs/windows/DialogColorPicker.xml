@@ -35,7 +35,7 @@
 						<top>{{0}}</top>
 						<width>{{144}}</width>
 						<height>{{64}}</height>
-						<texture border="{{12}}" colordiffuse="$VAR[LM_SheetInk]">lexmedia/[[canvas]]/ring12.png</texture>
+						<texture border="{{12}}" colordiffuse="$VAR[LM_SheetInk]">lexmedia/xml/ring12.png</texture>
 						<visible>Control.HasFocus(6)</visible>
 					</control>
 					</repeat>
@@ -44,7 +44,7 @@
 						<top>{{6}}</top>
 						<width>{{132}}</width>
 						<height>{{52}}</height>
-						<texture border="{{12}}" colordiffuse="$INFO[ListItem.Label2]">lexmedia/[[canvas]]/box12.png</texture>
+						<texture border="{{12}}" colordiffuse="$INFO[ListItem.Label2]">lexmedia/xml/box12.png</texture>
 					</control>
 				</[[look]]layout>
 				</repeat>

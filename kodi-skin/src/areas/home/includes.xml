@@ -90,7 +90,7 @@
 				<top>{{y+38}}</top>
 				<width>{{w}}</width>
 				<height>{{h}}</height>
-				<texture colordiffuse="lm_surfaceHigh">lexmedia/[[canvas]]/mask_[[shape]]_[[d]].png</texture>
+				<texture colordiffuse="lm_surfaceHigh">lexmedia/xml/mask_[[shape]]_[[d]].png</texture>
 				<visible>$PARAM[flag] + Container($PARAM[id]).IsUpdating + !Integer.IsGreater(Container($PARAM[id]).NumItems,0)</visible>
 			</control>
 			</repeat>
@@ -130,7 +130,7 @@
 							<top>{{16}}</top>
 							<width>{{w}}</width>
 							<height>{{h}}</height>
-							<texture border="{{13}}" infill="false" colordiffuse="lm_text">lexmedia/[[canvas]]/ring12.png</texture>
+							<texture border="{{13}}" infill="false" colordiffuse="lm_text">lexmedia/xml/ring12.png</texture>
 							<animation effect="fade" start="0" end="100" time="120">Focus</animation>
 							<animation effect="fade" start="100" end="0" time="120">Unfocus</animation>
 							<visible>Control.HasFocus($PARAM[id]) + ![$EXP[lm_pointer]]</visible>
@@ -140,7 +140,7 @@
 							<top>{{16}}</top>
 							<width>{{w}}</width>
 							<height>{{h}}</height>
-							<texture colordiffuse="14FFFFFF">lexmedia/[[canvas]]/mask_[[shape]]_[[d]].png</texture>
+							<texture colordiffuse="14FFFFFF">lexmedia/xml/mask_[[shape]]_[[d]].png</texture>
 							<visible>Control.HasFocus($PARAM[id]) + $EXP[lm_pointer]</visible>
 						</control>
 						</repeat>
@@ -248,7 +248,7 @@
 				<left>{{gap}}</left>
 				<width>{{w}}</width>
 				<height>{{40}}</height>
-				<texture border="{{20}}" colordiffuse="lm_surfaceHigh">lexmedia/[[canvas]]/pill40.png</texture>
+				<texture border="{{20}}" colordiffuse="lm_surfaceHigh">lexmedia/xml/pill40.png</texture>
 			</control>
 			<control type="button" id="[[id]]">
 				<repeat f="(1,) if id in CHIP_FLAGS else ()">
@@ -257,7 +257,7 @@
 				<left>{{gap}}</left>
 				<width>{{w}}</width>
 				<height>{{40}}</height>
-				<texturefocus border="{{20}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/chip_focus.png</texturefocus>
+				<texturefocus border="{{20}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/chip_focus.png</texturefocus>
 				<texturenofocus/>
 				<label/>
 				<onup>SetFocus($VAR[LM_HomeAbove_110])</onup>

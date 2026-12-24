@@ -9,8 +9,8 @@
 	<textcolor>[["lm_onPrimary" if False else "$VAR[LM_SheetInk]"]]</textcolor>
 	<focusedcolor>$VAR[LM_SheetFillInk]</focusedcolor>
 	<disabledcolor>$VAR[LM_SheetFaint]</disabledcolor>
-	<texturefocus border="{{24}}" colordiffuse="$VAR[LM_SheetFill]">lexmedia/[[canvas]]/pill48.png</texturefocus>
-	<texturenofocus border="{{24}}" colordiffuse="[["lm_tonalRest" if main else "$VAR[LM_SheetHigh]"]]">lexmedia/[[canvas]]/pill48.png</texturenofocus>
+	<texturefocus border="{{24}}" colordiffuse="$VAR[LM_SheetFill]">lexmedia/xml/pill48.png</texturefocus>
+	<texturenofocus border="{{24}}" colordiffuse="[["lm_tonalRest" if main else "$VAR[LM_SheetHigh]"]]">lexmedia/xml/pill48.png</texturenofocus>
 	<label>[[label]]</label>
 	<onup>[[up]]</onup>
 	<ondown>[[down]]</ondown>

@@ -16,7 +16,7 @@
 				<top>{{96}}</top>
 				<width>{{432}}</width>
 				<height>{{64}}</height>
-				<texture border="{{8}}" colordiffuse="$VAR[LM_SheetInk]">lexmedia/[[canvas]]/dialogs/ring8.png</texture>
+				<texture border="{{8}}" colordiffuse="$VAR[LM_SheetInk]">lexmedia/xml/dialogs/ring8.png</texture>
 			</control>
 			<control type="label" id="4">
 				<left>{{48}}</left>
@@ -51,8 +51,8 @@
 				<aligny>center</aligny>
 				<textcolor>$VAR[LM_SheetInk]</textcolor>
 				<focusedcolor>$VAR[LM_SheetFillInk]</focusedcolor>
-				<texturefocus border="{{12}}" colordiffuse="$VAR[LM_SheetFill]">lexmedia/[[canvas]]/box12.png</texturefocus>
-				<texturenofocus border="{{12}}" colordiffuse="$VAR[LM_SheetHigh]">lexmedia/[[canvas]]/box12.png</texturenofocus>
+				<texturefocus border="{{12}}" colordiffuse="$VAR[LM_SheetFill]">lexmedia/xml/box12.png</texturefocus>
+				<texturenofocus border="{{12}}" colordiffuse="$VAR[LM_SheetHigh]">lexmedia/xml/box12.png</texturenofocus>
 				<label>[[ '$LOCALIZE[%d]' % (12310 + int(label)) if label else '' ]]</label>
 				<onup>[[up]]</onup>
 				<ondown>[[down]]</ondown>
@@ -86,8 +86,8 @@
 				<control type="radiobutton" id="23">
 					<width>{{88}}</width>
 					<height>{{48}}</height>
-					<texturefocus border="{{24}}" colordiffuse="$VAR[LM_SheetFill]">lexmedia/[[canvas]]/pill48.png</texturefocus>
-					<texturenofocus border="{{24}}" colordiffuse="$VAR[LM_SheetHigh]">lexmedia/[[canvas]]/pill48.png</texturenofocus>
+					<texturefocus border="{{24}}" colordiffuse="$VAR[LM_SheetFill]">lexmedia/xml/pill48.png</texturefocus>
+					<texturenofocus border="{{24}}" colordiffuse="$VAR[LM_SheetHigh]">lexmedia/xml/pill48.png</texturenofocus>
 					<repeat state="('on','off')">
 					<textureradio[[state]]focus colordiffuse="$VAR[LM_SheetFillInk]">lexmedia/icons/Backspace.png</textureradio[[state]]focus>
 					<textureradio[[state]]nofocus colordiffuse="$VAR[LM_SheetInk]">lexmedia/icons/Backspace.png</textureradio[[state]]nofocus>
