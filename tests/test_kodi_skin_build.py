@@ -305,18 +305,27 @@ def test_home_default_focus_does_not_depend_on_a_row_with_content(built):
     assert control.get("type") == "grouplist" and control.find("visible") is None
 
 
-def right_along_the_bar(built, radio):
-    at, seen = "8000", []
+def along_the_bar(built, key, at, *true):
+    seen = []
     while at.isdigit() and at not in seen:
         seen.append(at)
-        ways = control(built, at).findall("onright")
-        at = next(way.text for way in ways if radio == ("PVR.IsPlayingRadio" in way.get("condition", "")) or not way.get("condition"))
+        at = next(way.text for way in control(built, at).findall(f"on{key}") if set(way.get("condition", "").split(" + ")) - {""} <= set(true))
     return seen
 
 
 def test_mini_player_buttons_are_reached_with_right(built):
-    assert right_along_the_bar(built, False) == ["8000", "8004", "8005", "8001", "8002", "8006", "8007", "8008", "8003"]
-    assert right_along_the_bar(built, True) == ["8000", "8005", "8001", "8002", "8003"]
+    radio, waiting = "$EXP[lm_bar_radio]", "$EXP[lm_queue_behind]"
+    assert along_the_bar(built, "right", "8000", waiting) == ["8000", "8004", "8005", "8001", "8002", "8006", "8007", "8008", "8003"]
+    assert along_the_bar(built, "right", "8000", radio) == ["8000", "8005", "8001", "8002", "8003"]
+
+
+def test_songs_that_wait_under_the_radio_bring_the_queue_button(built):
+    radio, waiting = "$EXP[lm_bar_radio]", "$EXP[lm_queue_behind]"
+    buttons = ["8005", "8001", "8002", "8008", "8003"]
+    assert along_the_bar(built, "right", "8000", radio, waiting) == ["8000", *buttons]
+    assert along_the_bar(built, "left", "8003", radio, waiting)[:6] == [*reversed(buttons), "8000"]
+    assert along_the_bar(built, "left", "8003", radio)[:5] == ["8003", "8002", "8001", "8005", "8000"]
+    assert control(built, "8008").findtext("visible") == f"!{radio} | {waiting}"
 
 
 def test_a_name_in_two_areas_is_a_fault():

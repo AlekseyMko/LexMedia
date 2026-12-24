@@ -133,6 +133,7 @@ def test_a_music_playlist_is_the_source_of_its_songs(elsewhere, monkeypatch, com
     elsewhere.props.update({"pl.name": "Evening Mix", "pl.music": music, "pl.count": "1", "pl.0.file": f"{JAZZ}001.flac"})
     monkeypatch.setattr(elsewhere.module, "once", lambda act: act())
     monkeypatch.setattr(elsewhere.music, "queue_items", lambda files: [{"file": file} for file in files])
+    monkeypatch.setattr(elsewhere.music, "clear_queue", lambda: elsewhere.order.append("clear_queue"))
     getattr(elsewhere.module, command)()
-    assert elsewhere.order[-1] == "Player.Open"
+    assert elsewhere.order[0] == ("clear_queue" if music else "Playlist.Clear") and elsewhere.order[-1] == "Player.Open"
     assert [entry for entry in elsewhere.order if isinstance(entry, tuple)] == ([("Evening Mix", "", f"{JAZZ}001.flac")] if music else [])

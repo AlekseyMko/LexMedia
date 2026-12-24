@@ -49,7 +49,7 @@
 	<expression name="lm_menu_last_any">[String.IsEqual(Window(home).Property(lm.menu.last),9001) + Control.IsVisible(9101)] | [String.IsEqual(Window(home).Property(lm.menu.last),9002) + Control.IsVisible(9102)] | [String.IsEqual(Window(home).Property(lm.menu.last),9003) + Control.IsVisible(9103)] | [String.IsEqual(Window(home).Property(lm.menu.last),9004) + Control.IsVisible(9104)] | [String.IsEqual(Window(home).Property(lm.menu.last),9007) + Control.IsVisible(9107)] | [String.IsEqual(Window(home).Property(lm.menu.last),9005) + Control.IsVisible(9105)] | [String.IsEqual(Window(home).Property(lm.menu.last),9006) + Control.IsVisible(9106)] | [String.IsEqual(Window(home).Property(lm.menu.last),9008) + Control.IsVisible(9108)] | [String.IsEqual(Window(home).Property(lm.menu.last),9021) + Control.IsVisible(9121)] | [String.IsEqual(Window(home).Property(lm.menu.last),9022) + Control.IsVisible(9122)] | [String.IsEqual(Window(home).Property(lm.menu.last),9023) + Control.IsVisible(9123)] | [String.IsEqual(Window(home).Property(lm.menu.last),9024) + Control.IsVisible(9124)] | [String.IsEqual(Window(home).Property(lm.menu.last),9025) + Control.IsVisible(9125)]</expression>
 	<expression name="lm_section_9005">Window.IsActive(1107) | $EXP[lm_from_search]</expression>
 	<expression name="lm_section_9006">Window.IsActive(settings) | Window.IsActive(1160) | Window.IsActive(1161) | Window.IsActive(1163) | Window.IsActive(1165) | Window.IsActive(1166) | Window.IsActive(1167) | Window.IsActive(playersettings) | Window.IsActive(mediasettings) | Window.IsActive(pvrsettings) | Window.IsActive(servicesettings) | Window.IsActive(interfacesettings) | Window.IsActive(systemsettings) | Window.IsActive(gamesettings)</expression>
-	<expression name="lm_from_bar">!String.IsEmpty(Window(home).Property(lm.bar.in)) + Player.HasAudio + !String.IsEmpty(Window(home).Property(lm.before.bar))</expression>
+	<expression name="lm_from_bar">!String.IsEmpty(Window(home).Property(lm.bar.in)) + $EXP[lm_bar] + !String.IsEmpty(Window(home).Property(lm.before.bar))</expression>
 	<expression name="lm_menu_open">ControlGroup(9000).HasFocus + String.IsEqual(Window(home).Property(lm.menu),open) + ![$EXP[lm_menu_blocked]]</expression>
 	<include name="LM_MenuBlocked">
 		<description>Below the first level of the settings only the pointer gets to the side menu. The next key goes back to the row that had the focus. It stands before the ways of the menu, because Kodi goes to the first control that a key names.</description>
@@ -435,7 +435,7 @@
 	</variable>
 	</repeat>
 	<variable name="LM_PlayIcon">
-		<value condition="Player.Paused | Player.Forwarding | Player.Rewinding">lexmedia/icons/PlayArrow.png</value>
+		<value condition="Player.Paused | Player.Forwarding | Player.Rewinding | !Player.HasMedia">lexmedia/icons/PlayArrow.png</value>
 		<value>lexmedia/icons/Pause.png</value>
 	</variable>
 
@@ -452,7 +452,7 @@
 				<param name="current">$EXP[lm_section_9001]</param>
 				<param name="up">noop</param>
 				<param name="down">9003</param>
-				<param name="downif">Player.HasAudio</param>
+				<param name="downif">$EXP[lm_bar]</param>
 				<param name="downto">9002</param>
 				<repeat n,pair="[*enumerate(menu_ways(digits, None)[1], 1)]">
 				<param name="d[[n]]if">[[pair[0] ]]</param>
@@ -480,7 +480,7 @@
 			<include content="LM_MenuItem">
 				<param name="group">9102</param>
 				<param name="id">9002</param>
-				<param name="visible">Player.HasAudio</param>
+				<param name="visible">$EXP[lm_bar]</param>
 				<param name="plain">false</param>
 				<param name="current">false</param>
 				<param name="up">9001</param>
@@ -504,7 +504,7 @@
 				<param name="id">9003</param>
 				<param name="visible">Skin.HasSetting(no_menu_libraries)</param>
 				<param name="current">$EXP[lm_section_9003]</param>
-				<param name="upif">Player.HasAudio</param>
+				<param name="upif">$EXP[lm_bar]</param>
 				<param name="upto">9002</param>
 				<param name="up">9001</param>
 				<param name="down">9005</param>
@@ -526,7 +526,7 @@
 				<param name="visible">$EXP[lm_menulib_[[entry[0] ]]]</param>
 				<param name="current">$EXP[lm_section_[[entry[1] ]]]</param>
 				<param name="up">9001</param>
-				<param name="u6if">Player.HasAudio</param>
+				<param name="u6if">$EXP[lm_bar]</param>
 				<param name="u6to">9002</param>
 				<param name="down">9005</param>
 				<param name="icon">[[entry[2] ]]</param>
@@ -596,7 +596,7 @@
 				<param name="u[[n]]if">[[pair[0] ]]</param>
 				<param name="u[[n]]to">[[pair[1] ]]</param>
 				</repeat>
-				<param name="u6if">$EXP[lm_menu_libs] + Player.HasAudio</param>
+				<param name="u6if">$EXP[lm_menu_libs] + $EXP[lm_bar]</param>
 				<param name="u6to">9002</param>
 				<param name="u7if">$EXP[lm_menu_libs]</param>
 				<param name="u7to">9001</param>
@@ -619,7 +619,7 @@
 				<param name="u[[n]]if">[[pair[0] ]]</param>
 				<param name="u[[n]]to">[[pair[1] ]]</param>
 				</repeat>
-				<param name="u6if">$EXP[lm_menu_libs] + Player.HasAudio</param>
+				<param name="u6if">$EXP[lm_menu_libs] + $EXP[lm_bar]</param>
 				<param name="u6to">9002</param>
 				<param name="u7if">$EXP[lm_menu_libs]</param>
 				<param name="u7to">9001</param>
@@ -648,7 +648,7 @@
 				<param name="u[[n]]if">[[pair[0] ]]</param>
 				<param name="u[[n]]to">[[pair[1] ]]</param>
 				</repeat>
-				<param name="u7if">$EXP[lm_menu_libs] + Player.HasAudio</param>
+				<param name="u7if">$EXP[lm_menu_libs] + $EXP[lm_bar]</param>
 				<param name="u7to">9002</param>
 				<param name="u8if">$EXP[lm_menu_libs]</param>
 				<param name="u8to">9001</param>
@@ -781,11 +781,11 @@
 	<include name="LM_DownToMiniPlayer">
 		<param name="when">true</param>
 		<definition>
-			<ondown condition="Player.HasAudio + [$PARAM[when]]">SetProperty(lm.before.bar,$INFO[System.CurrentControlID],home)</ondown>
-			<ondown condition="Player.HasAudio + [$PARAM[when]]">8000</ondown>
+			<ondown condition="$EXP[lm_bar] + [$PARAM[when]]">SetProperty(lm.before.bar,$INFO[System.CurrentControlID],home)</ondown>
+			<ondown condition="$EXP[lm_bar] + [$PARAM[when]]">8000</ondown>
 		</definition>
 	</include>
-	<expression name="lm_player_space">Player.HasAudio | [!String.IsEmpty(Window.Property(lm.player.anchor)) + String.IsEqual(Window.Property(lm.player.anchor),System.CurrentControlID)]</expression>
+	<expression name="lm_player_space">$EXP[lm_bar] | [!String.IsEmpty(Window.Property(lm.player.anchor)) + String.IsEqual(Window.Property(lm.player.anchor),System.CurrentControlID)]</expression>
 	<include name="LM_PlayerScroll">
 		<param name="offset">{{-MINI_HEIGHT}}</param>
 		<definition>
@@ -851,7 +851,7 @@
 					<top>{{28}}</top>
 					<width>{{224}}</width>
 					<height>{{608}}</height>
-					<animation effect="slide" end="0,{{28}}" time="0" condition="![Player.HasAudio + $EXP[lm_menulib_cartoons] + $EXP[lm_menulib_movies] + $EXP[lm_menulib_music] + $EXP[lm_menulib_radio] + $EXP[lm_menulib_series]]">Conditional</animation>
+					<animation effect="slide" end="0,{{28}}" time="0" condition="![$EXP[lm_bar] + $EXP[lm_menulib_cartoons] + $EXP[lm_menulib_movies] + $EXP[lm_menulib_music] + $EXP[lm_menulib_radio] + $EXP[lm_menulib_series]]">Conditional</animation>
 					<orientation>vertical</orientation>
 					<align>center</align>
 					<itemgap>{{8}}</itemgap>

@@ -2,6 +2,10 @@
 <includes>
 	<repeat id="8001..8008">
 	<variable name="LM_MiniColour_[[id]]">
+		<repeat idle="{8005: ('$EXP[lm_idle_radio]',), 8002: ('$EXP[lm_idle_radio]',), 8007: ('String.IsEmpty(MusicPlayer.Lyrics)',)}.get(id, ())">
+		<value condition="[[idle]] + Control.HasFocus([[id]]) + ![$EXP[lm_pointer]]">lm_onFocusMuted</value>
+		<value condition="[[idle]]">lm_textFaint</value>
+		</repeat>
 		<repeat end="('lm_queue_first',) if id == 8005 else ('lm_queue_last',) if id == 8002 else ()">
 		<value condition="!PVR.IsPlayingRadio + $EXP[[[end]]] + Control.HasFocus([[id]]) + ![$EXP[lm_pointer]]">lm_onFocusMuted</value>
 		<value condition="!PVR.IsPlayingRadio + $EXP[[[end]]]">lm_textFaint</value>
@@ -10,11 +14,24 @@
 		<value>lm_text</value>
 	</variable>
 	</repeat>
+	<expression name="lm_idle">!Player.HasMedia + !String.IsEmpty(Window(home).Property(lm.last))</expression>
+	<expression name="lm_listening_here">Window.IsActive(music) | Window.IsActive(radiochannels) | [Window.IsActive(1143) + !String.IsEmpty(Window(home).Property(lm.pl.music))]</expression>
+	<expression name="lm_idle_radio">$EXP[lm_idle] + String.IsEqual(Window(home).Property(lm.last),radio)</expression>
+	<expression name="lm_bar">Player.HasAudio | [$EXP[lm_idle] + $EXP[lm_listening_here]]</expression>
+	<expression name="lm_bar_radio">PVR.IsPlayingRadio | $EXP[lm_idle_radio]</expression>
+	<expression name="lm_still">Player.Paused | $EXP[lm_idle]</expression>
+	<expression name="lm_queue_behind">Integer.IsGreater(Playlist.Length(music),0)</expression>
+	<expression name="lm_queue_waits">[PVR.IsPlayingRadio | $EXP[lm_idle]] + !String.IsEmpty(Window(home).Property(lm.queue.place))</expression>
+	<expression name="lm_no_lyrics">String.IsEmpty(MusicPlayer.Lyrics) + String.IsEmpty(Window(home).Property(lm.lyrics))</expression>
+	<expression name="lm_needs_player">Window.IsActive(musicplaylist) + $EXP[lm_idle] + String.IsEmpty(Window(home).Property(lm.parking)) + [!String.IsEmpty(Window(home).Property(lm.lyrics)) | Control.HasFocus(701) |Control.HasFocus(709) | Control.HasFocus(710) | Control.HasFocus(7061) | [$EXP[lm_idle_radio] + [Control.HasFocus(703) | Control.HasFocus(705)]]]</expression>
+	<expression name="lm_row_waits">$EXP[lm_queue_waits] + String.IsEqual(ListItem.CurrentItem,Window(home).Property(lm.queue.place))</expression>
 	<variable name="LM_MiniTitle">
+		<value condition="$EXP[lm_idle]">$INFO[Window(home).Property(lm.last.title)]</value>
 		<value condition="!String.IsEmpty(MusicPlayer.Title)">$INFO[MusicPlayer.Title]</value>
 		<value>$INFO[Player.Title]</value>
 	</variable>
 	<variable name="LM_MiniArtist">
+		<value condition="$EXP[lm_idle]">$INFO[Window(home).Property(lm.last.line)]</value>
 		<value condition="PVR.IsPlayingRadio">$INFO[MusicPlayer.Artist,, · ]$INFO[MusicPlayer.ChannelName]</value>
 		<value>$INFO[MusicPlayer.Artist]</value>
 	</variable>
@@ -56,16 +73,20 @@
 		<animation effect="fade" start="0" end="100" time="220" condition="![$EXP[lm_reduced]]">WindowOpen</animation>
 		<animation effect="fade" start="100" end="0" time="240" condition="![$EXP[lm_reduced]]">WindowClose</animation>
 	</include>
+	<variable name="LM_QueueFrom">
+		<value condition="$EXP[lm_bar_radio] + !$EXP[lm_queue_behind]">8000</value>
+		<value>8008</value>
+	</variable>
 	<include name="LM_QueueBack">
 		<description>Opened from the bar, the queue gives way to the page it was opened from, back on its button; reached from the playing screen, it goes back up there</description>
 		<definition>
 			<onback condition="String.IsEmpty(Window(home).Property(lm.np.queue))">708</onback>
 			<onback condition="!String.IsEmpty(Window(home).Property(lm.np.queue))">Action(PreviousMenu)</onback>
-			<onback condition="!String.IsEmpty(Window(home).Property(lm.np.queue))">SetFocus(8008)</onback>
+			<onback condition="!String.IsEmpty(Window(home).Property(lm.np.queue))">SetFocus($VAR[LM_QueueFrom])</onback>
 		</definition>
 	</include>
-	<expression name="lm_queue_first">Integer.IsEqual(Playlist.Position(music),1) + !Playlist.IsRepeat</expression>
-	<expression name="lm_queue_last">String.IsEqual(Playlist.Position(music),Playlist.Length(music)) + !Playlist.IsRepeat</expression>
+	<expression name="lm_queue_first">[Integer.IsEqual(Playlist.Position(music),1) | [$EXP[lm_idle] + String.IsEqual(Window(home).Property(lm.queue.place),1)]] + !Playlist.IsRepeat(music)</expression>
+	<expression name="lm_queue_last">[String.IsEqual(Playlist.Position(music),Playlist.Length(music)) | [$EXP[lm_idle] + String.IsEqual(Window(home).Property(lm.queue.place),Playlist.Length(music))]] + !Playlist.IsRepeat(music)</expression>
 
 	<variable name="LM_RowPlaceholder">
 		<value condition="!String.IsEmpty(ListItem.Property(back))">lexmedia/icons/ChevronLeft.png</value>
@@ -84,6 +105,7 @@
 		<value>lexmedia/icons/PlaylistPlay.png</value>
 	</variable>
 	<variable name="LM_NowCover">
+		<value condition="$EXP[lm_idle]">$INFO[Window(home).Property(lm.last.cover)]</value>
 		<value condition="!String.IsEmpty(Player.Art(thumb))">$INFO[Player.Art(thumb)]</value>
 		<value condition="PVR.IsPlayingRadio">$INFO[Player.Icon]</value>
 		<value>$INFO[Player.FolderPath]folder.jpg</value>
@@ -138,8 +160,12 @@
 	</repeat>
 	<repeat id="(702,706,707,708,911,26,913,21)">
 	<variable name="LM_MusicInk_[[id]]">
+		<repeat dead="{911: ('PVR.IsPlayingRadio',), 707: ('$EXP[lm_no_lyrics]',)}.get(id, ())">
+		<value condition="[[dead]] + Control.HasFocus([[id]]) + ![$EXP[lm_pointer]]">lm_onFocusMuted</value>
+		<value condition="[[dead]]">lm_textFaint</value>
+		</repeat>
 		<value condition="Control.HasFocus([[id]])">$VAR[LM_FocusInk]</value>
-		<value condition="[[{702: 'Playlist.IsRandom', 911: 'Playlist.IsRandom', 706: 'Playlist.IsRepeat | Playlist.IsRepeatOne', 26: 'Playlist.IsRepeat | Playlist.IsRepeatOne', 707: '!String.IsEmpty(Window(home).Property(lm.lyrics))'}.get(id, 'false')]]">lm_text</value>
+		<value condition="[[{702: 'Playlist.IsRandom(music)', 911: 'Playlist.IsRandom(music)', 706: 'Playlist.IsRepeat(music) | Playlist.IsRepeatOne(music)', 26: 'Playlist.IsRepeat(music) | Playlist.IsRepeatOne(music)', 707: '!String.IsEmpty(Window(home).Property(lm.lyrics))'}.get(id, 'false')]]">lm_text</value>
 		<value>lm_textMuted</value>
 	</variable>
 	</repeat>
@@ -154,7 +180,7 @@
 		<value>00FFFFFF</value>
 	</variable>
 	<variable name="LM_RepeatIcon">
-		<value condition="Playlist.IsRepeatOne">lexmedia/icons/RepeatOne.png</value>
+		<value condition="Playlist.IsRepeatOne(music)">lexmedia/icons/RepeatOne.png</value>
 		<value>lexmedia/icons/Repeat.png</value>
 	</variable>
 	<variable name="LM_RadioSortName">
@@ -177,11 +203,16 @@
 	<variable name="LM_QueueCount">
 [[counted_values('Playlist.Length(music)', (31407, 31408, 31409))]]
 	</variable>
-	<variable name="LM_NowTitle">
-		<value condition="!String.IsEmpty(MusicPlayer.Title)">$INFO[MusicPlayer.Title]</value>
-		<value>$INFO[Player.Title]</value>
+	<variable name="LM_NowArtist">
+		<value condition="$EXP[lm_idle]">$INFO[Window(home).Property(lm.last.artist)]</value>
+		<value>$INFO[MusicPlayer.Artist]</value>
+	</variable>
+	<variable name="LM_NowTime">
+		<value condition="$EXP[lm_idle]">$INFO[Window(home).Property(lm.last.time)]</value>
+		<value>$VAR[LM_Time]</value>
 	</variable>
 	<variable name="LM_NowLeft">
+		<value condition="$EXP[lm_idle]">$INFO[Window(home).Property(lm.last.left)]</value>
 		<value condition="$EXP[lm_left_short]">$INFO[Player.TimeRemaining(m),–]$INFO[Player.TimeRemaining(ss),:]</value>
 		<value>$INFO[Player.TimeRemaining(h:mm:ss),–]</value>
 	</variable>
@@ -230,6 +261,7 @@
 	<include name="LM_Bars[[name]]">
 		<description>The three bars of what plays, [[18 * big]] by [[18 * big]]. ink: their colour.</description>
 		<param name="ink">lm_text</param>
+		<param name="rests">false</param>
 		<definition>
 			<repeat number,low,beat,rest="BEAT">
 			<control type="image">
@@ -237,8 +269,8 @@
 				<width>{{big * BAR}}</width>
 				<height>{{big * BARS}}</height>
 				<texture colordiffuse="$PARAM[ink]">lexmedia/[[canvas]]/bar.png</texture>
-				<animation effect="zoom" start="100,[[low]]" end="100,[[140 - low]]" center="0,{{big * BARS}}" time="[[beat]]" pulse="true" condition="!Player.Paused">Conditional</animation>
-				<animation effect="zoom" start="100,100" end="100,[[rest]]" center="0,{{big * BARS}}" time="0" condition="Player.Paused">Conditional</animation>
+				<animation effect="zoom" start="100,[[low]]" end="100,[[140 - low]]" center="0,{{big * BARS}}" time="[[beat]]" pulse="true" condition="!Player.Paused + Player.HasMedia + ![$PARAM[rests]]">Conditional</animation>
+				<animation effect="zoom" start="100,100" end="100,[[rest]]" center="0,{{big * BARS}}" time="0" condition="Player.Paused | !Player.HasMedia | [$PARAM[rests]]">Conditional</animation>
 			</control>
 			</repeat>
 		</definition>
@@ -1046,14 +1078,54 @@
 		</control>
 	</include>
 
+	<include name="LM_IdleProgress">
+		<description>How far the song had got that waits without a player. Kodi's progress control takes a number from a list item, not from a property of a window.</description>
+		<param name="texture">lexmedia/white.png</param>
+		<param name="border">0</param>
+		<definition>
+			<control type="list" id="$PARAM[id]">
+				<width>$PARAM[width]</width>
+				<height>$PARAM[height]</height>
+				<onup>noop</onup>
+				<ondown>noop</ondown>
+				<onleft>noop</onleft>
+				<onright>noop</onright>
+				<enable>false</enable>
+				<orientation>horizontal</orientation>
+				<visible>$EXP[lm_idle] + !$EXP[lm_idle_radio]</visible>
+				<repeat look="('item','focused')">
+				<[[look]]layout width="$PARAM[width]" height="$PARAM[height]">
+					<control type="progress">
+						<width>$PARAM[width]</width>
+						<height>$PARAM[height]</height>
+						<texturebg colordiffuse="00FFFFFF">lexmedia/white.png</texturebg>
+						<lefttexture/>
+						<midtexture border="$PARAM[border]" colordiffuse="$PARAM[colour]">$PARAM[texture]</midtexture>
+						<righttexture/>
+						<overlaytexture/>
+						<info>ListItem.Property(percent)</info>
+					</control>
+				</[[look]]layout>
+				</repeat>
+				<content>
+					<item>
+						<label/>
+						<property name="percent">$INFO[Window(home).Property(lm.last.percent)]</property>
+						<onclick>noop</onclick>
+					</item>
+				</content>
+			</control>
+		</definition>
+	</include>
+
 	<include name="LM_MiniPlayer">
-		<description>The bar at the bottom while music or radio plays; every window with the side menu has it. above: where Up leads when no way into the bar has said where it came from.</description>
+		<description>The bar at the bottom: in every window with the side menu while music or radio plays, without a player only in Music and Radio, with what was heard last. above: where Up leads when no way into the bar has said where it came from.</description>
 		<param name="above">5000</param>
 		<definition>
 			<control type="group" id="8100">
 				<left>{{MINI_LEFT}}</left>
 				<top>{{SCREEN[1]-MINI_HEIGHT}}</top>
-				<visible>Player.HasAudio</visible>
+				<visible>$EXP[lm_bar]</visible>
 				<include>LM_HideWhenCovered</include>
 				<animation effect="slide" start="0,{{MINI_HEIGHT}}" end="0,0" time="200" tween="cubic" easing="out">Visible</animation>
 				<animation effect="slide" start="0,0" end="0,{{MINI_HEIGHT}}" time="150" tween="cubic" easing="in">Hidden</animation>
@@ -1084,6 +1156,12 @@
 					<info>Player.Progress</info>
 					<visible>!PVR.IsPlayingRadio + Integer.IsGreater(Player.Duration(secs),0)</visible>
 				</control>
+				<include content="LM_IdleProgress">
+					<param name="id">8160</param>
+					<param name="width">{{SCREEN[0]-MINI_LEFT}}</param>
+					<param name="height">{{2}}</param>
+					<param name="colour">lm_accent</param>
+				</include>
 				<control type="image">
 					<top>{{2}}</top>
 					<width>{{SCREEN[0]-MINI_LEFT}}</width>
@@ -1109,7 +1187,7 @@
 					<onleft>ClearProperty(lm.bar.in,home)</onleft>
 					<onleft condition="$EXP[lm_menu_blocked]">5003</onleft>
 					<onleft>9000</onleft>
-					<onright condition="PVR.IsPlayingRadio">8005</onright>
+					<onright condition="$EXP[lm_bar_radio]">8005</onright>
 					<onright>8004</onright>
 					<onclick>ActivateWindow(MusicPlaylist)</onclick>
 				</control>
@@ -1133,7 +1211,7 @@
 					<width>{{44}}</width>
 					<height>{{44}}</height>
 					<aspectratio scalediffuse="false">scale</aspectratio>
-					<visible>!PVR.IsPlayingRadio</visible>
+					<visible>!$EXP[lm_bar_radio]</visible>
 					<texture background="true" diffuse="lexmedia/[[canvas]]/mask_mini.png">$VAR[LM_NowCover]</texture>
 				</control>
 				<control type="image">
@@ -1142,7 +1220,7 @@
 					<width>{{44}}</width>
 					<height>{{44}}</height>
 					<aspectratio scalediffuse="false">keep</aspectratio>
-					<visible>PVR.IsPlayingRadio</visible>
+					<visible>$EXP[lm_bar_radio]</visible>
 					<texture background="true" diffuse="lexmedia/[[canvas]]/mask_mini.png">$VAR[LM_NowCover]</texture>
 				</control>
 					<control type="group" id="8150">
@@ -1150,7 +1228,7 @@
 						<top>{{25}}</top>
 						<include content="LM_Bars"><param name="ink">lm_accent</param></include>
 					</control>
-					<repeat radio,wide="('PVR.IsPlayingRadio',834),('!PVR.IsPlayingRadio',678)">
+					<repeat radio,wide="('$EXP[lm_bar_radio] + !$EXP[lm_queue_behind]',834),('$EXP[lm_bar_radio] + $EXP[lm_queue_behind]',782),('!$EXP[lm_bar_radio]',678)">
 					<control type="label">
 						<left>{{94}}</left>
 						<top>{{14}}</top>
@@ -1174,7 +1252,7 @@
 						<visible>[[radio]]</visible>
 					</control>
 					</repeat>
-					<repeat id,slot,icon,click,shown,on,prev,next,shift="(8004,0,'lexmedia/icons/Shuffle.png','LexMedia(music_shuffle)','!PVR.IsPlayingRadio','Playlist.IsRandom',8000,8005,0),(8005,1,'lexmedia/icons/SkipPrevious.png','PlayerControl(Previous)','true','false',8004,8001,3),(8001,2,'$VAR[LM_PlayIcon]','PlayerControl(Play)','true','false',8005,8002,3),(8002,3,'lexmedia/icons/SkipNext.png','PlayerControl(Next)','true','false',8001,8006,3),(8006,4,'$VAR[LM_RepeatIcon]','PlayerControl(Repeat)','!PVR.IsPlayingRadio','Playlist.IsRepeat | Playlist.IsRepeatOne',8002,8007,0),(8007,5,'lexmedia/icons/Lyrics.png','ActivateWindow(MusicPlaylist)','!PVR.IsPlayingRadio','false',8006,8008,0),(8008,6,'lexmedia/icons/QueueMusic.png','ActivateWindow(MusicPlaylist)','!PVR.IsPlayingRadio','false',8007,8003,0),(8003,7,'lexmedia/icons/Close.png','PlayerControl(Stop)','true','false',8008,'noop',0)">
+					<repeat id,slot,icon,click,shown,on,prev,next,shift="(8004,0,'lexmedia/icons/Shuffle.png','LexMedia(music_shuffle)','!$EXP[lm_bar_radio]','Playlist.IsRandom(music)',8000,8005,0),(8005,1,'lexmedia/icons/SkipPrevious.png','PlayerControl(Previous)','true','false',8004,8001,3),(8001,2,'$VAR[LM_PlayIcon]','PlayerControl(Play)','true','false',8005,8002,3),(8002,3,'lexmedia/icons/SkipNext.png','PlayerControl(Next)','true','false',8001,8006,3),(8006,4,'$VAR[LM_RepeatIcon]','PlayerControl(Repeat)','!$EXP[lm_bar_radio]','Playlist.IsRepeat(music) | Playlist.IsRepeatOne(music)',8002,8007,0),(8007,5,'lexmedia/icons/Lyrics.png','ActivateWindow(MusicPlaylist)','!$EXP[lm_bar_radio]','false',8006,8008,0),(8008,6,'lexmedia/icons/QueueMusic.png','ActivateWindow(MusicPlaylist)','!$EXP[lm_bar_radio] | $EXP[lm_queue_behind]','false',8007,8003,0),(8003,7,'lexmedia/icons/Close.png','LexMedia(music_close)','true','false',8008,'noop',0)">
 					<control type="group" id="[[id + 200]]">
 						<left>{{780 + 52 * slot}}</left>
 						<top>{{10}}</top>
@@ -1182,7 +1260,8 @@
 						<height>{{48}}</height>
 						<visible>[[shown]]</visible>
 						<repeat r="(1,) if shift else ()">
-						<animation effect="slide" end="{{156}},0" time="0" condition="PVR.IsPlayingRadio">Conditional</animation>
+						<animation effect="slide" end="{{156}},0" time="0" condition="$EXP[lm_bar_radio] + !$EXP[lm_queue_behind]">Conditional</animation>
+						<animation effect="slide" end="{{104}},0" time="0" condition="$EXP[lm_bar_radio] + $EXP[lm_queue_behind]">Conditional</animation>
 						</repeat>
 						<control type="image">
 							<width>{{48}}</width>
@@ -1210,26 +1289,35 @@
 							<onfocus condition="Control.IsVisible(5001)">SetProperty(lm.before.bar,$INFO[Window(home).Property(lm.settings.row)],home)</onfocus>
 							<visible>[[shown]]</visible>
 							<repeat r="(1,) if id in (8005, 8008, 8003) else ()">
-							<onleft condition="PVR.IsPlayingRadio">[[8000 if id == 8005 else 8002 if id == 8003 else 8007]]</onleft>
+							<repeat r="(1,) if id == 8003 else ()">
+							<onleft condition="$EXP[lm_bar_radio] + $EXP[lm_queue_behind]">8008</onleft>
+							</repeat>
+							<onleft condition="$EXP[lm_bar_radio]">[[8000 if id == 8005 else 8002]]</onleft>
 							</repeat>
 							<onleft>[[prev]]</onleft>
-							<repeat r="(1,) if id in (8002, 8003) else ()">
-							<onright condition="PVR.IsPlayingRadio">8003</onright>
+							<repeat r="(1,) if id == 8002 else ()">
+							<onright condition="$EXP[lm_bar_radio] + $EXP[lm_queue_behind]">8008</onright>
+							<onright condition="$EXP[lm_bar_radio]">8003</onright>
 							</repeat>
 							<onright>[[next]]</onright>
 							<repeat r="(1,) if id == 8007 else ()">
-							<onclick>SetProperty(lm.lyrics.open,1,home)</onclick>
+							<onclick condition="!String.IsEmpty(MusicPlayer.Lyrics)">SetProperty(lm.lyrics.open,1,home)</onclick>
+							<onclick condition="!String.IsEmpty(MusicPlayer.Lyrics)">[[click]]</onclick>
 							</repeat>
 							<repeat r="(1,) if id == 8008 else ()">
 							<onclick>SetProperty(lm.np.queue,1,home)</onclick>
 							</repeat>
-							<repeat r="(1,) if id == 8003 else ()">
-							<onclick>LexMedia(music_forget)</onclick>
+							<repeat end,step="(('lm_queue_first',-1),) if id == 8005 else (('lm_queue_last',1),) if id == 8002 else ()">
+							<onclick condition="Player.HasAudio + [PVR.IsPlayingRadio | ![$EXP[[[end]]]]]">[[click]]</onclick>
+							<onclick condition="$EXP[lm_idle] + !$EXP[lm_idle_radio] + ![$EXP[[[end]]]]">LexMedia(music_resume,[[step]])</onclick>
 							</repeat>
-							<repeat end="('lm_queue_first',) if id == 8005 else ('lm_queue_last',) if id == 8002 else ()">
-							<onclick condition="PVR.IsPlayingRadio | ![$EXP[[[end]]]]">[[click]]</onclick>
+							<repeat r="(1,) if id in (8001, 8006) else ()">
+							<onclick condition="Player.HasAudio">[[click]]</onclick>
 							</repeat>
-							<repeat r="(1,) if id not in (8005, 8002) else ()">
+							<repeat idle="{8001: ('music_resume',), 8006: ('music_repeat',)}.get(id, ())">
+							<onclick condition="$EXP[lm_idle]">LexMedia([[idle]])</onclick>
+							</repeat>
+							<repeat r="(1,) if id in (8004, 8008, 8003) else ()">
 							<onclick>[[click]]</onclick>
 							</repeat>
 							<repeat r="(1,) if id == 8003 else ()">

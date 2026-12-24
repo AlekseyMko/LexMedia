@@ -81,7 +81,7 @@ def test_conditional_down_records_the_source_before_the_bar():
     assert [action.text for action in actions] == [
         "SetProperty(lm.before.bar,$INFO[System.CurrentControlID],home)", "8000"
     ]
-    assert all(action.get("condition") == "Player.HasAudio + [$PARAM[when]]" for action in actions)
+    assert all(action.get("condition") == "$EXP[lm_bar] + [$PARAM[when]]" for action in actions)
 
 
 def test_page_row_routes_to_bar_only_after_all_lower_rows():

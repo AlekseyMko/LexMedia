@@ -175,6 +175,9 @@ def test_restore_submits_file_queue_before_opening_saved_index(playing, monkeypa
     calls = []
 
     def call(method, params):
+        if method == "Playlist.GetItems":  # the look at what Kodi has taken
+            limits = params.get("limits", {})
+            return {"items": songs[limits.get("start", 0):limits.get("end")]}
         calls.append((method, params))
         if method == "AudioLibrary.GetSongs":
             return {"songs": [{"file": song["file"], "songid": 100 + at} for at, song in enumerate(songs)]}

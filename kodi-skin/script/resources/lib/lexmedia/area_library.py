@@ -1574,10 +1574,12 @@ def start_playlist(files, music_files, at=0, shuffled=False):
         return
     kind = 0 if music_files else 1
     put("return", "1")
-    kodi.call("Playlist.Clear", {"playlistid": kind})
     songs = [{"file": file} for file in files]
-    if music_files:
+    if not music_files:
+        kodi.call("Playlist.Clear", {"playlistid": kind})
+    else:
         from . import area_music
+        area_music.clear_queue()
         songs = area_music.queue_items(files)
         area_music.remember_source(place("pl.name"), song=files[0])
     kodi.call("Playlist.Add", {"playlistid": kind, "item": songs})

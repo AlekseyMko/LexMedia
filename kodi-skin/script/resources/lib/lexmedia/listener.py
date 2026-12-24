@@ -9,7 +9,7 @@ import traceback
 
 import xbmc
 
-from . import area_library, artcache, calls, kodi, main, own_keys, video_sleep
+from . import area_library, area_music, artcache, calls, kodi, main, own_keys, video_sleep
 
 SKIN = "skin.lexmedia"
 STOP_WITHIN_S = 4
@@ -46,6 +46,8 @@ class Listener(xbmc.Monitor):
     def onNotification(self, sender, method, data):
         if method in ("VideoLibrary.OnUpdate", "VideoLibrary.OnRemove"):
             area_library.invalidate_trees(items=method == "VideoLibrary.OnRemove")
+        if method == "Playlist.OnClear" and json.loads(data).get("playlistid") == area_music.QUEUE:
+            area_music.queue_cleared()
         if xbmc.getSkinDir() == SKIN and method in ("Player.OnAVStart", "Player.OnSeek", "Player.OnPause"):
             self.start(["music_keep"])
         if method == "Player.OnAVStart":
