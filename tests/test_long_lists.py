@@ -4,6 +4,7 @@ from collections import Counter
 from types import SimpleNamespace
 
 import pytest
+from test_home_focus_after_menu import value
 from test_kodi_skin_next_episode import window
 from test_listening_bar_skin import holds
 
@@ -317,7 +318,16 @@ def test_a_step_between_the_seasons_shows_no_season_of_its_own(skin_built):
     assert does("onclick", season) == ["noop"]
 
 
-@pytest.mark.parametrize("file, control, name, rows", [("Custom_1143_LexMediaPlaylist.xml", "1350", "pl", 500), ("Custom_1140_LexMediaLibrary.xml", "55", "tree", 300)])
+def test_a_step_between_the_seasons_does_not_grow_under_the_focus(skin_built):
+    """Kodi scrolls to a chip as wide as it was without the focus. A season gets the focus once more with its episodes, a step does not."""
+    known = ["Skin.HasSetting(hide_watched_marks)"]
+    focused, elsewhere = (value(skin_built, "Library", "LM_Season_28", *known, *more) for more in (["Control.HasFocus(849)"], []))
+    assert focused == elsewhere == "[B]$INFO[Window(home).Property(lm.season.28.name)][/B]"
+    a_season = [*known, "String.IsEmpty(Window(home).Property(lm.season.28.turn))"]
+    assert value(skin_built, "Library", "LM_Season_28", *a_season) == "$INFO[Window(home).Property(lm.season.28.name)]"
+
+
+@pytest.mark.parametrize("file, control, name, rows",[("Custom_1143_LexMediaPlaylist.xml", "1350", "pl", 500), ("Custom_1140_LexMediaLibrary.xml", "55", "tree", 300)])
 def test_the_skin_has_a_place_for_every_row_and_both_steps(skin_built, file, control, name, rows):
     items = next(one for one in ET.parse(skin_built / "xml" / file).iter("control") if one.get("id") == control).findall("content/item")
     assert len(items) == rows + 2

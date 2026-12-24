@@ -1120,6 +1120,7 @@
 	</variable>
 	<repeat n="range(SEASONS)">
 	<variable name="LM_Season_[[n]]">
+		<value condition="!String.IsEmpty(Window(home).Property(lm.season.[[n]].turn))">[B]$INFO[Window(home).Property(lm.season.[[n]].name)][/B]</value>
 		<value condition="[String.IsEqual(Window(home).Property(lm.season.at),[[n]]) | Control.HasFocus([[821 + n]])] + !String.IsEmpty(Window(home).Property(lm.season.[[n]].state)) + !Skin.HasSetting(hide_watched_marks)">[B]&#160;&#160;&#160;&#160;&#160;&#160;&#160;$INFO[Window(home).Property(lm.season.[[n]].name)][/B]</value>
 		<value condition="String.IsEqual(Window(home).Property(lm.season.at),[[n]]) | Control.HasFocus([[821 + n]])">[B]$INFO[Window(home).Property(lm.season.[[n]].name)][/B]</value>
 		<value condition="!String.IsEmpty(Window(home).Property(lm.season.[[n]].state)) + !Skin.HasSetting(hide_watched_marks)">&#160;&#160;&#160;&#160;&#160;&#160;&#160;$INFO[Window(home).Property(lm.season.[[n]].name)]</value>
