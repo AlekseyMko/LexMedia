@@ -15,7 +15,7 @@ import xbmcvfs
 
 from . import area_home, category_paths, continue_watching, kodi, library, library_folders, menu, music_names, panel, playlists, search, tag_music, titles, tree, wrap
 from .category_paths import file_folder, file_name, first_file, normalized_path
-from .text import quoted, without_prefix
+from .text import natural, quoted, without_prefix
 
 PAGE, SEARCH, LIBRARY = 1141, 1107, 1140
 DATA = "special://profile/addon_data/script.lexmedia/"
@@ -182,14 +182,21 @@ def read_folder(path):
     return kodi.call("Files.GetDirectory", {"directory": path, "media": "video", "properties": TREE_PROPERTIES}).get("files", [])
 
 
+def episode_place(item):
+    return item["season"] or 9999, item["episode"]
+
+
 def source_paths(name):
+    """The files of a library in the order a folder of them plays in."""
     selections = library_folders.load()
     if name == "shows":
         shows = library.selected_show_ids(kodi.call, selections)
-        found = library.scoped_episodes(kodi.call, {"properties": ["file"]}, shows, selections)
+        found = library.scoped_episodes(kodi.call, {"properties": ["file", "tvshowid", "showtitle", "season", "episode"]}, shows, selections)
+        found = sorted(found, key=lambda item: (natural(item["showtitle"]), item["tvshowid"], *episode_place(item)))
     else:
         found = library.items(kodi.call, name, ["file"], selections)
-    return {item["file"] for item in found if item.get("file")}
+        found = sorted(found, key=lambda item: [natural(part) for part in normalized_path(first_file(item["file"])).split("/")])
+    return list(dict.fromkeys(item["file"] for item in found if item["file"]))
 
 
 def root_keys(root):
@@ -313,7 +320,7 @@ def tree_play(position, action):
 
 
 def play_folder(path, shuffled):
-    files = sorted(file for file in tree_state(current_library())["media_paths"] if source_contains(path, file))
+    files = [file for file in tree_state(current_library())["media_paths"] if source_contains(path, file)]
     start_playlist(files, False, shuffled=shuffled)
 
 
@@ -1165,7 +1172,7 @@ def season_files(item, ident):
 
 def show_files(ident, specials=True):
     found = library.scoped_episodes(kodi.call, {"tvshowid": ident, "properties": ["file", "season", "episode"]}, selections=library_folders.load())
-    found = sorted(found, key=lambda one: (one["season"] or 9999, one["episode"]))
+    found = sorted(found, key=episode_place)
     return [one["file"] for one in found if specials or one["season"]]
 
 
