@@ -26,10 +26,10 @@ def without(rows, field):
 def page(music_area, monkeypatch):  # noqa: F811
     area, home = music_area
 
-    def opened(rows, files=(), thumbs=("folder.jpg", "cover.jpg"), late=(), parent=False, path=FOLDER):
+    def opened(rows, picture="", late=(), parent=False):
         """`late`: the covers that Kodi has read only after a while."""
         rows = [*([song("..")] if parent else []), *rows]
-        page = {"Container.FolderPath": path, "Container(51).NumItems": str(len(rows) - parent), "Container.TotalTime": "10:00"}
+        page = {"Container.FolderPath": FOLDER, "Container.Art(thumb)": picture, "Container(51).NumItems": str(len(rows) - parent), "Container.TotalTime": "10:00"}
         waited = []
 
         def label(name):
@@ -46,8 +46,7 @@ def page(music_area, monkeypatch):  # noqa: F811
         monkeypatch.setattr(area, "wait_for", wait_for)
         monkeypatch.setattr(area, "say", lambda: {"minutes": "{} min"})
         monkeypatch.setattr(area.music, "counted", lambda number, words, key: f"{number} tracks")
-        monkeypatch.setattr(area.kodi, "call", lambda method, params: {"value": list(thumbs)} if params == {"setting": "musiclibrary.musicthumbs"} else {})
-        monkeypatch.setattr(area.xbmcvfs, "listdir", lambda folder: ([], list(files)), raising=False)
+        monkeypatch.setattr(area.xbmcvfs, "exists", lambda file: False, raising=False)
         area.page()
         return SimpleNamespace(**{name: home.getProperty(f"lm.page.{name}") for name in ("cover", "covers", "facts")})
 
@@ -58,27 +57,18 @@ MIXED = [song("One", "First Album", cover="one.jpg", year="2002"), song("Two", "
 
 
 @pytest.mark.parametrize("rows", [MIXED, album(3)], ids=["many albums", "one album"])
-def test_the_head_shows_the_picture_of_the_folder_as_the_grid_does(page, rows):
-    assert page(rows, ["folder.jpg", "One.mp3"]).cover == FOLDER + "folder.jpg"
-
-
-@pytest.mark.parametrize("files, thumbs, picture", [
-    (["Folder.JPG"], ("folder.jpg",), "Folder.JPG"),
-    (["cover.jpg", "folder.jpg"], ("folder.jpg", "cover.jpg"), "folder.jpg"),
-    (["folder.jpg", "front.png"], ("front.png", "folder.jpg"), "front.png"),
-])
-def test_the_picture_goes_by_the_names_in_kodis_setting(page, files, thumbs, picture):
-    assert page(MIXED, files, thumbs=thumbs).cover == FOLDER + picture
+def test_the_head_shows_the_picture_of_the_folder_and_not_of_a_song(page, rows):
+    assert page(rows, "folder.jpg").cover == "folder.jpg"
 
 
 def test_a_folder_of_many_albums_without_a_picture_shows_no_cover_of_a_song(page):
-    assert page(MIXED, []).cover == ""
+    assert page(MIXED).cover == ""
 
 
 def test_an_album_without_a_picture_shows_the_cover_of_its_first_song_even_when_kodi_reads_it_late(page):
-    assert page(album(3), []).cover == "song1.jpg"
-    assert page(album(3), [], late=["song1.jpg"]).cover == "song1.jpg"
-    assert page([*without(album(1), "Art(thumb)"), *album(3)[1:]], []).cover == "song2.jpg"
+    assert page(album(3)).cover == "song1.jpg"
+    assert page(album(3), late=["song1.jpg"]).cover == "song1.jpg"
+    assert page([*without(album(1), "Art(thumb)"), *album(3)[1:]]).cover == "song2.jpg"
 
 
 @pytest.mark.parametrize("rows, covers", [
@@ -91,20 +81,13 @@ def test_an_album_without_a_picture_shows_the_cover_of_its_first_song_even_when_
 ], ids=["an album", "recordings", "two albums with numbers", "an album without numbers", "one song without a number", "no album named"])
 @pytest.mark.parametrize("parent", [False, True])
 def test_the_rows_show_numbers_only_for_one_album_that_has_them_all(page, rows, covers, parent):
-    assert page(rows, ["folder.jpg"], parent=parent).covers == covers
-
-
-@pytest.mark.parametrize("filters, rows, covers", [("albums=7", album(3), ""), ("albums=7", [*album(2), *without(album(3)[2:], "TrackNumber")], "1"), ("genres=7", MIXED, "")])
-def test_an_album_of_the_library_goes_by_the_same_rule(page, filters, rows, covers):
-    """Other lists of the library have covers anyway."""
-    rows = [{**row, "DBID": str(at + 1)} for at, row in enumerate(rows)]
-    assert page(rows, path=f"plugin://script.lexmedia/tagtracks?group=tracks&{filters}&title=First").covers == covers
+    assert page(rows, "folder.jpg", parent=parent).covers == covers
 
 
 def test_the_year_is_named_only_for_one_album(page):
-    assert page(MIXED, []).facts == "3 tracks · 10 min"
-    assert page(album(3), []).facts == "1999 · 3 tracks · 10 min"
-    assert page(without(album(3), "TrackNumber"), []).facts.startswith("1999")
+    assert page(MIXED).facts == "3 tracks · 10 min"
+    assert page(album(3)).facts == "1999 · 3 tracks · 10 min"
+    assert page(without(album(3), "TrackNumber")).facts.startswith("1999")
 
 
 def holds(condition, facts):

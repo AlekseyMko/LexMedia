@@ -569,10 +569,9 @@ def start_page(path, title, station=""):
 
 
 def folder_picture(folder):
-    """The picture Kodi shows for the folder in the grid: the first of the names in its setting, in capitals or not."""
-    found = {name.lower(): name for name in xbmcvfs.listdir(folder)[1]}
-    names = kodi.call("Settings.GetSettingValue", {"setting": "musiclibrary.musicthumbs"}).get("value") or ()
-    return next((music.slash(folder) + found[name.lower()] for name in names if name.lower() in found), "")
+    """The one on the tile of the open folder: Kodi finds it by the names in its settings, else the tile tries folder.jpg."""
+    picture = music.slash(folder) + "folder.jpg"
+    return label("Container.Art(thumb)") or (picture if xbmcvfs.exists(picture) else "")
 
 
 def page_album():
@@ -606,7 +605,7 @@ def page(value=""):
         total = label(f"{first}.Property(total)")
         clock = f"{seconds // 3600}:{seconds // 60 % 60:02}:{seconds % 60:02}" if seconds else "" if total else label("Container.TotalTime")
         facts = music.facts("", int(total or label(f"Container({ROWS}).NumItems") or 0), clock, words)
-        tell(page_artist=artist, page_facts=facts, page_cover=cover, page_covers="1" if "albums" in options and not page_album()[1] else "", left_music=path)
+        tell(page_artist=artist, page_facts=facts, page_cover=cover, left_music=path)
         return
     opened = kodi.home().getProperty("lm.station.open")
     station = music.station_of(path, station_overrides(), station_roots()) if path == opened or path.startswith(music.STATION) else ""
@@ -635,6 +634,8 @@ def page(value=""):
     artists = {song["artist"] for song in native}
     artist = "" if station else (artists.pop() if len(artists) == 1 else "")
     cover = entry.get("thumbnail") or (folder_picture(path) if native_page else "")
+    if station and not cover:
+        cover = next((song["cover"] for song in native if song["cover"]), "")
     if label("Container.FolderPath") != path:
         return
     tell(page_artist=artist, page_cover=cover,
