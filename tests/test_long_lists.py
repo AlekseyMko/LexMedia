@@ -3,6 +3,7 @@ import xml.etree.ElementTree as ET
 from types import SimpleNamespace
 
 import pytest
+from test_listening_bar_skin import holds
 
 LONG = 1203
 PLAYLIST = "special://profile/playlists/video/long.m3u"
@@ -126,6 +127,70 @@ def test_ok_and_the_menu_on_a_later_page_of_the_folder_view_mean_the_row_that_is
     monkeypatch.setattr(module.xbmc, "getInfoLabel", lambda name: "1", raising=False)
     module.tree_menu()
     assert len(asked) == 1, "Back has no menu"
+
+
+@pytest.fixture
+def show(area, monkeypatch):
+    """The page of a show with `area.long` seasons of two episodes each; the first `area.seen` seasons are watched."""
+    module = area.module
+    area.long, area.seen = 75, 0
+
+    def call(method, params):
+        if method == "VideoLibrary.GetSeasons":
+            return {"seasons": [{"season": number, "seasonid": 1000 + number, "title": f"Season {number}", "episode": 2, "watchedepisodes": 0} for number in range(1, area.long + 1)]}
+        return {"episodes": [{"episodeid": 10 * season + number, "season": season, "episode": number, "file": f"/tv/{season}/{number}.mkv", "resume": {},
+                              "playcount": int(season <= area.seen)} for season in range(1, area.long + 1) for number in (1, 2)]}
+
+    monkeypatch.setattr(module.kodi, "call", call)
+    monkeypatch.setattr(module.xbmc, "getCondVisibility", lambda condition: True)
+    monkeypatch.setattr(module.xbmc, "getLocalizedString", str, raising=False)
+    monkeypatch.setattr(module, "fetch", lambda *_: {"title": "Show"})
+    for name in ("describe_title", "describe_similar", "describe_streams"):
+        monkeypatch.setattr(module, name, lambda *_: None)
+
+    def opened():
+        area.props["p.id"] = "7"
+        module.describe_show({"kind": "tvshow", "id": 7}, module.titles.texts("en"), None, module.put)
+
+    area.open = opened
+    return area
+
+
+@pytest.mark.parametrize("length, pages", [(2, 1), (30, 1), (31, 2), (75, 3)])
+def test_every_season_of_a_show_has_its_chip(show, length, pages):
+    """The focus goes on with the first new season, and back to the last one before "Load more": the chip with the focus is the season that is shown."""
+    show.long = length
+    show.open()
+    found = [names(show, "season")]
+    while found[-1][-1] == "Load more":
+        show.module.COMMANDS["season_step"](str(len(found[-1]) - 1))
+        found.append(names(show, "season"))
+        assert show.builtins[-1] == "SetFocus(822)" and not show.props["season.at"]
+    assert len(found) == pages and sum(map(without_steps, found), []) == [f"Season {number}" for number in range(1, length + 1)]
+    for page in reversed(found[:-1]):
+        show.module.COMMANDS["season_step"]("0")
+        assert names(show, "season") == page and show.builtins[-1] == f"SetFocus({821 + len(page) - 2})"
+
+
+@pytest.mark.parametrize("seen", [0, 27, 28, 40, 74])
+def test_a_show_opens_on_the_page_of_its_next_episode(show, seen):
+    show.seen = seen
+    show.open()
+    at = show.props["season.at"]
+    assert (show.props["season"], show.props[f"season.{at}.name"], show.props[f"season.{at}.number"]) == (str(seen + 1), f"Season {seen + 1}", str(seen + 1))
+
+
+def test_a_step_between_the_seasons_shows_no_season_of_its_own(skin_built):
+    chip = next(one for one in ET.parse(skin_built / "xml/Includes_LexMedia_Library.xml").iter("control") if one.get("id") == "821")
+
+    def does(tag, *true):
+        return [way.text for way in chip.findall(tag) if holds(way.get("condition") or "true", "true", *true)]
+
+    season = "String.IsEmpty(Window(home).Property(lm.season.0.turn))"
+    assert not [way for way in does("onfocus") if "lm.season" in way or "season_card" in way]
+    assert len([way for way in does("onfocus", season) if "lm.season" in way or "season_card" in way]) == 4
+    assert "NotifyAll(script.lexmedia,season_step|0)" in does("onclick")
+    assert does("onclick", season) == ["noop"]
 
 
 @pytest.mark.parametrize("window, control, name, rows", [("Custom_1143_LexMediaPlaylist.xml", "1350", "pl", 500), ("Custom_1140_LexMediaLibrary.xml", "55", "tree", 300)])

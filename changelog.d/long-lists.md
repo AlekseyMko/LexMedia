@@ -1,1 +1,2 @@
 - **Play** and **Shuffle** on the page of a playlist take all of its items. Before, they left out what comes after the first 500.
+- The page of a playlist, **Folders** of a library and the seasons of a show have **Load more** and **Back**, as the lists of Music do. Before, they silently ended at 500 items, 300 rows and 30 seasons.

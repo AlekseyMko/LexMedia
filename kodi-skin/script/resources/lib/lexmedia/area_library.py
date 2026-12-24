@@ -985,6 +985,43 @@ def describe_episode(page, say, faces, put):
     put("p.play", say["resume" if item["resume"]["position"] else "play"])
 
 
+SEASON_CHIPS = {"show": "", "rows": []}  # all seasons of the show on the page
+
+
+def season_row(season, episodes, following):
+    state = titles.season_state(season)
+    of_season = [one for one in episodes if one["season"] == season["season"]]
+    return {"state": state if state in ("", "watched") else max(1, min(20, round(int(state) / 5))), "number": str(season["season"]), "id": str(season["seasonid"]),
+            "name": titles.season_name(season, xbmc.getLocalizedString(20373), xbmc.getLocalizedString(20381)), "card": titles.season_card(of_season, following)}
+
+
+def seasons_on_page():
+    return SEASONS if len(SEASON_CHIPS["rows"]) <= SEASONS else SEASONS - STEPS
+
+
+def write_seasons(at, put):
+    """Writes the chips of the page that has the season at this place among all, and tells its chip."""
+    size = seasons_on_page()
+    shown, page, more = tag_music.paged(SEASON_CHIPS["rows"], at // size + 1, size)
+    put_rows("season", between_steps(shown, page, more), SEASONS, ("name", "number", "id", "state", "card", "turn"), put)
+    return at - (page - 1) * size + (page > 1)
+
+
+def season_step(chip):
+    """OK on "Load more" goes on with the first new season, on "Back" with the last one before it."""
+    page, size = number(place(f"season.{chip}.turn")), seasons_on_page()
+    if not page:
+        return
+    if place("p.id") != SEASON_CHIPS["show"]:
+        describe_again()
+        return
+    with PAGE_LOCK:
+        chip = 821 + write_seasons(page * size - 1 if chip == "0" else (page - 1) * size, put)
+        put("season.at", "")
+    if wait_for(f"Control.IsVisible({chip})"):
+        xbmc.executebuiltin(f"SetFocus({chip})")
+
+
 def describe_show(page, say, faces, put):
     item = fetch("VideoLibrary.GetTVShowDetails", {"tvshowid": page["id"], "properties": SHOW}, "tvshowdetails", say, put)
     if not item:
@@ -1003,19 +1040,13 @@ def describe_show(page, say, faces, put):
         item = {**item, "episode": len(episodes), "watchedepisodes": sum(bool(episode["playcount"]) for episode in episodes)}
     describe_title(item, say, faces, put)
     describe_similar(item, "tvshow", put)
-    seasons = titles.season_order(seasons, skin_string("specials"), titles.first_aired(episodes))[:SEASONS]
+    seasons = titles.season_order(seasons, skin_string("specials"), titles.first_aired(episodes))
     following = titles.next_episode(episodes)
-    flat = titles.flattened(seasons)
-    for row in range(SEASONS):
-        season = seasons[row] if row < len(seasons) and not flat else None
-        state = titles.season_state(season) if season else ""
-        name = titles.season_name(season, xbmc.getLocalizedString(20373), xbmc.getLocalizedString(20381)) if season else ""
-        put(f"season.{row}.state", state if state in ("", "watched") else max(1, min(20, round(int(state) / 5))))
-        put(f"season.{row}.number", str(season["season"]) if season else "")
-        put(f"season.{row}.id", str(season["seasonid"]) if season else "")
-        put(f"season.{row}.name", name)
-        of_season = [one for one in episodes if season and one["season"] == season["season"]]
-        put(f"season.{row}.card", titles.season_card(of_season, following) if season else "")
+    kept = (number(place("season.of")), number(place("season"))) if place("season.of") and place("season") else None
+    chosen = titles.season_shown([one["season"] for one in seasons], following["season"], kept, page["id"]) if following else None
+    at = next((row for row, season in enumerate(seasons) if season["season"] == chosen), 0)
+    SEASON_CHIPS.update(show=str(page["id"]), rows=[] if titles.flattened(seasons) else [season_row(season, episodes, following) for season in seasons])
+    chip = write_seasons(at, put)
     put("p.started", "1" if following and following.get("resume", {}).get("position") else "")
     put("p.empty", "" if seasons else "seasons")
     put("p.loaded", "1")
@@ -1023,12 +1054,10 @@ def describe_show(page, say, faces, put):
         put("season", "")
         put("p.play", say["play"])
         return
-    kept = (number(place("season.of")), number(place("season"))) if place("season.of") and place("season") else None
-    chosen = titles.season_shown([one["season"] for one in seasons], following["season"], kept, page["id"])
     describe_streams(following.get("streamdetails", {}), say, put)
     put("p.file", following["file"])
     put("p.play", f"  {titles.episode_code(following['season'], following['episode'], kodi.spoken())}")
-    put("season.at", next((str(row) for row, season in enumerate(seasons) if season["season"] == chosen), "0"))
+    put("season.at", str(chip))
     put("season", str(chosen))
     put("season.of", page["id"])
     same = sorted((one for one in episodes if one["season"] == chosen), key=lambda one: one["episode"])
@@ -2361,7 +2390,7 @@ def season_card(chip):
         xbmc.executebuiltin(f"SetFocus({821 + chip})")
 
 
-COMMANDS = {"context_ok": context_ok, "season_card": season_card, "ok": ok, "episode_ok": episode_ok, "episode_hold": episode_hold, "play_page": play_page, "opened": opened, "page_done": page_done, "page_restore": page_restore, "genre": genre, "genres": genres, "sort": sort, "order": order, "filters": filters,
+COMMANDS = {"context_ok": context_ok, "season_card": season_card, "season_step": season_step,"ok": ok, "episode_ok": episode_ok, "episode_hold": episode_hold, "play_page": play_page, "opened": opened, "page_done": page_done, "page_restore": page_restore, "genre": genre, "genres": genres, "sort": sort, "order": order, "filters": filters,
             "shuffle": shuffle, "open": open_page, "person": lambda name, role="": open_page("person", name, role), "back": back, "describe_again": describe_again,
             "play": play, "menu": menu_command, "episode_menu": episode_menu, "watched": watched, "lines": two_lines, "instead": instead, "info": info, "library": open_library, "switch_library": switch_library,
             "find": find, "music_names": build_names, "only": only, "result": result, "clear": clear, "tree": show_tree, "tree_ok": tree_ok, "tree_play": tree_play, "grouping": grouping, "library_view": library_view,

@@ -1384,11 +1384,13 @@
 					<ondown>860</ondown>
 					<onfocus>ClearProperty(lm.menu,home)</onfocus>
 					<onfocus>SetProperty(lm.row,episodes,home)</onfocus>
-					<onfocus condition="!String.IsEqual(Window(home).Property(lm.season.at),[[n]])">LexMedia(season_card,[[n]])</onfocus>
-					<onfocus>SetProperty(lm.season.at,[[n]],home)</onfocus>
-					<onfocus>SetProperty(lm.season,$INFO[Window(home).Property(lm.season.[[n]].number)],home)</onfocus>
-					<onfocus>SetProperty(lm.season.of,$INFO[Window(home).Property(lm.p.id)],home)</onfocus>
+					<set name="season" value="f'String.IsEmpty(Window(home).Property(lm.season.{n}.turn))'"/>
+					<onfocus condition="[[season]] + !String.IsEqual(Window(home).Property(lm.season.at),[[n]])">LexMedia(season_card,[[n]])</onfocus>
+					<onfocus condition="[[season]]">SetProperty(lm.season.at,[[n]],home)</onfocus>
+					<onfocus condition="[[season]]">SetProperty(lm.season,$INFO[Window(home).Property(lm.season.[[n]].number)],home)</onfocus>
+					<onfocus condition="[[season]]">SetProperty(lm.season.of,$INFO[Window(home).Property(lm.p.id)],home)</onfocus>
 					<onclick>noop</onclick>
+					<onclick condition="![[season]]">LexMedia(season_step,[[n]])</onclick>
 				</control>
 				<control type="group" id="[[id]]2">
 					<width>{{44}}</width>
