@@ -142,6 +142,17 @@ def test_addon_is_ours(built):
     assert [res.get("folder") for res in resolutions if res.get("default") == "true"] == ["xml"]
 
 
+def test_skin_requires_the_helper_version_of_the_helper(monkeypatch, tmp_path):
+    (tmp_path / "script").mkdir()
+    helper = (SKIN / "script/addon.xml").read_text()
+    own = ET.fromstring(helper.encode()).get("version")
+    (tmp_path / "script/addon.xml").write_text(helper.replace(f'version="{own}"', 'version="7.8.9"', 1))
+    stock = (SKIN / "src/estuary/addon.xml").read_text()
+    monkeypatch.setattr(assemble, "ROOT", tmp_path)
+    required = ET.fromstring(assemble.addon_xml(stock).encode()).find("requires/import[@addon='script.lexmedia']")
+    assert required.get("version") == "7.8.9"
+
+
 @pytest.mark.parametrize("addon_id", ["skin.lexmedia", "script.lexmedia"])
 def test_kodi_catalog_assets(built, addon_id):
     addon = built.parent / addon_id

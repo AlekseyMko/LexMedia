@@ -1,5 +1,11 @@
+import hashlib
+import http.client
+import io
+import ssl
 import sys
+import urllib.error
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from fontTools.pens.recordingPen import DecomposingRecordingPen
@@ -70,6 +76,54 @@ def test_font_has_a_name_of_its_own_and_nothing_above_the_basic_plane(face):
     assert "Noto Sans" not in merged["name"].getDebugName(4)
     assert merged["maxp"].numGlyphs <= 65535
     assert max(merged.getBestCmap()) <= 0xFFFF
+
+
+@pytest.fixture
+def server(monkeypatch, tmp_path):
+    """urlopen answers with the given bytes or errors, in turn; the pauses are recorded, not slept."""
+    answers, pauses, asked = [], [], []
+
+    def urlopen(url, timeout):
+        asked.append(url)
+        answer = answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return io.BytesIO(answer)
+
+    monkeypatch.setattr(fonts, "CACHE", tmp_path)
+    monkeypatch.setattr("urllib.request.urlopen", urlopen)
+    monkeypatch.setattr("time.sleep", pauses.append)
+    entry = {"url": "https://example.test/font.ttf", "sha256": hashlib.sha256(b"font").hexdigest()}
+    return SimpleNamespace(answers=answers, pauses=pauses, asked=asked, fetch=lambda: fonts.fetch(entry))
+
+
+def status(code):
+    return urllib.error.HTTPError("https://example.test/font.ttf", code, "", {}, None)
+
+
+@pytest.mark.parametrize("error", [urllib.error.URLError("no route"), TimeoutError(), ConnectionResetError(), ssl.SSLError(),
+                                   http.client.IncompleteRead(b""), status(429), status(500), status(503)],
+                         ids=["url", "timeout", "reset", "ssl", "cut off", "429", "500", "503"])
+def test_a_passing_download_fault_is_tried_again(server, error):
+    server.answers += [error, error, error, b"font"]
+    assert server.fetch().read_bytes() == b"font"
+    assert server.pauses == [2, 5, 10]
+
+
+def test_the_fourth_failure_is_the_last(server):
+    server.answers += [TimeoutError()] * 4
+    with pytest.raises(TimeoutError):
+        server.fetch()
+    assert (len(server.asked), server.pauses) == (4, [2, 5, 10])
+
+
+@pytest.mark.parametrize("answer, error", [(status(404), urllib.error.HTTPError), (status(403), urllib.error.HTTPError),
+                                           (b"other", ValueError)], ids=["404", "403", "hash"])
+def test_a_lasting_download_fault_fails_at_once(server, answer, error):
+    server.answers += [answer, b"font"]
+    with pytest.raises(error):
+        server.fetch()
+    assert (len(server.asked), server.pauses) == (1, [])
 
 
 def test_notice_names_the_licence():

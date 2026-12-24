@@ -18,12 +18,23 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/cache@v4
+        with:
+          path: kodi-skin/build/.cache/fonts
+          key: lexmedia-fonts-${{ hashFiles('kodi-skin/builder/fonts*', 'uv.lock') }}
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.12"
       - run: uv sync --locked
       - run: uv run --locked pytest -ra
       - run: uv run --locked python package.py
+      - name: Refuse a changed add-on under a released version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release download --dir "$RUNNER_TEMP/released" --pattern '*.zip'
+          uv run --locked python released.py "$RUNNER_TEMP/released" dist
       - id: version
         working-directory: dist
         run: |
