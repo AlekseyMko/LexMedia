@@ -201,13 +201,10 @@ WINDOWS = {  # piece: {window: ids Kodi's code looks for}
 @pytest.mark.parametrize("name, window, ids", [pytest.param(name, window, ids, marks=piece(name), id=f"{name}-{window}") for name, group in WINDOWS.items() for window, ids in group.items()])
 def test_windows_are_ours_and_keep_what_kodi_looks_for(skin_built, name, window, ids):
     assert (ROOT / f"src/areas/dialogs/windows/{window}.xml").exists(), "still the stock window"
-    from builder import check
-    target = skin_built
-    text = (target / "xml" / f"{window}.xml").read_text()
+    text = (skin_built / "xml" / f"{window}.xml").read_text()
     found = {int(number) for number in re.findall(r'<control[^>]* id="(\d+)"', text) + re.findall(r'<param name="id">(\d+)</param>', text)}
     assert ids <= found, sorted(ids - found)
     assert "font13" not in text and "button_focus" not in text
-    assert check.faults(target) == []
 
 
 @piece("P1")

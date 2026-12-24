@@ -18,7 +18,6 @@ LIB = SKIN / "script/resources/lib/lexmedia"
 sys.path[:0] = [str(SKIN), str(SKIN / "script/resources/lib")]
 
 from lexmedia import languages, menu, segments, titles, wrap  # noqa: E402
-from builder.template import SCALE
 
 PACKAGE = "next_episode_fixture"
 NEXT_BUTTON = "ActivateWindow(1132)"
@@ -1534,7 +1533,7 @@ def shows_property(root, name):
     return [node for node in root.iter("control") if f"$INFO[Window(home).Property(lm.next.{name})]" in (node.findtext("texture"), node.findtext("label"))]
 
 
-def test_the_texts_end_right_above_the_buttons_and_the_still_stands_beside_them(skin_built):
+def test_the_texts_end_right_above_the_buttons_and_the_still_stands_beside_them(skin_built, scale):
     root = window(skin_built, "Custom_1133_LexMediaNextEpisode.xml")
     lists = {node.findtext("orientation"): node for node in root.iter("control") if node.get("type") == "grouplist"}
     texts, buttons = lists["vertical"], lists["horizontal"]
@@ -1542,13 +1541,13 @@ def test_the_texts_end_right_above_the_buttons_and_the_still_stands_beside_them(
     assert not [node for node in texts.iter("control") if node.get("type") == "button"]
     x, y, width, height = box(texts)
     row = box(buttons)
-    pill = row[1] + 8 * SCALE
-    assert (x, row[0] + 8 * SCALE, pill) == (88 * SCALE, 88 * SCALE, 564 * SCALE)
-    assert 0 < pill - (y + height) <= 24 * SCALE
+    pill = row[1] + 8 * scale
+    assert (x, row[0] + 8 * scale, pill) == (88 * scale, 88 * scale, 564 * scale)
+    assert 0 < pill - (y + height) <= 24 * scale
     [still] = shows_property(root, "still")
     left, top, wide, high = box(still)
-    assert (left + wide, wide, high) == (1192 * SCALE, 376 * SCALE, 212 * SCALE) and x + width < left
-    assert abs(top + high - (pill + 48 * SCALE)) <= 12 * SCALE
+    assert (left + wide, wide, high) == (1192 * scale, 376 * scale, 212 * scale) and x + width < left
+    assert abs(top + high - (pill + 48 * scale)) <= 12 * scale
     mask = (skin_built / "media" / still.find("texture").get("diffuse")).read_bytes()
     assert struct.unpack(">II", mask[16:24]) == (wide, high)
 
@@ -1571,15 +1570,15 @@ def test_every_line_of_the_page_has_room_for_the_tails_of_its_letters(skin_built
     assert short == {}
 
 
-def test_the_room_below_the_title_moves_no_line(skin_built):
+def test_the_room_below_the_title_moves_no_line(skin_built, scale):
     root = window(skin_built, "Custom_1133_LexMediaNextEpisode.xml")
     texts = next(node for node in root.iter("control") if node.findtext("align") == "bottom")
     gap = float(texts.findtext("itemgap"))
     [info] = shows_property(root, "info")
     row = next(node for node in texts if info in list(node))
     for lines, title in enumerate(shows_property(root, "title"), 1):
-        assert box(title)[3] + gap + box(info)[1] == (40 * lines + 6) * SCALE, "from the top of the title to the line below it"
-        assert box(title)[3] + gap + box(row)[3] == (40 * lines + 36) * SCALE, "from the top of the title to the end of that line"
+        assert box(title)[3] + gap + box(info)[1] == (40 * lines + 6) * scale, "from the top of the title to the line below it"
+        assert box(title)[3] + gap + box(row)[3] == (40 * lines + 36) * scale, "from the top of the title to the end of that line"
 
 
 def test_the_page_shows_its_texts_once_and_only_the_shades_of_the_show_page_over_the_backdrop(skin_built):

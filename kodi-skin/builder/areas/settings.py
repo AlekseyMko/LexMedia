@@ -1497,11 +1497,6 @@ def shape_textures(px):
     put = {"st_row_only": row_shape(px, OUTER, OUTER), "st_row_first": row_shape(px, OUTER, INNER), "st_row_mid": row_shape(px, INNER, INNER),
            "st_row_last": row_shape(px, INNER, OUTER)}
     put["st_notch_top"], put["st_notch_bottom"] = 1 - put["st_row_only"][:px(OUTER)], 1 - put["st_row_only"][-px(OUTER):]
-    track = shapes.rounded(px(52), px(32), px(16))
-    inner = shapes.rounded(px(52) - 2 * px(2), px(32) - 2 * px(2), px(16) - px(2))
-    ring = track.copy()
-    ring[px(2):px(32) - px(2), px(2):px(52) - px(2)] -= inner
-    put["st_track"], put["st_track_off"] = track, ring.clip(0, 1)
     pill = shapes.rounded(px(28) * 2, px(28), px(6))
     hollow = shapes.rounded(px(28) * 2 - 2 * px(1), px(28) - 2 * px(1), px(6) - px(1))
     ring_pill = pill.copy()

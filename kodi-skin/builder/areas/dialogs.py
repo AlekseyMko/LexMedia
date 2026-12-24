@@ -14,13 +14,10 @@ from . import settings
 
 SOURCE = ROOT / "src/areas/dialogs/pieces"
 ICONS = ROOT / "reference/assets/icons/ui/svg"
-USED = ("add", "bedtime", "computer", "delete", "description", "edit", "folder", "fullscreen-exit", "history",
-        "keyboard-arrow-down", "keyboard-arrow-up", "lock", "logout", "person", "refresh", "remove", "schedule", "sort", "star",
-        "tune", "volume-down", "volume-off", "volume-up")
+USED = ("add", "lock", "person", "remove", "tune")
 SWITCH = (52, 32)
 BOX = 24
 TRACK = (160, 20)
-POWER = "M13,3h-2v10h2V3zM17.83,5.17l-1.42,1.42C17.99,7.86 19,9.81 19,12c0,3.87 -3.13,7 -7,7s-7,-3.13 -7,-7c0,-2.19 1.01,-4.14 2.58,-5.42L6.17,5.17C4.23,6.82 3,9.26 3,12c0,4.97 4.03,9 9,9s9,-4.03 9,-9c0,-2.74 -1.23,-5.18 -3.17,-6.83z"
 CHECK = "M9,16.17L4.83,12l-1.42,1.41L9,19 21,7l-1.41,-1.41z"
 
 FONTS = {}
@@ -127,12 +124,11 @@ def stock():
 
 def textures():
     icons = {f"dialogs/{picture(name)}": shapes.tinted(shapes.icon(path_of(name), 108)) for name in USED}
-    return stock() | icons | {"dialogs/Power": shapes.tinted(shapes.icon(POWER, 108)), "dialogs/knob": knob(),
-                    "dialogs/track": shapes.tinted(line(480, 60, 12) * 0.7, (140, 140, 140))}
+    return stock() | icons | {"dialogs/knob": knob(), "dialogs/track": shapes.tinted(line(480, 60, 12) * 0.7, (140, 140, 140))}
 
 
 def shape_textures(px):
     drawn = {"switch_on": switch(px, True), "switch_off": switch(px, False), "tick_on": tick_box(px, True), "tick_off": tick_box(px, False),
              "pill48_switch": framed(px(SWITCH_INSET + 52), px(48), shapes.rounded(px(52), px(48), px(24)), px(SWITCH_INSET), 0),
-             "box20": shapes.rounded(px(48), px(48), px(20)), "ring8": shapes.ring(px(24), px(24), px(8), px(2))}
+             "ring8": shapes.ring(px(24), px(24), px(8), px(2))}
     return {f"dialogs/{name}": alpha for name, alpha in drawn.items()}

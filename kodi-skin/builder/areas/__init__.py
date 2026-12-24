@@ -32,11 +32,6 @@ def shape_textures(px):
     return merged("texture", ((area, module(area).shape_textures(px)) for area in AREAS))
 
 
-def fine_textures(px):
-    """Those of the pictures that are drawn finer than they are shown, from the areas that have some."""
-    return merged("texture", ((area, getattr(module(area), "fine_textures", lambda _: {})(px)) for area in AREAS))
-
-
 def textures():
     """Pictures that Kodi scales: {name: RGBA}."""
     return merged("texture", ((area, module(area).textures()) for area in AREAS))

@@ -140,10 +140,15 @@ def with_fresh_fills(text):
 
 
 @cache
+def filled_includes():
+    """(area, text) of the includes of every area."""
+    return [(area, fill(text, names())) for area, text in area_files("includes.xml")]
+
+
+@cache
 def expressions():
     """{name: condition} of the areas' includes."""
-    return {name: text for _, includes in area_files("includes.xml")
-            for name, text in re.findall(r'<expression name="(\w+)">(.*?)</expression>', fill(includes, names()))}
+    return {name: text for _, includes in filled_includes() for name, text in re.findall(r'<expression name="(\w+)">(.*?)</expression>', includes)}
 
 
 def without_expressions(timers):
@@ -202,7 +207,7 @@ def keymap():
 
 def textures():
     made = areas.textures() | stock_style.textures()
-    for folder, scale, drawn in (("xml", SCALE, areas.shape_textures), ("fine", FINE, areas.fine_textures)):
+    for folder, scale, drawn in (("xml", SCALE, areas.shape_textures), ("fine", FINE, areas.module("library").fine_textures)):
         def px(dp):
             return int(dp * scale + 0.5)
         made |= {f"{folder}/{name}": alpha if alpha.ndim == 3 else shapes.tinted(alpha) for name, alpha in drawn(px).items()}
@@ -377,8 +382,8 @@ def build(out):
     timers = (fill(text, names()) if area == "shared" else text for area, text in area_files("timers.xml"))
     (xml / "Timers.xml").write_text(insert((xml / "Timers.xml").read_text(), "</timers>", calls.written(without_expressions(with_ready("".join(inside(text, "timers") for text in timers))))))
     windows = merged("window", ((area, {file.name: file for file in sorted((ROOT / f"src/areas/{area}/windows").glob("*.xml"))}) for area in AREAS))
-    for area, text in area_files("includes.xml"):
-        (xml / include_file(area)).write_text(with_fresh_fills(calls.written(fill(text, names()))))
+    for area, text in filled_includes():
+        (xml / include_file(area)).write_text(with_fresh_fills(calls.written(text)))
     for name, file in windows.items():
         (xml / name).write_text(with_fresh_fills(calls.written(fill(file.read_text(), names()))))
 

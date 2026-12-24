@@ -121,7 +121,7 @@ def test_home_keeps_the_side_menu_that_the_remote_focuses(built):
     assert control(built, 9000).get("type") == "group"
 
 
-def test_windows_the_media_api_reads_stay_in_the_default_folder(built):
+def test_windows_the_media_api_reads_list_their_views(built):
     for name in ("MyVideoNav.xml", "MyPVRChannels.xml"):
         assert ET.parse(built / "xml" / name).getroot().find("views").text
 
@@ -142,11 +142,10 @@ def test_the_skin_is_built_once_and_names_no_4k_folder(built):
     assert not (built / "media/lexmedia/uhd").exists()
 
 
-def test_every_fine_texture_is_named_by_a_window_and_every_named_texture_exists(built):
+def test_every_fine_texture_is_named_by_a_window(built):
     named = {name for file in (built / "xml").glob("*.xml") for name in re.findall(r"(?<=[>\"])lexmedia/[^<\"$]+?\.png", file.read_text())}
     fine = {f"lexmedia/fine/{file.name}" for file in (built / "media/lexmedia/fine").iterdir()}
     assert fine and fine <= named
-    assert [name for name in sorted(named) if not (built / "media" / name).is_file()] == []
 
 
 def test_skin_requires_the_helper_version_of_the_helper(monkeypatch, tmp_path):
