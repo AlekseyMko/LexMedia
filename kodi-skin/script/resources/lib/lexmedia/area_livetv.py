@@ -1,6 +1,5 @@
 """Live TV (beta): where the side menu's Live TV leads, the sheet of its pages and the start on Live TV without TV channels."""
 import xbmc
-import xbmcvfs
 
 from . import area_music, kodi, startup
 
@@ -26,9 +25,7 @@ def live_tv(value=""):
     """The TV channels, on the group Favourites when the skin asks for it; the page that says what Live TV needs when there are none.
     value "replace": the page of the missing channels gives way to them."""
     if has_tv():
-        wanted = xbmc.getCondVisibility("Skin.HasSetting(radio_favourites)")
-        groups = startup.channel_groups(TV_GROUPS, xbmcvfs.listdir(TV_GROUPS)[0]) if wanted else []
-        builtin = startup.channels_window("TVChannels", groups, wanted)
+        builtin = area_music.channels_builtin("TVChannels", TV_GROUPS)
     else:
         builtin = f"ActivateWindow({HINT})"
     if value == "replace":

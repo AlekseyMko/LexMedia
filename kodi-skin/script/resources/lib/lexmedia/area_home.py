@@ -24,20 +24,42 @@ def show_row(name, rows):
     kodi.home().setProperty(f"lm.{name}", str(count) if count else "")
 
 
-def scan_library():
+def scanning_video():
+    return xbmc.getCondVisibility("Library.IsScanningVideo")
+
+
+def wait_while(scanning):
     monitor = xbmc.Monitor()
-    if not xbmc.getCondVisibility("Library.IsScanningVideo"):
-        xbmc.executebuiltin("UpdateLibrary(video)")
-    monitor.waitForAbort(SCAN_START_S)
     for _ in range(SCAN_LIMIT_S):
-        if not xbmc.getCondVisibility("Library.IsScanningVideo") or monitor.waitForAbort(1):
+        if not scanning() or monitor.waitForAbort(1):
             return
 
 
+def scan_library():
+    """New films and shows do not wait for the music, which can take much longer."""
+    if not scanning_video():
+        xbmc.executebuiltin("UpdateLibrary(video)")
+    if not xbmc.getCondVisibility("Skin.HasSetting(hide_music)"):
+        area_music.scan()
+    xbmc.Monitor().waitForAbort(SCAN_START_S)
+    wait_while(scanning_video)
+    refresh("scanned")
+    if area_music.scanning():
+        wait_while(area_music.scanning)
+        show_albums()
+
+
+def show_albums():
+    albums = [] if xbmc.getCondVisibility("Skin.HasSetting(hide_music)") else area_music.newest(continue_watching.LIMIT)
+    show_row("albums", [*albums, ALL] if albums else [])
+
+
 def refresh(what=""):
-    """What "list" leaves out: the albums and the backdrops are not looked at. "all" scans the library for new files first."""
+    """What "list" leaves out: the albums and the backdrops are not looked at. "all" scans the library for new files first, and only
+    somebody who asks for it does that: the end of every scan comes here with "scanned", and a scan begun then would never be the last."""
     if what == "all":
         scan_library()
+        return
     hidden = {library for library, flag in HIDING.items() if xbmc.getCondVisibility(f"Skin.HasSetting({flag})")}
     unified = not xbmc.getCondVisibility("Skin.HasSetting(home_per_library)")
     rows = []
@@ -50,8 +72,7 @@ def refresh(what=""):
     if what == "list":
         return
     if what or not kodi.home().getProperty("lm.albums"):
-        albums = [] if xbmc.getCondVisibility("Skin.HasSetting(hide_music)") else area_music.newest(continue_watching.LIMIT)
-        show_row("albums", [*albums, ALL] if albums else [])
+        show_albums()
     if kodi.home().getProperty("lm.baking"):
         return
     kodi.home().setProperty("lm.baking", "1")

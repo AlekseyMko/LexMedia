@@ -1246,6 +1246,13 @@ def test_the_end_of_a_video_that_play_replaced_is_no_failed_start(kodi, nothing_
     assert kodi.now - at >= 4 and kodi.film == kodi.episodes[1]
 
 
+def test_the_search_reads_its_rows_anew_after_a_film(kodi):
+    """Kodi does not announce the place where a film was left, which the results of the search show."""
+    kodi.setProperty("lm.q.stale", "")
+    kodi.call("ended")
+    assert kodi.getProperty("lm.q.stale") == "1"
+
+
 def test_a_page_left_while_the_row_to_continue_is_read_keeps_the_focus_of_what_has_opened(kodi, shows, monkeypatch):
     on_the_page(kodi)
     page, told = kodi.module("next_episode"), []

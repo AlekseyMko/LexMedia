@@ -877,6 +877,7 @@
    "how": "kodi",
    "setting": "videoplayer.adjustrefreshrate",
    "kind": "bool",
+   "keeps": true,
    "on": "1",
    "off": "0",
    "status": "works"
@@ -911,9 +912,10 @@
    "setting": "videoscreen.whitelist",
    "kind": "bool",
    "conv": "whitelist",
+   "keeps": true,
    "status": "works",
    "owner": "player",
-   "effect": "on: every mode Kodi offers for its whitelist of resolutions, so it switches to the one of the film; off: an empty whitelist"
+   "effect": "on: every mode Kodi offers for its whitelist of resolutions, so it switches to the one of the film; off: an empty whitelist; on again: the list Kodi had before"
   },
   "disable_dolby_vision": {
    "how": "dropped",

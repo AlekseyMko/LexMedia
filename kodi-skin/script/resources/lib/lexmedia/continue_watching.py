@@ -18,11 +18,15 @@ def entry(kind, item, lastplayed=None, language="en"):
     return {**base, "label": item["showtitle"], "subtitle": f"{titles.episode_code(item['season'], item['episode'], language)} · {item['title']}"}
 
 
+def played(position, total):
+    """The step of the bar, of PLAYED, nothing for a film that has not begun."""
+    share = position / total if position and total else 0
+    return max(1, min(PLAYED, round(share * PLAYED))) if share else ""
+
+
 def row(item):
-    """The card: PLAYED steps of the bar, none for an episode that has not begun."""
-    share = item["position"] / item["total"] if item["position"] and item["total"] else 0
     return {"label": item["label"], "subtitle": item["subtitle"], "thumb": art(item)["thumb"], "dbtype": item["dbtype"], "dbid": item["dbid"],
-            "played": max(1, min(PLAYED, round(share * PLAYED))) if share else ""}
+            "played": played(item["position"], item["total"])}
 
 
 def art(item):

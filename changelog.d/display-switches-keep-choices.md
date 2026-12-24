@@ -1,0 +1,1 @@
+- "Use source resolution" and "Match refresh rate" give back what you had chosen in Kodi when you switch them off and on again: your own list of resolutions, or the way the refresh rate is adjusted.

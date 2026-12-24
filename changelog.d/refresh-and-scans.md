@@ -1,0 +1,2 @@
+- Refresh on the home screen looks for new music too, not only for films and shows.
+- A scan of the video library ends. Before, LexMedia started the next one after each scan that took longer than a moment, again and again.

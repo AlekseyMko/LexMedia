@@ -12,7 +12,7 @@ import xbmc
 import xbmcgui
 import xbmcvfs
 
-from . import area_home, category_paths, kodi, library, library_folders, menu, music_names, panel, playlists, search, tag_music, titles, tree, wrap
+from . import area_home, category_paths, continue_watching, kodi, library, library_folders, menu, music_names, panel, playlists, search, tag_music, titles, tree, wrap
 from .category_paths import file_name, first_file, normalized_path
 from .text import quoted, without_prefix
 
@@ -157,6 +157,7 @@ def invalidate_trees(items=True):
     """The video library has changed. `items` tells whether some may be new or gone, so that the search asks for all names again."""
     global TREE_REVISION, ITEMS_REVISION
     TREE_REVISION += 1
+    put("q.stale", "1")
     if items:
         ITEMS_REVISION += 1
         search.simplified_once.cache_clear()
@@ -1191,6 +1192,7 @@ def mark(kind, ident, seen):
 
 
 def changed():
+    invalidate_trees(items=False)  # Kodi does not tell of every change, not of a place to go on from that is gone
     if page_is_open() and stack():
         held = stack()
         show(held[-1], False, focused())
@@ -1829,9 +1831,9 @@ INDEXED = {"movies": ("VideoLibrary.GetMovies", "movies", ["title", "originaltit
            "episodes": ("VideoLibrary.GetEpisodes", "episodes", ["title"]),
            "stations": ("PVR.GetChannels", "channels", ["thumbnail"])}
 # What a shown row asks for: (method, its number, key of the answer, fields of the line).
-DETAILS = {"movies": ("VideoLibrary.GetMovieDetails", "movieid", "moviedetails", ["year", "mpaa", "runtime", "ratings", "plot", "art"]),
-           "shows": ("VideoLibrary.GetTVShowDetails", "tvshowid", "tvshowdetails", ["year", "mpaa", "ratings", "plot", "art", "episode", "watchedepisodes"]),
-           "episodes": ("VideoLibrary.GetEpisodeDetails", "episodeid", "episodedetails", ["showtitle", "season", "episode", "plot", "art", "playcount"]),
+DETAILS = {"movies": ("VideoLibrary.GetMovieDetails", "movieid", "moviedetails", ["year", "mpaa", "runtime", "ratings", "plot", "art", "playcount", "resume"]),
+           "shows": ("VideoLibrary.GetTVShowDetails", "tvshowid", "tvshowdetails", ["year", "mpaa", "ratings", "plot", "art", "playcount", "episode", "watchedepisodes"]),
+           "episodes": ("VideoLibrary.GetEpisodeDetails", "episodeid", "episodedetails", ["showtitle", "season", "episode", "plot", "art", "playcount", "resume", "runtime"]),
            "artists": ("AudioLibrary.GetArtistDetails", "artistid", "artistdetails", ["thumbnail"]),
            "albums": ("AudioLibrary.GetAlbumDetails", "albumid", "albumdetails", ["title", "artist", "thumbnail"]),
            "songs": ("AudioLibrary.GetSongDetails", "songid", "songdetails", ["title", "artist", "album", "thumbnail"])}
@@ -2070,11 +2072,23 @@ def result_row(kind, item, say):
     return item["label"], [], "", item.get("thumbnail", ""), "square", "Radio", "channel", item["channelid"], say["lib_radio"]
 
 
+def result_marks(item):
+    """(watched, step of the bar), one of them at most, as on the pages of the libraries"""
+    resume = item.get("resume", {})
+    played = continue_watching.played(resume.get("position", 0), resume.get("total", 0) or item.get("runtime", 0))
+    return "1" if item.get("playcount") and not played else "", str(played)
+
+
 def music_place(item, say):
     return " • ".join(part for part in (", ".join(item.get("artist", [])), item.get("album", ""), say["lib_music"]) if part)
 
 
-RESULT = ("name", "facts", "head", "first", "plot", "shape", "icon", "where", "kind", "ident", "thumb", "count", "digits")
+RESULT = ("name", "facts", "head", "first", "plot", "shape", "icon", "where", "kind", "ident", "thumb", "count", "digits", "seen", "played")
+
+
+def search_stale():
+    """Whether an item has changed since the rows were drawn, such as its watched mark. A scan announces every item, so it ends first."""
+    return bool(place("q.stale")) and not xbmc.getCondVisibility("Library.IsScanningVideo")
 
 
 def find(moment=""):
@@ -2092,12 +2106,12 @@ def find(moment=""):
                 xbmc.executebuiltin(BUILD_NAMES)
         done = None
         while search_open():
-            covered, query = search_covered(), typed_text()
-            if covered or query == done:
+            covered, query, stale = search_covered(), typed_text(), search_stale()
+            if covered or query == done and not stale:
                 if not xbmc.getCondVisibility(SEARCH_TIMER):
                     break
                 xbmc.sleep(SEARCH_POLL_MS)
-            elif up_to_date(query) or show_results(query) and up_to_date(query):
+            elif not stale and up_to_date(query) or show_results(query, reuse=stale) and up_to_date(query):
                 done = query
             if covered or typed_text() == query == done:
                 continue
@@ -2127,6 +2141,7 @@ def show_results(raw, reuse=False):
         found = {kind: items[:search.ROWS] for kind, items in found.items()}
     if typed_text() != raw or not search_active():
         return False
+    put("q.stale", "")
     only, shown = shown_rows(found, place("q.only"))
     present = search.present(found)
     say, heads, face, rows = titles.texts(kodi.spoken()), search.texts(kodi.spoken()), wrap.faces()["Regular"], []
@@ -2136,7 +2151,7 @@ def show_results(raw, reuse=False):
         left = item.get("episode", 0) - item.get("watchedepisodes", 0) if kind == "shows" and not flag("hide_unwatched_count") else 0
         unseen = (str(left), str(min(3, len(str(left))))) if left > 0 else ("", "")
         values = (label, " • ".join(part for part in facts if part), heads[kind] if first and len(present) > 1 and not only else "", "1" if row == 0 else "", "[CR]".join(lines), shape, icon,
-                  where, kind_of_page, str(ident), picture, *unseen)
+                  where, kind_of_page, str(ident), picture, *unseen, *result_marks(item))
         rows.append(dict(zip(RESULT, values)))
     if typed_text() != raw or not search_active() or search_key(query) != key:
         return False

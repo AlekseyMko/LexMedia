@@ -155,6 +155,40 @@ def test_both_jumps_show_what_kodi_holds_after_the_change(monkeypatch, name, giv
     assert mirrored == {"k_seek_time_small": shown[0], "k_seek_time_large": shown[1]}
 
 
+OFFERED = ["0192001080060.00000pstd", "0192001080050.00000pstd", "0384002160023.97602pstd"]
+OWN = [OFFERED[2], OFFERED[0]]
+
+
+@pytest.mark.parametrize("name, before, off, after, offered", [
+    ("match_content_resolution", OWN, [], OWN, OFFERED),  # the list somebody has picked in Kodi
+    ("match_content_resolution", OWN, [], OWN[1:], OFFERED[:2]),  # another television since
+    ("match_content_resolution", OWN[:1], [], OFFERED[:2], OFFERED[:2]),  # and one that has none of them
+    ("match_content_resolution", [], [], OFFERED, OFFERED),
+    ("match_refresh_rate", 2, 0, 2, []), ("match_refresh_rate", 1, 0, 1, []), ("match_refresh_rate", 0, 0, 1, [])])
+def test_a_switch_turned_off_and_on_gives_back_what_kodi_had(monkeypatch, name, before, off, after, offered):
+    with patch.dict(sys.modules, {name: Mock() for name in ("xbmc", "xbmcaddon", "xbmcgui", "xbmcvfs")}):
+        sys.modules["xbmcgui"].WindowXMLDialog = object
+        from lexmedia import area_settings
+
+        setting = entry(name)["setting"]
+        held, strings = {setting: before}, {}
+
+        def call(method, params):
+            if method == "Settings.GetSettings":
+                return {"settings": [{"id": setting, "definition": {"options": [{"value": value} for value in offered]}}]}
+            if method == "Settings.SetSettingValue":
+                held[params["setting"]] = params["value"]
+            return {"value": held[params["setting"]]}
+
+        monkeypatch.setattr(area_settings.kodi, "call", call)
+        monkeypatch.setattr(area_settings, "mirror", strings.__setitem__)
+        monkeypatch.setattr(area_settings, "skin_string", lambda name: strings.get(name, ""))
+        area_settings.apply(entry(name), "")
+        assert held == {setting: off}
+        area_settings.apply(entry(name), "1")
+    assert held == {setting: after}
+
+
 def test_every_number_is_asked_for_in_the_same_way():
     asking = {path.name for path in (LIB / "lexmedia").glob("*.py") if ".numeric(0" in path.read_text(encoding="utf-8")}
     assert asking == {"kodi.py"}

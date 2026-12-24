@@ -11,7 +11,7 @@
 		<description>New films and shows get their place and their backdrop on the home screen</description>
 		<start>Library.IsScanningVideo</start>
 		<stop>!Library.IsScanningVideo</stop>
-		<onstop>LexMedia(refresh,all)</onstop>
+		<onstop>LexMedia(refresh,scanned)</onstop>
 	</timer>
 	<timer>
 		<name>lm_home_back</name>

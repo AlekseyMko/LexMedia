@@ -32,6 +32,7 @@ BLURS = 40
 PLAY_STEPS = 200
 LISTEN = 604
 RADIO_GROUPS = "pvr://channels/radio/"
+FAVOURITES_TEXT = 1036  # Kodi's word for favourites
 RADIO_SORTS = {"name": (46, 551), "number": (47, 549), "played": (41, 568)}
 PAGE_SONGS = []
 SESSION_LOCK = threading.RLock()
@@ -1584,22 +1585,32 @@ def refresh():
     tagged = tag_music.options(path).get("group") in tag_music.GROUPS
     if tagged:
         kodi.home().setProperty("lm.music.refresh", path)
-    if not xbmc.getCondVisibility("Library.IsScanningMusic"):
-        roots = library_folders.selected("music")
-        if roots:
-            if not tagged:
-                kodi.home().setProperty("lm.music.refresh", "pending")
-            if not scan_selected_music(roots, 0):
-                music_scanned()
-        else:
-            directory = label("Skin.String(music_root)")
-            params = {"directory": music.slash(directory), "showdialogs": False} if directory else {"showdialogs": False}
-            started = kodi.call("AudioLibrary.Scan", params)
-            if tagged and started != "OK":
-                music_scanned()
+    scan()
     if tagged:
         return
     xbmc.executebuiltin("Container.Refresh")
+
+
+def scan():
+    """Kodi looks for new music in the chosen folders, one after the other, or in all its sources. A scan that runs already goes on alone."""
+    if xbmc.getCondVisibility("Library.IsScanningMusic"):
+        return
+    roots = library_folders.selected("music")
+    if roots:
+        if not kodi.home().getProperty("lm.music.refresh"):  # the service goes on to the next folder while this is set
+            kodi.home().setProperty("lm.music.refresh", "pending")
+        started = scan_selected_music(roots, 0)
+    else:
+        directory = label("Skin.String(music_root)")
+        params = {"directory": music.slash(directory), "showdialogs": False} if directory else {"showdialogs": False}
+        started = kodi.call("AudioLibrary.Scan", params) == "OK"
+    if not started:
+        music_scanned()
+
+
+def scanning():
+    """Between two of the chosen folders Kodi does not scan, though the next one follows."""
+    return xbmc.getCondVisibility("Library.IsScanningMusic") or bool(kodi.home().getProperty("lm.music.scan.next"))
 
 
 def scan_selection_key(roots):
@@ -1761,10 +1772,14 @@ def blur(picture):
 
 
 PAGES = {"albums": albums_page, "tagtracks": tagged_tracks, "station": station_list, "turn": turn}
-def radio_builtin():
+def channels_builtin(window, folder):
     wanted = xbmc.getCondVisibility("Skin.HasSetting(radio_favourites)")
-    groups = startup.channel_groups(RADIO_GROUPS, xbmcvfs.listdir(RADIO_GROUPS)[0]) if wanted else []
-    return startup.channels_window("RadioChannels", groups, wanted)
+    groups = startup.channel_groups(folder, xbmcvfs.listdir(folder)[0]) if wanted else []
+    return startup.channels_window(window, groups, wanted, xbmc.getLocalizedString(FAVOURITES_TEXT) if wanted else "")
+
+
+def radio_builtin():
+    return channels_builtin("RadioChannels", RADIO_GROUPS)
 
 
 def radio(value=""):

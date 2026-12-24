@@ -151,6 +151,10 @@ def apply(entry, given):
     current = {setting: read_kodi(setting) for setting in {entry["setting"]}}
     if entry.get("conv") == "whitelist":
         current[settingmap.OPTIONS + entry["setting"]] = whitelist_modes(entry["setting"])
+    if entry.get("keeps"):
+        if not given and settingmap.to_original(entry, current[entry["setting"]]):
+            mirror(f"kept_{entry['id']}", current[entry["setting"]])
+        current[settingmap.KEPT + entry["setting"]] = skin_string(f"kept_{entry['id']}")
     for setting, text in settingmap.writes(entry, given, current).items():
         write_kodi(setting, text)
     if entry["setting"] == settingmap.SEEK:

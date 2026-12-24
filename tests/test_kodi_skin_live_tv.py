@@ -29,7 +29,8 @@ def pvr(music_area, monkeypatch):
 
     monkeypatch.setattr(area.xbmc, "getCondVisibility", state.visible.__contains__)
     monkeypatch.setattr(area.xbmc, "executebuiltin", state.commands.append)
-    monkeypatch.setattr(area.xbmcvfs, "listdir", listdir, raising=False)
+    monkeypatch.setattr(area.area_music.xbmcvfs, "listdir", listdir, raising=False)
+    monkeypatch.setattr(area.xbmc, "getLocalizedString", {1036: "Favoriten"}.get, raising=False)
     return area, state
 
 
@@ -67,6 +68,9 @@ def test_live_tv_opens_favourites_and_can_replace_the_setup_page(pvr, value, exp
 @pytest.mark.parametrize("folders, expected", [
     (["All@-1", "Favourites@7"], 'ActivateWindow(RadioChannels,"pvr://channels/radio/Favourites@7/",return)'),
     (["All@-1", "Jazz@7"], "ActivateWindow(RadioChannels)"),
+    (["Alle@-1", "Favoriten@7"], 'ActivateWindow(RadioChannels,"pvr://channels/radio/Favoriten@7/",return)'),  # in the language of Kodi
+    (["Alle@-1", "favoriten%20%28Radio%29@7"], 'ActivateWindow(RadioChannels,"pvr://channels/radio/favoriten%20%28Radio%29@7/",return)'),  # as Enigma2 names them
+    (["All@-1", "Favourites%20of%20Ann@7"], "ActivateWindow(RadioChannels)"),
 ])
 def test_radio_looks_for_favourites_in_the_radio_folders(pvr, folders, expected):
     area, state = pvr
@@ -75,6 +79,14 @@ def test_radio_looks_for_favourites_in_the_radio_folders(pvr, folders, expected)
     area.area_music.radio()
     assert state.paths == ["pvr://channels/radio/"]
     assert state.commands == [expected]
+
+
+def test_live_tv_finds_the_favourites_in_the_language_of_kodi(pvr):
+    area, state = pvr
+    state.visible.update(["PVR.HasTVChannels", "Skin.HasSetting(radio_favourites)"])
+    state.folders = ["Alle@-1", "Favoriten%20%28TV%29@3"]
+    area.live_tv()
+    assert state.commands == ['ActivateWindow(TVChannels,"pvr://channels/tv/Favoriten%20%28TV%29@3/",return)']
 
 
 @pytest.mark.parametrize("event", ["empty", "channels", "leave", "abort"])

@@ -7,6 +7,7 @@ SEEK = "videoplayer.seeksteps"
 PATTERNS = ("intro_pattern", "credits_pattern")
 BOOLS = ("true", "True", "1")
 OPTIONS = "options:"
+KEPT = "kept:"  # what Kodi had before a switch of ours was turned off
 SECTION_FIRST = {"manage_libraries": 101, "keyboard_shortcuts": 106, "general": 193, "appearance": 122, "player_buttons": 119,
                  "video_playback": 142, "advanced": 168, "theme": 501, "custom_theme": 521, "subtitle_styling": 541}
 
@@ -148,13 +149,15 @@ def to_original(entry, kodi):
 
 def bool_write(entry, given, current):
     on = bool(given)
+    kept = current.get(KEPT + entry["setting"], "")
     if entry.get("conv") == "whitelist":
-        return {entry["setting"]: current.get(OPTIONS + entry["setting"], "") if on else ""}
+        offered = current.get(OPTIONS + entry["setting"], "").split(",")
+        return {entry["setting"]: ",".join([mode for mode in kept.split(",") if mode in offered] or offered) if on else ""}
     if "bit" in entry:
         mask, now = entry["bit"], int(current.get(entry["setting"], "0") or 0)
         return {entry["setting"]: str(now | mask if on else now & ~mask)}
     if "off" in entry:
-        return {entry["setting"]: entry["on"] if on else entry["off"]}
+        return {entry["setting"]: (kept or entry["on"]) if on else entry["off"]}
     return {entry["setting"]: "true" if on else "false"}
 
 

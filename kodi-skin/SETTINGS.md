@@ -124,7 +124,7 @@ The status `works` marks an implemented setting. A `table` entry stores a settin
 | `app_icon` | interface | appearance | - | dropped | dropped | launcher icon of the app, not part of the interface |
 | `visual_effects` | interface | appearance | Animation and effects | skin setting `effects` (AUTO=unset, FULL=full, REDUCED=reduced) | works | Reduced: sheets and the panel appear without sliding or fading; other areas obey `lm_reduced` |
 | `match_content_frame_rate` | player | video_playback | Match content frame rate | dropped | dropped | the same Kodi setting as Match Refresh Rate, which carries it |
-| `match_content_resolution` | player | video_playback | Use source resolution | Kodi setting `videoscreen.whitelist` | works | on: every mode Kodi offers for its whitelist of resolutions, so it switches to the one of the film; off: an empty whitelist |
+| `match_content_resolution` | player | video_playback | Use source resolution | Kodi setting `videoscreen.whitelist` | works | on: every mode Kodi offers for its whitelist of resolutions, so it switches to the one of the film; off: an empty whitelist; on again: the list Kodi had before |
 | `disable_dolby_vision` | player | video_playback | Turn off Dolby Vision | dropped | dropped | Android only in Kodi |
 | `dv_conversion_mode` | player | video_playback | Dolby Vision conversion | dropped | dropped | Android only in Kodi |
 | `hdr_sdr_conversion` | player | video_playback | HDR to SDR | dropped | dropped | Android only in Kodi |
