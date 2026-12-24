@@ -124,6 +124,16 @@ def test_play_brings_back_a_queue_that_kodi_has_lost(heard, monkeypatch):
     assert parked == [(songs, 12, 73, False)]
 
 
+def test_play_is_not_taken_for_a_repeat_of_the_press_that_led_to_it(heard, monkeypatch):
+    """With the LexMedia keys OK in Music runs through `once`, and so did the click it makes."""
+    area, player = heard
+    start_station(area, player)
+    stop(area, player)
+    monkeypatch.setattr(area.area_library, "once", lambda act: None)
+    area.resume()
+    assert player.opened == [{"channelid": 5}]
+
+
 def test_nothing_is_resumed_over_what_plays(heard):
     area, player = heard
     area.resume()
@@ -300,9 +310,8 @@ def test_the_songs_of_a_cue_sheet_come_back_by_their_numbers(heard, monkeypatch)
     files = [song["file"] for song in songs]
     assert area.queue_items(files, [33, 31, 32]) == [{"songid": 33}, {"songid": 31}, {"songid": 32}]
     assert area.queue_items(files, [99, 31]) == [{"songid": 33}, {"songid": 31}, {"songid": 33}], "a number the library no longer has there"
-    kept = area.playback.session(files, 1, 5, [33, 31, 32], 7)
-    assert area.playback.restored(kept) == (files, 1, 5) and area.playback.session_details(kept) == ([33, 31, 32], 7)
-    assert area.playback.session_details(area.playback.session(files, 1, 5, [0, 0, 0])) == ([], 0)
+    kept = area.playback.Kept(files, 1, 5, [33, 31, 32], 7)
+    assert area.playback.restored(area.playback.session(*kept)) == kept
 
 
 def test_shuffle_tells_the_songs_of_a_cue_sheet_apart(heard, monkeypatch):
@@ -343,15 +352,6 @@ def test_a_song_far_down_a_long_queue_is_kept(heard):
     area, player = heard
     player.files = [f"/fixtures/Music/Jazz/{n:04}.flac" for n in range(5000)]
     player.at = 3500
-    call = area.kodi.call
-
-    def answer(method, params):
-        found = call(method, params)
-        if method == "Playlist.GetItems" and "limits" in params and "title" not in params["properties"]:
-            found["items"] = found["items"][params["limits"]["start"]:params["limits"]["end"]]
-        return found
-
-    area.kodi.call = answer
     area.xbmc.getInfoLabel = lambda name, label=area.xbmc.getInfoLabel: "3501" if name == "Playlist.Position(music)" else label(name)
     area.keep()
     files, at, seconds = saved(area)

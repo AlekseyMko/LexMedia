@@ -159,7 +159,7 @@
 		<value condition="PVR.IsPlayingRadio">lm_textFaint</value>
 		</repeat>
 		<value condition="Control.HasFocus([[id]])">$VAR[LM_FocusInk]</value>
-		<value condition="[[{702: 'Playlist.IsRandom(music)', 911: 'Playlist.IsRandom(music)',706: 'Playlist.IsRepeat(music) | Playlist.IsRepeatOne(music)', 26: 'Playlist.IsRepeat(music) | Playlist.IsRepeatOne(music)', 707: '!String.IsEmpty(Window(home).Property(lm.lyrics))'}.get(id, 'false')]]">lm_text</value>
+		<value condition="[[{702: 'Playlist.IsRandom(music)', 911: 'Playlist.IsRandom(music)', 706: 'Playlist.IsRepeat(music) | Playlist.IsRepeatOne(music)', 26: 'Playlist.IsRepeat(music) | Playlist.IsRepeatOne(music)', 707: '!String.IsEmpty(Window(home).Property(lm.lyrics))'}.get(id, 'false')]]">lm_text</value>
 		<value>lm_textMuted</value>
 	</variable>
 	</repeat>
@@ -201,12 +201,12 @@
 		<value condition="$EXP[lm_idle]">$INFO[Window(home).Property(lm.last.artist)]</value>
 		<value>$INFO[MusicPlayer.Artist]</value>
 	</variable>
-	<variable name="LM_NowTitle">
-		<value condition="$EXP[lm_idle]">$INFO[Window(home).Property(lm.last.title)]</value>
-		<value condition="!String.IsEmpty(MusicPlayer.Title)">$INFO[MusicPlayer.Title]</value>
-		<value>$INFO[Player.Title]</value>
+	<variable name="LM_NowTime">
+		<value condition="$EXP[lm_idle]">$INFO[Window(home).Property(lm.last.time)]</value>
+		<value>$VAR[LM_Time]</value>
 	</variable>
 	<variable name="LM_NowLeft">
+		<value condition="$EXP[lm_idle]">$INFO[Window(home).Property(lm.last.left)]</value>
 		<value condition="$EXP[lm_left_short]">$INFO[Player.TimeRemaining(m),–]$INFO[Player.TimeRemaining(ss),:]</value>
 		<value>$INFO[Player.TimeRemaining(h:mm:ss),–]</value>
 	</variable>

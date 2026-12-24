@@ -39,7 +39,8 @@ class QueuePlayer:
     def call(self, method, params):
         self.calls.append(method)
         if method == "Playlist.GetItems":
-            return {"items": [{"file": file} for file in self.files]}
+            limits = params.get("limits", {})
+            return {"items": [{"file": file} for file in self.files[limits.get("start", 0):limits.get("end")]]}
         if method == "Player.GetProperties":
             return {"position": -1 if self.radio else self.at}
         if method == "Playlist.Remove":
@@ -93,7 +94,7 @@ def music_area(monkeypatch, tmp_path):
 
 
 def saved(area):
-    return area.playback.restored(area.session_file().read_text())
+    return area.playback.restored(area.session_file().read_text())[:3]
 
 
 def test_file_queue_builds_each_file_once_across_batches(music_area, monkeypatch):

@@ -102,8 +102,8 @@
 	<timer>
 		<name>lm_station_kept</name>
 		<description>The station that plays is the last thing heard</description>
-		<start>PVR.IsPlayingRadio + !String.IsEmpty(MusicPlayer.ChannelName) + ![String.IsEqual(Window(home).Property(lm.last),radio) + String.IsEqual(Window(home).Property(lm.last.station),MusicPlayer.ChannelName)]</start>
-		<stop>!PVR.IsPlayingRadio | [String.IsEqual(Window(home).Property(lm.last),radio) + String.IsEqual(Window(home).Property(lm.last.station),MusicPlayer.ChannelName)] | Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(lm_station_kept),1)</stop>
+		<start>PVR.IsPlayingRadio + !String.IsEmpty(MusicPlayer.ChannelName) + ![String.IsEqual(Window(home).Property(lm.last),radio) + String.IsEqual(Window(home).Property(lm.last.title),MusicPlayer.ChannelName)]</start>
+		<stop>!PVR.IsPlayingRadio | [String.IsEqual(Window(home).Property(lm.last),radio) + String.IsEqual(Window(home).Property(lm.last.title),MusicPlayer.ChannelName)] | Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(lm_station_kept),1)</stop>
 		<onstart>LexMedia(music_station)</onstart>
 	</timer>
 	<timer>

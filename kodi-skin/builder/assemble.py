@@ -136,7 +136,7 @@ def without_expressions(timers):
     return timers
 
 
-SHEET_SETTLING ="!String.IsEmpty(Window(home).Property(lm.sheet.settling))"
+SHEET_SETTLING = "!String.IsEmpty(Window(home).Property(lm.sheet.settling))"
 
 
 def with_ready(timers):
