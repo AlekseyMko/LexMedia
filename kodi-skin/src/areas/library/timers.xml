@@ -30,10 +30,22 @@
 		<onstart>SetFocus(50,0,absolute)</onstart>
 	</timer>
 	<timer>
+		<name>lm_library_grid</name>
+		<description>Runs while the grid has the focus. When its last title goes, Kodi gives the focus to the head in the same picture, as on Home, see lm_home_row</description>
+		<start>Window.IsActive(1140) + !System.HasActiveModalDialog + Control.HasFocus(50)</start>
+		<stop>!Window.IsActive(1140) | [!System.HasActiveModalDialog + !Control.HasFocus(50)]</stop>
+		<onstop condition="Window.IsActive(1140) + !Integer.IsGreater(Container(50).NumItems,0)">Skin.TimerStart(lm_library_lost)</onstop>
+	</timer>
+	<timer>
+		<name>lm_library_lost</name>
+		<description>Runs while the focus is in the head because the grid has become empty, see lm_library_emptied</description>
+		<stop>!Window.IsActive(1140) | [!System.HasActiveModalDialog + !ControlGroup(310).HasFocus]</stop>
+	</timer>
+	<timer>
 		<name>lm_library_emptied</name>
-		<description>The last titles of a library have gone, and the focus goes from the empty grid to the button. An empty grid alone may also be one that Kodi has yet to fill</description>
-		<start>Window.IsActive(1140) + !System.HasActiveModalDialog + Control.HasFocus(50) + $EXP[lm_library_emptied]</start>
-		<stop>!Window.IsActive(1140) | System.HasActiveModalDialog | !Control.HasFocus(50) | !$EXP[lm_library_emptied]</stop>
+		<description>The last titles of a library have gone, and the focus goes to the button. An empty grid alone may also be one that Kodi has yet to fill</description>
+		<start>Window.IsActive(1140) + !System.HasActiveModalDialog + $EXP[lm_library_emptied]</start>
+		<stop>!Window.IsActive(1140) | System.HasActiveModalDialog | !$EXP[lm_library_emptied]</stop>
 		<pending>start</pending>
 		<onstart>SetFocus(992)</onstart>
 	</timer>

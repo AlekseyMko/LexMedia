@@ -25,11 +25,23 @@
 		<onstart>ClearProperty(lm.home.pick,home)</onstart>
 	</timer>
 	<timer>
+		<name>lm_home_row</name>
+		<description>Runs while a row has the focus. When the row goes, Kodi gives the focus to the first chip in the same picture, so what comes next has to be told that the viewer did not go there</description>
+		<start>Window.IsActive(home) + !System.HasActiveModalDialog + [Control.HasFocus(101) | Control.HasFocus(102) | Control.HasFocus(103) | Control.HasFocus(104) | Control.HasFocus(105) | Control.HasFocus(106)]</start>
+		<stop>!Window.IsActive(home) | [!System.HasActiveModalDialog + ![Control.HasFocus(101) | Control.HasFocus(102) | Control.HasFocus(103) | Control.HasFocus(104) | Control.HasFocus(105) | Control.HasFocus(106)]]</stop>
+		<onstop condition="Window.IsActive(home) + $EXP[lm_home_row_lost]">Skin.TimerStart(lm_home_lost)</onstop>
+	</timer>
+	<timer>
+		<name>lm_home_lost</name>
+		<description>Runs while the focus is among the chips because its row has gone, see lm_home_focus</description>
+		<stop>!Window.IsActive(home) | [!System.HasActiveModalDialog + !ControlGroup(5110).HasFocus]</stop>
+	</timer>
+	<timer>
 		<name>lm_home_focus</name>
 		<description>Focus never stays on a row, a bar or a button that has gone</description>
-		<start>Window.IsActive(home) + [[!Player.HasAudio + [Control.HasFocus(8000) | Control.HasFocus(8001) | Control.HasFocus(8002) | Control.HasFocus(8003)]] | [Control.HasFocus(101) + String.IsEmpty(Window(home).Property(lm.continue)) + !Integer.IsGreater(Container(101).NumItems,0) + !Container(101).IsUpdating] | [$EXP[lm_home_files_gone]] | [$EXP[lm_home_focus_gone]]]</start>
-		<stop>!Window.IsActive(home) | ![[!Player.HasAudio + [Control.HasFocus(8000) | Control.HasFocus(8001) | Control.HasFocus(8002) | Control.HasFocus(8003)]] | [Control.HasFocus(101) + String.IsEmpty(Window(home).Property(lm.continue)) + !Integer.IsGreater(Container(101).NumItems,0) + !Container(101).IsUpdating] | [$EXP[lm_home_files_gone]] | [$EXP[lm_home_focus_gone]]]</stop>
-		<pending>start</pending>
+		<start>Window.IsActive(home) + [[!Player.HasAudio + [Control.HasFocus(8000) | Control.HasFocus(8001) | Control.HasFocus(8002) | Control.HasFocus(8003)]] | [Control.HasFocus(101) + String.IsEmpty(Window(home).Property(lm.continue)) + !Integer.IsGreater(Container(101).NumItems,0) + !Container(101).IsUpdating] | [$EXP[lm_home_files_gone]] | [$EXP[lm_home_after_loss]]]</start>
+		<stop>!Window.IsActive(home) | ![[!Player.HasAudio + [Control.HasFocus(8000) | Control.HasFocus(8001) | Control.HasFocus(8002) | Control.HasFocus(8003)]] | [Control.HasFocus(101) + String.IsEmpty(Window(home).Property(lm.continue)) + !Integer.IsGreater(Container(101).NumItems,0) + !Container(101).IsUpdating] | [$EXP[lm_home_files_gone]] | [$EXP[lm_home_after_loss]]]</stop>
+		<pending>start | [Skin.TimerIsRunning(lm_home_lost) + ControlGroup(5110).HasFocus]</pending>
 		<onstart>SetFocus($VAR[LM_HomeNearest])</onstart>
 	</timer>
 	<timer>

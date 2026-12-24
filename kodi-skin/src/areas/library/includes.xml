@@ -23,7 +23,7 @@
 	<expression name="lm_rail">$EXP[lm_tab_browse] + !$EXP[lm_folders] + $EXP[lm_not_grouped] + [$EXP[lm_by_title]] + [$EXP[lm_lettered] | Integer.IsGreater(Container(50).NumItems,79)]</expression>
 	<expression name="lm_filtered">[[FILTERED]]</expression>
 	<expression name="lm_library_empty">$EXP[lm_tab_browse] + ![$EXP[lm_folders]] + ![$EXP[lm_lettered]] + ![$EXP[lm_filtered]] + ![$EXP[lm_all_hidden]] + !Container(50).IsUpdating + !Integer.IsGreater(Container(50).NumItems,0)</expression>
-	<expression name="lm_library_emptied">$EXP[lm_library_empty] + [ [[HOLDS_NOTHING]] ]</expression>
+	<expression name="lm_library_emptied">Skin.TimerIsRunning(lm_library_lost) + ControlGroup(310).HasFocus + Control.IsVisible(992) + $EXP[lm_library_empty] + [ [[HOLDS_NOTHING]] ]</expression>
 	<repeat list,titles="FILLED_LISTS">
 	<expression name="lm_fill_[[list]]">[[[titles]]] + !Integer.IsGreater(Container([[list]]).NumItems,0) + !Container([[list]]).IsUpdating</expression>
 	</repeat>
