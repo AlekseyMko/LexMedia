@@ -111,10 +111,9 @@ def test_the_library_is_asked_for_the_folder_of_a_file_as_it_spells_it(monkeypat
 def test_similar_films_are_asked_for_by_the_name_of_the_file(areas, monkeypatch):
     kept = {}
     film = {"title": "A", "file": "C:\\Films\\A\\A (2020).mkv"}
-    monkeypatch.setattr(areas.library, "put", kept.__setitem__)
     monkeypatch.setattr(areas.library.kodi, "call", lambda method, params: {"movies": [film]})
     monkeypatch.setattr(areas.library.titles, "similar", lambda *args: [film])
-    areas.library.describe_similar({}, "movie")
+    areas.library.describe_similar({}, "movie", kept.__setitem__)
     assert kept["p.similar"] == areas.library.library.address("movies", [{"field": "filename", "operator": "is", "value": ["A (2020).mkv"]}])
 
 

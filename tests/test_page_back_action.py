@@ -54,7 +54,7 @@ def test_every_control_of_the_page_steps_down_the_pile(library):
 def test_a_page_that_still_loads_knows_whether_another_lies_under_it(area, monkeypatch):
     """Back may come before the library has answered: from the second page it must not start another step, from the last one it must leave."""
     module, seen = area.module, []
-    monkeypatch.setattr(module, "describe", lambda page: seen.append((page["id"], area.props["p.under"])))
+    monkeypatch.setattr(module, "describe", lambda page, _: seen.append((page["id"], area.props["p.under"])))
     monkeypatch.setattr(module, "give_focus", lambda *_: None)
     area.props["pages"] = json.dumps([{"kind": "movie", "id": number} for number in (1, 2, 3)])
     area.props["p.under"] = "1"
@@ -62,11 +62,11 @@ def test_a_page_that_still_loads_knows_whether_another_lies_under_it(area, monke
     module.back()
     assert seen == [(2, "1"), (1, "")]
     module.back()
-    assert area.builtins == ["Action(Back)"] and len(seen) == 2
+    assert area.builtins[-1] == "Action(Back)" and area.builtins.count("Action(Back)") == 1 and len(seen) == 2
 
 
 def test_back_while_the_page_below_loads_goes_on_down_and_stays_in_the_window(library):
     """The focus is still on the step then. Its own Back out of the last page must reach the window."""
     page, _ = library
     step = page.find(".//control[@id='9990']")
-    assert [(way.get("condition"), way.text) for way in step.findall("onback")] == [(UNDER, "NotifyAll(script.lexmedia,back)"), (UNDER, "9991")]
+    assert [(way.get("condition"), way.text) for way in step.findall("onback")] == [(UNDER, "NotifyAll(script.lexmedia,back)"), ("$EXP[lm_page_helper_back]", "9991")]

@@ -286,7 +286,7 @@ def test_ok_on_an_item_that_has_just_gone_does_no_harm(area, monkeypatch, kind):
     for items in (area.library.songs, area.library.stations, *area.library.video.values()):
         items.clear()
     monkeypatch.setattr(module.kodi, "ask", lambda method, params: (area.library.call(method, params), "Invalid params."))
-    monkeypatch.setattr(module, "give_focus", lambda page, focus: None)
+    monkeypatch.setattr(module, "give_focus", lambda *_: None)
     monkeypatch.setattr(module, "focused", lambda: [1000, 0])
     module.result(str(row))
     assert not [command for command in area.builtins if command.startswith("PlayMedia")]

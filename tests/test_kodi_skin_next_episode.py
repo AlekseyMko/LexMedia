@@ -104,8 +104,11 @@ class Kodi:
         return {"time": clock(self.clock), "totaltime": clock(self.whole)} if self.whole else {}
 
     def builtin(self, command, wait=False):
-        self.done.append(command)
         name, _, value = command.rstrip(")").partition("(")
+        if name == "ClearProperty":
+            self.clearProperty(value.split(",")[0])
+            return
+        self.done.append(command)
         if name == "ActivateWindow" and value == "1133":
             self.coming.update({} if self.slow_window else {value: LATE})
         elif name == "ActivateWindow":

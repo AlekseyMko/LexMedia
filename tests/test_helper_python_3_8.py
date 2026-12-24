@@ -68,11 +68,11 @@ def test_a_show_page_counts_only_the_episodes_of_the_chosen_folders(areas, monke
     monkeypatch.setattr(areas.library.library_folders, "load", lambda: {"shows": ["/shows/"]})
     monkeypatch.setattr(areas.library.library, "scoped_episodes", lambda *args, **more: episodes)
     monkeypatch.setattr(areas.library, "fetch", lambda *args: {"title": "Show", "episode": 9, "watchedepisodes": 9})
-    monkeypatch.setattr(areas.library, "describe_title", lambda item, say, faces: described.append(item))
+    monkeypatch.setattr(areas.library, "describe_title", lambda item, *_: described.append(item))
     monkeypatch.setattr(areas.library, "describe_similar", Mock())
     monkeypatch.setattr(areas.library, "describe_streams", Mock())
     monkeypatch.setattr(areas.library, "skin_string", lambda name: "")
-    areas.library.describe_show({"kind": "tvshow", "id": 7}, areas.library.titles.texts("en"), None)
+    areas.library.describe_show({"kind": "tvshow", "id": 7}, areas.library.titles.texts("en"), None, areas.library.put)
     assert (described[0]["episode"], described[0]["watchedepisodes"]) == (4, 2)
     assert home["lm.season.0.state"] == "10" and "lm.season.2.id" not in home
 
@@ -82,7 +82,7 @@ def test_a_collection_is_asked_for_by_its_number(areas, monkeypatch):
     monkeypatch.setattr(areas.library.kodi, "call", lambda method, params: asked.append(params) or {"setdetails": {"title": "Set"}})
     assert areas.library.set_details(4) == {"title": "Set"}
     monkeypatch.setattr(areas.library, "fetch", lambda method, params, *more: asked.append(params))
-    areas.library.describe_set({"kind": "set", "id": 5}, {}, None)
+    areas.library.describe_set({"kind": "set", "id": 5}, {}, None, areas.library.put)
     assert [params["setid"] for params in asked] == [4, 5]
     assert "setid" not in areas.library.SET_QUESTION
 
