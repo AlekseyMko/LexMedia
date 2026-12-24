@@ -17,7 +17,7 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: kodi-skin/build/.cache/fonts
-          key: lexmedia-fonts-${{ hashFiles('kodi-skin/builder/fontsources.json') }}
+          key: lexmedia-fonts-${{ hashFiles('kodi-skin/builder/fonts*', 'uv.lock') }}
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.12"
