@@ -4,6 +4,8 @@ import hashlib
 import io
 import json
 import os
+import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -20,6 +22,7 @@ FAMILY = "LexMedia Sans"
 FACES = ("Regular", "Bold")
 CACHE = Path(os.environ.get("LEXMEDIA_CACHE") or ROOT / "build/.cache") / "fonts"
 SOURCES = json.loads((Path(__file__).with_name("fontsources.json")).read_text())
+RETRY_PAUSES = (2, 5, 10)
 UNITS = 1000
 CJK_FROM = 0x2E80  # Kodi draws no character above U+FFFF; below this the other sources are better
 CJK_CODECS = ("euc_jp", "gb2312", "big5", "euc_kr")  # the characters the Japanese, Chinese (simplified and traditional) and Korean standards encode
@@ -34,13 +37,24 @@ CURSOR_ENDS = (-90, 804)  # as far below the baseline as above the capitals, whi
 CURSOR_ROOM = 60 # beside the line; Noto Sans has 239, which tears a word apart
 
 
+def download(url):
+    for pause in (*RETRY_PAUSES, None):
+        try:
+            with urllib.request.urlopen(url, timeout=120) as response:
+                return response.read()
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as error:
+            lasting = isinstance(error, urllib.error.HTTPError) and error.code != 429 and error.code < 500
+            if lasting or pause is None:
+                raise
+            time.sleep(pause)
+
+
 def fetch(entry):
     """The pinned file of an entry, downloaded once and checked against its sha256."""
     target = CACHE / f"{entry['sha256'][:16]}-{entry['url'].rsplit('/', 1)[1]}"
     if not target.exists():
         CACHE.mkdir(parents=True, exist_ok=True)
-        with urllib.request.urlopen(entry["url"], timeout=120) as response:
-            data = response.read()
+        data = download(entry["url"])
         if hashlib.sha256(data).hexdigest() != entry["sha256"]:
             raise ValueError(f"{entry['url']} is not the pinned file")
         partial = target.with_suffix(".part")
