@@ -122,7 +122,7 @@ def native_folder_tile(folder, entry=None, subtitle=""):
     entry = entry or {}
     art = entry.get("art") or {}
     return {"label": music.path_title(folder), "path": music.slash(folder),
-            "cover": art.get("thumb") or entry.get("thumbnail") or "", "subtitle": subtitle, "added": 0}
+            "cover": art.get("thumb") or entry.get("thumbnail") or "", "subtitle": subtitle, "changed": entry.get("lastmodified", "")}
 
 
 def native_root_tiles(roots):
@@ -132,8 +132,8 @@ def native_root_tiles(roots):
             rows.append(native_folder_tile(root))
             continue
         parent = os.path.normpath(root)
-        folders, first, count = [], None, 0
-        for entry in native_music_files(music.slash(root), ["art", "thumbnail"]):
+        folders, tracks = [], []
+        for entry in native_music_files(music.slash(root), ["art", "thumbnail", "lastmodified"]):
             path = entry.get("file", "").rstrip("/\\")
             if (not path or os.path.dirname(path) != parent or path != os.path.normpath(path)
                     or os.path.basename(path).startswith(".")):
@@ -141,10 +141,10 @@ def native_root_tiles(roots):
             if entry.get("filetype") == "directory":
                 folders.append(native_folder_tile(path, entry))
             elif entry.get("filetype") == "file" and music.is_audio(path):
-                count += 1
-                first = first or entry
-        if count:
-            rows.append(native_folder_tile(root, first, "" if folders else music.counted(count, say(), "tracks")))
+                tracks.append(entry)
+        if tracks:
+            newest = max(track.get("lastmodified", "") for track in tracks)
+            rows.append(native_folder_tile(root, {**tracks[0], "lastmodified": newest}, "" if folders else music.counted(len(tracks), say(), "tracks")))
         elif not folders:
             rows.append(native_folder_tile(root))
         rows.extend(folders)

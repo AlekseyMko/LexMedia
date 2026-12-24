@@ -113,8 +113,9 @@ def local_roots(roots):
 
 def arranged(tiles, field, descending):
     """By name the order is the one the tiles were made in."""
-    rows = sorted(tiles, key=lambda row: row["added"]) if field == "date" else list(tiles)
-    return rows[::-1] if descending else rows
+    if field == "date":
+        return sorted(tiles, key=lambda row: row["changed"], reverse=descending)
+    return tiles[::-1] if descending else tiles
 
 
 def as_roots(roots):
