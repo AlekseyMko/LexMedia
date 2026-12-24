@@ -5,6 +5,7 @@
 	<expression name="lm_panel_back">String.IsEqual(Window(home).Property(lm.panel),speed) | String.IsEqual(Window(home).Property(lm.panel),sleep) | String.IsEqual(Window(home).Property(lm.panel),queue)</expression>
 	<expression name="lm_settings_changed">!String.IsEqual(Player.PlaySpeed,1.00) + !String.IsEqual(Player.PlaySpeed,1) | !String.IsEmpty(Window(home).Property(lm.sleep.until))</expression>
 	<expression name="lm_prompt">!String.IsEmpty(Window(home).Property(lm.prompt))</expression>
+	<expression name="lm_prompt_film">Player.HasVideo + String.IsEqual(Player.FilenameAndPath,Window(home).Property(lm.prompt.film))</expression>
 	<expression name="lm_video">Window.IsActive(fullscreenvideo)</expression>
 	<expression name="lm_film_beside">Window.IsActive(tvguide) | Window.IsActive(tvchannels) | Window.IsActive(videoplaylist) | Window.IsActive(musicplaylist) | Window.IsActive(screensaver) | Window.IsActive(screencalibration)[["".join(f" | Window.IsActive({kind}{page})" for kind in ("tv", "radio") for page in ("search", "recordings", "timers", "timerrules"))]]</expression>
 	<expression name="lm_film_left">![$EXP[lm_video] | $EXP[lm_film_beside]] + String.IsEqual(Player.FilenameAndPath,Window(home).Property(lm.film.seen))</expression>
@@ -95,7 +96,7 @@
 				<align>right</align>
 				<orientation>horizontal</orientation>
 				<itemgap>0</itemgap>
-				<visible>[[when]]</visible>
+				<visible>[[when]] + $EXP[lm_prompt_film]</visible>
 				<nested/>
 				<control type="button" id="$PARAM[id]">
 					<width min="{{100}}" max="{{630}}">auto</width>

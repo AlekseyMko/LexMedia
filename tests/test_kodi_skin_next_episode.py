@@ -370,6 +370,36 @@ def test_a_film_that_changes_between_two_looks_brings_no_number_over_the_next_on
     assert [number for number, _ in counted] == [5, 4, 3] and kodi.getProperty("lm.prompt") == ""
 
 
+CLOSES_PANEL = "Dialog.Close(videoosd,true)"
+
+
+@pytest.mark.parametrize("over, sheet, closed", [(True, False, True), (True, True, False), (False, False, False)])
+def test_the_panel_with_the_button_closes_when_the_next_film_has_come_and_no_sooner(kodi, over, sheet, closed):
+    """It is not drawn any more by then: closed after the button was forgotten, it would show for a moment."""
+    kodi.plays_on, kodi.left = [1, 2], 5
+    kodi.windows |= {"videoosd"} | ({"1131"} if sheet else set())
+    held = []
+    put = kodi.clearProperty
+
+    def cleared(name):
+        if name == "lm.prompt" and not held:
+            held.append(CLOSES_PANEL in kodi.done)
+        put(name)
+    kodi.clearProperty = cleared
+    if not over:
+        kodi.later = [(2, lambda: kodi.call("prompt_dismiss"))]
+    kodi.call("near_end")
+    assert (ON in kodi.done, CLOSES_PANEL in kodi.done) == (over, closed) and held[-1] == closed
+
+
+def test_the_button_pressed_on_the_panel_leaves_the_panel_over_the_next_film(kodi):
+    kodi.plays_on, kodi.left = [1, 2], 5
+    kodi.windows |= {"videoosd"}
+    kodi.later = [(1.5, lambda: kodi.call("prompt"))]
+    kodi.call("near_end")
+    assert OK in kodi.done and CLOSES_PANEL not in kodi.done
+
+
 def test_a_pause_holds_the_countdown(kodi, counted, monkeypatch):
     kodi.plays_on, kodi.left = [1, 2], 4
     wait = kodi.wait

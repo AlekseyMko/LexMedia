@@ -311,7 +311,9 @@ def withdraw(_="", at_once=False, when=lambda: True):
         if not when():
             return
         refocus()
-        for name in (".token", ".film", "", ".text", ".episode", ".counts", ".at_end", ".stop"):
+        if get("") == "next" and get(".film") != playing_file() and xbmc.getCondVisibility(f"Window.IsActive(videoosd) + !Window.IsActive({SHEET})"):
+            xbmc.executebuiltin("Dialog.Close(videoosd,true)", True)  # the skin draws it no more, until the kind of the button is forgotten
+        for name in ("", ".token", ".film", ".text", ".episode", ".counts", ".at_end", ".stop"):
             put(name, "")
         close(at_once)
 
