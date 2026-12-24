@@ -26,24 +26,30 @@ def without(rows, field):
 def page(music_area, monkeypatch):  # noqa: F811
     area, home = music_area
 
-    def opened(rows, picture="", late=(), parent=False):
-        """`late`: the covers that Kodi has read only after a while."""
+    def opened(rows, picture="", late=(), parent=False, reading=0):
+        """`late`: the covers that Kodi has read only after a while. `reading`: for how many waits Kodi reads the tags under its progress window."""
         rows = [*([song("..")] if parent else []), *rows]
         page = {"Container.FolderPath": FOLDER, "Container.Art(thumb)": picture, "Container(51).NumItems": str(len(rows) - parent), "Container.TotalTime": "10:00"}
         waited = []
 
         def label(name):
             found = re.fullmatch(r"Container\(51\)\.ListItemAbsolute\((\d+)\)\.(.+)", name)
+            if len(waited) < reading and name == "Container(51).NumItems":
+                return ""
             text = rows[int(found[1])].get(found[2], "") if found else page.get(name, "")
             return "" if text in late and not waited else text
 
         def wait_for(ready):
+            if len(waited) < reading:
+                waited.append(True)
+                return False
             if not ready():
                 waited.append(True)
             return ready()
 
         monkeypatch.setattr(area, "label", label)
         monkeypatch.setattr(area, "wait_for", wait_for)
+        monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda condition: condition == "Window.IsVisible(progressdialog)" and len(waited) < reading)
         monkeypatch.setattr(area, "say", lambda: {"minutes": "{} min"})
         monkeypatch.setattr(area.music, "counted", lambda number, words, key: f"{number} tracks")
         monkeypatch.setattr(area.xbmcvfs, "exists", lambda file: False, raising=False)
@@ -88,6 +94,11 @@ def test_the_year_is_named_only_for_one_album(page):
     assert page(MIXED).facts == "3 tracks · 10 min"
     assert page(album(3)).facts == "1999 · 3 tracks · 10 min"
     assert page(without(album(3), "TrackNumber")).facts.startswith("1999")
+
+
+def test_a_folder_that_kodi_reads_for_long_has_its_facts_and_covers_in_the_end(page):
+    head = page(album(2) + album(2, "Second Album"), "folder.jpg", reading=3)
+    assert (head.facts, head.covers, head.cover) == ("4 tracks · 10 min", "1", "folder.jpg")
 
 
 def holds(condition, facts):

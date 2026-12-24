@@ -27,6 +27,7 @@ SORT_CHIPS = {"name": 513, "date": 510}
 GRID, ROWS, SHEET, SHEET_LIST, QUEUE_LIST = 50, 51, 1152, 50, 50
 DOTS = range(5311, 5321)
 WAIT_STEPS, WAIT_STEP_MS = 60, 50
+READING_WAITS = 100  # of three seconds each
 DATA = "special://profile/addon_data/script.lexmedia/"
 BLURS = 40
 PLAY_STEPS = 200
@@ -585,6 +586,14 @@ def page_album():
     return bool(names), numbered
 
 
+def rows_read(path):
+    """Kodi reads the tags of a folder under its progress window, a minute or more on a slow disk; the list is empty until then."""
+    for _ in range(READING_WAITS):
+        if (wait_for(lambda: label("Container.FolderPath") != path or label(f"Container({ROWS}).NumItems") not in ("", "0"))
+                or not xbmc.getCondVisibility("Window.IsVisible(progressdialog)")):
+            return
+
+
 def page(value=""):
     """What the head of a folder's page says."""
     path, words = label("Container.FolderPath"), say()
@@ -621,7 +630,7 @@ def page(value=""):
     entry = channel(station) if station else {}
     native_page = not path.startswith("plugin://")
     if native_page:
-        wait_for(lambda: label("Container.FolderPath") != path or label(f"Container({ROWS}).NumItems") not in ("", "0"))
+        rows_read(path)
         if label("Container.FolderPath") != path:
             return
     one_album, numbered = page_album() if native_page else (False, False)
