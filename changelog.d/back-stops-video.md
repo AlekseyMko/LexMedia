@@ -1,1 +1,0 @@
-- Back during a video now stops it, whichever keys you use. The video used to play on unseen, and opening it again started it from the beginning. It goes on while you are in the queue, in Kodi's screen calibration or in the channels, guide, recordings, timers and search of Live TV. A TV recording ends when you go back to the recordings, timers or search.

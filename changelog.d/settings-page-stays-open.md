@@ -1,2 +1,0 @@
-- One press of Left or Right changes Card density and applies it at once. Appearance stays open and the row stays selected. Before, only every second press applied it, and Settings then showed General without a visible selection.
-- Moving a library in Manage libraries keeps the page open when you opened it from Settings, with the moved library selected.

@@ -1,6 +1,0 @@
-- What you heard last waits for you. After a film, after Stop and after a restart of Kodi the player bar stands in Music and in Radio with the last song or station, though nothing plays. Play goes on in the same queue at the same place, or turns the station on. Nothing starts by itself, and Home, films and shows stay without the bar.
-- While a radio station plays or waits and songs wait in the music queue, the player bar has the queue button. OK on the song that waits goes on where it stopped, with the LexMedia keys and without them. The queue opens on that song and marks it.
-- The X in the player bar also empties the music queue and forgets the station. Before, the queue stayed in Kodi without a way to it.
-- The lyrics button in the player bar and in the full-screen music view is grey when the song has no lyrics. Before, it looked like the others and led to "Lyrics unavailable".
-- Songs added to a queue that waits join it instead of replacing it.
-- In queues of more than 2,000 songs LexMedia keeps your place too, and the tracks of an album kept in one file with a cue sheet come back as they were.

@@ -1,7 +1,0 @@
-- A button of the player bar no longer stays lit without its icon after you opened the queue or the lyrics with the mouse and went back.
-- The queue stays open when the mouse pointer leaves it. Back closes it as before, and so does the new arrow at its top left.
-- **Next** and **Previous** in the player bar keep the focus on the first and last track of the queue. They look faint there and do nothing.
-- In light themes you can see when the title in the player bar has the focus.
-- An opened music folder shows its own name at once, also when it is empty or large. When its songs have no picture, the page shows the picture of the folder.
-- The full-screen music view names the right source: the playlist you started, or the folder of the track after a search and after a mouse click outside the folder played before.
-- **Track information** also opens for tracks that are not in the music library.

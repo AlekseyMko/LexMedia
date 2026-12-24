@@ -1,2 +1,0 @@
-- An album opened right after its parent folder has its own title, cover and facts at the top. Before, those of the parent folder could stay.
-- When you choose two themes quickly one after the other, the mark is on the one you see.

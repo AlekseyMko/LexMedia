@@ -1,1 +1,0 @@
-- Kodi crashes far less often right after its start. The helper asked Kodi for two things at the same moment, which Kodi cannot take.

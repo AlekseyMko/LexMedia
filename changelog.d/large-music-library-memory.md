@@ -1,1 +1,0 @@
-- LexMedia needs much less memory with a large music library. The row of new albums on Home, the saved queue that comes back after a start, shuffling the tracks of a folder, starting a music playlist and adding a folder to the queue no longer hold the whole library in memory. Adding a folder to the queue is also much faster. The row shows the same albums in the same order.

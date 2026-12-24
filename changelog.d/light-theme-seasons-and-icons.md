@@ -1,3 +1,0 @@
-- In light themes you can read the names of all seasons, also of the one you have chosen.
-- In light themes the icons for "Watched" and "..." are visible on their dark circles on the pages and episode cards of films and series.
-- Folder and other Kodi icons in the file manager, the file browser and lists with pictures take the colour of the text beside them. Before, they were white on white in light themes, and on the selected row in dark ones.

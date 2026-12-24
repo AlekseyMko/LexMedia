@@ -1,2 +1,0 @@
-- Refresh on the home screen looks for new music too, not only for films and shows. New albums appear on the home screen after any scan of the music library.
-- A scan of the video library ends. Before, LexMedia started the next one after each scan that took longer than a moment, again and again.

@@ -1,1 +1,0 @@
-- **Add to collection** lists collections only. Before, playlists could stand among them.

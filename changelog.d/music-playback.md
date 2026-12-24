@@ -1,4 +1,0 @@
-- The full-screen music view shows the visualization selected in Kodi, darkened behind the cover, the buttons, the queue and the lyrics. In light themes it is lightened instead. Without a visualization the blurred cover stays as before.
-- In light themes the artist, the source, the times and the track of the progress bar are readable in the full-screen music view.
-- **File information** in the menu of the full-screen music view is now **Track information** and opens Kodi's information about the playing track. Before, nothing happened.
-- Back from the queue returns to the page you came from when you opened the queue from the player bar. Opened from the full-screen music view, it still returns there.

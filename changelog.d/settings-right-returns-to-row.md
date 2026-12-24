@@ -1,1 +1,0 @@
-- In Settings, Right or OK in the list of sections returns to the row you left, at the same scroll position. Another section still starts at the top.

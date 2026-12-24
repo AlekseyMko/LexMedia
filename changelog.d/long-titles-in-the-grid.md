@@ -1,1 +1,0 @@
-- In a library with small cards, a title that does not fit into two lines stands on one line with "..." and moves under the focus, as on the home screen. Before, it stopped after two lines without a sign that more follows.

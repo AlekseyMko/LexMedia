@@ -1,3 +1,0 @@
-- Settings, player menus and library filters now use the same names as the screens they open. The playback speed picker shows its own title.
-- Search and Music use “Tracks” throughout, including track counts. Music and radio sort labels match their menus, and the video library distinguishes “Rating” from your personal rating.
-- Theme settings use “OLED” throughout. Collection dialogs and Edit details use “Collection”, and the editor calls the other fields “Age rating” and “Tags”.
