@@ -126,11 +126,12 @@
 	</timer>
 	<timer>
 		<name>lm_idle_focus</name>
-		<description>The player went away under the focus, on the seek bar, the lyrics or the menu: Play takes it, for these need a player</description>
-		<start>Window.IsActive(musicplaylist) + $EXP[lm_idle] + [Control.HasFocus(701) | Control.HasFocus(707) | Control.HasFocus(709) | Control.HasFocus(710) | [$EXP[lm_idle_radio] + [Control.HasFocus(703) | Control.HasFocus(705)]]]</start>
+		<description>The player went away under the lyrics, the seek bar or the menu, which need one: the cover comes back and Play takes the focus. Not between two tracks</description>
+		<start>$EXP[lm_needs_player]</start>
 		<pending>start</pending>
-		<stop>![Window.IsActive(musicplaylist) + $EXP[lm_idle] + [Control.HasFocus(701) | Control.HasFocus(707) | Control.HasFocus(709) | Control.HasFocus(710) | [$EXP[lm_idle_radio] + [Control.HasFocus(703) | Control.HasFocus(705)]]]]</stop>
-		<onstart>SetFocus(704)</onstart>
+		<stop>![$EXP[lm_needs_player]] | Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(lm_idle_focus),1)</stop>
+		<onstop condition="$EXP[lm_needs_player]">ClearProperty(lm.lyrics,home)</onstop>
+		<onstop condition="$EXP[lm_needs_player] + !ControlGroup(7100).HasFocus">SetFocus(704)</onstop>
 	</timer>
 	<timer>
 		<name>lm_now_gone</name>

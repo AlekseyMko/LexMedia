@@ -291,16 +291,70 @@ def test_files_that_have_gone_do_not_move_the_waiting_song(heard, monkeypatch):
     assert parked == [("/fixtures/Music/Jazz/012.flac", 73)]
 
 
-def test_play_never_starts_another_song_in_place_of_the_one_in_the_bar(heard, monkeypatch):
+def test_the_next_song_waits_when_the_file_of_the_kept_one_has_gone(heard, monkeypatch):
     area, player = heard
     stop(area, player)
-    files = player.files
     restart(area, player, monkeypatch, found=lambda file: file != "/fixtures/Music/Jazz/012.flac")
     area.music_wait()
+    assert shown(player)["title"] == "Late Bus" and shown(player)["time"] == "0:00"
     parked = []
-    monkeypatch.setattr(area, "park", lambda songs, at, seconds=0, paused=True: parked.append(([song["file"] for song in songs or []], at, seconds)))
+    monkeypatch.setattr(area, "park", lambda songs, at, seconds=0, paused=True: parked.append((player.files[at], seconds)))
     area.resume()
-    assert shown(player)["title"] == "Night Train" and parked == [(files, 12, 73)], "its file is asked for again"
+    assert parked == [("/fixtures/Music/Jazz/013.flac", 0)], "the song in the bar is the one that starts"
+
+
+@pytest.mark.parametrize("gone,opened,second", [((), 12, 73), ((2, 5), 10, 73), ((12,), 12, 0)])
+def test_play_opens_the_song_where_kodi_has_it(heard, monkeypatch, gone, opened, second):
+    """The disk was not there at the start and is now, but for these files."""
+    area, player = heard
+    stop(area, player)
+    missing = {f"/fixtures/Music/Jazz/{n:03}.flac" for n in gone}
+    files, player.files, call = player.files, [], area.kodi.call
+
+    def answer(method, params):
+        if method == "Playlist.Add":
+            player.files = [item["file"] for item in params["item"] if item["file"] not in missing]
+        if method == "Player.Open":
+            player.audio, player.at, player.seconds = True, params["item"]["position"], 1
+        if method == "Player.GetItem":
+            return {"item": {"file": player.files[player.at]}}
+        return {} if method.startswith("Application.") else call(method, params)
+
+    monkeypatch.setattr(area.kodi, "call", answer)
+    area.resume()
+    assert [item["position"] for item in player.opened] == [opened]
+    assert player.files[player.at] == (files[13] if 12 in gone else files[12]) and player.seeks == ([second] if second else [])
+
+
+@pytest.mark.parametrize("press", ["shuffle", "resume"])
+def test_a_press_without_the_disk_loses_nothing(heard, monkeypatch, press):
+    area, player = heard
+    stop(area, player)
+    kept, player.files, call = area.session_file().read_text(), [], area.kodi.call
+    monkeypatch.setattr(area.kodi, "call", lambda method, params: {} if method.startswith("Application.") else call(method, params))
+    getattr(area, press)()
+    assert area.session_file().read_text() == kept and not player.opened and player.getProperty("lm.last") == "music"
+
+
+def test_an_album_started_while_kodi_takes_the_songs_stays_alone(heard, monkeypatch):
+    """Kodi looks up all songs of one call before it adds them."""
+    area, player = heard
+    stop(area, player)
+    player.files, player.properties, call, album = [], {}, area.kodi.call, ["/fixtures/Music/Rock/1.flac"]
+
+    def answer(method, params):
+        if method == "Playlist.Add":
+            if player.files:
+                area.queue_cleared()
+                player.files, player.audio, player.at = album.copy(), True, 0
+            else:
+                player.files = [item["file"] for item in params["item"]]
+            return "OK"
+        return call(method, params)
+
+    monkeypatch.setattr(area.kodi, "call", answer)
+    area.resume_session()
+    assert player.files == album and not player.getProperty("lm.queue.at")
 
 
 def test_what_is_played_while_the_queue_comes_back_keeps_its_own(heard, monkeypatch):

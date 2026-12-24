@@ -22,6 +22,7 @@
 	<expression name="lm_still">Player.Paused | $EXP[lm_idle]</expression>
 	<expression name="lm_queue_behind">Integer.IsGreater(Playlist.Length(music),0)</expression>
 	<expression name="lm_queue_waits">[PVR.IsPlayingRadio | $EXP[lm_idle]] + !String.IsEmpty(Window(home).Property(lm.queue.place))</expression>
+	<expression name="lm_needs_player">Window.IsActive(musicplaylist) + $EXP[lm_idle] + String.IsEmpty(Window(home).Property(lm.parking)) + [!String.IsEmpty(Window(home).Property(lm.lyrics)) | Control.HasFocus(701) | Control.HasFocus(707) | Control.HasFocus(709) | Control.HasFocus(710) | Control.HasFocus(7061) | [$EXP[lm_idle_radio] + [Control.HasFocus(703) | Control.HasFocus(705)]]]</expression>
 	<expression name="lm_row_waits">$EXP[lm_queue_waits] + String.IsEqual(ListItem.CurrentItem,Window(home).Property(lm.queue.place))</expression>
 	<variable name="LM_MiniTitle">
 		<value condition="$EXP[lm_idle]">$INFO[Window(home).Property(lm.last.title)]</value>

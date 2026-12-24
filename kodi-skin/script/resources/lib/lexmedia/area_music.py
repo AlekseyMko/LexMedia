@@ -679,18 +679,20 @@ def queue_up(files, shuffled=False, source="", first=0, song_ids=None):
         return
     items = [{"songid": song_id} for song_id in song_ids] if song_ids is not None else queue_items(files)
     first = random.randrange(len(items)) if shuffled else first
-    if xbmc.getCondVisibility("Player.HasAudio"):
-        kodi.call("Player.Stop", {"playerid": PLAYER})
-    kodi.call("Playlist.Clear", {"playlistid": QUEUE})
-    added = FIRST_BATCH
-    while added <= first:
-        added += BATCH
-    kodi.call("Playlist.Add", {"playlistid": QUEUE, "item": items[:added]})
-    if source:
-        remember_source(source, song=files[0])
-    else:
-        remember_page(files[0])
-    kodi.call("Player.Open", {"item": {"playlistid": QUEUE, "position": first}, "options": {"shuffled": False, **playback.shuffle_options(xbmc.getCondVisibility("Skin.HasSetting(shuffle_from_start)"))}})
+    with SESSION_LOCK:
+        if xbmc.getCondVisibility("Player.HasAudio"):
+            kodi.call("Player.Stop", {"playerid": PLAYER})
+        queue_cleared()
+        kodi.call("Playlist.Clear", {"playlistid": QUEUE})
+        added = FIRST_BATCH
+        while added <= first:
+            added += BATCH
+        kodi.call("Playlist.Add", {"playlistid": QUEUE, "item": items[:added]})
+        if source:
+            remember_source(source, song=files[0])
+        else:
+            remember_page(files[0])
+        kodi.call("Player.Open", {"item": {"playlistid": QUEUE, "position": first}, "options": {"shuffled": False, **playback.shuffle_options(xbmc.getCondVisibility("Skin.HasSetting(shuffle_from_start)"))}})
     if shuffled:
         kodi.call("Player.SetShuffle", {"playerid": PLAYER, "shuffle": True})
         wait_for(lambda: xbmc.getCondVisibility("Playlist.IsRandom(music)"))
@@ -862,8 +864,9 @@ def play_folder(how, slot):
 
 def shuffle(value=""):
     """On: the playing song goes first and Kodi's shuffle mixes the others behind it. Off: Kodi brings the order back and keeps the song."""
-    if queue_waits():
-        shuffle_waiting()
+    if not music_plays():
+        if queue_waits():
+            shuffle_waiting()
         return
     if xbmc.getCondVisibility("Playlist.IsRandom(music)"):
         kodi.call("Player.SetShuffle", {"playerid": PLAYER, "shuffle": False})
@@ -1166,6 +1169,12 @@ def open_at(songs, at, path, seconds, paused):
             if all(song.keys() == {"file"} for song in songs):
                 files, kept = [song["file"] for song in songs], read_session()
                 kodi.call("Playlist.Add", {"playlistid": QUEUE, "item": queue_items(files, kept.numbers if kept and kept.files == files else ())})
+                at = found_place(files, at)
+                if at < 0:
+                    xbmc.log("script.lexmedia: none of the kept songs is there", xbmc.LOGWARNING)
+                    return
+                (found, _), = queue_songs(at, at + 1)
+                path, seconds = found, seconds if found == path else 0
             else:
                 put(songs, None)
         request = {"item": {"playlistid": QUEUE, "position": at}}
@@ -1229,6 +1238,15 @@ def queue_songs(start=0, end=None):
 
 def queued():
     return [file for file, _ in queue_songs()]
+
+
+def found_place(files, at):
+    """Where song `at` of these files stands in the queue they were just added to, or the next one that is there: Kodi leaves out files it does not find. -1 without any."""
+    kodi.wait_for(lambda: label("Playlist.Length(music)") == str(len(files)), STATION_STEPS)
+    there = queued()
+    if there == files:
+        return at
+    return next((there.index(file) for file in files[at:] + files[:at] if file in there), -1)
 
 
 def kept_place(kept):
@@ -1630,13 +1648,13 @@ def resume_last(step):
     last = read_last()
     if last.get("kind") == "radio":
         listen(last["station"])
+        kodi.wait_for(lambda: xbmc.getCondVisibility("Player.HasMedia"), STATION_STEPS)
         return
     length, kept = int(label("Playlist.Length(music)") or 0), read_session()
-    if length and (step or not kept or kept_place(kept) >= 0):
+    if length:
         place = waiting_place(length) + step
         resume_waiting(str(place % length if xbmc.getCondVisibility("Playlist.IsRepeat(music)") else place))
-        return
-    if kept:  # its file was not there at the start
+    elif kept:  # the disk with the music was not there at the start
         park([{"file": name} for name in kept.files], kept.at, kept.seconds, paused=False)
 
 
@@ -1947,22 +1965,26 @@ def music_forget():
 
 
 def bring_back(kept):
-    """The kept queue into Kodi's, without playing. What was kept stays as it is: the disk with the music may not be there yet, and Kodi leaves out files it does not find."""
-    def empty():
-        return label("Playlist.Length(music)") in ("", "0") and not xbmc.getCondVisibility("Player.HasMedia")
+    """The kept queue into Kodi's, without playing. What was kept stays as it is while its song or none is there: the disk with the music may come later.
+    Kodi looks up every item before it adds them, so they go in small parts, and something played or closed meanwhile ends it."""
+    def undisturbed():
+        return not WAITING["cleared"] and not xbmc.getCondVisibility("Player.HasMedia") and read_session() == kept
 
-    if not empty():
+    if queue_waits() or not undisturbed():
         return
     items = queue_items(kept.files, kept.numbers)
+    for start in range(0, len(items), FIRST_BATCH):
+        with SESSION_LOCK:
+            if not undisturbed():
+                return
+            kodi.call("Playlist.Add", {"playlistid": QUEUE, "item": items[start:start + FIRST_BATCH]})
     with SESSION_LOCK:
-        if read_session() != kept or not empty():  # something was played or closed meanwhile
-            return
-        kodi.call("Playlist.Add", {"playlistid": QUEUE, "item": items})
-        kodi.wait_for(lambda: label("Playlist.Length(music)") == str(len(items)), STATION_STEPS)
-        place = kept_place(kept)
+        place = found_place(kept.files, kept.at) if undisturbed() else -1
         if place < 0:
             return
         mark_waiting(place)
+        if queue_songs(place, place + 1)[0][0] != kept.files[kept.at]:  # the song has gone, so the next one waits
+            keep("queue", reset=True)
         last = read_last()
         if not last:
             remember_waiting(place)
