@@ -1,11 +1,21 @@
-"""The seek bar, the scrims and the pictures of the chapters."""
+"""The seek bar, the scrims, the pictures of the chapters and the windows that a video goes on under."""
 import numpy as np
 
 from .. import shapes
 from ..tokens import tokens
 
+
+def shown(*windows):
+    return " | ".join(f"Window.IsActive({window})" for window in windows)
+
+
+def pvr(*pages):
+    return [f"{kind}{page}" for kind in ("tv", "radio") for page in pages]
+
+
 FONTS = {}
-NAMES = {}
+NAMES = {"FILM_BESIDE": shown("videoplaylist", "musicplaylist", "screensaver", "screencalibration", *pvr("channels", "guide")),
+         "RECORDING_LISTS": shown(*pvr("search", "recordings", "timers", "timerrules"))}
 SKIP, NEXT = "M4,18l8.5,-6L4,6v12zM13,6v12l8.5,-6L13,6z", "M6,18l8.5,-6L6,6v12zM16,6v12h2V6h-2z"
 
 

@@ -7,8 +7,9 @@ from test_ready_signal import built_timers
 PATH, SEEN = "Player.FilenameAndPath", "Window(home).Property(lm.film.seen)"
 FILM, NEXT = "/films/Paper Harbor.mkv", "/films/Glass Orchard.mkv"
 SCREEN = "fullscreenvideo"
-BESIDE = ("tvguide", "tvchannels", "videoplaylist", "musicplaylist", "screensaver", "screencalibration",
-          *(f"{kind}{page}" for kind in ("tv", "radio") for page in ("search", "recordings", "timers", "timerrules")))
+CHANNEL, RECORDING = "pvr://channels/tv/All channels/pvr.fixture_1.pvr", "pvr://recordings/tv/active/Silver Road.pvr"
+BESIDE = ("videoplaylist", "musicplaylist", "screensaver", "screencalibration", "tvchannels", "tvguide", "radiochannels", "radioguide")
+LISTS = [f"{kind}{page}" for kind in ("tv", "radio") for page in ("search", "recordings", "timers", "timerrules")]
 
 
 class Kodi:
@@ -19,7 +20,8 @@ class Kodi:
 
     def holds(self, condition, film, window):
         condition = re.sub(r"Window\.IsActive\((\w+)\)", lambda asked: str(asked[1] == window), condition)
-        for text, value in {"Player.HasVideo": bool(film), "String.IsEmpty(Window(home).Property(lm.film.away))": not self.away, f"String.IsEqual({PATH},{SEEN})": film == self.seen, f"String.IsEmpty({PATH})": not film}.items():
+        for text, value in {"Player.HasVideo": bool(film), "String.IsEmpty(Window(home).Property(lm.film.away))": not self.away, f"String.IsEqual({PATH},{SEEN})": film == self.seen, f"String.IsEmpty({PATH})": not film,
+                            f"String.StartsWith({PATH},pvr://recordings)": film.startswith("pvr://recordings")}.items():
             condition = condition.replace(text, str(value))
         written = condition.replace("!", " not ").replace("+", " and ").replace("|", " or ").replace("[", "(").replace("]", ")")
         assert not re.sub(r"True|False|not|and|or|[() ]", "", written), written
@@ -57,9 +59,10 @@ class Kodi:
     pytest.param([(FILM, "home"), (FILM, "home")], False, id="a film that never had the screen"),
     pytest.param([(FILM, SCREEN), (FILM, "home"), (NEXT, "home"), (NEXT, SCREEN), (NEXT, SCREEN)], False, id="the next film still bears the name of the last one"),
     pytest.param([(FILM, SCREEN), (FILM, "home"), (NEXT, SCREEN), (NEXT, SCREEN), (NEXT, "home"), (NEXT, "home"), (NEXT, "home")], True, id="and is left later"),
-    *(pytest.param([(FILM, SCREEN), (FILM, window), (FILM, window), (FILM, SCREEN)], False, id=f"{window} over the film")
-      for window in BESIDE),
-    *(pytest.param([(FILM, SCREEN), (FILM, window), (FILM, "home")], True, id=f"{window} is left for a screen that shows nothing") for window in BESIDE),
+    *(pytest.param([(plays, SCREEN), (plays, window), (plays, window), (plays, SCREEN)], False, id=f"{window} over {what}")
+      for what, plays, windows in (("a film", FILM, (*BESIDE, *LISTS)), ("live TV", CHANNEL, (*BESIDE, *LISTS)), ("a recording", RECORDING, BESIDE)) for window in windows),
+    *(pytest.param([(RECORDING, window), (RECORDING, SCREEN), (RECORDING, window)], True, id=f"back from a recording to {window}") for window in LISTS),
+    *(pytest.param([(FILM, SCREEN), (FILM, window), (FILM, "home")], True, id=f"{window} is left for a screen that shows nothing") for window in (*BESIDE, *LISTS)),
 ])
 def test_only_a_video_that_is_left_is_stopped(skin_built, steps, stopped):
     timers = built_timers(skin_built)
