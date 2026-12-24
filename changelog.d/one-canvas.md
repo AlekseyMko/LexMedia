@@ -1,2 +1,2 @@
-- With the interface in 4K, the player menu is now right when the screen switches to the resolution of the film; its buttons used to lie over each other.
+- With the interface in 4K, the player menu is now right when the screen switches to the resolution of the film; its buttons used to lie over each other. The corners of cards and buttons are a little less fine on such a screen, those of the cards in the libraries stay as they were.
 - The skin takes about 18 MB less room once installed, and its download is about 0.7 MB smaller.

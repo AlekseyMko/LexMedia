@@ -135,11 +135,10 @@ def test_addon_is_ours(built):
     assert [res.get("folder") for res in resolutions if res.get("default") == "true"] == ["xml"]
 
 
-def test_the_skin_is_built_once_and_names_no_4k_folder(built):
+def test_every_resolution_has_the_same_folder_of_windows(built):
+    """A film can switch the screen. With a second folder Kodi would mix the windows of one with the includes of the other."""
     resolutions = ET.parse(built / "addon.xml").getroot().find("extension[@point='xbmc.gui.skin']").findall("res")
-    assert not [res for res in resolutions if (res.get("width"), res.get("height")) == ("3840", "2160")]
-    assert not (built / "uhd").exists()
-    assert not (built / "media/lexmedia/uhd").exists()
+    assert {res.get("folder") for res in resolutions} == {"xml"}
 
 
 def test_every_fine_texture_is_named_by_a_window(built):
