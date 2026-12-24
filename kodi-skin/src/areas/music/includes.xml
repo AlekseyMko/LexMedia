@@ -116,9 +116,10 @@
 	</variable>
 	<variable name="LM_RowDetail">
 		<value condition="ListItem.IsFolder"></value>
-		<value condition="!String.IsEmpty(ListItem.Album)">$INFO[ListItem.Artist,, · ]$INFO[ListItem.Album,, · ]$VAR[LM_RowLength]</value>
-		<value>$INFO[ListItem.Artist,, · ]$VAR[LM_RowLength]</value>
+		<value condition="String.IsEmpty(ListItem.Artist) + String.IsEmpty(ListItem.Album)">$VAR[LM_RowLength]</value>
+		<value>$VAR[LM_RowNames]$VAR[LM_RowLengthAfter]</value>
 	</variable>
+[[joined_variables('LM_RowNames', ' · ', 'ListItem.Artist', 'ListItem.Album')]]
 	<variable name="LM_RowNumber">
 		<repeat n="1..9">
 		<value condition="String.IsEqual(ListItem.TrackNumber,0[[n]])">[[n]]</value>
@@ -126,16 +127,19 @@
 		<value>$INFO[ListItem.TrackNumber]</value>
 	</variable>
 	<variable name="LM_RowArtist">
-		<value>$INFO[ListItem.Artist,, · ]$VAR[LM_RowLength]</value>
-	</variable>
-	<variable name="LM_AlbumDetail">
-		<value condition="!String.IsEqual(ListItem.Artist,ListItem.AlbumArtist)">$INFO[ListItem.Artist,, · ]$VAR[LM_RowLength]</value>
+		<value condition="!String.IsEmpty(ListItem.Artist)">$INFO[ListItem.Artist]$VAR[LM_RowLengthAfter]</value>
 		<value>$VAR[LM_RowLength]</value>
 	</variable>
-	<variable name="LM_RowLength">
-		<value condition="Integer.IsGreater(ListItem.Duration(h),0)">$INFO[ListItem.Duration(h:mm:ss)]</value>
-		<value condition="Integer.IsGreater(ListItem.Duration(secs_total),0)">$INFO[ListItem.Duration(m)]$INFO[ListItem.Duration(ss),:]</value>
+	<variable name="LM_AlbumDetail">
+		<value condition="!String.IsEqual(ListItem.Artist,ListItem.AlbumArtist)">$VAR[LM_RowArtist]</value>
+		<value>$VAR[LM_RowLength]</value>
 	</variable>
+	<repeat after,dot="('',''),('After',' · ')">
+	<variable name="LM_RowLength[[after]]">
+		<value condition="Integer.IsGreater(ListItem.Duration(h),0)">$INFO[ListItem.Duration(h:mm:ss),[[dot]]]</value>
+		<value condition="Integer.IsGreater(ListItem.Duration(secs_total),0)">$INFO[ListItem.Duration(m),[[dot]]]$INFO[ListItem.Duration(ss),:]</value>
+	</variable>
+	</repeat>
 	<variable name="LM_QueueInk">
 		<value condition="Integer.IsLess(ListItem.CurrentItem,Playlist.Position(music))">lm_textMuted</value>
 		<value>lm_text</value>

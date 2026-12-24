@@ -143,8 +143,12 @@
    "how": "skin",
    "kind": "choice",
    "name": "player_arrows",
+   "usual": {
+    "MENU": "Skin.HasSetting(own_keys)",
+    "CHAPTERS": "!Skin.HasSetting(own_keys)"
+   },
    "values": {
-    "MENU": "",
+    "MENU": "menu",
     "VOLUME": "volume",
     "CHAPTERS": "chapters"
    },

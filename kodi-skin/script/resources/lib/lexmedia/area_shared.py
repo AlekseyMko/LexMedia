@@ -1,7 +1,7 @@
 import xbmc
 import xbmcgui
 
-from . import area_livetv, area_music, area_settings, keys, kodi, library_folders, startup
+from . import area_livetv, area_music, area_settings, keys, kodi, library_folders, own_keys, startup
 
 
 def start(value=""):
@@ -28,4 +28,4 @@ def files(value=""):
 
 
 PAGES = {}
-COMMANDS = {"keys": keys.handle, "start": start, "files": files}
+COMMANDS = {"keys": keys.handle, "start": start, "files": files, "key_offer": own_keys.ask}

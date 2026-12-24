@@ -9,7 +9,7 @@ import traceback
 
 import xbmc
 
-from . import area_library, area_music, artcache, calls, kodi, main, video_sleep
+from . import area_library, area_music, artcache, calls, kodi, main, own_keys, video_sleep
 
 SKIN = "skin.lexmedia"
 STOP_WITHIN_S = 4
@@ -53,7 +53,12 @@ class Listener(xbmc.Monitor):
         if method == "Player.OnAVStart":
             video_sleep.film_runs()
         if xbmc.getSkinDir() == SKIN and method == "Player.OnStop":
-            self.start(["film_over", "1" if json.loads(data).get("end") else ""])
+            ran_out = json.loads(data).get("end")
+            self.start(["film_over", "1" if ran_out else ""])
+            if kodi.home().getProperty("lm.queue.tail"):
+                kodi.home().clearProperty("lm.queue.tail")
+                if ran_out:
+                    self.start(["music_park"])
         arguments = calls.arguments(sender, method)
         if arguments is not None:
             self.start(arguments)
@@ -93,6 +98,14 @@ def art_enabled():
 
 
 def serve():
+    keys = own_keys.Keys()
+    try:
+        attend(keys)
+    finally:
+        keys.leave()
+
+
+def attend(keys):
     from . import area_settings, next_episode
 
     kodi.ask_one_at_a_time()
@@ -103,6 +116,7 @@ def serve():
     if xbmc.getSkinDir() == SKIN:  # another skin may have a list of its own under the same number
         listener.start(["refresh"])
         listener.start(["start"])
+    keys.settle()
     away, returning = False, True
     check = 0
     while not listener.waitForAbort(HEARS_EVERY_S):  # Kodi hands the calls over only between two waits, which are 100 ms long by themselves
@@ -110,6 +124,7 @@ def serve():
         if now < check:
             continue
         check = now + 1
+        keys.settle()
         if xbmc.getSkinDir() != SKIN:
             if not away:
                 area_settings.expect_theme_reset()
@@ -122,6 +137,8 @@ def serve():
                 returning = area_settings.theme_pending().exists()
                 if returning:
                     area_settings.ask_after_queue("restore_theme")
+            if not returning and keys.to_ask():
+                listener.start(["key_offer"])
         if listener.art.due is None:
             continue
         enabled = art_enabled()
@@ -133,6 +150,7 @@ def serve():
             listener.worker = threading.Thread(target=listener.warm_art)
             listener.worker.start()
     kodi.home().clearProperty(LISTENING)
+    keys.leave()
     if listener.worker:
         listener.worker.join(STOP_WITHIN_S)
     for thread in listener.running:

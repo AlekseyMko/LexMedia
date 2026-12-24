@@ -20,7 +20,7 @@ The status `works` marks an implemented setting. A `table` entry stores a settin
 | `download_on_wifi_only` | server | hub | Require Wi-Fi | dropped | dropped | downloads |
 | `auto_remove_watched_downloads` | server | hub | Remove watched copies | dropped | dropped | downloads |
 | `video_player_controls` | interface | hub | Key bindings | opens page `keyboard_shortcuts` | nearest | a read-only page listing the player keys of this skin; Kodi's keymap cannot be edited from a skin |
-| `video_player_navigation` | interface | player_buttons | Up and Down during playback | skin setting `player_arrows` (MENU=unset, VOLUME=volume, CHAPTERS=chapters) | works | Up and Down in the full-screen video open the panel, change the volume or jump to the next or previous chapter as in Kodi |
+| `video_player_navigation` | interface | player_buttons | Up and Down during playback | skin setting `player_arrows` (MENU=menu, VOLUME=volume, CHAPTERS=chapters) | works | Up and Down in the full-screen video open the panel, change the volume or jump to the next or previous chapter as in Kodi |
 | `cast_allow` | server | hub | Allow casting | dropped | dropped | casting |
 | `watch_together_relay` | server | hub | Group viewing relay | dropped | dropped | watch together |
 | `crash_reporting` | server | hub | Send crash reports | dropped | dropped | telemetry of the app |

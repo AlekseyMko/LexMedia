@@ -13,7 +13,7 @@ from .template import SCALE, fill
 from .tokens import ROOT, tokens
 
 sys.path.insert(0, str(ROOT / "script/resources/lib"))
-from lexmedia import languages, palette, translations  # noqa: E402
+from lexmedia import languages, palette, shortcuts, translations  # noqa: E402
 
 ADDON = "skin.lexmedia"
 MODIFICATION = "Modified for LexMedia on 2026-12-19."
@@ -83,13 +83,31 @@ def counted_values(info, forms):
     return "\n".join(f'\t\t<value{f" condition={chr(34)}{condition}{chr(34)}" if condition else ""}>$INFO[{info}] $LOCALIZE[{form}]</value>' for condition, form in rows)
 
 
+def joined_values(info, separator, before, suffix="", when=""):
+    """The values of a variable that writes a fact after the facts `before` it: the separator stands there only when one of them does."""
+    alone, own = " + ".join(f"String.IsEmpty({earlier})" for earlier in before), f"{when} + " if when else ""
+    return (f'\t\t<value condition="{own}{alone}">$INFO[{info},,{suffix}]</value>\n'
+            f'\t\t<value{f" condition={chr(34)}{when}{chr(34)}" if when else ""}>$INFO[{info},{separator},{suffix}]</value>')
+
+
+def joined_variables(name, separator, *facts):
+    """The variable `name` with these facts in one line, a separator between those that are there. A fact is an info or (info, suffix)."""
+    facts = [fact if isinstance(fact, tuple) else (fact, "") for fact in facts]
+    parts = "".join(f"$VAR[{name}_{number}]" for number in range(2, len(facts) + 1))
+    lines = [f'\t<variable name="{name}">', f"\t\t<value>$INFO[{facts[0][0]},,{facts[0][1]}]{parts}</value>", "\t</variable>"]
+    for number, (info, suffix) in enumerate(facts[1:], 2):
+        lines += [f'\t<variable name="{name}_{number}">', joined_values(info, separator, [earlier for earlier, _ in facts[:number - 1]], suffix), "\t</variable>"]
+    return "\n".join(lines)
+
+
 def language_ids(*prefixes):
     """The control numbers a prefix gets in every language: the prefix followed by the place of the language."""
     return tuple(int(f"{prefix}{number}") for prefix in prefixes for number, _ in LANGUAGES)
 
 
 def names(canvas):
-    return collected("NAMES") | {"canvas": canvas, "text": text_width, "said": said, "widest": widest, "counted_values": counted_values, "language_ids": language_ids, "LANGUAGES": LANGUAGES, "NO_WORDS": (0, "true"),
+    return collected("NAMES") | {"canvas": canvas, "text": text_width, "said": said, "widest": widest, "counted_values": counted_values, "joined_values": joined_values,
+                                 "joined_variables": joined_variables, "language_ids": language_ids, "LANGUAGES": LANGUAGES, "NO_WORDS": (0, "true"),
                                  "LANGUAGE_EXPRESSIONS": LANGUAGE_EXPRESSIONS}
 
 
@@ -165,12 +183,22 @@ def with_ready(timers):
     return re.sub(r"[ \t]*<pending>.*?</pending>\n", "", timers, flags=re.S) + ready
 
 
+def with_remote(section):
+    found = shortcuts.for_remote(dict(re.findall(r"<(\w+)>([^<]+)</", inside(section, "keyboard")))) if "<keyboard>" in section else {}
+    if not found:
+        return section
+    buttons = "".join(f"      <{button}>{action}</{button}>\n" for button, action in found.items())
+    if "<remote>\n" in section:
+        return section.replace("<remote>\n", f"<remote>\n{buttons}", 1)
+    return f"{section}    <remote>\n{buttons}    </remote>\n"
+
+
 def keymap():
     """One keymap of the areas' sections. A window belongs to one area: Kodi would merge two sections of it without a word."""
     sections = merged("keymap section", ((area, dict(re.findall(r"^  <(\w+)>\n(.*?)^  </\1>\n", text, re.S | re.M)))
                                          for area, text in area_files("keymap.xml")))
     head = area_files("keymap.xml")[0][1].split("<keymap>")[0]
-    return calls.written(head + "<keymap>\n" + "".join(f"  <{name}>\n{body}  </{name}>\n" for name, body in sections.items()) + "</keymap>\n")
+    return calls.written(head + "<!-- LexMedia writes this file at every start. Keys of your own go into another file beside it. -->\n<keymap>\n" + "".join(f"  <{name}>\n{with_remote(body)}  </{name}>\n" for name, body in sections.items()) + "</keymap>\n")
 
 
 def textures():
@@ -381,6 +409,7 @@ def build(out):
     shutil.copyfile(script / "licenses/GPL-2.0.txt", script / "LICENSE.txt")
     for addon in (target, script):
         shutil.copytree(ROOT / "src/branding", addon / "resources", dirs_exist_ok=True)
+    (script / "resources/lib/lexmedia/keymap.xml").write_text(keymap())
     (script / "resources/lib/lexmedia/widths.json").write_text(json.dumps(widths(), ensure_ascii=False))
     finished = dict(re.findall(r'<color name="([^"]+)">([^<]+)</color>', (target / "colors/defaults.xml").read_text()))
     six = {theme: {role: palettes[theme][role] for role in SIX} for theme in THEMES}

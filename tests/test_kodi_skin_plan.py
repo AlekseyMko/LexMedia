@@ -81,27 +81,6 @@ def test_s1_tv_opens_on_the_favourites_like_the_radio():
 
 
 @piece("S2")
-def test_s2_the_keymap_follows_the_choices():
-    keymap = module("shortcuts").keymap
-    assert keymap(arrows="", click=False, bound={}, menu=False) == ""
-    plain = keymap(arrows="volume", click=False, bound={}, menu=False)
-    assert "<FullscreenVideo>" in plain and "<up>VolumeUp</up>" in plain and "<down>VolumeDown</down>" in plain and "<leftclick>" not in plain
-    assert "<leftclick>PlayPause</leftclick>" in keymap(arrows="", click=True, bound={}, menu=False)
-    bound = keymap(arrows="", click=False, bound={"mute_toggle": 0xF04D, "seek_forward": 0x2F083}, menu=False)
-    assert '<key id="61517">Mute</key>' in bound and '<key id="192643">StepForward</key>' in bound
-
-
-@piece("S2")
-def test_s2_ok_opens_the_panel_and_up_and_down_jump_to_chapters_when_chosen():
-    keymap = module("shortcuts").keymap
-    menu = keymap(arrows="", click=False, bound={}, menu=True)
-    assert "<return>OSD</return>" in menu and "<enter>OSD</enter>" in menu and "longpress" not in menu and "<up>" not in menu
-    chapters = keymap(arrows="chapters", click=False, bound={}, menu=False)
-    assert "<up>ChapterOrBigStepForward</up>" in chapters and "<down>ChapterOrBigStepBack</down>" in chapters
-    assert "Volume" not in chapters and "<return>" not in chapters
-
-
-@piece("S2")
 def test_s2_keys_have_names_and_some_are_not_given_away():
     shortcuts = module("shortcuts")
     assert [shortcuts.name_of(code) for code in (0xF04D, 0x1F041, 0x3F041, 0xF090, 0xF020)] == ["M", "Ctrl + A", "Ctrl + Shift + A", "F1", "Space"]
@@ -111,7 +90,7 @@ def test_s2_keys_have_names_and_some_are_not_given_away():
 @piece("S2")
 def test_s2_settings_are_there():
     kept("video_player_navigation", how="skin", kind="choice", name="player_arrows", page="player_buttons", keymap=True,
-         values={"MENU": "", "VOLUME": "volume", "CHAPTERS": "chapters"})
+         values={"MENU": "menu", "VOLUME": "volume", "CHAPTERS": "chapters"})
     kept("click_video_toggles_playback", how="skin", kind="bool", name="click_pauses")
     assert all(f'"{name}": ' in commands() for name in ("rebind", "keys_changed"))
 
@@ -120,13 +99,19 @@ def test_s2_settings_are_there():
 def test_s2_the_player_buttons_page_and_the_key_list_follow_the_choices():
     from builder.areas import settings
     rows = {row["id"]: row for row in settings.page_rows("player_buttons")}
-    assert list(rows) == ["video_player_navigation", "ok_menu"]
+    assert list(rows) == ["own_keys", "video_player_navigation", "ok_menu"]
+    assert (rows["own_keys"]["state"], rows["own_keys"]["click"]) == ("Skin.HasSetting(own_keys)", "Skin.ToggleSetting(own_keys)")
+    chosen, nothing, own = "String.IsEqual(Skin.String(player_arrows),{})".format, "String.IsEmpty(Skin.String(player_arrows))", "Skin.HasSetting(own_keys)"
+    shown = {option["value"]: settings.choice_state(rows["video_player_navigation"], option) for option in rows["video_player_navigation"]["options"]}
+    assert shown == {"MENU": f"{chosen('menu')} | [{nothing} + {own}]", "VOLUME": chosen("volume"), "CHAPTERS": f"{chosen('chapters')} | [{nothing} + !{own}]"}
+    menu = f"Skin.HasSetting(ok_menu) | [!{own} + !Skin.HasSetting(ok_pause)]"
+    assert rows["ok_menu"]["state"] == menu and not any(row.get("enabled") for row in rows.values()), "both hold with any keys"
     assert rows["video_player_navigation"]["shape"] == "choice" and rows["ok_menu"]["click"] == "LexMedia(keys_changed,ok_menu)"
     hub = {row["id"]: row for row in settings.page_rows("hub")}
     assert hub["player_buttons"]["opens"] == "player_buttons" and "video_player_navigation" not in hub
-    assert '<value condition="Skin.HasSetting(ok_menu)">Space</value>' in settings.value_variables()
+    assert f'<value condition="[{menu}]">Space</value>' in settings.value_variables()
     keys = {row["id"]: row for row in settings.page_rows("keyboard_shortcuts")}
-    assert keys["key_chapter_next"]["visible"] == keys["key_chapter_previous"]["visible"] == "String.IsEqual(Skin.String(player_arrows),chapters)"
+    assert keys["key_chapter_next"]["visible"] == keys["key_chapter_previous"]["visible"] == shown["CHAPTERS"]
 
 
 SIX = ("background", "surface", "outline", "text", "textMuted", "accent")

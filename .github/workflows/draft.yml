@@ -39,7 +39,6 @@ jobs:
           path: |
             dist/skin.lexmedia-*.zip
             dist/script.lexmedia-*.zip
-            dist/lexmedia.xml
             dist/SHA256SUMS
             RELEASE_NOTES.md
 
@@ -66,4 +65,4 @@ jobs:
           fi
           gh release create "v$VERSION" --target "$GITHUB_SHA" --draft \
             --title "LexMedia $VERSION for Kodi 21" --notes-file ../RELEASE_NOTES.md \
-            script.lexmedia-*.zip skin.lexmedia-*.zip lexmedia.xml SHA256SUMS
+            script.lexmedia-*.zip skin.lexmedia-*.zip SHA256SUMS
