@@ -60,9 +60,10 @@
 		</definition>
 	</include>
 	<include name="LM_PageBack">
-		<description>Back that comes as an action (Kodi's own keys, a gamepad, a phone) goes the way of the Back key on the page of a title, one page down the pile. Kodi asks only the control with the focus, so every one there has this. Some are in other windows too, where Back stays as it is.</description>
+		<description>Back that comes as an action (Kodi's own keys, a gamepad, a phone) goes the way of the Back key on the page of a title, one page down the pile, and in the editor, which asks about changes. Kodi asks only the control with the focus, so every one there has this. Some are in other windows too, where Back stays as it is.</description>
 		<definition>
 			<onback condition="Window.IsActive(1141)">9990</onback>
+			<onback condition="Window.IsActive(1144)">9990</onback>
 		</definition>
 	</include>
 	<expression name="lm_covered">Window.IsActive(movieinformation) | Window.IsActive(musicinformation) | Window.IsActive(songinformation) | Window.IsActive(addoninformation) | Window.IsActive(pvrguideinfo)</expression>
@@ -475,7 +476,7 @@
 				<param name="label">$LOCALIZE[31940]</param>
 				<param name="click">$PARAM[home]</param>
 				<param name="pre">SetProperty(lm.home.pick,1,home)</param>
-				<param name="leftif">![$EXP[lm_section_9001]] + !String.IsEmpty(Window(home).Property(lm.pages.home))</param>
+				<param name="leftif">![$EXP[lm_section_9001]] + !String.IsEmpty(Window(home).Property(lm.pages.home)) + ![Window.IsActive(1144) + !String.IsEmpty(Window(home).Property(lm.ed.dirty))]</param>
 				<param name="left">LexMedia(page_restore,home)</param>
 				<param name="popif">!Window.IsActive(home)</param>
 				<param name="pop">ClearProperty(lm.home.row,home)</param>

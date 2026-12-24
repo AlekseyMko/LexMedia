@@ -11,6 +11,8 @@ from . import area_home, area_library, artwork, edit, kodi, menu, tags
 
 WINDOW = 1144
 SHEET = 1142
+ROWS = 1400
+NOT_SAVED_TEXT = 726  # Kodi's "Changes not saved. Continue without saving?"
 SECTION_FIRST = {"basic": 1420, "tags": 1430, "artwork": 1440}
 BUTTON_IDS = (1420, 1421, 1422, 1423, 1424, 1425, 1426, 1427, 1430, 1431, 1432, 1433, 1434, 1435, 1436, 1440, 1441, 1442)
 TAG_ROWS = 60
@@ -141,6 +143,21 @@ def edit_save(_=""):
         xbmc.executebuiltin("Action(Back)")
     else:
         area_library.playlist_notice(title, text["metadataUpdateFailed"])
+
+
+def edit_leave(where=""):
+    """Back, or Home, out of the editor. Changes that are not saved go only after a yes."""
+    if kodi.home().getProperty("lm.ed.saving") or not LOCK.acquire(blocking=False):
+        return
+    try:
+        if dirty() and not xbmcgui.Dialog().yesno(say()["screenTitle"], xbmc.getLocalizedString(NOT_SAVED_TEXT)):
+            xbmc.executebuiltin(f"SetFocus({ROWS})")
+            return
+        EDIT["values"] = dict(EDIT["original"])
+        put("dirty", "")
+        xbmc.executebuiltin("ActivateWindow(Home)" if where == "home" else "Action(Back)")
+    finally:
+        LOCK.release()
 
 
 def edit_closed(_=""):
@@ -342,5 +359,5 @@ def art_url(_=""):
 
 
 PAGES = {}
-COMMANDS = {"edit_field": edit_field, "edit_save": edit_save, "edit_closed": edit_closed, "tag_add": tag_add, "tag_chip": tag_chip,
+COMMANDS = {"edit_field": edit_field, "edit_save": edit_save, "edit_leave": edit_leave, "edit_closed": edit_closed, "tag_add": tag_add, "tag_chip": tag_chip,
             "tag_remove": tag_remove, "tags_cancel": tags_cancel, "tags_save": tags_save, "art_pick": art_pick, "art_url": art_url}

@@ -29,6 +29,7 @@
 				<ondown>noop</ondown>
 				<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
 				<onleft>9000</onleft>
+				<include content="LM_PageBack"/>
 				<onright condition="Control.IsEnabled(1401)">1401</onright>
 				<onright>noop</onright>
 				<onclick>SetFocus(9990)</onclick>
@@ -94,6 +95,7 @@
 				<include content="LM_DownToMiniPlayer"/>
 				<ondown>noop</ondown>
 				<onleft>9980</onleft>
+				<include content="LM_PageBack"/>
 				<onright>noop</onright>
 				<onclick>LexMedia(edit_save)</onclick>
 			</control>
@@ -169,6 +171,7 @@
 					<ondown>noop</ondown>
 						<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
 						<onleft>9000</onleft>
+						<include content="LM_PageBack"/>
 						<onright>noop</onright>
 						<onclick>LexMedia(edit_field,[[id]])</onclick>
 					</control>
@@ -248,7 +251,7 @@
 			</control>
 		</control>
 		<control type="button" id="9990">
-			<description>Back comes here by the keymap: nothing while a save runs, else out of the editor.</description>
+			<description>Back comes here by the keymap: nothing while a save runs, else out of the editor, with changes only by way of the question.</description>
 			<left>{{-1300}}</left>
 			<width>1</width>
 			<height>1</height>
@@ -260,11 +263,14 @@
 			<onleft>noop</onleft>
 			<onright>noop</onright>
 			<onfocus condition="!String.IsEmpty(Window(home).Property(lm.ed.saving))">SetFocus(1420)</onfocus>
-			<onfocus condition="String.IsEmpty(Window(home).Property(lm.ed.saving)) + String.IsEqual(Window(home).Property(lm.menu),open)">ActivateWindow(Home)</onfocus>
-			<onfocus condition="String.IsEmpty(Window(home).Property(lm.ed.saving)) + !String.IsEqual(Window(home).Property(lm.menu),open)">Action(Back)</onfocus>
+			<repeat unsaved,home,back="(('!', 'LexMedia(edit_leave,home)', 'LexMedia(edit_leave)'), ('', 'ActivateWindow(Home)', 'Action(Back)'))">
+			<onfocus condition="String.IsEmpty(Window(home).Property(lm.ed.saving)) + [[unsaved]]String.IsEmpty(Window(home).Property(lm.ed.dirty)) + String.IsEqual(Window(home).Property(lm.menu),open)">[[home]]</onfocus>
+			<onfocus condition="String.IsEmpty(Window(home).Property(lm.ed.saving)) + [[unsaved]]String.IsEmpty(Window(home).Property(lm.ed.dirty)) + !String.IsEqual(Window(home).Property(lm.menu),open)">[[back]]</onfocus>
+			</repeat>
 		</control>
 		<include content="LM_SideMenu">
 			<param name="content">1400</param>
+			<param name="home">LexMedia(edit_leave,home)</param>
 		</include>
 	</controls>
 </window>

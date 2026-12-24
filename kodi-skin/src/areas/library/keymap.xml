@@ -54,7 +54,9 @@
       <enter>Select</enter>
       <enter mod="longpress">noop</enter>
       <browser_back>SetFocus(9990)</browser_back>
+      <browser_back mod="longpress">LexMedia(edit_leave,home)</browser_back>
       <escape>SetFocus(9990)</escape>
+      <escape mod="longpress">LexMedia(edit_leave,home)</escape>
       <backspace>SetFocus(9990)</backspace>
     </keyboard>
   </window1144>
