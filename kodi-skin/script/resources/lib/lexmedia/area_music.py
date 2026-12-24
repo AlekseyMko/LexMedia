@@ -33,6 +33,7 @@ DATA = "special://profile/addon_data/script.lexmedia/"
 BLURS = 40
 PLAY_STEPS = 200
 STATION_STEPS = 40
+TOLD_STEPS = 12
 TAB, PLAY, LISTEN = 512, 601, 604
 ALL_TRACKS = f"{tag_music.SONGS}?group=tracks"
 RADIO_GROUPS = "pvr://channels/radio/"
@@ -42,8 +43,8 @@ PAGE_SONGS = []
 SESSION_LOCK = threading.RLock()
 SESSION = {"stamp": None, "kept": None}  # the kept queue as it was read from this state of its file
 # due: the music queue has waited, so its song goes on when it starts. cleared: it was emptied since a song last played. clears: how often it was
-# emptied. coming: the kept queue is on its way into Kodi's.
-WAITING = {"due": False, "cleared": False, "clears": 0, "coming": False}
+# emptied. echoes: how many of these Kodi has yet to tell of. coming: the kept queue is on its way into Kodi's.
+WAITING = {"due": False, "cleared": False, "clears": 0, "echoes": 0, "coming": False}
 
 
 def say():
@@ -741,6 +742,7 @@ def queue_up(files, shuffled=False, source="", first=0, song_ids=None):
         if xbmc.getCondVisibility("Player.HasAudio"):
             kodi.call("Player.Stop", {"playerid": PLAYER})
         clear_queue()
+        clears = WAITING["clears"]
         added = FIRST_BATCH
         while added <= first:
             added += BATCH
@@ -753,13 +755,16 @@ def queue_up(files, shuffled=False, source="", first=0, song_ids=None):
     if shuffled:
         kodi.call("Player.SetShuffle", {"playerid": PLAYER, "shuffle": True})
         wait_for(lambda: xbmc.getCondVisibility("Playlist.IsRandom(music)"))
-    token = os.urandom(8).hex()
-    kodi.home().setProperty("lm.queue", token)
+    monitor, length = xbmc.Monitor(), added
     for start in range(added, len(items), BATCH):
-        grown = wait_for(lambda: label("Playlist.Length(music)") == str(start))
-        if not grown or kodi.home().getProperty("lm.queue") != token:
-            return
-        kodi.call("Playlist.Add", {"playlistid": QUEUE, "item": items[start:start + BATCH]})
+        # Another length may mean another queue: Kodi tells of an emptied one only a moment later.
+        kodi.wait_for(lambda: label("Playlist.Length(music)") == str(length), TOLD_STEPS)
+        with SESSION_LOCK:
+            if monitor.abortRequested() or WAITING["clears"] != clears:
+                return
+            batch = items[start:start + BATCH]
+            length = int(label("Playlist.Length(music)") or 0) + len(batch)
+            kodi.call("Playlist.Add", {"playlistid": QUEUE, "item": batch})
     keep("queue")
 
 
@@ -1368,14 +1373,16 @@ def queue_choice(what):
 
 def queue_clear(value=""):
     """Clear queue keeps the song that plays; Kodi's own button would stop the music."""
-    length = int(label("Playlist.Length(music)") or 0)
     if not music_plays():
         clear_queue()
         keep("queue")
         return
-    for place in queue.upcoming(length, current_place()):
-        kodi.call("Playlist.Remove", {"playlistid": QUEUE, "position": place})
-    keep("queue")
+    with SESSION_LOCK:
+        WAITING["clears"] += 1
+        length = int(label("Playlist.Length(music)") or 0)
+        for place in queue.upcoming(length, current_place()):
+            kodi.call("Playlist.Remove", {"playlistid": QUEUE, "position": place})
+        keep("queue")
 
 
 def remove_row(row):
@@ -1676,13 +1683,22 @@ def music_wait(value=""):
 
 
 def queue_cleared():
+    """Kodi tells of every queue with songs that was emptied, so of the ones emptied by the helper too."""
+    if WAITING["echoes"]:
+        WAITING["echoes"] -= 1
+    else:
+        another_queue()
+
+
+def another_queue():
     """What is played after this is another queue, even with the same songs in it."""
     WAITING.update(due=False, cleared=True, clears=WAITING["clears"] + 1)
 
 
 def clear_queue():
     with SESSION_LOCK:
-        queue_cleared()
+        another_queue()
+        WAITING["echoes"] += label("Playlist.Length(music)") not in ("", "0")
         kodi.call("Playlist.Clear", {"playlistid": QUEUE})
 
 

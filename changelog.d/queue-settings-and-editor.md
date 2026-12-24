@@ -1,0 +1,1 @@
+- Add, remove or move songs while a long music list is still going into the queue: the rest of the list still arrives. Before, the queue could end after the first few hundred songs. A song file that is missing no longer cuts the list short either.
