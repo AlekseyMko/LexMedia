@@ -1,6 +1,8 @@
-"""LexMedia's keys. Kodi reads keys only from folders of its own, so the helper lays them there, and only while LexMedia is the skin and the
-helper runs: OK in Music and Videos goes through the helper and would be dead without it."""
+"""The keys. Kodi reads them only from folders of its own, so the helper lays one file there, and only while LexMedia is the skin and the helper runs:
+OK in Music and Videos goes through the helper and would be dead without it. The file holds the keys of LexMedia, if the viewer wants them, and what they
+have chosen in the settings."""
 import hashlib
+import json
 import threading
 from pathlib import Path
 
@@ -8,20 +10,24 @@ import xbmc
 import xbmcgui
 import xbmcvfs
 
-from . import kodi, translations
+from . import kodi, shortcuts, translations
 from .profile_files import file_contents, replace_contents
 
 SKIN = "skin.lexmedia"
 SHIPPED = Path(__file__).with_name("keymap.xml")
 NAME = "00-lexmedia.xml"  # Kodi reads the files by name and the last one wins, so the viewer's own files win
 COPIED = "lexmedia.xml"  # up to 0.2.0 the viewer copied the keys by hand
+CHOSEN = "zz-lexmedia-choices.xml"  # up to 0.2.0 what the viewer had chosen was a file of its own
+BOUND = "special://profile/addon_data/script.lexmedia/keys.json"
+ARROWS = "player_arrows"
+SWITCHES = ("click_pauses", "ok_menu", "ok_pause")
 RELEASED = {"09f7b3b8f3054b67d69e19d369ef33b5d98a76d0eac602d0da24d5bd82ae7315",  # 0.1.0
             "598771a952de6d87b70fdcb45ed79ce73e122fadc18d84e16cf88bae758efc0a",  # 0.2.0
             "949b6f4a3766b8fffa692ed6214609bd13593414778ffa6b3beb3e91fa95bbb7",  # the nightlies after 0.2.0
             "3b04e03bc1baa7de67305390685c3bb92ea091a180d03feb0e6714a9ccd749ba"}  # those with the settings in two levels
 
 
-asking = threading.Event()
+asking, LOCK = threading.Event(), threading.RLock()
 
 
 def known(path):
@@ -40,6 +46,74 @@ def reload():
             return True
         xbmc.sleep(50)
     return False
+
+
+def path_of(address):
+    return Path(xbmcvfs.translatePath(address))
+
+
+def has(name):
+    return xbmc.getCondVisibility(f"Skin.HasSetting({name})")
+
+
+def choices():
+    """What the settings hold. Neither ok_menu nor ok_pause, or no word for the arrows: the usual, of LexMedia or of Kodi."""
+    return {"own_keys": has("own_keys"), ARROWS: xbmc.getInfoLabel(f"Skin.String({ARROWS})"), **{name: has(name) for name in SWITCHES}}
+
+
+def bound_keys():
+    try:
+        found = json.loads(path_of(BOUND).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return {name: code for name, code in found.items() if name in shortcuts.ACTIONS and isinstance(code, int)} if isinstance(found, dict) else {}
+
+
+def opens_menu(chosen):
+    """Whether OK opens the menu, as with the keys of Kodi, or pauses."""
+    return chosen["ok_menu"] or not (chosen["own_keys"] or chosen["ok_pause"])
+
+
+def text_for(chosen, bound):
+    ok = "menu" if chosen["ok_menu"] else "pause" if chosen["ok_pause"] else ""
+    return shortcuts.keymap(file_contents(SHIPPED) if chosen["own_keys"] else None, ok, chosen[ARROWS], chosen["click_pauses"], bound)
+
+
+def write(text):
+    """Whether something has changed."""
+    file = path_of("special://masterprofile/keymaps/") / NAME  # Kodi reads this folder for every profile, and first
+    if file_contents(file) == text:
+        return False
+    replace_contents(file, text)
+    return True
+
+
+def change(bound=None, **chosen):
+    """Saves what the viewer has chosen and lays the keys at once: Kodi drops the call to read them once the dialog of the choice closes."""
+    with LOCK:
+        now, before = choices(), bound_keys()
+        after, bound = {**now, **chosen}, before if bound is None else bound
+        try:
+            save_bound(bound, before)
+            try:
+                write(text_for(after, bound))
+            except OSError:
+                save_bound(before, bound)
+                raise
+        except OSError:
+            return False
+        for name in sorted(name for name in after if after[name] != now[name]):
+            if name == ARROWS:
+                xbmc.executebuiltin(f"Skin.SetString({name},{after[name]})", True)
+            else:
+                xbmc.executebuiltin(f"Skin.SetBool({name})" if after[name] else f"Skin.Reset({name})", True)
+        reload()
+        return True
+
+
+def save_bound(bound, before):
+    if bound != before:
+        replace_contents(path_of(BOUND), json.dumps(bound).encode("utf-8") if bound else None)
 
 
 def answer(yes):
@@ -69,10 +143,10 @@ def ask(_=""):
 
 class Keys:
     def __init__(self):
-        mine, everyones = (Path(xbmcvfs.translatePath(f"special://{profile}/keymaps/")) for profile in ("profile", "masterprofile"))
-        self.file = everyones / NAME  # Kodi reads this folder for every profile, and first
-        self.copies = [mine / COPIED, everyones / COPIED]
-        self.laid = None
+        folders = [path_of(f"special://{profile}/keymaps/") for profile in ("profile", "masterprofile")]
+        self.copies = [folder / COPIED for folder in folders]
+        self.chosen = folders[0] / CHOSEN
+        self.laid = ()  # nothing is known yet
         self.unheard = self.failed = False
 
     def to_ask(self):
@@ -87,19 +161,27 @@ class Keys:
 
     def settle(self):
         """Kodi has no word for a change of the skin, so the service asks again and again."""
-        wanted = xbmc.getSkinDir() == SKIN and xbmc.getCondVisibility("Skin.HasSetting(own_keys)")
-        if wanted is not self.laid and xbmc.getCondVisibility("Window.IsActive(yesnodialog)"):  # the viewer may still take the skin back
+        if not LOCK.acquire(blocking=False):  # a choice is being saved
             return
-        self.lay(wanted)
+        try:
+            wanted = (choices(), bound_keys()) if xbmc.getSkinDir() == SKIN else None
+            if wanted != self.laid and xbmc.getCondVisibility("Window.IsActive(yesnodialog)"):  # the viewer may still take the skin back
+                return
+            self.lay(wanted)
+        finally:
+            LOCK.release()
 
     def leave(self):
-        self.lay(False)
+        with LOCK:
+            self.lay(None)
 
     def lay(self, wanted):
         """What does not succeed is tried again at the next look."""
-        if wanted is not self.laid:
+        if wanted != self.laid:
             try:
-                self.write(file_contents(SHIPPED) if wanted else None)
+                self.unheard |= write(text_for(*wanted) if wanted else None)
+                if wanted:
+                    self.tidy(*wanted)
                 self.laid, self.failed = wanted, False
             except OSError as problem:
                 if not self.failed:
@@ -108,11 +190,12 @@ class Keys:
         if self.unheard:
             self.unheard = not reload()
 
-    def write(self, text):
-        if file_contents(self.file) != text:
-            replace_contents(self.file, text)
+    def tidy(self, chosen, bound):
+        """The files of older versions go. One that the viewer has changed stays, and wins."""
+        written = shortcuts.written_before(chosen["ok_menu"], chosen[ARROWS], chosen["click_pauses"], bound)
+        old = [copy for copy in self.copies if chosen["own_keys"] and known(copy)]
+        if (file_contents(self.chosen) or b"").replace(b"\r\n", b"\n") in written:
+            old.append(self.chosen)
+        for file in old:
+            file.unlink()
             self.unheard = True
-        for copy in self.copies if text else ():
-            if known(copy):
-                copy.unlink()
-                self.unheard = True

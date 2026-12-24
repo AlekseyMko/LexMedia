@@ -1,6 +1,5 @@
 """The settings pages: reading Kodi's settings into the skin, writing them back, the choice sheet."""
 import json
-import re
 import subprocess
 from pathlib import Path
 from threading import Lock
@@ -10,7 +9,7 @@ import xbmcgui
 import xbmcvfs
 
 from . import key_window, kodi, languages, library_folders, music, own_keys, palette, settingmap, shortcuts, translations
-from .profile_files import file_contents, replace_contents
+from .profile_files import replace_contents
 from .text import quoted
 
 MAP = Path(__file__).with_name("settings_map.json")
@@ -210,7 +209,7 @@ def set_value(name="", value="", *_):
     if entry is None:
         return
     if entry.get("keymap"):
-        choose_arrows(settingmap.skin_value(entry, value))
+        change_keys(player_arrows=settingmap.skin_value(entry, value))
     else:
         apply(entry, value)
         if entry.get("reload"):  # the library keeps the layout of its items otherwise
@@ -433,41 +432,7 @@ def colour_code(name="", *_):
         apply(entry, code)
 
 
-KEYMAP = "special://profile/keymaps/zz-lexmedia-choices.xml"
-KEYS = "special://profile/addon_data/script.lexmedia/keys.json"
-ARROWS = "player_arrows"
-SWITCHES = ("click_pauses", "ok_menu")
-USUAL_CHOICES = {ARROWS: "", "click_pauses": False, "ok_menu": False}
-SWITCH_ARROWS = ("", "volume")
 KEY_LOCK = Lock()
-
-
-def bound_keys():
-    try:
-        found = json.loads(Path(xbmcvfs.translatePath(KEYS)).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-    return {name: code for name, code in found.items() if name in shortcuts.ACTIONS and isinstance(code, int)} if isinstance(found, dict) else {}
-
-
-def key_choices():
-    return {ARROWS: skin_string(ARROWS), **{name: xbmc.getCondVisibility(f"Skin.HasSetting({name})") for name in SWITCHES}}
-
-
-def key_text(bound, choices):
-    return shortcuts.keymap(choices[ARROWS], choices["click_pauses"], bound, choices["ok_menu"])
-
-
-def without_remote(text):
-    """The files written up to 0.2.0 had no keys for the remote of a TV."""
-    return re.sub("<remote>.*</remote>", "", text)
-
-
-def owned_texts(bound, choices):
-    """The file as LexMedia last wrote it: for these choices, without the remotes, or by the Up and Down on/off switch that the arrows choice replaced."""
-    text = key_text(bound, choices)
-    switch_era = {without_remote(key_text(bound, {**choices, ARROWS: arrows, "ok_menu": False})) for arrows in SWITCH_ARROWS}
-    return {text, without_remote(text)} | switch_era
 
 
 def key_prompt(name):
@@ -475,67 +440,20 @@ def key_prompt(name):
     return texts.get(kodi.spoken(), texts["en"])[name]
 
 
-def apply_keys(previous_bound, previous, bound, choices):
-    dialog = xbmcgui.Dialog()
-    target = Path(xbmcvfs.translatePath(KEYMAP))
-    state = Path(xbmcvfs.translatePath(KEYS))
-    owned = {(text or "<keymap/>\n").encode("utf-8") for text in owned_texts(previous_bound, previous)}
-    new_text = key_text(bound, choices)
-    try:
-        if target.is_symlink():
-            dialog.ok("LexMedia", key_prompt("foreign"))
-            return False
-        original = file_contents(target)
-        if original is not None and original not in owned | {text.replace(b"\n", b"\r\n") for text in owned}:
-            dialog.ok("LexMedia", key_prompt("foreign"))
-            return False
-        replace_contents(target, new_text.encode("utf-8") if new_text else None)
-        if previous_bound != bound:
-            try:
-                replace_contents(state, json.dumps(bound).encode("utf-8") if bound else None)
-            except OSError:
-                replace_contents(target, original)
-                raise
-    except OSError:
-        dialog.ok("LexMedia", key_prompt("failed"))
-        return False
-    for name in sorted(name for name in choices if choices[name] != previous[name]):
-        if name == ARROWS:
-            mirror(name, choices[name])
-        else:
-            xbmc.executebuiltin(f"Skin.SetBool({name})" if choices[name] else f"Skin.Reset({name})", True)
-    return True
-
-
-def change_choices(changed):
-    with KEY_LOCK:
-        bound, choices = bound_keys(), key_choices()
-        if apply_keys(bound, choices, bound, {**choices, **changed(choices)}):
-            own_keys.reload()
-
-
-def renew_keys():
-    """A file from before the remotes gets them. It says nothing: the viewer has not asked for anything."""
-    with KEY_LOCK:
-        text = key_text(bound_keys(), key_choices())
-        target = Path(xbmcvfs.translatePath(KEYMAP))
-        old, new = without_remote(text).encode("utf-8"), text.encode("utf-8")
-        try:
-            if old == new or target.is_symlink() or file_contents(target) not in (old, old.replace(b"\n", b"\r\n")):
-                return
-            replace_contents(target, new)
-        except OSError:
-            return
-        own_keys.reload()
+def change_keys(**changed):
+    done = own_keys.change(**changed)
+    if not done:
+        xbmcgui.Dialog().ok("LexMedia", key_prompt("failed"))
+    return done
 
 
 def keys_changed(switch="", *_):
-    if switch in SWITCHES:
-        change_choices(lambda choices: {switch: not choices[switch]})
-
-
-def choose_arrows(arrows):
-    change_choices(lambda _: {ARROWS: arrows})
+    now = own_keys.choices()
+    if switch == "ok_menu":
+        menu = not own_keys.opens_menu(now)
+        change_keys(ok_menu=menu, ok_pause=not menu)
+    elif switch == "click_pauses":
+        change_keys(click_pauses=not now["click_pauses"])
 
 
 def rebind(name="", *_):
@@ -546,27 +464,25 @@ def rebind(name="", *_):
 
 
 def bind_key(name, code):
-    bound, choices = bound_keys(), key_choices()
+    bound = own_keys.bound_keys()
     if any(other != name and value == code for other, value in bound.items()):
         xbmcgui.Dialog().ok("LexMedia", key_prompt("duplicate"))
         return
-    if not apply_keys(bound, choices, {**bound, name: code}, choices):
+    if not change_keys(bound={**bound, name: code}):
         return
     mirror(f"key_{name}", shortcuts.name_of(code))
     for other in languages.CODES[1:]:
         mirror(f"key_{name}_{languages.slug(other)}", shortcuts.name_of(code, other))
-    own_keys.reload()
 
 
 def keys_reset(*_):
     with KEY_LOCK:
-        if not apply_keys(bound_keys(), key_choices(), {}, USUAL_CHOICES):
+        if not change_keys(bound={}, player_arrows="", **dict.fromkeys(own_keys.SWITCHES, False)):
             return
         for name in shortcuts.ACTIONS:
             xbmc.executebuiltin(f"Skin.Reset(key_{name})", True)
             for other in languages.CODES[1:]:
                 xbmc.executebuiltin(f"Skin.Reset(key_{name}_{languages.slug(other)})", True)
-        own_keys.reload()
 
 
 def manage_libraries(_=""):

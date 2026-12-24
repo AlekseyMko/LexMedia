@@ -500,7 +500,7 @@
    "name": "player_arrows",
    "values": {
     "CHAPTERS": "chapters",
-    "MENU": "",
+    "MENU": "menu",
     "VOLUME": "volume"
    }
   },

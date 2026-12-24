@@ -8,7 +8,6 @@ def start(value=""):
     for builtin in startup.at_start(xbmc.getCondVisibility("Skin.HasSetting(ask_profile)")):
         xbmc.executebuiltin(builtin)
     area_settings.theme_at_start()
-    area_settings.renew_keys()
     library_folders.publish(kodi.home().setProperty)
     area_music.resume_session()
     area_livetv.start()

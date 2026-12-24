@@ -1,6 +1,7 @@
 - LexMedia brings its own keys now, and there is no `lexmedia.xml` to copy any more. It asks once, on the home screen, whether you want them. Until you say yes, and if you say no, Kodi's own keys stay. **LexMedia keys** under Settings > Controls > Player buttons turns them on and off later.
-- With these keys OK pauses a video instead of opening the player menu, and Up and Down open that menu instead of jumping. Outside a video the Menu key or a held OK opens the LexMedia menu for the selected item, and a held Back leads to the home screen. They work only while LexMedia is your skin, and Kodi updates them together with it.
-- If you have copied `lexmedia.xml` before, nothing changes for you and there is no question. The copy is removed. If you have changed it, it stays and wins over the new keys. Your own key files win too.
-- The choices for OK, Up and Down on that page belong to the LexMedia keys. One you have made keeps working without them, until you take it back.
-- Remotes that reach Kodi through the TV (HDMI-CEC) have the same keys, and the choices under Player buttons work with them too.
+- With these keys OK pauses a video instead of opening the player menu, and Up and Down open that menu instead of jumping. Outside a video the Menu key or a held OK opens the LexMedia menu for the selected item, and a held Back leads to the home screen.
+- **Up and Down during playback** and **OK opens the menu** on that page work with Kodi's keys too, and show what the buttons really do. What you have chosen there before stays, whatever you answer.
+- If you have copied `lexmedia.xml` before, nothing changes for you and there is no question.
+- All keys of LexMedia are in one file now, which is there only while LexMedia is your skin. The two older files, `lexmedia.xml` and `zz-lexmedia-choices.xml`, are removed. One that you have changed yourself stays and wins over the new keys, and so do your own key files.
+- Remotes that reach Kodi through the TV (HDMI-CEC) have the same keys.
 - LexMedia no longer asks two technical questions when you choose a player button or a key.

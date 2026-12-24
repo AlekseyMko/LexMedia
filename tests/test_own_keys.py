@@ -10,7 +10,13 @@ from unittest.mock import Mock
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-SHIPPED, OLD = b"<keymap>shipped</keymap>\n", b"<keymap>released</keymap>\n"
+OLD = b"<keymap>released</keymap>\n"
+SHIPPED = b"""<keymap>
+<home><keyboard><menu>LexMedia</menu></keyboard></home>
+<FullscreenVideo><keyboard><escape>Stop</escape><return>PlayPause</return><return mod="longpress">Hold</return><enter>PlayPause</enter><up>OSD</up><down>OSD</down></keyboard>
+<remote><back>Stop</back><select>PlayPause</select><up>OSD</up><down>OSD</down></remote></FullscreenVideo>
+</keymap>
+"""
 RELOAD = "Action(reloadkeymaps)"
 
 
@@ -23,15 +29,17 @@ def kodi(monkeypatch, tmp_path):
 
     def told(command, wait=False):
         """Kodi drops every action while a dialog closes."""
-        setting = re.fullmatch(r"Skin.SetBool\((\w+)\)", command)
+        setting = re.fullmatch(r"Skin.(SetBool|SetString|Reset)\((\w+),?(.*)\)", command)
         if setting:
-            kodi.kept.add(setting[1])
+            how, name, value = setting.groups()
+            (kodi.kept.discard if how == "Reset" else kodi.kept.add)(name)
+            kodi.strings[name] = value
         elif not kodi.closing:
             kodi.calls.append(command)
 
     def passes(_):
         kodi.closing = max(0, kodi.closing - 1)
-    kodi.dialog, kodi.leaves, kodi.language = Mock(), False, "English"
+    kodi.dialog, kodi.leaves, kodi.language, kodi.strings = Mock(), False, "English", {}
     kodi.marks = {}
 
     def window(number):
@@ -39,12 +47,12 @@ def kodi(monkeypatch, tmp_path):
         return Mock(setProperty=kodi.marks.__setitem__, getProperty=lambda name: kodi.marks.get(name, ""))
     monkeypatch.setitem(sys.modules, "xbmcgui", Mock(Dialog=lambda: kodi.dialog, Window=window, DLG_YESNO_YES_BTN=11))
     # a monitor that is made after the question does not hear that Kodi ends
-    xbmc = Mock(Monitor=lambda: Mock(waitForAbort=lambda _, there=kodi.dialog.yesno.called: kodi.leaves and not there), getLanguage=lambda _: kodi.language, ENGLISH_NAME=2, executebuiltin=told, getSkinDir=lambda: kodi.skin, sleep=passes, getCondVisibility=lambda asked: {
-        "Skin.HasSetting(own_keys)": "own_keys" in kodi.kept, "Skin.HasSetting(own_keys_asked)": "own_keys_asked" in kodi.kept,
+    xbmc = Mock(Monitor=lambda: Mock(waitForAbort=lambda _, there=kodi.dialog.yesno.called: kodi.leaves and not there), getLanguage=lambda _: kodi.language, ENGLISH_NAME=2, executebuiltin=told, getSkinDir=lambda: kodi.skin, sleep=passes,
+                getInfoLabel=lambda asked: kodi.strings.get(asked[len("Skin.String("):-1], ""), getCondVisibility=lambda asked: asked[len("Skin.HasSetting("):-1] in kodi.kept if asked.startswith("Skin.HasSetting(") else {
         "Window.IsActive(home) + !System.HasActiveModalDialog + !Player.HasMedia + System.IdleTime(3)": kodi.resting, "Window.IsActive(yesnodialog)": kodi.asking,
         "System.HasVisibleModalDialog + !System.HasActiveModalDialog": kodi.closing > 0}[asked])
     monkeypatch.setitem(sys.modules, "xbmc", xbmc)
-    folders = {"special://profile/keymaps/": kodi.profile, "special://masterprofile/keymaps/": kodi.master}
+    folders = {"special://profile/keymaps/": kodi.profile, "special://masterprofile/keymaps/": kodi.master, "special://profile/addon_data/script.lexmedia/keys.json": tmp_path / "keys.json"}
     monkeypatch.setitem(sys.modules, "xbmcvfs", Mock(translatePath=lambda path: str(folders[path])))
     from lexmedia import own_keys
     shipped = tmp_path / "keymap.xml"
@@ -53,7 +61,7 @@ def kodi(monkeypatch, tmp_path):
     monkeypatch.setattr(own_keys, "RELEASED", {hashlib.sha256(OLD).hexdigest()})
     kodi.new, kodi.ask = own_keys.Keys, own_keys.ask
     kodi.file = kodi.master / own_keys.NAME
-    kodi.copied = kodi.profile / own_keys.COPIED
+    kodi.copied, kodi.chosen, kodi.bound = kodi.profile / own_keys.COPIED, kodi.profile / own_keys.CHOSEN, tmp_path / "keys.json"
     return kodi
 
 
@@ -206,7 +214,7 @@ def test_a_copied_file_goes_only_when_it_is_known(kodi, folder, contents, kept):
 
 
 def test_the_files_of_the_viewer_are_read_after_ours(kodi):
-    names = [kodi.file.name, "gen.xml", "keyboard.xml", kodi.copied.name, "zz-lexmedia-choices.xml"]
+    names = [kodi.file.name, "gen.xml", "keyboard.xml", kodi.copied.name]
     assert sorted(names, key=str.lower) == names
 
 
@@ -352,6 +360,108 @@ def test_the_question_can_be_called(kodi, monkeypatch):
         monkeypatch.setitem(sys.modules, name, Mock())
     from lexmedia import area_shared
     assert area_shared.COMMANDS["key_offer"] is kodi.ask
+
+
+CHOSE_VOLUME = b"""<?xml version="1.0" encoding="UTF-8"?>
+<keymap>
+<FullscreenVideo><keyboard><up>VolumeUp</up><down>VolumeDown</down></keyboard></FullscreenVideo>
+</keymap>
+"""  # as 0.2.0 wrote it
+
+
+def does(kodi, device="keyboard"):
+    """What the keys do during a video, {} without a file."""
+    if not kodi.file.exists():
+        return {}
+    return {key.tag + key.get("mod", "") + key.get("id", ""): key.text for key in ET.parse(kodi.file).getroot().iterfind(f"FullscreenVideo/{device}/*")}
+
+
+OURS = {"escape": "Stop", "return": "PlayPause", "returnlongpress": "Hold", "enter": "PlayPause", "up": "OSD", "down": "OSD"}
+VOLUME = {"up": "VolumeUp", "down": "VolumeDown"}
+
+
+def chose_volume(kodi):
+    kodi.strings["player_arrows"] = "volume"
+    kodi.chosen.parent.mkdir(parents=True, exist_ok=True)
+    kodi.chosen.write_bytes(CHOSE_VOLUME)
+
+
+@pytest.mark.parametrize("copied, chosen, answer, keys", [
+    (True, False, None, OURS), (True, True, None, {**OURS, **VOLUME}),
+    (False, True, True, {**OURS, **VOLUME}), (False, True, False, VOLUME),
+    (False, False, True, OURS), (False, False, False, {})])
+def test_all_keys_end_in_one_file_and_what_the_viewer_chose_before_stays(kodi, copied, chosen, answer, keys):
+    kodi.kept = set()
+    if chosen:
+        chose_volume(kodi)
+    if copied:
+        kodi.copied.parent.mkdir(parents=True, exist_ok=True)
+        kodi.copied.write_bytes(OLD)
+    service = kodi.new()
+    service.settle()
+    if not copied:
+        assert does(kodi) == (VOLUME if chosen else {}), "until the answer Kodi's keys stay, with what was chosen before"
+    assert service.to_ask() == (answer is not None)
+    if answer is not None:
+        kodi.dialog.yesno.return_value = answer
+        kodi.ask()
+    service.settle()
+    assert does(kodi) == keys
+    assert not kodi.copied.exists() and not kodi.chosen.exists()
+
+
+def test_a_file_of_choices_changed_by_hand_stays_and_wins(kodi):
+    chose_volume(kodi)
+    by_hand = CHOSE_VOLUME.replace(b"VolumeUp", b"Mute")
+    kodi.chosen.write_bytes(by_hand)
+    kodi.new().settle()
+    assert found(kodi.chosen) == by_hand and does(kodi)["up"] == "VolumeUp"
+
+
+@pytest.mark.parametrize("newline", [b"\n", b"\r\n"])
+@pytest.mark.parametrize("written, kept, strings", [
+    (b"<keymap/>\n", set(), {}),
+    (CHOSE_VOLUME.replace(b"</keyboard>", b"</keyboard><remote><up>VolumeUp</up><down>VolumeDown</down></remote>"), set(), {"player_arrows": "volume"}),
+    (CHOSE_VOLUME, set(), {}),  # by the switch that the list for Up and Down replaced
+    (b'<?xml version="1.0" encoding="UTF-8"?>\n<keymap>\n<FullscreenVideo><mouse><leftclick>PlayPause</leftclick></mouse></FullscreenVideo>\n</keymap>\n', {"click_pauses"}, {})])
+def test_every_file_of_choices_that_lexmedia_wrote_goes(kodi, newline, written, kept, strings):
+    kodi.kept, kodi.strings = kept | {"own_keys_asked"}, strings
+    kodi.chosen.parent.mkdir(parents=True)
+    kodi.chosen.write_bytes(written.replace(b"\n", newline))
+    kodi.new().settle()
+    assert not kodi.chosen.exists()
+
+
+@pytest.mark.parametrize("own", [True, False])
+@pytest.mark.parametrize("kept, strings, keys, remote", [
+    ({"ok_menu"}, {}, {"return": "OSD", "enter": "OSD"}, {"select": "OSD"}),
+    ({"ok_pause"}, {}, {"return": "PlayPause", "enter": "PlayPause"}, {"select": "PlayPause"}),
+    (set(), {"player_arrows": "menu"}, {"up": "OSD", "down": "OSD"}, {"up": "OSD", "down": "OSD"}),
+    (set(), {"player_arrows": "chapters"}, {"up": "ChapterOrBigStepForward", "down": "ChapterOrBigStepBack"}, {"up": "ChapterOrBigStepForward", "down": "ChapterOrBigStepBack"})])
+def test_a_choice_does_what_it_says_with_the_keys_of_lexmedia_and_with_those_of_kodi(kodi, own, kept, strings, keys, remote):
+    kodi.kept, kodi.strings = kept | {"own_keys_asked"} | ({"own_keys"} if own else set()), strings
+    kodi.new().settle()
+    assert does(kodi) == ({**OURS, **keys} if own else keys)
+    assert does(kodi, "remote") == ({"back": "Stop", "select": "PlayPause", "up": "OSD", "down": "OSD", **remote} if own else remote)
+
+
+def test_the_keys_that_were_bound_and_the_click_are_in_the_same_file(kodi):
+    kodi.kept = {"own_keys_asked", "click_pauses"}
+    kodi.bound.write_text('{"mute_toggle": 61517, "unknown": 5, "volume_up": "x"}')
+    kodi.new().settle()
+    assert does(kodi) == {"key61517": "Mute"} and does(kodi, "mouse") == {"leftclick": "PlayPause"}
+
+
+def test_a_choice_goes_with_the_skin_and_comes_back_with_it(kodi):
+    kodi.kept, kodi.strings = {"own_keys_asked"}, {"player_arrows": "volume"}
+    service = kodi.new()
+    service.settle()
+    kodi.skin = "skin.estuary"
+    service.settle()
+    assert not kodi.file.exists()
+    kodi.skin = "skin.lexmedia"
+    service.settle()
+    assert does(kodi) == VOLUME and kodi.calls == [RELOAD] * 3
 
 
 REMOTE = {"back": "escape", "select": "return", "up": "up", "down": "down", "title": "menu", "menu": "menu"}

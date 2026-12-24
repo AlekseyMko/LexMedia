@@ -1,12 +1,12 @@
 """The keys that can be chosen: names, what is refused and the keymap file, without Kodi."""
 import re
+import xml.etree.ElementTree as ET
 
 from .translations import HELPER
 
 ACTIONS = {"play_pause": "PlayPause", "volume_up": "VolumeUp", "volume_down": "VolumeDown", "seek_forward": "StepForward", "seek_backward": "StepBack",
            "mute_toggle": "Mute", "subtitle_toggle": "ShowSubtitles", "subtitle_track_next": "NextSubtitle", "audio_track_next": "AudioNextLanguage",
            "speed_increase": "PlayerControl(TempoUp)", "speed_decrease": "PlayerControl(TempoDown)"}
-WINDOWS = ("FullscreenVideo",)
 CTRL, SHIFT, ALT = 0x10000, 0x20000, 0x40000
 ASCII = 0xF100
 ARROWS = {0x80: "Up", 0x81: "Down", 0x82: "Left", 0x83: "Right"}
@@ -48,28 +48,56 @@ def refused(code):
     return code & 0xFF in REFUSED and not code & (CTRL | SHIFT | ALT)
 
 
-UP_DOWN = {"": [], "volume": ["<up>VolumeUp</up>", "<down>VolumeDown</down>"],
-          "chapters": ["<up>ChapterOrBigStepForward</up>", "<down>ChapterOrBigStepBack</down>"]}
+UP_DOWN = {"menu": ("OSD", "OSD"), "volume": ("VolumeUp", "VolumeDown"), "chapters": ("ChapterOrBigStepForward", "ChapterOrBigStepBack")}
+OK = {"menu": "OSD", "pause": "PlayPause"}
+WINDOW = "FullscreenVideo"
 REMOTE = {"back": "escape", "select": "return", "up": "up", "down": "down", "title": "menu", "menu": "menu"}
 
 
-def for_remote(keyboard):
-    """The remote of a TV, over HDMI-CEC, sends names that Kodi keeps apart from the keys of a keyboard: they do what the keys do."""
-    does = dict(re.findall(r"<(\w+)>([^<]+)</", keyboard))
-    return [f"<{button}>{does[key]}</{button}>" for button, key in REMOTE.items() if key in does]
+def keymap(usual, ok, arrows, click, bound):
+    """The file for userdata/keymaps, None when the keys of Kodi stay as they are.
 
-
-def keymap(arrows, click, bound, menu):
-    """The file for userdata/keymaps, or "" when nothing departs from the usual.
-
-    arrows: what Up and Down do, "" for the panel, "volume" or "chapters" as in Kodi. menu: OK opens the panel as in Kodi.
+    usual: the keys of LexMedia as bytes, None for those of Kodi. ok ("menu", "pause") and arrows (a key of UP_DOWN): what OK, Up and Down do, "" for the usual.
     """
-    keys = [f'<key id="{code}">{ACTIONS[name]}</key>' for name, code in bound.items() if name in ACTIONS]
-    if not keys and not UP_DOWN.get(arrows) and not click and not menu:
-        return ""
-    ok = ["<return>OSD</return>", "<enter>OSD</enter>"] if menu else []
-    keyboard = ok + UP_DOWN.get(arrows, []) + keys
-    mouse = ["<leftclick>PlayPause</leftclick>"] if click else []
-    inner = "".join(f"<{device}>{''.join(found)}</{device}>" for device, found in (("keyboard", keyboard), ("remote", for_remote("".join(keyboard))), ("mouse", mouse)) if found)
-    window = WINDOWS[0]
-    return f'<?xml version="1.0" encoding="UTF-8"?>\n<keymap>\n<{window}>{inner}</{window}>\n</keymap>\n'
+    keys = {}
+    if ok in OK:
+        keys.update({"return": OK[ok], "enter": OK[ok]})
+    if arrows in UP_DOWN:
+        keys.update(zip(("up", "down"), UP_DOWN[arrows]))
+    codes = [(code, ACTIONS[name]) for name, code in bound.items() if name in ACTIONS]
+    if not (keys or codes or click):
+        return usual
+    root = ET.fromstring(usual) if usual else ET.Element("keymap")
+    for device, chosen in (("keyboard", keys), ("remote", for_remote(keys)), ("mouse", {"leftclick": "PlayPause"} if click else {})):
+        for key, action in chosen.items():
+            section = part(part(root, WINDOW), device)
+            place = next((node for node in section.findall(key) if not node.get("mod")), None)
+            (ET.SubElement(section, key) if place is None else place).text = action
+    for code, action in codes:
+        ET.SubElement(part(part(root, WINDOW), "keyboard"), "key", id=str(code)).text = action
+    return ET.tostring(root, encoding="utf-8")
+
+
+def for_remote(keys):
+    """The remote of a TV, over HDMI-CEC, sends names that Kodi keeps apart from the keys of a keyboard: they do what the keys do."""
+    return {button: keys[key] for button, key in REMOTE.items() if key in keys}
+
+
+def part(root, name):
+    found = root.find(name)
+    return ET.SubElement(root, name) if found is None else found
+
+
+def written_before(menu, arrows, click, bound):
+    """The file of choices as every version up to 0.2.0 and the nightlies after it wrote it: also without the remote, and by the switch that the list for Up and Down replaced."""
+    keys = "".join(f'<key id="{code}">{ACTIONS[name]}</key>' for name, code in bound.items() if name in ACTIONS)
+    mouse = "<mouse><leftclick>PlayPause</leftclick></mouse>" if click else ""
+    texts = {"<keymap/>\n"}
+    for menu, arrows in ((menu, arrows), (False, ""), (False, "volume")):
+        up_down = "".join(f"<{key}>{action}</{key}>" for key, action in zip(("up", "down"), UP_DOWN.get(arrows, ())))
+        keyboard = ("<return>OSD</return><enter>OSD</enter>" if menu else "") + up_down + keys
+        remote = ("<select>OSD</select>" if menu else "") + up_down
+        for there in {remote, ""}:
+            inner = (f"<keyboard>{keyboard}</keyboard>" if keyboard else "") + (f"<remote>{there}</remote>" if there else "") + mouse
+            texts.add(f'<?xml version="1.0" encoding="UTF-8"?>\n<keymap>\n<{WINDOW}>{inner}</{WINDOW}>\n</keymap>\n')
+    return {text.encode("utf-8") for text in texts}

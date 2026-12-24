@@ -59,7 +59,7 @@ If the switch times out, go to **Settings > Interface > Skin > Skin > LexMedia**
 
 ### Keys and remote buttons
 
-LexMedia brings its own keys for keyboards and TV remotes and asks once, on the home screen, whether you want them. With them OK pauses a video, Up and Down open the player menu, and holding Back outside a video leads to the home screen. On Home, title pages, library pages, playlists, search and in Music, hold Enter to open the LexMedia menu for the selected item, as the Menu key does. The keys work only while LexMedia is your skin. Kodi's `keymaps/` folder may hold files of your own, and those win over LexMedia's. The switch **LexMedia keys** under **Settings > Controls > Player buttons** turns them on and off at any time.
+LexMedia brings its own keys for keyboards and TV remotes and asks once, on the home screen, whether you want them. With them OK pauses a video, Up and Down open the player menu, and holding Back outside a video leads to the home screen. On Home, title pages, library pages, playlists, search and in Music, hold Enter to open the LexMedia menu for the selected item, as the Menu key does. The keys work only while LexMedia is your skin. Kodi's `keymaps/` folder may hold files of your own, and those win over LexMedia's. The switch **LexMedia keys** under **Settings > Controls > Player buttons** turns them on and off at any time. What OK, Up and Down do during a video can be chosen on the same page, with LexMedia's keys and with Kodi's.
 
 Version 0.2.0 and older need a file instead: copy `lexmedia.xml` from [that release](https://github.com/AlekseyMko/LexMedia/releases/tag/v0.2.0) to the active profile's `keymaps/` directory and restart Kodi. Later versions take this copy for a yes, do not ask and remove it. If you have changed it, it stays and wins over the new keys. Delete it to get them.
 
@@ -69,7 +69,7 @@ For manual updates, download both add-on ZIPs from the same [release](https://gi
 
 ### Uninstall LexMedia
 
-To undo, switch back to Estuary. LexMedia takes its keys away with it. Two files may stay in the active profile's `keymaps/` directory and work in every skin: `lexmedia.xml` if you copied it for version 0.2.0 or older, and `zz-lexmedia-choices.xml` with your choices for the player buttons. Move them out if present and restart Kodi. In **Add-ons > My add-ons**, uninstall **LexMedia** under **Look and feel > Skin** first, then **LexMedia helper** under **Services**. When Kodi asks about related data, select **No** to keep your settings.
+To undo, switch back to Estuary. LexMedia takes its keys and your choices for the player buttons away with it. If the active profile's `keymaps/` directory still holds `lexmedia.xml` or `zz-lexmedia-choices.xml` from version 0.2.0 or older, move them out and restart Kodi. In **Add-ons > My add-ons**, uninstall **LexMedia** under **Look and feel > Skin** first, then **LexMedia helper** under **Services**. When Kodi asks about related data, select **No** to keep your settings.
 
 If you also want to remove the update source, go to **My add-ons > Add-on repository > LexMedia Repository > Uninstall**.
 

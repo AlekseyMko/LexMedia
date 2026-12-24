@@ -170,10 +170,10 @@ def with_ready(timers):
 
 
 def with_remote(section):
-    found = shortcuts.for_remote(inside(section, "keyboard")) if "<keyboard>" in section else []
+    found = shortcuts.for_remote(dict(re.findall(r"<(\w+)>([^<]+)</", inside(section, "keyboard")))) if "<keyboard>" in section else {}
     if not found:
         return section
-    buttons = "".join(f"      {button}\n" for button in found)
+    buttons = "".join(f"      <{button}>{action}</{button}>\n" for button, action in found.items())
     if "<remote>\n" in section:
         return section.replace("<remote>\n", f"<remote>\n{buttons}", 1)
     return f"{section}    <remote>\n{buttons}    </remote>\n"
