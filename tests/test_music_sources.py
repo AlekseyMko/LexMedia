@@ -125,7 +125,7 @@ def test_session_safety_for_network_and_local_paths():
 def test_session_rejects_sensitive_queue_and_clears_previous_session(music_area):
     area, player = music_area
     assert area.session_file().exists()
-    player.files[0] = "https://nas/song.mp3?token=secret"
+    player.files[:] = ["https://nas/song.mp3?token=secret"] * len(player.files)
     area.keep()
     assert not area.session_file().exists()
 

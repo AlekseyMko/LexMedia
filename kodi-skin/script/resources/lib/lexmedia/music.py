@@ -10,6 +10,7 @@ from .translations import HELPER
 ALBUMS = "plugin://script.lexmedia/albums"
 STATION = "plugin://script.lexmedia/station"
 AUDIO = (".mp3", ".m4a", ".flac", ".ogg", ".opus", ".wav", ".wma", ".aac", ".ape", ".wv")
+SHARES = ("smb", "nfs", "sftp")
 SORTS = ("name", "date")
 RADIO_SORTS = ("name", "number", "played")
 TEXT = HELPER["music"]["TEXT"]
@@ -88,12 +89,14 @@ def path_title(path):
 
 
 def session_safe(path):
+    """Whether an address holds no password or key. Behind ? # and | an address keeps such things, but on a share they are letters of a file name like others."""
     if "://" not in path:
         return True
     try:
         decoded = unquote(path)
         parts = urlsplit(decoded)
-        return parts.scheme not in ("multipath", "stack") and "@" not in parts.netloc and not any(marker in decoded for marker in ("?", "#", "|"))
+        return parts.scheme not in ("multipath", "stack") and "@" not in parts.netloc and (
+            parts.scheme in SHARES or not any(marker in decoded for marker in ("?", "#", "|")))
     except ValueError:
         return False
 

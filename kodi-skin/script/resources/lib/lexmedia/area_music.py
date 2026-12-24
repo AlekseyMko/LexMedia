@@ -1981,16 +1981,23 @@ def stamp(file):
     return str(file), found.st_mtime_ns, found.st_size
 
 
+def keepable(kept):
+    return playback.without(kept, lambda name: not music.session_safe(name))
+
+
 def read_session():
     """The kept queue. It is asked for many times in a row, so the file is read again only when it has changed."""
     with SESSION_LOCK:
         try:
             if SESSION["stamp"] != stamp(session_file()):
-                SESSION["kept"] = playback.restored(session_file().read_text(encoding="utf-8"))
-                SESSION["stamp"] = stamp(session_file())
-                if SESSION["kept"] and not all(music.session_safe(name) for name in SESSION["kept"].files):
+                found = playback.restored(session_file().read_text(encoding="utf-8"))
+                kept = found and keepable(found)
+                if found and not kept:
                     music_forget()
                     return None
+                if kept != found:
+                    write_session(kept)
+                SESSION.update(stamp=stamp(session_file()), kept=kept)
         except OSError:
             return None
         return SESSION["kept"]
@@ -2016,11 +2023,6 @@ def keep(value="", reset=False):
             return
         items = [item for item in result.get("items", []) if item.get("file")]
         files, numbers = [item["file"] for item in items], [item.get("id", 0) for item in items]
-        if not all(music.session_safe(name) for name in files) or plays and not music.session_safe(path):
-            music_forget()
-            if plays:
-                forget_last()
-            return
         kept = read_session()
         seconds = 0
         if not plays:
@@ -2040,18 +2042,24 @@ def keep(value="", reset=False):
             music_forget()
             mark_waiting(-1)
             return
+        now_kept = keepable(playback.Kept(files, at, seconds, numbers if any(numbers) else [], first))
+        if not now_kept:
+            music_forget()
+            if plays:
+                forget_last()
+            return
         if not plays and at >= 0:
             mark_waiting(first + at)
         if 0 <= at < len(files):
-            if plays and (files[at] != path or goes_on(kept, files, at, seconds, total)):
+            itself = music.session_safe(files[at])
+            if plays and (files[at] != path or itself and goes_on(kept, now_kept.files, now_kept.at, seconds, total)):
                 return
-            now_kept = playback.Kept(files, at, seconds, numbers if any(numbers) else [], first)
             if kept != now_kept:
                 write_session(now_kept)
-            if plays:
+            if plays and itself:
                 remember_playing(seconds, total, files)
-            elif not xbmc.getCondVisibility("PVR.IsPlayingRadio") and read_last().get("kind") != "radio":
-                remember_waiting(first + at)
+            elif plays or not xbmc.getCondVisibility("PVR.IsPlayingRadio") and read_last().get("kind") != "radio":
+                remember_waiting(now_kept.first + now_kept.at)
         if plays:
             tell(session=path, session_length=size, session_position=position, session_seconds=str(seconds), session_next=str(seconds + playback.SESSION_INTERVAL))
 

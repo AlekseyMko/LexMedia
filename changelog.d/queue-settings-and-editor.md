@@ -1,2 +1,3 @@
 - Add, remove or move songs while a long music list is still going into the queue: the rest of the list still arrives. Before, the queue could end after the first few hundred songs. A song file that is missing no longer cuts the list short either.
+- The music queue comes back after a restart also when a file name on a network share has a `#`, `?` or `|` in it. Before, one such name made LexMedia forget the whole queue. Internet addresses that can hold a password or a key are still not saved, but now only they are left out.
 - A setting shows what Kodi really uses. When Kodi refuses a change, such as audio passthrough on a device without it, the switch no longer shows On.

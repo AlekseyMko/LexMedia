@@ -31,12 +31,23 @@ def window(length, at):
 
 
 class Kept(NamedTuple):
-    """`at` counts from the start of `files`, `first` is the place of that start in the queue. `numbers`: the library's, for the songs of a cue sheet share a file."""
+    """`at` counts from the start of `files`, `first` + `at` is the place of the song in the queue. `numbers`: the library's, for the songs of a cue sheet share a file."""
     files: list
     at: int
     seconds: float
     numbers: list = []
     first: int = 0
+
+
+def without(kept, leaves):
+    """The queue without the files that must go, None when that is all of them. The next song stands in for the current one, after the last the one before it."""
+    places = [place for place, name in enumerate(kept.files) if not leaves(name)]
+    if not places:
+        return None
+    here = next((place for place in places if place >= kept.at), places[-1])
+    at = places.index(here)
+    numbers = [kept.numbers[place] if place < len(kept.numbers) else 0 for place in places] if kept.numbers else []
+    return Kept([kept.files[place] for place in places], at, kept.seconds if here == kept.at else 0, numbers, kept.first + here - at)
 
 
 def session(files, at, seconds, numbers=(), first=0):
