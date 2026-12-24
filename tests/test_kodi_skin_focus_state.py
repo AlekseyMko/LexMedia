@@ -4,6 +4,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 import pytest
+from test_helper_python_3_8 import Properties
 
 
 @pytest.fixture
@@ -24,16 +25,16 @@ def test_tag_editor_uses_the_action_name_only_for_tags(areas, monkeypatch):
 
 def test_last_tag_and_last_suggestion_disappear(areas, monkeypatch):
     _, _, edit = areas
-    fields = {}
-    monkeypatch.setattr(edit.area_library, "put", fields.__setitem__)
+    home = Properties()
+    monkeypatch.setattr(edit.kodi, "home", lambda: home)
     monkeypatch.setattr(edit, "TAGS", {"tags": ["Drama"], "suggestions": ["Comedy"]})
     edit.render_tags()
-    assert fields["tagrow.0.label"] == "Drama"
-    assert fields["tagchip.0.label"] == "Comedy"
+    assert home["lm.tagrow.0.label"] == "Drama"
+    assert home["lm.tagchip.0.label"] == "Comedy"
     edit.TAGS.update(tags=[], suggestions=[])
     edit.render_tags()
-    assert not fields["tagrow.0.label"]
-    assert not fields["tagchip.0.label"]
+    assert not home["lm.tagrow.0.label"]
+    assert not home["lm.tagchip.0.label"]
 
 
 def test_switch_releases_focus_after_first_success(areas, monkeypatch):
