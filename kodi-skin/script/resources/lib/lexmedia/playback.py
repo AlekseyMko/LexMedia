@@ -1,6 +1,7 @@
 """Resume rewind, sleep choices and the music session, without Kodi."""
 import json
 import math
+from typing import NamedTuple
 
 FIRST_S = 10
 SLEEP_MINUTES = (5, 10, 15, 30, 45, 60)
@@ -24,12 +25,26 @@ def left(until, now):
     return max(1, -int(-(until - now) // 60))
 
 
-def session(files, at, seconds):
-    return json.dumps({"files": files[:QUEUE_MAX], "at": at, "seconds": seconds}, ensure_ascii=False)
+def window(length, at):
+    """The first place of the queue that is kept: of a long one the part around the song."""
+    return max(0, min(at - QUEUE_MAX // 2, length - QUEUE_MAX))
+
+
+class Kept(NamedTuple):
+    """`at` counts from the start of `files`, `first` is the place of that start in the queue. `numbers`: the library's, for the songs of a cue sheet share a file."""
+    files: list
+    at: int
+    seconds: float
+    numbers: list = []
+    first: int = 0
+
+
+def session(files, at, seconds, numbers=(), first=0):
+    return json.dumps({"files": files[:QUEUE_MAX], "at": at, "seconds": seconds, **({"numbers": numbers} if numbers else {}), **({"first": first} if first else {})}, ensure_ascii=False)
 
 
 def restored(text):
-    """(files, place, seconds) of a kept session, None when there is nothing to bring back."""
+    """The kept session, None when there is nothing to bring back."""
     try:
         found = json.loads(text)
         files, at, seconds = found["files"], int(found["at"]), float(found["seconds"])
@@ -37,12 +52,17 @@ def restored(text):
         return None
     if not files or not all(isinstance(name, str) for name in files) or not 0 <= at < len(files):
         return None
-    return files, at, seconds if math.isfinite(seconds) and seconds >= 0 else 0
+    return Kept(files, at, seconds if math.isfinite(seconds) and seconds >= 0 else 0, found.get("numbers", []), found.get("first", 0))
 
 
 def clock_seconds(clock):
     whole = clock.get("hours", 0) * 3600 + clock.get("minutes", 0) * 60 + clock.get("seconds", 0)
     return whole + (clock.get("milliseconds", 0) >= 500)
+
+
+def clock_text(seconds):
+    hours, rest = divmod(int(seconds), 3600)
+    return f"{hours}:{rest // 60:02}:{rest % 60:02}" if hours else f"{rest // 60}:{rest % 60:02}"
 
 
 def bookmark(seconds, duration=0):

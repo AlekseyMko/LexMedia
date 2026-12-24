@@ -39,7 +39,8 @@ class QueuePlayer:
     def call(self, method, params):
         self.calls.append(method)
         if method == "Playlist.GetItems":
-            return {"items": [{"file": file} for file in self.files]}
+            limits = params.get("limits", {})
+            return {"items": [{"file": file} for file in self.files[limits.get("start", 0):limits.get("end")]]}
         if method == "Player.GetProperties":
             return {"position": -1 if self.radio else self.at}
         if method == "Playlist.Remove":
@@ -79,11 +80,11 @@ def music_area(monkeypatch, tmp_path):
     monkeypatch.setitem(sys.modules, package.__name__, package)
     for submodule in ("area_library", "wrap"):
         monkeypatch.setitem(sys.modules, f"{package.__name__}.{submodule}", ModuleType(submodule))
-    monkeypatch.setitem(sys.modules, f"{package.__name__}.kodi", SimpleNamespace(call=player.call, home=lambda: player))
+    monkeypatch.setitem(sys.modules, f"{package.__name__}.kodi", SimpleNamespace(call=player.call, home=lambda: player, spoken=lambda: "en", wait_for=lambda check, steps=1: check()))
     monkeypatch.setitem(sys.modules, "xbmc", SimpleNamespace(getInfoLabel=player.label, getCondVisibility=player.visible, executebuiltin=player.builtin))
     monkeypatch.setitem(sys.modules, "xbmcgui", ModuleType("xbmcgui"))
-    monkeypatch.setitem(sys.modules, "xbmcvfs", SimpleNamespace(translatePath=lambda _: str(tmp_path)))
-    area = importlib.import_module(f"{package.__name__}.area_music")
+    monkeypatch.setitem(sys.modules, "xbmcvfs", SimpleNamespace(translatePath=lambda _: str(tmp_path), exists=lambda _: False))
+    area =importlib.import_module(f"{package.__name__}.area_music")
     monkeypatch.setattr(area, "put", player.put)
     area.keep()
     yield area, player
@@ -93,7 +94,7 @@ def music_area(monkeypatch, tmp_path):
 
 
 def saved(area):
-    return area.playback.restored(area.session_file().read_text())
+    return area.playback.restored(area.session_file().read_text())[:3]
 
 
 def test_file_queue_builds_each_file_once_across_batches(music_area, monkeypatch):
@@ -593,7 +594,7 @@ TAGGED = "plugin://script.lexmedia/tagtracks?albums=7&title=Sample%20Album"
 def opened(music_area, monkeypatch):
     """A page that opens after another one: `show` puts songs and folders into its list, `during` runs while the rows are awaited."""
     area, home = music_area
-    before = {"path": "/before/", "title": "Before", "artist": "Sample Artist", "facts": "3 tracks", "cover": "before.jpg", "text": "Before", "songs": "1", "station": "Before FM"}
+    before = {"path": "/before/", "title": "Before", "artist": "Sample Artist", "facts": "3 tracks", "cover": "before.jpg", "text": "Before", "songs": "1", "station": "Before FM", "covers": "1"}
     for name, value in before.items():
         home.setProperty(f"lm.page.{name}", value)
     labels, files, during = {}, set(), []
@@ -615,7 +616,7 @@ def opened(music_area, monkeypatch):
     monkeypatch.setattr(area, "give_focus", lambda control: None)
     monkeypatch.setattr(area, "station_roots", lambda: ())
     monkeypatch.setattr(area.xbmcvfs, "exists", lambda path: path in files, raising=False)
-    return SimpleNamespace(area=area, home=home, show=show, files=files, during=during, head=lambda: {name: home.getProperty(f"lm.page.{name}") for name in before})
+    return SimpleNamespace(area=area, home=home, show=show, labels=labels, files=files, during=during, head=lambda: {name: home.getProperty(f"lm.page.{name}") for name in before})
 
 
 def song_row(name, cover="", artist="Sample Singer"):
@@ -628,10 +629,10 @@ def test_an_opened_page_has_its_title_before_its_rows_are_read(opened, path, tit
     seen = []
     opened.during.append(lambda: seen.append(opened.head()))
     opened.area.page()
-    assert seen == [{"path": path, "title": title, "artist": "", "facts": "", "cover": "", "text": "", "songs": "", "station": ""}]
+    assert seen == [{"path": path, "title": title, "artist": "", "facts": "", "cover": "", "text": "", "songs": "", "station": "", "covers": ""}]
 
 
-@pytest.mark.parametrize("path,moment", [(TAGGED, "wait_for"), (FOLDER, "station_roots"), (FOLDER, "wait_for"), (FOLDER, "listed_songs"), (FOLDER, "exists")])
+@pytest.mark.parametrize("path,moment", [(TAGGED, "wait_for"), (FOLDER, "station_roots"), (FOLDER, "wait_for"), (FOLDER, "page_album"), (FOLDER, "listed_songs"), (FOLDER, "exists")])
 def test_a_late_answer_for_a_page_that_was_left_changes_nothing(opened, monkeypatch, path, moment):
     opened.home.setProperty("lm.station.open", path)
     opened.show(path, [song_row("One")])
@@ -652,19 +653,46 @@ def test_a_late_answer_for_a_page_that_was_left_changes_nothing(opened, monkeypa
     assert opened.head() == new_head
 
 
-@pytest.mark.parametrize("covers,files,shown", [
-    (["", "own.jpg"], ["folder.jpg", "cover.jpg"], "own.jpg"),
-    (["", ""], ["folder.jpg", "cover.jpg"], f"{FOLDER}folder.jpg"),
-    ([""], ["cover.jpg"], f"{FOLDER}cover.jpg"),
-    ([], ["cover.jpg"], f"{FOLDER}cover.jpg"),
-    ([""], [], ""),
+@pytest.mark.parametrize("covers,found,files,shown", [
+    (["", "own.jpg"], "front.png", ["folder.jpg"], "front.png"),
+    (["", "own.jpg"], "", ["folder.jpg"], f"{FOLDER}folder.jpg"),
+    ([], "", ["folder.jpg"], f"{FOLDER}folder.jpg"),
+    ([""], "", [], ""),
 ])
-def test_a_page_whose_songs_have_no_picture_shows_the_one_of_its_folder(opened, covers, files, shown):
+def test_a_page_shows_the_picture_of_its_folder(opened, covers, found, files, shown):
+    """`found` is the one Kodi has for the folder."""
     opened.show(FOLDER, [song_row(f"Song {number}", cover) for number, cover in enumerate(covers)])
+    opened.labels["Container.Art(thumb)"] = found
     opened.files.update(FOLDER + name for name in files)
     opened.area.page()
     assert opened.head()["cover"] == shown
     assert opened.head()["artist"] == ("Sample Singer" if covers else "")
+
+
+@pytest.mark.parametrize("logo,found,shown", [("logo.png", "folder.jpg", "logo.png"), ("", "folder.jpg", "folder.jpg"), ("", "", "own.jpg")])
+def test_a_station_without_a_logo_has_the_picture_of_its_folder_or_of_a_song(opened, monkeypatch, logo, found, shown):
+    monkeypatch.setattr(opened.area.music, "station_of", lambda *args: "Sample FM")
+    monkeypatch.setattr(opened.area, "channel", lambda name: {"thumbnail": logo})
+    opened.home.setProperty("lm.station.open", FOLDER)
+    opened.show(FOLDER, [{**song_row("One"), "Album": "A"}, {**song_row("Two", "own.jpg"), "Album": "B"}])
+    opened.labels["Container.Art(thumb)"] = found
+    opened.area.page()
+    assert opened.head()["cover"] == shown
+
+
+def test_the_late_cover_of_an_album_that_was_left_changes_nothing(opened):
+    opened.show(FOLDER, [{**song_row("One", "own.jpg"), "Album": "A"}])
+    new_head = dict.fromkeys(opened.head(), "new")
+
+    def leave():
+        if opened.head()["facts"]:
+            opened.show("/fixtures/Music/Next/", [song_row("Two", "next.jpg")])
+            for name in new_head:
+                opened.home.setProperty(f"lm.page.{name}", "new")
+
+    opened.during.append(leave)
+    opened.area.page()
+    assert opened.head() == new_head
 
 
 class SongItem:

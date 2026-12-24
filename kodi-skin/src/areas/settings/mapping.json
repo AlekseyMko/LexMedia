@@ -731,7 +731,7 @@
    "name": "resume_music",
    "status": "works",
    "owner": "player",
-   "effect": "when the service starts and nothing plays, the last music queue comes back paused where it stopped"
+   "effect": "when the service starts and nothing plays, the last music queue comes back paused where it stopped, unless a radio station was heard last; without it the queue waits in the player bar of Music and Radio"
   },
   "playback_speed_scope": {
    "how": "dropped",

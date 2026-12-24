@@ -2,17 +2,22 @@
 	<set name="anchored" value="(50,51,55,60,70,75,76,101,102,103,104,105,106,910,920,1350,1400)"/>
 	<set name="anchored_focus" value="' | '.join('Control.HasFocus(%d)' % id for id in anchored)"/>
 	<set name="anchored_item_changed" value="' | '.join('[Control.HasFocus(%d) + !String.IsEqual(Window.Property(lm.player.item),Container(%d).CurrentItem)]' % (id,id) for id in anchored)"/>
+	<repeat name="('lm_player_anchor','lm_idle_anchor')">
+	<set name="shown" value="{'lm_player_anchor': 'Player.HasAudio', 'lm_idle_anchor': '$EXP[lm_idle] + $EXP[lm_listening_here]'}[name]"/>
+	<set name="gone" value="{'lm_player_anchor': '!$EXP[lm_bar]', 'lm_idle_anchor': '!$EXP[lm_bar] + $EXP[lm_listening_here]'}[name]"/>
 	<timer>
-		<name>lm_player_anchor</name>
-		<start>Player.HasAudio</start>
-		<stop>!Player.HasAudio</stop>
+		<name>[[name]]</name>
+		<description>The bar went away on a page that stays: the list keeps its place until the focus moves</description>
+		<start>[[shown]]</start>
+		<stop>![[[shown]]]</stop>
 		<onstart>ClearProperty(lm.player.anchor)</onstart>
-		<onstop>SetProperty(lm.player.item,$INFO[Container.CurrentItem])</onstop>
+		<onstop condition="[[gone]]">SetProperty(lm.player.item,$INFO[Container.CurrentItem])</onstop>
 		<repeat id="anchored">
-		<onstop condition="Control.HasFocus([[id]])">SetProperty(lm.player.item,$INFO[Container([[id]]).CurrentItem])</onstop>
+		<onstop condition="[[gone]] + Control.HasFocus([[id]])">SetProperty(lm.player.item,$INFO[Container([[id]]).CurrentItem])</onstop>
 		</repeat>
-		<onstop>SetProperty(lm.player.anchor,$INFO[System.CurrentControlID])</onstop>
+		<onstop condition="[[gone]]">SetProperty(lm.player.anchor,$INFO[System.CurrentControlID])</onstop>
 	</timer>
+	</repeat>
 	<timer>
 		<name>lm_player_release</name>
 		<start>!String.IsEmpty(Window.Property(lm.player.anchor)) + [!String.IsEqual(Window.Property(lm.player.anchor),System.CurrentControlID) | [![[[anchored_focus]]] + !String.IsEqual(Window.Property(lm.player.item),Container.CurrentItem)] | [[anchored_item_changed]]]</start>
@@ -23,8 +28,8 @@
 	<timer>
 		<name>lm_bar_gone</name>
 		<description>Focus never stays on the bar of what plays once it has gone; it returns to where it came from</description>
-		<start>!Player.HasAudio + ControlGroup(8100).HasFocus + ![Window.IsActive(home) | Window.IsActive(music) | Window.IsActive(radiochannels)]</start>
-		<stop>![!Player.HasAudio + ControlGroup(8100).HasFocus + ![Window.IsActive(home) | Window.IsActive(music) | Window.IsActive(radiochannels)]]</stop>
+		<start>!$EXP[lm_bar] + ControlGroup(8100).HasFocus + ![Window.IsActive(home) | Window.IsActive(music) | Window.IsActive(radiochannels)]</start>
+		<stop>![!$EXP[lm_bar] + ControlGroup(8100).HasFocus + ![Window.IsActive(home) | Window.IsActive(music) | Window.IsActive(radiochannels)]]</stop>
 		<onstart condition="!String.IsEmpty(Window(home).Property(lm.before.bar))">SetFocus($INFO[Window(home).Property(lm.before.bar)])</onstart>
 		<onstart condition="String.IsEmpty(Window(home).Property(lm.before.bar))">Action(Up)</onstart>
 	</timer>

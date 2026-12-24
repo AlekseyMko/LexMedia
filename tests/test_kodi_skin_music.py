@@ -145,7 +145,9 @@ def test_back_from_the_queue_leads_to_where_it_was_opened(skin_built):
     assert all([include.text for include in controls[number].findall("include")] == ["LM_QueueBack"] and controls[number].find("onback") is None for number in queue)
     back = next(include for path in (skin_built / "uhd").glob("*.xml") for include in ET.parse(path).getroot().findall("include") if include.get("name") == "LM_QueueBack")
     unmarked = "String.IsEmpty(Window(home).Property(lm.np.queue))"
-    assert [(way.get("condition"), way.text) for way in back.iter("onback")] == [(unmarked, "708"), ("!" + unmarked, "Action(PreviousMenu)"), ("!" + unmarked, "SetFocus(8008)")]
+    assert [(way.get("condition"), way.text) for way in back.iter("onback")] == [(unmarked, "708"), ("!" + unmarked, "Action(PreviousMenu)"), ("!" + unmarked, "SetFocus($VAR[LM_QueueFrom])")]
+    came_from = next(found for path in (skin_built / "uhd").glob("*.xml") for found in ET.parse(path).getroot().findall("variable") if found.get("name") == "LM_QueueFrom")
+    assert [(value.get("condition"), value.text) for value in came_from] == [("$EXP[lm_bar_radio] + !$EXP[lm_queue_behind]", "8000"), (None, "8008")], "an emptied queue under a station has no button"
     clear = "ClearProperty(lm.np.queue,home)"
     assert clear not in [node.text for node in window.findall("onload")], "the mark has to last as long as the queue is open"
     assert clear in [node.text for node in window.findall("onunload")]
@@ -158,7 +160,7 @@ def test_the_open_queue_has_an_arrow_that_closes_it_like_back(skin_built):
     arrow = next(control for control in queue.iter("control") if control.get("id") == "912")
     unmarked = "String.IsEmpty(Window(home).Property(lm.np.queue))"
     assert [(way.get("condition"), way.text) for way in arrow.findall("onclick")] == [
-        (unmarked, "SetFocus(708)"), ("!" + unmarked, "Action(PreviousMenu)"), ("!" + unmarked, "SetFocus(8008)")]
+        (unmarked, "SetFocus(708)"), ("!" + unmarked, "Action(PreviousMenu)"), ("!" + unmarked, "SetFocus($VAR[LM_QueueFrom])")]
     assert arrow.findtext("onfocus") == "SetProperty(lm.queue.open,1,home)"
     assert [include.text for include in arrow.findall("include")] == ["LM_QueueBack"]
     assert "lexmedia/icons/KeyboardArrowDown.png" in [texture.text for texture in queue.iter("texture")]
@@ -185,8 +187,8 @@ def test_the_queue_stays_open_when_the_pointer_leaves_it(skin_built, canvas):
 def test_the_open_queue_gets_its_focus_back_when_the_pointer_took_it(skin_built):
     """With nothing focused Back would leave the window past LM_QueueBack. A control that hands the focus on does it after Back, in the next window."""
     timer = next(timer for timer in ET.parse(skin_built / "xml/Timers.xml").findall("timer") if timer.findtext("name") == "lm_queue_focus")
-    lost = ("Window.IsActive(musicplaylist) + !String.IsEmpty(Window(home).Property(lm.queue.open)) + Player.HasAudio"
-            " + !ControlGroup(7100).HasFocus + !System.HasActiveModalDialog")
+    lost = ("Window.IsActive(musicplaylist) + !String.IsEmpty(Window(home).Property(lm.queue.open))"
+            " + [Player.HasAudio | [!Player.HasMedia + !String.IsEmpty(Window(home).Property(lm.last))]] + !ControlGroup(7100).HasFocus + !System.HasActiveModalDialog")
     again = "Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(lm_queue_focus),1)"
     assert (timer.findtext("start"), timer.findtext("stop")) == (lost, f"![{lost}] | {again}"), "a pointer that keeps moving takes the focus again"
     songs = "Integer.IsGreater(Container(50).NumItems,0)"
@@ -251,8 +253,12 @@ def test_next_and_previous_keep_the_focus_at_the_ends_of_the_queue(skin_built, n
     """A disabled button cannot hold the focus, so a press that led to the end of the queue left nothing focused."""
     button, _ = lit(the_bar(skin_built, "uhd"), number)
     assert button.find("enable") is None
-    assert [(way.get("condition"), way.text) for way in button.findall("onclick")] == [(f"PVR.IsPlayingRadio | ![$EXP[{end}]]", click)]
+    step = "-1" if number == "8005" else "1"
+    assert [(way.get("condition"), way.text) for way in button.findall("onclick")] == [
+        (f"Player.HasAudio + [PVR.IsPlayingRadio | ![$EXP[{end}]]]", click),
+        (f"$EXP[lm_idle] + !$EXP[lm_idle_radio] + ![$EXP[{end}]]", f"NotifyAll(script.lexmedia,music_resume|{step})")]
     colours = next(found for path in (skin_built / "uhd").glob("*.xml") for found in ET.parse(path).getroot().findall("variable") if found.get("name") == f"LM_MiniColour_{number}")
     at_the_end = f"!PVR.IsPlayingRadio + $EXP[{end}]"
-    faint = [(value.get("condition"), re.search(r"_([A-Za-z]+)\]?$", value.text)[1]) for value in colours.findall("value")][:2]
-    assert faint == [(f"{at_the_end} + Control.HasFocus({number}) + ![$EXP[lm_pointer]]", "onFocusMuted"), (at_the_end, "textFaint")], "faint ink on the lit circle has the colour of the circle"
+    faint = [(value.get("condition"), re.search(r"_([A-Za-z]+)\]?$", value.text)[1]) for value in colours.findall("value")][:4]
+    station = "$EXP[lm_idle_radio]"
+    assert faint == [(f"{station} + Control.HasFocus({number}) + ![$EXP[lm_pointer]]", "onFocusMuted"), (station, "textFaint"), (f"{at_the_end} + Control.HasFocus({number}) + ![$EXP[lm_pointer]]", "onFocusMuted"), (at_the_end, "textFaint")], "faint ink on the lit circle has the colour of the circle"
