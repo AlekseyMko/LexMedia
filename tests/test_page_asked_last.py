@@ -14,7 +14,7 @@ class Pages:
     """The helper with a library that answers when the test lets it."""
 
     def __init__(self, area):
-        self.area, self.module, self.late, self.asked, self.open, self.control = area, area.module, {}, {}, False, ""
+        self.area, self.module, self.late, self.asked, self.open, self.control, self.looks = area, area.module, {}, {}, False, "", None
 
     def holds(self, method):
         """The next question of this kind waits for the test."""
@@ -37,6 +37,8 @@ class Pages:
                 "VideoLibrary.GetEpisodes": {"episodes": [EPISODE], "limits": {"total": 1}}}.get(method, {})
 
     def condition(self, text):
+        if text == PAGE and self.looks is not None:
+            self.open, self.looks = self.looks > 0, self.looks - 1
         return self.open if text == PAGE else text.startswith("Integer.IsGreater(Container(")
 
     def builtin(self, text, *_):
@@ -98,6 +100,44 @@ def test_a_page_covered_by_another_window_while_it_loads_is_ready_for_the_way_ba
     film.join(5)
     assert pages.area.props["p.file"] == FILM["file"]
     assert not pages.focused() and pages.area.props["row"] == "103", "the row belongs to the screen that has the focus now"
+
+
+@pytest.mark.parametrize(("looks", "row"), [(1, "103"), (2, "title")])
+def test_a_page_covered_while_its_focus_is_looked_for_leaves_the_other_window_alone(pages, looks, row):
+    """looks: how often the helper still finds the page on the screen."""
+    film, go_on = pages.starts("VideoLibrary.GetMovieDetails", "movie", 1)
+    pages.area.props["row"], pages.looks = "103", looks
+    go_on.set()
+    film.join(5)
+    assert not film.is_alive() and not pages.open
+    assert not pages.focused() and pages.area.props["row"] == row
+
+
+def test_a_page_asked_for_in_the_middle_of_a_word_comes_after_that_word(pages, monkeypatch):
+    put, second = pages.module.put, []
+
+    def interrupted(name, value):
+        if (name, value) == ("p.name", SHOW["title"]) and not second:
+            second.append(Thread(target=pages.module.open_page, args=("movie", 1)))
+            second[0].start()
+            second[0].join(0.5)
+        put(name, value)
+
+    monkeypatch.setattr(pages.module, "put", interrupted)
+    pages.module.open_page("tvshow", 7)
+    second[0].join(5)
+    assert (pages.area.props["p.kind"], pages.area.props["p.name"]) == ("movie", FILM["title"])
+
+
+@pytest.mark.parametrize(("again", "given"), [("describe_again", ""), ("page_restore", "movies")])
+def test_a_page_shown_again_while_it_loads_is_written_once(pages, again, given):
+    film, go_on = pages.starts("VideoLibrary.GetMovieDetails", "movie", 1)
+    getattr(pages.module, again)(given)
+    before = dict(pages.area.props)
+    assert before["p.file"] == FILM["file"] and pages.focused() == ["SetFocus(802)"]
+    go_on.set()
+    film.join(5)
+    assert pages.focused() == ["SetFocus(802)"] and pages.area.props == before
 
 
 def test_nothing_of_a_page_comes_after_the_step_out_of_it(pages):

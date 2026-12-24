@@ -4,7 +4,7 @@ The helper takes the button away a look later. On a slow machine Kodi draws a pi
 import xml.etree.ElementTree as ET
 
 import pytest
-from test_home_focus_after_menu import holds
+from test_listening_bar_skin import holds
 
 PLAYS, SAME = "Player.HasVideo", "String.IsEqual(Player.FilenameAndPath,Window(home).Property(lm.prompt.film))"
 NONE, NEXT = "String.IsEmpty(Window(home).Property(lm.prompt))", "String.IsEqual(Window(home).Property(lm.prompt),next)"
