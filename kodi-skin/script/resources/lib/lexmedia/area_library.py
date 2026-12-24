@@ -1283,16 +1283,15 @@ def act(entry, item, kind, ident):
 
 
 def file_info(item):
-    import xbmcvfs
     say = titles.texts(kodi.spoken())
     streams = item.get("streamdetails", {})
     size = xbmcvfs.Stat(item["file"]).st_size()
     lines = [item["file"], menu.size(size, kodi.spoken()), "  •  ".join(titles.picture_line(streams)), ""]
     lines += [titles.sound_line({"audio": [one]}, language, panel.codec_name, lambda count: panel.channel_name(count, say)) for one in streams.get("audio", [])]
     lines += ["", ", ".join(language(one.get("language", "")) for one in streams.get("subtitle", []))]
-    put("p.plot.whole", "\n".join(lines))
-    put("sheet", "text")
-    xbmc.executebuiltin("ActivateWindow(1142)")
+    put("file.title", item["title"])
+    put("file.text", "\n".join(lines))
+    open_sheet("file")
 
 
 def mark(kind, ident, seen):

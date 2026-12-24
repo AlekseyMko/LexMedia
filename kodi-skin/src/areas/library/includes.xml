@@ -980,12 +980,18 @@
 	</repeat>
 	</repeat>
 	</repeat>
+	<expression name="lm_sheet_reads">String.IsEqual(Window(home).Property(lm.sheet),text) | String.IsEqual(Window(home).Property(lm.sheet),file)</expression>
+	<variable name="LM_SheetText">
+		<value condition="String.IsEqual(Window(home).Property(lm.sheet),file)">$INFO[Window(home).Property(lm.file.text)]</value>
+		<value>$INFO[Window(home).Property(lm.p.plot.whole)]</value>
+	</variable>
 	<variable name="LM_SheetTitle">
 		<value condition="String.IsEqual(Window(home).Property(lm.sheet),library)">$LOCALIZE[31200]</value>
 		<value condition="String.IsEqual(Window(home).Property(lm.sheet),tab)">$LOCALIZE[31219]</value>
 		<value condition="String.IsEqual(Window(home).Property(lm.sheet),sort)">$LOCALIZE[31203]</value>
 		<value condition="String.IsEqual(Window(home).Property(lm.sheet),grouping)">$LOCALIZE[31207]</value>
 		<value condition="String.IsEqual(Window(home).Property(lm.sheet),text)">$INFO[Window(home).Property(lm.p.name)]</value>
+		<value condition="String.IsEqual(Window(home).Property(lm.sheet),file)">$INFO[Window(home).Property(lm.file.title)]</value>
 		<value condition="String.IsEqual(Window(home).Property(lm.sheet),rate)">$LOCALIZE[31275]</value>
 		<value condition="String.IsEqual(Window(home).Property(lm.sheet),addto)">$LOCALIZE[31276]</value>
 		<value condition="String.IsEqual(Window(home).Property(lm.sheet),pick)">$INFO[Window(home).Property(lm.pick.title)]</value>

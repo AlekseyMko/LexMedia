@@ -1,0 +1,1 @@
+- **File information** from the menu of a card names the title it is about, and the page below keeps its plot. Before, **More** on that page showed the file instead.
