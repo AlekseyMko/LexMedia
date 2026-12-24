@@ -224,3 +224,15 @@ def test_the_focus_leaves_the_button_with_it(skin_built, true, place):
     assert moves == (place is not None) and holds(timer.findtext("stop"), HOME, "Control.HasFocus(141)", *true) != moves
     if moves:
         assert goes_to(skin_built, "Home", timer.findtext("onstart"), *true) == place
+
+
+def test_a_row_of_buttons_has_its_own_ways_to_the_sides(skin_built):
+    """Kodi takes Left and Right of what stands in a horizontal list from the list, and what the button says of them counts for nothing."""
+    wrong = []
+    for file in sorted((skin_built / "xml").glob("*.xml")):
+        for row in ET.parse(file).getroot().iter("control"):
+            if row.get("type") == "grouplist" and row.findtext("orientation") == "horizontal":
+                named = {(way, one.text) for child in row if child.tag in ("control", "include") for way in ("onleft", "onright") for one in child.findall(way) if (one.text or "").isdigit()}
+                own = {(way, one.text) for way in ("onleft", "onright") for one in row.findall(way)}
+                wrong += [(file.name, row.get("id"), *way) for way in named - own if way[1] in ("9000", "9001")]
+    assert wrong == []

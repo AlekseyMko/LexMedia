@@ -2119,6 +2119,9 @@
 				<align>center</align>
 				<itemgap>{{-20}}</itemgap>
 				<visible>$PARAM[visible]</visible>
+				<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
+				<onleft>9000</onleft>
+				<onright>noop</onright>
 				<include content="LM_IconChip">
 					<param name="id">$PARAM[id]</param>
 					<param name="before">$PARAM[id]1</param>
@@ -2130,8 +2133,6 @@
 					<include content="LM_PageBack"/>
 					<onup>$PARAM[up]</onup>
 					<include content="LM_DownToMiniPlayer"/>
-					<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
-					<onleft>9000</onleft>
 					<onfocus>$PARAM[focus]</onfocus>
 					<onfocus>$PARAM[focus2]</onfocus>
 				</include>
