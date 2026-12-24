@@ -291,6 +291,18 @@ def test_files_that_have_gone_do_not_move_the_waiting_song(heard, monkeypatch):
     assert parked == [("/fixtures/Music/Jazz/012.flac", 73)]
 
 
+def test_play_never_starts_another_song_in_place_of_the_one_in_the_bar(heard, monkeypatch):
+    area, player = heard
+    stop(area, player)
+    files = player.files
+    restart(area, player, monkeypatch, found=lambda file: file != "/fixtures/Music/Jazz/012.flac")
+    area.music_wait()
+    parked = []
+    monkeypatch.setattr(area, "park", lambda songs, at, seconds=0, paused=True: parked.append(([song["file"] for song in songs or []], at, seconds)))
+    area.resume()
+    assert shown(player)["title"] == "Night Train" and parked == [(files, 12, 73)], "its file is asked for again"
+
+
 def test_what_is_played_while_the_queue_comes_back_keeps_its_own(heard, monkeypatch):
     area, player = heard
     stop(area, player)
