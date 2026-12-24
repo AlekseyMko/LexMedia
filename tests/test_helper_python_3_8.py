@@ -104,6 +104,7 @@ def test_an_artist_leads_to_the_albums_of_the_same_choice(areas, monkeypatch):
     monkeypatch.setattr(areas.music, "say", lambda: areas.music.music.texts("en"))
     monkeypatch.setattr(areas.music, "tagged_songs", lambda options, pictures: [{**song, "songid": 1}])
     monkeypatch.setattr(areas.music, "own_pictures", lambda songids: {})
+    monkeypatch.setattr(areas.music.kodi, "call", lambda method, params: {})
     monkeypatch.setattr(areas.music.kodi, "home", Properties)
     monkeypatch.setattr(areas.music, "album_card", lambda tile, *more: cards.append(tile))
     monkeypatch.setattr(areas.music.wrap, "faces", lambda: {"Regular": None})
