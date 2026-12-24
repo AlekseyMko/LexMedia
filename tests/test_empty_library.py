@@ -136,6 +136,9 @@ def test_the_focus_goes_from_files_to_the_films_that_have_come(skin_built, true,
     pytest.param([*EMPTY], None, id="still empty"),
     pytest.param([*EMPTY, loading(102), loading(103)], None, id="Kodi looks again"),
     pytest.param([CONTINUE_EMPTY, NO_ALBUMS, filled(103)], "103", id="films have come"),
+    pytest.param([CONTINUE_EMPTY, NO_ALBUMS, filled(103), loading(105)], "103", id="without radio Kodi never looks for the stations"),
+    pytest.param([CONTINUE_EMPTY, NO_ALBUMS, filled(103), loading(105), "PVR.HasRadioChannels"], None, id="the stations still come"),
+    pytest.param([CONTINUE_EMPTY, NO_ALBUMS, filled(103), loading(102), "Skin.HasSetting(hide_cartoons)"], "103", id="nor for a hidden library"),
 ])
 def test_the_focus_leaves_the_button_with_it(skin_built, true, place):
     timer = built_timers(skin_built)["lm_home_focus"]

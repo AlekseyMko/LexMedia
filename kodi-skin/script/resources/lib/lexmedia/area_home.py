@@ -1,10 +1,11 @@
 """The home screen: the rows Kodi has no list for, to continue and the new albums, and the backdrops."""
+import time
 from pathlib import Path
 
 import xbmc
 import xbmcvfs
 
-from . import area_music, backdrops, continue_watching, kodi, library_folders
+from . import area_music, backdrops, continue_watching, kodi, library, library_folders
 
 BACKDROPS = "special://profile/addon_data/script.lexmedia/backdrops/"
 FIELDS = ("label", "subtitle", "thumb", "dbtype", "dbid", "played", "path", "node.type")
@@ -30,6 +31,16 @@ def scan_library():
         area_music.scan()
 
 
+def tell_titles():
+    """How many titles each library holds. Kodi refreshes only a list that has items, so the skin asks again for an empty one when this has changed."""
+    home, selections = kodi.home(), library_folders.load()
+    for name in library.LIBRARIES:
+        method, asked, _ = library.question(name, [], selections=selections)
+        total = kodi.call(method, {**asked, "limits": {"start": 0, "end": 1}}).get("limits", {}).get("total") or ""
+        if str(total) != home.getProperty(f"lm.held.{name}").partition("-")[0]:
+            home.setProperty(f"lm.held.{name}", f"{total}-{time.time()}" if total else "")
+
+
 def show_albums():
     albums = [] if xbmc.getCondVisibility("Skin.HasSetting(hide_music)") else area_music.newest(continue_watching.LIMIT)
     show_row("albums", [*albums, ALL] if albums else [])
@@ -46,7 +57,8 @@ def refresh(what=""):
     if what == "all":
         scan_library()
         return
-    hidden = {library for library, flag in HIDING.items() if xbmc.getCondVisibility(f"Skin.HasSetting({flag})")}
+    tell_titles()
+    hidden = {name for name, flag in HIDING.items() if xbmc.getCondVisibility(f"Skin.HasSetting({flag})")}
     unified = not xbmc.getCondVisibility("Skin.HasSetting(home_per_library)")
     rows = []
     if unified:

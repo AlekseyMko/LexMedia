@@ -89,7 +89,7 @@
 				<param name="up">SetFocus($VAR[LM_HomeAbove_[[id]]])</param>
 				<param name="down">SetFocus($VAR[LM_HomeBelow_[[id]]])</param>
 				<param name="flag">[[row_shown(id)]]</param>
-				<param name="shown">[[ALBUMS_READY if id == 104 else "false"]]</param>
+				<param name="shown">[[{104: ALBUMS_READY, 105: "false"}.get(id, f"$EXP[lm_fill_{id}]")]]</param>
 				<param name="before">[["SetProperty(lm.from,home,home)" if id in (104, 105) else "noop"]]</param>
 				<param name="window">[[window]]</param>
 				<param name="provider">[[provider]]</param>

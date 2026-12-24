@@ -7,6 +7,15 @@
 		<onstop>LexMedia(ended)</onstop>
 	</timer>
 	<timer>
+		<name>lm_home_fill</name>
+		<description>Kodi refreshes only a list that has items. An empty row asks again, by another address, when its library holds other titles than before. The timer stops at once, so that it can start for the next row. Under a dialog Kodi looks for the row in the dialog</description>
+		<start>Window.IsActive(home) + !System.HasActiveModalDialog + [$EXP[lm_fill_102] | $EXP[lm_fill_103] | $EXP[lm_fill_106]]</start>
+		<stop>true</stop>
+		<onstart condition="$EXP[lm_fill_102]">SetProperty(lm.asked.102,$INFO[Window(home).Property(lm.held.cartoons)],home)</onstart>
+		<onstart condition="$EXP[lm_fill_103]">SetProperty(lm.asked.103,$INFO[Window(home).Property(lm.held.movies)],home)</onstart>
+		<onstart condition="$EXP[lm_fill_106]">SetProperty(lm.asked.106,$INFO[Window(home).Property(lm.held.shows)],home)</onstart>
+	</timer>
+	<timer>
 		<name>lm_home_back</name>
 		<description>Home picked in the side menu, or left through it, shows the row it was left on as soon as that row is there. When it has gone, the first one</description>
 		<start>Window.IsActive(home) + !String.IsEmpty(Window(home).Property(lm.home.pick)) + [$EXP[lm_home_row_gone] | String.IsEmpty(Window(home).Property(lm.home.row)) | [String.IsEqual(Window(home).Property(lm.home.row),141) + $EXP[lm_home_empty]] | String.IsEqual(Window(home).Property(lm.home.row),101) | String.IsEqual(Window(home).Property(lm.home.row),110) | [String.IsEqual(Window(home).Property(lm.home.row),102) + Integer.IsGreater(Container(102).NumItems,0) + !Skin.HasSetting(hide_cartoons)] | [String.IsEqual(Window(home).Property(lm.home.row),103) + Integer.IsGreater(Container(103).NumItems,0) + !Skin.HasSetting(hide_movies)] | [String.IsEqual(Window(home).Property(lm.home.row),104) + Integer.IsGreater(Container(104).NumItems,0) + !Skin.HasSetting(hide_music)] | [String.IsEqual(Window(home).Property(lm.home.row),105) + Integer.IsGreater(Container(105).NumItems,0) + !Skin.HasSetting(hide_radio)] | [String.IsEqual(Window(home).Property(lm.home.row),106) + Integer.IsGreater(Container(106).NumItems,0) + !Skin.HasSetting(hide_series)]]</start>

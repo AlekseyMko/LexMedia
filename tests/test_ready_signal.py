@@ -95,6 +95,7 @@ def test_refresh_marks_the_continue_list_once_it_is_written(monkeypatch):
 
         events = []
         monkeypatch.setattr(area_home, "show_row", lambda name, rows: events.append(("row", name)))
+        monkeypatch.setattr(area_home, "tell_titles", lambda: None)
         window = Mock()
         window.setProperty.side_effect = lambda key, value: events.append((key, value))
         monkeypatch.setattr(area_home.kodi, "home", lambda: window)

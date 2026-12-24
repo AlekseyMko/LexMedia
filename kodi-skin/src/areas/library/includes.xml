@@ -23,6 +23,9 @@
 	<expression name="lm_rail">$EXP[lm_tab_browse] + !$EXP[lm_folders] + $EXP[lm_not_grouped] + [$EXP[lm_by_title]] + [$EXP[lm_lettered] | Integer.IsGreater(Container(50).NumItems,79)]</expression>
 	<expression name="lm_filtered">[[FILTERED]]</expression>
 	<expression name="lm_library_empty">$EXP[lm_tab_browse] + ![$EXP[lm_folders]] + ![$EXP[lm_lettered]] + ![$EXP[lm_filtered]] + ![$EXP[lm_all_hidden]] + !Container(50).IsUpdating + !Integer.IsGreater(Container(50).NumItems,0)</expression>
+	<repeat list,titles="FILLED_LISTS">
+	<expression name="lm_fill_[[list]]">[[[titles]]] + !Integer.IsGreater(Container([[list]]).NumItems,0) + !Container([[list]]).IsUpdating</expression>
+	</repeat>
 	<expression name="lm_library_list">[[LIBRARY_LIST]]</expression>
 	<expression name="lm_as_list">[$EXP[lm_tab_browse] | $EXP[lm_tab_collections]] + [$EXP[lm_library_list]]</expression>
 	<repeat rail,end="(0,'wide'),(1,'rail')">
@@ -57,23 +60,23 @@
 		<value>{"field":"title","operator":"isnot","value":["-"]}</value>
 	</variable>
 	<variable name="LM_MoviePath_shows">
-		<value condition="String.IsEmpty(Window(home).Property(lm.scope.shows))">videodb://tvshows/titles/</value>
+		<value condition="String.IsEmpty(Window(home).Property(lm.scope.shows))">videodb://tvshows/titles/?</value>
 		<value>videodb://tvshows/titles/?xsp={"rules":{"and":[$VAR[LM_Scope_shows]]},"type":"tvshows"}</value>
 	</variable>
 	<variable name="LM_Rules_shows">
 		<value>{"rules":{"and":[$VAR[LM_Scope_shows]$INFO[Window(home).Property(lm.where.shows)]]},"type":"tvshows"}</value>
 	</variable>
 	<variable name="LM_LibraryPath">
-		<value condition="$EXP[lm_tab_recommended]">videodb://musicvideos/titles/</value>
+		<value condition="$EXP[lm_tab_recommended]">videodb://musicvideos/titles/?</value>
 		<repeat lib="'movies','cartoons'">
 		<value condition="$EXP[lm_lib_[[lib]]] + $EXP[lm_tab_collections]">videodb://movies/sets/?xsp={"rules":{"and":[$VAR[LM_Scope_[[lib]]]]},"type":"movies"}</value>
 		<value condition="$EXP[lm_lib_[[lib]]]">videodb://movies/titles/?xsp=$VAR[LM_Rules_[[lib]]]$VAR[LM_LetterFilter]</value>
 		</repeat>
-		<value condition="$EXP[lm_tab_collections]">videodb://musicvideos/titles/</value>
+		<value condition="$EXP[lm_tab_collections]">videodb://musicvideos/titles/?</value>
 		<value condition="$EXP[lm_by_seasons] + !String.IsEmpty(Window(home).Property(lm.scope.shows))">videodb://tvshows/titles/-1/?xsp={"rules":{"and":[$VAR[LM_Scope_shows]]},"type":"tvshows"}</value>
-		<value condition="$EXP[lm_by_seasons]">videodb://tvshows/titles/-1/</value>
+		<value condition="$EXP[lm_by_seasons]">videodb://tvshows/titles/-1/?</value>
 		<value condition="$EXP[lm_by_episodes] + !String.IsEmpty(Window(home).Property(lm.scope.shows))">videodb://tvshows/titles/-1/-1/?xsp={"rules":{"and":[$VAR[LM_Scope_shows]]},"type":"episodes"}</value>
-		<value condition="$EXP[lm_by_episodes]">videodb://tvshows/titles/-1/-1/</value>
+		<value condition="$EXP[lm_by_episodes]">videodb://tvshows/titles/-1/-1/?</value>
 		<value>videodb://tvshows/titles/?xsp=$VAR[LM_Rules_shows]$VAR[LM_LetterFilter]</value>
 	</variable>
 	<variable name="LM_SortBy">

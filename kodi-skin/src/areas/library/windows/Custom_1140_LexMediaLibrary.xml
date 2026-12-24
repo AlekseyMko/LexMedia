@@ -89,7 +89,7 @@
 					</repeat>
 					<include content="LM_Ok">
 						<param name="call">LexMedia(ok,$INFO[ListItem.DBTYPE],$INFO[ListItem.DBID],$VAR[LM_LibraryCardAction])</param>					</include>
-					<content sortby="$VAR[LM_SortBy]" sortorder="$VAR[LM_SortOrder]">$VAR[LM_LibraryPath]</content>
+					<content sortby="$VAR[LM_SortBy]" sortorder="$VAR[LM_SortOrder]">$VAR[LM_LibraryPath]$INFO[Window(home).Property(lm.asked.50),&amp;asked=,]</content>
 				</control>
 			</control>
 			<control type="group">
@@ -284,6 +284,7 @@
 					<param name="title">$LOCALIZE[[[title]]]</param>
 					<param name="up">[[310 if id == first else other]]</param>
 					<param name="down">[[other if id == first else "SetFocus($VAR[LM_RecommendedBottom_" + str(id) + "])"]]</param>
+					<param name="shown">$EXP[lm_fill_[[id]]]</param>
 					<param name="window">Videos</param>
 					<param name="provider">videos</param>
 					<param name="target"></param>

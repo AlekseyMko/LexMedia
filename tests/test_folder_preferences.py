@@ -52,6 +52,7 @@ def test_settings_apply_choices_to_home(profile, monkeypatch):
         monkeypatch.setattr(area_home, "xbmc", Mock(getCondVisibility=lambda flag: False))
         monkeypatch.setattr(area_home, "kodi", api)
         monkeypatch.setattr(area_home, "show_row", Mock())
+        monkeypatch.setattr(area_home, "tell_titles", Mock())
         watcher = Mock()
         watcher.shown.return_value = []
         monkeypatch.setattr(area_home, "continue_watching", watcher)

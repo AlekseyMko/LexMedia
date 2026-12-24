@@ -22,6 +22,8 @@ def home(music_area, monkeypatch):  # noqa: F811
         state.scans.append(library)
 
     def call(method, params):
+        if method in ("VideoLibrary.GetMovies", "VideoLibrary.GetTVShows"):
+            return {}
         assert method == "AudioLibrary.Scan"
         if params.get("directory") in state.refuses:
             return {}

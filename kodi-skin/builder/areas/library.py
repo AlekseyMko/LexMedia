@@ -70,6 +70,15 @@ def any_library(condition):
     return " | ".join(f"[[$EXP[lm_lib_{library}]] + {condition.replace('%s', library)}]" for library, _, _ in LIBRARIES)
 
 
+def untold(row, library):
+    """The library holds titles that this list has not asked Kodi for."""
+    return f"!String.IsEmpty(Window(home).Property(lm.held.{library})) + !String.IsEqual(Window(home).Property(lm.asked.{row}),Window(home).Property(lm.held.{library}))"
+
+
+ROWS_OF = {"movies": (103, 121, 122), "cartoons": (102, 123, 124), "shows": (106, 125, 126)}
+FILLED_LISTS = ((50, any_library(untold(50, "%s"))), *((row, untold(row, library)) for library, rows in ROWS_OF.items() for row in rows))
+
+
 def sorted_by(field):
     if field == SORTS[0][0]:
         return "$EXP[lm_by_title]"
@@ -146,6 +155,7 @@ def library_sheet_rows(digits):
 
 NAMES = {"library_sheet_rows": library_sheet_rows, "HEAD_KINDS": tuple(HEAD_CHIPS), "HEAD_CHIPS": HEAD_CHIPS, "HEAD_BUTTONS": HEAD_BUTTONS, "HEAD_GROUPS": HEAD_GROUPS, "HEAD_DOWN": HEAD_DOWN, "HEAD_BELOW": HEAD_BELOW,"PAGE_WAYS": page_ways(), "BY_TITLE": any_library("[String.IsEmpty(Skin.String(sort_%s)) | String.IsEqual(Skin.String(sort_%s),sorttitle)]"),
          "LIBRARY_LIST": any_library("[String.IsEqual(Skin.String(view_%s),list) | [String.IsEmpty(Skin.String(view_%s)) + Skin.HasSetting(library_list)]]"),
+         "FILLED_LISTS": FILLED_LISTS,
          "SORTED": any_library("!String.IsEmpty(Skin.String(sort_%s))"),
          "DESCENDING": any_library("String.IsEqual(Skin.String(order_%s),descending)"),
          "FILTERED": any_library("!String.IsEmpty(Window(home).Property(lm.filters.%s))"),

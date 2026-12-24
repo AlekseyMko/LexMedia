@@ -7,6 +7,21 @@
 		<onstart>SetProperty(lm.lettered,1,home)</onstart>
 	</timer>
 	<timer>
+		<name>lm_library_fill</name>
+		<description>The empty lists of a library ask again as the rows of Home do, see lm_home_fill</description>
+		<start>Window.IsActive(1140) + !System.HasActiveModalDialog + [$EXP[lm_fill_50] | $EXP[lm_fill_121] | $EXP[lm_fill_122] | $EXP[lm_fill_123] | $EXP[lm_fill_124] | $EXP[lm_fill_125] | $EXP[lm_fill_126]]</start>
+		<stop>true</stop>
+		<onstart condition="$EXP[lm_fill_50] + $EXP[lm_lib_movies]">SetProperty(lm.asked.50,$INFO[Window(home).Property(lm.held.movies)],home)</onstart>
+		<onstart condition="$EXP[lm_fill_50] + $EXP[lm_lib_cartoons]">SetProperty(lm.asked.50,$INFO[Window(home).Property(lm.held.cartoons)],home)</onstart>
+		<onstart condition="$EXP[lm_fill_50] + $EXP[lm_lib_shows]">SetProperty(lm.asked.50,$INFO[Window(home).Property(lm.held.shows)],home)</onstart>
+		<onstart condition="$EXP[lm_fill_121]">SetProperty(lm.asked.121,$INFO[Window(home).Property(lm.held.movies)],home)</onstart>
+		<onstart condition="$EXP[lm_fill_122]">SetProperty(lm.asked.122,$INFO[Window(home).Property(lm.held.movies)],home)</onstart>
+		<onstart condition="$EXP[lm_fill_123]">SetProperty(lm.asked.123,$INFO[Window(home).Property(lm.held.cartoons)],home)</onstart>
+		<onstart condition="$EXP[lm_fill_124]">SetProperty(lm.asked.124,$INFO[Window(home).Property(lm.held.cartoons)],home)</onstart>
+		<onstart condition="$EXP[lm_fill_125]">SetProperty(lm.asked.125,$INFO[Window(home).Property(lm.held.shows)],home)</onstart>
+		<onstart condition="$EXP[lm_fill_126]">SetProperty(lm.asked.126,$INFO[Window(home).Property(lm.held.shows)],home)</onstart>
+	</timer>
+	<timer>
 		<name>lm_library_filled</name>
 		<description>The button of an empty library goes when titles come, and the focus goes to them</description>
 		<start>Window.IsActive(1140) + Control.HasFocus(992) + Integer.IsGreater(Container(50).NumItems,0)</start>
