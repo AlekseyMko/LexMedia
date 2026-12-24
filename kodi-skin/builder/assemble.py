@@ -3,6 +3,7 @@ import json
 import re
 import shutil
 import sys
+import xml.etree.ElementTree as ET
 from functools import cache
 from pathlib import Path
 
@@ -306,10 +307,14 @@ def patch(target):
         file.write_text(text.replace(change["find"], change["put"]))
 
 
+def helper_version():
+    return ET.parse(ROOT / "script/addon.xml").getroot().get("version")
+
+
 def addon_xml(stock):
     text = re.sub(r'<addon id="skin.estuary"[^>]*>',
                   f'<addon id="{ADDON}" version="0.2.0" name="LexMedia" provider-name="Alex (Oleksii Mykhailenko)">', stock, count=1)
-    text = insert(text, "\t</requires>", '\t\t<import addon="script.lexmedia" version="0.2.1"/>\n')
+    text = insert(text, "\t</requires>", f'\t\t<import addon="script.lexmedia" version="{helper_version()}"/>\n')
     text = insert(text, '\t\t<res width="1920" height="1440"',
                   '\t\t<res width="3840" height="2160" aspect="16:9" default="false" folder="uhd" />\n')
     head, _ = text.split('<extension point="xbmc.addon.metadata">')
