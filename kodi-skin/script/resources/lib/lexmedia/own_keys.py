@@ -27,7 +27,7 @@ RELEASED = {"09f7b3b8f3054b67d69e19d369ef33b5d98a76d0eac602d0da24d5bd82ae7315", 
             "3b04e03bc1baa7de67305390685c3bb92ea091a180d03feb0e6714a9ccd749ba"}  # those with the settings in two levels
 
 
-asking, LOCK = threading.Event(), threading.RLock()
+asking, unheard, LOCK = threading.Event(), threading.Event(), threading.RLock()  # unheard: Kodi has not read the last change yet
 
 
 def known(path):
@@ -80,12 +80,16 @@ def text_for(chosen, bound):
 
 
 def write(text):
-    """Whether something has changed."""
     file = path_of("special://masterprofile/keymaps/") / NAME  # Kodi reads this folder for every profile, and first
-    if file_contents(file) == text:
-        return False
-    replace_contents(file, text)
-    return True
+    if file_contents(file) != text:
+        replace_contents(file, text)
+        unheard.set()
+
+
+def tell():
+    """What Kodi does not take now it hears at the next look."""
+    if unheard.is_set() and reload():
+        unheard.clear()
 
 
 def change(bound=None, **chosen):
@@ -107,7 +111,7 @@ def change(bound=None, **chosen):
                 xbmc.executebuiltin(f"Skin.SetString({name},{after[name]})", True)
             else:
                 xbmc.executebuiltin(f"Skin.SetBool({name})" if after[name] else f"Skin.Reset({name})", True)
-        reload()
+        tell()
         return True
 
 
@@ -150,11 +154,10 @@ def ask(_=""):
 
 class Keys:
     def __init__(self):
-        folders = [path_of(f"special://{profile}/keymaps/") for profile in ("profile", "masterprofile")]
-        self.copies = [folder / COPIED for folder in folders]
-        self.chosen = folders[0] / CHOSEN
+        self.folders = list(dict.fromkeys(path_of(f"special://{profile}/keymaps/") for profile in ("profile", "masterprofile")))  # one and the same for most
+        self.copies = [folder / COPIED for folder in self.folders]
         self.laid = ()  # nothing is known yet
-        self.unheard = self.failed = False
+        self.failed = False
 
     def to_ask(self):
         """Whether the viewer is to be asked now: once, on the home screen. Who has turned the keys on or copied them by hand has said yes."""
@@ -180,13 +183,14 @@ class Keys:
 
     def leave(self):
         with LOCK:
+            self.laid = ()  # a choice may have been saved since
             self.lay(None)
 
     def lay(self, wanted):
         """What does not succeed is tried again at the next look."""
         if wanted != self.laid:
             try:
-                self.unheard |= write(text_for(*wanted) if wanted else None)
+                write(text_for(*wanted) if wanted else None)
                 if wanted:
                     self.tidy(*wanted)
                 self.laid, self.failed = wanted, False
@@ -194,15 +198,20 @@ class Keys:
                 if not self.failed:
                     xbmc.log(f"script.lexmedia: the keys could not be written: {type(problem).__name__}", xbmc.LOGWARNING)
                 self.failed = True
-        if self.unheard:
-            self.unheard = not reload()
+        tell()
 
     def tidy(self, chosen, bound):
         """The files of older versions go. One that the viewer has changed stays, and wins."""
-        written = shortcuts.written_before(chosen["ok_menu"], chosen[ARROWS], chosen["click_pauses"], bound)
         old = [copy for copy in self.copies if chosen["own_keys"] and known(copy)]
-        if (file_contents(self.chosen) or b"").replace(b"\r\n", b"\n") in written:
-            old.append(self.chosen)
+        for folder in self.folders:  # Kodi reads that of the master profile for every profile
+            file = folder / CHOSEN
+            found = shortcuts.written_before((file_contents(file) or b"").decode("utf-8", "replace"))
+            mine = folder == self.folders[0]
+            if found is None or mine and found[1] != {code: shortcuts.ACTIONS[name] for name, code in bound.items()}:
+                continue
+            old.append(file)
+            if mine and found[0] and not chosen[ARROWS]:  # 0.1.0 had a switch for the volume, which the settings no longer know
+                xbmc.executebuiltin(f"Skin.SetString({ARROWS},{found[0]})")
         for file in old:
             file.unlink()
-            self.unheard = True
+            unheard.set()

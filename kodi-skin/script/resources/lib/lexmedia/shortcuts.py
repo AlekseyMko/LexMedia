@@ -88,16 +88,20 @@ def part(root, name):
     return ET.SubElement(root, name) if found is None else found
 
 
-def written_before(menu, arrows, click, bound):
-    """The file of choices as every version up to 0.2.0 and the nightlies after it wrote it: also without the remote, and by the switch that the list for Up and Down replaced."""
-    keys = "".join(f'<key id="{code}">{ACTIONS[name]}</key>' for name, code in bound.items() if name in ACTIONS)
-    mouse = "<mouse><leftclick>PlayPause</leftclick></mouse>" if click else ""
-    texts = {"<keymap/>\n"}
-    for menu, arrows in ((menu, arrows), (False, ""), (False, "volume")):
-        up_down = "".join(f"<{key}>{action}</{key}>" for key, action in zip(("up", "down"), UP_DOWN.get(arrows, ())))
-        keyboard = ("<return>OSD</return><enter>OSD</enter>" if menu else "") + up_down + keys
-        remote = ("<select>OSD</select>" if menu else "") + up_down
-        for there in {remote, ""}:
-            inner = (f"<keyboard>{keyboard}</keyboard>" if keyboard else "") + (f"<remote>{there}</remote>" if there else "") + mouse
-            texts.add(f'<?xml version="1.0" encoding="UTF-8"?>\n<keymap>\n<{WINDOW}>{inner}</{WINDOW}>\n</keymap>\n')
-    return {text.encode("utf-8") for text in texts}
+PAIR = r"<up>(\w+)</up><down>(\w+)</down>"
+WRITTEN = re.compile(
+    r'<\?xml version="1\.0" encoding="UTF-8"\?>\n<keymap>\n<FullscreenVideo>'
+    rf'(?:<keyboard>(?:<return>OSD</return><enter>OSD</enter>)?(?:{PAIR})?((?:<key id="\d+">[^<]+</key>)*)</keyboard>)?'
+    rf"(?:<remote>(?:<select>OSD</select>)?(?:{PAIR})?</remote>)?(?:<mouse><leftclick>PlayPause</leftclick></mouse>)?"
+    r"</FullscreenVideo>\n</keymap>\n")
+
+
+def written_before(text):
+    """(arrows, {code: action}) of a file of choices as LexMedia wrote it up to 0.2.0, None for any other text."""
+    text = text.replace("\r\n", "\n")
+    found = WRITTEN.fullmatch(text)
+    if not found:
+        return ("", {}) if text == "<keymap/>\n" else None
+    pair = found.group(1, 2)
+    arrows = "" if pair == (None, None) else next((name for name, does in UP_DOWN.items() if does == pair), None)
+    return None if arrows is None else (arrows, {int(code): action for code, action in re.findall(r'<key id="(\d+)">([^<]+)</key>', found[3] or "")})

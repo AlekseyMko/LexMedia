@@ -425,26 +425,91 @@ def test_all_keys_end_in_one_file_and_what_the_viewer_chose_before_stays(kodi, c
     assert not kodi.copied.exists() and not kodi.chosen.exists()
 
 
-def test_a_file_of_choices_changed_by_hand_stays_and_wins(kodi):
-    chose_volume(kodi)
-    by_hand = CHOSE_VOLUME.replace(b"VolumeUp", b"Mute")
-    kodi.chosen.write_bytes(by_hand)
-    kodi.new().settle()
-    assert found(kodi.chosen) == by_hand and does(kodi)["up"] == "VolumeUp"
+def old_file(*parts):
+    return f'<?xml version="1.0" encoding="UTF-8"?>\n<keymap>\n<FullscreenVideo>{"".join(parts)}</FullscreenVideo>\n</keymap>\n'.encode()
+
+
+MUTE, CLICK = '<key id="61517">Mute</key>', "<mouse><leftclick>PlayPause</leftclick></mouse>"
+OLD_OK, OLD_CHAPTERS = "<return>OSD</return><enter>OSD</enter>", "<up>ChapterOrBigStepForward</up><down>ChapterOrBigStepBack</down>"
 
 
 @pytest.mark.parametrize("newline", [b"\n", b"\r\n"])
 @pytest.mark.parametrize("written, kept, strings", [
-    (b"<keymap/>\n", set(), {}),
-    (CHOSE_VOLUME.replace(b"</keyboard>", b"</keyboard><remote><up>VolumeUp</up><down>VolumeDown</down></remote>"), set(), {"player_arrows": "volume"}),
-    (CHOSE_VOLUME, set(), {}),  # by the switch that the list for Up and Down replaced
-    (b'<?xml version="1.0" encoding="UTF-8"?>\n<keymap>\n<FullscreenVideo><mouse><leftclick>PlayPause</leftclick></mouse></FullscreenVideo>\n</keymap>\n', {"click_pauses"}, {})])
+    (b"<keymap/>\n", set(), {}), (old_file(CLICK), {"click_pauses"}, {}), (old_file("<keyboard>", MUTE, "</keyboard>"), set(), {}),
+    (old_file("<keyboard>", OLD_OK, "</keyboard>"), {"ok_menu"}, {}), (old_file("<keyboard>", OLD_OK, "</keyboard><remote><select>OSD</select></remote>"), {"ok_menu"}, {}),
+    (old_file("<keyboard>", OLD_OK, OLD_CHAPTERS, MUTE, "</keyboard><remote><select>OSD</select>", OLD_CHAPTERS, "</remote>", CLICK), {"ok_menu", "click_pauses"}, {"player_arrows": "chapters"})])
 def test_every_file_of_choices_that_lexmedia_wrote_goes(kodi, newline, written, kept, strings):
     kodi.kept, kodi.strings = kept | {"own_keys_asked"}, strings
+    if MUTE.encode() in written:
+        kodi.bound.write_text('{"mute_toggle": 61517}')
     kodi.chosen.parent.mkdir(parents=True)
     kodi.chosen.write_bytes(written.replace(b"\n", newline))
     kodi.new().settle()
     assert not kodi.chosen.exists()
+
+
+@pytest.mark.parametrize("by_hand", [
+    old_file("<keyboard><up>Mute</up><down>VolumeDown</down></keyboard>"), old_file("<keyboard>", MUTE, "</keyboard>"),  # a key that the settings do not know
+    old_file("<keyboard><m>Mute</m></keyboard>"), old_file(CLICK).replace(b"</keymap>", b"<home/></keymap>")])
+def test_a_file_of_choices_changed_by_hand_stays(kodi, by_hand):
+    kodi.chosen.parent.mkdir(parents=True)
+    kodi.chosen.write_bytes(by_hand)
+    kodi.new().settle()
+    assert found(kodi.chosen) == by_hand
+
+
+def test_the_volume_of_the_first_version_is_carried_over(kodi):
+    """0.1.0 had a switch for it. 0.2.0 left its file working, but its settings no longer knew of it."""
+    kodi.kept = {"own_keys_asked"}
+    kodi.chosen.parent.mkdir(parents=True)
+    kodi.chosen.write_bytes(CHOSE_VOLUME)
+    service = kodi.new()
+    service.settle()
+    service.settle()
+    assert does(kodi) == VOLUME and kodi.strings["player_arrows"] == "volume" and not kodi.chosen.exists()
+
+
+def test_the_choices_of_another_profile_do_not_win_over_those_of_this_one(kodi):
+    """Kodi reads the folder of the master profile for every profile."""
+    kodi.master.mkdir(parents=True)
+    others = kodi.master / kodi.chosen.name
+    others.write_bytes(old_file("<keyboard>", OLD_CHAPTERS, MUTE, "</keyboard>"))
+    kodi.new().settle()
+    assert not others.exists() and does(kodi) == OURS and not kodi.strings
+
+
+def test_the_old_files_go_in_one_look_where_both_folders_are_one(kodi, monkeypatch):
+    """So it is in the master profile, the only one that most have."""
+    kodi.profile = kodi.master
+    kodi.master.mkdir(parents=True)
+    copied, chosen = kodi.master / kodi.copied.name, kodi.master / kodi.chosen.name
+    copied.write_bytes(OLD)
+    chosen.write_bytes(CHOSE_VOLUME)
+    kodi.strings["player_arrows"] = "volume"
+    module = sys.modules["lexmedia.own_keys"]
+    monkeypatch.setattr(module, "path_of", lambda address: kodi.master if "keymaps" in address else kodi.bound)
+    kodi.new().settle()
+    assert not copied.exists() and not chosen.exists() and does(kodi) == {**OURS, **VOLUME}
+    assert not module.xbmc.log.called
+
+
+def test_a_choice_saved_after_the_end_of_the_skin_goes_with_the_helper(kodi):
+    service = kodi.new()
+    service.settle()
+    service.leave()
+    sys.modules["lexmedia.own_keys"].change(player_arrows="volume")
+    service.leave()
+    assert not kodi.file.exists()
+
+
+def test_a_choice_that_kodi_has_not_heard_of_is_told_at_the_next_look(kodi):
+    service = kodi.new()
+    service.settle()
+    kodi.closing = 10 ** 9
+    sys.modules["lexmedia.own_keys"].change(player_arrows="volume")
+    kodi.closing, before = 0, len(kodi.calls)
+    service.settle()
+    assert kodi.calls[before:] == [RELOAD]
 
 
 @pytest.mark.parametrize("own", [True, False])

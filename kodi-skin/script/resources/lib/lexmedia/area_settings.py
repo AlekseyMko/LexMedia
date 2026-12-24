@@ -448,12 +448,13 @@ def change_keys(**changed):
 
 
 def keys_changed(switch="", *_):
-    now = own_keys.choices()
-    if switch == "ok_menu":
-        menu = not own_keys.opens_menu(now)
-        change_keys(ok_menu=menu, ok_pause=not menu)
-    elif switch == "click_pauses":
-        change_keys(click_pauses=not now["click_pauses"])
+    with own_keys.LOCK:  # two quick presses are two changes
+        now = own_keys.choices()
+        if switch == "ok_menu":
+            menu = not own_keys.opens_menu(now)
+            change_keys(ok_menu=menu, ok_pause=not menu)
+        elif switch == "click_pauses":
+            change_keys(click_pauses=not now["click_pauses"])
 
 
 def rebind(name="", *_):
