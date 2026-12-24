@@ -16,6 +16,7 @@ MAP = Path(__file__).with_name("settings_map.json")
 CHOICES = translations.ROOT / "choices.json"
 COLOURS = "lookandfeel.skincolors"
 THEME_LOCK = Lock()
+NAMED = [""]  # the last theme that was named here
 ORDER_LOCK = Lock()
 PAGES_LOCK = Lock()
 AFTER_GLIDE_S = 0.5
@@ -297,11 +298,17 @@ def apply_custom(six):
         keep_custom(six)
         if read_kodi(COLOURS) != "custom":
             write_kodi(COLOURS, "custom")
-        put_string("k_theme", "custom")
+        name_theme("custom")
+
+
+def name_theme(value):
+    """The name is always written: Kodi may still have to take in the one before, and tells the older name until then."""
+    NAMED[0] = value
+    put_string("k_theme", value)
 
 
 def theme(value):
-    """One after the other, and the name is always written: Kodi may still have to take in the one before, and tells the older name until then."""
+    """One after the other."""
     with THEME_LOCK:
         if value == "system":
             write_kodi(COLOURS, settingmap.theme_to_kodi(desktop_theme()))
@@ -311,15 +318,18 @@ def theme(value):
             write_kodi(COLOURS, "custom")
         else:
             write_kodi(COLOURS, settingmap.theme_to_kodi(value))
-        put_string("k_theme", value)
+        name_theme(value)
 
 
 def sync_theme():
-    if theme_pending().exists():
-        return
-    in_use = settingmap.theme_from_kodi(read_kodi(COLOURS))
-    if not (skin_string("k_theme") == "system" and in_use in ("dark", "light")):
-        mirror("k_theme", in_use)
+    with THEME_LOCK:
+        if theme_pending().exists():
+            return
+        in_use = settingmap.theme_from_kodi(read_kodi(COLOURS))
+        follows = (NAMED[0] or skin_string("k_theme")) == "system" and in_use in ("dark", "light")
+        wanted = "system" if follows else in_use
+        if wanted != skin_string("k_theme"):
+            name_theme(wanted)
 
 
 def theme_pending():

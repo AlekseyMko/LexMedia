@@ -653,27 +653,68 @@ def test_a_late_answer_for_a_page_that_was_left_changes_nothing(opened, monkeypa
     assert opened.head() == new_head
 
 
-AGAIN = "Skin.TimerStop(lm_page)"
+NEXT = "/fixtures/Music/Next/"
 
 
-@pytest.mark.parametrize("path", [FOLDER, TAGGED, ""])
-def test_a_folder_opened_before_the_head_of_the_last_one_is_written_gets_its_own(opened, monkeypatch, path):
-    """The timer lm_page runs until the head belongs to the open folder, and only its start calls for a head. So it has to start again."""
-    done = []
-    monkeypatch.setattr(opened.area.xbmc, "executebuiltin", lambda command, *_: done.append(command))
-    opened.show(path, [song_row("One")] if path else [])
-    opened.during.append(lambda: opened.show("/fixtures/Music/Next/", [song_row("Two")]))
-    opened.area.page()
-    assert done == [AGAIN]
+class PageTimer:
+    """The skin timer lm_page as Kodi 21 runs it: twice a second it is started or stopped, and only its start asks for a head."""
+
+    def __init__(self, opened, monkeypatch):
+        self.opened, self.running, self.heads = opened, False, 0
+        monkeypatch.setattr(opened.area.xbmc, "executebuiltin", self.builtin)
+
+    def builtin(self, command, *_):
+        assert command == "Skin.TimerStop(lm_page)"
+        self.running = False
+
+    def look(self):
+        folder = self.opened.labels["Container.FolderPath"]
+        missing = folder != self.opened.head()["path"]
+        if missing and not self.running:
+            self.running, self.heads = True, self.heads + 1
+            self.opened.home.setProperty("lm.page.asked", folder)
+            self.opened.area.page()
+        elif not missing:
+            self.running = False
 
 
-@pytest.mark.parametrize("path", [FOLDER, TAGGED])
-def test_the_head_of_a_folder_that_stays_open_is_written_once(opened, monkeypatch, path):
-    done = []
-    monkeypatch.setattr(opened.area.xbmc, "executebuiltin", lambda command, *_: done.append(command))
+@pytest.mark.parametrize("path,title", [(FOLDER, "Sample Folder"), (TAGGED, "Sample Album")])
+@pytest.mark.parametrize("moment", ["while the head is written", "before Kodi looks again"])
+def test_a_folder_opened_right_after_another_one_gets_its_own_head(opened, monkeypatch, path, title, moment):
+    timer = PageTimer(opened, monkeypatch)
+    follow = lambda: opened.show(NEXT, [song_row("Two")])
+    opened.show(path, [song_row("One")])
+    if moment == "while the head is written":
+        opened.during.append(follow)
+    timer.look()
+    opened.during.clear()
+    follow()
+    timer.look()
+    assert (opened.head()["path"], opened.head()["title"]) == (NEXT, "Next")
+    for _ in range(3):
+        timer.look()
+    assert timer.heads == 2
+
+
+def test_the_head_of_a_folder_that_stays_open_is_written_once(opened, monkeypatch):
+    timer = PageTimer(opened, monkeypatch)
+    opened.show(FOLDER, [song_row("One")])
+    for _ in range(4):
+        timer.look()
+    assert opened.head()["path"] == FOLDER and timer.heads == 1
+
+
+@pytest.mark.parametrize("path,asked,focus", [
+    (FOLDER, FOLDER, []), (TAGGED, TAGGED, []),
+    (FOLDER, "/fixtures/Music/", [601]), (TAGGED, "/fixtures/Music/", [601]), ("plugin://script.lexmedia/tagtracks?group=tracks", FOLDER, [512])])
+def test_a_folder_that_the_timer_was_not_started_for_takes_the_focus_itself(opened, monkeypatch, path, asked, focus):
+    """The timer gives the focus to Play for the folder it sees. Another one can be open by the time the helper is asked."""
+    given = []
+    monkeypatch.setattr(opened.area.xbmc, "executebuiltin", lambda command, *_: given.append(command))
+    opened.home.setProperty("lm.page.asked", asked)
     opened.show(path, [song_row("One")])
     opened.area.page()
-    assert opened.head()["path"] == path and AGAIN not in done
+    assert given == [*(f"SetFocus({control})" for control in focus), "Skin.TimerStop(lm_page)"]
 
 
 @pytest.mark.parametrize("covers,found,files,shown", [

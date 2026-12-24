@@ -27,6 +27,7 @@ RELEASED = {"09f7b3b8f3054b67d69e19d369ef33b5d98a76d0eac602d0da24d5bd82ae7315", 
             "3b04e03bc1baa7de67305390685c3bb92ea091a180d03feb0e6714a9ccd749ba"}  # those with the settings in two levels
 
 
+OLD_SKIN_S = 10
 asking, unheard, LOCK = threading.Event(), threading.Event(), threading.RLock()  # unheard: Kodi has not read the last change yet
 
 
@@ -147,6 +148,7 @@ def ask(_=""):
         try:
             skin_window().setProperty("lm.asking", "1")
         except RuntimeError:  # the skin of before has no such window: an update brings the helper first, and the question waits for the new skin
+            monitor.waitForAbort(OLD_SKIN_S)
             return
         yes = xbmcgui.Dialog().yesno(say["title"], text, nolabel="Kodi", yeslabel="LexMedia", defaultbutton=xbmcgui.DLG_YESNO_YES_BTN)
         # Kodi closes the question with a no when it ends or loads the skin again, as after an update. That is no answer.

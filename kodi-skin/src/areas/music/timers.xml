@@ -5,6 +5,7 @@
 		<start>Window.IsActive(music) + !Control.IsVisible(52) + !String.IsEqual(Window(home).Property(lm.music.files),1) + !String.StartsWith(Container.FolderPath,plugin://script.lexmedia/albums) + !String.IsEmpty(Container.FolderPath) + !String.IsEqual(Container.FolderPath,Window(home).Property(lm.page.path))</start>
 		<pending>start</pending>
 		<stop>!Window.IsActive(music) | String.StartsWith(Container.FolderPath,plugin://script.lexmedia/albums) | String.IsEqual(Container.FolderPath,Window(home).Property(lm.page.path))</stop>
+		<onstart>SetProperty(lm.page.asked,$ESCINFO[Container.FolderPath],home)</onstart>
 		<onstart condition="String.IsEqual(Container.FolderPath,plugin://script.lexmedia/tagtracks?group=tracks)">SetFocus(512)</onstart>
 		<onstart condition="![!String.StartsWith(Container.FolderPath,plugin://) + Container.HasFolders] + !String.IsEqual(Container.FolderPath,plugin://script.lexmedia/tagtracks?group=tracks) + ![[!String.IsEmpty(Window(home).Property(lm.station.open)) + String.IsEqual(Window(home).Property(lm.station.open),Container.FolderPath)] | String.StartsWith(Container.FolderPath,plugin://script.lexmedia/station)]">SetFocus(601)</onstart>
 		<onstart condition="[!String.IsEmpty(Window(home).Property(lm.station.open)) + String.IsEqual(Window(home).Property(lm.station.open),Container.FolderPath)] | String.StartsWith(Container.FolderPath,plugin://script.lexmedia/station)">SetFocus(604)</onstart>

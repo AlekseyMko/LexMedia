@@ -52,7 +52,8 @@ def test_folder_grid_does_not_send_focus_to_hidden_track_play_button():
     native_grid = '!String.StartsWith(Container.FolderPath,plugin://) + Container.HasFolders'
     assert native_grid in includes('music').find("expression[@name='lm_folder_grid']").text
     assert f'![{native_grid}]' in play.attrib['condition']
-    assert page.find("onstart[.='LexMedia(music_page)']") is not None
+    actions = [action.text for action in page.findall('onstart')]
+    assert actions[0] == 'SetProperty(lm.page.asked,$ESCINFO[Container.FolderPath],home)' and actions[-1] == 'LexMedia(music_page)'
 
 
 def test_parent_grid_card_uses_arrow_without_folder_art():

@@ -156,6 +156,19 @@ def test_an_own_colour_set_right_after_a_theme_was_chosen_has_the_tick(helper):
     assert_kept(kodi, "custom", "custom")
 
 
+@pytest.mark.parametrize("before", ["forest", "dark"])
+def test_the_settings_page_does_not_take_system_for_dark_before_kodi_has_its_name(helper, before):
+    kodi = Kodi(before, before)
+    helper(kodi, lambda: helper.settings.theme("system"), helper.open_settings, kodi.work, helper.open_settings, kodi.work)
+    assert_kept(kodi, "system", "dark")
+
+
+def test_a_theme_chosen_in_kodis_own_settings_gets_the_tick(helper):
+    kodi = Kodi("forest", "forest")
+    helper(kodi, lambda: helper.settings.theme("system"), kodi.work, lambda: kodi.pick("plum"), helper.open_settings, kodi.work)
+    assert_kept(kodi, "plum", "plum")
+
+
 def test_a_theme_chosen_while_another_one_is_written_comes_after_it(helper, monkeypatch):
     kodi, second = Kodi("forest", "forest"), []
 
