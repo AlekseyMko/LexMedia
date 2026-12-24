@@ -39,7 +39,7 @@ def matched(area, monkeypatch):
     monkeypatch.setattr(module, "page_is_open", lambda: True)
     monkeypatch.setattr(module, "playlist_notice", lambda *_: None)
     monkeypatch.setattr(module, "back", lambda: done.append("closed"))
-    monkeypatch.setattr(module, "changed", lambda: done.append("shown"))
+    monkeypatch.setattr(module, "changed", lambda titles: done.append("shown"))
     tag = SimpleNamespace(setDbId=lambda _: None, setMediaType=lambda _: None, setPath=lambda _: None)
     monkeypatch.setattr(module.xbmcgui, "ListItem", lambda *_, **more: SimpleNamespace(getVideoInfoTag=lambda: tag, setIsFolder=lambda _: None), raising=False)
     monkeypatch.setattr(module.xbmcgui, "Dialog", lambda: SimpleNamespace(info=lambda _: None), raising=False)

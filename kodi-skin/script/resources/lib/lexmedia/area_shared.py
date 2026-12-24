@@ -45,8 +45,12 @@ def files(value=""):
         xbmc.executebuiltin(f"ActivateWindow({window},{path},return)")
 
 
+LETTERED = None  # the articles that the letters on Home leave out
+
+
 def library_letters(_=""):
     """What stands under each letter beside the library, by the order Kodi has now: its setting, its language and the user's own articles."""
+    global LETTERED
     without = ()
     if xbmc.getCondVisibility("System.GetBool(filelists.ignorethewhensorting)"):
         language = kodi.call("Settings.GetSettingValue", {"setting": "locale.language"})["value"]
@@ -54,6 +58,9 @@ def library_letters(_=""):
         for path in (f"{folder}/addon.xml", "special://profile/advancedsettings.xml"):
             if xbmcvfs.exists(path):
                 without += letters.articles(xbmcvfs.File(path).read())
+    if without == LETTERED and kodi.home().getProperty("lm.letter.#"):
+        return
+    LETTERED = without
     for letter in letters.BAR:
         kodi.home().setProperty(f"lm.letter.{letter}", letters.address(letter, without))
 

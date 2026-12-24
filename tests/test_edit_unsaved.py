@@ -36,7 +36,7 @@ def editor(monkeypatch):
         monkeypatch.setattr(edit.kodi, "ask", lambda *_: ("OK", ""))
         for name in ("load_recent", "record_recent"):
             monkeypatch.setattr(edit, name, lambda *_: {})
-        for name in ("playlist_notice", "put", "put_rows"):
+        for name in ("playlist_notice", "put"):
             monkeypatch.setattr(edit.area_library, name, Mock())
         edit.open_editor("movie", 7)
         state.done.clear()

@@ -142,7 +142,7 @@ def test_genres_are_read_from_selected_library_folders(area, monkeypatch):
         return {"movies": [{"genre": ["Comedy"], "art": {}}]}
 
     monkeypatch.setattr(module.kodi, "call", call)
-    monkeypatch.setattr(module, "put_rows", lambda name, items, count, fields: rows.extend(items))
+    monkeypatch.setattr(module.kodi, "write_rows", lambda name, items, fields: rows.extend(items))
     module.genres()
     assert [row["name"] for row in rows] == ["Comedy"]
 

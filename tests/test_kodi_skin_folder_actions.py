@@ -44,6 +44,7 @@ def test_folder_action_uses_clicked_visible_row_and_rejects_files(monkeypatch, s
         rows = [{"folder": n != 9, "path": f"/videos/{n}/"} for n in range(12)]
         monkeypatch.setattr(area, "current_library", lambda: "shows")
         monkeypatch.setattr(area, "tree_state", lambda name: {"rows": rows, "media_paths": {"/videos/8/episode.mkv", "/videos/80/other.mkv"}})
+        monkeypatch.setattr(area.kodi, "call", lambda method, params: {})
         labels = {"Container(55).CurrentItem": "11", "Container(55).Position": "4"}
         monkeypatch.setattr(area, "xbmc", Mock(getInfoLabel=labels.get))
         start = Mock()

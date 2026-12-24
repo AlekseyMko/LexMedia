@@ -93,7 +93,7 @@ def test_playlist_rows_carry_their_stamp(areas, monkeypatch):
     monkeypatch.setattr(areas.library.kodi, "spoken", lambda: "en")
     monkeypatch.setattr(areas.library.kodi, "home", Properties)
     monkeypatch.setattr(areas.library, "playlist_items", lambda path, music: [{"title": "Film", "file": "/film.mkv"}])
-    monkeypatch.setattr(areas.library, "put_rows", lambda name, found, limit, fields: rows.extend(found))
+    monkeypatch.setattr(areas.library.kodi, "write_rows", lambda name, found, fields: rows.extend(found))
     stamp, count = areas.library.playlist_read_rows()
     assert count == 1 and rows[0]["name"] == "Film" and rows[0]["stamp"] == stamp
 

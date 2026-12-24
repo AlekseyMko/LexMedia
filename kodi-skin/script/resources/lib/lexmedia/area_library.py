@@ -190,16 +190,24 @@ def episode_place(item):
 
 
 def source_paths(name):
-    """The files of a library in the order a folder of them plays in."""
     selections = library_folders.load()
     if name == "shows":
-        shows = library.selected_show_ids(kodi.call, selections)
-        found = library.scoped_episodes(kodi.call, {"properties": ["file", "tvshowid", "showtitle", "season", "episode"]}, shows, selections)
-        found = sorted(found, key=lambda item: (natural(item["showtitle"]), item["tvshowid"], *episode_place(item)))
+        found = library.scoped_episodes(kodi.call, {"properties": ["file"]}, library.selected_show_ids(kodi.call, selections), selections)
     else:
         found = library.items(kodi.call, name, ["file"], selections)
-        found = sorted(found, key=lambda item: [natural(part) for part in normalized_path(first_file(item["file"])).split("/")])
     return list(dict.fromkeys(item["file"] for item in found if item["file"]))
+
+
+def in_order(name, files):
+    """The files of a folder of a library in the order it plays in."""
+    if name != "shows":
+        return sorted(files, key=lambda file: [natural(part) for part in normalized_path(first_file(file)).split("/")])
+    inside, places = set(files), {}
+    asked = {"properties": ["file", "tvshowid", "showtitle", "season", "episode"]}
+    found = [item for item in kodi.call("VideoLibrary.GetEpisodes", asked).get("episodes", []) if item["file"] in inside]
+    for item in sorted(found, key=lambda item: (natural(item["showtitle"]), item["tvshowid"], *episode_place(item))):
+        places.setdefault(item["file"], len(places))
+    return sorted(files, key=lambda file: places.get(file, len(places)))
 
 
 def root_keys(root):
@@ -273,7 +281,7 @@ def write_tree(name):
     rows, page, more = tag_music.paged(rows, state.get("page", 1), TREE)
     state.update(page=page, rows=between_steps(rows, page, more))
     say = titles.texts(kodi.spoken())
-    put_rows("tree", [{**row, "depth": "0"} if row.get("turn") else shown(row, say) for row in state["rows"]], TREE + STEPS, TREE_FIELDS)
+    kodi.write_rows("tree", [{**row, "depth": "0"} if row.get("turn") else shown(row, say) for row in state["rows"]], TREE_FIELDS)
     kodi.home().setProperty("lm.tree.count", str(len(state["rows"])))
     put("tree.library", name)
 
@@ -350,8 +358,9 @@ def tree_play(position, action):
 
 
 def play_folder(path, shuffled):
-    files = [file for file in tree_state(current_library())["media_paths"] if source_contains(path, file)]
-    start_playlist(files, False, shuffled=shuffled)
+    name = current_library()
+    files = [file for file in tree_state(name)["media_paths"] if source_contains(path, file)]
+    start_playlist(files if shuffled else in_order(name, files), False, shuffled=shuffled)
 
 
 def tree_menu():
@@ -408,9 +417,10 @@ def two_lines(_=""):
     named = [(file_name(item["file"]), item["title"]) for item in kodi.call("VideoLibrary.GetMovies", {"properties": ["title", "file"]}).get("movies", [])]
     for method, key in (("GetTVShows", "tvshows"), ("GetMovieSets", "sets")):
         named += [(item["title"], item["title"]) for item in kodi.call(f"VideoLibrary.{method}", {"properties": ["title"]}).get(key, [])]
+    measured = [(name, title, face.width(title, 14, CARD_STRETCH)) for name, title in named]
     for end, widths in CARD.items():
         width = widths[density]
-        put(f"two.{end}", "|".join(name for name, title in named if len(wrap.lines(face, title, 14, width, CARD_STRETCH)) == 2))
+        put(f"two.{end}", "|".join(name for name, title, whole in measured if whole > width and len(wrap.lines(face, title, 14, width, CARD_STRETCH)) == 2))
     put("two.density", density)
 
 
@@ -1319,12 +1329,13 @@ def mark(kind, ident, seen):
     playlist_notice("", say["marked_watched" if seen else "marked_unwatched"])
 
 
-def changed():
+def changed(titles=False):
+    """A title has another mark or place now. `titles`: it may also stand in another library, or be a new one."""
     search_changed()
     if page_is_open():
         focus = focused()
         show_again(lambda page: page.get("focus") if focus[0] in BACK_STEPS else focus)
-    area_home.refresh("list")
+    area_home.refresh("list" if titles else "marks")
 
 
 def watched(_=""):
@@ -1411,7 +1422,7 @@ def show_pick(target):
     else:
         found = kodi.call("VideoLibrary.GetMovieSets", {"properties": ["title"], "sort": {"method": "title", "order": "ascending"}}).get("sets", [])
         rows = [{"label": one["title"], "name": one["title"]} for one in found]
-    put_rows("pick", rows[:PICKS - 1], PICKS - 1, ("label", "name", "file", "smart"))
+    kodi.write_rows("pick", rows[:PICKS - 1], ("label", "name", "file", "smart"))
     put("pick.title", say["select_playlist" if target == "playlist" else "select_collection"])
     put("sheet", "pick")
     if not xbmc.getCondVisibility("Window.IsActive(1142)"):
@@ -1520,7 +1531,7 @@ def fix_match(kind, ident, item):
     if moved and not now:
         back()
         return
-    changed()
+    changed(titles=True)
 
 
 def relocated(kind, item):
@@ -1561,7 +1572,7 @@ def delete_item(kind, ident, item, say):
 
 PLAYLIST_PAGE, PLAYLIST_CARDS, PLAYLIST_ROWS = 1143, 200, 500
 PLAYLIST_EDIT = None
-PLAYLIST_FILES = "", []  # the open playlist and its files
+PLAYLIST_READ = "", [], []  # the open playlist, its files and the rows of its page, as Kodi has read them
 PLAYLIST_FOLDER = "special://profile/playlists/video/"
 PLAYLIST_MUSIC_FOLDER = "special://profile/playlists/music/"
 PLAYLIST_ITEM = ["title", "art", "runtime", "showtitle", "season", "episode", "duration", "artist", "year", "file"]
@@ -1656,7 +1667,7 @@ def playlist_cards(kind=""):
 
 def playlists_tab(kind=""):
     rows = playlist_cards(kind)
-    put_rows("plist", rows, PLAYLIST_CARDS, ("name", "subtitle", "file", "smart", "count"))
+    kodi.write_rows("plist", rows[:PLAYLIST_CARDS], ("name", "subtitle", "file", "smart", "count"))
     kodi.home().setProperty("lm.plist.count", str(len(rows)))
 
 
@@ -1664,30 +1675,35 @@ def playlist_notice(name, text):
     xbmcgui.Dialog().notification(name, text, "", 3000, False)
 
 
-def playlist_listed(path):
-    """The items of the open playlist as Kodi reads them now. Their files are kept for Play."""
-    global PLAYLIST_FILES
+def playlist_read():
+    """Reads the open playlist. Kodi takes seconds for a long one on a weak box, so it is kept for its other pages and for Play."""
+    global PLAYLIST_READ
+    path, language = place("pl.file"), kodi.spoken()
     items = playlist_items(path, bool(place("pl.music")))
-    PLAYLIST_FILES = path, [item["file"] for item in items]
-    return items
+    PLAYLIST_READ = path, [item["file"] for item in items], [playlists.row(item, language) for item in items]
+
+
+def playlist_kept():
+    """(files, rows) of the open playlist, also those its page does not show."""
+    if PLAYLIST_READ[0] != place("pl.file"):
+        playlist_read()
+    return PLAYLIST_READ[1:]
 
 
 def playlist_write_page():
     """Writes a page of the open playlist: its rows with the steps, their stamp, and how many items the playlist has."""
-    stamp = str(time.time())
-    language = kodi.spoken()
-    items = playlist_listed(place("pl.file"))
-    shown, page, more = tag_music.paged(items, max(1, number(place("pl.page"))), PLAYLIST_ROWS)
-    rows = between_steps([playlists.row(item, language) for item in shown], page, more)
-    put_rows("pl", [{**row, "stamp": stamp} for row in rows], PLAYLIST_ROWS + STEPS,
-             ("name", "subtitle", "thumb", "file", "kind", "ident", "stamp", "turn"))
+    stamp, (_, whole) = str(time.time()), playlist_kept()
+    shown, page, more = tag_music.paged(whole, max(1, number(place("pl.page"))), PLAYLIST_ROWS)
+    rows = between_steps(shown, page, more)
+    kodi.write_rows("pl", [{**row, "stamp": stamp} for row in rows], ("name", "subtitle", "thumb", "file", "kind", "ident", "stamp", "turn"))
     put("pl.page", page)
-    kodi.home().setProperty("lm.pl.count", str(len(items)))
-    return rows, stamp, len(items)
+    kodi.home().setProperty("lm.pl.count", str(len(whole)))
+    return rows, stamp, len(whole)
 
 
 def playlist_read_rows():
-    """Writes the rows of the open playlist and tells their stamp; the list takes them within a second."""
+    """Reads the open playlist anew, writes its rows and tells their stamp; the list takes them within a second."""
+    playlist_read()
     return playlist_write_page()[1:]
 
 
@@ -1776,11 +1792,7 @@ def play_films(files, at, shuffled):
 
 
 def playlist_files():
-    """The files of the open playlist, also those its page does not show."""
-    path = place("pl.file")
-    if PLAYLIST_FILES[0] != path:
-        playlist_listed(path)
-    return PLAYLIST_FILES[1]
+    return playlist_kept()[0]
 
 
 def play_row(row):
@@ -1983,9 +1995,8 @@ def playlist_row_menu():
 CAST, GENRES = 30, 40
 
 
-def put_rows(name, rows, limit, fields, write=None):
-    """rows: dictionaries with some of these fields; the other fields and the rest of the places are empty."""
-    write = write or put
+def put_rows(name, rows, limit, fields, write):
+    """The twin of kodi.write_rows for a page, whose words may come too late: `write` ends it then. It clears every place without rows."""
     for at in range(limit):
         row = rows[at] if at < len(rows) else {}
         for field in fields:
@@ -2011,7 +2022,7 @@ def describe_similar(item, kind, put):
 def genres(_=""):
     name = current_library()
     tiles = library.genre_tiles(library.items(kodi.call, name, ["genre", "art"], library_folders.load()))
-    put_rows("genre", [{"name": one["label"], "colour": "C7" + one["colour"][2:], "thumb": one["picture"]} for one in tiles], GENRES, ("name", "colour", "thumb"))
+    kodi.write_rows("genre", [{"name": one["label"], "colour": "C7" + one["colour"][2:], "thumb": one["picture"]} for one in tiles[:GENRES]], ("name", "colour", "thumb"))
     put("genre.library", name)
 
 
@@ -2362,7 +2373,7 @@ def show_results(raw, reuse=False):
     put("q.kinds", " ".join(present))
     put("q.many", "1" if len(present) > 1 else "")
     put("q.found", ("some" if present else "none") if query else "")
-    put_rows("r", rows, search.ROWS, RESULT)
+    kodi.write_rows("r", rows[:search.ROWS], RESULT)
     put("q.done", raw)
     return True
 

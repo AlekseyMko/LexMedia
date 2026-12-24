@@ -1,5 +1,5 @@
 """A list written anew shows nothing of the list before it, whatever the rows of either have."""
-from types import SimpleNamespace
+import re
 
 import pytest
 
@@ -17,7 +17,7 @@ def lists(area, monkeypatch):
 
 
 def held(area, name):
-    return {key: value for key, value in area.props.items() if key.startswith(f"{name}.") and key != "pick.title" and value}
+    return {key: value for key, value in area.props.items() if re.match(rf"{name}\.\d", key) and value}
 
 
 @pytest.mark.parametrize("sets", [[], ["Harbour films"]])
@@ -39,7 +39,6 @@ def test_the_playlists_show_no_collection(lists):
 
 def test_an_empty_list_after_a_full_one_keeps_nothing(area, monkeypatch):
     module = area.module
-    monkeypatch.setattr(module.kodi, "home", lambda: SimpleNamespace(setProperty=lambda *_: None))
     monkeypatch.setattr(module, "current_library", lambda: "movies")
     monkeypatch.setattr(module, "tree_state", lambda name: {"expanded": set(), "children": area.children, "loading": set()})
     for write, name, full, empty in (
@@ -51,4 +50,4 @@ def test_an_empty_list_after_a_full_one_keeps_nothing(area, monkeypatch):
         assert held(area, name)
         area.children = empty
         write()
-        assert set(held(area, name)) <= {"tree.library"}, name
+        assert not held(area, name)

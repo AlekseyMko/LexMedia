@@ -20,12 +20,10 @@ def playlist(area, monkeypatch):
     """The page of a playlist with `area.long` items, as Kodi reads it from its file."""
     module, props = area.module, area.props
     area.long, area.started = LONG, []
-    home = SimpleNamespace(getProperty=lambda name: props.get(name[3:], ""), setProperty=lambda name, value: props.__setitem__(name[3:], value))
-    monkeypatch.setattr(module.kodi, "home", lambda: home)
     monkeypatch.setattr(module.kodi, "call", lambda method, params: {"files": [film(number) for number in range(area.long)]} if params["directory"] == PLAYLIST else {})
     monkeypatch.setattr(module, "once", lambda act: act())
     monkeypatch.setattr(module, "start_playlist", lambda files, music, at=0, shuffled=False: area.started.append((files, at, shuffled)))
-    monkeypatch.setattr(module, "PLAYLIST_FILES", ("", []))
+    monkeypatch.setattr(module, "PLAYLIST_READ", ("", [], []))
     props["pl.file"] = PLAYLIST
     return area
 
@@ -126,6 +124,21 @@ def two_playlists(playlist, monkeypatch):
     return playlist
 
 
+def test_a_playlist_is_read_when_it_opens_and_not_for_every_page_of_it(two_playlists, monkeypatch):
+    module, read = two_playlists.module, []
+    call = module.kodi.call
+    monkeypatch.setattr(module.kodi, "call", lambda method, params: read.append(params["directory"]) or call(method, params))
+    two_playlists.open(0)
+    walk(two_playlists, "pl", lambda row: module.COMMANDS["playlist_play"](str(row)))
+    module.COMMANDS["playlist_shuffle"]()
+    assert read == [PLAYLIST]
+    two_playlists.open(1)
+    two_playlists.open(0)
+    assert len(read) == 3, "it may have changed meanwhile"
+    module.playlist_reload_edit(None)
+    assert len(read) == 4, "it was edited"
+
+
 @pytest.mark.parametrize("command, shuffled", [("playlist_play", False), ("playlist_shuffle", True)])
 def test_play_takes_the_playlist_that_is_open_and_not_the_one_before(two_playlists, command, shuffled):
     two_playlists.open(0)
@@ -168,9 +181,8 @@ def test_ok_on_a_later_page_of_a_playlist_plays_that_item(playlist, monkeypatch)
 @pytest.fixture
 def folders(area, monkeypatch):
     """The folder view with one folder of `area.long` films and another one after it."""
-    module, props = area.module, area.props
+    module = area.module
     area.long = LONG
-    monkeypatch.setattr(module.kodi, "home", lambda: SimpleNamespace(setProperty=lambda name, value: props.__setitem__(name[3:], value)))
     monkeypatch.setattr(module.xbmc, "getCondVisibility", lambda condition: True)
     monkeypatch.setattr(module, "once", lambda act: act())
     monkeypatch.setattr(module, "current_library", lambda: "movies")

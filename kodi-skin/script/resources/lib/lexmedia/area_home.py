@@ -52,12 +52,13 @@ def music_scanned(_=""):
 
 
 def refresh(what=""):
-    """What "list" leaves out: the albums and the backdrops are not looked at. "all" only starts a scan for new files, and its end
-    comes here with "scanned": a scan begun then would never be the last."""
+    """What "list" leaves out: the albums and the backdrops are not looked at. "marks" is a "list" after which every library holds the titles it held.
+    "all" only starts a scan for new files, and its end comes here with "scanned": a scan begun then would never be the last."""
     if what == "all":
         scan_library()
         return
-    tell_titles()
+    if what != "marks":
+        tell_titles()
     hidden = {name for name, flag in HIDING.items() if xbmc.getCondVisibility(f"Skin.HasSetting({flag})")}
     unified = not xbmc.getCondVisibility("Skin.HasSetting(home_per_library)")
     rows = []
@@ -67,7 +68,7 @@ def refresh(what=""):
         rows = [continue_watching.row(entry) for entry in continue_watching.shown(entries, hidden, selections)]
     show_row("continue", rows)
     kodi.home().setProperty("lm.continue.listed", "1")
-    if what == "list":
+    if what in ("list", "marks"):
         return
     if what or not kodi.home().getProperty("lm.albums"):
         show_albums()

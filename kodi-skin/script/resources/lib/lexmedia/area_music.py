@@ -1382,8 +1382,7 @@ def queue_clear(value=""):
     with SESSION_LOCK:
         WAITING["clears"] += 1
         length = int(label("Playlist.Length(music)") or 0)
-        for place in queue.upcoming(length, current_place()):
-            kodi.call("Playlist.Remove", {"playlistid": QUEUE, "position": place})
+        kodi.call_each("Playlist.Remove", [{"playlistid": QUEUE, "position": place} for place in queue.upcoming(length, current_place())])
         keep("queue")
 
 

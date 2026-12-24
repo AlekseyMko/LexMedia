@@ -131,7 +131,7 @@ def test_a_song_from_the_search_forgets_the_source_before_it_plays(elsewhere):
 @pytest.mark.parametrize("music", ["1", ""])
 def test_a_music_playlist_is_the_source_of_its_songs(elsewhere, monkeypatch, command, music):
     elsewhere.props.update({"pl.name": "Evening Mix", "pl.music": music, "pl.file": "mix.m3u"})
-    monkeypatch.setattr(elsewhere.module, "PLAYLIST_FILES", ("", []))
+    monkeypatch.setattr(elsewhere.module, "PLAYLIST_READ", ("", [], []))
     monkeypatch.setattr(elsewhere.module, "playlist_items", lambda path, music_files: [{"file": f"{JAZZ}001.flac"}])
     monkeypatch.setattr(elsewhere.module, "once", lambda act: act())
     monkeypatch.setattr(elsewhere.music, "queue_items", lambda files: [{"file": file} for file in files])

@@ -169,7 +169,7 @@ def edit_closed(_=""):
     if area_library.stack():
         kodi.wait_for(lambda: xbmc.getCondVisibility(f"Window.IsActive({area_library.PAGE})"), LEFT_WAIT_STEPS)
     if area_library.page_is_open():
-        area_library.changed()
+        area_library.changed(titles=True)
     else:
         xbmc.executebuiltin("Container.Refresh")
         area_home.refresh("list")
@@ -195,8 +195,8 @@ def tag_title(field):
 
 def render_tags():
     shown = tags.visible(TAGS["suggestions"], TAGS["tags"])
-    area_library.put_rows("tagchip", [{"label": one} for one in shown], tags.SUGGESTIONS, ("label",))
-    area_library.put_rows("tagrow", [{"label": one} for one in TAGS["tags"]], TAG_ROWS, ("label",))
+    kodi.write_rows("tagchip", [{"label": one} for one in shown[:tags.SUGGESTIONS]], ("label",))
+    kodi.write_rows("tagrow", [{"label": one} for one in TAGS["tags"][:TAG_ROWS]], ("label",))
 
 
 def open_tags(mode, kind, ident, field, current, button=0):
@@ -289,7 +289,7 @@ def tags_save(_=""):
     tags_cancel()
     xbmc.executebuiltin(f"Dialog.Close({SHEET})")
     kodi.wait_for(lambda: not xbmc.getCondVisibility(f"Window.IsActive({SHEET})"), LEFT_WAIT_STEPS)
-    area_library.changed()
+    area_library.changed(titles=True)
 
 
 def write_art_rows(rows):
