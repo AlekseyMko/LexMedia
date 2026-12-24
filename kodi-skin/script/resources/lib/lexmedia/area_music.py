@@ -1887,6 +1887,10 @@ def session_file():
     return data_file("session.json")
 
 
+def place_file():
+    return data_file("place.json")
+
+
 def last_file():
     return data_file("last.json")
 
@@ -1985,26 +1989,38 @@ def keepable(kept):
 
 
 def read_session():
-    """The kept queue. It is asked for many times in a row, so the file is read again only when it has changed."""
+    """The kept queue. It is asked for many times in a row, so the files are read again only when they have changed."""
     with SESSION_LOCK:
         try:
-            if SESSION["stamp"] != stamp(session_file()):
-                found = playback.restored(session_file().read_text(encoding="utf-8"))
+            if SESSION["stamp"] != session_stamp():
+                place = profile_files.file_contents(place_file()) or b""
+                found = playback.restored(session_file().read_text(encoding="utf-8"), place.decode("utf-8", "replace"))
                 kept = found and keepable(found)
                 if found and not kept:
                     music_forget()
                     return None
                 if kept != found:
                     write_session(kept)
-                SESSION.update(stamp=stamp(session_file()), kept=kept)
+                else:
+                    SESSION.update(stamp=session_stamp(), kept=kept)
         except OSError:
             return None
         return SESSION["kept"]
 
 
-def write_session(kept):
-    profile_files.replace_contents(session_file(), playback.session(*kept).encode())
-    SESSION.update(stamp=stamp(session_file()), kept=kept)
+def session_stamp():
+    return stamp(session_file()), place_file().exists() and stamp(place_file())
+
+
+def write_session(kept, before=None):
+    """The queue is written when it is another one than `before`, else only the place in it. It has the place too and a name of its own, so it is whole
+    without the file of the place, and a place kept in another queue does not count."""
+    if before and before.queue and kept == before._replace(at=kept.at, seconds=kept.seconds):
+        profile_files.replace_contents(place_file(), playback.place(kept).encode())
+    else:
+        kept = kept._replace(queue=uuid.uuid4().hex)
+        profile_files.replace_contents(session_file(), playback.session(*kept).encode())
+    SESSION.update(stamp=session_stamp(), kept=kept)
 
 
 def keep(value="", reset=False):
@@ -2041,7 +2057,7 @@ def keep(value="", reset=False):
             music_forget()
             mark_waiting(-1)
             return
-        now_kept = keepable(playback.Kept(files, at, seconds, numbers if any(numbers) else [], first))
+        now_kept = keepable(playback.Kept(files, at, seconds, numbers if any(numbers) else [], first, kept.queue if kept else ""))
         if not now_kept:
             music_forget()
             if plays:
@@ -2054,7 +2070,7 @@ def keep(value="", reset=False):
             if plays and (files[at] != path or itself and goes_on(kept, now_kept.files, now_kept.at, seconds, total)):
                 return
             if kept != now_kept:
-                write_session(now_kept)
+                write_session(now_kept, kept)
             if plays and itself:
                 remember_playing(seconds, total, files)
             elif plays or not xbmc.getCondVisibility("PVR.IsPlayingRadio") and read_last().get("kind") != "radio":
@@ -2069,6 +2085,7 @@ def music_forget():
         if read_last().get("kind") == "music":
             forget_last()
         session_file().unlink(missing_ok=True)
+        place_file().unlink(missing_ok=True)
         kodi.home().clearProperty("lm.session")
         kodi.home().clearProperty("lm.session.length")
         kodi.home().clearProperty("lm.session.position")

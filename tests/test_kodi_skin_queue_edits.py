@@ -95,7 +95,8 @@ def music_area(monkeypatch, tmp_path):
 
 
 def saved(area):
-    return area.playback.restored(area.session_file().read_text())[:3]
+    place = area.place_file().read_text() if area.place_file().exists() else ""
+    return area.playback.restored(area.session_file().read_text(), place)[:3]
 
 
 def test_file_queue_builds_each_file_once_across_batches(music_area, monkeypatch):
