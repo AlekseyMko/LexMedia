@@ -12,8 +12,12 @@ LOGIN = "System.LogOff"  # the window alone lets nobody back into the profile th
 class Kodi:
     """One session: what the helper keeps on the Home window lives as long as Kodi."""
 
-    def __init__(self, asks=True, skin="skin.lexmedia"):
-        self.asks, self.skin, self.home, self.logins = asks, skin, {}, 0
+    def __init__(self, asks=True, skin="skin.lexmedia", login_screen=False):
+        self.asks, self.skin, self.login_screen, self.home, self.logins = asks, skin, login_screen, {}, 0
+
+    def holds(self, condition):
+        facts = {"Skin.HasSetting(ask_profile)": self.asks, "System.HasLoginScreen": self.login_screen}
+        return all(facts.get(fact.lstrip("!"), False) != fact.startswith("!") for fact in condition.split(" + "))
 
 
 @pytest.fixture
@@ -38,7 +42,7 @@ def helper_starts(monkeypatch, tmp_path):
         xbmc = sys.modules["xbmc"]
         xbmc.Monitor = type("Monitor", (), {"waitForAbort": lambda self, _: True})
         xbmc.getSkinDir = lambda: kodi.skin
-        xbmc.getCondVisibility = lambda condition: condition == "Skin.HasSetting(ask_profile)" and kodi.asks
+        xbmc.getCondVisibility = kodi.holds
         xbmc.executebuiltin = done.append
         sys.modules["xbmcgui"].WindowXMLDialog = object
         sys.modules["xbmcvfs"].translatePath = lambda _: str(tmp_path)
@@ -78,7 +82,14 @@ def test_a_music_queue_put_away_between_two_starts_brings_no_question(helper_sta
     assert "lm.session" not in kodi.home, "it names the song of the queue"
 
 
-@pytest.mark.parametrize("change", [{"asks": False}, {"skin": "skin.estuary"}])
+def test_kodis_own_login_screen_is_the_only_question(helper_starts):
+    kodi = Kodi(login_screen=True)
+    helper_starts(kodi)
+    helper_starts(kodi)
+    assert kodi.logins == 0
+
+
+@pytest.mark.parametrize("change",[{"asks": False}, {"skin": "skin.estuary"}])
 def test_a_profile_loaded_later_does_not_ask_what_the_start_did_not(helper_starts, change):
     kodi = Kodi(**change)
     helper_starts(kodi)
