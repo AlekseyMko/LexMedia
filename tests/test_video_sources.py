@@ -45,7 +45,7 @@ def test_sources_are_discovered_and_restricted_to_indexed_library_media(area, mo
         if method == "VideoLibrary.GetMovies":
             return {"movies": [] if params["filter"]["operator"] == "is" else [{"file": "smb://nas/share/film.mkv"}]}
         if method == "VideoLibrary.GetEpisodes":
-            return {"episodes": [{"file": "D:\\Videos\\Show\\S01E01.mkv"}]}
+            return {"episodes": [{"file": "D:\\Videos\\Show\\S01E01.mkv", "tvshowid": 1, "showtitle": "Show", "season": 1, "episode": 1}]}
 
     monkeypatch.setattr(area.kodi, "call", call)
     assert [entry["label"] for entry in area.video_sources(area.folder_index(area.source_paths("movies")))] == ["NAS"]

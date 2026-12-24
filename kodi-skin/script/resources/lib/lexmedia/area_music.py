@@ -33,17 +33,18 @@ DATA = "special://profile/addon_data/script.lexmedia/"
 BLURS = 40
 PLAY_STEPS = 200
 STATION_STEPS = 40
+TOLD_STEPS = 12
 TAB, PLAY, LISTEN = 512, 601, 604
 ALL_TRACKS = tag_music.address("tracks")
 RADIO_GROUPS = "pvr://channels/radio/"
 FAVOURITES_TEXT = 1036  # Kodi's word for favourites
 RADIO_SORTS = {"name": (46, 551), "number": (47, 549), "played": (41, 568)}
 PAGE_SONGS = []
-SESSION_LOCK = threading.RLock()
+SESSION_LOCK, ECHOES_LOCK = threading.RLock(), threading.Lock()
 SESSION = {"stamp": None, "kept": None}  # the kept queue as it was read from this state of its file
 # due: the music queue has waited, so its song goes on when it starts. cleared: it was emptied since a song last played. clears: how often it was
-# emptied. coming: the kept queue is on its way into Kodi's.
-WAITING = {"due": False, "cleared": False, "clears": 0, "coming": False}
+# emptied. echoes: how many of these Kodi has yet to tell of. coming: the kept queue is on its way into Kodi's.
+WAITING = {"due": False, "cleared": False, "clears": 0, "echoes": 0, "coming": False}
 
 
 def say():
@@ -91,8 +92,7 @@ def read_json(name):
 
 
 def write_json(name, value):
-    data_file(name).parent.mkdir(parents=True, exist_ok=True)
-    data_file(name).write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
+    profile_files.replace_contents(data_file(name), json.dumps(value, ensure_ascii=False).encode())
 
 
 def music_sources():
@@ -122,7 +122,7 @@ def native_folder_tile(folder, entry=None, subtitle=""):
     entry = entry or {}
     art = entry.get("art") or {}
     return {"label": music.path_title(folder), "path": music.slash(folder),
-            "cover": art.get("thumb") or entry.get("thumbnail") or "", "subtitle": subtitle, "added": 0}
+            "cover": art.get("thumb") or entry.get("thumbnail") or "", "subtitle": subtitle, "changed": entry.get("lastmodified", "")}
 
 
 def native_root_tiles(roots):
@@ -132,8 +132,8 @@ def native_root_tiles(roots):
             rows.append(native_folder_tile(root))
             continue
         parent = os.path.normpath(root)
-        folders, first, count = [], None, 0
-        for entry in native_music_files(music.slash(root), ["art", "thumbnail"]):
+        folders, tracks = [], []
+        for entry in native_music_files(music.slash(root), ["art", "thumbnail", "lastmodified"]):
             path = entry.get("file", "").rstrip("/\\")
             if (not path or os.path.dirname(path) != parent or path != os.path.normpath(path)
                     or os.path.basename(path).startswith(".")):
@@ -141,10 +141,10 @@ def native_root_tiles(roots):
             if entry.get("filetype") == "directory":
                 folders.append(native_folder_tile(path, entry))
             elif entry.get("filetype") == "file" and music.is_audio(path):
-                count += 1
-                first = first or entry
-        if count:
-            rows.append(native_folder_tile(root, first, "" if folders else music.counted(count, say(), "tracks")))
+                tracks.append(entry)
+        if tracks:
+            newest = max(track.get("lastmodified", "") for track in tracks)
+            rows.append(native_folder_tile(root, {**tracks[0], "lastmodified": newest}, "" if folders else music.counted(len(tracks), say(), "tracks")))
         elif not folders:
             rows.append(native_folder_tile(root))
         rows.extend(folders)
@@ -730,6 +730,11 @@ def remember_page(song=""):
         remember_source(home.getProperty("lm.page.title") if home.getProperty("lm.page.path") == path else music.path_title(path), path)
 
 
+def queue_size():
+    """With everything that was just added or removed. Kodi's label may still tell the length before that."""
+    return kodi.call("Playlist.GetProperties", {"playlistid": QUEUE, "properties": ["size"]}).get("size", 0)
+
+
 def queue_up(files, shuffled=False, source="", first=0, song_ids=None):
     """The first songs play while the rest is added. Something else that was played meanwhile keeps its queue. With `song_ids` only the first
     of the files is needed."""
@@ -741,25 +746,27 @@ def queue_up(files, shuffled=False, source="", first=0, song_ids=None):
         if xbmc.getCondVisibility("Player.HasAudio"):
             kodi.call("Player.Stop", {"playerid": PLAYER})
         clear_queue()
-        added = FIRST_BATCH
-        while added <= first:
-            added += BATCH
-        kodi.call("Playlist.Add", {"playlistid": QUEUE, "item": items[:added]})
+        clears = WAITING["clears"]
+        place, added = queue.begun(lambda part: kodi.call("Playlist.Add", {"playlistid": QUEUE, "item": part}), queue_size, items, first, FIRST_BATCH)
         if source:
             remember_source(source, song=files[0])
         else:
             remember_page(files[0])
-        kodi.call("Player.Open", {"item": {"playlistid": QUEUE, "position": first}, "options": {"shuffled": False, **playback.shuffle_options(xbmc.getCondVisibility("Skin.HasSetting(shuffle_from_start)"))}})
+        kodi.call("Player.Open", {"item": {"playlistid": QUEUE, "position": place}, "options": {"shuffled": False, **playback.shuffle_options(xbmc.getCondVisibility("Skin.HasSetting(shuffle_from_start)"))}})
+        length = queue_size()
     if shuffled:
         kodi.call("Player.SetShuffle", {"playerid": PLAYER, "shuffle": True})
         wait_for(lambda: xbmc.getCondVisibility("Playlist.IsRandom(music)"))
-    token = os.urandom(8).hex()
-    kodi.home().setProperty("lm.queue", token)
+    monitor = xbmc.Monitor()
     for start in range(added, len(items), BATCH):
-        grown = wait_for(lambda: label("Playlist.Length(music)") == str(start))
-        if not grown or kodi.home().getProperty("lm.queue") != token:
-            return
-        kodi.call("Playlist.Add", {"playlistid": QUEUE, "item": items[start:start + BATCH]})
+        # Another length may mean another queue: Kodi tells of an emptied one only a moment later.
+        kodi.wait_for(lambda: queue_size() == length, TOLD_STEPS)
+        with SESSION_LOCK:
+            if monitor.abortRequested() or WAITING["clears"] != clears:
+                return
+            batch = items[start:start + BATCH]
+            length = queue_size() + len(batch)
+            kodi.call("Playlist.Add", {"playlistid": QUEUE, "item": batch})
     keep("queue")
 
 
@@ -1368,14 +1375,15 @@ def queue_choice(what):
 
 def queue_clear(value=""):
     """Clear queue keeps the song that plays; Kodi's own button would stop the music."""
-    length = int(label("Playlist.Length(music)") or 0)
     if not music_plays():
         clear_queue()
         keep("queue")
         return
-    for place in queue.upcoming(length, current_place()):
-        kodi.call("Playlist.Remove", {"playlistid": QUEUE, "position": place})
-    keep("queue")
+    with SESSION_LOCK:
+        WAITING["clears"] += 1
+        length = int(label("Playlist.Length(music)") or 0)
+        kodi.call_each("Playlist.Remove", [{"playlistid": QUEUE, "position": place} for place in queue.upcoming(length, current_place())])
+        keep("queue")
 
 
 def remove_row(row):
@@ -1676,13 +1684,25 @@ def music_wait(value=""):
 
 
 def queue_cleared():
+    """Kodi tells of every queue with songs that was emptied, so of the ones emptied by the helper too."""
+    with ECHOES_LOCK:
+        ours = WAITING["echoes"] > 0
+        WAITING["echoes"] -= ours
+    if not ours:
+        another_queue()
+
+
+def another_queue():
     """What is played after this is another queue, even with the same songs in it."""
     WAITING.update(due=False, cleared=True, clears=WAITING["clears"] + 1)
 
 
 def clear_queue():
     with SESSION_LOCK:
-        queue_cleared()
+        another_queue()
+        size = queue_size()
+        with ECHOES_LOCK:
+            WAITING["echoes"] += size > 0
         kodi.call("Playlist.Clear", {"playlistid": QUEUE})
 
 
@@ -1872,6 +1892,10 @@ def session_file():
     return data_file("session.json")
 
 
+def place_file():
+    return data_file("place.json")
+
+
 def last_file():
     return data_file("last.json")
 
@@ -1966,23 +1990,38 @@ def stamp(file):
 
 
 def read_session():
-    """The kept queue. It is asked for many times in a row, so the file is read again only when it has changed."""
+    """The kept queue. It is asked for many times in a row, so the files are read again only when they have changed."""
     with SESSION_LOCK:
         try:
-            if SESSION["stamp"] != stamp(session_file()):
-                SESSION["kept"] = playback.restored(session_file().read_text(encoding="utf-8"))
-                SESSION["stamp"] = stamp(session_file())
-                if SESSION["kept"] and not all(music.session_safe(name) for name in SESSION["kept"].files):
+            if SESSION["stamp"] != session_stamp():
+                place = profile_files.file_contents(place_file()) or b""
+                found = playback.restored(session_file().read_text(encoding="utf-8"), place.decode("utf-8", "replace"))
+                kept = found and playback.only(found, music.session_safe)
+                if found and not kept:
                     music_forget()
                     return None
+                if kept != found:
+                    write_session(kept)
+                else:
+                    SESSION.update(stamp=session_stamp(), kept=kept)
         except OSError:
             return None
         return SESSION["kept"]
 
 
-def write_session(kept):
-    profile_files.replace_contents(session_file(), playback.session(*kept).encode())
-    SESSION.update(stamp=stamp(session_file()), kept=kept)
+def session_stamp():
+    return stamp(session_file()), place_file().exists() and stamp(place_file())
+
+
+def write_session(kept, before=None):
+    """The queue is written when it is another one than `before`, else only the place in it. It has the place too and a name of its own, so it is whole
+    without the file of the place, and a place kept in another queue does not count."""
+    if before and before.queue and kept == before._replace(at=kept.at, seconds=kept.seconds):
+        profile_files.replace_contents(place_file(), playback.place(kept).encode())
+    else:
+        kept = kept._replace(queue=uuid.uuid4().hex)
+        profile_files.replace_contents(session_file(), playback.session(kept).encode())
+    SESSION.update(stamp=session_stamp(), kept=kept)
 
 
 def keep(value="", reset=False):
@@ -2000,11 +2039,6 @@ def keep(value="", reset=False):
             return
         items = [item for item in result.get("items", []) if item.get("file")]
         files, numbers = [item["file"] for item in items], [item.get("id", 0) for item in items]
-        if not all(music.session_safe(name) for name in files) or plays and not music.session_safe(path):
-            music_forget()
-            if plays:
-                forget_last()
-            return
         kept = read_session()
         seconds = 0
         if not plays:
@@ -2024,18 +2058,24 @@ def keep(value="", reset=False):
             music_forget()
             mark_waiting(-1)
             return
+        now_kept = playback.only(playback.Kept(files, at, seconds, numbers if any(numbers) else [], first, kept.queue if kept else ""), music.session_safe)
+        if not now_kept:
+            music_forget()
+            if plays:
+                forget_last()
+            return
         if not plays and at >= 0:
             mark_waiting(first + at)
         if 0 <= at < len(files):
-            if plays and (files[at] != path or goes_on(kept, files, at, seconds, total)):
+            itself = music.session_safe(files[at])
+            if plays and (files[at] != path or itself and goes_on(kept, now_kept.files, now_kept.at, seconds, total)):
                 return
-            now_kept = playback.Kept(files, at, seconds, numbers if any(numbers) else [], first)
             if kept != now_kept:
-                write_session(now_kept)
-            if plays:
+                write_session(now_kept, kept)
+            if plays and itself:
                 remember_playing(seconds, total, files)
-            elif not xbmc.getCondVisibility("PVR.IsPlayingRadio") and read_last().get("kind") != "radio":
-                remember_waiting(first + at)
+            elif plays or not xbmc.getCondVisibility("PVR.IsPlayingRadio") and read_last().get("kind") != "radio":
+                remember_waiting(now_kept.first + now_kept.at)
         if plays:
             tell(session=path, session_length=size, session_position=position, session_seconds=str(seconds), session_next=str(seconds + playback.SESSION_INTERVAL))
 
@@ -2046,6 +2086,7 @@ def music_forget():
         if read_last().get("kind") == "music":
             forget_last()
         session_file().unlink(missing_ok=True)
+        place_file().unlink(missing_ok=True)
         kodi.home().clearProperty("lm.session")
         kodi.home().clearProperty("lm.session.length")
         kodi.home().clearProperty("lm.session.position")

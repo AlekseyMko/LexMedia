@@ -72,6 +72,7 @@ def test_a_show_page_counts_only_the_episodes_of_the_chosen_folders(areas, monke
     monkeypatch.setattr(areas.library, "describe_similar", Mock())
     monkeypatch.setattr(areas.library, "describe_streams", Mock())
     monkeypatch.setattr(areas.library, "skin_string", lambda name: "")
+    monkeypatch.setattr(areas.library.xbmc, "getLocalizedString", str, raising=False)  # another test may have brought the module with an xbmc of its own
     areas.library.describe_show({"kind": "tvshow", "id": 7}, areas.library.titles.texts("en"), None, areas.library.put)
     assert (described[0]["episode"], described[0]["watchedepisodes"]) == (4, 2)
     assert home["lm.season.0.state"] == "10" and "lm.season.2.id" not in home
@@ -92,7 +93,7 @@ def test_playlist_rows_carry_their_stamp(areas, monkeypatch):
     monkeypatch.setattr(areas.library.kodi, "spoken", lambda: "en")
     monkeypatch.setattr(areas.library.kodi, "home", Properties)
     monkeypatch.setattr(areas.library, "playlist_items", lambda path, music: [{"title": "Film", "file": "/film.mkv"}])
-    monkeypatch.setattr(areas.library, "put_rows", lambda name, found, limit: rows.extend(found))
+    monkeypatch.setattr(areas.library.kodi, "write_rows", lambda name, found, fields: rows.extend(found))
     stamp, count = areas.library.playlist_read_rows()
     assert count == 1 and rows[0]["name"] == "Film" and rows[0]["stamp"] == stamp
 

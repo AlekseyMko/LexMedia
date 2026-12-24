@@ -1,0 +1,238 @@
+"""An empty library offers Files, and the focus finds it there and leaves it when the library fills."""
+import re
+import xml.etree.ElementTree as ET
+
+import pytest
+from test_home_focus_after_menu import ALBUMS_KNOWN, CONTINUE_EMPTY, HOME, NEVER_LEFT, NO_ALBUMS, NOT_LISTED, RADIO, WAITS_FOR_NOTHING, filled, holds, lands, left_on, loading, value
+from test_ready_signal import built_timers, pending_condition, source_timers
+
+EMPTY = (CONTINUE_EMPTY, NO_ALBUMS, ALBUMS_KNOWN)
+FIRST_CHIP = ("Control.HasFocus(111)", "String.IsEmpty(Skin.String(library_order))")
+FRESH = ("String.IsEmpty(Window(home).Property(lm.row))", "String.IsEmpty(Window(home).Property(lm.home.moved))")
+LIBRARY = "Window.IsActive(1140)"
+BROWSE, FILMS = "String.IsEmpty(Skin.String(library_tab))", "String.IsEmpty(Skin.String(library))"
+NO_FILTER = "String.IsEmpty(Window(home).Property(lm.filters.movies))"
+NO_LETTER = "String.IsEmpty(Window(home).Property(lm.lettered))"
+NOTHING_HELD = "String.IsEmpty(Window(home).Property(lm.held.movies))"
+NO_FILMS = (BROWSE, FILMS, NO_FILTER, NO_LETTER)
+CHIPS, PILL_SEEN = "ControlGroup(5110).HasFocus", "Control.IsVisible(992)"
+LOST_ROW, LOST_GRID = "Skin.TimerIsRunning(lm_home_lost)", "Skin.TimerIsRunning(lm_library_lost)"
+
+
+def goes_to(skin_built, area, action, *true):
+    """Where SetFocus leads: a control or what a variable says."""
+    target = re.fullmatch(r"SetFocus\((.*)\)", action)[1]
+    while name := re.fullmatch(r"\$VAR\[(\w+)\]", target):
+        target = value(skin_built, area, name[1], *true)
+    return target
+
+
+def pill(window, ident):
+    return next({one.get("name"): one.text for one in item.findall("param")} for item in window.iter("include")
+                if item.get("content") == "LM_FilesPill" and item.findtext("param[@name='id']") == ident)
+
+
+def shared(skin_built, name):
+    return ET.parse(skin_built / "xml/Includes_LexMedia_Library.xml").find(f"include[@name='{name}']")
+
+
+def test_the_button_opens_files_and_is_as_wide_as_its_text_in_the_middle(skin_built):
+    row = shared(skin_built, "LM_FilesPill").find("definition/control")
+    texts = ET.parse(skin_built / "xml/Home.xml").find(".//control[@id='5000']/control[@id='140']/control[@type='label']")
+    assert (row.get("type"), row.findtext("align")) == ("grouplist", "center")
+    assert [row.findtext(side) for side in ("left", "width")] == [texts.findtext(side) for side in ("left", "width")], "under the middle of the text above it"
+    chip, = row.findall("include[@content='LM_IconChip']")
+    given = {one.get("name"): one.text for one in chip.findall("param")}
+    assert (given["label"], given["icon"], given["click"]) == ("$LOCALIZE[744]", "lexmedia/icons/Folder.png", "NotifyAll(script.lexmedia,files)")
+    assert next(shared(skin_built, "LM_IconChip").iter("width")).text == "30"
+    assert shared(skin_built, "LM_IconChip").findtext(".//control[@type='button']/width") == "auto"
+
+
+def test_empty_home_has_a_button_that_opens_files(skin_built):
+    home = ET.parse(skin_built / "xml/Home.xml").getroot()
+    assert pill(home.find(".//control[@id='5000']/control[@id='140']"), "141")  # Right from the side menu goes to 5000
+
+
+def test_the_button_is_on_the_way_down_from_the_chips_and_back_up(skin_built):
+    assert value(skin_built, "Home", "LM_HomeBelow_110", *EMPTY) == "141"
+    assert value(skin_built, "Home", "LM_HomeBelow_110", *EMPTY, filled(103)) == "103"
+    assert pill(ET.parse(skin_built / "xml/Home.xml").getroot(), "141")["up"] == "110"
+
+
+@pytest.mark.parametrize("true, place", [
+    pytest.param([*EMPTY], "141", id="nothing is there"),
+    pytest.param([CONTINUE_EMPTY, NO_ALBUMS], None, id="the albums are not looked at yet"),
+    pytest.param([*EMPTY, NOT_LISTED], None, id="the films to continue are not looked at yet"),
+    pytest.param([*EMPTY, loading(103)], None, id="the films still come"),
+    pytest.param([*EMPTY, filled(103)], None, id="there are films"),
+    pytest.param([filled(101)], "101,0,absolute", id="a film to continue"),
+])
+def test_the_first_focus_of_an_empty_home_is_the_button(skin_built, true, place):
+    timer = built_timers(skin_built)["lm_first_focus"]
+    if not holds(timer.findtext("start"), HOME, *FRESH, *FIRST_CHIP, *true):
+        assert place is None
+        return
+    assert goes_to(skin_built, "Home", timer.findtext("onstart"), *true) == place
+
+
+def test_the_first_focus_does_not_come_back_from_a_chip(skin_built):
+    moved = [HOME, *FIRST_CHIP, *EMPTY, FRESH[1]]
+    timer = source_timers()["lm_first_focus"]
+    assert not holds(timer.findtext("start"), *moved) and not holds(pending_condition(timer), *moved)
+    button = pill(ET.parse(skin_built / "xml/Home.xml").getroot(), "141")
+    focused = [button.get(one.text[7:-1]) for one in shared(skin_built, "LM_FilesPill").iter("onfocus") if one.text.startswith("$PARAM[")]
+    assert focused == ["SetProperty(lm.row,141,home)", "SetProperty(lm.home.row,141,home)"]
+
+
+@pytest.mark.parametrize("true, place", [
+    pytest.param([left_on(141), *EMPTY], "141", id="left on the button"),
+    pytest.param([left_on(110), *EMPTY], "110", id="left on the chips"),
+    pytest.param([NEVER_LEFT, *EMPTY], "141", id="never left"),
+    pytest.param([left_on(141), CONTINUE_EMPTY, filled(103)], "110", id="films have come"),
+    pytest.param([left_on(141), *EMPTY, WAITS_FOR_NOTHING], None, id="the menu was opened with Left"),
+])
+def test_home_comes_back_to_the_button(skin_built, true, place):
+    assert lands(skin_built, *true) == place
+
+
+def library(skin_built):
+    return ET.parse(skin_built / "xml/Custom_1140_LexMediaLibrary.xml").getroot()
+
+
+@pytest.mark.parametrize("true, icon, files", [
+    pytest.param([*NO_FILMS], "Movie", True, id="no films"),
+    pytest.param([BROWSE, "String.IsEqual(Skin.String(library),shows)", NO_FILTER.replace("movies", "shows"), NO_LETTER], "Tv", True, id="no shows"),
+    pytest.param([BROWSE, FILMS, NO_LETTER], "FilterAlt", False, id="a filter hides them"),
+    pytest.param([BROWSE, FILMS, NO_FILTER], "FilterAlt", False, id="no film under the letter"),
+    pytest.param(["String.IsEqual(Skin.String(library_tab),collections)", FILMS, NO_FILTER, NO_LETTER], "Collections", False, id="no collections"),
+    pytest.param([*NO_FILMS, loading(50)], None, False, id="Kodi still looks"),
+    pytest.param([*NO_FILMS, filled(50)], None, False, id="there are films"),
+])
+def test_a_library_shows_a_filter_only_when_there_is_one_and_files_when_it_is_empty(skin_built, true, icon, files):
+    window = library(skin_built)
+    empty = next(group for group in window.iter("control") if any(one.text == "$VAR[LM_EmptyIcon]" for one in group.findall("control/texture")))
+    button = pill(empty, "992")
+    assert holds(empty.findtext("visible"), LIBRARY, *true) == (icon is not None)
+    assert holds(button["visible"], *true) == files
+    if icon:
+        shown = value(skin_built, "Library", "LM_EmptyIcon", *true)
+        if shown == "$VAR[LM_LibraryIcon]":
+            shown = value(skin_built, "Library", "LM_LibraryIcon", *true)
+        assert shown == f"lexmedia/icons/{icon}.png"
+
+
+@pytest.mark.parametrize("true, place", [([], "992"), ([filled(50)], "50,0,absolute"), ([loading(50)], "50,0,absolute")])
+def test_down_from_the_head_of_a_library_reaches_files(skin_built, true, place):
+    known = [*NO_FILMS, *true]
+    includes = ET.parse(skin_built / "xml/Includes_LexMedia_Library.xml").getroot()
+    own = ["![$PARAM[own]]", "$PARAM[own]"]
+    for name in ("LM_HeaderChip", "LM_PlainChip"):
+        ways = [way for way in includes.find(f"include[@name='{name}']").iter("ondown")
+                if holds(way.get("condition").replace(own[0], "true").replace(own[1], "false"), "true", *known)]
+        assert [goes_to(skin_built, "Library", way.text, *known) for way in ways] == [place]
+    assert value(skin_built, "Library", "LM_BelowHeader", *known) == place
+    head = next(group for group in includes.iter("control") if group.get("id") == "310")
+    first = next(way.text for way in head.findall("ondown") if holds(way.get("condition"), "true", *known))
+    assert first == place.split(",")[0]
+    assert pill(library(skin_built), "992")["up"] == "302"
+
+
+@pytest.mark.parametrize("true, moves", [([], False), ([loading(50)], False), ([filled(50)], True)])
+def test_the_focus_goes_from_files_to_the_films_that_have_come(skin_built, true, moves):
+    timer = built_timers(skin_built)["lm_library_filled"]
+    known = [LIBRARY, "Control.HasFocus(992)", *NO_FILMS, *true]
+    assert holds(timer.findtext("start"), *known) == moves and holds(timer.findtext("stop"), *known) != moves
+    assert timer.findtext("onstart") == "SetFocus(50,0,absolute)"
+
+
+@pytest.mark.parametrize("true, place", [
+    pytest.param([filled(50), PILL_SEEN], None, id="there are films"),
+    pytest.param([NOTHING_HELD, PILL_SEEN], "992", id="all films have gone"),
+    pytest.param([NOTHING_HELD], None, id="the button is not there yet, and Kodi gives no focus to what is not seen"),
+    pytest.param([PILL_SEEN], None, id="Kodi has not brought the films again yet"),
+    pytest.param([NOTHING_HELD, PILL_SEEN, loading(50)], None, id="Kodi still looks"),
+])
+def test_the_focus_goes_from_the_empty_grid_to_files(skin_built, true, place):
+    timer = built_timers(skin_built)["lm_library_emptied"]
+    known = [LIBRARY, "ControlGroup(310).HasFocus", *NO_FILMS, *true]
+    assert not holds(timer.findtext("start"), *known), "the viewer went to the head"
+    known.append(LOST_GRID)
+    moves = holds(timer.findtext("start"), *known)
+    assert moves == (place is not None) and holds(timer.findtext("stop"), *known) != moves
+    assert timer.findtext("onstart") == "SetFocus(992)"
+
+
+def taken_from(timers, held, lost, group, *true):
+    """Whether the timer of the focus on a list tells, as it ends, that the list has gone, and whether that is remembered while the focus is where Kodi put it."""
+    assert holds(timers[held].findtext("stop"), *true)
+    told = [way.text for way in timers[held].findall("onstop") if holds(way.get("condition"), *true)] == [f"Skin.TimerStart({lost})"]
+    assert not holds(timers[lost].findtext("stop"), *true, group) and holds(timers[lost].findtext("stop"), *true) and timers[lost].find("start") is None
+    return told
+
+
+def test_kodi_takes_the_focus_from_an_empty_grid_and_the_skin_remembers_it(skin_built):
+    """In the picture in which the last card goes Kodi gives the focus to the first control of the window."""
+    timers = built_timers(skin_built)
+    assert holds(timers["lm_library_grid"].findtext("start"), LIBRARY, "Control.HasFocus(50)")
+    assert taken_from(timers, "lm_library_grid", "lm_library_lost", "ControlGroup(310).HasFocus", LIBRARY)
+    assert not taken_from(timers, "lm_library_grid", "lm_library_lost", "ControlGroup(310).HasFocus", LIBRARY, filled(50)), "the viewer went to the head"
+
+
+def on_row(row):
+    return f"String.IsEqual(Window(home).Property(lm.row),{row})"
+
+
+@pytest.mark.parametrize("row", [101, 102, 103, 104, 105, 106])
+def test_kodi_takes_the_focus_from_a_row_that_goes_and_the_skin_remembers_it(skin_built, row):
+    timers = built_timers(skin_built)
+    there = {101: (NO_ALBUMS,), 104: (CONTINUE_EMPTY,), 105: (*EMPTY, filled(105), RADIO)}.get(row, (*EMPTY, filled(row)))
+    assert holds(timers["lm_home_row"].findtext("start"), HOME, f"Control.HasFocus({row})")
+    assert taken_from(timers, "lm_home_row", "lm_home_lost", CHIPS, HOME, on_row(row), *EMPTY)
+    assert not taken_from(timers, "lm_home_row", "lm_home_lost", CHIPS, HOME, on_row(row), *there), "the viewer went to the chips"
+    assert not taken_from(timers, "lm_home_row", "lm_home_lost", CHIPS, HOME, on_row(row), *EMPTY, NOT_LISTED), "Home has just opened"
+
+
+@pytest.mark.parametrize("true, place", [
+    pytest.param([*EMPTY, "Control.IsVisible(140)"], "141", id="everything has gone"),
+    pytest.param([*EMPTY], None, id="the button is not there yet"),
+    pytest.param([NO_ALBUMS, ALBUMS_KNOWN], "101,0,absolute", id="films to continue are left"),
+    pytest.param([*EMPTY, filled(106)], "106", id="the shows are left"),
+    pytest.param([CONTINUE_EMPTY], "104", id="the albums are left"),
+])
+def test_the_focus_of_home_goes_from_a_row_that_has_gone_to_what_is_left(skin_built, true, place):
+    timer = built_timers(skin_built)["lm_home_focus"]
+    known = [HOME, CHIPS, *true]
+    assert not holds(timer.findtext("start"), *known), "the viewer went to the chips"
+    known.append(LOST_ROW)
+    moves = holds(timer.findtext("start"), *known)
+    assert moves == (place is not None) and holds(timer.findtext("stop"), *known) != moves
+    if moves:
+        assert goes_to(skin_built, "Home", timer.findtext("onstart"), *known) == place
+
+
+@pytest.mark.parametrize("true, place", [
+    pytest.param([*EMPTY], None, id="still empty"),
+    pytest.param([*EMPTY, loading(102), loading(103)], None, id="Kodi looks again"),
+    pytest.param([CONTINUE_EMPTY, NO_ALBUMS, filled(103)], "103", id="films have come"),
+    pytest.param([CONTINUE_EMPTY, NO_ALBUMS, filled(103), loading(105)], "103", id="without radio Kodi never looks for the stations"),
+    pytest.param([CONTINUE_EMPTY, NO_ALBUMS, filled(103), loading(105), "PVR.HasRadioChannels"], None, id="the stations still come"),
+    pytest.param([CONTINUE_EMPTY, NO_ALBUMS, filled(103), loading(102), "Skin.HasSetting(hide_cartoons)"], "103", id="nor for a hidden library"),
+])
+def test_the_focus_leaves_the_button_with_it(skin_built, true, place):
+    timer = built_timers(skin_built)["lm_home_focus"]
+    moves = holds(timer.findtext("start"), HOME, "Control.HasFocus(141)", *true)
+    assert moves == (place is not None) and holds(timer.findtext("stop"), HOME, "Control.HasFocus(141)", *true) != moves
+    if moves:
+        assert goes_to(skin_built, "Home", timer.findtext("onstart"), *true) == place
+
+
+def test_a_row_of_buttons_has_its_own_ways_to_the_sides(skin_built):
+    """Kodi takes Left and Right of what stands in a horizontal list from the list, and what the button says of them counts for nothing."""
+    wrong = []
+    for file in sorted((skin_built / "xml").glob("*.xml")):
+        for row in ET.parse(file).getroot().iter("control"):
+            if row.get("type") == "grouplist" and row.findtext("orientation") == "horizontal":
+                named = {(way, one.text) for child in row if child.tag in ("control", "include") for way in ("onleft", "onright") for one in child.findall(way) if (one.text or "").isdigit()}
+                own = {(way, one.text) for way in ("onleft", "onright") for one in row.findall(way)}
+                wrong += [(file.name, row.get("id"), *way) for way in named - own if way[1] in ("9000", "9001")]
+    assert wrong == []

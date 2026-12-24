@@ -33,6 +33,15 @@
 		<onstart condition="!String.IsEmpty(Window(home).Property(lm.before.bar))">SetFocus($INFO[Window(home).Property(lm.before.bar)])</onstart>
 		<onstart condition="String.IsEmpty(Window(home).Property(lm.before.bar))">Action(Up)</onstart>
 	</timer>
+	<repeat row="101..106">
+	<timer>
+		<name>lm_home_came_[[row]]</name>
+		<description>Runs as long as the row is there. A row that comes pushes the rows below it down: the control with the focus is given it again, and Kodi scrolls to it</description>
+		<start>Window.IsActive(home) + !System.HasActiveModalDialog + [[part_is_there(row)]]</start>
+		<stop>Window.IsActive(home) + !System.HasActiveModalDialog + ![ [[part_is_there(row)]] ]</stop>
+		<onstart condition="ControlGroup(5000).HasFocus + !Control.HasFocus(141)">SetFocus($INFO[System.CurrentControlID])</onstart>
+	</timer>
+	</repeat>
 	<timer>
 		<name>lm_bar_out</name>
 		<description>The focus has left the bar: Back no longer returns to the place before it</description>

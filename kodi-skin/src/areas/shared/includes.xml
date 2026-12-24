@@ -60,9 +60,10 @@
 		</definition>
 	</include>
 	<include name="LM_PageBack">
-		<description>Back that comes as an action (Kodi's own keys, a gamepad, a phone) goes the way of the Back key on the page of a title, one page down the pile. Kodi asks only the control with the focus, so every one there has this. Some are in other windows too, where Back stays as it is.</description>
+		<description>Back that comes as an action (Kodi's own keys, a gamepad, a phone) goes the way of the Back key on the page of a title, one page down the pile, and in the editor, which asks about changes. Kodi asks only the control with the focus, so every one there has this. Some are in other windows too, where Back stays as it is.</description>
 		<definition>
 			<onback condition="Window.IsActive(1141)">9990</onback>
+			<onback condition="Window.IsActive(1144)">9990</onback>
 		</definition>
 	</include>
 	<expression name="lm_covered">Window.IsActive(movieinformation) | Window.IsActive(musicinformation) | Window.IsActive(songinformation) | Window.IsActive(addoninformation) | Window.IsActive(pvrguideinfo)</expression>
@@ -119,7 +120,13 @@
 	<variable name="LM_WideArt">
 		<value>$INFO[ListItem.Art(thumb)]</value>
 	</variable>
+	<variable name="LM_StepIcon">
+		<description>"Back" stands above the rows of a page and "Load more" below them.</description>
+		<value condition="!String.IsEmpty(ListItem.Property(turn)) + Integer.IsEqual(ListItem.CurrentItem,1)">lexmedia/icons/ChevronLeft.png</value>
+		<value condition="!String.IsEmpty(ListItem.Property(turn))">lexmedia/icons/ChevronRight.png</value>
+	</variable>
 	<variable name="LM_PlaceholderVideo">
+		<value condition="!String.IsEmpty(ListItem.Property(turn))">$VAR[LM_StepIcon]</value>
 		<value condition="String.IsEqual(ListItem.DBType,tvshow) | String.IsEqual(ListItem.DBType,season) | String.IsEqual(ListItem.DBType,episode)">lexmedia/icons/Tv.png</value>
 		<value condition="String.IsEqual(ListItem.DBType,set)">lexmedia/icons/VideoLibrary.png</value>
 		<value condition="String.IsEqual(ListItem.DBType,artist)">lexmedia/icons/Mic.png</value>
@@ -279,7 +286,9 @@
 	</repeat>
 	</repeat>
 
+	<expression name="lm_leave_asks">Window.IsActive(1144) + !String.IsEmpty(Window(home).Property(lm.ed.dirty))</expression>
 	<include name="LM_MenuItem">
+		<description>An entry of the side menu. Out of Edit details with changes it only asks, and after a yes the helper clicks it again.</description>
 		<param name="visible">true</param>
 		<param name="current">false</param>
 		<param name="plain">true</param>
@@ -352,20 +361,21 @@
 					<texturefocus/>
 					<texturenofocus/>
 					<label/>
-					<onclick>ClearProperty(lm.menu.last,home)</onclick>
-					<onclick>ClearProperty(lm.from,home)</onclick>
-				<onclick>ClearProperty(lm.before.bar,home)</onclick>
-					<onclick>$PARAM[pre]</onclick>
-					<onclick condition="[$PARAM[current]] + [$PARAM[popif]]">$PARAM[pop]</onclick>
-					<onclick condition="[$PARAM[current]] + [$PARAM[popif]]">$PARAM[pop2]</onclick>
-					<onclick condition="$PARAM[plain] + ![$PARAM[leftif]]">$PARAM[click]</onclick>
-					<onclick condition="$PARAM[plain] + [$PARAM[thenif]] + ![$PARAM[leftif]]">$PARAM[then]</onclick>
-					<onclick condition="$PARAM[plain] + [$PARAM[insideif]] + ![$PARAM[leftif]]">$PARAM[inside]</onclick>
-					<onclick condition="$PARAM[plain] + [$PARAM[leftif]]">$PARAM[left]</onclick>
-					<onclick condition="[$PARAM[current]] + [$PARAM[topif]]">$PARAM[top]</onclick>
-					<onclick condition="[$PARAM[current]] + [$PARAM[topif]]">$PARAM[top2]</onclick>
-					<onclick condition="![$PARAM[plain]]">ClearProperty(lm.menu,home)</onclick>
-					<onclick condition="![$PARAM[plain]]">ActivateWindow(MusicPlaylist)</onclick>
+					<onclick condition="$EXP[lm_leave_asks]">LexMedia(edit_leave,select)</onclick>
+					<onclick condition="!$EXP[lm_leave_asks]">ClearProperty(lm.menu.last,home)</onclick>
+					<onclick condition="!$EXP[lm_leave_asks]">ClearProperty(lm.from,home)</onclick>
+					<onclick condition="!$EXP[lm_leave_asks]">ClearProperty(lm.before.bar,home)</onclick>
+					<onclick condition="!$EXP[lm_leave_asks]">$PARAM[pre]</onclick>
+					<onclick condition="!$EXP[lm_leave_asks] + [$PARAM[current]] + [$PARAM[popif]]">$PARAM[pop]</onclick>
+					<onclick condition="!$EXP[lm_leave_asks] + [$PARAM[current]] + [$PARAM[popif]]">$PARAM[pop2]</onclick>
+					<onclick condition="!$EXP[lm_leave_asks] + $PARAM[plain] + ![$PARAM[leftif]]">$PARAM[click]</onclick>
+					<onclick condition="!$EXP[lm_leave_asks] + $PARAM[plain] + [$PARAM[thenif]] + ![$PARAM[leftif]]">$PARAM[then]</onclick>
+					<onclick condition="!$EXP[lm_leave_asks] + $PARAM[plain] + [$PARAM[insideif]] + ![$PARAM[leftif]]">$PARAM[inside]</onclick>
+					<onclick condition="!$EXP[lm_leave_asks] + $PARAM[plain] + [$PARAM[leftif]]">$PARAM[left]</onclick>
+					<onclick condition="!$EXP[lm_leave_asks] + [$PARAM[current]] + [$PARAM[topif]]">$PARAM[top]</onclick>
+					<onclick condition="!$EXP[lm_leave_asks] + [$PARAM[current]] + [$PARAM[topif]]">$PARAM[top2]</onclick>
+					<onclick condition="!$EXP[lm_leave_asks] + ![$PARAM[plain]]">ClearProperty(lm.menu,home)</onclick>
+					<onclick condition="!$EXP[lm_leave_asks] + ![$PARAM[plain]]">ActivateWindow(MusicPlaylist)</onclick>
 					<include content="LM_MenuBlocked"/>
 					<include content="LM_PageBack"/>
 					<onup>SetProperty(lm.menu,open,home)</onup>

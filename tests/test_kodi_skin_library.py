@@ -233,10 +233,6 @@ def test_down_from_the_buttons_leads_to_the_episodes_of_a_show_without_season_ch
     assert below[:3] == ((820, "$EXP[lm_has_seasons]"), (860, "$EXP[lm_has_episodes]"), (880, "$EXP[lm_has_cast]"))
 
 
-def test_every_cyrillic_letter_stands_under_one_latin_one(built):
-    letters = "".join(built.CYRILLIC.values())
-    assert sorted(letters) == sorted(set("АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЫЭЮЯ"))
-    assert json.loads(f"[{built.titles_with('C')}]") == ["C", "Ц", "Ч", "ц", "ч"]
 
 
 def test_music_is_asked_in_the_spellings_kodi_tells_apart():

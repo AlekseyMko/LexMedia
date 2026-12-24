@@ -99,12 +99,13 @@ def test_series_folder_view_uses_episodes_of_selected_shows(area, monkeypatch):
         if method == "VideoLibrary.GetTVShows":
             assert params["filter"] == {"field": "path", "operator": "startswith", "value": "/selected/"}
             return {"tvshows": [{"tvshowid": 12}]}
-        return {"episodes": [{"file": "/selected/one.mkv", "tvshowid": 12},
-                             {"file": "/other/shared.mkv", "tvshowid": 12},
-                             {"file": "/other/one.mkv", "tvshowid": 13}]}
+        place = {"showtitle": "Show", "season": 1, "episode": 1}
+        return {"episodes": [{"file": "/selected/one.mkv", "tvshowid": 12, **place},
+                             {"file": "/other/shared.mkv", "tvshowid": 12, **place},
+                             {"file": "/other/one.mkv", "tvshowid": 13, **place}]}
 
     monkeypatch.setattr(module.kodi, "call", call)
-    assert module.source_paths("shows") == {"/selected/one.mkv"}
+    assert module.source_paths("shows") == ["/selected/one.mkv"]
 
 
 def test_search_uses_episodes_from_selected_shows(area, monkeypatch):
@@ -139,7 +140,7 @@ def test_genres_are_read_from_selected_library_folders(area, monkeypatch):
         return {"movies": [{"genre": ["Comedy"], "art": {}}]}
 
     monkeypatch.setattr(module.kodi, "call", call)
-    monkeypatch.setattr(module, "put_rows", lambda name, items, count: rows.extend(items))
+    monkeypatch.setattr(module.kodi, "write_rows", lambda name, items, fields: rows.extend(items))
     module.genres()
     assert [row["name"] for row in rows] == ["Comedy"]
 

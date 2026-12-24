@@ -73,6 +73,8 @@ def area(monkeypatch, tmp_path):
     monkeypatch.setattr(module, "place", lambda key: props.get(key, ""))
     monkeypatch.setattr(module, "put", lambda key, value: props.__setitem__(key, value or ""))
     monkeypatch.setattr(module, "typed_text", lambda: field[0])
+    window = SimpleNamespace(getProperty=lambda name: props.get(name[3:], ""), setProperty=lambda name, value: props.__setitem__(name[3:], value), clearProperty=lambda name: props.pop(name[3:], None))
+    monkeypatch.setattr(module.kodi, "home", lambda: window)
     monkeypatch.setattr(module.kodi, "call", call)
     monkeypatch.setattr(module.kodi, "call_each", lambda method, many: [module.kodi.call(method, params) for params in many])
     monkeypatch.setattr(module.kodi, "spoken", lambda: "en")

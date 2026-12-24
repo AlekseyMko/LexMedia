@@ -5,15 +5,19 @@
 	<onload condition="Skin.HasSetting(hide_movies) + !$EXP[lm_lib_shows] + !Skin.HasSetting(hide_series)">Skin.SetString(library,shows)</onload>
 	<onload condition="Skin.HasSetting(hide_series) + $EXP[lm_lib_shows] + !Skin.HasSetting(hide_movies)">Skin.Reset(library)</onload>
 	<onload condition="String.IsEmpty(Window(home).Property(lm.return))">SetFocus(302)</onload>
+	<onload condition="!String.IsEmpty(Window(home).Property(lm.return)) + !String.IsEmpty(Window(home).Property(lm.library.menu))">SetFocus(5000)</onload>
+	<onload>ClearProperty(lm.library.menu,home)</onload>
 	<onload condition="String.IsEmpty(Window(home).Property(lm.return))">ClearProperty(lm.lettered,home)</onload>
 	<onload condition="String.IsEmpty(Window(home).Property(lm.two.density)) | ![[[" | ".join("[$EXP[lm_density_%d] + String.IsEqual(Window(home).Property(lm.two.density),%d)]" % (d, d) for d in range(1, 6))]]]">LexMedia(lines)</onload>
 	<onload condition="$EXP[lm_folders]">LexMedia(tree,keep)</onload>
 	<onload>LexMedia(tab_sync)</onload>
+	<onload>LexMedia(letters)</onload>
 	<onload condition="String.IsEmpty(Window(home).Property(lm.filters.loaded))">LexMedia(filters_back)</onload>
 	<onload>ClearProperty(lm.return,home)</onload>
 	<onload>SetProperty(lm.from,library,home)</onload>
 	<onload condition="$EXP[lm_all_hidden]">SetFocus(991)</onload>
 	<onunload>ClearProperty(lm.menu,home)</onunload>
+	<onunload condition="ControlGroup(9000).HasFocus">SetProperty(lm.library.menu,1,home)</onunload>
 	<animation effect="fade" start="0" end="100" time="220" condition="!$EXP[lm_reduced]">WindowOpen</animation>
 	<animation effect="fade" start="100" end="0" time="180" condition="!$EXP[lm_reduced]">WindowClose</animation>
 	<controls>
@@ -88,7 +92,7 @@
 					</repeat>
 					<include content="LM_Ok">
 						<param name="call">LexMedia(ok,$INFO[ListItem.DBTYPE],$INFO[ListItem.DBID],$VAR[LM_LibraryCardAction])</param>					</include>
-					<content sortby="$VAR[LM_SortBy]" sortorder="$VAR[LM_SortOrder]">$VAR[LM_LibraryPath]</content>
+					<content sortby="$VAR[LM_SortBy]" sortorder="$VAR[LM_SortOrder]">$VAR[LM_LibraryPath]$INFO[Window(home).Property(lm.asked.50),&amp;asked=,]</content>
 				</control>
 			</control>
 			<control type="group">
@@ -114,7 +118,7 @@
 				<scrolltime tween="cubic" easing="out">200</scrolltime>
 				<include content="LM_TreeLayout"/>
 				<content>
-					<repeat n="0..299">
+					<repeat n="0..301">
 					<item>
 						<label>$INFO[Window(home).Property(lm.tree.[[n]].name)]</label>
 						<thumb>$INFO[Window(home).Property(lm.tree.[[n]].thumb)]</thumb>
@@ -126,6 +130,9 @@
 						<property name="second">$INFO[Window(home).Property(lm.tree.[[n]].second)]</property>
 						<property name="facts">$INFO[Window(home).Property(lm.tree.[[n]].facts)]</property>
 						<property name="watched">$INFO[Window(home).Property(lm.tree.[[n]].watched)]</property>
+						<repeat f="(1,) if n in (0, 300, 301) else ()">
+						<property name="turn">$INFO[Window(home).Property(lm.tree.[[n]].turn)]</property>
+						</repeat>
 						<visible>!String.IsEmpty(Window(home).Property(lm.tree.[[n]].name))</visible>
 						<onclick>LexMedia(tree_ok,[[n]])</onclick>
 					</item>
@@ -283,6 +290,7 @@
 					<param name="title">$LOCALIZE[[[title]]]</param>
 					<param name="up">[[310 if id == first else other]]</param>
 					<param name="down">[[other if id == first else "SetFocus($VAR[LM_RecommendedBottom_" + str(id) + "])"]]</param>
+					<param name="shown">$EXP[lm_fill_[[id]]]</param>
 					<param name="window">Videos</param>
 					<param name="provider">videos</param>
 					<param name="target"></param>
@@ -404,7 +412,7 @@
 					<top>{{320}}</top>
 					<width>{{48}}</width>
 					<height>{{48}}</height>
-					<texture colordiffuse="lm_textFaint">lexmedia/icons/FilterAlt.png</texture>
+					<texture colordiffuse="lm_textFaint">$VAR[LM_EmptyIcon]</texture>
 				</control>
 				<control type="label">
 					<left>{{88}}</left>
@@ -417,6 +425,12 @@
 					<textcolor>lm_textMuted</textcolor>
 					<label>$VAR[LM_EmptyText]</label>
 				</control>
+				<include content="LM_FilesPill">
+					<param name="id">992</param>
+					<param name="top">{{424}}</param>
+					<param name="visible">$EXP[lm_library_empty]</param>
+					<param name="up">302</param>
+				</include>
 			</control>
 			<control type="image">
 				<left>{{628}}</left>

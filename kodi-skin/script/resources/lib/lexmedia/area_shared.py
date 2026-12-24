@@ -2,7 +2,7 @@ import xbmc
 import xbmcgui
 import xbmcvfs
 
-from . import area_livetv, area_music, area_settings, keys, kodi, library_folders, own_keys
+from . import area_livetv, area_music, area_settings, keys, kodi, letters, library_folders, own_keys
 
 
 QUESTION_LOOKS, QUESTION_LOOK_S = 40, 0.5
@@ -45,5 +45,24 @@ def files(value=""):
         xbmc.executebuiltin(f"ActivateWindow({window},{path},return)")
 
 
+LETTERED = None  # the articles that the letters on Home leave out
+
+
+def library_letters(_=""):
+    """What stands under each letter beside the library, by the order Kodi has now: its setting, its language and the user's own articles."""
+    global LETTERED
+    without = ()
+    if xbmc.getCondVisibility("System.GetBool(filelists.ignorethewhensorting)"):
+        folder = kodi.call("Addons.GetAddonDetails", {"addonid": area_settings.read_kodi("locale.language"), "properties": ["path"]})["addon"]["path"]
+        for path in (f"{folder}/addon.xml", "special://profile/advancedsettings.xml"):
+            if xbmcvfs.exists(path):
+                without += letters.articles(xbmcvfs.File(path).read())
+    if without == LETTERED and kodi.home().getProperty("lm.letter.#"):
+        return
+    LETTERED = without
+    for letter in letters.BAR:
+        kodi.home().setProperty(f"lm.letter.{letter}", letters.address(letter, without))
+
+
 PAGES = {}
-COMMANDS = {"keys": keys.handle, "start": start, "ask_profile": ask_profile, "files": files, "key_offer": own_keys.ask}
+COMMANDS = {"keys": keys.handle, "start": start, "ask_profile": ask_profile, "files": files, "key_offer": own_keys.ask, "letters": library_letters}

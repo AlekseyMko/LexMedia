@@ -1,0 +1,2 @@
+- The first films and shows of an empty library appear on the home screen and in the library as soon as the scan ends. Before, both stayed empty until Kodi was started again. The same goes for the first cartoon, and for titles that an add-on such as Jellyfin for Kodi has synced.
+- When a new row comes to the home screen, the row with the focus stays in view.

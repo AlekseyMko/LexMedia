@@ -917,7 +917,7 @@ def test_the_playing_episode_is_asked_for_once(kodi):
 def test_the_page_opens_before_the_row_to_continue_is_read(kodi, told):
     kodi.call("next_ahead")
     ends(kodi, told=told)
-    assert kodi.rows == [("list", [PAGE], "")]
+    assert kodi.rows == [("marks", [PAGE], "")]
 
 
 @pytest.fixture
@@ -1470,7 +1470,7 @@ def test_the_page_below_takes_no_focus_from_the_page_of_the_next_episode(kodi, m
     if page_open:
         kodi.windows.add("1133")
     kodi.call("ended")
-    assert lists == ["list"] and shows == ([] if page_open else [1])
+    assert lists == ["marks"] and shows == ([] if page_open else [1])
 
 
 # what the skin does without the helper

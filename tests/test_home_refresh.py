@@ -22,6 +22,8 @@ def home(music_area, monkeypatch):  # noqa: F811
         state.scans.append(library)
 
     def call(method, params):
+        if method in ("VideoLibrary.GetMovies", "VideoLibrary.GetTVShows"):
+            return {}
         assert method == "AudioLibrary.Scan"
         if params.get("directory") in state.refuses:
             return {}
@@ -59,7 +61,7 @@ def home(music_area, monkeypatch):  # noqa: F811
             listener.onScanFinished(state.scans.pop(0))
         raise AssertionError("the scans never end")
 
-    state.scan_ends = scan_ends
+    state.scan_ends, state.listener = scan_ends, listener
     return state
 
 
@@ -102,6 +104,23 @@ def test_a_scan_that_somebody_else_began_shows_what_is_new_and_begins_none(home,
     home.scans.append(library)
     home.scan_ends()
     assert home.log == shown
+
+
+def test_a_cleaned_library_shows_what_is_left(home):
+    home.listener.onCleanFinished("video")
+    assert home.log == ["row continue", "row albums"]
+    home.listener.onCleanFinished("music")
+    assert len(home.log) == 2
+
+
+def test_home_is_known_to_be_empty_only_after_the_albums_were_looked_for(home, monkeypatch):
+    window = SimpleNamespace(getProperty=lambda name: "", clearProperty=lambda name: None, setProperty=lambda name, value: home.log.append((name, value)))
+    monkeypatch.setattr(home.area.kodi, "home", lambda: window)
+    home.area.refresh()
+    assert home.log.index("row albums") < home.log.index(("lm.albums.listed", "1"))
+    home.log.clear()
+    home.area.refresh("list")
+    assert ("lm.albums.listed", "1") not in home.log
 
 
 def test_the_rows_wait_while_another_skin_is_on(home):

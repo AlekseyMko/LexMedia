@@ -1,6 +1,8 @@
 import sys
 from pathlib import Path
 
+import pytest
+
 LIB = Path(__file__).resolve().parents[1] / "kodi-skin/script/resources/lib"
 sys.path.insert(0, str(LIB))
 
@@ -104,8 +106,31 @@ def test_indexed_songs_leave_out_sources_not_selected_and_keep_songs_from_elsewh
 def test_network_source_opens_native_files_page(music_area):
     area, _ = music_area
     assert area.native_root_tiles(("smb://nas/music/",)) == [
-        {"label": "music", "path": "smb://nas/music/", "cover": "", "subtitle": "", "added": 0}
+        {"label": "music", "path": "smb://nas/music/", "cover": "", "subtitle": "", "changed": ""}
     ]
+
+
+@pytest.mark.parametrize("order, wanted", [
+    ("name,asc", ["Autumn", "Brook", "Cedar", "music", "nas"]), ("name,desc", ["nas", "music", "Cedar", "Brook", "Autumn"]),
+    ("date,asc", ["nas", "Cedar", "Autumn", "Brook", "music"]), ("date,desc", ["music", "Autumn", "Brook", "Cedar", "nas"])])
+def test_folders_are_sorted_by_name_or_by_the_date_kodi_gives(music_area, monkeypatch, order, wanted):
+    """A folder has the date of its last change, the loose tracks of a source that of the newest one. Folders of one date stay in the order of their names."""
+    area, _ = music_area
+    dates = {"Brook/": "2026-03-01 10:00:00", "Cedar/": "2025-12-31 23:59:59", "Autumn/": "2026-03-01 10:00:00", "1.mp3": "2024-01-01 00:00:00", "2.mp3": "2026-04-01 00:00:00", "cover.jpg": "2026-05-01 00:00:00"}
+
+    def call(method, params):
+        assert method == "Files.GetDirectory" and params["directory"] == "/music/"
+        found = [{"file": f"/music/{name}", "filetype": "directory" if name.endswith("/") else "file", "lastmodified": date} for name, date in dates.items()]
+        return {"files": [{field: value for field, value in entry.items() if field in ("file", "filetype", *params["properties"])} for entry in found]}
+
+    monkeypatch.setattr(area.kodi, "call", call)
+    monkeypatch.setattr(area, "say", lambda: music.texts("en"))
+    monkeypatch.setattr(area, "warn_unreachable", lambda: None)
+    monkeypatch.setattr(area, "music_roots", lambda: ("/music/", "smb://server/nas/"))
+    monkeypatch.setattr(area, "label", lambda name: "")
+    monkeypatch.setattr(area, "wrap", type("Faces", (), {"faces": staticmethod(lambda: {"Regular": None})}))
+    monkeypatch.setattr(area, "album_card", lambda tile, *_: tile["label"])
+    assert area.albums_page({"sort": order}) == wanted
 
 
 def test_network_source_titles_hide_credentials_and_query():
@@ -125,14 +150,14 @@ def test_session_safety_for_network_and_local_paths():
 def test_session_rejects_sensitive_queue_and_clears_previous_session(music_area):
     area, player = music_area
     assert area.session_file().exists()
-    player.files[0] = "https://nas/song.mp3?token=secret"
+    player.files[:] = ["https://nas/song.mp3?token=secret"] * len(player.files)
     area.keep()
     assert not area.session_file().exists()
 
 
 def test_legacy_sensitive_session_is_not_restored(music_area, monkeypatch):
     area, _ = music_area
-    area.session_file().write_text(area.playback.session(["smb://user:password@nas/song.mp3"], 0, 0))
+    area.session_file().write_text(area.playback.session(area.playback.Kept(["smb://user:password@nas/song.mp3"], 0, 0)))
     played = []
     monkeypatch.setattr(area, "park", lambda *args: played.append(args))
     monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda name: name == "Skin.HasSetting(resume_music)")

@@ -19,18 +19,81 @@ def calls():
 
 
 def test_a_call_becomes_a_message_with_its_values_in_one_piece(calls):
-    assert calls.written("<onclick>LexMedia(ok,$INFO[ListItem.DBTYPE],12,play)</onclick>") == \
-        "<onclick>NotifyAll(script.lexmedia,ok|$INFO[ListItem.DBTYPE]|12|play)</onclick>"
+    assert calls.written("<onclick>LexMedia(ok,12,play)</onclick>") == "<onclick>NotifyAll(script.lexmedia,ok|12|play)</onclick>"
 
 
 def test_a_bracket_inside_a_value_does_not_end_the_call(calls):
-    assert calls.written("LexMedia(person,$ESCINFO[Window(home).Property(a)],x);") == "NotifyAll(script.lexmedia,person|$ESCINFO[Window(home).Property(a)]|x);"
+    assert calls.written("LexMedia(person,$ESCINFO[Window(home).Property(a)],x);") == \
+        "NotifyAll(script.lexmedia,person\ufdd0$ESCINFO[Window(home).Property(a)]\ufdd0x);"
 
 
-@pytest.mark.parametrize("text", ["LexMedia(ok,12", "LexMedia(ok,a|b)"])
+@pytest.mark.parametrize("text", ["LexMedia(ok,12", "LexMedia(ok,a|b)", "LexMedia(ok,n$INFO[a])", "LexMedia(ok,$INFO[a]$INFO[b])"])
 def test_a_broken_call_stops_the_build(calls, text):
     with pytest.raises(calls.CallError):
         calls.written(text)
+
+
+def filled(call, *values):
+    """What Kodi puts for $INFO and $ESCINFO: as it is, or between quotes with a backslash before every quote and backslash; nothing for no value."""
+    values = iter(values)
+
+    def said(info):
+        value = next(values)
+        return value if info[1] == "INFO" or not value else '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
+    return re.sub(r"\$(INFO|ESCINFO)\[[^]]*\]", said, call)
+
+
+def split_by_kodi(call):
+    """The parameters of a call as CUtil::SplitParams of Kodi 21.3 reads them, without its name="value" style."""
+    found, parameter, quoted, last_escaped, depth, blank, before = [], "", False, False, 0, 0, ""
+
+    def done():
+        kept = parameter[:blank] if blank else parameter
+        return kept[1:-1] if len(kept) > 1 and kept[0] == kept[-1] == '"' else kept
+    for char in call[call.index("(") + 1:call.rindex(")")]:
+        escaped = before == "\\" and not last_escaped
+        last_escaped, before = escaped, char
+        was_quoted = quoted
+        if char == '"' and not escaped:
+            quoted = not quoted
+        if not was_quoted:
+            depth += (char == "(") - (char == ")" and depth > 0)
+            if char == "," and not depth:
+                found.append(done())
+                parameter, blank = "", 0
+                continue
+        if char in '"\\' and escaped:
+            parameter = parameter[:-1] + char
+            continue
+        if char == " " and not quoted:
+            if not parameter:
+                continue
+            blank = blank or len(parameter)
+        else:
+            blank = 0
+        parameter += char
+    return [*found, done()]
+
+
+def arrives(call, *values):
+    sender, message = split_by_kodi(filled(call, *values))
+    return heard.arguments(sender, "Other." + message)
+
+
+NAMES = ("Smith|Jones", "|", 'a "nick" b', '"whole"', '"', 'one"|"two', "back\\slash", "end\\", "a, b", "a) (b", "[c]", " space ", "Ж né 猫", "$INFO[x]", "", "7")
+
+
+@pytest.mark.parametrize("info", ["$INFO", "$ESCINFO"])
+@pytest.mark.parametrize("name", NAMES)
+def test_every_character_of_a_value_arrives_as_it_was(calls, info, name):
+    call = calls.written(f"LexMedia(person,{info}[Window(home).Property(a)],{info}[Window(home).Property(b)],-1)")
+    assert arrives(call, name, "last") == ["person", name, "last", "-1"]
+    assert arrives(call, "first", name) == ["person", "first", name, "-1"]
+
+
+def test_no_call_of_the_skin_takes_a_value_as_kodi_would_split_it(skin_out):
+    asked = [call for file in skin_out.rglob("*.xml") for call in re.findall(r"NotifyAll\(script\.lexmedia,[^<\"]*", file.read_text()) if "$" in call]
+    assert asked and [call for call in asked if re.search(r"\$(INFO|VAR)\[", call) or "|" in call] == []
 
 
 def test_the_script_reads_what_the_builder_writes():

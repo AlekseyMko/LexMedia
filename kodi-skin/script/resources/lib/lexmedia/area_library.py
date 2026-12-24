@@ -1,9 +1,11 @@
 """The library, film and show pages, the person, the item menu and the search."""
 import contextlib
 import functools
+import itertools
 import json
 import ntpath
 import os
+import random
 import threading
 import time
 import uuid
@@ -13,9 +15,10 @@ import xbmc
 import xbmcgui
 import xbmcvfs
 
-from . import area_home, category_paths, continue_watching, kodi, library, library_folders, menu, music_names, panel, playlists, search, tag_music, titles, tree, wrap
+from . import area_home, category_paths, continue_watching, kodi, library, library_folders, menu, music, music_names, panel, playlists, queue, search, tag_music, titles, tree, wrap
 from .category_paths import file_folder, file_name, first_file, normalized_path
-from .text import quoted, without_prefix
+from .profile_files import replace_contents
+from .text import natural, quoted, without_prefix
 
 PAGE, SEARCH, LIBRARY = 1141, 1107, 1140
 DATA = "special://profile/addon_data/script.lexmedia/"
@@ -86,9 +89,7 @@ def apply_filters(name, chosen):
     put(f"filters.{name}", library.count(chosen))
     kept = {other: chosen_filters(other) for other in library.LIBRARIES}
     kept[name] = chosen
-    path = filters_file()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({other: found for other, found in kept.items() if library.count(found)}, ensure_ascii=False), encoding="utf-8")
+    replace_contents(filters_file(), json.dumps({other: found for other, found in kept.items() if library.count(found)}, ensure_ascii=False).encode())
 
 
 def filters_back(_=""):
@@ -149,6 +150,9 @@ def opened(name=""):
 
 VIDEO_ROOT = "sources://video/"
 TREE = 300
+STEPS = 2  # "Back" above the rows of a page and "Load more" below them
+ROWS_TAKEN = 120
+TREE_FIELDS = ("name", "depth", "folder", "open", "loading", "thumb", "wide", "second", "facts", "watched", "turn")
 TREE_PROPERTIES = ["title", "art", "playcount", "year", "runtime", "season", "episode", "showtitle"]
 TREES = {}
 TREE_REVISION = ITEMS_REVISION = SEARCH_REVISION = 0
@@ -182,14 +186,29 @@ def read_folder(path):
     return kodi.call("Files.GetDirectory", {"directory": path, "media": "video", "properties": TREE_PROPERTIES}).get("files", [])
 
 
+def episode_place(item):
+    return item["season"] or 9999, item["episode"]
+
+
 def source_paths(name):
     selections = library_folders.load()
     if name == "shows":
-        shows = library.selected_show_ids(kodi.call, selections)
-        found = library.scoped_episodes(kodi.call, {"properties": ["file"]}, shows, selections)
+        found = library.scoped_episodes(kodi.call, {"properties": ["file"]}, library.selected_show_ids(kodi.call, selections), selections)
     else:
         found = library.items(kodi.call, name, ["file"], selections)
-    return {item["file"] for item in found if item.get("file")}
+    return list(dict.fromkeys(item["file"] for item in found if item["file"]))
+
+
+def in_order(name, files):
+    """The files of a folder of a library in the order it plays in."""
+    if name != "shows":
+        return sorted(files, key=lambda file: [natural(part) for part in normalized_path(first_file(file)).split("/")])
+    inside, places = set(files), {}
+    asked = {"properties": ["file", "tvshowid", "showtitle", "season", "episode"]}
+    found = [item for item in kodi.call("VideoLibrary.GetEpisodes", asked).get("episodes", []) if item["file"] in inside]
+    for item in sorted(found, key=lambda item: (natural(item["showtitle"]), item["tvshowid"], *episode_place(item))):
+        places.setdefault(item["file"], len(places))
+    return sorted(files, key=lambda file: places.get(file, len(places)))
 
 
 def root_keys(root):
@@ -237,13 +256,34 @@ def shown(row, say):
             "facts": titles.length(item.get("runtime") or 0, say), "watched": "1" if item.get("playcount") else ""}
 
 
+def between_steps(rows, page, more):
+    """The rows of a page between "Back" and "Load more", as the lists of Music have them. `turn` is the page a step leads to."""
+    say = music.texts(kodi.spoken())
+    before = [{"name": say["back"], "turn": page - 1}] if page > 1 else []
+    return [*before, *rows, *([{"name": say["load_more"], "turn": page + 1}] if more else [])]
+
+
+def focus_after_step(control, rows, onward):
+    """ "Load more" goes on with the first new row, "Back" returns to "Load more", and a list that has become shorter to a row it still has. Kodi takes
+    the new rows within a second."""
+    if not rows:
+        return
+    last = len(rows) - 1
+    row, step = (min(1, last), 0) if onward else (last, last)
+    mark, turn = f"Container({control}).ListItemAbsolute({step}).Property(turn)", rows[step].get("turn")
+    taken = f"String.IsEqual({mark},{turn})" if turn else f"String.IsEmpty({mark})"
+    if wait_for(taken, ROWS_TAKEN) and xbmc.getCondVisibility(f"Control.HasFocus({control})"):
+        xbmc.executebuiltin(f"SetFocus({control},{row},absolute)")
+
+
 def write_tree(name):
     state = tree_state(name)
-    rows = tree.rows(VIDEO_ROOT, state["expanded"], state["children"], state["loading"])[:TREE]
-    state["rows"] = rows
+    rows = tree.rows(VIDEO_ROOT, state["expanded"], state["children"], state["loading"])
+    rows, page, more = tag_music.paged(rows, state.get("page", 1), TREE)
+    state.update(page=page, rows=between_steps(rows, page, more))
     say = titles.texts(kodi.spoken())
-    put_rows("tree", [shown(row, say) for row in rows], TREE)
-    kodi.home().setProperty("lm.tree.count", str(len(rows)))
+    kodi.write_rows("tree", [{**row, "depth": "0"} if row.get("turn") else shown(row, say) for row in state["rows"]], TREE_FIELDS)
+    kodi.home().setProperty("lm.tree.count", str(len(state["rows"])))
     put("tree.library", name)
 
 
@@ -257,7 +297,7 @@ def show_tree(keep=""):
         return
     paths = source_paths(name)
     indexed = folder_index(paths)
-    state.update(expanded=set(), children={VIDEO_ROOT: video_sources(indexed)}, loading=set(), media_paths=paths, indexed=indexed, revision=revision)
+    state.update(expanded=set(), children={VIDEO_ROOT: video_sources(indexed)}, loading=set(), media_paths=paths, indexed=indexed, revision=revision, page=1)
     write_tree(name)
 
 
@@ -287,6 +327,12 @@ def open_row(at):
     if at >= len(state["rows"]):
         return
     row = state["rows"][at]
+    if row.get("turn"):
+        onward = row["turn"] > state["page"]
+        state["page"] = row["turn"]
+        write_tree(name)
+        focus_after_step(55, state["rows"], onward)
+        return
     item = row["item"]
     if row["folder"]:
         path = row["path"]
@@ -308,19 +354,20 @@ def tree_play(position, action):
     rows = tree_state(current_library())["rows"]
     first = number(xbmc.getInfoLabel("Container(55).CurrentItem")) - 1 - number(xbmc.getInfoLabel("Container(55).Position"))
     at = first + number(position)
-    if first >= 0 and 0 <= at < len(rows) and rows[at]["folder"]:
+    if first >= 0 and 0 <= at < len(rows) and rows[at].get("folder"):
         play_folder(rows[at]["path"], action == "shuffle")
 
 
 def play_folder(path, shuffled):
-    files = sorted(file for file in tree_state(current_library())["media_paths"] if source_contains(path, file))
-    start_playlist(files, False, shuffled=shuffled)
+    name = current_library()
+    files = [file for file in tree_state(name)["media_paths"] if source_contains(path, file)]
+    start_playlist(files if shuffled else in_order(name, files), False, shuffled=shuffled)
 
 
 def tree_menu():
     rows = tree_state(current_library())["rows"]
     at = number(xbmc.getInfoLabel("Container(55).CurrentItem")) - 1
-    if not 0 <= at < len(rows):
+    if not 0 <= at < len(rows) or rows[at].get("turn"):
         return
     row = rows[at]
     item = row["item"]
@@ -364,17 +411,17 @@ def order(direction):
 
 
 def two_lines(_=""):
-    """Names of the cards whose title takes two lines: the skin cannot measure a text and puts the year under it."""
+    """Names of the cards whose title takes two lines: the skin cannot measure a text and puts the year under it. A longer title stays on one line, which
+    ends in an ellipsis and scrolls under the focus."""
     density = skin_string("density") or "1"
     face = wrap.Face(wrap.faces()["Regular"].widths)
     named = [(file_name(item["file"]), item["title"]) for item in kodi.call("VideoLibrary.GetMovies", {"properties": ["title", "file"]}).get("movies", [])]
     for method, key in (("GetTVShows", "tvshows"), ("GetMovieSets", "sets")):
         named += [(item["title"], item["title"]) for item in kodi.call(f"VideoLibrary.{method}", {"properties": ["title"]}).get(key, [])]
+    measured = [(name, title, face.width(title, 14, CARD_STRETCH)) for name, title in named]
     for end, widths in CARD.items():
         width = widths[density]
-        put(f"two.{end}", "|".join(name for name, title in named if face.width(title, 14, CARD_STRETCH) > width))
-
-
+        put(f"two.{end}", "|".join(name for name, title, whole in measured if whole > width and len(wrap.lines(face, title, 14, width, CARD_STRETCH)) == 2))
     put("two.density", density)
 
 
@@ -953,6 +1000,43 @@ def describe_episode(page, say, faces, put):
     put("p.play", say["resume" if item["resume"]["position"] else "play"])
 
 
+SEASON_CHIPS = {"show": "", "rows": []}  # all seasons of the show on the page
+
+
+def season_row(season, episodes, following):
+    state = titles.season_state(season)
+    of_season = [one for one in episodes if one["season"] == season["season"]]
+    return {"state": state if state in ("", "watched") else max(1, min(20, round(int(state) / 5))), "number": str(season["season"]), "id": str(season["seasonid"]),
+            "name": titles.season_name(season, xbmc.getLocalizedString(20373), xbmc.getLocalizedString(20381)), "card": titles.season_card(of_season, following)}
+
+
+def seasons_on_page():
+    return SEASONS if len(SEASON_CHIPS["rows"]) <= SEASONS else SEASONS - STEPS
+
+
+def write_seasons(at, put):
+    """Writes the chips of the page that has the season at this place among all, and tells its chip."""
+    size = seasons_on_page()
+    shown, page, more = tag_music.paged(SEASON_CHIPS["rows"], at // size + 1, size)
+    put_rows("season", between_steps(shown, page, more), SEASONS, ("name", "number", "id", "state", "card", "turn"), put)
+    return at - (page - 1) * size + (page > 1)
+
+
+def season_step(chip):
+    """OK on "Load more" goes on with the first new season, on "Back" with the last one before it."""
+    page, size = number(place(f"season.{chip}.turn")), seasons_on_page()
+    if not page:
+        return
+    if place("p.id") != SEASON_CHIPS["show"]:
+        describe_again()
+        return
+    with PAGE_LOCK:
+        chip = 821 + write_seasons(page * size - 1 if chip == "0" else (page - 1) * size, put)
+        put("season.at", "")
+    if wait_for(f"Control.IsVisible({chip})"):
+        xbmc.executebuiltin(f"SetFocus({chip})")
+
+
 def describe_show(page, say, faces, put):
     item = fetch("VideoLibrary.GetTVShowDetails", {"tvshowid": page["id"], "properties": SHOW}, "tvshowdetails", say, put)
     if not item:
@@ -971,19 +1055,13 @@ def describe_show(page, say, faces, put):
         item = {**item, "episode": len(episodes), "watchedepisodes": sum(bool(episode["playcount"]) for episode in episodes)}
     describe_title(item, say, faces, put)
     describe_similar(item, "tvshow", put)
-    seasons = titles.season_order(seasons, skin_string("specials"), titles.first_aired(episodes))[:SEASONS]
+    seasons = titles.season_order(seasons, skin_string("specials"), titles.first_aired(episodes))
     following = titles.next_episode(episodes)
-    flat = titles.flattened(seasons)
-    for row in range(SEASONS):
-        season = seasons[row] if row < len(seasons) and not flat else None
-        state = titles.season_state(season) if season else ""
-        name = titles.season_name(season, xbmc.getLocalizedString(20373), xbmc.getLocalizedString(20381)) if season else ""
-        put(f"season.{row}.state", state if state in ("", "watched") else max(1, min(20, round(int(state) / 5))))
-        put(f"season.{row}.number", str(season["season"]) if season else "")
-        put(f"season.{row}.id", str(season["seasonid"]) if season else "")
-        put(f"season.{row}.name", name)
-        of_season = [one for one in episodes if season and one["season"] == season["season"]]
-        put(f"season.{row}.card", titles.season_card(of_season, following) if season else "")
+    kept = (number(place("season.of")), number(place("season"))) if place("season.of") and place("season") else None
+    chosen = titles.season_shown([one["season"] for one in seasons], following["season"], kept, page["id"]) if following else None
+    at = next((row for row, season in enumerate(seasons) if season["season"] == chosen), 0)
+    SEASON_CHIPS.update(show=str(page["id"]), rows=[] if titles.flattened(seasons) else [season_row(season, episodes, following) for season in seasons])
+    chip = write_seasons(at, put)
     put("p.started", "1" if following and following.get("resume", {}).get("position") else "")
     put("p.empty", "" if seasons else "seasons")
     put("p.loaded", "1")
@@ -991,12 +1069,10 @@ def describe_show(page, say, faces, put):
         put("season", "")
         put("p.play", say["play"])
         return
-    kept = (number(place("season.of")), number(place("season"))) if place("season.of") and place("season") else None
-    chosen = titles.season_shown([one["season"] for one in seasons], following["season"], kept, page["id"])
     describe_streams(following.get("streamdetails", {}), say, put)
     put("p.file", following["file"])
     put("p.play", f"  {titles.episode_code(following['season'], following['episode'], kodi.spoken())}")
-    put("season.at", next((str(row) for row, season in enumerate(seasons) if season["season"] == chosen), "0"))
+    put("season.at", str(chip))
     put("season", str(chosen))
     put("season.of", page["id"])
     same = sorted((one for one in episodes if one["season"] == chosen), key=lambda one: one["episode"])
@@ -1165,7 +1241,7 @@ def season_files(item, ident):
 
 def show_files(ident, specials=True):
     found = library.scoped_episodes(kodi.call, {"tvshowid": ident, "properties": ["file", "season", "episode"]}, selections=library_folders.load())
-    found = sorted(found, key=lambda one: (one["season"] or 9999, one["episode"]))
+    found = sorted(found, key=episode_place)
     return [one["file"] for one in found if specials or one["season"]]
 
 
@@ -1222,16 +1298,15 @@ def act(entry, item, kind, ident):
 
 
 def file_info(item):
-    import xbmcvfs
     say = titles.texts(kodi.spoken())
     streams = item.get("streamdetails", {})
     size = xbmcvfs.Stat(item["file"]).st_size()
     lines = [item["file"], menu.size(size, kodi.spoken()), "  •  ".join(titles.picture_line(streams)), ""]
     lines += [titles.sound_line({"audio": [one]}, language, panel.codec_name, lambda count: panel.channel_name(count, say)) for one in streams.get("audio", [])]
     lines += ["", ", ".join(language(one.get("language", "")) for one in streams.get("subtitle", []))]
-    put("p.plot.whole", "\n".join(lines))
-    put("sheet", "text")
-    xbmc.executebuiltin("ActivateWindow(1142)")
+    put("file.title", item["title"])
+    put("file.text", "\n".join(lines))
+    open_sheet("file")
 
 
 def mark(kind, ident, seen):
@@ -1255,12 +1330,13 @@ def mark(kind, ident, seen):
     playlist_notice("", say["marked_watched" if seen else "marked_unwatched"])
 
 
-def changed():
+def changed(titles=False):
+    """A title has another mark or place now. `titles`: it may also stand in another library, or be a new one."""
     search_changed()
     if page_is_open():
         focus = focused()
         show_again(lambda page: page.get("focus") if focus[0] in BACK_STEPS else focus)
-    area_home.refresh("list")
+    area_home.refresh("list" if titles else "marks")
 
 
 def watched(_=""):
@@ -1347,7 +1423,7 @@ def show_pick(target):
     else:
         found = kodi.call("VideoLibrary.GetMovieSets", {"properties": ["title"], "sort": {"method": "title", "order": "ascending"}}).get("sets", [])
         rows = [{"label": one["title"], "name": one["title"]} for one in found]
-    put_rows("pick", rows[:PICKS - 1], PICKS - 1)
+    kodi.write_rows("pick", rows[:PICKS - 1], ("label", "name", "file", "smart"))
     put("pick.title", say["select_playlist" if target == "playlist" else "select_collection"])
     put("sheet", "pick")
     if not xbmc.getCondVisibility("Window.IsActive(1142)"):
@@ -1442,7 +1518,7 @@ def fix_match(kind, ident, item):
         state["ended"] = True
         watcher.join()
         put("fixing", "")
-    now = ident if details(kind, ident) else relocated(item)
+    now = ident if details(kind, ident) else relocated(kind, item)
     after = details(kind, now) if now else {}
     if state["failed"]:
         playlist_notice(item.get("title", ""), say["match_failed"])
@@ -1456,14 +1532,16 @@ def fix_match(kind, ident, item):
     if moved and not now:
         back()
         return
-    changed()
+    changed(titles=True)
 
 
-def relocated(item):
-    """A film that Kodi read anew has a new number in the library: found again by its file."""
-    name = file_name(item.get("file", ""))
-    found = kodi.call("VideoLibrary.GetMovies", {"filter": {"field": "filename", "operator": "is", "value": name}, "properties": ["file"]}).get("movies", [])
-    return next((one["movieid"] for one in found if one["file"] == item.get("file")), 0)
+def relocated(kind, item):
+    """A title that Kodi read anew has a new number in the library: a film is found again by its file, a show by its folder. For a film in several
+    parts, in an archive or of an add-on Kodi calls the whole path the name of the file."""
+    path = item.get("file", "")
+    method, key, field, names = {"movie": ("GetMovies", "movies", "filename", [file_name(path), path]), "tvshow": ("GetTVShows", "tvshows", "path", [path])}[kind]
+    found = kodi.call(f"VideoLibrary.{method}", {"filter": {"field": field, "operator": "is", "value": names}, "properties": ["file"]}).get(key, [])
+    return next((one[f"{kind}id"] for one in found if one["file"] == path), 0)
 
 
 def file_deletion_allowed():
@@ -1495,10 +1573,10 @@ def delete_item(kind, ident, item, say):
 
 PLAYLIST_PAGE, PLAYLIST_CARDS, PLAYLIST_ROWS = 1143, 200, 500
 PLAYLIST_EDIT = None
+PLAYLIST_READ = "", [], []  # the open playlist, its files and the rows of its page, as Kodi has read them
 PLAYLIST_FOLDER = "special://profile/playlists/video/"
 PLAYLIST_MUSIC_FOLDER = "special://profile/playlists/music/"
 PLAYLIST_ITEM = ["title", "art", "runtime", "showtitle", "season", "episode", "duration", "artist", "year", "file"]
-PLAYLIST_STAMPED = 120
 
 
 def playlist_text(name):
@@ -1590,7 +1668,7 @@ def playlist_cards(kind=""):
 
 def playlists_tab(kind=""):
     rows = playlist_cards(kind)
-    put_rows("plist", rows, PLAYLIST_CARDS)
+    kodi.write_rows("plist", rows[:PLAYLIST_CARDS], ("name", "subtitle", "file", "smart", "count"))
     kodi.home().setProperty("lm.plist.count", str(len(rows)))
 
 
@@ -1598,18 +1676,48 @@ def playlist_notice(name, text):
     xbmcgui.Dialog().notification(name, text, "", 3000, False)
 
 
+def playlist_read():
+    """Reads the open playlist. Kodi takes seconds for a long one on a weak box, so it is kept for its other pages and for Play."""
+    global PLAYLIST_READ
+    path, language = place("pl.file"), kodi.spoken()
+    items = playlist_items(path, bool(place("pl.music")))
+    PLAYLIST_READ = path, [item["file"] for item in items], [playlists.row(item, language) for item in items]
+
+
+def playlist_kept():
+    """(files, rows) of the open playlist, also those its page does not show."""
+    if PLAYLIST_READ[0] != place("pl.file"):
+        playlist_read()
+    return PLAYLIST_READ[1:]
+
+
+def playlist_write_page():
+    """Writes a page of the open playlist: its rows with the steps, their stamp, and how many items the playlist has."""
+    stamp, (_, whole) = str(time.time()), playlist_kept()
+    shown, page, more = tag_music.paged(whole, max(1, number(place("pl.page"))), PLAYLIST_ROWS)
+    rows = between_steps(shown, page, more)
+    kodi.write_rows("pl", [{**row, "stamp": stamp} for row in rows], ("name", "subtitle", "thumb", "file", "kind", "ident", "stamp", "turn"))
+    put("pl.page", page)
+    kodi.home().setProperty("lm.pl.count", str(len(whole)))
+    return rows, stamp, len(whole)
+
+
 def playlist_read_rows():
-    """Writes the rows of the open playlist and tells their stamp; the list takes them within a second."""
-    stamp = str(time.time())
-    language = kodi.spoken()
-    rows = [{**playlists.row(item, language), "stamp": stamp} for item in playlist_items(place("pl.file"), bool(place("pl.music")))]
-    put_rows("pl", rows, PLAYLIST_ROWS)
-    kodi.home().setProperty("lm.pl.count", str(len(rows)))
-    return stamp, len(rows)
+    """Reads the open playlist anew, writes its rows and tells their stamp; the list takes them within a second."""
+    playlist_read()
+    return playlist_write_page()[1:]
+
+
+def playlist_step(row):
+    """OK on "Load more" or "Back"."""
+    page = number(place(f"pl.{row}.turn"))
+    onward = page > number(place("pl.page"))
+    put("pl.page", page)
+    focus_after_step(1350, playlist_write_page()[0], onward)
 
 
 def playlist_wait_rows(stamp, count):
-    return not count or wait_for(f"String.IsEqual(Container(1350).ListItemAbsolute(0).Property(stamp),{stamp})", PLAYLIST_STAMPED)
+    return not count or wait_for(f"String.IsEqual(Container(1350).ListItemAbsolute(0).Property(stamp),{stamp})", ROWS_TAKEN)
 
 
 def playlist_open(at, kind=""):
@@ -1629,41 +1737,89 @@ def open_playlist(at, music_files=False):
     put("pl.smart", place(f"plist.{at}.smart"))
     put("pl.music", "1" if music_files else "")
     put("pl.edit", "")
+    put("pl.page", "")
     PLAYLIST_EDIT = None
     playlist_read_rows()
     put("return", "1")
     xbmc.executebuiltin(f"ActivateWindow({PLAYLIST_PAGE})")
 
 
+FILMS, FILMS_BATCH = 1, 50
+FILMS_LOCK = threading.RLock()
+FILLING = 0  # the number of the list that went into the queue of films last
+
+
 def start_playlist(files, music_files, at=0, shuffled=False):
     if not files:
         nothing_to_play()
         return
-    kind = 0 if music_files else 1
     put("return", "1")
-    songs = [{"file": file} for file in files]
-    if not music_files:
-        kodi.call("Playlist.Clear", {"playlistid": kind})
-    else:
+    if music_files:
         from . import area_music
-        area_music.clear_queue()
-        songs = area_music.queue_items(files)
-        area_music.remember_source(place("pl.name"), song=files[0])
-    kodi.call("Playlist.Add", {"playlistid": kind, "item": songs})
-    asked = {"item": {"playlistid": kind} if shuffled else {"playlistid": kind, "position": at}}
+        area_music.queue_up(files, shuffled=shuffled, source=place("pl.name"), first=at)
+    else:
+        play_films(files, at, shuffled)
+
+
+def add_films(files):
+    kodi.call("Playlist.Add", {"playlistid": FILMS, "item": [{"file": file} for file in files]})
+
+
+def films_queued():
+    """(the first film of Kodi's queue, how many it has)"""
+    found = kodi.call("Playlist.GetItems", {"playlistid": FILMS, "properties": ["file"], "limits": {"start": 0, "end": 1}})
+    return next((item["file"] for item in found.get("items", [])), ""), found.get("limits", {}).get("total", 0)
+
+
+def take_back(files, size):
+    """Kodi looks for the files of a call before it adds them. When another film has begun meanwhile, they stand behind it."""
+    start = max(1, size - len(files))
+    found = kodi.call("Playlist.GetItems", {"playlistid": FILMS, "properties": ["file"], "limits": {"start": start, "end": size}}).get("items", [])
+    ours = itertools.takewhile(lambda place: found[place - start]["file"] in files, range(start + len(found) - 1, start - 1, -1))
+    kodi.call_each("Playlist.Remove", [{"playlistid": FILMS, "position": place} for place in ours])
+
+
+def play_films(files, at, shuffled):
+    """The first films play while the rest is added. Something else that is played meanwhile keeps its queue: it begins with another film or is shorter."""
+    global FILLING
     if shuffled:
-        asked["options"] = {"shuffled": True}
-    elif not music_files:
-        asked["options"] = {"shuffled": False}
-    kodi.call("Player.Open", asked)
+        files = random.sample(files, len(files))
+    with FILMS_LOCK:
+        FILLING = filling = FILLING + 1
+        kodi.call("Playlist.Clear", {"playlistid": FILMS})
+        position, added = queue.begun(add_films, lambda: films_queued()[1], files, at, FILMS_BATCH)
+        kodi.call("Player.Open", {"item": {"playlistid": FILMS} if shuffled else {"playlistid": FILMS, "position": position}, "options": {"shuffled": shuffled}})
+        first, length = films_queued()
+    monitor = xbmc.Monitor()
+    for start in range(added, len(files), FILMS_BATCH):
+        with FILMS_LOCK:
+            now, size = films_queued()
+            if monitor.abortRequested() or filling != FILLING or now != first or size < length:
+                return
+            length, batch = size, files[start:start + FILMS_BATCH]
+            add_films(batch)
+            now, size = films_queued()
+            if now != first:
+                take_back(batch, size)
+                return
 
 
 def playlist_files():
-    return [place(f"pl.{at}.file") for at in range(number(place("pl.count")))]
+    return playlist_kept()[0]
 
 
-def playlist_play(at="0"):
-    once(lambda: start_playlist(playlist_files(), bool(place("pl.music")), number(at)))
+def play_row(row):
+    if place(f"pl.{row}.turn"):
+        playlist_step(row)
+        return
+    page = max(1, number(place("pl.page")))
+    before = (page - 1) * PLAYLIST_ROWS - (page > 1)
+    start_playlist(playlist_files(), bool(place("pl.music")), before + number(row))
+
+
+def playlist_play(row=""):
+    """A row of the page, or the whole playlist from its start."""
+    once(lambda: play_row(row) if row else start_playlist(playlist_files(), bool(place("pl.music"))))
 
 
 def playlist_shuffle(_=""):
@@ -1689,8 +1845,7 @@ def playlist_matches_rows(path, entries):
     count = number(place("pl.count"))
     if target is None or count != len(entries) or count > PLAYLIST_ROWS:
         return False
-    files = playlist_files()
-    for entry, shown in zip(entries, files):
+    for entry, (shown, *_) in zip(entries, playlist_displayed()):
         raw = entry.rsplit("\n", 1)[-1]
         if raw == shown:
             continue
@@ -1853,19 +2008,17 @@ def playlist_row_menu():
 CAST, GENRES = 30, 40
 
 
-def put_rows(name, rows, limit, primary="name", write=None):
-    """rows: dictionaries with the same keys; the rest of the places is empty."""
-    write = write or put
-    keys = {key for row in rows for key in row} | {primary}
+def put_rows(name, rows, limit, fields, write):
+    """The twin of kodi.write_rows for a page, whose words may come too late: `write` ends it then. It clears every place without rows."""
     for at in range(limit):
         row = rows[at] if at < len(rows) else {}
-        for key in keys:
-            write(f"{name}.{at}.{key}", row.get(key))
+        for field in fields:
+            write(f"{name}.{at}.{field}", row.get(field))
 
 
 def describe_cast(item, put):
     cast = [{"name": one["name"], "role": one.get("role"), "thumb": one.get("thumbnail")} for one in item.get("cast", [])]
-    put_rows("cast", cast, CAST, write=put)
+    put_rows("cast", cast, CAST, ("name", "role", "thumb"), put)
 
 
 def describe_similar(item, kind, put):
@@ -1882,7 +2035,7 @@ def describe_similar(item, kind, put):
 def genres(_=""):
     name = current_library()
     tiles = library.genre_tiles(library.items(kodi.call, name, ["genre", "art"], library_folders.load()))
-    put_rows("genre", [{"name": one["label"], "colour": "C7" + one["colour"][2:], "thumb": one["picture"]} for one in tiles], GENRES)
+    kodi.write_rows("genre", [{"name": one["label"], "colour": "C7" + one["colour"][2:], "thumb": one["picture"]} for one in tiles[:GENRES]], ("name", "colour", "thumb"))
     put("genre.library", name)
 
 
@@ -2069,7 +2222,7 @@ def found_for(query, names=b""):
     compared here."""
     hidden = search_visibility()
     selections = library_folders.load()
-    films, shows, episodes, stations, music = [], [], [], [], {kind: [] for kind in MUSIC}
+    films, shows, episodes, stations, heard = [], [], [], [], {kind: [] for kind in MUSIC}
     if not {"movies", "cartoons"} <= hidden:
         prepared = category_paths.movie_roots(selections)
         films = [{**item, "lexmedia_library": name} for item in indexed("movies", selections)
@@ -2077,8 +2230,8 @@ def found_for(query, names=b""):
     if "series" not in hidden:
         shows, episodes = indexed("shows", selections), indexed("episodes", selections)
     if "music" not in hidden:
-        music = music_results(query, names)
-        if music is None:
+        heard = music_results(query, names)
+        if heard is None:
             return None
     if "radio" not in hidden:
         stations = indexed("stations", selections)
@@ -2086,7 +2239,7 @@ def found_for(query, names=b""):
     return {"movies": search.best(query, films, lambda item: (item["title"], item.get("originaltitle"))),
             "shows": search.best(query, shows, lambda item: (item["title"], item.get("originaltitle"))),
             "episodes": search.best(query, episodes, by_title),
-            **{kind: [{DETAILS[kind][1]: number} for number in numbers] for kind, numbers in music.items()},
+            **{kind: [{DETAILS[kind][1]: number} for number in numbers] for kind, numbers in heard.items()},
             "people": search.people(query, [*films, *shows]), "stations": search.best(query, stations, lambda item: (item["label"],))}
 
 
@@ -2233,7 +2386,7 @@ def show_results(raw, reuse=False):
     put("q.kinds", " ".join(present))
     put("q.many", "1" if len(present) > 1 else "")
     put("q.found", ("some" if present else "none") if query else "")
-    put_rows("r", rows, search.ROWS)
+    kodi.write_rows("r", rows[:search.ROWS], RESULT)
     put("q.done", raw)
     return True
 
@@ -2291,7 +2444,7 @@ def season_card(chip):
         xbmc.executebuiltin(f"SetFocus({821 + chip})")
 
 
-COMMANDS = {"context_ok": context_ok, "season_card": season_card, "ok": ok, "episode_ok": episode_ok, "episode_hold": episode_hold, "play_page": play_page, "opened": opened, "page_done": page_done, "page_restore": page_restore, "genre": genre, "genres": genres, "sort": sort, "order": order, "filters": filters,
+COMMANDS = {"context_ok": context_ok, "season_card": season_card, "season_step": season_step, "ok": ok, "episode_ok": episode_ok, "episode_hold": episode_hold, "play_page": play_page, "opened": opened, "page_done": page_done, "page_restore": page_restore, "genre": genre, "genres": genres, "sort": sort, "order": order, "filters": filters,
             "shuffle": shuffle, "open": open_page, "person": lambda name, role="": open_page("person", name, role), "back": back, "describe_again": describe_again,
             "play": play, "menu": menu_command, "episode_menu": episode_menu, "watched": watched, "lines": two_lines, "instead": instead, "info": info, "library": open_library, "switch_library": switch_library,
             "find": find, "music_names": build_names, "only": only, "result": result, "clear": clear, "tree": show_tree, "tree_ok": tree_ok, "tree_play": tree_play, "grouping": grouping, "library_view": library_view,

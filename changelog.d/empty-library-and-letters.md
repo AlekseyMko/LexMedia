@@ -1,0 +1,5 @@
+- When Home has nothing to show, it offers Files, where you add your folders. The button has the focus.
+- An empty library offers Files too. It no longer shows the filter icon when no filter is set.
+- When the last titles go from the home screen or from a library, for example after **Clean library**, the focus moves to what is left or to the Files button.
+- The letters beside a library follow the order of the list. Letters with accents and Greek letters stand under the Latin letter they belong to, and more Cyrillic letters do too. An article that Kodi leaves out when it sorts does not count, and a sort title goes before the title. Digits, signs and other scripts are under #.
+- An actor's page opens whatever characters the role has.

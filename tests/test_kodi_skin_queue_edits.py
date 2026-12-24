@@ -41,6 +41,8 @@ class QueuePlayer:
         if method == "Playlist.GetItems":
             limits = params.get("limits", {})
             return {"items": [{"file": file} for file in self.files[limits.get("start", 0):limits.get("end")]]}
+        if method == "Playlist.GetProperties":
+            return {"size": len(self.files)}
         if method == "Player.GetProperties":
             return {"position": -1 if self.radio else self.at}
         if method == "Playlist.Remove":
@@ -80,8 +82,11 @@ def music_area(monkeypatch, tmp_path):
     monkeypatch.setitem(sys.modules, package.__name__, package)
     for submodule in ("area_library", "wrap"):
         monkeypatch.setitem(sys.modules, f"{package.__name__}.{submodule}", ModuleType(submodule))
-    monkeypatch.setitem(sys.modules, f"{package.__name__}.kodi", SimpleNamespace(call=player.call, home=lambda: player, spoken=lambda: "en", wait_for=lambda check, steps=1: check()))
-    monkeypatch.setitem(sys.modules, "xbmc", SimpleNamespace(getInfoLabel=player.label, getCondVisibility=player.visible, executebuiltin=player.builtin))
+    kodi = SimpleNamespace(call=player.call, home=lambda: player, spoken=lambda: "en", wait_for=lambda check, steps=1: check())
+    kodi.call_each = lambda method, many: [kodi.call(method, params) for params in many]
+    monkeypatch.setitem(sys.modules, f"{package.__name__}.kodi", kodi)
+    monkeypatch.setitem(sys.modules, "xbmc", SimpleNamespace(getInfoLabel=player.label, getCondVisibility=player.visible, executebuiltin=player.builtin,
+                                                                    Monitor=lambda: SimpleNamespace(abortRequested=lambda: False)))
     monkeypatch.setitem(sys.modules, "xbmcgui", ModuleType("xbmcgui"))
     monkeypatch.setitem(sys.modules, "xbmcvfs", SimpleNamespace(translatePath=lambda _: str(tmp_path), exists=lambda _: False))
     area =importlib.import_module(f"{package.__name__}.area_music")
@@ -94,7 +99,8 @@ def music_area(monkeypatch, tmp_path):
 
 
 def saved(area):
-    return area.playback.restored(area.session_file().read_text())[:3]
+    place = area.place_file().read_text() if area.place_file().exists() else ""
+    return area.playback.restored(area.session_file().read_text(), place)[:3]
 
 
 def test_file_queue_builds_each_file_once_across_batches(music_area, monkeypatch):
@@ -146,7 +152,7 @@ def test_indexed_queue_appends_song_ids_in_batches_and_keeps_selected_index(musi
     monkeypatch.setattr(area, "keep", lambda *_: None)
     area.queue_up(files, song_ids=ids, first=37)
     assert player.files == files
-    assert batches == [ids[:50], ids[50:]]
+    assert batches == [ids[:37], ids[37:87], ids[87:]]
     assert opened == [37]
 
 

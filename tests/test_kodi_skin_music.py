@@ -13,10 +13,7 @@ from lexmedia import music  # noqa: E402
 EN, RU = music.texts("en"), music.texts("ru")
 
 
-def test_sort_by_date_and_both_ways():
-    tiles = [{"label": "b", "added": 3}, {"label": "a", "added": 1}, {"label": "c", "added": 2}]
-    assert [tile["label"] for tile in music.arranged(tiles, "name", False)] == ["b", "a", "c"]
-    assert [tile["label"] for tile in music.arranged(tiles, "date", True)] == ["b", "c", "a"]
+def test_the_order_is_read_from_the_settings_of_the_skin():
     assert music.sort_of("") == ("name", False)
     assert music.sort_of("date,desc") == ("date", True)
     assert music.sort_of("size,asc") == ("name", False)

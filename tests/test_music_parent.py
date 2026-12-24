@@ -15,7 +15,7 @@ def test_playlist_header_has_distinct_navigation_ids_including_spacers():
     source = (ROOT / 'src/areas/library/windows/Custom_1143_LexMediaPlaylist.xml').read_text()
     page = ET.fromstring(fill(source, names()))
     chips = page.findall(".//control[@id='1300']/include[@content='LM_PlaylistChip']")
-    parts = includes('library').findall("include[@name='LM_PlaylistChip']/definition/control")
+    parts = [part for name in ('LM_IconChip', 'LM_PlaylistChip') for part in includes('library').findall(f"include[@name='{name}']/definition/control")]
     ids = []
     for chip in chips:
         params = {f"$PARAM[{p.get('name')}]": p.text for p in chip.findall('param')}
@@ -25,11 +25,12 @@ def test_playlist_header_has_distinct_navigation_ids_including_spacers():
 
 @pytest.mark.parametrize('name', ['LM_HeaderChip', 'LM_PlainChip'])
 def test_music_and_radio_down_cannot_also_focus_a_video_view(name):
-    chip = includes('library').find(f"include[@name='{name}']/definition")
-    moves = chip.findall('.//ondown')
+    library = includes('library')
+    moves = library.findall(f"include[@name='{name}']/definition//ondown")
     assert [move.text for move in moves if move.get('condition') == '$PARAM[own]'] == ['$PARAM[below]']
     video = [move for move in moves if move.text != '$PARAM[below]']
-    assert any(move.text == 'SetFocus(50,0,absolute)' for move in video)
+    assert 'SetFocus($VAR[LM_BelowHeader])' in [move.text for move in video]
+    assert '50,0,absolute' in [value.text for value in library.findall("variable[@name='LM_BelowHeader']/value")]
     assert all('![$PARAM[own]]' in move.get('condition', '') for move in video)
 
 

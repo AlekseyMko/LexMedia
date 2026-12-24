@@ -38,5 +38,5 @@ def test_two_threads_never_ask_kodi_at_once(monkeypatch):
 
 def test_the_service_sees_to_it_before_its_first_call():
     source = (LIB / "lexmedia/listener.py").read_text(encoding="utf-8")
-    serving = source[source.index("def serve():"):]
+    serving = source[source.index("def serve("):]
     assert serving.index("kodi.ask_one_at_a_time()") < serving.index("next_episode.forget()") < serving.index('listener.start(["refresh"])')

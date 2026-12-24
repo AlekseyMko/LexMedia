@@ -8,9 +8,12 @@ import xbmcgui
 import xbmcvfs
 
 from . import area_home, area_library, artwork, edit, kodi, menu, tags
+from .profile_files import replace_contents
 
 WINDOW = 1144
 SHEET = 1142
+ROWS = 1400
+NOT_SAVED_TEXT = 726  # Kodi's "Changes not saved. Continue without saving?"
 SECTION_FIRST = {"basic": 1420, "tags": 1430, "artwork": 1440}
 BUTTON_IDS = (1420, 1421, 1422, 1423, 1424, 1425, 1426, 1427, 1430, 1431, 1432, 1433, 1434, 1435, 1436, 1440, 1441, 1442)
 TAG_ROWS = 60
@@ -143,6 +146,21 @@ def edit_save(_=""):
         area_library.playlist_notice(title, text["metadataUpdateFailed"])
 
 
+def edit_leave(where=""):
+    """Back, Home or an entry of the side menu, which is clicked again, out of the editor. Changes that are not saved go only after a yes."""
+    if kodi.home().getProperty("lm.ed.saving") or not LOCK.acquire(blocking=False):
+        return
+    try:
+        if dirty() and not xbmcgui.Dialog().yesno(say()["screenTitle"], xbmc.getLocalizedString(NOT_SAVED_TEXT)):
+            xbmc.executebuiltin(f"SetFocus({ROWS})")
+            return
+        EDIT["values"] = dict(EDIT["original"])
+        put("dirty", "")
+        xbmc.executebuiltin({"home": "ActivateWindow(Home)", "select": "Action(Select)"}.get(where, "Action(Back)"))
+    finally:
+        LOCK.release()
+
+
 def edit_closed(_=""):
     if not EDIT["written"]:
         return
@@ -151,7 +169,7 @@ def edit_closed(_=""):
     if area_library.stack():
         kodi.wait_for(lambda: xbmc.getCondVisibility(f"Window.IsActive({area_library.PAGE})"), LEFT_WAIT_STEPS)
     if area_library.page_is_open():
-        area_library.changed()
+        area_library.changed(titles=True)
     else:
         xbmc.executebuiltin("Container.Refresh")
         area_home.refresh("list")
@@ -166,9 +184,7 @@ def load_recent():
 
 def record_recent(field, added):
     store = tags.recent(load_recent(), field, added)
-    path = Path(xbmcvfs.translatePath(RECENT_FILE))
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(store, ensure_ascii=False), encoding="utf-8")
+    replace_contents(Path(xbmcvfs.translatePath(RECENT_FILE)), json.dumps(store, ensure_ascii=False).encode())
 
 
 def tag_title(field):
@@ -179,8 +195,8 @@ def tag_title(field):
 
 def render_tags():
     shown = tags.visible(TAGS["suggestions"], TAGS["tags"])
-    area_library.put_rows("tagchip", [{"label": one} for one in shown], tags.SUGGESTIONS, "label")
-    area_library.put_rows("tagrow", [{"label": one} for one in TAGS["tags"]], TAG_ROWS, "label")
+    kodi.write_rows("tagchip", [{"label": one} for one in shown[:tags.SUGGESTIONS]], ("label",))
+    kodi.write_rows("tagrow", [{"label": one} for one in TAGS["tags"][:TAG_ROWS]], ("label",))
 
 
 def open_tags(mode, kind, ident, field, current, button=0):
@@ -273,7 +289,7 @@ def tags_save(_=""):
     tags_cancel()
     xbmc.executebuiltin(f"Dialog.Close({SHEET})")
     kodi.wait_for(lambda: not xbmc.getCondVisibility(f"Window.IsActive({SHEET})"), LEFT_WAIT_STEPS)
-    area_library.changed()
+    area_library.changed(titles=True)
 
 
 def write_art_rows(rows):
@@ -342,5 +358,5 @@ def art_url(_=""):
 
 
 PAGES = {}
-COMMANDS = {"edit_field": edit_field, "edit_save": edit_save, "edit_closed": edit_closed, "tag_add": tag_add, "tag_chip": tag_chip,
+COMMANDS = {"edit_field": edit_field, "edit_save": edit_save, "edit_leave": edit_leave, "edit_closed": edit_closed, "tag_add": tag_add, "tag_chip": tag_chip,
             "tag_remove": tag_remove, "tags_cancel": tags_cancel, "tags_save": tags_save, "art_pick": art_pick, "art_url": art_url}

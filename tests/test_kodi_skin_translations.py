@@ -26,7 +26,7 @@ ARGUMENT = re.compile(r"\$(?:LOCALIZE|INFO|VAR|PARAM|ADDON|ESCINFO|NUMBER|EXP|CO
 SAME_IN_RU = {"Kodi": "brand", "LexMedia": "brand", "CoreELEC": "brand", "OLED": "acronym", "English": "language name", "S": "symbol", "E": "symbol",
               "Enter": "keycap", "Backspace": "keycap", "Tab": "keycap", "Esc": "keycap", "Ctrl": "keycap", "Shift": "keycap", "Alt": "keycap"}
 LABEL_LITERALS = {"LexMedia": "brand", "LibreELEC": "brand", "Git:": "technical field name"}
-SUFFIX_LITERALS = {"x": "symbol", "p": "symbol", " AR": "term"}
+SUFFIX_LITERALS = {"x": "symbol", "p": "symbol", " AR": "term", "&amp;asked=": "address"}
 COMMENT = re.compile(r"<!--.*?-->", re.S)
 IDENTIFIER = re.compile(r"[a-z0-9_.]+")
 SKIN_IDS = (31000, 31999)

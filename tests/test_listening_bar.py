@@ -450,7 +450,7 @@ def test_the_songs_of_a_cue_sheet_come_back_by_their_numbers(heard, monkeypatch)
     assert area.queue_items(files, [33, 31, 32]) == [{"songid": 33}, {"songid": 31}, {"songid": 32}]
     assert area.queue_items(files, [99, 31]) == [{"songid": 33}, {"songid": 31}, {"songid": 33}], "a number the library no longer has there"
     kept = area.playback.Kept(files, 1, 5, [33, 31, 32], 7)
-    assert area.playback.restored(area.playback.session(*kept)) == kept
+    assert area.playback.restored(area.playback.session(kept)) == kept
 
 
 def test_shuffle_tells_the_songs_of_a_cue_sheet_apart(heard, monkeypatch):

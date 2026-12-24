@@ -47,6 +47,8 @@ class Listener(xbmc.Monitor):
     def onCleanFinished(self, library):
         if library == "video":
             area_library.invalidate_trees()
+            if xbmc.getSkinDir() == SKIN:
+                self.start(["refresh", "scanned"])
 
     def onNotification(self, sender, method, data):
         if method in ("VideoLibrary.OnUpdate", "VideoLibrary.OnRemove"):
@@ -102,21 +104,24 @@ def art_enabled():
     return xbmc.getSkinDir() == SKIN and xbmc.getCondVisibility("Skin.HasSetting(cache_art)")
 
 
-def serve():
+def serve(stopped=lambda: False):
+    """stopped: Kodi told the script to stop before the listener was there to hear it."""
     keys = own_keys.Keys()
     try:
-        attend(keys)
+        attend(keys, stopped)
     finally:
         keys.leave()
 
 
-def attend(keys):
+def attend(keys, stopped):
     from . import area_settings, next_episode
 
     kodi.ask_one_at_a_time()
     next_episode.forget()
     video_sleep.film_runs()
     listener = Listener()
+    if stopped():
+        return
     kodi.home().setProperty(LISTENING, "1")
     started_before = kodi.home().getProperty(KODI_STARTED)
     kodi.home().setProperty(KODI_STARTED, "1")

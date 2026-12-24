@@ -112,7 +112,12 @@ def number_to_original(entry, kodi):
 
 def hidden_value(entry):
     """What Kodi's setting counts as while Kodi hides it and gives no value: it hides the opacity of the subtitles' background while there is no background."""
-    return "0" if entry.get("conv") == "background" else ""
+    return "0" if entry.get("conv") == "background" else None
+
+
+def is_switch(entry):
+    """On and off in Kodi too, not one value of several."""
+    return entry["kind"] == "bool" and not {"off", "bit", "conv"} & set(entry)
 
 
 def number_to_kodi(entry, given):

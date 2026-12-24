@@ -31,19 +31,47 @@ def window(length, at):
 
 
 class Kept(NamedTuple):
-    """`at` counts from the start of `files`, `first` is the place of that start in the queue. `numbers`: the library's, for the songs of a cue sheet share a file."""
+    """`at` counts from the start of `files`, `first` + `at` is the place of the song in the queue. `numbers`: the library's, for the songs of a cue sheet share a file.
+    `queue` names this state of the queue, so that a place kept later is taken only for the queue it belongs to."""
     files: list
     at: int
     seconds: float
     numbers: list = []
     first: int = 0
+    queue: str = ""
 
 
-def session(files, at, seconds, numbers=(), first=0):
-    return json.dumps({"files": files[:QUEUE_MAX], "at": at, "seconds": seconds, **({"numbers": numbers} if numbers else {}), **({"first": first} if first else {})}, ensure_ascii=False)
+def only(kept, stays):
+    """The queue without the files that must go, None when that is all of them. The next song stands in for the current one, after the last the one before it."""
+    places = [place for place, name in enumerate(kept.files) if stays(name)]
+    if not places:
+        return None
+    here = next((place for place in places if place >= kept.at), places[-1])
+    at = places.index(here)
+    numbers = [kept.numbers[place] if place < len(kept.numbers) else 0 for place in places] if kept.numbers else []
+    return Kept([kept.files[place] for place in places], at, kept.seconds if here == kept.at else 0, numbers, kept.first + here - at, kept.queue)
 
 
-def restored(text):
+def session(kept):
+    return json.dumps({**kept._asdict(), "files": kept.files[:QUEUE_MAX]}, ensure_ascii=False)
+
+
+def place(kept):
+    return json.dumps({"queue": kept.queue, "at": kept.at, "seconds": kept.seconds})
+
+
+def place_in(kept, text):
+    """The kept session with the place that was written after it, or as it is when the text belongs to another queue or is broken."""
+    try:
+        later = json.loads(text)
+        at, seconds = int(later["at"]), float(later["seconds"])
+        same = later["queue"] == kept.queue != ""
+    except (ValueError, KeyError, TypeError):
+        return kept
+    return kept._replace(at=at, seconds=seconds) if same and 0 <= at < len(kept.files) and math.isfinite(seconds) else kept
+
+
+def restored(text, later=""):
     """The kept session, None when there is nothing to bring back."""
     try:
         found = json.loads(text)
@@ -52,7 +80,8 @@ def restored(text):
         return None
     if not files or not all(isinstance(name, str) for name in files) or not 0 <= at < len(files):
         return None
-    return Kept(files, at, seconds if math.isfinite(seconds) and seconds >= 0 else 0, found.get("numbers", []), found.get("first", 0))
+    kept = Kept(files, at, seconds if math.isfinite(seconds) and seconds >= 0 else 0, found.get("numbers", []), found.get("first", 0), found.get("queue", ""))
+    return place_in(kept, later)
 
 
 def clock_seconds(clock):

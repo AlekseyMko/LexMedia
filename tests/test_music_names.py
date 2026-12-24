@@ -527,7 +527,7 @@ def test_a_query_of_signs_is_left_to_kodi(area):
     module.build_names()
     area.field[0] = "+"
     module.find()
-    assert [area.props[f"r.{row}.name"] for row in range(2)] == ["+", ""]
+    assert [area.props.get(f"r.{row}.name", "") for row in range(2)] == ["+", ""]
 
 
 def test_a_song_removed_after_the_file_was_written_is_left_out(area):

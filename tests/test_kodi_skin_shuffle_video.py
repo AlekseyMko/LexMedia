@@ -18,6 +18,7 @@ def area(monkeypatch):
     monkeypatch.setattr(area, "put", lambda *args: None)
     monkeypatch.setattr(area.kodi, "spoken", lambda: "en")
     monkeypatch.setattr(area, "nothing_to_play", lambda: None)
+    monkeypatch.setattr(area.xbmc, "Monitor", lambda: SimpleNamespace(abortRequested=lambda: False), raising=False)
     return area
 
 

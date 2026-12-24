@@ -1,0 +1,1 @@
+- The page of a show, and of a film in several parts or in an archive, stays open after **Fix match**. Before, it closed.

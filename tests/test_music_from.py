@@ -117,7 +117,7 @@ def elsewhere(area, monkeypatch):
     order = []
     monkeypatch.setattr(area.music, "remember_source", lambda title="", folder="", song="": order.append((title, folder, song)))
     call = area.module.kodi.call
-    monkeypatch.setattr(area.module.kodi, "call", lambda method, params: order.append(method) if method.startswith(("Player.", "Playlist.")) else call(method, params))
+    monkeypatch.setattr(area.module.kodi, "call", lambda method, params: order.append(method) or {} if method.startswith(("Player.", "Playlist.")) else call(method, params))
     return SimpleNamespace(module=area.module, props=area.props, order=order, music=area.music)
 
 
@@ -130,10 +130,14 @@ def test_a_song_from_the_search_forgets_the_source_before_it_plays(elsewhere):
 @pytest.mark.parametrize("command", ["playlist_play", "playlist_shuffle"])
 @pytest.mark.parametrize("music", ["1", ""])
 def test_a_music_playlist_is_the_source_of_its_songs(elsewhere, monkeypatch, command, music):
-    elsewhere.props.update({"pl.name": "Evening Mix", "pl.music": music, "pl.count": "1", "pl.0.file": f"{JAZZ}001.flac"})
+    elsewhere.props.update({"pl.name": "Evening Mix", "pl.music": music, "pl.file": "mix.m3u"})
+    monkeypatch.setattr(elsewhere.module, "PLAYLIST_READ", ("", [], []))
+    monkeypatch.setattr(elsewhere.module, "playlist_items", lambda path, music_files: [{"file": f"{JAZZ}001.flac"}])
     monkeypatch.setattr(elsewhere.module, "once", lambda act: act())
     monkeypatch.setattr(elsewhere.music, "queue_items", lambda files: [{"file": file} for file in files])
     monkeypatch.setattr(elsewhere.music, "clear_queue", lambda: elsewhere.order.append("clear_queue"))
+    monkeypatch.setattr(elsewhere.music, "keep", lambda *_: None)
     getattr(elsewhere.module, command)()
-    assert elsewhere.order[0] == ("clear_queue" if music else "Playlist.Clear") and elsewhere.order[-1] == "Player.Open"
+    changes = ("clear_queue", "Playlist.Clear", "Playlist.Add", "Player.Open")
+    assert [entry for entry in elsewhere.order if entry in changes] == ["clear_queue" if music else "Playlist.Clear", "Playlist.Add", "Player.Open"]
     assert [entry for entry in elsewhere.order if isinstance(entry, tuple)] == ([("Evening Mix", "", f"{JAZZ}001.flac")] if music else [])

@@ -7,6 +7,49 @@
 		<onstart>SetProperty(lm.lettered,1,home)</onstart>
 	</timer>
 	<timer>
+		<name>lm_library_fill</name>
+		<description>The empty lists of a library ask again as the rows of Home do, see lm_home_fill</description>
+		<start>Window.IsActive(1140) + !System.HasActiveModalDialog + [$EXP[lm_fill_50] | $EXP[lm_fill_121] | $EXP[lm_fill_122] | $EXP[lm_fill_123] | $EXP[lm_fill_124] | $EXP[lm_fill_125] | $EXP[lm_fill_126]]</start>
+		<stop>true</stop>
+		<onstart condition="$EXP[lm_fill_50] + $EXP[lm_lib_movies]">SetProperty(lm.asked.50,$INFO[Window(home).Property(lm.held.movies)],home)</onstart>
+		<onstart condition="$EXP[lm_fill_50] + $EXP[lm_lib_cartoons]">SetProperty(lm.asked.50,$INFO[Window(home).Property(lm.held.cartoons)],home)</onstart>
+		<onstart condition="$EXP[lm_fill_50] + $EXP[lm_lib_shows]">SetProperty(lm.asked.50,$INFO[Window(home).Property(lm.held.shows)],home)</onstart>
+		<onstart condition="$EXP[lm_fill_121]">SetProperty(lm.asked.121,$INFO[Window(home).Property(lm.held.movies)],home)</onstart>
+		<onstart condition="$EXP[lm_fill_122]">SetProperty(lm.asked.122,$INFO[Window(home).Property(lm.held.movies)],home)</onstart>
+		<onstart condition="$EXP[lm_fill_123]">SetProperty(lm.asked.123,$INFO[Window(home).Property(lm.held.cartoons)],home)</onstart>
+		<onstart condition="$EXP[lm_fill_124]">SetProperty(lm.asked.124,$INFO[Window(home).Property(lm.held.cartoons)],home)</onstart>
+		<onstart condition="$EXP[lm_fill_125]">SetProperty(lm.asked.125,$INFO[Window(home).Property(lm.held.shows)],home)</onstart>
+		<onstart condition="$EXP[lm_fill_126]">SetProperty(lm.asked.126,$INFO[Window(home).Property(lm.held.shows)],home)</onstart>
+	</timer>
+	<timer>
+		<name>lm_library_filled</name>
+		<description>The button of an empty library goes when titles come, and the focus goes to them</description>
+		<start>Window.IsActive(1140) + Control.HasFocus(992) + Integer.IsGreater(Container(50).NumItems,0)</start>
+		<stop>!Window.IsActive(1140) | !Control.HasFocus(992) | !Integer.IsGreater(Container(50).NumItems,0)</stop>
+		<pending>start</pending>
+		<onstart>SetFocus(50,0,absolute)</onstart>
+	</timer>
+	<timer>
+		<name>lm_library_grid</name>
+		<description>Runs while the grid has the focus. When its last title goes, Kodi gives the focus to the head in the same picture, as on Home, see lm_home_row</description>
+		<start>Window.IsActive(1140) + !System.HasActiveModalDialog + Control.HasFocus(50)</start>
+		<stop>!Window.IsActive(1140) | [!System.HasActiveModalDialog + !Control.HasFocus(50)]</stop>
+		<onstop condition="Window.IsActive(1140) + !Integer.IsGreater(Container(50).NumItems,0)">Skin.TimerStart(lm_library_lost)</onstop>
+	</timer>
+	<timer>
+		<name>lm_library_lost</name>
+		<description>Runs while the focus is in the head because the grid has become empty, see lm_library_emptied</description>
+		<stop>!Window.IsActive(1140) | [!System.HasActiveModalDialog + !ControlGroup(310).HasFocus]</stop>
+	</timer>
+	<timer>
+		<name>lm_library_emptied</name>
+		<description>The last titles of a library have gone, and the focus goes to the button. An empty grid alone may also be one that Kodi has yet to fill</description>
+		<start>Window.IsActive(1140) + !System.HasActiveModalDialog + $EXP[lm_library_emptied]</start>
+		<stop>!Window.IsActive(1140) | System.HasActiveModalDialog | !$EXP[lm_library_emptied]</stop>
+		<pending>start</pending>
+		<onstart>SetFocus(992)</onstart>
+	</timer>
+	<timer>
 		<name>lm_lines</name>
 		<description>New titles may take two lines under their cards</description>
 		<start>Library.IsScanningVideo</start>

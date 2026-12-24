@@ -1,10 +1,10 @@
 """Kodi starts the helper again with every profile that is loaded and with every update of it. The login screen belongs to the start of Kodi."""
 import sys
 from pathlib import Path
-from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
+from test_helper_python_3_8 import Properties
 
 WINDOW, LOG_OFF = "ActivateWindow(loginscreen)", "System.LogOff"
 LOOK_S = 0.5
@@ -16,7 +16,7 @@ class Kodi:
 
     def __init__(self, asks=True, skin="skin.lexmedia", login_screen=False, master=True, pvr_after=None, ends_after=1000):
         self.asks, self.skin, self.login_screen, self.master, self.pvr_after, self.ends_after = asks, skin, login_screen, master, pvr_after, ends_after
-        self.home, self.done, self.looks = {}, [], 0
+        self.home, self.done, self.looks = Properties(), [], 0
 
     @property
     def logins(self):
@@ -66,8 +66,7 @@ def helper_starts(monkeypatch, tmp_path):
         sys.modules["xbmcvfs"].translatePath = lambda path: str(tmp_path if path.startswith("special://masterprofile/") else folder)
         from lexmedia import area_shared, listener, main
 
-        home = SimpleNamespace(getProperty=lambda key: kodi.home.get(key, ""), setProperty=kodi.home.__setitem__, clearProperty=lambda key: kodi.home.pop(key, None))
-        monkeypatch.setattr(area_shared.kodi, "home", lambda: home)
+        monkeypatch.setattr(area_shared.kodi, "home", lambda: kodi.home)
         for area, name in ((area_shared.area_settings, "theme_at_start"), (area_shared.library_folders, "publish"), (area_shared.area_music, "resume_session"), (area_shared.area_livetv, "start")):
             monkeypatch.setattr(area, name, lambda *_: None)
         monkeypatch.setattr(listener.own_keys, "Keys", Mock())

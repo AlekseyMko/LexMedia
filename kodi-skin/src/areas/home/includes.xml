@@ -17,11 +17,22 @@
 		<value condition="String.IsEqual(Window(home).Property(lm.home.row),[[part]]) + [[part_is_there(part)]]">[[part]]</value>
 		</repeat>
 		<value condition="!String.IsEmpty(Window(home).Property(lm.continue))">101,0,absolute</value>
+		<value condition="$EXP[lm_home_empty]">[[FILES]]</value>
 		<value>110</value>
 	</variable>
+	<expression name="lm_home_empty">[[part_is_there(FILES)]]</expression>
+	<expression name="lm_home_files_gone">Control.HasFocus([[FILES]]) + ![$EXP[lm_home_empty]]<repeat row="(102,103,105,106)"> + ![[[row_shown(row)]] + Container([[row]]).IsUpdating]</repeat></expression>
 	<expression name="lm_home_row_gone">!String.IsEmpty(Window(home).Property(lm.continue.listed)) + [ [[HOME_ROW_GONE]] ]</expression>
+	<expression name="lm_home_row_lost">!String.IsEmpty(Window(home).Property(lm.continue.listed)) + [ [[HOME_ROW_LOST]] ]</expression>
+	<expression name="lm_home_after_loss">Skin.TimerIsRunning(lm_home_lost) + ControlGroup(5110).HasFocus + [ [[HOME_ROWS_LEFT]] | [$EXP[lm_home_empty] + Control.IsVisible(140)] ]</expression>
+	<variable name="LM_HomeNearest">
+		<description>Where the focus goes from a row, a bar or a button that has gone.</description>
+		<value condition="$EXP[lm_home_after_loss] +!String.IsEmpty(Window(home).Property(lm.continue))">101,0,absolute</value>
+		<value>$VAR[LM_HomeBelow_110]</value>
+	</variable>
 	<variable name="LM_HomeFirst">
 		<value condition="!String.IsEmpty(Window(home).Property(lm.continue))">101,0,absolute</value>
+		<value condition="$EXP[lm_home_empty]">[[FILES]]</value>
 		<value>110</value>
 	</variable>
 	<repeat way,own,steps="HOME_WAYS">
@@ -195,7 +206,7 @@
 				</content>
 				</repeat>
 				<repeat f="(1,) if not filled else ()">
-				<content target="$PARAM[provider]" sortby="$PARAM[sortby]" sortorder="$PARAM[order]" limit="20" browse="$PARAM[browse]">$PARAM[path]</content>
+				<content target="$PARAM[provider]" sortby="$PARAM[sortby]" sortorder="$PARAM[order]" limit="20" browse="$PARAM[browse]">$PARAM[path]$INFO[Window(home).Property(lm.asked.$PARAM[id]),&amp;asked=,]</content>
 				</repeat>
 			</control>
 		</control>

@@ -16,7 +16,7 @@
 	</repeat>
 	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),grouping)">SetFocus(741)</onload>
 	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),more)">SetFocus(751)</onload>
-	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),text)">SetFocus(760)</onload>
+	<onload condition="$EXP[lm_sheet_reads]">SetFocus(760)</onload>
 	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),rate)">SetFocus(771)</onload>
 	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),addto)">SetFocus(776)</onload>
 	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),pick)">SetFocus(781)</onload>
@@ -687,7 +687,7 @@
 				</control>
 			</control>
 			<control type="group" id="7600">
-				<visible>String.IsEqual(Window(home).Property(lm.sheet),text)</visible>
+				<visible>$EXP[lm_sheet_reads]</visible>
 				<control type="button" id="760">
 					<top>{{60}}</top>
 					<width>1</width>
@@ -709,7 +709,7 @@
 					<font>lm_long</font>
 					<textcolor>lm_text</textcolor>
 					<pagecontrol>761</pagecontrol>
-					<label>$INFO[Window(home).Property(lm.p.plot.whole)]</label>
+					<label>$VAR[LM_SheetText]</label>
 				</control>
 				<control type="scrollbar" id="761">
 					<left>{{448}}</left>

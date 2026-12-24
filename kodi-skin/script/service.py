@@ -1,7 +1,10 @@
 import sys
 from pathlib import Path
 
+import xbmc
+
+first = xbmc.Monitor()  # Kodi says only once that the script has to stop, and the modules take a while to load
 sys.path.insert(0, str(Path(__file__).parent / "resources/lib"))
 from lexmedia import listener  # noqa: E402
 
-listener.serve()
+listener.serve(first.abortRequested)

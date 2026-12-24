@@ -1,5 +1,6 @@
 """The library, the film and show pages, the person, the item menu and the search."""
 import numpy as np
+from lexmedia import letters
 
 from .. import shapes
 from ..layout import CAPTIONS, CONTENT, FOCUS_ROOM, GUTTER, MINI_HEIGHT, SCREEN, growth, size
@@ -13,9 +14,6 @@ LIST_ROW_PITCH = 122
 LIST_ROW_TOP = 16
 LIST_ROW_HEIGHT = 120
 LETTER_FILTER_HEIGHT = 48
-LETTERS = "#ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-CYRILLIC = {"A": "АЯ", "B": "Б", "C": "ЦЧ", "D": "Д", "E": "ЕЁЭ", "F": "Ф", "G": "Г", "H": "Х", "I": "И", "J": "Й", "K": "К", "L": "Л", "M": "М",
-            "N": "Н", "O": "О", "P": "П", "R": "Р", "S": "СШЩ", "T": "Т", "U": "УЮ", "V": "В", "Y": "Ы", "Z": "ЗЖ"}
 LIBRARIES = (("movies", 31956, LIBRARY_ICONS["movies"]), ("cartoons", 31951, LIBRARY_ICONS["cartoons"]), ("shows", 31959, LIBRARY_ICONS["series"]))
 SORTS = (("sorttitle", 31210), ("rating", 31211), ("dateadded", 31212), ("lastplayed", 31213), ("playcount", 31214), ("year", 31215),
          ("time", 31216), ("mpaa", 31217), ("random", 31218))
@@ -67,17 +65,18 @@ def face(density):
     return card(density, False)[0] * 0.8
 
 
-def titles_with(letter):
-    """Beginnings that stand for a letter of the bar, as values of a smart playlist's rule. Kodi compares Cyrillic letters by case."""
-    if letter == "#":
-        return '"' + '","'.join("0123456789«(.") + '"'
-    other = CYRILLIC.get(letter, "")
-    return '"' + '","'.join([letter, *other, *other.lower()]) + '"'
-
-
 def any_library(condition):
     """A condition on the library that is shown; `%s` is its name."""
     return " | ".join(f"[[$EXP[lm_lib_{library}]] + {condition.replace('%s', library)}]" for library, _, _ in LIBRARIES)
+
+
+def untold(row, library):
+    """The library holds titles that this list has not asked Kodi for."""
+    return f"!String.IsEmpty(Window(home).Property(lm.held.{library})) + !String.IsEqual(Window(home).Property(lm.asked.{row}),Window(home).Property(lm.held.{library}))"
+
+
+ROWS_OF = {"movies": (103, 121, 122), "cartoons": (102, 123, 124), "shows": (106, 125, 126)}
+FILLED_LISTS = ((50, any_library(untold(50, "%s"))), *((row, untold(row, library)) for library, rows in ROWS_OF.items() for row in rows))
 
 
 def sorted_by(field):
@@ -135,7 +134,7 @@ HEAD_BUTTONS = {
               (515, 1192, "MoreVert", "LexMedia(music_sheet,more)", 514, "noop", BELOW_MUSIC, "noop", "lm_surfaceHigh")),
     "radio": ((523, 1144, "Dashboard", "LexMedia(radio_view,50)", 529, 520, BELOW_RADIO, "noop", "$VAR[LM_RadioTint_523]"),
               (520, 1192, "SetListAll", "LexMedia(radio_view,51)", 523, "noop", BELOW_RADIO, "noop", "$VAR[LM_RadioTint_520]"))}
-HEAD_DOWN = {"video": (("$EXP[lm_all_hidden]", "991"), ("$EXP[lm_tab_playlists] + Integer.IsGreater(Window(home).Property(lm.plist.count),0)", "75"), ("$EXP[lm_tab_playlists]", "noop"), ("$EXP[lm_folders] + Integer.IsGreater(Container(55).NumItems,0)", "55"), ("$EXP[lm_folders]", "noop"), ("true", "50")),
+HEAD_DOWN = {"video": (("$EXP[lm_all_hidden]", "991"), ("$EXP[lm_tab_playlists] + Integer.IsGreater(Window(home).Property(lm.plist.count),0)", "75"), ("$EXP[lm_tab_playlists]", "noop"), ("$EXP[lm_folders] + Integer.IsGreater(Container(55).NumItems,0)", "55"), ("$EXP[lm_folders]", "noop"), ("$EXP[lm_library_empty]", "992"), ("true", "50")),
              "music": (("$EXP[lm_music_plist] + Integer.IsGreater(Window(home).Property(lm.plist.count),0)", "76"), ("$EXP[lm_music_plist]", "noop"), ("$EXP[lm_tag_tracks]", "51"), ("true", "50")), "radio": (("Control.IsVisible(51)", "51"), ("!Control.IsVisible(51)", "50"))}
 HEAD_GROUPS = {"video": (310, 302, "false"), "music": (519, 512, "true"), "radio": (529, 521, "true")}
 
@@ -156,12 +155,14 @@ def library_sheet_rows(digits):
 
 NAMES = {"library_sheet_rows": library_sheet_rows, "HEAD_KINDS": tuple(HEAD_CHIPS), "HEAD_CHIPS": HEAD_CHIPS, "HEAD_BUTTONS": HEAD_BUTTONS, "HEAD_GROUPS": HEAD_GROUPS, "HEAD_DOWN": HEAD_DOWN, "HEAD_BELOW": HEAD_BELOW,"PAGE_WAYS": page_ways(), "BY_TITLE": any_library("[String.IsEmpty(Skin.String(sort_%s)) | String.IsEqual(Skin.String(sort_%s),sorttitle)]"),
          "LIBRARY_LIST": any_library("[String.IsEqual(Skin.String(view_%s),list) | [String.IsEmpty(Skin.String(view_%s)) + Skin.HasSetting(library_list)]]"),
+         "FILLED_LISTS": FILLED_LISTS,
          "SORTED": any_library("!String.IsEmpty(Skin.String(sort_%s))"),
          "DESCENDING": any_library("String.IsEqual(Skin.String(order_%s),descending)"),
+         "HOLDS_NOTHING": any_library("String.IsEmpty(Window(home).Property(lm.held.%s))"),
          "FILTERED": any_library("!String.IsEmpty(Window(home).Property(lm.filters.%s))"),
          "sorted_by": sorted_by, "one_line": one_line, "dense": dense, "card": card, "grid_card": grid_card, "step": step, "grid_step": grid_step, "grid_slide": grid_slide, "face": face, "growth_of": growth, "COLUMNS": COLUMNS, "TITLE_LINES": TITLE_LINES, "PLOT_LINES": PLOT_LINES,
          "LIST_ROW_PITCH": LIST_ROW_PITCH, "LIST_ROW_TOP": LIST_ROW_TOP, "LIST_ROW_HEIGHT": LIST_ROW_HEIGHT, "LETTER_FILTER_HEIGHT": LETTER_FILTER_HEIGHT,
-         "LETTERS": tuple(LETTERS), "titles_with": titles_with, "LIBRARIES": LIBRARIES, "SORTS": SORTS, "ABOVE": ABOVE, "TABS": TABS, "SEASONS": SEASONS,
+         "LETTERS": tuple(letters.BAR), "LIBRARIES": LIBRARIES, "SORTS": SORTS, "ABOVE": ABOVE, "TABS": TABS, "SEASONS": SEASONS,
          "RESULTS": RESULTS, "RAIL": RAIL, "ENDS": {0: "", 1: "_rail"}}
 
 
