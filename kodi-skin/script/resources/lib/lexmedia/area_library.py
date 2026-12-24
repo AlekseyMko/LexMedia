@@ -149,6 +149,7 @@ def opened(name=""):
 
 VIDEO_ROOT = "sources://video/"
 TREE = 300
+TREE_FIELDS = ("name", "depth", "folder", "open", "loading", "thumb", "wide", "second", "facts", "watched")
 TREE_PROPERTIES = ["title", "art", "playcount", "year", "runtime", "season", "episode", "showtitle"]
 TREES = {}
 TREE_REVISION = ITEMS_REVISION = SEARCH_REVISION = 0
@@ -249,7 +250,7 @@ def write_tree(name):
     rows = tree.rows(VIDEO_ROOT, state["expanded"], state["children"], state["loading"])[:TREE]
     state["rows"] = rows
     say = titles.texts(kodi.spoken())
-    put_rows("tree", [shown(row, say) for row in rows], TREE)
+    put_rows("tree", [shown(row, say) for row in rows], TREE, TREE_FIELDS)
     kodi.home().setProperty("lm.tree.count", str(len(rows)))
     put("tree.library", name)
 
@@ -1354,7 +1355,7 @@ def show_pick(target):
     else:
         found = kodi.call("VideoLibrary.GetMovieSets", {"properties": ["title"], "sort": {"method": "title", "order": "ascending"}}).get("sets", [])
         rows = [{"label": one["title"], "name": one["title"]} for one in found]
-    put_rows("pick", rows[:PICKS - 1], PICKS - 1)
+    put_rows("pick", rows[:PICKS - 1], PICKS - 1, ("label", "name", "file", "smart"))
     put("pick.title", say["select_playlist" if target == "playlist" else "select_collection"])
     put("sheet", "pick")
     if not xbmc.getCondVisibility("Window.IsActive(1142)"):
@@ -1597,7 +1598,7 @@ def playlist_cards(kind=""):
 
 def playlists_tab(kind=""):
     rows = playlist_cards(kind)
-    put_rows("plist", rows, PLAYLIST_CARDS)
+    put_rows("plist", rows, PLAYLIST_CARDS, ("name", "subtitle", "file", "smart", "count"))
     kodi.home().setProperty("lm.plist.count", str(len(rows)))
 
 
@@ -1610,7 +1611,7 @@ def playlist_read_rows():
     stamp = str(time.time())
     language = kodi.spoken()
     rows = [{**playlists.row(item, language), "stamp": stamp} for item in playlist_items(place("pl.file"), bool(place("pl.music")))]
-    put_rows("pl", rows, PLAYLIST_ROWS)
+    put_rows("pl", rows, PLAYLIST_ROWS, ("name", "subtitle", "thumb", "file", "kind", "ident", "stamp"))
     kodi.home().setProperty("lm.pl.count", str(len(rows)))
     return stamp, len(rows)
 
@@ -1860,19 +1861,18 @@ def playlist_row_menu():
 CAST, GENRES = 30, 40
 
 
-def put_rows(name, rows, limit, primary="name", write=None):
-    """rows: dictionaries with the same keys; the rest of the places is empty."""
+def put_rows(name, rows, limit, fields, write=None):
+    """rows: dictionaries with some of these fields; the other fields and the rest of the places are empty."""
     write = write or put
-    keys = {key for row in rows for key in row} | {primary}
     for at in range(limit):
         row = rows[at] if at < len(rows) else {}
-        for key in keys:
-            write(f"{name}.{at}.{key}", row.get(key))
+        for field in fields:
+            write(f"{name}.{at}.{field}", row.get(field))
 
 
 def describe_cast(item, put):
     cast = [{"name": one["name"], "role": one.get("role"), "thumb": one.get("thumbnail")} for one in item.get("cast", [])]
-    put_rows("cast", cast, CAST, write=put)
+    put_rows("cast", cast, CAST, ("name", "role", "thumb"), put)
 
 
 def describe_similar(item, kind, put):
@@ -1889,7 +1889,7 @@ def describe_similar(item, kind, put):
 def genres(_=""):
     name = current_library()
     tiles = library.genre_tiles(library.items(kodi.call, name, ["genre", "art"], library_folders.load()))
-    put_rows("genre", [{"name": one["label"], "colour": "C7" + one["colour"][2:], "thumb": one["picture"]} for one in tiles], GENRES)
+    put_rows("genre", [{"name": one["label"], "colour": "C7" + one["colour"][2:], "thumb": one["picture"]} for one in tiles], GENRES, ("name", "colour", "thumb"))
     put("genre.library", name)
 
 
@@ -2240,7 +2240,7 @@ def show_results(raw, reuse=False):
     put("q.kinds", " ".join(present))
     put("q.many", "1" if len(present) > 1 else "")
     put("q.found", ("some" if present else "none") if query else "")
-    put_rows("r", rows, search.ROWS)
+    put_rows("r", rows, search.ROWS, RESULT)
     put("q.done", raw)
     return True
 

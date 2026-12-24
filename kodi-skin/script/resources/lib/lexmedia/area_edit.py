@@ -196,8 +196,8 @@ def tag_title(field):
 
 def render_tags():
     shown = tags.visible(TAGS["suggestions"], TAGS["tags"])
-    area_library.put_rows("tagchip", [{"label": one} for one in shown], tags.SUGGESTIONS, "label")
-    area_library.put_rows("tagrow", [{"label": one} for one in TAGS["tags"]], TAG_ROWS, "label")
+    area_library.put_rows("tagchip", [{"label": one} for one in shown], tags.SUGGESTIONS, ("label",))
+    area_library.put_rows("tagrow", [{"label": one} for one in TAGS["tags"]], TAG_ROWS, ("label",))
 
 
 def open_tags(mode, kind, ident, field, current, button=0):
