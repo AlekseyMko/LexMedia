@@ -365,14 +365,47 @@ def test_a_film_started_right_after_the_start_leaves_the_queue_whole(heard, monk
     assert player.files == files and player.getProperty("lm.queue.at") == "100"
 
 
+def test_a_station_started_right_after_the_start_leaves_the_queue_whole(heard, monkeypatch):
+    """It looks like music for a moment."""
+    area, player = heard
+    stop(area, player)
+    files = player.files
+
+    def settle(check, steps=1):
+        if not check():
+            player.radio = True
+        return check()
+
+    monkeypatch.setattr(area.kodi, "wait_for", settle)
+    in_parts(area, player, monkeypatch, lambda: setattr(player, "audio", True))
+    assert player.files == files and player.getProperty("lm.queue.at") == "12"
+
+
+def test_play_goes_by_the_kept_song_not_by_an_early_mark(heard, monkeypatch):
+    area, player = heard
+    stop(area, player)
+    area.mark_waiting(0)
+    parked = []
+    monkeypatch.setattr(area, "park", lambda songs, at, seconds=0, paused=True: parked.append((at, seconds)))
+    area.resume()
+    assert parked == [(12, 73)]
+
+
 def test_play_waits_until_the_queue_has_come(heard, monkeypatch):
     area, player = heard
     stop(area, player)
     waited = []
     monkeypatch.setattr(area.kodi, "wait_for", lambda check, steps=1: waited.append(check()) or waited[-1])
     monkeypatch.setattr(area, "resume_last", lambda step: waited.append("pressed"))
-    in_parts(area, player, monkeypatch, area.resume)
-    assert waited[:2] == [False, "pressed"], "it asked whether the queue has come, and it had not"
+    pressed = []
+
+    def press():
+        waited.clear()
+        area.resume()
+        pressed.extend(waited)
+
+    in_parts(area, player, monkeypatch, press)
+    assert pressed == [False, "pressed"], "it asked whether the queue has come, and it had not"
     area.resume()
     assert waited[-2:] == [True, "pressed"]
 
@@ -471,8 +504,9 @@ def test_a_song_far_down_a_long_queue_is_kept(heard):
 @pytest.mark.parametrize("at,step,opened", [(0, "-1", 119), (119, "1", 0)])
 def test_previous_and_next_go_round_a_queue_that_repeats(heard, monkeypatch, at, step, opened):
     area, player = heard
+    player.at = at
+    area.keep()
     stop(area, player)
-    area.mark_waiting(at)
     visible = area.xbmc.getCondVisibility
     monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda condition: condition == "Playlist.IsRepeat(music)" or visible(condition))
     parked = []

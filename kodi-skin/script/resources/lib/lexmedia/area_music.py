@@ -1667,8 +1667,9 @@ def resume_last(step):
         kodi.wait_for(lambda: xbmc.getCondVisibility("Player.HasMedia"), STATION_STEPS)
         return
     length, kept = int(label("Playlist.Length(music)") or 0), read_session()
-    if length and (step or not kept or kept_place(kept) >= 0):
-        place = waiting_place(length) + step
+    here = kept_place(kept) if kept else waiting_place(length)
+    if length and here >= 0:
+        place = here + step
         resume_waiting(str(place % length if xbmc.getCondVisibility("Playlist.IsRepeat(music)") else place))
     elif kept:  # the disk with the music was not there at the start
         park([{"file": name} for name in kept.files], kept.at, kept.seconds, paused=False)
@@ -1991,7 +1992,7 @@ def bring_back(kept):
         items = queue_items(kept.files, kept.numbers)
         for start in range(0, len(items), FIRST_BATCH):
             with SESSION_LOCK:
-                if WAITING["clears"] != clears or music_plays():
+                if WAITING["clears"] != clears or not kodi.wait_for(lambda: not music_plays(), STATION_STEPS):  # a station that starts looks like music
                     return
                 kodi.call("Playlist.Add", {"playlistid": QUEUE, "item": items[start:start + FIRST_BATCH]})
         with SESSION_LOCK:
