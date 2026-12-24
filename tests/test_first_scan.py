@@ -4,7 +4,10 @@ import xml.etree.ElementTree as ET
 from types import SimpleNamespace
 
 import pytest
+from builder.areas.library import FILLED_LISTS, ROWS_OF
 from fake_kodi_library import FakeKodi
+from test_helper_python_3_8 import Properties
+from test_home_focus_after_menu import filled, loading
 from test_home_refresh import home, music_area  # noqa: F401
 from test_kodi_skin_next_episode import window
 from test_listening_bar_skin import holds
@@ -12,15 +15,14 @@ from test_ready_signal import built_timers
 
 HOME, LIBRARY = "Window.IsActive(home)", "Window.IsActive(1140)"
 FILMS, SHOWS = "String.IsEmpty(Skin.String(library))", "String.IsEqual(Skin.String(library),shows)"
-ROWS = {102: "cartoons", 103: "movies", 106: "shows"}
-LISTS = {50: "movies", 121: "movies", 122: "movies", 123: "cartoons", 124: "cartoons", 125: "shows", 126: "shows"}
+ROWS = {rows[0]: library for library, rows in ROWS_OF.items()}
+LISTS = {50: "movies", **{row: library for library, rows in ROWS_OF.items() for row in rows[1:]}}
 
 
 @pytest.fixture
 def held(home, monkeypatch):  # noqa: F811
     """What the helper tells the skin about a library with these films (the names of their tags) and shows."""
-    props, state = {}, SimpleNamespace(films=[], shows=0, clock=0.0)
-    window = SimpleNamespace(getProperty=lambda name: props.get(name, ""), setProperty=props.__setitem__, clearProperty=lambda name: props.pop(name, None))
+    props, state = Properties(), SimpleNamespace(films=[], shows=0, clock=0.0)
 
     def call(method, params):
         films = [{"movieid": number, "tag": tags} for number, tags in enumerate(state.films)]
@@ -30,7 +32,7 @@ def held(home, monkeypatch):  # noqa: F811
         state.clock += 1
         return state.clock
 
-    monkeypatch.setattr(home.area.kodi, "home", lambda: window)
+    monkeypatch.setattr(home.area.kodi, "home", lambda: props)
     monkeypatch.setattr(home.area.kodi, "call", call)
     monkeypatch.setattr(home.area.time, "time", clock)
 
@@ -91,13 +93,21 @@ def test_only_an_empty_list_of_a_library_with_titles_is_asked_for_and_only_once(
     assert asked(skin_built, timer, FILMS) == set(), "another window"
     assert asked(skin_built, timer, window, FILMS, "System.HasActiveModalDialog") == set(), "Kodi would look for the list in the dialog"
     for ident, library in lists.items():
-        assert asked(skin_built, timer, window, FILMS, f"Integer.IsGreater(Container({ident}).NumItems,0)") == set(lists) - {ident}
-        assert asked(skin_built, timer, window, FILMS, f"Container({ident}).IsUpdating") == set(lists) - {ident}
+        assert asked(skin_built, timer, window, FILMS, filled(ident)) == set(lists) - {ident}
+        assert asked(skin_built, timer, window, FILMS, loading(ident)) == set(lists) - {ident}
         assert asked(skin_built, timer, window, FILMS, told_before(ident, library)) == set(lists) - {ident}
 
 
+def test_the_timers_name_every_list_of_the_table_with_the_mark_of_its_library(skin_built):
+    """The timers are written by hand, so a list that is only added to the table would never fill."""
+    assert {*ROWS, *LISTS} == {ident for ident, _ in FILLED_LISTS}
+    said = [way.text for name in ("lm_home_fill", "lm_library_fill") for way in built_timers(skin_built)[name].findall("onstart")]
+    wanted = [(50, library) for library in ROWS_OF] + [(row, library) for library, rows in ROWS_OF.items() for row in rows]
+    assert sorted(said) == sorted(f"SetProperty(lm.asked.{row},$INFO[Window(home).Property(lm.held.{library})],home)" for row, library in wanted)
+
+
 def test_the_list_of_a_library_follows_the_library_on_the_screen(skin_built):
-    others = [f"Integer.IsGreater(Container({ident}).NumItems,0)" for ident in LISTS if ident != 50]
+    others = [filled(ident) for ident in LISTS if ident != 50]
     assert asked(skin_built, "lm_library_fill", LIBRARY, SHOWS, *others, nothing_held("shows")) == set()
     assert asked(skin_built, "lm_library_fill", LIBRARY, SHOWS, *others, nothing_held("movies")) == {50}
 
@@ -124,8 +134,7 @@ def test_every_address_of_the_lists_can_take_one_more_option(skin_built):
     assert grid.findtext("content") == "$VAR[LM_LibraryPath]$INFO[Window(home).Property(lm.asked.50),&asked=,]"
 
 
-ITEMS = {row: (f"Integer.IsGreater(Container({row}).NumItems,0)",) for row in (102, 103, 106)}
-ROW_THERE = {101: (), **ITEMS, 104: (), 105: ("Integer.IsGreater(Container(105).NumItems,0)", "PVR.HasRadioChannels")}
+ROW_THERE = {101: (), **{row: (filled(row),) for row in ROWS}, 104: (), 105: (filled(105), "PVR.HasRadioChannels")}
 ROW_GONE = {101: ("String.IsEmpty(Window(home).Property(lm.continue))",), 104: ("String.IsEmpty(Window(home).Property(lm.albums))",)}
 IN_THE_ROWS, DIALOG = "ControlGroup(5000).HasFocus", "System.HasActiveModalDialog"
 

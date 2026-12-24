@@ -286,8 +286,7 @@
 				<ondown condition="![$PARAM[own]] + $EXP[lm_tab_playlists] + Integer.IsGreater(Window(home).Property(lm.plist.count),0)">SetFocus(75,0,absolute)</ondown>
 				<include content="LM_DownToMiniPlayer"><param name="when">![$PARAM[own]] + $EXP[lm_tab_playlists] + !Integer.IsGreater(Window(home).Property(lm.plist.count),0)</param></include>
 				<ondown condition="![$PARAM[own]] + $EXP[lm_tab_playlists]">noop</ondown>
-				<ondown condition="![$PARAM[own]] + !$EXP[lm_tab_recommended] + !$EXP[lm_tab_genres] + !$EXP[lm_folders] + !$EXP[lm_tab_playlists]">SetFocus($VAR[LM_BelowHeader])</ondown>
-				<ondown condition="![$PARAM[own]] + $EXP[lm_tab_genres]">SetFocus(70,0,absolute)</ondown>
+				<ondown condition="![$PARAM[own]] + !$EXP[lm_tab_recommended] + !$EXP[lm_folders] + !$EXP[lm_tab_playlists]">SetFocus($VAR[LM_BelowHeader])</ondown>
 				<ondown condition="![$PARAM[own]] + $EXP[lm_tab_recommended]">5060</ondown>
 				<onfocus>ClearProperty(lm.menu,home)</onfocus>
 				<onfocus>SetProperty(lm.at,header,home)</onfocus>
@@ -329,8 +328,7 @@
 				<ondown condition="![$PARAM[own]] + $EXP[lm_tab_playlists] + Integer.IsGreater(Window(home).Property(lm.plist.count),0)">SetFocus(75,0,absolute)</ondown>
 				<include content="LM_DownToMiniPlayer"><param name="when">![$PARAM[own]] + $EXP[lm_tab_playlists] + !Integer.IsGreater(Window(home).Property(lm.plist.count),0)</param></include>
 				<ondown condition="![$PARAM[own]] + $EXP[lm_tab_playlists]">noop</ondown>
-				<ondown condition="![$PARAM[own]] + !$EXP[lm_tab_recommended] + !$EXP[lm_tab_genres] + !$EXP[lm_folders] + !$EXP[lm_tab_playlists]">SetFocus($VAR[LM_BelowHeader])</ondown>
-				<ondown condition="![$PARAM[own]] + $EXP[lm_tab_genres]">SetFocus(70,0,absolute)</ondown>
+				<ondown condition="![$PARAM[own]] + !$EXP[lm_tab_recommended] + !$EXP[lm_folders] + !$EXP[lm_tab_playlists]">SetFocus($VAR[LM_BelowHeader])</ondown>
 				<ondown condition="![$PARAM[own]] + $EXP[lm_tab_recommended]">5060</ondown>
 				<onfocus>ClearProperty(lm.menu,home)</onfocus>
 				<onfocus>SetProperty(lm.at,header,home)</onfocus>

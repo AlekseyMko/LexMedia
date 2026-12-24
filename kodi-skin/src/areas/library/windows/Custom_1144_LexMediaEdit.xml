@@ -263,10 +263,10 @@
 			<onleft>noop</onleft>
 			<onright>noop</onright>
 			<onfocus condition="!String.IsEmpty(Window(home).Property(lm.ed.saving))">SetFocus(1420)</onfocus>
-			<repeat unsaved,home,back="(('!', 'LexMedia(edit_leave,home)', 'LexMedia(edit_leave)'), ('', 'ActivateWindow(Home)', 'Action(Back)'))">
-			<onfocus condition="String.IsEmpty(Window(home).Property(lm.ed.saving)) + [[unsaved]]String.IsEmpty(Window(home).Property(lm.ed.dirty)) + String.IsEqual(Window(home).Property(lm.menu),open)">[[home]]</onfocus>
-			<onfocus condition="String.IsEmpty(Window(home).Property(lm.ed.saving)) + [[unsaved]]String.IsEmpty(Window(home).Property(lm.ed.dirty)) + !String.IsEqual(Window(home).Property(lm.menu),open)">[[back]]</onfocus>
-			</repeat>
+			<onfocus condition="String.IsEmpty(Window(home).Property(lm.ed.saving)) + !String.IsEmpty(Window(home).Property(lm.ed.dirty)) + String.IsEqual(Window(home).Property(lm.menu),open)">LexMedia(edit_leave,home)</onfocus>
+			<onfocus condition="String.IsEmpty(Window(home).Property(lm.ed.saving)) + !String.IsEmpty(Window(home).Property(lm.ed.dirty)) + !String.IsEqual(Window(home).Property(lm.menu),open)">LexMedia(edit_leave)</onfocus>
+			<onfocus condition="String.IsEmpty(Window(home).Property(lm.ed.saving)) + String.IsEmpty(Window(home).Property(lm.ed.dirty)) + String.IsEqual(Window(home).Property(lm.menu),open)">ActivateWindow(Home)</onfocus>
+			<onfocus condition="String.IsEmpty(Window(home).Property(lm.ed.saving)) + String.IsEmpty(Window(home).Property(lm.ed.dirty)) + !String.IsEqual(Window(home).Property(lm.menu),open)">Action(Back)</onfocus>
 		</control>
 		<include content="LM_SideMenu">
 			<param name="content">1400</param>

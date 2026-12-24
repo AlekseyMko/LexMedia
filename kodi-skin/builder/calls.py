@@ -5,10 +5,11 @@ and Kodi 21.3 dies when three of them start or end together.
 """
 import re
 
+from lexmedia.calls import BETWEEN_FILLED
+
 ADDON = "script.lexmedia"
 START = re.compile(r"\bLexMedia\(")
 BETWEEN = "|"
-BETWEEN_FILLED = "\ufdd0"  # Unicode never gives this code to a character, so no name holds it
 FILLED = re.compile(r"\$\w+\[[^$]*\]")
 RAW = re.compile(r"^\$(INFO|VAR)\[")
 

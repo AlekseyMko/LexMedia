@@ -1989,10 +1989,6 @@ def stamp(file):
     return str(file), found.st_mtime_ns, found.st_size
 
 
-def keepable(kept):
-    return playback.without(kept, lambda name: not music.session_safe(name))
-
-
 def read_session():
     """The kept queue. It is asked for many times in a row, so the files are read again only when they have changed."""
     with SESSION_LOCK:
@@ -2000,7 +1996,7 @@ def read_session():
             if SESSION["stamp"] != session_stamp():
                 place = profile_files.file_contents(place_file()) or b""
                 found = playback.restored(session_file().read_text(encoding="utf-8"), place.decode("utf-8", "replace"))
-                kept = found and keepable(found)
+                kept = found and playback.only(found, music.session_safe)
                 if found and not kept:
                     music_forget()
                     return None
@@ -2024,7 +2020,7 @@ def write_session(kept, before=None):
         profile_files.replace_contents(place_file(), playback.place(kept).encode())
     else:
         kept = kept._replace(queue=uuid.uuid4().hex)
-        profile_files.replace_contents(session_file(), playback.session(*kept).encode())
+        profile_files.replace_contents(session_file(), playback.session(kept).encode())
     SESSION.update(stamp=session_stamp(), kept=kept)
 
 
@@ -2062,7 +2058,7 @@ def keep(value="", reset=False):
             music_forget()
             mark_waiting(-1)
             return
-        now_kept = keepable(playback.Kept(files, at, seconds, numbers if any(numbers) else [], first, kept.queue if kept else ""))
+        now_kept = playback.only(playback.Kept(files, at, seconds, numbers if any(numbers) else [], first, kept.queue if kept else ""), music.session_safe)
         if not now_kept:
             music_forget()
             if plays:

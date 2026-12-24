@@ -1,5 +1,6 @@
 """The library, the film and show pages, the person, the item menu and the search."""
 import numpy as np
+from lexmedia import letters
 
 from .. import shapes
 from ..layout import CAPTIONS, CONTENT, FOCUS_ROOM, GUTTER, MINI_HEIGHT, SCREEN, growth, size
@@ -13,7 +14,6 @@ LIST_ROW_PITCH = 122
 LIST_ROW_TOP = 16
 LIST_ROW_HEIGHT = 120
 LETTER_FILTER_HEIGHT = 48
-LETTERS = "#ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 LIBRARIES = (("movies", 31956, LIBRARY_ICONS["movies"]), ("cartoons", 31951, LIBRARY_ICONS["cartoons"]), ("shows", 31959, LIBRARY_ICONS["series"]))
 SORTS = (("sorttitle", 31210), ("rating", 31211), ("dateadded", 31212), ("lastplayed", 31213), ("playcount", 31214), ("year", 31215),
          ("time", 31216), ("mpaa", 31217), ("random", 31218))
@@ -162,7 +162,7 @@ NAMES = {"library_sheet_rows": library_sheet_rows, "HEAD_KINDS": tuple(HEAD_CHIP
          "FILTERED": any_library("!String.IsEmpty(Window(home).Property(lm.filters.%s))"),
          "sorted_by": sorted_by, "one_line": one_line, "dense": dense, "card": card, "grid_card": grid_card, "step": step, "grid_step": grid_step, "grid_slide": grid_slide, "face": face, "growth_of": growth, "COLUMNS": COLUMNS, "TITLE_LINES": TITLE_LINES, "PLOT_LINES": PLOT_LINES,
          "LIST_ROW_PITCH": LIST_ROW_PITCH, "LIST_ROW_TOP": LIST_ROW_TOP, "LIST_ROW_HEIGHT": LIST_ROW_HEIGHT, "LETTER_FILTER_HEIGHT": LETTER_FILTER_HEIGHT,
-         "LETTERS": tuple(LETTERS),"LIBRARIES": LIBRARIES, "SORTS": SORTS, "ABOVE": ABOVE, "TABS": TABS, "SEASONS": SEASONS,
+         "LETTERS": tuple(letters.BAR), "LIBRARIES": LIBRARIES, "SORTS": SORTS, "ABOVE": ABOVE, "TABS": TABS, "SEASONS": SEASONS,
          "RESULTS": RESULTS, "RAIL": RAIL, "ENDS": {0: "", 1: "_rail"}}
 
 

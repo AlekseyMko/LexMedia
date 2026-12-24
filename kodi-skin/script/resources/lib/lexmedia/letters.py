@@ -1,14 +1,15 @@
 """The letters beside the library: which titles stand under each. Kodi orders them by the sort title or, without one, by the title, without its article."""
-import json
 import unicodedata
 import xml.etree.ElementTree as ET
 
+from .category_paths import as_xsp
 from .search import unstroked
 
 BAR = "#ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 # Letters of other alphabets by their sound, and the Latin ones that Unicode does not take apart.
 SOUNDS = {"A": "АЯӘΑÆ", "B": "Б", "C": "ЦЧЋΧ", "D": "ДЂЏΔÐ", "E": "ЕЁЭЄΕƏ", "F": "ФΦ", "G": "ГΓ", "H": "ХҺ", "I": "ИІΙΗ", "J": "ЙЈ", "K": "КΚ", "L": "ЛЉΛ",
           "M": "МΜ", "N": "НЊΝŊ", "O": "ОӨΟΩŒ", "P": "ПΠΨ", "R": "РΡ", "S": "СШЩΣ", "T": "ТΤΘÞ", "U": "УЮҮ", "V": "ВΒ", "X": "Ξ", "Y": "ЫΥ", "Z": "ЗЖЅΖ"}
+UNDER = {sign: letter for letter in BAR[1:] for sign in letter + SOUNDS.get(letter, "")}
 ALPHABETS = (range(ord("A"), 0x250), range(0x370, 0x530), range(0x1E00, 0x1F00))
 IN_ONE_RULE = 200  # SQLite refuses a condition more than 1000 levels deep, and every value of a rule is one
 
@@ -16,8 +17,7 @@ IN_ONE_RULE = 200  # SQLite refuses a condition more than 1000 levels deep, and 
 def bar_letter(sign):
     """The letter of the bar that a letter stands under, "" for none."""
     capital = sign.upper()[0]
-    plain = unstroked(unicodedata.normalize("NFKD", capital)[0])
-    return next((letter for one in (capital, plain) for letter in BAR[1:] if one == letter or one in SOUNDS.get(letter, "")), "")
+    return UNDER.get(capital) or UNDER.get(unstroked(unicodedata.normalize("NFKD", capital)[0]), "")
 
 
 def beginnings():
@@ -69,5 +69,4 @@ def address(letter, without):
     """The rules for the titles under a letter, escaped for an address of Kodi."""
     rules = {"or": [{"and": [rule("sorttitle", "isnot", [""]), sorted_at("sorttitle", letter, without)]},
                     {"and": [rule("sorttitle", "is", [""]), sorted_at("title", letter, without)]}]}
-    text = json.dumps(rules, ensure_ascii=False, separators=(",", ":"))
-    return text.replace("%", "%25").replace("&", "%26").replace("+", "%2B")
+    return as_xsp(rules).replace("%", "%25").replace("&", "%26").replace("+", "%2B")

@@ -2,7 +2,7 @@
 from .text import without_prefix
 
 SENDER = "script.lexmedia"
-BETWEEN_FILLED = "\ufdd0"
+BETWEEN_FILLED = "\ufdd0"  # Unicode never gives this code to a character, so no name holds it
 PREFIX = "Other."  # Kodi puts it before the name of every NotifyAll
 
 

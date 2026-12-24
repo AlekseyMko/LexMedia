@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 import pytest
+from test_helper_python_3_8 import Properties
 
 LIB = Path(__file__).resolve().parents[1] / "kodi-skin/script/resources/lib"
 FILM = {"title": "Film", "genre": ["Drama"], "studio": ["One", "Two"], "premiered": "2001-02-03", "art": {}}
@@ -20,8 +21,7 @@ def editor(monkeypatch):
     with patch.dict(sys.modules, {name: Mock() for name in ("xbmc", "xbmcgui", "xbmcvfs")}):
         from lexmedia import area_edit as edit
 
-        props, state = {}, SimpleNamespace(answer=False, asked=[], done=[], typed="")
-        home = SimpleNamespace(getProperty=lambda name: props.get(name, ""), setProperty=props.__setitem__, clearProperty=lambda name: props.pop(name, None))
+        props, state = Properties(), SimpleNamespace(answer=False, asked=[], done=[], typed="")
 
         def yesno(*said, **more):
             state.asked.append(said)
@@ -30,7 +30,7 @@ def editor(monkeypatch):
         monkeypatch.setattr(edit, "xbmc", Mock(executebuiltin=state.done.append, getLocalizedString=lambda number: number,
                                                Keyboard=lambda *_: SimpleNamespace(doModal=lambda: None, isConfirmed=lambda: True, getText=lambda: state.typed)))
         monkeypatch.setattr(edit, "xbmcgui", Mock(Dialog=lambda: SimpleNamespace(yesno=yesno)))
-        monkeypatch.setattr(edit.kodi, "home", lambda: home)
+        monkeypatch.setattr(edit.kodi, "home", lambda: props)
         monkeypatch.setattr(edit.kodi, "spoken", lambda: "en")
         monkeypatch.setattr(edit.kodi, "call", lambda *_: {"moviedetails": FILM})
         monkeypatch.setattr(edit.kodi, "ask", lambda *_: ("OK", ""))

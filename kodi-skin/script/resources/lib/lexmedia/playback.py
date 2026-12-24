@@ -41,9 +41,9 @@ class Kept(NamedTuple):
     queue: str = ""
 
 
-def without(kept, leaves):
+def only(kept, stays):
     """The queue without the files that must go, None when that is all of them. The next song stands in for the current one, after the last the one before it."""
-    places = [place for place, name in enumerate(kept.files) if not leaves(name)]
+    places = [place for place, name in enumerate(kept.files) if stays(name)]
     if not places:
         return None
     here = next((place for place in places if place >= kept.at), places[-1])
@@ -52,9 +52,8 @@ def without(kept, leaves):
     return Kept([kept.files[place] for place in places], at, kept.seconds if here == kept.at else 0, numbers, kept.first + here - at, kept.queue)
 
 
-def session(files, at, seconds, numbers=(), first=0, queue=""):
-    return json.dumps({"files": files[:QUEUE_MAX], "at": at, "seconds": seconds, **({"numbers": numbers} if numbers else {}), **({"first": first} if first else {}),
-                       **({"queue": queue} if queue else {})}, ensure_ascii=False)
+def session(kept):
+    return json.dumps({**kept._asdict(), "files": kept.files[:QUEUE_MAX]}, ensure_ascii=False)
 
 
 def place(kept):

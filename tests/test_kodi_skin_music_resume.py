@@ -150,8 +150,8 @@ def test_park_seeks_and_pauses_only_the_arrived_song(playing, monkeypatch, wrong
 
 def test_legacy_and_invalid_bookmarks(playing):
     area, player = playing
-    assert area.playback.restored(area.playback.session(player.files, player.at, -2))[2] == 0
-    assert area.playback.restored(area.playback.session(player.files, player.at, float("nan")))[2] == 0
+    for seconds in (-2, float("nan")):
+        assert area.playback.restored(area.playback.session(area.playback.Kept(player.files, player.at, seconds))).seconds == 0
 
 
 def test_native_seek_checkpoints_a_paused_song(playing, monkeypatch):

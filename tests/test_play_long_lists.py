@@ -105,6 +105,11 @@ def test_what_is_played_meanwhile_keeps_its_own_queue(videos, meanwhile):
     assert videos.play() == seen and len(seen) < 6
 
 
+def test_the_same_list_started_again_has_every_film_once(videos):
+    videos.then = lambda: videos.play()
+    assert videos.play() == LIST and len(videos.opened) == 2
+
+
 def test_the_end_of_kodi_ends_the_filling(videos):
     videos.then = lambda: setattr(videos, "stopping", True)
     assert len(videos.play()) < 200

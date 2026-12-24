@@ -157,7 +157,7 @@ def test_session_rejects_sensitive_queue_and_clears_previous_session(music_area)
 
 def test_legacy_sensitive_session_is_not_restored(music_area, monkeypatch):
     area, _ = music_area
-    area.session_file().write_text(area.playback.session(["smb://user:password@nas/song.mp3"], 0, 0))
+    area.session_file().write_text(area.playback.session(area.playback.Kept(["smb://user:password@nas/song.mp3"], 0, 0)))
     played = []
     monkeypatch.setattr(area, "park", lambda *args: played.append(args))
     monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda name: name == "Skin.HasSetting(resume_music)")

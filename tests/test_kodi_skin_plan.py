@@ -175,9 +175,10 @@ def test_s5_rewind_and_the_sleep_choices():
 def test_s5_the_music_session():
     playback = module("playback")
     files = [f"/fixtures/Music/{n}.mp3" for n in range(3)]
-    kept_text = playback.session(files, 1, 63)
-    assert playback.restored(kept_text) == playback.Kept(files, 1, 63)
-    assert playback.restored("") is None and playback.restored("{") is None and playback.restored(playback.session([], 0, 0)) is None
+    kept = playback.Kept(files, 1, 63)
+    assert playback.restored(playback.session(kept)) == kept
+    assert playback.restored('{"files": ["/a.mp3"], "at": 0, "seconds": 5}') == playback.Kept(["/a.mp3"], 0, 5), "the file of 0.2.0"
+    assert playback.restored("") is None and playback.restored("{") is None and playback.restored(playback.session(playback.Kept([], 0, 0))) is None
 
 
 @piece("S7")

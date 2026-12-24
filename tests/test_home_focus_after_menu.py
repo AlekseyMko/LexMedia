@@ -43,14 +43,16 @@ def done(skin_built, *true):
     return [way.text.replace("$INFO[Window(home).Property(lm.menu)]", menu) for way in timer.findall("onstart") if holds(way.get("condition") or "true", "true", *true)]
 
 
+def value(skin_built, area, name, *true):
+    """What a variable of the includes of an area says, None for nothing."""
+    found = ET.parse(skin_built / f"xml/Includes_LexMedia_{area}.xml").find(f"variable[@name='{name}']")
+    return next((place.text for place in found.findall("value") if holds(place.get("condition") or "true", "true", *true)), None)
+
+
 def lands(skin_built, *true):
     """Where the timer puts the focus, or None while it waits."""
     acts = done(skin_built, *true)
-    if not acts:
-        return None
-    name = re.fullmatch(r"SetFocus\(\$VAR\[(\w+)\]\)", acts[0])[1]
-    places = next(one for one in ET.parse(skin_built / "xml/Includes_LexMedia_Home.xml").iter("variable") if one.get("name") == name)
-    return next(place.text for place in places.findall("value") if holds(place.get("condition") or "true", "true", *true))
+    return value(skin_built, "Home", re.fullmatch(r"SetFocus\(\$VAR\[(\w+)\]\)", acts[0])[1], *true) if acts else None
 
 
 def test_home_left_through_the_menu_asks_for_its_content_again(skin_built):

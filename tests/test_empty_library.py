@@ -3,7 +3,7 @@ import re
 import xml.etree.ElementTree as ET
 
 import pytest
-from test_home_focus_after_menu import ALBUMS_KNOWN, CONTINUE_EMPTY, HOME, NEVER_LEFT, NO_ALBUMS, NOT_LISTED, WAITS_FOR_NOTHING, filled, holds, lands, left_on, loading
+from test_home_focus_after_menu import ALBUMS_KNOWN, CONTINUE_EMPTY, HOME, NEVER_LEFT, NO_ALBUMS, NOT_LISTED, WAITS_FOR_NOTHING, filled, holds, lands, left_on, loading, value
 from test_ready_signal import built_timers, pending_condition, source_timers
 
 EMPTY = (CONTINUE_EMPTY, NO_ALBUMS, ALBUMS_KNOWN)
@@ -15,11 +15,6 @@ NO_FILTER = "String.IsEmpty(Window(home).Property(lm.filters.movies))"
 NO_LETTER = "String.IsEmpty(Window(home).Property(lm.lettered))"
 NOTHING_HELD = "String.IsEmpty(Window(home).Property(lm.held.movies))"
 NO_FILMS = (BROWSE, FILMS, NO_FILTER, NO_LETTER)
-
-
-def value(skin_built, area, name, *true):
-    found = next(one for one in ET.parse(skin_built / f"xml/Includes_LexMedia_{area}.xml").iter("variable") if one.get("name") == name)
-    return next((place.text for place in found.findall("value") if holds(place.get("condition") or "true", "true", *true)), None)
 
 
 def goes_to(skin_built, area, action, *true):
@@ -103,13 +98,13 @@ def library(skin_built):
 
 
 @pytest.mark.parametrize("true, icon, files", [
-    pytest.param([BROWSE, FILMS, NO_FILTER, NO_LETTER], "Movie", True, id="no films"),
+    pytest.param([*NO_FILMS], "Movie", True, id="no films"),
     pytest.param([BROWSE, "String.IsEqual(Skin.String(library),shows)", NO_FILTER.replace("movies", "shows"), NO_LETTER], "Tv", True, id="no shows"),
     pytest.param([BROWSE, FILMS, NO_LETTER], "FilterAlt", False, id="a filter hides them"),
     pytest.param([BROWSE, FILMS, NO_FILTER], "FilterAlt", False, id="no film under the letter"),
     pytest.param(["String.IsEqual(Skin.String(library_tab),collections)", FILMS, NO_FILTER, NO_LETTER], "Collections", False, id="no collections"),
-    pytest.param([BROWSE, FILMS, NO_FILTER, NO_LETTER, "Container(50).IsUpdating"], None, False, id="Kodi still looks"),
-    pytest.param([BROWSE, FILMS, NO_FILTER, NO_LETTER, "Integer.IsGreater(Container(50).NumItems,0)"], None, False, id="there are films"),
+    pytest.param([*NO_FILMS, loading(50)], None, False, id="Kodi still looks"),
+    pytest.param([*NO_FILMS, filled(50)], None, False, id="there are films"),
 ])
 def test_a_library_shows_a_filter_only_when_there_is_one_and_files_when_it_is_empty(skin_built, true, icon, files):
     window = library(skin_built)
@@ -124,9 +119,9 @@ def test_a_library_shows_a_filter_only_when_there_is_one_and_files_when_it_is_em
         assert shown == f"lexmedia/icons/{icon}.png"
 
 
-@pytest.mark.parametrize("true, place", [([], "992"), (["Integer.IsGreater(Container(50).NumItems,0)"], "50,0,absolute"), (["Container(50).IsUpdating"], "50,0,absolute")])
+@pytest.mark.parametrize("true, place", [([], "992"), ([filled(50)], "50,0,absolute"), ([loading(50)], "50,0,absolute")])
 def test_down_from_the_head_of_a_library_reaches_files(skin_built, true, place):
-    known = [BROWSE, FILMS, NO_FILTER, NO_LETTER, *true]
+    known = [*NO_FILMS, *true]
     includes = ET.parse(skin_built / "xml/Includes_LexMedia_Library.xml").getroot()
     own = ["![$PARAM[own]]", "$PARAM[own]"]
     for name in ("LM_HeaderChip", "LM_PlainChip"):
@@ -140,10 +135,10 @@ def test_down_from_the_head_of_a_library_reaches_files(skin_built, true, place):
     assert pill(library(skin_built), "992")["up"] == "302"
 
 
-@pytest.mark.parametrize("true, moves", [([], False), (["Container(50).IsUpdating"], False), (["Integer.IsGreater(Container(50).NumItems,0)"], True)])
+@pytest.mark.parametrize("true, moves", [([], False), ([loading(50)], False), ([filled(50)], True)])
 def test_the_focus_goes_from_files_to_the_films_that_have_come(skin_built, true, moves):
     timer = built_timers(skin_built)["lm_library_filled"]
-    known = [LIBRARY, "Control.HasFocus(992)", BROWSE, FILMS, NO_FILTER, NO_LETTER, *true]
+    known = [LIBRARY, "Control.HasFocus(992)", *NO_FILMS, *true]
     assert holds(timer.findtext("start"), *known) == moves and holds(timer.findtext("stop"), *known) != moves
     assert timer.findtext("onstart") == "SetFocus(50,0,absolute)"
 
@@ -152,11 +147,11 @@ def test_the_focus_goes_from_files_to_the_films_that_have_come(skin_built, true,
     pytest.param([], None, id="there are films"),
     pytest.param([*NO_FILMS, NOTHING_HELD], "992", id="all films have gone"),
     pytest.param([*NO_FILMS], None, id="Kodi has not brought the films again yet"),
-    pytest.param([*NO_FILMS, NOTHING_HELD, "Container(50).IsUpdating"], None, id="Kodi still looks"),
+    pytest.param([*NO_FILMS, NOTHING_HELD, loading(50)], None, id="Kodi still looks"),
 ])
 def test_the_focus_goes_from_the_empty_grid_to_files(skin_built, true, place):
     timer = built_timers(skin_built)["lm_library_emptied"]
-    known = [LIBRARY, "Control.HasFocus(50)", *([] if true else ["Integer.IsGreater(Container(50).NumItems,0)", *NO_FILMS]), *true]
+    known = [LIBRARY, "Control.HasFocus(50)", *([] if true else [filled(50), *NO_FILMS]), *true]
     moves = holds(timer.findtext("start"), *known)
     assert moves == (place is not None) and holds(timer.findtext("stop"), *known) != moves
     assert timer.findtext("onstart") == "SetFocus(992)"

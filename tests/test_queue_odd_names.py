@@ -89,7 +89,7 @@ def test_a_kept_queue_of_an_older_version_loses_only_such_addresses(heard, monke
     area, player = heard
     stop(area, player)
     files = [f"{JAZZ}{n:03}.flac" for n in range(20)]
-    area.session_file().write_text(area.playback.session([SECRET, *files], 13, 73))
+    area.session_file().write_text(area.playback.session(area.playback.Kept([SECRET, *files], 13, 73)))
     restart(area, player, monkeypatch)
     assert player.files == files and player.getProperty("lm.queue.at") == "12"
     assert "secret" not in area.session_file().read_text()

@@ -108,7 +108,7 @@
 			<control type="group" id="140">
 				<width>{{1280}}</width>
 				<height>{{312}}</height>
-				<visible>[[HOME_EMPTY]]</visible>
+				<visible>$EXP[lm_home_empty]</visible>
 				<animation effect="fade" start="0" end="100" time="200" delay="600">Visible</animation>
 				<control type="label">
 					<left>{{88}}</left>

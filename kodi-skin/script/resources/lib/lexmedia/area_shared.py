@@ -53,8 +53,7 @@ def library_letters(_=""):
     global LETTERED
     without = ()
     if xbmc.getCondVisibility("System.GetBool(filelists.ignorethewhensorting)"):
-        language = kodi.call("Settings.GetSettingValue", {"setting": "locale.language"})["value"]
-        folder = kodi.call("Addons.GetAddonDetails", {"addonid": language, "properties": ["path"]})["addon"]["path"]
+        folder = kodi.call("Addons.GetAddonDetails", {"addonid": area_settings.read_kodi("locale.language"), "properties": ["path"]})["addon"]["path"]
         for path in (f"{folder}/addon.xml", "special://profile/advancedsettings.xml"):
             if xbmcvfs.exists(path):
                 without += letters.articles(xbmcvfs.File(path).read())
