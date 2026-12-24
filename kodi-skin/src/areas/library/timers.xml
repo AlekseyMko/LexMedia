@@ -7,6 +7,14 @@
 		<onstart>SetProperty(lm.lettered,1,home)</onstart>
 	</timer>
 	<timer>
+		<name>lm_library_filled</name>
+		<description>The button of an empty library goes when titles come, and the focus goes to them</description>
+		<start>Window.IsActive(1140) + Control.HasFocus(992) + Integer.IsGreater(Container(50).NumItems,0)</start>
+		<stop>!Window.IsActive(1140) | !Control.HasFocus(992) | !Integer.IsGreater(Container(50).NumItems,0)</stop>
+		<pending>start</pending>
+		<onstart>SetFocus(50,0,absolute)</onstart>
+	</timer>
+	<timer>
 		<name>lm_lines</name>
 		<description>New titles may take two lines under their cards</description>
 		<start>Library.IsScanningVideo</start>

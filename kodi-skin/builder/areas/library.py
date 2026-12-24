@@ -125,7 +125,7 @@ HEAD_BUTTONS = {
               (515, 1192, "MoreVert", "LexMedia(music_sheet,more)", 514, "noop", BELOW_MUSIC, "noop", "lm_surfaceHigh")),
     "radio": ((523, 1144, "Dashboard", "LexMedia(radio_view,50)", 529, 520, BELOW_RADIO, "noop", "$VAR[LM_RadioTint_523]"),
               (520, 1192, "SetListAll", "LexMedia(radio_view,51)", 523, "noop", BELOW_RADIO, "noop", "$VAR[LM_RadioTint_520]"))}
-HEAD_DOWN = {"video": (("$EXP[lm_all_hidden]", "991"), ("$EXP[lm_tab_playlists] + Integer.IsGreater(Window(home).Property(lm.plist.count),0)", "75"), ("$EXP[lm_tab_playlists]", "noop"), ("$EXP[lm_folders] + Integer.IsGreater(Container(55).NumItems,0)", "55"), ("$EXP[lm_folders]", "noop"), ("true", "50")),
+HEAD_DOWN = {"video": (("$EXP[lm_all_hidden]", "991"), ("$EXP[lm_tab_playlists] + Integer.IsGreater(Window(home).Property(lm.plist.count),0)", "75"), ("$EXP[lm_tab_playlists]", "noop"), ("$EXP[lm_folders] + Integer.IsGreater(Container(55).NumItems,0)", "55"), ("$EXP[lm_folders]", "noop"), ("$EXP[lm_library_empty]", "992"), ("true", "50")),
              "music": (("$EXP[lm_music_plist] + Integer.IsGreater(Window(home).Property(lm.plist.count),0)", "76"), ("$EXP[lm_music_plist]", "noop"), ("$EXP[lm_tag_tracks]", "51"), ("true", "50")), "radio": (("Control.IsVisible(51)", "51"), ("!Control.IsVisible(51)", "50"))}
 HEAD_GROUPS = {"video": (310, 302, "false"), "music": (519, 512, "true"), "radio": (529, 521, "true")}
 

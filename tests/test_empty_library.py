@@ -11,7 +11,7 @@ FIRST_CHIP = ("Control.HasFocus(111)", "String.IsEmpty(Skin.String(library_order
 FRESH = ("String.IsEmpty(Window(home).Property(lm.row))", "String.IsEmpty(Window(home).Property(lm.home.moved))")
 LIBRARY = "Window.IsActive(1140)"
 BROWSE, FILMS = "String.IsEmpty(Skin.String(library_tab))", "String.IsEmpty(Skin.String(library))"
-FILTERED = "String.IsEmpty(Window(home).Property(lm.filters.movies))"
+NO_FILTER = "String.IsEmpty(Window(home).Property(lm.filters.movies))"
 NO_LETTER = "String.IsEmpty(Window(home).Property(lm.lettered))"
 
 
@@ -79,6 +79,57 @@ def test_the_first_focus_does_not_come_back_from_a_chip(skin_built):
 ])
 def test_home_comes_back_to_the_button(skin_built, true, place):
     assert lands(skin_built, *true) == place
+
+
+def library(skin_built):
+    return ET.parse(skin_built / "xml/Custom_1140_LexMediaLibrary.xml").getroot()
+
+
+@pytest.mark.parametrize("true, icon, files", [
+    pytest.param([BROWSE, FILMS, NO_FILTER, NO_LETTER], "Movie", True, id="no films"),
+    pytest.param([BROWSE, "String.IsEqual(Skin.String(library),shows)", NO_FILTER.replace("movies", "shows"), NO_LETTER], "Tv", True, id="no shows"),
+    pytest.param([BROWSE, FILMS, NO_LETTER], "FilterAlt", False, id="a filter hides them"),
+    pytest.param([BROWSE, FILMS, NO_FILTER], "FilterAlt", False, id="no film under the letter"),
+    pytest.param(["String.IsEqual(Skin.String(library_tab),collections)", FILMS, NO_FILTER, NO_LETTER], "Collections", False, id="no collections"),
+    pytest.param([BROWSE, FILMS, NO_FILTER, NO_LETTER, "Container(50).IsUpdating"], None, False, id="Kodi still looks"),
+    pytest.param([BROWSE, FILMS, NO_FILTER, NO_LETTER, "Integer.IsGreater(Container(50).NumItems,0)"], None, False, id="there are films"),
+])
+def test_a_library_shows_a_filter_only_when_there_is_one_and_files_when_it_is_empty(skin_built, true, icon, files):
+    window = library(skin_built)
+    empty = next(group for group in window.iter("control") if any(one.text == "$VAR[LM_EmptyIcon]" for one in group.findall("control/texture")))
+    button = pill(empty, "992")
+    assert (button["label"], button["icon"], button["click"]) == ("$LOCALIZE[744]", "lexmedia/icons/Folder.png", "NotifyAll(script.lexmedia,files)")
+    assert holds(empty.findtext("visible"), LIBRARY, *true) == (icon is not None)
+    assert holds(button["visible"], *true) == files
+    if icon:
+        shown = value(skin_built, "Library", "LM_EmptyIcon", *true)
+        if shown == "$VAR[LM_LibraryIcon]":
+            shown = value(skin_built, "Library", "LM_LibraryIcon", *true)
+        assert shown == f"lexmedia/icons/{icon}.png"
+
+
+@pytest.mark.parametrize("true, place", [([], "992"), (["Integer.IsGreater(Container(50).NumItems,0)"], "50,0,absolute"), (["Container(50).IsUpdating"], "50,0,absolute")])
+def test_down_from_the_head_of_a_library_reaches_files(skin_built, true, place):
+    known = [BROWSE, FILMS, NO_FILTER, NO_LETTER, *true]
+    includes = ET.parse(skin_built / "xml/Includes_LexMedia_Library.xml").getroot()
+    own = ["![$PARAM[own]]", "$PARAM[own]"]
+    for name in ("LM_HeaderChip", "LM_PlainChip"):
+        ways = [way for way in includes.find(f"include[@name='{name}']").iter("ondown")
+                if holds(way.get("condition").replace(own[0], "true").replace(own[1], "false"), "true", *known)]
+        assert [goes_to(skin_built, "Library", way.text, *known) for way in ways] == [place]
+    assert value(skin_built, "Library", "LM_BelowHeader", *known) == place
+    head = next(group for group in includes.iter("control") if group.get("id") == "310")
+    first = next(way.text for way in head.findall("ondown") if holds(way.get("condition"), "true", *known))
+    assert first == place.split(",")[0]
+    assert pill(library(skin_built), "992")["up"] == "302"
+
+
+@pytest.mark.parametrize("true, moves", [([], False), (["Container(50).IsUpdating"], False), (["Integer.IsGreater(Container(50).NumItems,0)"], True)])
+def test_the_focus_goes_from_files_to_the_films_that_have_come(skin_built, true, moves):
+    timer = built_timers(skin_built)["lm_library_filled"]
+    known = [LIBRARY, "Control.HasFocus(992)", BROWSE, FILMS, NO_FILTER, NO_LETTER, *true]
+    assert holds(timer.findtext("start"), *known) == moves and holds(timer.findtext("stop"), *known) != moves
+    assert timer.findtext("onstart") == "SetFocus(50,0,absolute)"
 
 
 @pytest.mark.parametrize("true, place", [
