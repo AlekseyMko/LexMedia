@@ -36,7 +36,11 @@ class Listener(xbmc.Monitor):
             area_library.invalidate_trees()
             if art_enabled():
                 self.art.request(time.monotonic())
-        if library == "music" and xbmc.getSkinDir() == SKIN and kodi.home().getProperty("lm.music.refresh"):
+        if xbmc.getSkinDir() != SKIN:
+            return
+        if library == "video":
+            self.start(["refresh", "scanned"])
+        if library == "music":
             self.start(["music_scanned"])
 
     def onCleanFinished(self, library):

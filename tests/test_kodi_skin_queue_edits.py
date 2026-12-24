@@ -270,9 +270,6 @@ def test_listener_dispatches_music_scan_finished(music_area, monkeypatch):
     dispatched = []
     monkeypatch.setattr(listener, "start", dispatched.append)
     listener.onScanFinished("music")
-    assert not dispatched
-    area.kodi.home().setProperty("lm.music.refresh", "plugin://script.lexmedia/albums?group=artists")
-    listener.onScanFinished("music")
     assert dispatched == [["music_scanned"]]
 
 

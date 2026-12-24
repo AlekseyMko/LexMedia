@@ -76,6 +76,7 @@ def test_folders_use_cached_library_paths_until_reloaded(area, monkeypatch):
     area.show_tree()
     assert reads == ["shows", "movies", "shows"]
     monkeypatch.setattr(area, "TREE_REVISION", area.TREE_REVISION)
+    monkeypatch.setattr(area, "search_changed", lambda: None)
     area.invalidate_trees()
     assert reads == ["shows", "movies", "shows"]
     area.show_tree("keep")
@@ -123,6 +124,7 @@ def test_video_library_events_invalidate_without_rebuilding(music_area, monkeypa
     module = importlib.import_module(f"{package}.listener")
     monkeypatch.setattr(module, "art_enabled", lambda: False)
     listener = module.Listener()
+    monkeypatch.setattr(listener, "start", lambda arguments: None)
     calls = player.calls.copy()
     listener.onScanFinished("video")
     listener.onCleanFinished("video")

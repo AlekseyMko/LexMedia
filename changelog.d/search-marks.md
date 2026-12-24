@@ -1,0 +1,1 @@
+- Search results show the watched mark and the progress of films and episodes, like the library pages. They follow at once when you mark something as watched or come back from a video.

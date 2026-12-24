@@ -17,12 +17,13 @@ def channel_groups(base, folders):
     return [{"label": unquote(name.rpartition("@")[0] or name), "file": f"{base}{name}/"} for name in folders]
 
 
-def channels_window(window, groups, favourites_only):
-    """The call that opens RadioChannels or TVChannels: on the group Favourites when it is wanted and there is one."""
-    if favourites_only:
-        for group in groups:
-            if group.get("label", "").strip().lower() in FAVOURITES:
-                return f'ActivateWindow({window},"{group["file"]}",return)'
+def channels_window(window, groups, word):
+    """The call that opens RadioChannels or TVChannels, on the group Favourites when there is one. The provider names the group, so it is
+    found by the English names and by `word`, Kodi's own in the chosen language; Enigma2 adds " (TV)" or " (Radio)"."""
+    names = {*FAVOURITES, word.lower()}
+    for group in groups:
+        if group["label"].lower().partition(" (")[0].strip() in names:
+            return f'ActivateWindow({window},"{group["file"]}",return)'
     return f"ActivateWindow({window})"
 
 

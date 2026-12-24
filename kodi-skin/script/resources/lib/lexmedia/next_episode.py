@@ -126,6 +126,7 @@ def ended(_=""):
             put("ready", "")
     below = not page and not leaving.locked() and not xbmc.getCondVisibility(f"Window.IsActive({WINDOW})")
     end_seen.set()
+    area_library.search_changed()
     area_home.refresh("list")
     if below:
         area_library.after_film()

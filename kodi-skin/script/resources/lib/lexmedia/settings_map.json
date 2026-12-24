@@ -199,6 +199,7 @@
    "default": false,
    "how": "kodi",
    "id": "match_content_resolution",
+   "keeps": true,
    "kind": "bool",
    "setting": "videoscreen.whitelist"
   },
@@ -206,6 +207,7 @@
    "default": false,
    "how": "kodi",
    "id": "match_refresh_rate",
+   "keeps": true,
    "kind": "bool",
    "off": "0",
    "on": "1",

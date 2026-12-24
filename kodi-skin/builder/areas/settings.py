@@ -1476,7 +1476,7 @@ def script_entries():
 def script_map():
     out = {}
     for name, item in script_entries().items():
-        piece = {key: item[key] for key in ("id", "how", "kind", "setting", "name", "values", "min", "max", "conv", "bit", "on", "off", "unit", "default", "invert", "reload", "as_bool", "keymap")
+        piece = {key: item[key] for key in ("id", "how", "kind", "setting", "name", "values", "min", "max", "conv", "bit", "on", "off", "unit", "default", "invert", "reload", "as_bool", "keymap", "keeps")
                  if key in item}
         out[name] = piece
     return json.dumps({"entries": out}, ensure_ascii=False, indent=1, sort_keys=True) + "\n"

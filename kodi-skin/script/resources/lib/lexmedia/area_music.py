@@ -35,6 +35,7 @@ PLAY_STEPS = 200
 STATION_STEPS = 40
 LISTEN = 604
 RADIO_GROUPS = "pvr://channels/radio/"
+FAVOURITES_TEXT = 1036  # Kodi's word for favourites
 RADIO_SORTS = {"name": (46, 551), "number": (47, 549), "played": (41, 568)}
 PAGE_SONGS = []
 SESSION_LOCK = threading.RLock()
@@ -1776,22 +1777,25 @@ def refresh():
     tagged = tag_music.options(path).get("group") in tag_music.GROUPS
     if tagged:
         kodi.home().setProperty("lm.music.refresh", path)
-    if not xbmc.getCondVisibility("Library.IsScanningMusic"):
-        roots = library_folders.selected("music")
-        if roots:
-            if not tagged:
-                kodi.home().setProperty("lm.music.refresh", "pending")
-            if not scan_selected_music(roots, 0):
-                music_scanned()
-        else:
-            directory = label("Skin.String(music_root)")
-            params = {"directory": music.slash(directory), "showdialogs": False} if directory else {"showdialogs": False}
-            started = kodi.call("AudioLibrary.Scan", params)
-            if tagged and started != "OK":
-                music_scanned()
+    scan()
     if tagged:
         return
     xbmc.executebuiltin("Container.Refresh")
+
+
+def scan():
+    """Kodi looks for new music in the chosen folders, one after the other, or in all that its library already has. A scan that runs already goes on alone."""
+    if xbmc.getCondVisibility("Library.IsScanningMusic"):
+        return
+    roots = library_folders.selected("music")
+    if roots:
+        started = scan_selected_music(roots, 0)
+    else:
+        directory = label("Skin.String(music_root)")
+        params = {"directory": music.slash(directory), "showdialogs": False} if directory else {"showdialogs": False}
+        started = kodi.call("AudioLibrary.Scan", params) == "OK"
+    if not started:
+        music_scanned()
 
 
 def scan_selection_key(roots):
@@ -1809,7 +1813,8 @@ def scan_selected_music(roots, start):
     return False
 
 
-def music_scanned(value=""):
+def music_scanned():
+    """Whether Kodi goes on with the next chosen folder; else the list that waits for the scan is read anew."""
     home = kodi.home()
     pending = home.getProperty("lm.music.scan.next")
     home.clearProperty("lm.music.scan.next")
@@ -1817,11 +1822,12 @@ def music_scanned(value=""):
         key, _, position = pending.partition(":")
         roots = library_folders.selected("music")
         if position.isdigit() and key == scan_selection_key(roots) and scan_selected_music(roots, int(position)):
-            return
+            return True
     path = home.getProperty("lm.music.refresh")
     home.clearProperty("lm.music.refresh")
     if path and path == label("Container.FolderPath") and xbmc.getCondVisibility("Window.IsActive(music)"):
         xbmc.executebuiltin("Container.Refresh")
+    return False
 
 
 def now(value=""):
@@ -2102,10 +2108,14 @@ def blur(picture):
 
 
 PAGES = {"albums": albums_page, "tagtracks": tagged_tracks, "station": station_list, "turn": turn}
+def channels_builtin(window, folder):
+    if not xbmc.getCondVisibility("Skin.HasSetting(radio_favourites)"):
+        return f"ActivateWindow({window})"
+    return startup.channels_window(window, startup.channel_groups(folder, xbmcvfs.listdir(folder)[0]), xbmc.getLocalizedString(FAVOURITES_TEXT))
+
+
 def radio_builtin():
-    wanted = xbmc.getCondVisibility("Skin.HasSetting(radio_favourites)")
-    groups = startup.channel_groups(RADIO_GROUPS, xbmcvfs.listdir(RADIO_GROUPS)[0]) if wanted else []
-    return startup.channels_window("RadioChannels", groups, wanted)
+    return channels_builtin("RadioChannels", RADIO_GROUPS)
 
 
 def radio(value=""):
@@ -2121,7 +2131,7 @@ def switch(name):
 
 
 COMMANDS = {"music_restore": restore, "radio": radio, "switch": switch, "radio_sort_apply": radio_sort_apply,"music_page": page, "music_play": play, "music_all": play_all, "music_shuffle": shuffle, "music_listen": listen, "music_about": about,
-            "music_sheet": open_sheet, "music_menu": open_menu, "music_pick": pick, "music_now": now, "music_keep": keep, "music_scanned": music_scanned,
+            "music_sheet": open_sheet, "music_menu": open_menu, "music_pick": pick, "music_now": now, "music_keep": keep,
             "radio_view": radio_view, "radio_back": radio_back, "radio_preview": radio_preview,
             "music_tab_sync": music_tab_sync, "music_wait": music_wait, "sleep_end": sleep_end,
             "music_close": close, "music_resume": resume, "music_repeat": repeat, "music_station": keep_station,
