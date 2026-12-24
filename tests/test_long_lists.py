@@ -76,6 +76,30 @@ def test_a_playlist_shows_all_of_its_items_page_by_page(playlist, monkeypatch, l
     assert not playlist.started
 
 
+def step(page):
+    return {"name": "step", "turn": page}
+
+
+ROW = {"name": "Film"}
+
+
+@pytest.mark.parametrize("onward, rows, focus, taken", [
+    pytest.param(True, [step(1), ROW, ROW], 1, "String.IsEqual(Container(55).ListItemAbsolute(0).Property(turn),1)", id="the next page"),
+    pytest.param(False, [ROW, ROW, step(2)], 2, "String.IsEqual(Container(55).ListItemAbsolute(2).Property(turn),2)", id="the page before"),
+    pytest.param(True, [ROW, ROW], 1, "String.IsEmpty(Container(55).ListItemAbsolute(0).Property(turn))", id="there is no next page any more"),
+    pytest.param(True, [ROW], 0, "String.IsEmpty(Container(55).ListItemAbsolute(0).Property(turn))", id="one item is left"),
+    pytest.param(False, [ROW, ROW], 1, "String.IsEmpty(Container(55).ListItemAbsolute(1).Property(turn))", id="the page before is the last one now"),
+    pytest.param(True, [], None, None, id="nothing is left"),
+])
+def test_the_focus_after_a_step_is_on_a_row_that_is_there(area, monkeypatch, onward, rows, focus, taken):
+    """The list may have become shorter since its steps were written."""
+    asked = []
+    monkeypatch.setattr(area.module.xbmc, "getCondVisibility", lambda condition: asked.append(condition) or True)
+    area.module.focus_after_step(55, rows, onward)
+    assert area.builtins == ([] if focus is None else [f"SetFocus(55,{focus},absolute)"])
+    assert asked[:1] == ([taken] if taken else [])
+
+
 def test_ok_on_a_later_page_of_a_playlist_plays_that_item(playlist, monkeypatch):
     monkeypatch.setattr(playlist.module.xbmc, "getCondVisibility", lambda condition: True)
     playlist.module.playlist_read_rows()

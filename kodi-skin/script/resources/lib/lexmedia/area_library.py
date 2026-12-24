@@ -255,10 +255,15 @@ def between_steps(rows, page, more):
 
 
 def focus_after_step(control, rows, onward):
-    """ "Load more" goes on with the first new row, "Back" returns to "Load more". Kodi takes the new rows within a second."""
-    row = 1 if onward else len(rows) - 1
-    step = 0 if onward else row
-    if wait_for(f"String.IsEqual(Container({control}).ListItemAbsolute({step}).Property(turn),{rows[step]['turn']})", ROWS_TAKEN) and xbmc.getCondVisibility(f"Control.HasFocus({control})"):
+    """ "Load more" goes on with the first new row, "Back" returns to "Load more", and a list that has become shorter to a row it still has. Kodi takes
+    the new rows within a second."""
+    if not rows:
+        return
+    last = len(rows) - 1
+    row, step = (min(1, last), 0) if onward else (last, last)
+    mark, turn = f"Container({control}).ListItemAbsolute({step}).Property(turn)", rows[step].get("turn")
+    taken = f"String.IsEqual({mark},{turn})" if turn else f"String.IsEmpty({mark})"
+    if wait_for(taken, ROWS_TAKEN) and xbmc.getCondVisibility(f"Control.HasFocus({control})"):
         xbmc.executebuiltin(f"SetFocus({control},{row},absolute)")
 
 
