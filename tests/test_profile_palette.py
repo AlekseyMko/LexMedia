@@ -68,14 +68,14 @@ def test_settings_sync_imports_native_colours_only_after_a_pending_return(settin
     monkeypatch.setattr(settings.xbmc, "getCondVisibility", lambda _: False)
     settings.expect_theme_reset()
     settings.sync_theme()
-    settings.mirror.assert_not_called()
+    settings.put_string.assert_not_called()
     settings.COMMANDS["restore_theme"]()
     assert colours[settings.COLOURS] == "forest"
     settings.put_string.assert_called_once_with("k_theme", "forest")  # written although nothing changed: Kodi saves its settings with it
     settings.COMMANDS["theme_saved"]()
     colours[settings.COLOURS] = "SKINDEFAULT"
     settings.sync_theme()
-    settings.mirror.assert_called_with("k_theme", "oled")
+    settings.put_string.assert_called_with("k_theme", "oled")
 
 
 def test_only_confirmed_skin_return_restores_once(settings, monkeypatch):

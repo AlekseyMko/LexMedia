@@ -1,5 +1,6 @@
 """The library, film and show pages, the person, the item menu and the search."""
 import contextlib
+import functools
 import json
 import ntpath
 import os
@@ -13,7 +14,7 @@ import xbmcgui
 import xbmcvfs
 
 from . import area_home, category_paths, continue_watching, kodi, library, library_folders, menu, music_names, panel, playlists, search, tag_music, titles, tree, wrap
-from .category_paths import file_name, first_file, normalized_path
+from .category_paths import file_folder, file_name, first_file, normalized_path
 from .text import quoted, without_prefix
 
 PAGE, SEARCH, LIBRARY = 1141, 1107, 1140
@@ -635,9 +636,10 @@ def play_page(_=""):
 
 def remember_focus():
     """A page that a film is started from comes back with the focus where it was."""
-    pages = stack()
-    if pages and page_is_open():
-        keep_pages(json.dumps([*pages[:-1], {**pages[-1], "focus": focused()}]))
+    with PAGE_LOCK:
+        pages = stack()
+        if pages and page_is_open():
+            keep_pages(json.dumps([*pages[:-1], {**pages[-1], "focus": focused()}]))
 
 
 def play_title(kind, ident, resume):
@@ -650,6 +652,24 @@ def play_title(kind, ident, resume):
 
 
 # pages of a film, a show, a person and a collection
+
+PAGE_LOCK = threading.Lock()  # held for every change of the pile and for every word written on the page
+PAGE_ASKED = 0
+BACK_STEPS = (9990, 9991)  # where the focus is while Back is on its way
+
+
+class AnotherPage(Exception):
+    """Another page was asked for while this one was still read."""
+
+
+def ask_page():
+    """The number of the page that is asked for now, taken under PAGE_LOCK together with the change of the pile. Earlier pages write nothing and take no focus from here on."""
+    global PAGE_ASKED
+    PAGE_ASKED += 1
+    put("p.under", "1" if len(stack()) > 1 else "")
+    put("p.loading", "1")
+    return PAGE_ASKED
+
 
 def stack():
     try:
@@ -669,21 +689,23 @@ def open_page(kind, ident, role="", season=None, episode=None):
         return
     if role:
         page["role"] = role
-    under = stack() if page_is_open() else []
-    open_already = bool(under) and {key: under[-1].get(key) for key in page} == page
-    if open_already and season is None:
-        return
-    if not under:
-        put("from", "home" if xbmc.getCondVisibility("Window.IsActive(home)") else "search" if search_open() else "library")
-    if not open_already:
-        keep_pages(json.dumps(titles.pushed(under, page, focused())))
-    if season is not None:
-        put("season.of", page["id"])
-        put("season", str(season))
-        page = {**page, "land": (season, episode)}
-    elif not under:
-        put("season.of", "")
-    show(page, not under)
+    with PAGE_LOCK:
+        under = stack() if page_is_open() else []
+        open_already = bool(under) and {key: under[-1].get(key) for key in page} == page
+        if open_already and season is None:
+            return
+        if not under:
+            put("from", "home" if xbmc.getCondVisibility("Window.IsActive(home)") else "search" if search_open() else "library")
+        if not open_already:
+            keep_pages(json.dumps(titles.pushed(under, page, focused())))
+        if season is not None:
+            put("season.of", page["id"])
+            put("season", str(season))
+            page = {**page, "land": (season, episode)}
+        elif not under:
+            put("season.of", "")
+        asked = ask_page()
+    show(asked, page, not under)
 
 
 def focused():
@@ -691,28 +713,51 @@ def focused():
     return [control, number(xbmc.getInfoLabel(f"Container({control}).CurrentItem"))]
 
 
-def show(page, opens, focus=None):
-    """The window opens at once on an empty page of the right kind; reading the library takes longer than OK may."""
-    if opens:
-        clear_page(page)
-        xbmc.executebuiltin(f"ActivateWindow({PAGE})")
-    describe(page)
-    give_focus(page, focus)
+def show(asked, page, opens, focus=None):
+    """The window opens at once on an empty page of the right kind; reading the library takes longer than OK may. What the page does goes through
+    `now`, which ends it when another one was asked for meanwhile."""
+    def now(act, *given):
+        with PAGE_LOCK:
+            if asked != PAGE_ASKED:
+                raise AnotherPage
+            act(*given)
+
+    write = functools.partial(now, put)
+    with contextlib.suppress(AnotherPage):
+        if opens:
+            clear_page(page, write)
+            now(xbmc.executebuiltin, f"ActivateWindow({PAGE})")
+        describe(page, write)
+        give_focus(page, focus, now)
+        now(xbmc.executebuiltin, "ClearProperty(lm.p.loading,home)")
 
 
-def clear_page(page):
+def clear_page(page, put):
     for name in PAGE_FIELDS:
         put(f"p.{name}", "")
     put("p.kind", page["kind"])
 
 
 def back(_=""):
-    under = stack()[:-1]
-    if not under:
-        xbmc.executebuiltin("Action(Back)")
-        return
-    keep_pages(json.dumps(under))
-    show(under[-1], False, under[-1].get("focus"))
+    with PAGE_LOCK:
+        held = stack()
+        if not held:
+            return
+        under = held[:-1]
+        keep_pages(json.dumps(under) if under else "")
+        asked = ask_page()
+    if under:
+        show(asked, under[-1], False, under[-1].get("focus"))
+    else:
+        leave()
+
+
+def leave():
+    """Out of the last page, also while it is still read. Kodi carries out what the helper sends in its order, so a focus of this page comes before
+    the window goes, and ask_page has seen to it that none comes after. One that came later would take the focus of the next window away."""
+    put("p.loading", "")
+    put("return", "1")
+    xbmc.executebuiltin("Action(Back)")
 
 
 def page_done(_=""):
@@ -741,21 +786,30 @@ def page_restore(owner=""):
     put("from", owner if owner in ("home", "search") else "library")
     if owner in library.LIBRARIES:
         xbmc.executebuiltin(f"Skin.SetString(library,{owner})", True)
-    put("pages", kept)
-    show(pages[-1], True, pages[-1].get("focus"))
+    with PAGE_LOCK:
+        put("pages", kept)
+        asked = ask_page()
+    show(asked, pages[-1], True, pages[-1].get("focus"))
+
+
+def show_again(focus_of=lambda page: None):
+    """The page on top of the pile, asked for once more."""
+    with PAGE_LOCK:
+        held = stack()
+        if not held:
+            return
+        asked = ask_page()
+    show(asked, held[-1], False, focus_of(held[-1]))
 
 
 def describe_again(_=""):
-    held = stack()
-    if held:
-        show(held[-1], False)
+    show_again()
 
 
 def after_film():
     """The page a film was started from has changed with it, and has its focus back."""
-    held = stack()
-    if held and wait_for(f"Window.IsActive({PAGE})", 20):
-        show(held[-1], False, held[-1].get("focus") or ([802, 0] if held[-1]["kind"] in ("movie", "tvshow") else None))
+    if stack() and wait_for(f"Window.IsActive({PAGE})", 20):
+        show_again(lambda page: page.get("focus") or ([802, 0] if page["kind"] in ("movie", "tvshow") else None))
 
 
 def wait_for(condition, steps=WAIT_STEPS):
@@ -768,52 +822,52 @@ def wait_for(condition, steps=WAIT_STEPS):
     return False
 
 
-def give_focus(page, focus):
+def on_page(act, *given):
+    """The row and the focus belong to whatever is on the screen: a page that was left while it was read leaves them alone."""
+    if page_is_open():
+        act(*given)
+
+
+def give_focus(page, focus, now):
     if not wait_for(f"Window.IsActive({PAGE})"):
         return
+    now(on_page, put, "row", {"movie": "title", "episode": "title", "tvshow": "episodes" if place("season") else "title"}.get(page["kind"], "grid"))
+    now(on_page, xbmc.executebuiltin, f"SetFocus({landing(page, focus)})")
+
+
+def landing(page, focus):
+    """What SetFocus takes for a page that is written: a control, or a list with one of its rows once that row is there."""
     if place("p.failed"):
-        if place("p.retry") and wait_for("Control.IsVisible(990)"):
-            xbmc.executebuiltin("SetFocus(990)")
-        else:
-            xbmc.executebuiltin("SetFocus(9991)")
-        return
+        return 990 if place("p.retry") and wait_for("Control.IsVisible(990)") else 9991
     if focus and focus[0]:
         control, row = focus
-        if row and wait_for(f"Integer.IsGreater(Container({control}).NumItems,{row - 1})"):
-            xbmc.executebuiltin(f"SetFocus({control},{row - 1},absolute)")
-        else:
-            xbmc.executebuiltin(f"SetFocus({control})")
-        return
+        there = row and wait_for(f"Integer.IsGreater(Container({control}).NumItems,{row - 1})")
+        return f"{control},{row - 1},absolute" if there else control
     if page["kind"] in ("movie", "episode"):
-        xbmc.executebuiltin("SetFocus(802)")
-    elif page["kind"] == "tvshow":
+        return 802
+    if page["kind"] == "tvshow":
         row = number(place("p.row"))
-        if place("season") and wait_for(f"Integer.IsGreater(Container(860).NumItems,{row}) + String.IsEqual(Container(860).ListItem.Season,{place('season')})"):
-            xbmc.executebuiltin(f"SetFocus(860,{row},absolute)")
-        else:
-            xbmc.executebuiltin("SetFocus(802)")
-    else:
-        grid = 910 if page["kind"] == "person" else 920
-        wait_for(f"Integer.IsGreater(Container({grid}).NumItems,0)")
-        xbmc.executebuiltin(f"SetFocus({grid},0,absolute)")
+        there = place("season") and wait_for(f"Integer.IsGreater(Container(860).NumItems,{row}) + String.IsEqual(Container(860).ListItem.Season,{place('season')})")
+        return f"860,{row},absolute" if there else 802
+    grid = 910 if page["kind"] == "person" else 920
+    wait_for(f"Integer.IsGreater(Container({grid}).NumItems,0)")
+    return f"{grid},0,absolute"
 
 
 def language(code):
     return (xbmc.convertLanguage(code, xbmc.ENGLISH_NAME) or code) if code else ""
 
 
-def describe(page):
+def describe(page, put):
     say, faces = titles.texts(kodi.spoken()), wrap.faces()
-    clear_page(page)
-    {"episode": describe_episode, "movie": describe_movie, "tvshow": describe_show, "person": describe_person, "set": describe_set}[page["kind"]](page, say, faces)
+    clear_page(page, put)
+    {"episode": describe_episode, "movie": describe_movie, "tvshow": describe_show, "person": describe_person, "set": describe_set}[page["kind"]](page, say, faces, put)
     put("p.kind", page["kind"])
     put("p.id", page["id"])
     put("p.key", f"{page['kind']}-{page['id']}")
-    put("p.under", "1" if len(stack()) > 1 else "")
-    put("row", {"movie": "title", "episode": "title", "tvshow": "episodes" if place("season") else "title"}.get(page["kind"], "grid"))
 
 
-def describe_text(name, plot, faces, width=PLOT_WIDTH):
+def describe_text(name, plot, faces, put, width=PLOT_WIDTH):
     put("p.name", name)
     lines, _ = wrap.cut(faces["Bold"], name, 32, NAME_WIDTH, 3)
     put("p.name.lines", "[CR]".join(lines))
@@ -825,9 +879,9 @@ def describe_text(name, plot, faces, width=PLOT_WIDTH):
     put("p.plot.whole", plot)
 
 
-def describe_title(item, say, faces):
+def describe_title(item, say, faces, put):
     art = item.get("art", {})
-    describe_text(item["title"], item.get("plot", ""), faces)
+    describe_text(item["title"], item.get("plot", ""), faces, put)
     put("p.logo", art.get("clearlogo"))
     put("p.fanart", art.get("fanart"))
     put("p.info", titles.info_line(item, say))
@@ -835,7 +889,7 @@ def describe_title(item, say, faces):
     put("p.score", score)
     put("p.critics", critics)
     put("p.cast", "1" if item.get("cast") else "")
-    describe_cast(item)
+    describe_cast(item, put)
     put("p.watched", "1" if item.get("playcount") else "")
     facts = titles.facts(item, say)
     put("p.facts", len(facts))
@@ -846,7 +900,7 @@ def describe_title(item, say, faces):
         put(f"p.fact{row + 1}.value", value)
 
 
-def describe_streams(details, say):
+def describe_streams(details, say, put):
     sound = titles.sound_line(details, language, panel.codec_name, lambda count: panel.channel_name(count, say))
     words = [language(one.get("language", "")) for one in details.get("subtitle", [])]
     parts = titles.picture_line(details)
@@ -857,7 +911,7 @@ def describe_streams(details, say):
     put("p.picture", "  •  ".join(parts) + "  •  ")
 
 
-def fetch(method, params, key, say):
+def fetch(method, params, key, say, put):
     """What Kodi holds under `key`; when it gives nothing the page says why instead (a gone item, or a failure that may pass, with Retry)."""
     result, error = kodi.ask(method, params)
     item = result.get(key)
@@ -868,39 +922,39 @@ def fetch(method, params, key, say):
     return item
 
 
-def describe_movie(page, say, faces):
-    item = fetch("VideoLibrary.GetMovieDetails", {"movieid": page["id"], "properties": MOVIE}, "moviedetails", say)
+def describe_movie(page, say, faces, put):
+    item = fetch("VideoLibrary.GetMovieDetails", {"movieid": page["id"], "properties": MOVIE}, "moviedetails", say, put)
     if not item:
         return
-    describe_title(item, say, faces)
+    describe_title(item, say, faces, put)
     if item.get("setid", 0) > 0 and item.get("set"):
         put("p.set", library.address("movies", library.set_rest(item["set"], item["title"])))
         put("p.set.name", item["set"])
-    describe_streams(item.get("streamdetails", {}), say)
+    describe_streams(item.get("streamdetails", {}), say, put)
     put("p.file", item["file"])
     put("p.trailer", item.get("trailer"))
     put("p.play", say["resume" if item["resume"]["position"] else "play"])
-    describe_similar(item, "movie")
+    describe_similar(item, "movie", put)
 
 
-def describe_episode(page, say, faces):
-    item = fetch("VideoLibrary.GetEpisodeDetails", {"episodeid": page["id"], "properties": EPISODE_PAGE}, "episodedetails", say)
+def describe_episode(page, say, faces, put):
+    item = fetch("VideoLibrary.GetEpisodeDetails", {"episodeid": page["id"], "properties": EPISODE_PAGE}, "episodedetails", say, put)
     if not item:
         return
     art = item["art"]
     shown = {**item, "title": item["showtitle"], "genre": [],
              "art": {"clearlogo": art.get("tvshow.clearlogo"), "fanart": art.get("thumb") or art.get("tvshow.fanart")}}
-    describe_title(shown, say, faces)
+    describe_title(shown, say, faces, put)
     put("p.part", item["title"])
     place_in_show = titles.episode_code(item["season"], item["episode"], kodi.spoken())
     put("p.info", " · ".join(part for part in (place_in_show, item.get("firstaired", ""), titles.length(item["runtime"], say)) if part))
-    describe_streams(item.get("streamdetails", {}), say)
+    describe_streams(item.get("streamdetails", {}), say, put)
     put("p.file", item["file"])
     put("p.play", say["resume" if item["resume"]["position"] else "play"])
 
 
-def describe_show(page, say, faces):
-    item = fetch("VideoLibrary.GetTVShowDetails", {"tvshowid": page["id"], "properties": SHOW}, "tvshowdetails", say)
+def describe_show(page, say, faces, put):
+    item = fetch("VideoLibrary.GetTVShowDetails", {"tvshowid": page["id"], "properties": SHOW}, "tvshowdetails", say, put)
     if not item:
         return
     selections = library_folders.load()
@@ -915,8 +969,8 @@ def describe_show(page, say, faces):
                 scoped_seasons.append({**season, "episode": len(found), "watchedepisodes": sum(bool(episode["playcount"]) for episode in found)})
         seasons = scoped_seasons
         item = {**item, "episode": len(episodes), "watchedepisodes": sum(bool(episode["playcount"]) for episode in episodes)}
-    describe_title(item, say, faces)
-    describe_similar(item, "tvshow")
+    describe_title(item, say, faces, put)
+    describe_similar(item, "tvshow", put)
     seasons = titles.season_order(seasons, skin_string("specials"), titles.first_aired(episodes))[:SEASONS]
     following = titles.next_episode(episodes)
     flat = titles.flattened(seasons)
@@ -939,7 +993,7 @@ def describe_show(page, say, faces):
         return
     kept = (number(place("season.of")), number(place("season"))) if place("season.of") and place("season") else None
     chosen = titles.season_shown([one["season"] for one in seasons], following["season"], kept, page["id"])
-    describe_streams(following.get("streamdetails", {}), say)
+    describe_streams(following.get("streamdetails", {}), say, put)
     put("p.file", following["file"])
     put("p.play", f"  {titles.episode_code(following['season'], following['episode'], kodi.spoken())}")
     put("season.at", next((str(row) for row, season in enumerate(seasons) if season["season"] == chosen), "0"))
@@ -965,7 +1019,7 @@ def set_details(number):
     return kodi.call("VideoLibrary.GetMovieSetDetails", {**SET_QUESTION, "setid": number}).get("setdetails", {})
 
 
-def describe_person(page, say, faces):
+def describe_person(page, say, faces, put):
     films, shows = films_of(page["id"])
     portraits = [one.get("thumbnail") for film in [*films, *shows] for one in film.get("cast", []) if one["name"] == page["id"] and one.get("thumbnail")]
     put("p.name", page["id"])
@@ -976,13 +1030,13 @@ def describe_person(page, say, faces):
     put("p.shows", library.address("tvshows", [{"field": "actor", "operator": "is", "value": [page["id"]]}]) if shows else "")
 
 
-def describe_set(page, say, faces):
-    item = fetch("VideoLibrary.GetMovieSetDetails", {**SET_QUESTION, "setid": page["id"]}, "setdetails", say)
+def describe_set(page, say, faces, put):
+    item = fetch("VideoLibrary.GetMovieSetDetails", {**SET_QUESTION, "setid": page["id"]}, "setdetails", say, put)
     if not item:
         return
     films = item.get("movies", [])
     put("p.fanart", item.get("art", {}).get("fanart") or next((film["art"]["fanart"] for film in films if film.get("art", {}).get("fanart")), ""))
-    describe_text(item.get("title", ""), item.get("plot", ""), faces, SIDE_WIDTH)
+    describe_text(item.get("title", ""), item.get("plot", ""), faces, put, SIDE_WIDTH)
     years = [film["year"] for film in films if film.get("year")]
     span = f"  ·  {min(years)}–{max(years)}" if years and min(years) != max(years) else ""
     put("p.count", titles.counted(len(films), kodi.spoken(), "item") + span)
@@ -1203,9 +1257,9 @@ def mark(kind, ident, seen):
 
 def changed():
     search_changed()
-    if page_is_open() and stack():
-        held = stack()
-        show(held[-1], False, focused())
+    if page_is_open():
+        focus = focused()
+        show_again(lambda page: page.get("focus") if focus[0] in BACK_STEPS else focus)
     area_home.refresh("list")
 
 
@@ -1394,13 +1448,14 @@ def fix_match(kind, ident, item):
         playlist_notice(item.get("title", ""), say["match_failed"])
     elif (after.get("title"), after.get("year")) != before:
         playlist_notice(after.get("title", ""), say["match_applied"])
-    held = stack()
-    if held and page_is_open() and (held[-1]["kind"], held[-1]["id"]) == (kind, ident) and now != ident:
-        if now:
+    with PAGE_LOCK:
+        held = stack()
+        moved = held and page_is_open() and (held[-1]["kind"], held[-1]["id"]) == (kind, ident) and now != ident
+        if moved and now:
             keep_pages(json.dumps([*held[:-1], {**held[-1], "id": now}]))
-        else:
-            back()
-            return
+    if moved and not now:
+        back()
+        return
     changed()
 
 
@@ -1798,24 +1853,30 @@ def playlist_row_menu():
 CAST, GENRES = 30, 40
 
 
-def put_rows(name, rows, limit, primary="name"):
-    """rows: dictionaries with the same keys; the rest of the places is cleared."""
+def put_rows(name, rows, limit, primary="name", write=None):
+    """rows: dictionaries with the same keys; the rest of the places is empty."""
+    write = write or put
     keys = {key for row in rows for key in row} | {primary}
     for at in range(limit):
         row = rows[at] if at < len(rows) else {}
         for key in keys:
-            put(f"{name}.{at}.{key}", row.get(key))
+            write(f"{name}.{at}.{key}", row.get(key))
 
 
-def describe_cast(item):
-    put_rows("cast", [{"name": one["name"], "role": one.get("role"), "thumb": one.get("thumbnail")} for one in item.get("cast", [])], CAST)
+def describe_cast(item, put):
+    cast = [{"name": one["name"], "role": one.get("role"), "thumb": one.get("thumbnail")} for one in item.get("cast", [])]
+    put_rows("cast", cast, CAST, write=put)
 
 
-def describe_similar(item, kind):
-    method, key, wanted, field = {"movie": ("GetMovies", "movies", BRIEF, "filename"), "tvshow": ("GetTVShows", "tvshows", SHOW_BRIEF, "title")}[kind]
-    found = titles.similar(item, kodi.call(f"VideoLibrary.{method}", {"properties": wanted}).get(key, []), f"{kind}id")
-    names = [file_name(one["file"]) if field == "filename" else one["title"] for one in found]
-    put("p.similar", library.address(key, [{"field": field, "operator": "is", "value": names}]) if names else "")
+def describe_similar(item, kind, put):
+    compared = ["title", "year", "genre", "file"]
+    method, key, wanted, field = {"movie": ("GetMovies", "movies", [*compared, "director", "set"], "filename"), "tvshow": ("GetTVShows", "tvshows", compared, "title")}[kind]
+    everything = kodi.call(f"VideoLibrary.{method}", {"properties": wanted}).get(key, [])
+
+    def named(one):
+        return (file_name(one["file"]), file_folder(one["file"])) if kind == "movie" else (one["title"], one["file"])
+
+    put("p.similar", library.exactly(key, field, [named(one) for one in titles.similar(item, everything, f"{kind}id")], [named(one) for one in everything]))
 
 
 def genres(_=""):

@@ -21,6 +21,10 @@ def has_tv():
     return xbmc.getCondVisibility("PVR.HasTVChannels")
 
 
+def pvr_ready():
+    return bool(kodi.call("PVR.GetProperties", {"properties": ["available"]}).get("available"))
+
+
 def live_tv(value=""):
     """The TV channels, on the group Favourites when the skin asks for it; the page that says what Live TV needs when there are none.
     value "replace": the page of the missing channels gives way to them."""
@@ -63,7 +67,7 @@ def start(value=""):
     for _ in range(START_STEPS):
         if has_tv() or not xbmc.getCondVisibility("Window.IsActive(tvchannels)"):
             return
-        ready = bool(kodi.call("PVR.GetProperties", {"properties": ["available"]}).get("available"))
+        ready = pvr_ready()
         if ready:
             break
         if monitor.waitForAbort(START_STEP_S):

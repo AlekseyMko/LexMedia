@@ -5,7 +5,10 @@
 	<expression name="lm_panel_back">String.IsEqual(Window(home).Property(lm.panel),speed) | String.IsEqual(Window(home).Property(lm.panel),sleep) | String.IsEqual(Window(home).Property(lm.panel),queue)</expression>
 	<expression name="lm_settings_changed">!String.IsEqual(Player.PlaySpeed,1.00) + !String.IsEqual(Player.PlaySpeed,1) | !String.IsEmpty(Window(home).Property(lm.sleep.until))</expression>
 	<expression name="lm_prompt">!String.IsEmpty(Window(home).Property(lm.prompt))</expression>
+	<expression name="lm_prompt_film">Player.HasVideo + String.IsEqual(Player.FilenameAndPath,Window(home).Property(lm.prompt.film))</expression>
 	<expression name="lm_video">Window.IsActive(fullscreenvideo)</expression>
+	<expression name="lm_film_beside">[[FILM_BESIDE]] | [!String.StartsWith(Player.FilenameAndPath,pvr://recordings) + [ [[RECORDING_LISTS]] ]]</expression>
+	<expression name="lm_film_left">![$EXP[lm_video] | $EXP[lm_film_beside]] + String.IsEqual(Player.FilenameAndPath,Window(home).Property(lm.film.seen))</expression>
 	<expression name="lm_sign_paused">Player.Paused + Integer.IsLess(Skin.TimerElapsedSecs(lm_pause),1)</expression>
 	<expression name="lm_sign_resumed">!Player.Paused + [Skin.TimerIsRunning(lm_pause) | [String.IsEqual(Window(home).Property(lm.sign),resumed) + Integer.IsLess(Skin.TimerElapsedSecs(lm_sign),1)]]</expression>
 	<expression name="lm_seek_back">String.StartsWith(Player.SeekStepSize,-)</expression>
@@ -93,7 +96,7 @@
 				<align>right</align>
 				<orientation>horizontal</orientation>
 				<itemgap>0</itemgap>
-				<visible>[[when]]</visible>
+				<visible>[[when]] + $EXP[lm_prompt_film]</visible>
 				<nested/>
 				<control type="button" id="$PARAM[id]">
 					<width min="{{100}}" max="{{630}}">auto</width>

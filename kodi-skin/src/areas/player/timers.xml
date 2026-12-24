@@ -41,17 +41,17 @@
 	</timer>
 	<timer>
 		<name>lm_film_left</name>
-		<description>A video that is left ends: Kodi keeps a position only when it stops, and only the windows named here show that it plays. The next one may start before it has the screen, so the file is compared</description>
-		<start>Player.HasVideo + [Window.IsActive(fullscreenvideo) | [Window.IsActive(tvguide) | Window.IsActive(tvchannels) | Window.IsActive(videoplaylist) | Window.IsActive(musicplaylist) | Window.IsActive(screensaver)] + String.IsEqual(Player.FilenameAndPath,Window(home).Property(lm.film.seen))]</start>
-		<stop>!Player.HasVideo | [![Window.IsActive(fullscreenvideo) | Window.IsActive(tvguide) | Window.IsActive(tvchannels) | Window.IsActive(videoplaylist) | Window.IsActive(musicplaylist) | Window.IsActive(screensaver)] + String.IsEqual(Player.FilenameAndPath,Window(home).Property(lm.film.seen))]</stop>
-		<onstop condition="Player.HasVideo + ![Window.IsActive(fullscreenvideo) | Window.IsActive(tvguide) | Window.IsActive(tvchannels) | Window.IsActive(videoplaylist) | Window.IsActive(musicplaylist) | Window.IsActive(screensaver)] + String.IsEqual(Player.FilenameAndPath,Window(home).Property(lm.film.seen))">SetProperty(lm.film.away,1,home)</onstop>
+		<description>A video that is left ends: Kodi keeps a position only when it stops. It goes on under the windows chosen in lm_film_beside, but a recording ends in the lists it can be started from. The next one may start before it has the screen, so the file is compared</description>
+		<start>Player.HasVideo + [$EXP[lm_video] | $EXP[lm_film_beside] + String.IsEqual(Player.FilenameAndPath,Window(home).Property(lm.film.seen))]</start>
+		<stop>!Player.HasVideo | [$EXP[lm_film_left]]</stop>
+		<onstop condition="Player.HasVideo + $EXP[lm_film_left]">SetProperty(lm.film.away,1,home)</onstop>
 	</timer>
 	<timer>
 		<name>lm_film_away</name>
 		<description>The second look, one step later: the next film bears the name of the last one for a moment, before Kodi has the new name</description>
 		<start>!String.IsEmpty(Window(home).Property(lm.film.away))</start>
 		<stop>String.IsEmpty(Window(home).Property(lm.film.away))</stop>
-		<onstart condition="Player.HasVideo + ![Window.IsActive(fullscreenvideo) | Window.IsActive(tvguide) | Window.IsActive(tvchannels) | Window.IsActive(videoplaylist) | Window.IsActive(musicplaylist) | Window.IsActive(screensaver)] + String.IsEqual(Player.FilenameAndPath,Window(home).Property(lm.film.seen))">PlayerControl(Stop)</onstart>
+		<onstart condition="Player.HasVideo + $EXP[lm_film_left]">PlayerControl(Stop)</onstart>
 		<onstart>ClearProperty(lm.film.away,home)</onstart>
 	</timer>
 	<timer>

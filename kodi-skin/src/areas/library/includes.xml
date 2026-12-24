@@ -496,6 +496,7 @@
 					<label/>
 					<onleft>$PARAM[prev]</onleft>
 					<onright>$PARAM[next]</onright>
+					<include content="LM_PageBack"/>
 					<onup>$PARAM[up]</onup>
 					<ondown condition="$PARAM[remember_bar]">SetProperty(lm.before.bar,$INFO[System.CurrentControlID],home)</ondown>
 					<ondown>$PARAM[down]</ondown>
@@ -1048,6 +1049,8 @@
 	<expression name="lm_at_set">String.IsEqual(Window(home).Property(lm.row),875)</expression>
 	<expression name="lm_at_cast">String.IsEqual(Window(home).Property(lm.row),cast)</expression>
 	<expression name="lm_at_facts">String.IsEqual(Window(home).Property(lm.row),facts)</expression>
+	<expression name="lm_page_helper_back">!String.IsEmpty(Window(home).Property(lm.p.under)) | !String.IsEmpty(Window(home).Property(lm.p.loading))</expression>
+	<expression name="lm_page_leaves">![$EXP[lm_from_bar]] + !$EXP[lm_back_to_play] + ![$EXP[lm_quick_episodes]]</expression>
 	<expression name="lm_quick_genres">!Skin.HasSetting(no_quick_jumps) + String.IsEqual(Window(home).Property(lm.at),genres) + !Container(70).Row(0) + !String.IsEqual(Window(home).Property(lm.menu),open)</expression>
 	<expression name="lm_quick_library">!Skin.HasSetting(no_quick_jumps) + String.IsEqual(Window(home).Property(lm.at),grid) + ![Container(50).Row(0)] + !String.IsEqual(Window(home).Property(lm.menu),open)</expression>
 	<expression name="lm_quick_episodes">!Skin.HasSetting(no_quick_jumps) + String.IsEqual(Window(home).Property(lm.row),episodes) + Integer.IsGreater(Container(860).CurrentItem,1) + !String.IsEqual(Window(home).Property(lm.menu),open)</expression>
@@ -1229,6 +1232,7 @@
 					<texturefocus border="{{8}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/pill28.png</texturefocus>
 					<texturenofocus border="{{8}}" colordiffuse="lm_tonalRest">lexmedia/[[canvas]]/pill28.png</texturenofocus>
 					<label>$PARAM[label]</label>
+					<include content="LM_PageBack"/>
 					<onup>$PARAM[up]</onup>
 					<include content="LM_DownToMiniPlayer"><param name="when">$PARAM[last]</param></include>
 					<ondown>$PARAM[down]</ondown>
@@ -1268,6 +1272,7 @@
 				<texturefocus border="{{8}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/pill28.png</texturefocus>
 				<texturenofocus border="{{8}}" colordiffuse="lm_tonalRest">lexmedia/[[canvas]]/pill28.png</texturenofocus>
 				<label>$LOCALIZE[31240]</label>
+				<include content="LM_PageBack"/>
 				<onup>$PARAM[up]</onup>
 				<ondown>$PARAM[down]</ondown>
 				<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
@@ -1360,6 +1365,7 @@
 					<texturenofocus border="{{32}},0,{{20}},0" colordiffuse="$VAR[LM_SeasonTint_[[n]]]">lexmedia/[[canvas]]/chip_end.png</texturenofocus>
 					<label>$VAR[LM_Season_[[n]]]</label>
 					<visible>!String.IsEmpty(Window(home).Property(lm.season.[[n]].name))</visible>
+					<include content="LM_PageBack"/>
 					<onup>802</onup>
 					<ondown>860</ondown>
 					<onfocus>ClearProperty(lm.menu,home)</onfocus>
@@ -1459,8 +1465,7 @@
 				</repeat>
 				<ondown>SetProperty(lm.before.bar,$INFO[System.CurrentControlID],home)</ondown>
 				<ondown>SetFocus($VAR[LM_Below_episodes])</ondown>
-				<onback condition="!Skin.HasSetting(no_quick_jumps) + Integer.IsGreater(Container(860).CurrentItem,1)">SetFocus(860,0,absolute)</onback>
-				<onback condition="!Skin.HasSetting(no_quick_jumps) + Integer.IsGreater(Container(860).CurrentItem,1)">SetFocus(802)</onback>
+				<include content="LM_PageBack"/>
 				<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
 				<onleft>9000</onleft>
 				<onright>861</onright>
@@ -1666,6 +1671,7 @@
 				<width>{{1280-72}}</width>
 				<height>{{f+16+60}}</height>
 				<orientation>horizontal</orientation>
+				<include content="LM_PageBack"/>
 				<onup>SetFocus($VAR[LM_Above_cast])</onup>
 				<ondown>SetProperty(lm.before.bar,$INFO[System.CurrentControlID],home)</ondown>
 				<ondown>SetFocus($VAR[LM_Below_cast])</ondown>

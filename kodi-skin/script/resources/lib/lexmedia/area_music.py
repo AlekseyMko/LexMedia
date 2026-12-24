@@ -33,7 +33,8 @@ DATA = "special://profile/addon_data/script.lexmedia/"
 BLURS = 40
 PLAY_STEPS = 200
 STATION_STEPS = 40
-LISTEN = 604
+TAB, PLAY, LISTEN = 512, 601, 604
+ALL_TRACKS = tag_music.address("tracks")
 RADIO_GROUPS = "pvr://channels/radio/"
 FAVOURITES_TEXT = 1036  # Kodi's word for favourites
 RADIO_SORTS = {"name": (46, 551), "number": (47, 549), "played": (41, 568)}
@@ -608,6 +609,19 @@ def rows_read(path):
 
 
 def page(value=""):
+    """Only the start of the timer lm_page calls this, and Kodi looks at its timers twice a second. Stopped here, it can start again for a
+    folder that is opened before the next look."""
+    write_head()
+    xbmc.executebuiltin("Skin.TimerStop(lm_page)")
+
+
+def focus_head(path, control):
+    """The timer has given the focus for the folder it saw. Another one may have been opened before the helper was asked."""
+    if kodi.home().getProperty("lm.page.asked") != path:
+        xbmc.executebuiltin(f"SetFocus({control})")
+
+
+def write_head():
     """What the head of a folder's page says."""
     path, words = label("Container.FolderPath"), say()
     if not path:
@@ -615,6 +629,7 @@ def page(value=""):
     if path.startswith(tag_music.SONGS):
         options = tag_music.options(path)
         start_page(path, options.get("title") or group_name("tracks"))
+        focus_head(path, TAB if path == ALL_TRACKS else PLAY)
         wait_for(lambda: label("Container.FolderPath") != path or label(f"Container({ROWS}).NumItems") not in ("", "0"))
         if label("Container.FolderPath") != path:
             return
@@ -640,6 +655,7 @@ def page(value=""):
     tell(**{f"left_{'radio' if station else 'music'}": path})
     if grid:
         return
+    focus_head(path, LISTEN if station else PLAY)
     entry = channel(station) if station else {}
     native_page = not path.startswith("plugin://")
     if native_page:
@@ -1609,7 +1625,7 @@ def music_tab(name):
         xbmc.executebuiltin(f'ReplaceWindow(Music,"{path}",return)')
         if not wait_for(lambda: label("Container.FolderPath").rstrip("/") == path):
             return
-    give_focus(512)
+    give_focus(TAB)
 
 
 def music_tab_sync(value=""):

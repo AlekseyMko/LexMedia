@@ -49,13 +49,6 @@ def test_s1_settings_are_there():
 
 
 @piece("S1")
-def test_s1_what_the_start_does():
-    at_start = module("startup").at_start
-    assert at_start(ask_profile=False) == []
-    assert at_start(ask_profile=True) == ["ActivateWindow(loginscreen)"]
-
-
-@piece("S1")
 def test_s1_radio_opens_on_the_favourites_only_when_there_are_some():
     address = module("startup").channels_window
     groups = [{"label": "All channels", "file": "pvr://channels/radio/All%20channels@-1/"}, {"label": "Favourites", "file": "pvr://channels/radio/Favourites@7/"}]

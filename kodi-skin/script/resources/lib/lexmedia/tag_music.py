@@ -91,7 +91,7 @@ def folders_of(files):
         scheme, mark, place = file.partition("://") if "://" in file else ("", "", file)
         for whole in {place, place.partition("?")[0]} if mark else (place,):
             for path in (whole, posixpath.normpath(whole) if mark else os.path.normpath(whole)):
-                folders.add(scheme + mark + path[:len(path) - len(category_paths.file_name(path))])
+                folders.add(scheme + mark + category_paths.file_folder(path))
     return folders
 
 
@@ -152,8 +152,7 @@ def shown_songs(songs, root, left_out=()):
             if not os.path.isabs(path):
                 continue
             path = os.path.normpath(path)
-        name = category_paths.file_name(path)
-        place = path if name.startswith(".") else path[:len(path) - len(name)]
+        place = path if category_paths.file_name(path).startswith(".") else category_paths.file_folder(path)
         if place not in stays:
             stays[place] = category_paths.in_scope(path, (roots, left_out)) and not hidden(path, roots)
         if stays[place]:

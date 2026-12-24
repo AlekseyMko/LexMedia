@@ -284,6 +284,22 @@ def test_a_skin_that_kodi_loads_anew_closes_the_question_without_an_answer(kodi)
     assert kodi.kept == set() and keys.to_ask()
 
 
+def test_a_skin_of_before_that_has_no_place_for_the_question_is_left_in_peace(kodi, monkeypatch):
+    """An update brings the helper first. The question waits until Kodi has loaded the new skin too."""
+    kodi.kept = set()
+    keys, window, kodi.waited = kodi.new(), sys.modules["xbmcgui"].Window, []
+    monkeypatch.setattr(sys.modules["xbmc"], "Monitor", lambda: Mock(waitForAbort=lambda seconds: kodi.waited.append(seconds)))
+    monkeypatch.setattr(sys.modules["xbmcgui"], "Window", Mock(side_effect=RuntimeError("Window id does not exist")))
+    assert keys.to_ask()
+    kodi.ask()
+    kodi.dialog.yesno.assert_not_called()
+    assert kodi.kept == set() and kodi.waited == [10]
+    monkeypatch.setattr(sys.modules["xbmcgui"], "Window", window)
+    assert keys.to_ask()
+    kodi.ask()
+    kodi.dialog.yesno.assert_called_once()
+
+
 def test_who_has_turned_the_keys_on_and_off_is_not_asked(kodi):
     kodi.kept = {"own_keys"}
     keys = kodi.new()

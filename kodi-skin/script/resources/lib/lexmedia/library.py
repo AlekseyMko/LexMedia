@@ -1,5 +1,6 @@
 """The libraries: what they hold, the filters as rules of a smart playlist, the tiles of the genres."""
 import json
+from collections import Counter
 from urllib.parse import quote
 
 from . import category_paths
@@ -80,6 +81,20 @@ def address(kind, rules, how="and"):
     """Kodi's own list of what the rules let through."""
     wanted = json.dumps({"rules": {how: rules}, "type": kind}, ensure_ascii=False, separators=(",", ":"))
     return f"videodb://{kind}/titles/?xsp={quote(wanted, safe='')}"
+
+
+def exactly(kind, field, wanted, everything):
+    """Kodi's own list of these titles and no others. A title is (its name in that field, its folder). Kodi has no rule for the number of a title,
+    so one whose name others in the library have too is told by its folder as well."""
+    def same(name):
+        return name.casefold()
+
+    times = Counter(same(name) for name, _ in everything)
+    alone = [name for name, _ in wanted if times[same(name)] == 1]
+    rules = [{"field": field, "operator": "is", "value": alone}] if alone else []
+    rules += [{"and": [{"field": field, "operator": "is", "value": [name]}, {"field": "path", "operator": "is", "value": [folder]}]}
+              for name, folder in wanted if times[same(name)] > 1]
+    return address(kind, rules, "or" if len(rules) > 1 else "and") if rules else ""
 
 
 def set_rest(name, title):

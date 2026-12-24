@@ -104,8 +104,11 @@ class Kodi:
         return {"time": clock(self.clock), "totaltime": clock(self.whole)} if self.whole else {}
 
     def builtin(self, command, wait=False):
-        self.done.append(command)
         name, _, value = command.rstrip(")").partition("(")
+        if name == "ClearProperty":
+            self.clearProperty(value.split(",")[0])
+            return
+        self.done.append(command)
         if name == "ActivateWindow" and value == "1133":
             self.coming.update({} if self.slow_window else {value: LATE})
         elif name == "ActivateWindow":
@@ -365,6 +368,50 @@ def test_a_film_that_changes_between_two_looks_brings_no_number_over_the_next_on
     monkeypatch.setattr(sys.modules["xbmc"], "getInfoLabel", goes_on_meanwhile)
     kodi.call("near_end")
     assert [number for number, _ in counted] == [5, 4, 3] and kodi.getProperty("lm.prompt") == ""
+
+
+CLOSES_PANEL = "Dialog.Close(videoosd,true)"
+
+
+@pytest.mark.parametrize("over, sheet, closed", [(True, False, True), (True, True, False), (False, False, False)])
+def test_the_panel_with_the_button_closes_when_the_next_film_has_come_and_no_sooner(kodi, over, sheet, closed):
+    """It is not drawn any more by then: closed after the button was forgotten, it would show for a moment."""
+    kodi.plays_on, kodi.left = [1, 2], 5
+    kodi.windows |= {"videoosd"} | ({"1131"} if sheet else set())
+    held = []
+    put = kodi.clearProperty
+
+    def cleared(name):
+        if name == "lm.prompt" and not held:
+            held.append(CLOSES_PANEL in kodi.done)
+        put(name)
+    kodi.clearProperty = cleared
+    if not over:
+        kodi.later = [(2, lambda: kodi.call("prompt_dismiss"))]
+    kodi.call("near_end")
+    assert (ON in kodi.done, CLOSES_PANEL in kodi.done) == (over, closed) and held[-1] == closed
+
+
+def test_the_panel_stays_drawn_while_its_button_is_put_away_during_the_film(kodi, monkeypatch):
+    """The skin draws no panel while the button of the next episode names a film that does not play."""
+    kodi.windows |= {"videoosd"}
+    kodi.properties.update({"lm.prompt": "next", "lm.prompt.film": kodi.film["file"], "lm.prompt.token": "old"})
+    seen, clear = [], kodi.clearProperty
+
+    def cleared(name):
+        clear(name)
+        seen.append((kodi.getProperty("lm.prompt"), kodi.getProperty("lm.prompt.film") == kodi.film["file"]))
+    monkeypatch.setattr(kodi, "clearProperty", cleared)
+    kodi.call("prompt_dismiss")
+    assert kodi.getProperty("lm.prompt") == "" and seen and ("next", False) not in seen
+
+
+def test_the_button_pressed_on_the_panel_leaves_the_panel_over_the_next_film(kodi):
+    kodi.plays_on, kodi.left = [1, 2], 5
+    kodi.windows |= {"videoosd"}
+    kodi.later = [(1.5, lambda: kodi.call("prompt"))]
+    kodi.call("near_end")
+    assert OK in kodi.done and CLOSES_PANEL not in kodi.done
 
 
 def test_a_pause_holds_the_countdown(kodi, counted, monkeypatch):
@@ -1430,7 +1477,10 @@ def test_the_page_below_takes_no_focus_from_the_page_of_the_next_episode(kodi, m
 
 def window(built, canvas, name):
     """The window with its includes in place, as Kodi has it once it has read the skin."""
-    includes = {node.get("name"): node for file in (built / canvas).glob("Includes*.xml") for node in ET.parse(file).getroot().findall("include") if node.find("definition") is not None}
+    includes = {node.get("name"): node for file in (built / canvas).glob("Includes*.xml") for node in ET.parse(file).getroot().findall("include") if node.get("name")}
+
+    def brought(include):
+        return includes.get(include.get("content") or (include.text or "").strip())
 
     def filled(text, given):
         return re.sub(r"\$PARAM\[(\w+)\]", lambda found: given.get(found[1], ""), text or "")
@@ -1440,11 +1490,11 @@ def window(built, canvas, name):
         for one in node:
             if one.tag == "nested":
                 out += nested
-            elif one.tag == "include" and one.get("content") in includes:
-                body = includes[one.get("content")]
+            elif one.tag == "include" and (body := brought(one)) is not None:
                 own = {**{param.get("name"): param.text for param in body.findall("param")}, **{param.get("name"): filled(param.text, given) for param in one.findall("param")}}
                 inside = resolved([child for child in one if child.tag != "param"], given, nested)
-                out += resolved(body.find("definition"), own, inside)
+                defined = body.find("definition")
+                out += resolved(body if defined is None else defined, own, inside)
             else:
                 copy = ET.Element(one.tag, {name: filled(value, given) for name, value in one.attrib.items()})
                 copy.text = filled(one.text, given)

@@ -6,7 +6,7 @@ import pytest
 
 from builder.assemble import without_expressions
 
-FACT = re.compile(r"[A-Za-z][\w.]*(?:\([^()]*(?:\([^()]*\)[^()]*)*\))?")
+FACT = re.compile(r"[A-Za-z][\w.]*(?:\([^()]*(?:\([^()]*\)[^()]*)*\)[\w.]*)*")
 LAST = "String.IsEmpty(Window(home).Property(lm.last))"
 RADIO_LAST = "String.IsEqual(Window(home).Property(lm.last),radio)"
 MUSIC, RADIO, PLAYLIST = "Window.IsActive(music)", "Window.IsActive(radiochannels)", "Window.IsActive(1143)"
@@ -18,7 +18,7 @@ SONG, STATION, FILM = ("Player.HasMedia", "Player.HasAudio"), ("Player.HasMedia"
 def holds(condition, *true):
     """A condition of Kodi with these facts true and every other one false."""
     text = FACT.sub(lambda fact: str(fact[0] in true), without_expressions(condition))
-    return eval(text.replace("[", "(").replace("]", ")").replace("!", " not ").replace("+", " and ").replace("|", " or "))
+    return eval(text.replace("[", "(").replace("]", ")").replace("!", " not ").replace("+", " and ").replace("|", " or ").strip())
 
 
 def shown(control, *true):

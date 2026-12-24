@@ -16,6 +16,7 @@
 			<texturefocus/>
 			<texturenofocus/>
 			<label/>
+			<include content="LM_PageBack"/>
 			<onup>5000</onup>
 			<ondown>5000</ondown>
 			<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
@@ -76,14 +77,18 @@
 						<visible>!String.IsEmpty(Window(home).Property(lm.p.logo))</visible>
 					</control>
 					<repeat n="1..3">
-					<control type="textbox" id="[[8310 + n]]">
+					<control type="group" id="[[8310 + n]]">
 						<left>{{8}}</left>
 						<width>{{720}}</width>
 						<height>{{40*n}}</height>
-						<font>lm_display</font>
-						<textcolor>lm_text</textcolor>
-						<label>$INFO[Window(home).Property(lm.p.name.lines)]</label>
 						<visible>String.IsEmpty(Window(home).Property(lm.p.logo)) + String.IsEqual(Window(home).Property(lm.p.name.count),[[n]])</visible>
+						<control type="textbox">
+							<width>{{720}}</width>
+							<height>{{40*n + 8}}</height>
+							<font>lm_display</font>
+							<textcolor>lm_text</textcolor>
+							<label>$INFO[Window(home).Property(lm.p.name.lines)]</label>
+						</control>
 					</control>
 					</repeat>
 					<control type="group" id="8315">
@@ -313,6 +318,7 @@
 									<texturefocus border="{{13}}" colordiffuse="lm_text">lexmedia/[[canvas]]/ring12.png</texturefocus>
 									<texturenofocus/>
 									<label>$INFO[Window(home).Property(lm.p.facts.longest)]</label>
+									<include content="LM_PageBack"/>
 									<onup>SetFocus($VAR[LM_Above_facts])</onup>
 									<include content="LM_DownToMiniPlayer"/>
 									<ondown>noop</ondown>
@@ -370,6 +376,7 @@
 						<texturenofocus/>
 						<label/>
 						<visible>$EXP[lm_pointer]</visible>
+						<include content="LM_PageBack"/>
 						<onup>noop</onup>
 						<include content="LM_DownToMiniPlayer"/>
 						<ondown>noop</ondown>
@@ -521,6 +528,7 @@
 						<include content="LM_GridSize_[[d]]" condition="$EXP[lm_density_[[d]]]"/>
 						</repeat>
 						<orientation>vertical</orientation>
+						<include content="LM_PageBack"/>
 						<onup>[[9980 if kind == "person" else 902]]</onup>
 						<include content="LM_DownToMiniPlayer"/>
 						<ondown>[[grid]]</ondown>
@@ -583,6 +591,7 @@
 				<onfocus>ClearProperty(lm.menu,home)</onfocus>
 				<onfocus condition="$EXP[lm_page_title]">SetProperty(lm.row,title,home)</onfocus>
 				<onfocus condition="!$EXP[lm_page_title]">SetProperty(lm.row,header,home)</onfocus>
+				<include content="LM_PageBack"/>
 				<onup>noop</onup>
 				<ondown>SetFocus($VAR[LM_Below_back])</ondown>
 				<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
@@ -599,6 +608,8 @@
 			<texturefocus/>
 			<texturenofocus/>
 			<label/>
+			<onback condition="$EXP[lm_page_helper_back]">LexMedia(back)</onback>
+			<onback condition="$EXP[lm_page_helper_back]">9991</onback>
 			<onup>noop</onup>
 			<ondown>noop</ondown>
 			<onleft>noop</onleft>
@@ -607,10 +618,10 @@
 			<onfocus condition="![$EXP[lm_from_bar]] + $EXP[lm_quick_episodes]">SetFocus(860,0,absolute)</onfocus>
 			<onfocus condition="![$EXP[lm_from_bar]] + $EXP[lm_quick_episodes]">SetFocus(802)</onfocus>
 			<onfocus condition="![$EXP[lm_from_bar]] + $EXP[lm_back_to_play] + ![$EXP[lm_quick_episodes]]">SetFocus(902)</onfocus>
-			<onfocus condition="![$EXP[lm_from_bar]] + !$EXP[lm_back_to_play] + String.IsEmpty(Window(home).Property(lm.p.under)) + ![$EXP[lm_quick_episodes]]">SetProperty(lm.return,1,home)</onfocus>
-			<onfocus condition="![$EXP[lm_from_bar]] + !$EXP[lm_back_to_play] + String.IsEmpty(Window(home).Property(lm.p.under)) + ![$EXP[lm_quick_episodes]]">LexMedia(page_done)</onfocus>
-			<onfocus condition="![$EXP[lm_from_bar]] + !$EXP[lm_back_to_play] + String.IsEmpty(Window(home).Property(lm.p.under)) + ![$EXP[lm_quick_episodes]]">Action(Back)</onfocus>
-			<onfocus condition="![$EXP[lm_from_bar]] + !$EXP[lm_back_to_play] + !String.IsEmpty(Window(home).Property(lm.p.under)) + ![$EXP[lm_quick_episodes]]">LexMedia(back)</onfocus>
+			<onfocus condition="$EXP[lm_page_leaves] + ![$EXP[lm_page_helper_back]]">SetProperty(lm.return,1,home)</onfocus>
+			<onfocus condition="$EXP[lm_page_leaves] + ![$EXP[lm_page_helper_back]]">LexMedia(page_done)</onfocus>
+			<onfocus condition="$EXP[lm_page_leaves] + ![$EXP[lm_page_helper_back]]">Action(Back)</onfocus>
+			<onfocus condition="$EXP[lm_page_leaves] + [$EXP[lm_page_helper_back]]">LexMedia(back)</onfocus>
 		</control>
 		<include content="LM_SideMenu"/>
 	</controls>

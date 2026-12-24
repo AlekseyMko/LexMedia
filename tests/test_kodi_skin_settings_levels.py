@@ -349,6 +349,13 @@ def test_the_way_in_leads_to_the_row_that_had_the_focus(drawn):
     assert pressed(way_in, "onfocus", focused(control(drawn, pages.PROFILE), {})) and pressed(way_in, "onfocus", {}) == [pages.FOLD_MENU, f"SetFocus({pages.PANE})"]
 
 
+def test_the_profile_is_left_the_way_the_power_menu_does_it(drawn, skin_built):
+    """The login screen alone does not load the profile again that is already there: Kodi stops its services and stays on that screen."""
+    menu = ET.parse(skin_built / "xml/DialogButtonMenu.xml").getroot()
+    assert actions(control(drawn, pages.PROFILE), "onclick") == ["System.LogOff"]
+    assert "System.LogOff" in [node.text for node in menu.iter("onclick")]
+
+
 def test_a_row_that_the_pointer_only_passes_in_the_right_column_is_not_remembered(drawn):
     button = control(drawn, row_of("video_playback", "match_refresh_rate")["control"])
     remember = f"SetProperty(lm.settings.row,{button.get('id')},home)"
