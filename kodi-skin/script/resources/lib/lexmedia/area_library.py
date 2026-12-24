@@ -1,5 +1,6 @@
 """The library, film and show pages, the person, the item menu and the search."""
 import contextlib
+import functools
 import json
 import ntpath
 import os
@@ -13,7 +14,7 @@ import xbmcgui
 import xbmcvfs
 
 from . import area_home, category_paths, continue_watching, kodi, library, library_folders, menu, music_names, panel, playlists, search, tag_music, titles, tree, wrap
-from .category_paths import file_name, first_file, normalized_path
+from .category_paths import file_folder, file_name, first_file, normalized_path
 from .text import quoted, without_prefix
 
 PAGE, SEARCH, LIBRARY = 1141, 1107, 1140
@@ -654,7 +655,7 @@ def play_title(kind, ident, resume):
 
 PAGE_LOCK = threading.Lock()  # held for every change of the pile and for every word written on the page
 PAGE_ASKED = 0
-BACK_STEPS = (9990, 9991)  # the controls that Back goes over: a focus given to them is a step out of the page
+BACK_STEPS = (9990, 9991)  # where the focus is while Back is on its way
 
 
 class AnotherPage(Exception):
@@ -721,18 +722,14 @@ def show(asked, page, opens, focus=None):
                 raise AnotherPage
             act(*given)
 
-    def write(name, value):
-        now(put, name, value)
-
-    try:
+    write = functools.partial(now, put)
+    with contextlib.suppress(AnotherPage):
         if opens:
             clear_page(page, write)
             now(xbmc.executebuiltin, f"ActivateWindow({PAGE})")
         describe(page, write)
         give_focus(page, focus, now)
         now(xbmc.executebuiltin, "ClearProperty(lm.p.loading,home)")
-    except AnotherPage:
-        return
 
 
 def clear_page(page, put):
@@ -795,25 +792,24 @@ def page_restore(owner=""):
     show(asked, pages[-1], True, pages[-1].get("focus"))
 
 
-def shown_page():
-    """(number, page) of the page on top of the pile, asked for once more, or (0, None)."""
+def show_again(focus_of=lambda page: None):
+    """The page on top of the pile, asked for once more."""
     with PAGE_LOCK:
         held = stack()
-        return (ask_page(), held[-1]) if held else (0, None)
+        if not held:
+            return
+        asked = ask_page()
+    show(asked, held[-1], False, focus_of(held[-1]))
 
 
 def describe_again(_=""):
-    asked, page = shown_page()
-    if page:
-        show(asked, page, False)
+    show_again()
 
 
 def after_film():
     """The page a film was started from has changed with it, and has its focus back."""
     if stack() and wait_for(f"Window.IsActive({PAGE})", 20):
-        asked, page = shown_page()
-        if page:
-            show(asked, page, False, page.get("focus") or ([802, 0] if page["kind"] in ("movie", "tvshow") else None))
+        show_again(lambda page: page.get("focus") or ([802, 0] if page["kind"] in ("movie", "tvshow") else None))
 
 
 def wait_for(condition, steps=WAIT_STEPS):
@@ -833,30 +829,29 @@ def on_page(act, *given):
 
 
 def give_focus(page, focus, now):
-    def take(control):
-        now(on_page, xbmc.executebuiltin, f"SetFocus({control})")
-
     if not wait_for(f"Window.IsActive({PAGE})"):
         return
     now(on_page, put, "row", {"movie": "title", "episode": "title", "tvshow": "episodes" if place("season") else "title"}.get(page["kind"], "grid"))
+    now(on_page, xbmc.executebuiltin, f"SetFocus({landing(page, focus)})")
+
+
+def landing(page, focus):
+    """What SetFocus takes for a page that is written: a control, or a list with one of its rows once that row is there."""
     if place("p.failed"):
-        take(990 if place("p.retry") and wait_for("Control.IsVisible(990)") else 9991)
-        return
+        return 990 if place("p.retry") and wait_for("Control.IsVisible(990)") else 9991
     if focus and focus[0]:
         control, row = focus
         there = row and wait_for(f"Integer.IsGreater(Container({control}).NumItems,{row - 1})")
-        take(f"{control},{row - 1},absolute" if there else control)
-        return
+        return f"{control},{row - 1},absolute" if there else control
     if page["kind"] in ("movie", "episode"):
-        take(802)
-    elif page["kind"] == "tvshow":
+        return 802
+    if page["kind"] == "tvshow":
         row = number(place("p.row"))
         there = place("season") and wait_for(f"Integer.IsGreater(Container(860).NumItems,{row}) + String.IsEqual(Container(860).ListItem.Season,{place('season')})")
-        take(f"860,{row},absolute" if there else 802)
-    else:
-        grid = 910 if page["kind"] == "person" else 920
-        wait_for(f"Integer.IsGreater(Container({grid}).NumItems,0)")
-        take(f"{grid},0,absolute")
+        return f"860,{row},absolute" if there else 802
+    grid = 910 if page["kind"] == "person" else 920
+    wait_for(f"Integer.IsGreater(Container({grid}).NumItems,0)")
+    return f"{grid},0,absolute"
 
 
 def language(code):
@@ -1264,9 +1259,7 @@ def changed():
     search_changed()
     if page_is_open():
         focus = focused()
-        asked, page = shown_page()
-        if page:
-            show(asked, page, False, page.get("focus") if focus[0] in BACK_STEPS else focus)
+        show_again(lambda page: page.get("focus") if focus[0] in BACK_STEPS else focus)
     area_home.refresh("list")
 
 
@@ -1860,33 +1853,28 @@ def playlist_row_menu():
 CAST, GENRES = 30, 40
 
 
-def row_fields(name, rows, limit, primary="name"):
-    """rows: dictionaries with the same keys; the rest of the places is empty. (property, value)"""
+def put_rows(name, rows, limit, primary="name", write=None):
+    """rows: dictionaries with the same keys; the rest of the places is empty."""
+    write = write or put
     keys = {key for row in rows for key in row} | {primary}
     for at in range(limit):
         row = rows[at] if at < len(rows) else {}
         for key in keys:
-            yield f"{name}.{at}.{key}", row.get(key)
-
-
-def put_rows(name, rows, limit, primary="name"):
-    for field, value in row_fields(name, rows, limit, primary):
-        put(field, value)
+            write(f"{name}.{at}.{key}", row.get(key))
 
 
 def describe_cast(item, put):
     cast = [{"name": one["name"], "role": one.get("role"), "thumb": one.get("thumbnail")} for one in item.get("cast", [])]
-    for field, value in row_fields("cast", cast, CAST):
-        put(field, value)
+    put_rows("cast", cast, CAST, write=put)
 
 
 def describe_similar(item, kind, put):
-    method, key, wanted, field = {"movie": ("GetMovies", "movies", BRIEF, "filename"), "tvshow": ("GetTVShows", "tvshows", [*SHOW_BRIEF, "file"], "title")}[kind]
+    compared = ["title", "year", "genre", "file"]
+    method, key, wanted, field = {"movie": ("GetMovies", "movies", [*compared, "director", "set"], "filename"), "tvshow": ("GetTVShows", "tvshows", compared, "title")}[kind]
     everything = kodi.call(f"VideoLibrary.{method}", {"properties": wanted}).get(key, [])
 
     def named(one):
-        name = file_name(one["file"])
-        return (name, one["file"][:len(one["file"]) - len(name)]) if kind == "movie" else (one["title"], one["file"])
+        return (file_name(one["file"]), file_folder(one["file"])) if kind == "movie" else (one["title"], one["file"])
 
     put("p.similar", library.exactly(key, field, [named(one) for one in titles.similar(item, everything, f"{kind}id")], [named(one) for one in everything]))
 

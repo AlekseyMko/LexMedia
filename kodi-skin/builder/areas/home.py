@@ -77,7 +77,7 @@ def row_shown(part):
 
 NAMES = {"shelf_height": shelf_height, "chip_chain": chip_chain, "home_ways": home_ways, "chip_ways": chip_ways, "HOME_WAYS": home_ways(), "CHIP_FLAGS": CHIP_FLAGS, "row_shown": row_shown, "part_is_there": part_is_there, "PARTS": PARTS, "ALBUMS_READY": ALBUMS_READY,
          "HOME_EMPTY": " + ".join(f"![ {part_is_there(row)} ]" for row in PARTS if row != 110),
-         "HOME_ROW_GONE": " | ".join(f"[String.IsEqual(Window(home).Property(lm.home.row),{row}) + ![{part_is_there(row)}]]" for row in PARTS if row not in (101, 110)),
+         "HOME_ROW_GONE": " | ".join(f"[String.IsEqual(Window(home).Property(lm.home.row),{row}) + ![{part_is_there(row)}]]" for row in ROW_FLAGS),
          "HOME_FOOTER": HOME_FOOTER, "HOME_PLAYER_OFFSET": HOME_PLAYER_OFFSET}
 
 
