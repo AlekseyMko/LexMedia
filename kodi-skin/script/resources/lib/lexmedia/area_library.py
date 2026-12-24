@@ -1880,10 +1880,14 @@ def describe_cast(item, put):
 
 
 def describe_similar(item, kind, put):
-    method, key, wanted, field = {"movie": ("GetMovies", "movies", BRIEF, "filename"), "tvshow": ("GetTVShows", "tvshows", SHOW_BRIEF, "title")}[kind]
-    found = titles.similar(item, kodi.call(f"VideoLibrary.{method}", {"properties": wanted}).get(key, []), f"{kind}id")
-    names = [file_name(one["file"]) if field == "filename" else one["title"] for one in found]
-    put("p.similar", library.address(key, [{"field": field, "operator": "is", "value": names}]) if names else "")
+    method, key, wanted, field = {"movie": ("GetMovies", "movies", BRIEF, "filename"), "tvshow": ("GetTVShows", "tvshows", [*SHOW_BRIEF, "file"], "title")}[kind]
+    everything = kodi.call(f"VideoLibrary.{method}", {"properties": wanted}).get(key, [])
+
+    def named(one):
+        name = file_name(one["file"])
+        return (name, one["file"][:len(one["file"]) - len(name)]) if kind == "movie" else (one["title"], one["file"])
+
+    put("p.similar", library.exactly(key, field, [named(one) for one in titles.similar(item, everything, f"{kind}id")], [named(one) for one in everything]))
 
 
 def genres(_=""):
