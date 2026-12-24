@@ -130,7 +130,7 @@ def test_back_that_comes_as_an_action_goes_the_same_way(skin_built):
 
     from builder.check import FOCUSABLE
 
-    page = window(skin_built, "xml", "Custom_1144_LexMediaEdit.xml")
+    page = window(skin_built, "Custom_1144_LexMediaEdit.xml")
     found = [(one.get("id"), [(way.get("condition"), way.text) for way in one.findall("onback")]) for one in page.iter("control")
              if one.get("type") in FOCUSABLE and one.get("id") not in ("9990", "8160")]
     assert {"1401", "1420", "1427", "1430", "1442", "9980", "9001", "9009"} <= {number for number, _ in found}

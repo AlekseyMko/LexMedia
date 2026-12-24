@@ -115,7 +115,7 @@ def test_the_list_of_a_library_follows_the_library_on_the_screen(skin_built):
 @pytest.mark.parametrize("name, lists", [("Home.xml", ROWS), ("Custom_1140_LexMediaLibrary.xml", {number: name for number, name in LISTS.items() if number != 50})])
 def test_a_row_that_is_asked_for_has_another_address_and_is_there_to_take_the_answer(skin_built, name, lists):
     """Kodi never fills a list in a hidden group."""
-    found = window(skin_built, "xml", name)
+    found = window(skin_built, name)
     for ident, library in lists.items():
         group = found.find(f".//control[@id='{ident + 5000}']")
         path, visible = group.findtext(f"control[@id='{ident}']/content"), group.findtext("visible")

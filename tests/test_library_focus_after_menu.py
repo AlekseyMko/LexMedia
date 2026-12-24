@@ -10,7 +10,7 @@ IN_MENU = "ControlGroup(9000).HasFocus"
 
 @pytest.fixture(scope="module")
 def library(skin_built):
-    return window(skin_built, "xml", "Custom_1140_LexMediaLibrary.xml")
+    return window(skin_built, "Custom_1140_LexMediaLibrary.xml")
 
 
 def focus_when_opened(library, left_from, comes_back):

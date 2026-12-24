@@ -297,7 +297,7 @@ def test_a_show_opens_on_the_page_of_its_next_episode(show, seen):
 
 def test_right_goes_from_every_season_to_the_next_one(skin_built):
     """Kodi goes along a row by the numbers of its controls and takes the first control of the window with the number, wherever it stands."""
-    page = window(skin_built, "xml", "Custom_1141_LexMediaPage.xml")
+    page = window(skin_built, "Custom_1141_LexMediaPage.xml")
     rows = [row for row in page.iter("control") if row.get("id") == "820"]
     own = [{one.get("id") for one in row.findall("control")} for row in rows]
     assert len(own) == 5 and len(own[0]) == 30 * 3 + 1 and all(ids == own[0] for ids in own), "one row for each size of the cards"
