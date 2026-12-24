@@ -148,3 +148,9 @@ def test_home_in_the_side_menu_and_a_long_back_ask_too(window, skin_built):
     assert ways and all("![Window.IsActive(1144) + !String.IsEmpty(Window(home).Property(lm.ed.dirty))]" in way for way in ways)
     keys = ET.parse(LIB.parents[2] / "src/areas/library/keymap.xml").find("window1144/keyboard")
     assert {key.text for key in keys if key.get("mod") == "longpress" and key.tag in ("browser_back", "escape")} == {"LexMedia(edit_leave,home)"}
+
+
+@pytest.mark.parametrize("key", ["browser_home", "homepage"])
+def test_the_home_key_asks_too(key):
+    keys = ET.parse(LIB.parents[2] / "src/areas/library/keymap.xml").find("window1144/keyboard")
+    assert keys.findtext(key) == "LexMedia(edit_leave,home)"
