@@ -123,14 +123,17 @@ def test_back_asks_the_helper_when_something_was_changed(window, values, wanted)
     assert [way.text for way in step.findall("onfocus") if holds(way.get("condition"), values)] == [wanted]
 
 
-def test_back_that_comes_as_an_action_goes_the_same_way(window):
+def test_back_that_comes_as_an_action_goes_the_same_way(skin_built):
     """Kodi's own keys, a gamepad and a phone. The step itself has to let Back out of the window."""
-    from test_page_back_action import controls
+    from test_kodi_skin_next_episode import window
 
-    page, includes = window
-    found = [(number, ways) for number, ways in controls(page, {}, includes) if number not in ("9990", "8160")]
+    from builder.check import FOCUSABLE
+
+    page = window(skin_built, "xml", "Custom_1144_LexMediaEdit.xml")
+    found = [(one.get("id"), [(way.get("condition"), way.text) for way in one.findall("onback")]) for one in page.iter("control")
+             if one.get("type") in FOCUSABLE and one.get("id") not in ("9990", "8160")]
     assert {"1401", "1420", "1427", "1430", "1442", "9980", "9001", "9009"} <= {number for number, _ in found}
-    assert not {number for number, ways in found if not any(way == "9990" and condition in ("", "Window.IsActive(1144)") for condition, way in ways)}
+    assert not {number for number, ways in found if not any(way == "9990" and condition in (None, "", "Window.IsActive(1144)") for condition, way in ways)}
     assert page.find(".//control[@id='9990']").find("onback") is None
 
 
