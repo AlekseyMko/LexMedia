@@ -2,7 +2,6 @@ import sys
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
-import pytest
 
 SKIN = Path(__file__).resolve().parents[1] / "kodi-skin"
 sys.path.insert(0, str(SKIN))
@@ -11,11 +10,10 @@ from builder.assemble import names
 from builder.template import fill
 
 
-@pytest.mark.parametrize("canvas", ["xml", "uhd"])
-def test_grouped_episode_appearance_and_activation(canvas):
+def test_grouped_episode_appearance_and_activation():
     area = SKIN / "src/areas/library"
-    includes = ET.fromstring(fill((area / "includes.xml").read_text(), names(canvas), canvas))
-    window = ET.fromstring(fill((area / "windows/Custom_1140_LexMediaLibrary.xml").read_text(), names(canvas), canvas))
+    includes = ET.fromstring(fill((area / "includes.xml").read_text(), names()))
+    window = ET.fromstring(fill((area / "windows/Custom_1140_LexMediaLibrary.xml").read_text(), names()))
     panel = window.find(".//control[@id='50']")
     assert includes.findtext("variable[@name='LM_LibraryPoster']/value[@condition='String.IsEqual(ListItem.DBTYPE,episode)']") == "$VAR[LM_EpisodeArt]"
     assert panel.findtext("include[@content='LM_Ok']/param") == "LexMedia(ok,$INFO[ListItem.DBTYPE],$INFO[ListItem.DBID],$VAR[LM_LibraryCardAction])"

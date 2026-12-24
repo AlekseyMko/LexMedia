@@ -24,7 +24,7 @@
 				<onup>noop</onup>
 				<ondown>9000</ondown>
 			</control>
-			[[piece("settings", canvas, h=48, radius=12, rest="01000000", w=432)]]
+			[[piece("settings", h=48, radius=12, rest="01000000", w=432)]]
 			<control type="grouplist" id="9000">
 				<left>{{32}}</left>
 				<top>{{656}}</top>

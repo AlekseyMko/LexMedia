@@ -742,36 +742,29 @@ def last_when(rows, number):
     return " + ".join(after)
 
 
-class Canvas:
-    def __init__(self, canvas):
-        self.canvas = canvas
-
-    def u(self, dp):
-        return units(dp, self.canvas)
-
-    def tex(self, name):
-        return f"lexmedia/{self.canvas}/{name}.png"
+def tex(name):
+    return f"lexmedia/xml/{name}.png"
 
 
-def label(c, x, y, width, height, font, colour, text, align="left", extra="", ident=""):
+def label(x, y, width, height, font, colour, text, align="left", extra="", ident=""):
     named = f' id="{ident}"' if ident else ""
-    return (f'<control type="label"{named}>\n<left>{c.u(x)}</left>\n<top>{c.u(y)}</top>\n<width>{c.u(width)}</width>\n<height>{c.u(height)}</height>\n'
+    return (f'<control type="label"{named}>\n<left>{units(x)}</left>\n<top>{units(y)}</top>\n<width>{units(width)}</width>\n<height>{units(height)}</height>\n'
             f'<aligny>center</aligny>\n<align>{align}</align>\n<font>{font}</font>\n<textcolor>{colour}</textcolor>\n<label>{text}</label>\n{extra}</control>\n')
 
 
-def image(c, x, y, width, height, texture, colour, visible="", border=0):
-    edge = f' border="{c.u(border)}"' if border else ""
+def image(x, y, width, height, texture, colour, visible="", border=0):
+    edge = f' border="{units(border)}"' if border else ""
     shown_when = f"<visible>{escape(visible)}</visible>\n" if visible else ""
-    return (f'<control type="image">\n<left>{c.u(x)}</left>\n<top>{c.u(y)}</top>\n<width>{c.u(width)}</width>\n<height>{c.u(height)}</height>\n'
+    return (f'<control type="image">\n<left>{units(x)}</left>\n<top>{units(y)}</top>\n<width>{units(width)}</width>\n<height>{units(height)}</height>\n'
             f'<texture{edge} colordiffuse="{colour}">{texture}</texture>\n{shown_when}</control>\n')
 
 
-def notch(c, x, y, width, edge, visible="", ident=""):
+def notch(x, y, width, edge, visible="", ident=""):
     """Background over the two corners at the top or bottom edge of a row: rounds them like the outside of a group, whatever its shape is."""
     named = f' id="{ident}"' if ident else ""
     shown_when = f"<visible>{escape(visible)}</visible>\n" if visible else ""
-    return (f'<control type="image"{named}>\n<left>{c.u(x)}</left>\n<top>{c.u(y)}</top>\n<width>{c.u(width)}</width>\n<height>{c.u(OUTER)}</height>\n'
-            f'<texture border="{c.u(OUTER)},0,{c.u(OUTER)},0" colordiffuse="lm_background">{c.tex("st_notch_" + edge)}</texture>\n{shown_when}</control>\n')
+    return (f'<control type="image"{named}>\n<left>{units(x)}</left>\n<top>{units(y)}</top>\n<width>{units(width)}</width>\n<height>{units(OUTER)}</height>\n'
+            f'<texture border="{units(OUTER)},0,{units(OUTER)},0" colordiffuse="lm_background">{tex("st_notch_" + edge)}</texture>\n{shown_when}</control>\n')
 
 
 def ways(tag, rows, number, step, end):
@@ -981,8 +974,8 @@ def clicks_of(row):
     return [one for one in ([*click] if isinstance(click, list) else [click]) + [row.get("then")] if one]
 
 
-def slide(c, x, when):
-    return "".join(f'<animation effect="slide" end="{c.u(x)},0" {time} condition="[{when}] + {motion}">Conditional</animation>\n' for time, motion in MOTIONS)
+def slide(x, when):
+    return "".join(f'<animation effect="slide" end="{units(x)},0" {time} condition="[{when}] + {motion}">Conditional</animation>\n' for time, motion in MOTIONS)
 
 
 def faded(end, when):
@@ -998,11 +991,11 @@ def group_xml(*parts):
     return '<control type="group">\n' + "".join(parts) + "</control>\n"
 
 
-def column_xml(c, name, level, share, *parts):
+def column_xml(name, level, share, *parts):
     """One column on the surface. The one on the right stays until the surface has moved when the focus goes back by a level, and changes at once otherwise."""
     pages = [page for page in reloading() if name in trail(page)]
     there, before = f"String.IsEqual({shown_at(level)},{name}){after_reload(pages)}", on_level(level - 1)
-    return group_xml(f"<left>{c.u(level * STEP)}</left>\n<visible>[{there}] + [{before}]</visible>\n",
+    return group_xml(f"<left>{units(level * STEP)}</left>\n<visible>[{there}] + [{before}]</visible>\n",
                      f'<animation effect="fade" start="100" end="100" time="{SLIDE_MS}" condition="![{before}] + ![$EXP[lm_reduced]]">Hidden</animation>\n' if level > 1 else "",
                      dimmed(level, share) if share < 100 else "", *parts)
 
@@ -1033,14 +1026,14 @@ def value_of(row):
     return "", 0
 
 
-def signs_xml(c, row):
+def signs_xml(row):
     """What stands at the right end of a row, from the edge to the left: a sign, a colour, the value. (controls, where they begin)"""
     control, kind, enabled = row["control"], row["shape"], row.get("enabled", "")
     icons = {"page": "SetChevronRight", "choice": "SetChevronRight", "number": "SetChevronRight", "slider": "SetChevronRight", "colour": "SetChevronRight", "move": "SetSwapVert"}
     out, edge = "", {"switch": WIDTH - 68, "pick": WIDTH - 38}.get(kind, WIDTH - 16)
     if kind in icons:
         left = edge = WIDTH - 38 if kind == "move" else WIDTH - 40
-        out += twice(control, lambda ink, when: image(c, left, (ROW - 22) / 2, 22, 22, f"lexmedia/icons/{icons[kind]}.png", ink, when), enabled)
+        out += twice(control, lambda ink, when: image(left, (ROW - 22) / 2, 22, 22, f"lexmedia/icons/{icons[kind]}.png", ink, when), enabled)
     if edge < WIDTH - 16:
         edge -= 10
     if row.get("dot"):
@@ -1048,11 +1041,11 @@ def signs_xml(c, row):
         known = re.search(r"Skin\.String\(\w+\)", row["dot"])
         only = f" + !String.IsEmpty({known[0]})" if known else ""
         inside = (SWATCH_RING - SWATCH) / 2
-        out += twice(control, lambda ink, when: image(c, rim, (ROW - SWATCH_RING) / 2, SWATCH_RING, SWATCH_RING, "lexmedia/circle.png", ink, when + only))
-        out += image(c, rim + inside, (ROW - SWATCH) / 2, SWATCH, SWATCH, "lexmedia/circle.png", row["dot"], only[3:])
+        out += twice(control, lambda ink, when: image(rim, (ROW - SWATCH_RING) / 2, SWATCH_RING, SWATCH_RING, "lexmedia/circle.png", ink, when + only))
+        out += image(rim + inside, (ROW - SWATCH) / 2, SWATCH, SWATCH, "lexmedia/circle.png", row["dot"], only[3:])
         edge -= 10
     if kind == "key":
-        out += key_xml(c, row, edge)
+        out += key_xml(row, edge)
         edge -= 162
     value, room = value_of(row)
     name = 0
@@ -1061,10 +1054,10 @@ def signs_xml(c, row):
     if value:
         only = f" + {bracket(row['value_when'])}" if row.get("value_when") else ""
         end = edge
-        out += twice(control, lambda ink, when: label(c, end - room, 0, room, ROW, "lm_title", ink, value, "right", f"<visible>{escape(when + only)}</visible>\n"), enabled)
+        out += twice(control, lambda ink, when: label(end - room, 0, room, ROW, "lm_title", ink, value, "right", f"<visible>{escape(when + only)}</visible>\n"), enabled)
         edge -= room + 12
     if kind == "contrast":
-        out += label(c, end - 46 - 240, 0, 240, ROW, "lm_title", "lm_error", text_label(own("low_contrast")), "right", "<visible>Skin.HasSetting(custom_low)</visible>\n")
+        out += label(end - 46 - 240, 0, 240, ROW, "lm_title", "lm_error", text_label(own("low_contrast")), "right", "<visible>Skin.HasSetting(custom_low)</visible>\n")
     return out, max(edge, (TITLE_ICON if picture_of(row) else TITLE) + name)
 
 
@@ -1079,41 +1072,41 @@ def shares(name, whole):
     return min(fitting, key=lambda pair: (sum(first > pair[0] or second > pair[1] for first, second in needed), -pair[0]))
 
 
-def key_xml(c, row, edge):
+def key_xml(row, edge):
     """The keys of a function in a frame that is as wide as they are."""
     ids = iter((6300 + row["control"], 6400 + row["control"]))  # Kodi wants one for every button, although this one never has the focus
 
     def framed(ink, when):
-        return (f'<control type="button" id="{next(ids)}">\n<width min="{c.u(28)}" max="{c.u(150)}">auto</width>\n<height>{c.u(28)}</height>\n<visible>{escape(when)}</visible>\n<enable>false</enable>\n'
-                f"<font>lm_title</font>\n<textoffsetx>{c.u(10)}</textoffsetx>\n<align>center</align>\n<aligny>center</aligny>\n<textcolor>{ink}</textcolor>\n<disabledcolor>{ink}</disabledcolor>\n"
-                f'<texturefocus/>\n<texturenofocus border="{c.u(8)}" colordiffuse="{ink}">{c.tex("st_pill")}</texturenofocus>\n<label>$VAR[LMK_{row["action"]}]</label>\n</control>\n')
-    return (f'<control type="grouplist">\n<left>{c.u(edge - 150)}</left>\n<top>{c.u((ROW - 28) / 2)}</top>\n<width>{c.u(150)}</width>\n<height>{c.u(28)}</height>\n'
+        return (f'<control type="button" id="{next(ids)}">\n<width min="{units(28)}" max="{units(150)}">auto</width>\n<height>{units(28)}</height>\n<visible>{escape(when)}</visible>\n<enable>false</enable>\n'
+                f"<font>lm_title</font>\n<textoffsetx>{units(10)}</textoffsetx>\n<align>center</align>\n<aligny>center</aligny>\n<textcolor>{ink}</textcolor>\n<disabledcolor>{ink}</disabledcolor>\n"
+                f'<texturefocus/>\n<texturenofocus border="{units(8)}" colordiffuse="{ink}">{tex("st_pill")}</texturenofocus>\n<label>$VAR[LMK_{row["action"]}]</label>\n</control>\n')
+    return (f'<control type="grouplist">\n<left>{units(edge - 150)}</left>\n<top>{units((ROW - 28) / 2)}</top>\n<width>{units(150)}</width>\n<height>{units(28)}</height>\n'
             f'<align>right</align>\n<orientation>horizontal</orientation>\n<itemgap>0</itemgap>\n{twice(row["control"], framed)}</control>\n')
 
 
-def theme_xml(c, theme):
+def theme_xml(theme):
     """The colours of a theme, half white and half black for the one that follows the system."""
     colours = tokens()["themes"]["palettes"].get(theme)
-    circle = [image(c, 14, 7, 42, 42, "lexmedia/circle.png", colours["background"]), image(c, 28, 21, 14, 14, "lexmedia/circle.png", colours["accent"])] if colours else \
-        [image(c, 14, 7, 42, 42, "lexmedia/circle.png", "FFFFFFFF"), image(c, 14, 7, 42, 42, "lexmedia/circle_half.png", "FF000000")]
-    return "".join(circle) + image(c, 14, 7, 42, 42, c.tex("st_ring42"), "FF8A8A8A")
+    circle = [image(14, 7, 42, 42, "lexmedia/circle.png", colours["background"]), image(28, 21, 14, 14, "lexmedia/circle.png", colours["accent"])] if colours else \
+        [image(14, 7, 42, 42, "lexmedia/circle.png", "FFFFFFFF"), image(14, 7, 42, 42, "lexmedia/circle_half.png", "FF000000")]
+    return "".join(circle) + image(14, 7, 42, 42, tex("st_ring42"), "FF8A8A8A")
 
 
-def radio_xml(c, row):
+def radio_xml(row):
     """The sign of a row that is on or off: a switch, or the check of the value that applies."""
     if row["shape"] == "switch":
-        left, width, height, pictures = WIDTH - 68, 52, 32, {state: c.tex(f"dialogs/switch_{state}") for state in ("on", "off")}
+        left, width, height, pictures = WIDTH - 68, 52, 32, {state: tex(f"dialogs/switch_{state}") for state in ("on", "off")}
     else:
         left, width, height, pictures = WIDTH - 38, 22, 22, {"on": "lexmedia/icons/SetCheck.png", "off": ""}
     out = "".join(f'<textureradio{state}{focus} colordiffuse="{ink}">{picture}</textureradio{state}{focus}>\n' if picture else f"<textureradio{state}{focus}/>\n" for state, picture in pictures.items()
                   for focus, ink in (("focus", "$VAR[LM_FocusInk]"), ("nofocus", "lm_text"), ("disabled", "lm_textFaint")))
-    return out + f"<radiowidth>{c.u(width)}</radiowidth>\n<radioheight>{c.u(height)}</radioheight>\n<radioposx>{c.u(left)}</radioposx>\n<selected>{escape(state_of(row) or 'false')}</selected>\n"
+    return out + f"<radiowidth>{units(width)}</radiowidth>\n<radioheight>{units(height)}</radioheight>\n<radioposx>{units(left)}</radioposx>\n<selected>{escape(state_of(row) or 'false')}</selected>\n"
 
 
-def row_xml(c, page, row, number, rows, position):
+def row_xml(page, row, number, rows, position):
     """A row: its icon, its name, what it is set to, and a sign. A switch switches, the value that applies has a check, an arrow leads to the right."""
     control, kind, picture = row["control"], row["shape"], picture_of(row)
-    signs, edge = signs_xml(c, row)
+    signs, edge = signs_xml(row)
     start = TITLE_THEME if row.get("theme") else TITLE_ICON if picture else TITLE
     if row.get("opens") in tree():
         moves = into("onclick", row["opens"]) + into("onright", row["opens"])
@@ -1129,22 +1122,22 @@ def row_xml(c, page, row, number, rows, position):
         moves += ways("onup", rows, number, -1, row.get("up", "noop")) + ways("ondown", rows, number, 1, "noop") + up_a_level(page)
     look = "radiobutton" if kind in ("switch", "pick") else "button"
     ends_group = last_when(rows, number)
-    out = (f'<control type="group">\n<width>{c.u(WIDTH)}</width>\n<height>{c.u(ROW)}</height>\n{group_when(row)}'
-           f'<control type="{look}" id="{control}">\n<width>{c.u(WIDTH)}</width>\n<height>{c.u(ROW)}</height>\n'
+    out = (f'<control type="group">\n<width>{units(WIDTH)}</width>\n<height>{units(ROW)}</height>\n{group_when(row)}'
+           f'<control type="{look}" id="{control}">\n<width>{units(WIDTH)}</width>\n<height>{units(ROW)}</height>\n'
            f"<font>lm_body</font>\n<textcolor>lm_text</textcolor>\n<focusedcolor>$VAR[LM_FocusInk]</focusedcolor>\n<disabledcolor>lm_textFaint</disabledcolor>\n"
-           f"<textoffsetx>{c.u(start)}</textoffsetx>\n<textwidth>{c.u(edge - start)}</textwidth>\n<aligny>center</aligny>\n"
-           f'<texturefocus border="{c.u(20)}" colordiffuse="$VAR[LM_FocusFill]">{c.tex("st_row_" + position)}</texturefocus>\n'
-           f'<texturenofocus border="{c.u(20)}" colordiffuse="lm_surface">{c.tex("st_row_" + position)}</texturenofocus>\n'
-           + (radio_xml(c, row) if look == "radiobutton" else "") + f"<label>{label_of(row)}</label>\n"
+           f"<textoffsetx>{units(start)}</textoffsetx>\n<textwidth>{units(edge - start)}</textwidth>\n<aligny>center</aligny>\n"
+           f'<texturefocus border="{units(20)}" colordiffuse="$VAR[LM_FocusFill]">{tex("st_row_" + position)}</texturefocus>\n'
+           f'<texturenofocus border="{units(20)}" colordiffuse="lm_surface">{tex("st_row_" + position)}</texturenofocus>\n'
+           + (radio_xml(row) if look == "radiobutton" else "") + f"<label>{label_of(row)}</label>\n"
            + (f"<visible>{escape(row['visible'])}</visible>\n" if row.get("visible") else "") + (f"<enable>{escape(row['enabled'])}</enable>\n" if row.get("enabled") else "")
            + moves + entered(page, beside(row), control) + "</control>\n"
-           + (notch(c, 0, ROW - OUTER, WIDTH, "bottom", ends_group) if ends_group else ""))
+           + (notch(0, ROW - OUTER, WIDTH, "bottom", ends_group) if ends_group else ""))
     if row.get("theme"):
-        out += theme_xml(c, row["theme"])
+        out += theme_xml(row["theme"])
     elif picture:
-        out += twice(control, lambda ink, when: image(c, 16, (ROW - 22) / 2, 22, 22, picture, ink, when), row.get("enabled", ""))
+        out += twice(control, lambda ink, when: image(16, (ROW - 22) / 2, 22, 22, picture, ink, when), row.get("enabled", ""))
     if kind == "move":
-        out += image(c, 7, 7, WIDTH - 14, ROW - 14, c.tex("ring12"), "lm_background", f"!String.IsEmpty({LIFTED}) + Control.HasFocus({control})", border=14)
+        out += image(7, 7, WIDTH - 14, ROW - 14, tex("ring12"),"lm_background", f"!String.IsEmpty({LIFTED}) + Control.HasFocus({control})", border=14)
     return out + signs + "</control>\n"
 
 
@@ -1152,44 +1145,44 @@ def state_of(row):
     return row["state"] if "state" in row else on_state(row) if row["shape"] == "switch" else ""
 
 
-def profile_xml(c):
+def profile_xml():
     """The first row of the first page."""
     def words(ink, when):
-        return label(c, 80, 36, WIDTH - 96, 22, "lm_caption", ink, text_label(own("switch_profile")), extra=f"<visible>{when}</visible>\n")
+        return label(80, 36, WIDTH - 96, 22, "lm_caption", ink, text_label(own("switch_profile")), extra=f"<visible>{when}</visible>\n")
     here = f"Control.HasFocus({PROFILE})"
-    return (f'<control type="group">\n<width>{c.u(WIDTH)}</width>\n<height>{c.u(PROFILE_HEIGHT)}</height>\n'
-            f'<control type="button" id="{PROFILE}">\n<width>{c.u(WIDTH)}</width>\n<height>{c.u(PROFILE_HEIGHT)}</height>\n'
-            f'<texturefocus border="{c.u(20)}" colordiffuse="$VAR[LM_FocusFill]">{c.tex("st_row_only")}</texturefocus>\n'
-            f'<texturenofocus border="{c.u(20)}" colordiffuse="lm_surface">{c.tex("st_row_only")}</texturenofocus>\n<label/>\n'
+    return (f'<control type="group">\n<width>{units(WIDTH)}</width>\n<height>{units(PROFILE_HEIGHT)}</height>\n'
+            f'<control type="button" id="{PROFILE}">\n<width>{units(WIDTH)}</width>\n<height>{units(PROFILE_HEIGHT)}</height>\n'
+            f'<texturefocus border="{units(20)}" colordiffuse="$VAR[LM_FocusFill]">{tex("st_row_only")}</texturefocus>\n'
+            f'<texturenofocus border="{units(20)}" colordiffuse="lm_surface">{tex("st_row_only")}</texturenofocus>\n<label/>\n'
             f'<onup>noop</onup>\n<ondown>{page_rows("hub")[0]["control"]}</ondown>\n{up_a_level("hub")}<onright>noop</onright>\n<onclick>System.LogOff</onclick>\n'
             f'{entered("hub", "", PROFILE)}</control>\n'
-            + image(c, 16, 10, 48, 48, "lexmedia/circle.png", "FF4527A0") + image(c, 28, 22, 24, 24, "lexmedia/icons/SetPerson.png", "FFFFFFFF")
-            + "".join(label(c, 80, 10, WIDTH - 96, 26, "lm_body", ink, "$INFO[System.ProfileName]", extra=f"<visible>{when}</visible>\n") for ink, when in (("lm_text", f"!{here}"), ("$VAR[LM_FocusInk]", here)))
-            + twice(PROFILE, words) + "</control>\n" + space(c, GAP))
+            + image(16, 10, 48, 48, "lexmedia/circle.png", "FF4527A0") + image(28, 22, 24, 24, "lexmedia/icons/SetPerson.png", "FFFFFFFF")
+            + "".join(label(80, 10, WIDTH - 96, 26, "lm_body", ink, "$INFO[System.ProfileName]", extra=f"<visible>{when}</visible>\n") for ink, when in (("lm_text", f"!{here}"), ("$VAR[LM_FocusInk]", here)))
+            + twice(PROFILE, words) + "</control>\n" + space(GAP))
 
 
-def space(c, height, row=None):
-    return f'<control type="group">\n<width>{c.u(WIDTH)}</width>\n<height>{c.u(height)}</height>\n{group_when(row or {})}</control>\n'
+def space(height, row=None):
+    return f'<control type="group">\n<width>{units(WIDTH)}</width>\n<height>{units(height)}</height>\n{group_when(row or {})}</control>\n'
 
 
-def stacked(c, page, rows):
+def stacked(page, rows):
     """(the rows below each other, the title of the first group). That title stands beside the title of the page and not in the list, so that every list
     begins with its first row."""
     out, place = [], positions(rows)
     for number, row in enumerate(rows):
         if number and rows[number - 1]["section"] != row["section"]:
             title = heading_of(row)
-            out.append(heading_xml(c, title) if title else space(c, row.get("gap", HEAD_SPACE + 10)))
-        out.append(row_xml(c, page, row, number, rows, place[number]) + space(c, GAP, row))
+            out.append(heading_xml(title) if title else space(row.get("gap", HEAD_SPACE + 10)))
+        out.append(row_xml(page, row, number, rows, place[number]) + space(GAP, row))
     if text_below(page):
-        out.append(f'<control type="group">\n<width>{c.u(WIDTH)}</width>\n<height>{c.u(80)}</height>\n<control type="textbox">\n<left>{c.u(16)}</left>\n<top>{c.u(14)}</top>\n'
-                   f"<width>{c.u(WIDTH - 32)}</width>\n<height>{c.u(66)}</height>\n<font>lm_title</font>\n<textcolor>lm_textMuted</textcolor>\n<label>{text_label(text_below(page))}</label>\n</control>\n</control>\n")
+        out.append(f'<control type="group">\n<width>{units(WIDTH)}</width>\n<height>{units(80)}</height>\n<control type="textbox">\n<left>{units(16)}</left>\n<top>{units(14)}</top>\n'
+                   f"<width>{units(WIDTH - 32)}</width>\n<height>{units(66)}</height>\n<font>lm_title</font>\n<textcolor>lm_textMuted</textcolor>\n<label>{text_label(text_below(page))}</label>\n</control>\n</control>\n")
     return "".join(out), heading_of(rows[0])
 
 
-def heading_xml(c, text):
-    return (f'<control type="group">\n<width>{c.u(WIDTH)}</width>\n<height>{c.u(HEAD_SPACE + HEAD_LINE + HEAD_GAP)}</height>\n'
-            + label(c, 16, HEAD_SPACE, WIDTH - 16, HEAD_LINE, "lm_set_head", "lm_textMuted", text_label(text)) + "</control>\n")
+def heading_xml(text):
+    return (f'<control type="group">\n<width>{units(WIDTH)}</width>\n<height>{units(HEAD_SPACE + HEAD_LINE + HEAD_GAP)}</height>\n'
+            + label(16, HEAD_SPACE, WIDTH - 16, HEAD_LINE, "lm_set_head", "lm_textMuted", text_label(text)) + "</control>\n")
 
 
 def list_of(page):
@@ -1197,10 +1190,10 @@ def list_of(page):
     return PANE if page == "hub" else settingmap.section_group(WINDOWS[page]) if page in WINDOWS else 5300 + [one for one in tree() if one not in WINDOWS].index(page)
 
 
-def list_xml(c, page, body):
+def list_xml(page, body):
     """The scrolling list of a page. While music plays it moves up when the player bar would cover the row with the focus."""
     return (f'<control type="grouplist" id="{list_of(page)}">\n<include content="LM_PlayerScroll"><param name="when">Integer.IsGreater(Container({list_of(page)}).Position,13)</param></include>\n'
-            f'<top>{c.u(TOP)}</top>\n<width>{c.u(WIDTH)}</width>\n<height>{c.u(720 - TOP)}</height>\n<orientation>vertical</orientation>\n<itemgap>0</itemgap>\n'
+            f'<top>{units(TOP)}</top>\n<width>{units(WIDTH)}</width>\n<height>{units(720 - TOP)}</height>\n<orientation>vertical</orientation>\n<itemgap>0</itemgap>\n'
             f'<usecontrolcoords>true</usecontrolcoords>\n<scrolltime tween="cubic" easing="out">{SCROLL_MS}</scrolltime>\n{up_a_level(page)}<onright>noop</onright>\n{body}</control>\n')
 
 
@@ -1209,34 +1202,34 @@ def fading(when):
                                                     for start, kind in ((0, "Visible"), (100, "Hidden")))
 
 
-def titles_xml(c, page, first):
+def titles_xml(page, first):
     """The title of the page while it is the left column, before that the title of its first group unless the list is scrolled. The strip below hides rows that moved up."""
     level = level_of(page)
-    out = image(c, 0, 0, WIDTH, TOP, "lexmedia/white.png", "lm_background")
-    out += label(c, 0, 3, WIDTH, 48, "lm_section", "lm_text", text_label(page_title(page)), extra=fading(on_level(level)))
-    return out + (label(c, 16, 20, WIDTH - 16, 36, "lm_set_head", "lm_textMuted", text_label(first), extra=fading(f"![{on_level(level)}] + !Container({list_of(page)}).HasPrevious")) if first and level else "")
+    out = image(0, 0, WIDTH, TOP, "lexmedia/white.png", "lm_background")
+    out += label(0, 3, WIDTH, 48, "lm_section", "lm_text", text_label(page_title(page)), extra=fading(on_level(level)))
+    return out + (label(16,20, WIDTH - 16, 36, "lm_set_head", "lm_textMuted", text_label(first), extra=fading(f"![{on_level(level)}] + !Container({list_of(page)}).HasPrevious")) if first and level else "")
 
 
-def page_xml(c, page):
+def page_xml(page):
     rows = page_rows(page)
     if page == "hub":
         rows[0]["up"] = PROFILE
-    body, first = stacked(c, page, rows)
-    whole = list_xml(c, page, (profile_xml(c) if page == "hub" else "") + body) + titles_xml(c, page, first)
-    return group_xml(whole) if page == "hub" else column_xml(c, page, level_of(page), 50, whole)
+    body, first = stacked(page, rows)
+    whole = list_xml(page, (profile_xml() if page == "hub" else "") + body) + titles_xml(page, first)
+    return group_xml(whole) if page == "hub" else column_xml(page, level_of(page), 50, whole)
 
 
-def text_xml(c, name, level, text):
-    return column_xml(c, name, level, 100, f'<control type="textbox">\n<left>{c.u(16)}</left>\n<top>{c.u(TOP + 6)}</top>\n<width>{c.u(WIDTH - 32)}</width>\n<height>{c.u(400)}</height>\n'
+def text_xml(name, level, text):
+    return column_xml(name, level, 100, f'<control type="textbox">\n<left>{units(16)}</left>\n<top>{units(TOP + 6)}</top>\n<width>{units(WIDTH - 32)}</width>\n<height>{units(400)}</height>\n'
                       f"<font>lm_body</font>\n<textcolor>lm_text</textcolor>\n<label>{text}</label>\n</control>\n")
 
 
-def sample_xml(c, name, level, theme):
+def sample_xml(name, level, theme):
     """How a theme looks: its background, a text on it, a surface and the accent. Not dimmed, or its colours would be others."""
     colours = tokens()["themes"]["palettes"].get(theme) or tokens()["themes"]["palettes"]["dark"]  # the system decides between light and dark
-    bars = "".join(image(c, 22, TOP + 50 + 27 * number, 214, 18, c.tex("st_bar16"), colours[role], border=8) for number, role in enumerate(("surface", "accent", "surface")))
-    return column_xml(c, name, level, 100, image(c, 0, TOP, 258, 146, c.tex("box16"), colours["textMuted"], border=16) + image(c, 1.5, TOP + 1.5, 255, 143, c.tex("box16"), colours["background"], border=16)
-                      + label(c, 22, TOP + 16, 220, 26,"lm_body", colours["text"], text_label(HELP["sample"])) + bars)
+    bars = "".join(image(22, TOP + 50 + 27 * number, 214, 18, tex("st_bar16"), colours[role], border=8) for number, role in enumerate(("surface", "accent", "surface")))
+    return column_xml(name, level, 100, image(0, TOP, 258, 146, tex("box16"), colours["textMuted"], border=16) + image(1.5, TOP + 1.5, 255, 143, tex("box16"), colours["background"], border=16)
+                      + label(22,TOP + 16, 220, 26,"lm_body", colours["text"], text_label(HELP["sample"])) + bars)
 
 
 FOLD_MENU = "ClearProperty(lm.menu,home)"
@@ -1264,27 +1257,26 @@ def way_up_xml():
     return crossing_xml(WAY_UP, [*TO_THE_ROW, "Action(Left)"])
 
 
-def catcher_xml(canvas):
+def catcher_xml():
     """The pointer takes the focus from a row when it moves over nothing. Kodi would then begin at the first row with the next key, or leave the settings with
     Back. This button below everything has the focus instead."""
-    c = Canvas(canvas)
-    return unseen_button(CATCHER, c.u(1280), c.u(720), actions_xml("onfocus", [FOLD_MENU]), *(actions_xml(tag, [LIST]) for tag in ("onup", "ondown", "onright")),
+    return unseen_button(CATCHER, units(1280), units(720),actions_xml("onfocus", [FOLD_MENU]), *(actions_xml(tag, [LIST]) for tag in ("onup", "ondown", "onright")),
                          *(actions_xml(tag, [WAY_UP]) for tag in ("onleft", "onback")), actions_xml("onclick", [f"SetFocus({LIST})"]))
 
 
-def surface_xml(canvas):
+def surface_xml():
     """Every page, text and sample, one column further to the right for every level."""
-    c, out = Canvas(canvas), []
+    out = []
     for page in tree():
-        out.append(page_xml(c, page))
+        out.append(page_xml(page))
         for name, row in {beside(row): row for row in page_rows(page)}.items():
             if name.startswith("text_"):
-                out.append(text_xml(c, name, level_of(page) + 1, text_label(HELP[help_name(row)])))
+                out.append(text_xml(name, level_of(page) + 1, text_label(HELP[help_name(row)])))
             elif name.startswith("kodi_"):
-                out.append(column_xml(c, name, level_of(page) + 1, 50, kodi_preview(c, kodi_window(row))))
+                out.append(column_xml(name, level_of(page) + 1, 50, kodi_preview(kodi_window(row))))
             elif name.startswith("sample_"):
-                out.append(sample_xml(c, name, level_of(page) + 1, row["theme"]))
-    return group_xml(f"<left>{c.u(LEFT)}</left>\n", *(slide(c, -STEP, on_level(level)) for level in range(1, DEEPEST + 1)), *out)
+                out.append(sample_xml(name, level_of(page) + 1, row["theme"]))
+    return group_xml(f"<left>{units(LEFT)}</left>\n", *(slide(-STEP, on_level(level)) for level in range(1, DEEPEST + 1)), *out)
 
 
 # Kodi's own pages of settings are windows. They hold a copy of the page Advanced, so that opening and leaving them looks like one more level.
@@ -1348,70 +1340,67 @@ def kodi_hidden(when):
     return f'<animation effect="fade" start="100" end="0" time="0" condition="{when}">Conditional</animation>\n'
 
 
-def kodi_still(canvas):
+def kodi_still():
     """The categories without the focus, as the page Advanced shows them next: they take the place of the real ones while those glide away."""
-    c = Canvas(canvas)
-    return group_xml(kodi_hidden(f"![{LEAVING}]"), *(group_xml(f"<visible>Window.IsActive({window})</visible>\n", kodi_preview(c, window)) for window in settingmap.KODI_PAGES))
+    return group_xml(kodi_hidden(f"![{LEAVING}]"), *(group_xml(f"<visible>Window.IsActive({window})</visible>\n", kodi_preview(window)) for window in settingmap.KODI_PAGES))
 
 
-def kodi_preview(c, window):
+def kodi_preview(window):
     """The categories of a page of Kodi as they stand in its window without the focus: every row has the small corners, and notches round the first and the last."""
     def name(row):
         return f"Window(home).Property(lm.kodi.{window}.{row})"
     out, low = [], POWER_TOP - 8
     for row in range(1, settingmap.KODI_ROWS + 1):
         top, there = TOP + (row - 1) * (ROW + GAP), f"!String.IsEmpty({name(row)})"
-        out.append(image(c, 0, top, WIDTH, ROW, c.tex("st_row_mid"), "lm_surface", there, border=20)
-                   + label(c, 16, top, WIDTH - 32, ROW, "lm_body", "lm_text", f"$INFO[{name(row)}]") + notch(c, 0, top + ROW - OUTER, WIDTH, "bottom", f"{there} + String.IsEmpty({name(row + 1)})"))
-    out.append(notch(c, 0, TOP, WIDTH, "top") + image(c, 0, low, WIDTH, 720 - low, "lexmedia/white.png", "lm_background"))
-    out.append(image(c, 0, low + 8, WIDTH, 48, c.tex("st_row_only"), "lm_surface", border=20) + image(c, 14, low + 20, 24, 24, "lexmedia/dialogs/Tune.png", "lm_textMuted")
-               + label(c, 48, low + 8, WIDTH - 64, 48, "lm_title", "lm_textMuted", "$INFO[Window(home).Property(lm.kodi.level)]"))
+        out.append(image(0, top, WIDTH, ROW, tex("st_row_mid"), "lm_surface", there, border=20)
+                   + label(16, top, WIDTH - 32, ROW, "lm_body", "lm_text", f"$INFO[{name(row)}]") + notch(0, top + ROW - OUTER, WIDTH, "bottom", f"{there} + String.IsEmpty({name(row + 1)})"))
+    out.append(notch(0, TOP, WIDTH, "top") + image(0, low, WIDTH, 720 - low, "lexmedia/white.png", "lm_background"))
+    out.append(image(0, low + 8, WIDTH, 48, tex("st_row_only"), "lm_surface", border=20) + image(14, low + 20, 24, 24, "lexmedia/dialogs/Tune.png", "lm_textMuted")
+               + label(48,low + 8, WIDTH - 64, 48, "lm_title", "lm_textMuted", "$INFO[Window(home).Property(lm.kodi.level)]"))
     return group_xml(f"<visible>!String.IsEmpty({name(1)})</visible>\n", *out)  # nothing at all without categories
 
 
-def kodi_slides(canvas):
-    c = Canvas(canvas)
-    return (f'<animation effect="slide" start="{c.u(STEP)},0" end="0,0" {GLIDE} reversible="false" condition="{leave_when()}">WindowOpen</animation>\n'
-            + slide(c, STEP, LEAVING) + slide(c, -STEP, KODI_INSIDE))
+def kodi_slides():
+    return (f'<animation effect="slide" start="{units(STEP)},0" end="0,0" {GLIDE} reversible="false" condition="{leave_when()}">WindowOpen</animation>\n'
+            + slide(STEP, LEAVING) + slide(-STEP, KODI_INSIDE))
 
 
 def kodi_dimmed():
     return faded(50, f"![{KODI_INSIDE}]") + faded(0, LEAVING)
 
 
-def kodi_title(canvas, level):
+def kodi_title(level):
     """The strip and the title of a column: Kodi writes the name of the page into control 2, the name of the category comes from its row."""
-    c = Canvas(canvas)
     text, ident = ("$INFO[Window(home).Property(lm.settings.category)]", "") if level else ("", 2)
     shown_when = fading(KODI_INSIDE) if level else ""
-    return group_xml(shown_when, image(c, 0, 0, WIDTH, TOP, "lexmedia/white.png", "lm_background"), label(c, 0, 3, WIDTH, 48, "lm_section", "lm_text", text, ident=ident, extra="" if level else faded(0, LEAVING) + kodi_opening(0)))
+    return group_xml(shown_when, image(0, 0, WIDTH, TOP, "lexmedia/white.png", "lm_background"), label(0,3, WIDTH, 48, "lm_section", "lm_text", text, ident=ident, extra="" if level else faded(0, LEAVING) + kodi_opening(0)))
 
 
-def advanced_copy(canvas):
+def advanced_copy():
     """The page Advanced to the left of the categories. It is seen only while the window opens and closes, with the row that leads here."""
-    c, rows = Canvas(canvas), page_rows("advanced")
+    rows = page_rows("advanced")
     out = []
     for row, position in zip(rows, positions(rows)):
         window = kodi_window(row)
         here = f"Window.IsActive({window})" if window else "false"
-        shape = c.tex("st_row_" + position)
-        out.append(f'<control type="group">\n<width>{c.u(WIDTH)}</width>\n<height>{c.u(ROW + GAP)}</height>\n' + (f"<visible>{escape(row['visible'])}</visible>\n" if row.get("visible") else "")
-                   + image(c, 0, 0, WIDTH, ROW, shape, "lm_surface", f"!{here}", border=20) + (image(c, 0, 0, WIDTH, ROW, shape, "$VAR[LM_FocusFill]", here, border=20) if window else "")
-                   + "".join(image(c, 16, (ROW - 22) / 2, 22, 22, picture_of(row), muted, when) + image(c, WIDTH - 40, (ROW - 22) / 2, 22, 22, "lexmedia/icons/SetChevronRight.png", muted, when)
-                             + label(c, TITLE_ICON, 0, WIDTH - 120, ROW, "lm_body", ink, text_label(row["title"]), extra=f"<visible>{when}</visible>\n")
+        shape = tex("st_row_" + position)
+        out.append(f'<control type="group">\n<width>{units(WIDTH)}</width>\n<height>{units(ROW + GAP)}</height>\n' + (f"<visible>{escape(row['visible'])}</visible>\n" if row.get("visible") else "")
+                   + image(0, 0, WIDTH, ROW, shape, "lm_surface", f"!{here}", border=20) + (image(0, 0, WIDTH, ROW, shape, "$VAR[LM_FocusFill]", here, border=20) if window else "")
+                   + "".join(image(16, (ROW - 22) / 2, 22, 22, picture_of(row), muted, when) + image(WIDTH - 40, (ROW - 22) / 2, 22, 22, "lexmedia/icons/SetChevronRight.png", muted, when)
+                             + label(TITLE_ICON,0, WIDTH - 120, ROW, "lm_body", ink, text_label(row["title"]), extra=f"<visible>{when}</visible>\n")
                              for ink, muted, when in (("lm_text", "lm_textMuted", f"!{here}"), ("$VAR[LM_FocusInk]", "$VAR[LM_SetMuted]", here))[:1 + bool(window)])
                    + "</control>\n")
-    return group_xml(f"<left>{c.u(-STEP)}</left>\n<visible>!String.IsEmpty({THROUGH})</visible>\n", label(c, 0, 3, WIDTH, 48, "lm_section", "lm_text", text_label(page_title("advanced"))),
-                     f'<control type="grouplist">\n<top>{c.u(TOP)}</top>\n<width>{c.u(WIDTH)}</width>\n<height>{c.u(720 - TOP)}</height>\n<orientation>vertical</orientation>\n<itemgap>0</itemgap>\n'
+    return group_xml(f"<left>{units(-STEP)}</left>\n<visible>!String.IsEmpty({THROUGH})</visible>\n", label(0, 3, WIDTH, 48, "lm_section", "lm_text", text_label(page_title("advanced"))),
+                     f'<control type="grouplist">\n<top>{units(TOP)}</top>\n<width>{units(WIDTH)}</width>\n<height>{units(720 - TOP)}</height>\n<orientation>vertical</orientation>\n<itemgap>0</itemgap>\n'
                      + "".join(out) + "</control>\n")
 
 
-def menu_strip(canvas):
+def menu_strip():
     """What moves out to the left passes below the side menu."""
-    return image(Canvas(canvas), 0, 0, LEFT - 8, 720, "lexmedia/white.png", "lm_background")
+    return image(0, 0, LEFT - 8, 720, "lexmedia/white.png", "lm_background")
 
 
-def page_window(page, canvas):
+def page_window(page):
     """Every window holds all pages; one other than the first only starts on its own page, for whoever opens it from outside."""
     window_id = WINDOWS[page]
     head = f'<window type="window" id="{window_id}">\n' if isinstance(window_id, int) else "<window>\n"
@@ -1431,7 +1420,7 @@ def page_window(page, canvas):
     remembered = f'<onload condition="{beside}">SetFocus({LIST if page == "hub" else first})</onload>\n'
     sync = "<onload>ClearProperty(lm.settings.way,home)</onload>\n" + remembered + sync
     return (f'<?xml version="1.0" encoding="UTF-8"?>\n{head}<defaultcontrol>{first}</defaultcontrol>\n<backgroundcolor>lm_background</backgroundcolor>\n{sync}'
-            f'<onunload>ClearProperty(lm.menu,home)</onunload>\n<onunload>ClearProperty(lm.settings.lifted,home)</onunload>\n<onunload>ClearProperty(lm.settings.way,home)</onunload>\n<controls>\n{catcher_xml(canvas)}{way_up_xml()}<control type="group" id="{LIST}">\n<defaultcontrol always="true">{WAY_IN}</defaultcontrol>\n{way_in_xml()}<include>LM_SettingsSurface</include>\n</control>\n{menu_strip(canvas)}'
+            f'<onunload>ClearProperty(lm.menu,home)</onunload>\n<onunload>ClearProperty(lm.settings.lifted,home)</onunload>\n<onunload>ClearProperty(lm.settings.way,home)</onunload>\n<controls>\n{catcher_xml()}{way_up_xml()}<control type="group" id="{LIST}">\n<defaultcontrol always="true">{WAY_IN}</defaultcontrol>\n{way_in_xml()}<include>LM_SettingsSurface</include>\n</control>\n{menu_strip()}'
             f'<include content="LM_SideMenu"><param name="content">{LIST}</param></include>\n</controls>\n</window>\n')
 
 
@@ -1504,15 +1493,10 @@ def row_shape(px, top_radius, bottom_radius):
     return out
 
 
-def canvas_textures(scale, px):
+def shape_textures(px):
     put = {"st_row_only": row_shape(px, OUTER, OUTER), "st_row_first": row_shape(px, OUTER, INNER), "st_row_mid": row_shape(px, INNER, INNER),
            "st_row_last": row_shape(px, INNER, OUTER)}
     put["st_notch_top"], put["st_notch_bottom"] = 1 - put["st_row_only"][:px(OUTER)], 1 - put["st_row_only"][-px(OUTER):]
-    track = shapes.rounded(px(52), px(32), px(16))
-    inner = shapes.rounded(px(52) - 2 * px(2), px(32) - 2 * px(2), px(16) - px(2))
-    ring = track.copy()
-    ring[px(2):px(32) - px(2), px(2):px(52) - px(2)] -= inner
-    put["st_track"], put["st_track_off"] = track, ring.clip(0, 1)
     pill = shapes.rounded(px(28) * 2, px(28), px(6))
     hollow = shapes.rounded(px(28) * 2 - 2 * px(1), px(28) - 2 * px(1), px(6) - px(1))
     ring_pill = pill.copy()

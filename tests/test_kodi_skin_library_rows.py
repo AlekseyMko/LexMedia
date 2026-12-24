@@ -8,9 +8,8 @@ ROOT = Path(__file__).resolve().parents[1] / "kodi-skin"
 sys.path.insert(0, str(ROOT))
 
 
-@pytest.mark.parametrize("canvas", ["xml", "uhd"])
-def test_library_viewport_fits_the_last_focused_list_row(skin_built, canvas):
-    folder = skin_built / canvas
+def test_library_viewport_fits_the_last_focused_list_row(skin_built):
+    folder = skin_built / "xml"
     window = ET.parse(folder / "Custom_1140_LexMediaLibrary.xml")
     panel = window.find(".//control[@id='50']")
     includes = ET.parse(folder / "Includes_LexMedia_Library.xml")
@@ -31,7 +30,7 @@ def test_library_viewport_fits_the_last_focused_list_row(skin_built, canvas):
             highlight = layout.find("control[@type='image']")
             bottom = float(highlight.findtext("top")) + float(highlight.findtext("height"))
             slots = int(grid_height // pitch)
-            assert height >= (slots - 1) * pitch + bottom, (canvas, density, rail)
+            assert height >= (slots - 1) * pitch + bottom, (density, rail)
             assert int(height // pitch) == slots
 
             grid = includes.find(f"include[@name='LM_GridLayout_{density}_{rail}']/itemlayout")
@@ -43,10 +42,9 @@ def test_library_viewport_fits_the_last_focused_list_row(skin_built, canvas):
         assert int(height // episode_pitch) == int(grid_height // episode_pitch)
 
 
-@pytest.mark.parametrize("canvas,scale", [("xml", 1.5), ("uhd", 3)])
 @pytest.mark.parametrize("rail", [0, 1])
-def test_largest_grid_fits_its_poster_and_labels_above_the_player(skin_built, canvas, scale, rail):
-    folder = skin_built / canvas
+def test_largest_grid_fits_its_poster_and_labels_above_the_player(skin_built, rail, scale):
+    folder = skin_built / "xml"
     includes = ET.parse(folder / "Includes_LexMedia_Library.xml")
     layout = includes.find(f"include[@name='LM_GridLayout_5_{rail}']/focusedlayout")
     window = ET.parse(folder / "Custom_1140_LexMediaLibrary.xml")
@@ -79,9 +77,8 @@ def test_largest_grid_fits_its_poster_and_labels_above_the_player(skin_built, ca
     assert float(layout.get("width")) == pytest.approx(original_column_pitch * scale, abs=0.5)
 
 
-@pytest.mark.parametrize("canvas,scale", [("xml", 1.5), ("uhd", 3)])
-def test_letter_filter_leaves_room_for_the_selected_card_and_list_row(skin_built, canvas, scale):
-    folder = skin_built / canvas
+def test_letter_filter_leaves_room_for_the_selected_card_and_list_row(skin_built, scale):
+    folder = skin_built / "xml"
     includes = ET.parse(folder / "Includes_LexMedia_Library.xml")
     window = ET.parse(folder / "Custom_1140_LexMediaLibrary.xml")
     group = window.find(".//control[@id='5050']")
@@ -120,9 +117,8 @@ def test_letter_filter_leaves_room_for_the_selected_card_and_list_row(skin_built
             assert panel_top + offset + row * pitch + filtered_slide - 66 * scale + bottom <= player_top, (density, row)
 
 
-@pytest.mark.parametrize("canvas,scale", [("xml", 1.5), ("uhd", 3)])
-def test_library_list_plot_fits_inside_the_focused_row(skin_built, canvas, scale):
-    includes = ET.parse(skin_built / canvas / "Includes_LexMedia_Library.xml")
+def test_library_list_plot_fits_inside_the_focused_row(skin_built, scale):
+    includes = ET.parse(skin_built / "xml" / "Includes_LexMedia_Library.xml")
     for density in range(1, 6):
         for rail in (0, 1):
             layout = includes.find(f"include[@name='LM_ListLayout_{density}_{rail}']/focusedlayout")

@@ -85,5 +85,5 @@ def textures():
     return {}
 
 
-def canvas_textures(scale, px):
+def shape_textures(px):
     return {}

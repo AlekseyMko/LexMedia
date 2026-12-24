@@ -15,9 +15,9 @@ ORDER = "Skin.String(library_order)"
 WAY = "SetProperty(lm.settings.way,{},home)"  # the level that a key leads to
 
 
-@pytest.fixture(scope="module", params=["xml", "uhd"])
-def drawn(request):
-    return ET.fromstring(f"<controls>{settings.surface_xml(request.param)}</controls>")
+@pytest.fixture(scope="module")
+def drawn():
+    return ET.fromstring(f"<controls>{settings.surface_xml()}</controls>")
 
 
 def holds(condition, values):

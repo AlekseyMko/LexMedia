@@ -315,7 +315,7 @@
 									<focusedcolor>00FFFFFF</focusedcolor>
 									<textoffsetx>{{12}}</textoffsetx>
 									<aligny>center</aligny>
-									<texturefocus border="{{13}}" colordiffuse="lm_text">lexmedia/[[canvas]]/ring12.png</texturefocus>
+									<texturefocus border="{{13}}" colordiffuse="lm_text">lexmedia/xml/ring12.png</texturefocus>
 									<texturenofocus/>
 									<label>$INFO[Window(home).Property(lm.p.facts.longest)]</label>
 									<include content="LM_PageBack"/>
@@ -444,7 +444,7 @@
 						<width>{{80}}</width>
 						<height>{{80}}</height>
 						<aspectratio scalediffuse="false">scale</aspectratio>
-						<texture background="true" diffuse="lexmedia/uhd/mask_photo.png">$INFO[Window(home).Property(lm.p.poster)]</texture>
+						<texture background="true" diffuse="lexmedia/fine/mask_photo.png">$INFO[Window(home).Property(lm.p.poster)]</texture>
 					</control>
 					<repeat part,y,font,h,up="('role',86,'lm_plain',20,0),('count',106,'lm_detail',16,20)">
 					<control type="label">
@@ -467,7 +467,7 @@
 						<width>{{266/1.5}}</width>
 						<height>{{266}}</height>
 						<aspectratio scalediffuse="false">scale</aspectratio>
-						<texture background="true" diffuse="lexmedia/uhd/mask_card_6.png">$INFO[Window(home).Property(lm.p.poster)]</texture>
+						<texture background="true" diffuse="lexmedia/fine/mask_card_6.png">$INFO[Window(home).Property(lm.p.poster)]</texture>
 						<animation effect="slide" end="0,{{20}}" time="0" condition="true">Conditional</animation>
 					</control>
 					<control type="label">

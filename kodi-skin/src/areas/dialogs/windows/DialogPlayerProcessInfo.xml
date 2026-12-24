@@ -26,7 +26,7 @@
 			<control type="image">
 				<width>{{308}}</width>
 				<height>{{58 + 24 * count + 14}}</height>
-				<texture border="{{12}}" colordiffuse="B3000000">lexmedia/[[canvas]]/box12.png</texture>
+				<texture border="{{12}}" colordiffuse="B3000000">lexmedia/xml/box12.png</texture>
 			</control>
 			<control type="grouplist">
 				<left>{{16}}</left>
@@ -36,7 +36,7 @@
 				<orientation>vertical</orientation>
 				<itemgap>0</itemgap>
 				<usecontrolcoords>true</usecontrolcoords>
-				[[piece("process_" + str(tab), canvas)]]
+				[[piece("process_" + str(tab))]]
 			</control>
 		</control>
 		</repeat>
@@ -59,8 +59,8 @@
 				<font>lm_detail</font>
 				<textcolor>B3FFFFFF</textcolor>
 				<focusedcolor>$VAR[LM_SheetFillInk]</focusedcolor>
-				<texturefocus border="{{20}}" colordiffuse="$VAR[LM_SheetFill]">lexmedia/[[canvas]]/pill40.png</texturefocus>
-				<texturenofocus border="{{20}}" colordiffuse="01000000">lexmedia/[[canvas]]/pill40.png</texturenofocus>
+				<texturefocus border="{{20}}" colordiffuse="$VAR[LM_SheetFill]">lexmedia/xml/pill40.png</texturefocus>
+				<texturenofocus border="{{20}}" colordiffuse="01000000">lexmedia/xml/pill40.png</texturenofocus>
 				<label>$LOCALIZE[[[label]]]</label>
 				<onfocus>SetProperty(PlayerInfoDialogFocus,[[tab]],Home)</onfocus>
 				<visible>[[shown]]</visible>

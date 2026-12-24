@@ -71,7 +71,7 @@
 					<control type="image">
 						<width>{{432}}</width>
 						<height>{{48}}</height>
-						<texture border="{{12}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/box12.png</texture>
+						<texture border="{{12}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/box12.png</texture>
 						<visible>Control.HasFocus(50)</visible>
 					</control>
 					</repeat>
@@ -120,7 +120,7 @@
 						<visible>[[seen]]</visible>
 					</control>
 					</repeat>
-					[[piece("switch_image", canvas, x=432 - 12 - SWITCH[0], y=24 - SWITCH[1] / 2, on="!String.IsEmpty(ListItem.Property(checked))", ink=ink, seen=" + String.IsEqual(ListItem.Property(kind),exclude)")]]
+					[[piece("switch_image", x=432 - 12 - SWITCH[0], y=24 - SWITCH[1] / 2, on="!String.IsEmpty(ListItem.Property(checked))", ink=ink, seen=" + String.IsEqual(ListItem.Property(kind),exclude)")]]
 				</[[look]]layout>
 				</repeat>
 			</control>

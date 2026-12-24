@@ -29,7 +29,7 @@
 			<control type="image">
 				<width>{{1128}}</width>
 				<height>{{620}}</height>
-				<texture border="{{12}}" colordiffuse="$VAR[LM_SheetBack]">lexmedia/[[canvas]]/box12.png</texture>
+				<texture border="{{12}}" colordiffuse="$VAR[LM_SheetBack]">lexmedia/xml/box12.png</texture>
 			</control>
 			<control type="label" id="2">
 				<left>{{32}}</left>
@@ -41,7 +41,7 @@
 				<textcolor>$VAR[LM_SheetInk]</textcolor>
 				<scroll>true</scroll>
 			</control>
-			[[piece("page", canvas, cx=24, cw=260, sx=308, sw=796, top=76, height=440, buttons=True)]]
+			[[piece("page", cx=24, cw=260, sx=308, sw=796, top=76, height=440, buttons=True)]]
 		</control>
 	</controls>
 </window>

@@ -38,6 +38,6 @@
 	<width>{{w}}</width>
 	<height>{{w}}</height>
 	<aspectratio scalediffuse="false">scale</aspectratio>
-	<texture background="true" diffuse="lexmedia/uhd/mask_photo.png">$INFO[ListItem.Icon]</texture>
+	<texture background="true" diffuse="lexmedia/fine/mask_photo.png">$INFO[ListItem.Icon]</texture>
 	<visible>[[ '!String.IsEmpty(ListItem.Icon) + ![' + add + ']' ]]</visible>
 </control>

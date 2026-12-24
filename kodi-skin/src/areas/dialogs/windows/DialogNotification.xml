@@ -41,8 +41,8 @@
 					<textoffsetx>{{20}}</textoffsetx>
 					<textcolor>$VAR[LM_SheetInk]</textcolor>
 					<disabledcolor>$VAR[LM_SheetInk]</disabledcolor>
-					<texturefocus border="{{20}}" colordiffuse="$VAR[LM_SheetHigh]">lexmedia/[[canvas]]/pill40.png</texturefocus>
-					<texturenofocus border="{{20}}" colordiffuse="$VAR[LM_SheetHigh]">lexmedia/[[canvas]]/pill40.png</texturenofocus>
+					<texturefocus border="{{20}}" colordiffuse="$VAR[LM_SheetHigh]">lexmedia/xml/pill40.png</texturefocus>
+					<texturenofocus border="{{20}}" colordiffuse="$VAR[LM_SheetHigh]">lexmedia/xml/pill40.png</texturenofocus>
 					<label>$INFO[Control.GetLabel(401)]$INFO[Control.GetLabel(402), · ]</label>
 					<onup>noop</onup>
 					<ondown>noop</ondown>

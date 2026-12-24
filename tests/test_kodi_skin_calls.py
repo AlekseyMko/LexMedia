@@ -44,8 +44,9 @@ def test_messages_of_others_are_left_alone(sender, method):
 
 
 def test_nothing_in_the_skin_starts_an_interpreter_for_a_call(skin_out, skin_built):
+    from builder.check import our_files
     target = skin_built
-    ours = [*target.glob("uhd/*.xml"), *(file for file in target.glob("xml/*.xml") if "LexMedia" in file.name), target / "xml/Timers.xml", skin_out / "lexmedia.xml"]
+    ours = [*our_files(target), target / "xml/Timers.xml", skin_out / "lexmedia.xml"]
     for file in ours:
         text = file.read_text()
         assert "RunScript" not in text and "RunPlugin" not in text and "LexMedia(" not in text, file.name

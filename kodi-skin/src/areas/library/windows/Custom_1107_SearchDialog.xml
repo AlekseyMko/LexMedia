@@ -49,7 +49,7 @@
 					<control type="button" id="[[1000 + n]]">
 						<width>{{1144}}</width>
 						<height>{{120}}</height>
-						<texturefocus border="{{12}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/box12.png</texturefocus>
+						<texturefocus border="{{12}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/box12.png</texturefocus>
 						<texturenofocus/>
 						<label/>
 						<repeat r="(1,) if not n else ()">
@@ -80,7 +80,7 @@
 						<control type="image">
 							<width>{{64}}</width>
 							<height>{{h}}</height>
-							<texture colordiffuse="lm_surfaceHigh">lexmedia/uhd/[[mask]].png</texture>
+							<texture colordiffuse="lm_surfaceHigh">lexmedia/fine/[[mask]].png</texture>
 						</control>
 						<control type="image">
 							<left>{{20}}</left>
@@ -94,7 +94,7 @@
 							<width>{{64}}</width>
 							<height>{{h}}</height>
 							<aspectratio scalediffuse="false">scale</aspectratio>
-							<texture background="true" diffuse="lexmedia/uhd/[[mask]].png">$INFO[[[item]]thumb)]</texture>
+							<texture background="true" diffuse="lexmedia/fine/[[mask]].png">$INFO[[[item]]thumb)]</texture>
 						</control>
 						<repeat marks="(1,) if shape == 'poster' else ()">
 						<control type="group">
@@ -102,21 +102,21 @@
 							<control type="image">
 								<width>{{64}}</width>
 								<height>{{96}}</height>
-								<texture diffuse="lexmedia/uhd/mask_row.png">lexmedia/card_fade.png</texture>
+								<texture diffuse="lexmedia/fine/mask_row.png">lexmedia/card_fade.png</texture>
 							</control>
 							<control type="image">
 								<left>{{6}}</left>
 								<top>{{84}}</top>
 								<width>{{52}}</width>
 								<height>{{6}}</height>
-								<texture border="{{3}}" colordiffuse="4DFFFFFF">lexmedia/[[canvas]]/bar6.png</texture>
+								<texture border="{{3}}" colordiffuse="4DFFFFFF">lexmedia/xml/bar6.png</texture>
 							</control>
 							<control type="image">
 								<left>{{6}}</left>
 								<top>{{84}}</top>
 								<width>{{52}}</width>
 								<height>{{6}}</height>
-								<texture>$INFO[[[item]]played),lexmedia/[[canvas]]/played_,.png]</texture>
+								<texture>$INFO[[[item]]played),lexmedia/xml/played_,.png]</texture>
 							</control>
 						</control>
 						<control type="image">
@@ -139,7 +139,7 @@
 						<control type="image">
 							<width>{{bw}}</width>
 							<height>{{20}}</height>
-							<texture border="{{6}}" colordiffuse="lm_accent">lexmedia/[[canvas]]/box6.png</texture>
+							<texture border="{{6}}" colordiffuse="lm_accent">lexmedia/xml/box6.png</texture>
 						</control>
 						<control type="label">
 							<width>{{bw}}</width>
@@ -215,7 +215,7 @@
 				<top>{{8}}</top>
 				<width>{{1100}}</width>
 				<height>{{56}}</height>
-				<texture border="{{28}},0,{{28}},0" colordiffuse="[[colour]]">lexmedia/[[canvas]]/[[outline]].png</texture>
+				<texture border="{{28}},0,{{28}},0" colordiffuse="[[colour]]">lexmedia/xml/[[outline]].png</texture>
 				<visible>[[c]]Control.HasFocus(2)</visible>
 			</control>
 			</repeat>
@@ -317,8 +317,8 @@
 					<focusedcolor>$VAR[LM_FocusInk]</focusedcolor>
 					<textoffsetx>{{18}}</textoffsetx>
 					<aligny>center</aligny>
-					<texturefocus border="{{20}},0,{{20}},0" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/chip_focus.png</texturefocus>
-					<texturenofocus border="{{20}},0,{{20}},0" colordiffuse="$VAR[LM_KindFill_[[id]]]">lexmedia/[[canvas]]/pill40.png</texturenofocus>
+					<texturefocus border="{{20}},0,{{20}},0" colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/chip_focus.png</texturefocus>
+					<texturenofocus border="{{20}},0,{{20}},0" colordiffuse="$VAR[LM_KindFill_[[id]]]">lexmedia/xml/pill40.png</texturenofocus>
 					<label>$LOCALIZE[[[name]]]</label>
 					<visible>[["String.Contains(Window(home).Property(lm.q.kinds)," + kind + ")" if kind else "true"]]</visible>
 					<onup>2</onup>

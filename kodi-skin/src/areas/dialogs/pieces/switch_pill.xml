@@ -13,8 +13,8 @@
 	<textcolor>[[ink]]</textcolor>
 	<focusedcolor>[[focus_ink]]</focusedcolor>
 	<repeat kind="('',) if own else ('','alt')">
-	<[[kind]]texturefocus border="{{inset + pill}},{{pill}},{{pill}},{{pill}}" colordiffuse="[[focus]]">lexmedia/[[canvas]]/[[shape]].png</[[kind]]texturefocus>
-	<[[kind]]texturenofocus border="{{inset + pill}},{{pill}},{{pill}},{{pill}}" colordiffuse="[[rest]]">lexmedia/[[canvas]]/[[shape]].png</[[kind]]texturenofocus>
+	<[[kind]]texturefocus border="{{inset + pill}},{{pill}},{{pill}},{{pill}}" colordiffuse="[[focus]]">lexmedia/xml/[[shape]].png</[[kind]]texturefocus>
+	<[[kind]]texturenofocus border="{{inset + pill}},{{pill}},{{pill}},{{pill}}" colordiffuse="[[rest]]">lexmedia/xml/[[shape]].png</[[kind]]texturenofocus>
 	</repeat>
 	<label>[[label + SWITCH_BLANK if own else label]]</label>
 	<repeat f="() if own else (1,)">
@@ -30,6 +30,6 @@
 	<width>{{SWITCH[0] + SWITCH_EDGE}}</width>
 	<height>{{2 * pill}}</height>
 	<visible>Control.IsEnabled([[id]])</visible>
-	[[piece("switch_image", canvas, x=0, y=pill - SWITCH[1] / 2, on=on, ink=ink, seen=" + !Control.HasFocus(" + str(id) + ")")]]
-	[[piece("switch_image", canvas, x=0, y=pill - SWITCH[1] / 2, on=on, ink=focus_ink, seen=" + Control.HasFocus(" + str(id) + ")")]]
+	[[piece("switch_image", x=0, y=pill - SWITCH[1] / 2, on=on, ink=ink, seen=" + !Control.HasFocus(" + str(id) + ")")]]
+	[[piece("switch_image", x=0, y=pill - SWITCH[1] / 2, on=on, ink=focus_ink, seen=" + Control.HasFocus(" + str(id) + ")")]]
 </control>

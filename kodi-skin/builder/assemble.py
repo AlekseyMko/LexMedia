@@ -18,9 +18,6 @@ from lexmedia import languages, palette, shortcuts, translations  # noqa: E402
 
 ADDON = "skin.lexmedia"
 MODIFICATION = "Modified for LexMedia on 2026-12-19."
-CANVASES = tuple(SCALE)
-DEFAULT = "xml"
-STAND_IN = 8000  # Kodi registers a custom window from every canvas and refuses an id twice, then loads it by its file name from the nearest canvas
 FONT_FILES = {"Regular": "LexMediaSans-Regular.ttf", "Bold": "LexMediaSans-Bold.ttf"}
 NOTO_FILES = {"Regular": "NotoSans-Regular.ttf", "Bold": "NotoSans-Bold.ttf"}  # same advances as LexMedia Sans for Latin, Cyrillic and Greek but the cursor |, and small to read
 THEMES = {"oled": "defaults", "dark": "dark", "light": "light", "ember": "ember", "glacier": "glacier", "forest": "forest",
@@ -29,6 +26,7 @@ STOCK_COLOURS = {"background": "background", "button_focus": "primaryRest", "dia
                  "white": "text", "grey": "textMuted", "selected": "accent"}
 SIX = ("background", "surface", "outline", "text", "textMuted", "accent")
 ICON_SIZE = 108
+FINE = 3.0
 LINE = 1.362  # height of a line of Noto Sans as a share of its size
 MEASURED = [*range(0x20, 0x7F), *range(0xA0, 0x250), *range(0x400, 0x530), *range(0x1E00, 0x1F00), *range(0x2010, 0x2027), 0x2116]
 WIDE_FROM = 0x2E80  # the characters of the Chinese, Japanese and Korean fonts, which Noto Sans does not have
@@ -106,8 +104,8 @@ def language_ids(*prefixes):
     return tuple(int(f"{prefix}{number}") for prefix in prefixes for number, _ in LANGUAGES)
 
 
-def names(canvas):
-    return collected("NAMES") | {"canvas": canvas, "text": text_width, "said": said, "widest": widest, "counted_values": counted_values, "joined_values": joined_values,
+def names():
+    return collected("NAMES") | {"text": text_width, "said": said, "widest": widest, "counted_values": counted_values, "joined_values": joined_values,
                                  "joined_variables": joined_variables, "language_ids": language_ids, "LANGUAGES": LANGUAGES, "NO_WORDS": (0, "true"),
                                  "LANGUAGE_EXPRESSIONS": LANGUAGE_EXPRESSIONS}
 
@@ -142,10 +140,15 @@ def with_fresh_fills(text):
 
 
 @cache
+def filled_includes():
+    """(area, text) of the includes of every area."""
+    return [(area, fill(text, names())) for area, text in area_files("includes.xml")]
+
+
+@cache
 def expressions():
     """{name: condition} of the areas' includes."""
-    return {name: text for _, includes in area_files("includes.xml")
-            for name, text in re.findall(r'<expression name="(\w+)">(.*?)</expression>', fill(includes, names(DEFAULT), DEFAULT))}
+    return {name: text for _, includes in filled_includes() for name, text in re.findall(r'<expression name="(\w+)">(.*?)</expression>', includes)}
 
 
 def without_expressions(timers):
@@ -204,10 +207,10 @@ def keymap():
 
 def textures():
     made = areas.textures() | stock_style.textures()
-    for canvas, scale in SCALE.items():
+    for folder, scale, drawn in (("xml", SCALE, areas.shape_textures), ("fine", FINE, areas.module("library").fine_textures)):
         def px(dp):
             return int(dp * scale + 0.5)
-        made |= {f"{canvas}/{name}": alpha if alpha.ndim == 3 else shapes.tinted(alpha) for name, alpha in areas.canvas_textures(scale, px).items()}
+        made |= {f"{folder}/{name}": alpha if alpha.ndim == 3 else shapes.tinted(alpha) for name, alpha in drawn(px).items()}
     return made | {f"icons/{name}": shapes.tinted(shapes.icon(path, ICON_SIZE)) for name, path in icons().items()}
 
 
@@ -230,14 +233,13 @@ def profile_colours(target, defaults):
         f'\t<value condition="String.IsEqual(Skin.CurrentColourTheme,custom) + !String.IsEmpty(Skin.String(custom_{role}))">'
         f'$INFO[Skin.String(custom_{role})]</value>\n\t<value>lm_{role}</value>\n</variable>\n'
         for role in sorted(set(roles.values())))
-    for canvas in CANVASES:
-        for file in (target / canvas).glob("*.xml"):
-            text = file.read_text()
-            updated = token.sub(lambda m: f"{m[1]}$VAR[LM_Profile_{roles[m[2]]}]", text)
-            if file.name == include_file("shared"):
-                updated = insert(updated, "</includes>", variables)
-            if updated != text:
-                file.write_text(updated)
+    for file in (target / "xml").glob("*.xml"):
+        text = file.read_text()
+        updated = token.sub(lambda m: f"{m[1]}$VAR[LM_Profile_{roles[m[2]]}]", text)
+        if file.name == include_file("shared"):
+            updated = insert(updated, "</includes>", variables)
+        if updated != text:
+            file.write_text(updated)
 
 
 def font_entries():
@@ -315,8 +317,6 @@ def addon_xml(stock):
     text = re.sub(r'<addon id="skin.estuary"[^>]*>',
                   f'<addon id="{ADDON}" version="0.2.0" name="LexMedia" provider-name="Alex (Oleksii Mykhailenko)">', stock, count=1)
     text = insert(text, "\t</requires>", f'\t\t<import addon="script.lexmedia" version="{helper_version()}"/>\n')
-    text = insert(text, '\t\t<res width="1920" height="1440"',
-                  '\t\t<res width="3840" height="2160" aspect="16:9" default="false" folder="uhd" />\n')
     head, _ = text.split('<extension point="xbmc.addon.metadata">')
     return head + """<extension point="xbmc.addon.metadata">
 		<platform>all</platform>
@@ -333,10 +333,6 @@ def addon_xml(stock):
 	</extension>
 </addon>
 """
-
-
-def stand_in(window):
-    return re.sub(r'(<window\b[^>]*\bid=")(\d+)"', lambda found: f'{found[1]}{int(found[2]) + STAND_IN}"', window, count=1)
 
 
 def include_file(area):
@@ -383,24 +379,20 @@ def build(out):
     for face, name in NOTO_FILES.items():
         stock_fonts = stock_fonts.replace(f"<filename>{name}</filename>", f"<filename>{FONT_FILES[face]}</filename>")
     (xml / "Font.xml").write_text(insert(stock_fonts, "\t</fontset>", font_entries(), -1))
-    timers = (fill(text, names(DEFAULT), DEFAULT) if area == "shared" else text for area, text in area_files("timers.xml"))
+    timers = (fill(text, names()) if area == "shared" else text for area, text in area_files("timers.xml"))
     (xml / "Timers.xml").write_text(insert((xml / "Timers.xml").read_text(), "</timers>", calls.written(without_expressions(with_ready("".join(inside(text, "timers") for text in timers))))))
     windows = merged("window", ((area, {file.name: file for file in sorted((ROOT / f"src/areas/{area}/windows").glob("*.xml"))}) for area in AREAS))
-    for canvas in CANVASES:
-        (target / canvas).mkdir(exist_ok=True)
-        for area, text in area_files("includes.xml"):
-            (target / canvas / include_file(area)).write_text(with_fresh_fills(calls.written(fill(text, names(canvas), canvas))))
-        for name, file in windows.items():
-            text = with_fresh_fills(calls.written(fill(file.read_text(), names(canvas), canvas)))
-            (target / canvas / name).write_text(stand_in(text) if name.startswith("Custom") and canvas != DEFAULT else text)
+    for area, text in filled_includes():
+        (xml / include_file(area)).write_text(with_fresh_fills(calls.written(text)))
+    for name, file in windows.items():
+        (xml / name).write_text(with_fresh_fills(calls.written(fill(file.read_text(), names()))))
 
     profile_colours(target, palettes["oled"])
     mark_modified_xml(target / "addon.xml")
-    for canvas in CANVASES:
-        for file in (target / canvas).glob("*.xml"):
-            original = ROOT / "src/estuary/xml" / file.name
-            if original.exists() and original.read_bytes() != file.read_bytes():
-                mark_modified_xml(file)
+    for file in xml.glob("*.xml"):
+        original = ROOT / "src/estuary/xml" / file.name
+        if original.exists() and original.read_bytes() != file.read_bytes():
+            mark_modified_xml(file)
     for name, pixels in textures().items():
         file = target / f"media/lexmedia/{name}.png"
         file.parent.mkdir(parents=True, exist_ok=True)

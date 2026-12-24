@@ -242,7 +242,7 @@
 					<control type="button" id="771">
 						<width>{{432}}</width>
 						<height>{{48}}</height>
-						<texturefocus border="{{12}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/box12.png</texturefocus>
+						<texturefocus border="{{12}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/box12.png</texturefocus>
 						<texturenofocus/>
 						<label/>
 						<onup>noop</onup>
@@ -366,7 +366,7 @@
 						<focusedcolor>$VAR[LM_FocusInk]</focusedcolor>
 						<textoffsetx>{{52}}</textoffsetx>
 						<aligny>center</aligny>
-						<texturefocus border="{{12}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/box12.png</texturefocus>
+						<texturefocus border="{{12}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/box12.png</texturefocus>
 						<texturenofocus/>
 						<label>$LOCALIZE[31298]</label>
 						<onup>noop</onup>
@@ -405,7 +405,7 @@
 						<control type="image">
 							<width>{{212}}</width>
 							<height>{{32}}</height>
-							<texture border="{{16}}" colordiffuse="[[ 'lm_surfaceHigh' if look == 'item' else '$VAR[LM_FocusFill]' ]]">lexmedia/[[canvas]]/box16.png</texture>
+							<texture border="{{16}}" colordiffuse="[[ 'lm_surfaceHigh' if look == 'item' else '$VAR[LM_FocusFill]' ]]">lexmedia/xml/box16.png</texture>
 						</control>
 						<control type="image">
 							<left>{{10}}</left>
@@ -458,7 +458,7 @@
 							<control type="image">
 								<width>{{432}}</width>
 								<height>{{48}}</height>
-								<texture border="{{12}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/box12.png</texture>
+								<texture border="{{12}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/box12.png</texture>
 							</control>
 							</repeat>
 							<control type="label">
@@ -500,14 +500,14 @@
 					<control type="image">
 						<width>{{100}}</width>
 						<height>{{40}}</height>
-						<texture border="{{20}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/pill40.png</texture>
+						<texture border="{{20}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/pill40.png</texture>
 						<visible>Control.HasFocus([[id]])</visible>
 					</control>
 					<repeat f="(1,) if fill else ()">
 					<control type="image">
 						<width>{{100}}</width>
 						<height>{{40}}</height>
-						<texture border="{{20}}" colordiffuse="[[fill]]">lexmedia/[[canvas]]/pill40.png</texture>
+						<texture border="{{20}}" colordiffuse="[[fill]]">lexmedia/xml/pill40.png</texture>
 						<visible>!Control.HasFocus([[id]])</visible>
 					</control>
 					</repeat>
@@ -538,7 +538,7 @@
 					<control type="image">
 						<width>{{100}}</width>
 						<height>{{40}}</height>
-						<texture border="{{20}}" colordiffuse="[[fill]]">lexmedia/[[canvas]]/pill40.png</texture>
+						<texture border="{{20}}" colordiffuse="[[fill]]">lexmedia/xml/pill40.png</texture>
 						<visible>!String.IsEmpty(Window(home).Property(lm.tags.saving))</visible>
 					</control>
 					</repeat>
@@ -575,13 +575,13 @@
 						<control type="image">
 							<width>{{tilew}}</width>
 							<height>{{tileh}}</height>
-							<texture diffuse="lexmedia/[[canvas]]/mask_art_[[shape]].png" colordiffuse="lm_surfaceHigh">lexmedia/white.png</texture>
+							<texture diffuse="lexmedia/xml/mask_art_[[shape]].png" colordiffuse="lm_surfaceHigh">lexmedia/white.png</texture>
 						</control>
 						<control type="image">
 							<width>{{tilew}}</width>
 							<height>{{tileh}}</height>
 							<aspectratio scalediffuse="false">[[ 'keep' if keep else 'scale' ]]</aspectratio>
-							<texture background="true" diffuse="lexmedia/[[canvas]]/mask_art_[[shape]].png">$INFO[ListItem.Thumb]</texture>
+							<texture background="true" diffuse="lexmedia/xml/mask_art_[[shape]].png">$INFO[ListItem.Thumb]</texture>
 						</control>
 						<control type="image">
 							<left>{{tilew - 30}}</left>
@@ -603,13 +603,13 @@
 						<control type="image">
 							<width>{{tilew}}</width>
 							<height>{{tileh}}</height>
-							<texture colordiffuse="lm_text">lexmedia/[[canvas]]/ring_art_[[shape]].png</texture>
+							<texture colordiffuse="lm_text">lexmedia/xml/ring_art_[[shape]].png</texture>
 							<visible>Control.HasFocus([[id]]) + !$EXP[lm_pointer]</visible>
 						</control>
 						<control type="image">
 							<width>{{tilew}}</width>
 							<height>{{tileh}}</height>
-							<texture colordiffuse="14FFFFFF">lexmedia/[[canvas]]/mask_art_[[shape]].png</texture>
+							<texture colordiffuse="14FFFFFF">lexmedia/xml/mask_art_[[shape]].png</texture>
 							<visible>Control.HasFocus([[id]]) + $EXP[lm_pointer]</visible>
 						</control>
 						</repeat>
@@ -648,7 +648,7 @@
 					<control type="image">
 						<width>{{wide}}</width>
 						<height>{{40}}</height>
-						<texture border="{{20}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/pill40.png</texture>
+						<texture border="{{20}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/pill40.png</texture>
 						<visible>Control.HasFocus([[id]])</visible>
 					</control>
 					<control type="button" id="[[id]]">

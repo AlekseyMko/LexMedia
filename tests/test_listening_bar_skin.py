@@ -31,13 +31,13 @@ def clicks(button, *true):
 
 @pytest.fixture(scope="module")
 def bar(skin_built):
-    includes = ET.parse(skin_built / "uhd/Includes_LexMedia_Music.xml").getroot()
+    includes = ET.parse(skin_built / "xml/Includes_LexMedia_Music.xml").getroot()
     return next(include for include in includes.findall("include") if include.get("name") == "LM_MiniPlayer")
 
 
 @pytest.fixture(scope="module")
 def playing_screen(skin_built):
-    return ET.parse(skin_built / "uhd/MyPlaylist.xml").getroot()
+    return ET.parse(skin_built / "xml/MyPlaylist.xml").getroot()
 
 
 def control(tree, ident):
@@ -81,7 +81,7 @@ def test_the_menu_needs_a_player(playing_screen):
 
 def ink(built, name, *true):
     """The colour a variable gives, without the skin's own prefix."""
-    found = next(variable for file in (built / "uhd").glob("*.xml") for variable in ET.parse(file).getroot().findall("variable") if variable.get("name") == name)
+    found = next(variable for file in (built / "xml").glob("*.xml") for variable in ET.parse(file).getroot().findall("variable") if variable.get("name") == name)
     colour = next(value.text for value in found.findall("value") if holds(value.get("condition") or "true", "true", *true))
     return re.search(r"([A-Za-z]+)\]?$", colour)[1]
 

@@ -13,8 +13,8 @@
 			<control type="group">
 				<description>One surface as on our own pages: the page this one was opened from, the categories, the settings of the chosen category, what Kodi says about a setting.</description>
 				<left>{{settings_pane_left}}</left>
-				[[kodi_slides(canvas)]]
-				[[advanced_copy(canvas)]]
+				[[kodi_slides()]]
+				[[advanced_copy()]]
 				<control type="group">
 					[[kodi_columns()]]
 					<control type="group">
@@ -43,9 +43,9 @@
 							<onup>noop</onup>
 							<ondown>20</ondown>
 						</control>
-						[[notch(Canvas(canvas), 0, 0, COLUMN, "bottom", ident=9311)]]
+						[[notch(0, 0, COLUMN, "bottom", ident=9311)]]
 					</control>
-					[[notch(Canvas(canvas), 0, settings_top, COLUMN, "top")]]
+					[[notch(0, settings_top, COLUMN, "top")]]
 					<control type="group">
 						<description>The level of the settings, over a strip that hides the categories when it moves up for the player bar</description>
 						<include content="LM_PlayerScroll"><param name="when">true</param></include>
@@ -67,8 +67,8 @@
 							<aligny>center</aligny>
 							<onclick>SettingsLevelChange</onclick>
 							<onclick>LexMedia(kodi_pages)</onclick>
-							<texturefocus border="{{20}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/st_row_only.png</texturefocus>
-							<texturenofocus border="{{20}}" colordiffuse="lm_surface">lexmedia/[[canvas]]/st_row_only.png</texturenofocus>
+							<texturefocus border="{{20}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/st_row_only.png</texturefocus>
+							<texturenofocus border="{{20}}" colordiffuse="lm_surface">lexmedia/xml/st_row_only.png</texturenofocus>
 							<radioposx>{{14}}</radioposx>
 							<radioposy>{{12}}</radioposy>
 							<radiowidth>{{24}}</radiowidth>
@@ -86,8 +86,8 @@
 						</control>
 					</control>
 					</control>
-					[[kodi_still(canvas)]]
-					[[kodi_title(canvas, 0)]]
+					[[kodi_still()]]
+					[[kodi_title(0)]]
 				</control>
 				[[kodi_leave_button()]]
 				<control type="button" id="10">
@@ -101,8 +101,8 @@
 					<disabledcolor>lm_textFaint</disabledcolor>
 					<textoffsetx>{{16}}</textoffsetx>
 					<aligny>center</aligny>
-					<texturefocus border="{{20}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/st_row_mid.png</texturefocus>
-					<texturenofocus border="{{20}}" colordiffuse="lm_surface">lexmedia/[[canvas]]/st_row_mid.png</texturenofocus>
+					<texturefocus border="{{20}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/st_row_mid.png</texturefocus>
+					<texturenofocus border="{{20}}" colordiffuse="lm_surface">lexmedia/xml/st_row_mid.png</texturenofocus>
 					<onup></onup>
 					<ondown></ondown>
 					<onright></onright>
@@ -133,9 +133,9 @@
 						<include content="LM_DownToMiniPlayer"/>
 						<ondown>noop</ondown>
 					</control>
-					[[kodi_title(canvas, 1)]]
+					[[kodi_title(1)]]
 				</control>
-				[[piece("settings", canvas, h=settings_row, radius=20, rest="lm_surface", w=COLUMN, native=True)]]
+				[[piece("settings", h=settings_row, radius=20, rest="lm_surface", w=COLUMN, native=True)]]
 				<control type="textbox" id="6">
 					<description>What Kodi says about the setting that has the focus, where our own pages have their texts</description>
 					<left>{{2 * STEP + 16}}</left>

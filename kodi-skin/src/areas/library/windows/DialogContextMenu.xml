@@ -45,7 +45,7 @@
 				<focusedcolor>$VAR[LM_FocusInk]</focusedcolor>
 				<textoffsetx>{{16}}</textoffsetx>
 				<aligny>center</aligny>
-				<texturefocus border="{{12}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/[[canvas]]/box12.png</texturefocus>
+				<texturefocus border="{{12}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/box12.png</texturefocus>
 				<texturenofocus/>
 				<onup>noop</onup>
 				<ondown>noop</ondown>

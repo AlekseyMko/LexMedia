@@ -39,7 +39,7 @@
 					<control type="image">
 						<width>{{144}}</width>
 						<height>{{40}}</height>
-						<texture border="{{20}}" colordiffuse="[[rest]]">lexmedia/[[canvas]]/pill40.png</texture>
+						<texture border="{{20}}" colordiffuse="[[rest]]">lexmedia/xml/pill40.png</texture>
 						[[ "<visible>Control.HasFocus(150)</visible>" if look == "focused" else "" ]]
 					</control>
 					<control type="label">
@@ -91,7 +91,7 @@
 					<control type="image">
 						<width>{{432}}</width>
 						<height>{{72}}</height>
-						<texture border="{{12}}" colordiffuse="$VAR[LM_SheetFill]">lexmedia/[[canvas]]/box12.png</texture>
+						<texture border="{{12}}" colordiffuse="$VAR[LM_SheetFill]">lexmedia/xml/box12.png</texture>
 						<visible>Control.HasFocus(120)</visible>
 					</control>
 					</repeat>

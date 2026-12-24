@@ -113,7 +113,7 @@
 					<control type="image">
 						<width>{{432}}</width>
 						<height>{{60}}</height>
-						<texture border="{{12}}" colordiffuse="$VAR[LM_RowFill]">lexmedia/[[canvas]]/box12.png</texture>
+						<texture border="{{12}}" colordiffuse="$VAR[LM_RowFill]">lexmedia/xml/box12.png</texture>
 					</control>
 					</repeat>
 					<control type="label">
@@ -159,7 +159,7 @@
 						<texture colordiffuse="[[ink]]">lexmedia/icons/Check.png</texture>
 						<visible>[[chosen]] + ![[toggle]]</visible>
 					</control>
-					[[piece("switch_image", canvas, x=432 - 12 - SWITCH[0], y=30 - SWITCH[1] / 2, on=chosen, ink=ink, seen=" + " + toggle)]]
+					[[piece("switch_image", x=432 - 12 - SWITCH[0], y=30 - SWITCH[1] / 2, on=chosen, ink=ink, seen=" + " + toggle)]]
 				</[[look]]layout>
 				</repeat>
 				[[sheet_rows('panel', 60)]]

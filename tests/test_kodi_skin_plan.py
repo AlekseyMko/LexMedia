@@ -149,7 +149,7 @@ def test_s4_order_of_the_libraries():
 
 @piece("S4")
 def test_s4_chips_exist_for_every_order(skin_built):
-    text = (skin_built /"uhd/Includes_LexMedia_Home.xml").read_text()
+    text = (skin_built /"xml/Includes_LexMedia_Home.xml").read_text()
     assert len(set(re.findall(r'<include name="LM_Chips_[01]_(\d{4})">', text))) == 24
 
 
@@ -183,7 +183,7 @@ def test_s5_the_music_session():
 @piece("S7")
 def test_s7_the_keys_can_be_reset():
     from builder.areas import settings
-    assert "keys_reset" in settings.surface_xml("xml")
+    assert "keys_reset" in settings.surface_xml()
 
 
 WINDOWS = {  # piece: {window: ids Kodi's code looks for}
@@ -201,19 +201,16 @@ WINDOWS = {  # piece: {window: ids Kodi's code looks for}
 @pytest.mark.parametrize("name, window, ids", [pytest.param(name, window, ids, marks=piece(name), id=f"{name}-{window}") for name, group in WINDOWS.items() for window, ids in group.items()])
 def test_windows_are_ours_and_keep_what_kodi_looks_for(skin_built, name, window, ids):
     assert (ROOT / f"src/areas/dialogs/windows/{window}.xml").exists(), "still the stock window"
-    from builder import check
-    target = skin_built
-    for canvas in ("uhd", "xml"):
-        text = (target / canvas / f"{window}.xml").read_text()
-        found = {int(number) for number in re.findall(r'<control[^>]* id="(\d+)"', text) + re.findall(r'<param name="id">(\d+)</param>', text)}
-        assert ids <= found, (canvas, sorted(ids - found))
-        assert "font13" not in text and "button_focus" not in text
-    assert check.faults(target) == []
+    text = (skin_built / "xml" / f"{window}.xml").read_text()
+    found = {int(number) for number in re.findall(r'<control[^>]* id="(\d+)"', text) + re.findall(r'<param name="id">(\d+)</param>', text)}
+    assert ids <= found, sorted(ids - found)
+    assert "font13" not in text and "button_focus" not in text
 
 
 @piece("P1")
 def test_p1_the_power_button(skin_built):
-    built = [p.read_text() for p in (skin_built / "uhd").glob("*.xml")]
+    from builder.check import our_files
+    built = [p.read_text() for p in our_files(skin_built)]
     menu = next(text for text in built if 'id="9010"' in text)
     at = menu.index('id="9010"')
     part = menu[at - 2500:at + 1500]

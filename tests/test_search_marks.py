@@ -166,12 +166,11 @@ def test_the_search_runs_again_when_a_mark_has_changed():
     assert f" | !{stale}]" in timer.findtext("start") and f" + {stale}]" in timer.findtext("stop")
 
 
-@pytest.mark.parametrize("canvas", ["xml", "uhd"])
-def test_the_marks_are_drawn_on_the_posters_and_can_be_hidden(canvas):
+def test_the_marks_are_drawn_on_the_posters_and_can_be_hidden():
     from builder.assemble import names
     from builder.template import fill
 
-    root = ET.fromstring(fill((LIB.parents[2] / "src/areas/library/windows/Custom_1107_SearchDialog.xml").read_text(), names(canvas), canvas))
+    root = ET.fromstring(fill((LIB.parents[2] / "src/areas/library/windows/Custom_1107_SearchDialog.xml").read_text(), names()))
     for row in (0, 47):
         result = root.find(f".//control[@id='{7300 + row}']")
         check = next(control for control in result.iter("control") if control.findtext("texture") == "lexmedia/watched.png")

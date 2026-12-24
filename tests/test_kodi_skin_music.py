@@ -112,17 +112,17 @@ def test_files_of_the_script_name_their_encoding():
 
 
 def test_the_station_head_has_no_record_button_and_the_logo_is_fitted(skin_built):
+    from builder.check import our_files
     built = skin_built
-    everything = "".join(path.read_text() for path in (built / "uhd").glob("*.xml"))
+    everything = "".join(path.read_text() for path in our_files(built))
     assert "music_hours" not in everything and "lm.page.hours" not in everything and "Record.png" not in everything
-    assert 'id="5391"' in (built / "uhd/MyMusicNav.xml").read_text()
-    fitted = re.findall(r'<aspectratio scalediffuse="false">keep</aspectratio>\s*<texture[^>]*>\$VAR\[LM_NowCover\]', (built / "uhd/MyPlaylist.xml").read_text())
+    assert 'id="5391"' in (built / "xml/MyMusicNav.xml").read_text()
+    fitted = re.findall(r'<aspectratio scalediffuse="false">keep</aspectratio>\s*<texture[^>]*>\$VAR\[LM_NowCover\]', (built / "xml/MyPlaylist.xml").read_text())
     assert len(fitted) >= 2
 
 
-@pytest.mark.parametrize("canvas", ["xml", "uhd"])
-def test_the_playing_screen_shows_kodis_visualisation_under_a_shade_or_the_blurred_cover(skin_built, canvas):
-    window = ET.parse(skin_built / canvas / "MyPlaylist.xml").getroot()
+def test_the_playing_screen_shows_kodis_visualisation_under_a_shade_or_the_blurred_cover(skin_built):
+    window = ET.parse(skin_built / "xml" / "MyPlaylist.xml").getroot()
     picture, shade, cover, front = window.findall("controls/control")
     assert (picture.get("type"), picture.findtext("visible")) == ("visualisation", "$EXP[lm_visualisation]")
     assert (shade.findtext("visible"), shade.find("animation").get("start"), shade.find("animation").get("end")) == ("$EXP[lm_visualisation]", "75", "75")
@@ -133,20 +133,20 @@ def test_the_playing_screen_shows_kodis_visualisation_under_a_shade_or_the_blurr
 
 
 def test_the_playing_screen_takes_its_text_colours_from_the_theme(skin_built):
-    window = ET.parse(skin_built / "uhd/MyPlaylist.xml").getroot()
+    window = ET.parse(skin_built / "xml/MyPlaylist.xml").getroot()
     colours = [node.text for node in window.iter("textcolor") if node.text != "00FFFFFF"]
     assert colours and all(colour.startswith("$VAR[") for colour in colours)
 
 
 def test_back_from_the_queue_leads_to_where_it_was_opened(skin_built):
-    window = ET.parse(skin_built / "uhd/MyPlaylist.xml").getroot()
+    window = ET.parse(skin_built / "xml/MyPlaylist.xml").getroot()
     controls = {control.get("id"): control for control in window.iter("control")}
     queue = ("911", "26", "21", "913", "50", "811", "812")
     assert all([include.text for include in controls[number].findall("include")] == ["LM_QueueBack"] and controls[number].find("onback") is None for number in queue)
-    back = next(include for path in (skin_built / "uhd").glob("*.xml") for include in ET.parse(path).getroot().findall("include") if include.get("name") == "LM_QueueBack")
+    back = next(include for path in (skin_built / "xml").glob("*.xml") for include in ET.parse(path).getroot().findall("include") if include.get("name") == "LM_QueueBack")
     unmarked = "String.IsEmpty(Window(home).Property(lm.np.queue))"
     assert [(way.get("condition"), way.text) for way in back.iter("onback")] == [(unmarked, "708"), ("!" + unmarked, "Action(PreviousMenu)"), ("!" + unmarked, "SetFocus($VAR[LM_QueueFrom])")]
-    came_from = next(found for path in (skin_built / "uhd").glob("*.xml") for found in ET.parse(path).getroot().findall("variable") if found.get("name") == "LM_QueueFrom")
+    came_from = next(found for path in (skin_built / "xml").glob("*.xml") for found in ET.parse(path).getroot().findall("variable") if found.get("name") == "LM_QueueFrom")
     assert [(value.get("condition"), value.text) for value in came_from] == [("$EXP[lm_bar_radio] + !$EXP[lm_queue_behind]", "8000"), (None, "8008")], "an emptied queue under a station has no button"
     clear = "ClearProperty(lm.np.queue,home)"
     assert clear not in [node.text for node in window.findall("onload")], "the mark has to last as long as the queue is open"
@@ -155,7 +155,7 @@ def test_back_from_the_queue_leads_to_where_it_was_opened(skin_built):
 
 
 def test_the_open_queue_has_an_arrow_that_closes_it_like_back(skin_built):
-    window = ET.parse(skin_built / "uhd/MyPlaylist.xml").getroot()
+    window = ET.parse(skin_built / "xml/MyPlaylist.xml").getroot()
     queue = next(control for control in window.iter("control") if control.get("id") == "7100")
     arrow = next(control for control in queue.iter("control") if control.get("id") == "912")
     unmarked = "String.IsEmpty(Window(home).Property(lm.np.queue))"
@@ -166,10 +166,9 @@ def test_the_open_queue_has_an_arrow_that_closes_it_like_back(skin_built):
     assert "lexmedia/icons/KeyboardArrowDown.png" in [texture.text for texture in queue.iter("texture")]
 
 
-@pytest.mark.parametrize("canvas", ["xml", "uhd"])
-def test_the_queue_stays_open_when_the_pointer_leaves_it(skin_built, canvas):
+def test_the_queue_stays_open_when_the_pointer_leaves_it(skin_built):
     """The pointer beside the list takes the focus from it; only the way up to the playing screen and leaving the window close the queue."""
-    window = ET.parse(skin_built / canvas / "MyPlaylist.xml").getroot()
+    window = ET.parse(skin_built / "xml" / "MyPlaylist.xml").getroot()
     controls = {control.get("id"): control for control in window.iter("control")}
     empty = "String.IsEmpty(Window(home).Property(lm.queue.open))"
     slides = [move.get("condition") for move in controls["7001"].findall("animation[@effect='slide']")]
@@ -193,12 +192,12 @@ def test_the_open_queue_gets_its_focus_back_when_the_pointer_took_it(skin_built)
     assert (timer.findtext("start"), timer.findtext("stop")) == (lost, f"![{lost}] | {again}"), "a pointer that keeps moving takes the focus again"
     songs = "Integer.IsGreater(Container(50).NumItems,0)"
     assert [(way.get("condition"), way.text) for way in timer.findall("onstart")] == [(songs, "SetFocus(50)"), (f"!{songs}", "SetFocus(911)")]
-    window = ET.parse(skin_built / "uhd/MyPlaylist.xml").getroot()
+    window = ET.parse(skin_built / "xml/MyPlaylist.xml").getroot()
     assert not window.find(".//control[@id='704']").findall("onfocus")
 
 
-def the_bar(built, canvas):
-    return next(include for path in (built / canvas).glob("*.xml") for include in ET.parse(path).getroot().findall("include") if include.get("name") == "LM_MiniPlayer")
+def the_bar(built):
+    return next(include for path in (built / "xml").glob("*.xml") for include in ET.parse(path).getroot().findall("include") if include.get("name") == "LM_MiniPlayer")
 
 
 def lit(bar, number):
@@ -207,11 +206,10 @@ def lit(bar, number):
     return group.find(f"control[@id='{number}']"), [child for child in group.findall("control[@type='image']") if child.findtext("visible") == f"Control.HasFocus({number})"]
 
 
-@pytest.mark.parametrize("canvas", ["xml", "uhd"])
 @pytest.mark.parametrize("number", [str(number) for number in range(8000, 8009)])
-def test_a_button_of_the_bar_is_lit_by_the_same_focus_as_its_icon(skin_built, canvas, number):
+def test_a_button_of_the_bar_is_lit_by_the_same_focus_as_its_icon(skin_built, number):
     """Kodi can leave a button's own focus flag on when the pointer went from a list under the bar to the button; Control.HasFocus tells the truth."""
-    button, light = lit(the_bar(skin_built, canvas), number)
+    button, light = lit(the_bar(skin_built), number)
     assert [button.find(look) is not None and not button.findtext(look) for look in ("texturefocus", "texturenofocus")] == [True, True]
     assert len(light) == 1
     assert [light[0].findtext(side) for side in ("left", "top", "width", "height")] == [button.findtext(side) for side in ("left", "top", "width", "height")]
@@ -231,7 +229,7 @@ def coated(top, bottom, share):
 def test_the_focus_on_the_body_of_the_bar_shows_in_every_theme(skin_built):
     from builder.tokens import tokens
     from lexmedia.palette import channels
-    bar = the_bar(skin_built, "uhd")
+    bar = the_bar(skin_built)
     (_, coat), (_, (focus,)) = bar.findall("definition/control/control[@type='image']")[:2], lit(bar, "8000")
     (role, share), (focus_role, focus_share) = tint(coat), tint(focus)
     assert (role, focus_role) == ("text", "text")
@@ -251,13 +249,13 @@ def test_the_focus_on_the_body_of_the_bar_shows_in_every_theme(skin_built):
 @pytest.mark.parametrize("number,end,click", [("8005", "lm_queue_first", "PlayerControl(Previous)"), ("8002", "lm_queue_last", "PlayerControl(Next)")])
 def test_next_and_previous_keep_the_focus_at_the_ends_of_the_queue(skin_built, number, end, click):
     """A disabled button cannot hold the focus, so a press that led to the end of the queue left nothing focused."""
-    button, _ = lit(the_bar(skin_built, "uhd"), number)
+    button, _ = lit(the_bar(skin_built), number)
     assert button.find("enable") is None
     step = "-1" if number == "8005" else "1"
     assert [(way.get("condition"), way.text) for way in button.findall("onclick")] == [
         (f"Player.HasAudio + [PVR.IsPlayingRadio | ![$EXP[{end}]]]", click),
         (f"$EXP[lm_idle] + !$EXP[lm_idle_radio] + ![$EXP[{end}]]", f"NotifyAll(script.lexmedia,music_resume|{step})")]
-    colours = next(found for path in (skin_built / "uhd").glob("*.xml") for found in ET.parse(path).getroot().findall("variable") if found.get("name") == f"LM_MiniColour_{number}")
+    colours = next(found for path in (skin_built / "xml").glob("*.xml") for found in ET.parse(path).getroot().findall("variable") if found.get("name") == f"LM_MiniColour_{number}")
     at_the_end = f"!PVR.IsPlayingRadio + $EXP[{end}]"
     faint = [(value.get("condition"), re.search(r"_([A-Za-z]+)\]?$", value.text)[1]) for value in colours.findall("value")][:4]
     station = "$EXP[lm_idle_radio]"

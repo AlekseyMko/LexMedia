@@ -34,7 +34,7 @@
 					<control type="image">
 						<width>{{432}}</width>
 						<height>{{64}}</height>
-						<texture border="{{12}}" colordiffuse="$VAR[LM_SheetFill]">lexmedia/[[canvas]]/box12.png</texture>
+						<texture border="{{12}}" colordiffuse="$VAR[LM_SheetFill]">lexmedia/xml/box12.png</texture>
 						<visible>[[focus]]</visible>
 					</control>
 					</repeat>
@@ -43,7 +43,7 @@
 						<top>{{10}}</top>
 						<width>{{44}}</width>
 						<height>{{44}}</height>
-						<texture border="{{10}}" colordiffuse="lm_surfaceHigh">lexmedia/[[canvas]]/box10.png</texture>
+						<texture border="{{10}}" colordiffuse="lm_surfaceHigh">lexmedia/xml/box10.png</texture>
 						<visible>String.IsEmpty(ListItem.Icon)</visible>
 					</control>
 					<control type="image">
@@ -69,7 +69,7 @@
 						<control type="image">
 							<width>{{44}}</width>
 							<height>{{44}}</height>
-							<texture colordiffuse="A6000000">lexmedia/[[canvas]]/mask_mini.png</texture>
+							<texture colordiffuse="A6000000">lexmedia/xml/mask_mini.png</texture>
 						</control>
 						<control type="group">
 							<left>{{13}}</left>

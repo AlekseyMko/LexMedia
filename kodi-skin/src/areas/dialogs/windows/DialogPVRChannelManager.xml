@@ -33,7 +33,7 @@
 			<onright condition="Integer.IsGreater(Container(20).NumItems,0)">9002</onright>
 			<onright>9000</onright>
 			<scrolltime tween="cubic" easing="out">200</scrolltime>
-			[[piece("rows", canvas, list=20, w=480, icon="$INFO[ListItem.Property(icon)]", text="$INFO[ListItem.Property(Number),, - ]$INFO[ListItem.Property(Name)]", changed="!String.IsEmpty(ListItem.Property(Changed))", dim="String.IsEmpty(ListItem.Property(ActiveChannel))", locked="!String.IsEmpty(ListItem.Property(ParentalLocked))")]]
+			[[piece("rows", list=20, w=480, icon="$INFO[ListItem.Property(icon)]", text="$INFO[ListItem.Property(Number),, - ]$INFO[ListItem.Property(Name)]", changed="!String.IsEmpty(ListItem.Property(Changed))", dim="String.IsEmpty(ListItem.Property(ActiveChannel))", locked="!String.IsEmpty(ListItem.Property(ParentalLocked))")]]
 		</control>
 		<control type="grouplist" id="9002">
 			<left>{{592}}</left>
@@ -59,41 +59,41 @@
 			<control type="radiobutton" id="7">
 				<description>Channel activated</description>
 				<width>{{348}}</width>
-				[[piece("face", canvas, h=48, radius=12, rest="01000000")]]
-				[[piece("switch", canvas, w=348)]]
+				[[piece("face", h=48, radius=12, rest="01000000")]]
+				[[piece("switch", w=348)]]
 				<label>$LOCALIZE[19074]</label>
 			</control>
 			<control type="edit" id="8">
 				<description>Channel name</description>
 				<width>{{348}}</width>
-				[[piece("face", canvas, h=48, radius=12, rest="01000000")]]
+				[[piece("face", h=48, radius=12, rest="01000000")]]
 				<label>$LOCALIZE[19201]</label>
 			</control>
 			<control type="button" id="9">
 				<description>Channel logo</description>
 				<width>{{348}}</width>
-				[[piece("face", canvas, h=48, radius=12, rest="01000000")]]
+				[[piece("face", h=48, radius=12, rest="01000000")]]
 				<label>$LOCALIZE[19202]</label>
 			</control>
 			<control type="radiobutton" id="12">
 				<description>EPG activated</description>
 				<width>{{348}}</width>
-				[[piece("face", canvas, h=48, radius=12, rest="01000000")]]
-				[[piece("switch", canvas, w=348)]]
+				[[piece("face", h=48, radius=12, rest="01000000")]]
+				[[piece("switch", w=348)]]
 				<label>$LOCALIZE[19206]</label>
 			</control>
 			<control type="spincontrolex" id="13">
 				<description>EPG source</description>
 				<width>{{348}}</width>
-				[[piece("face", canvas, h=48, radius=12, rest="01000000")]]
-				[[piece("spin", canvas)]]
+				[[piece("face", h=48, radius=12, rest="01000000")]]
+				[[piece("spin")]]
 				<label>$LOCALIZE[19200]</label>
 			</control>
 			<control type="radiobutton" id="14">
 				<description>Parental locked</description>
 				<width>{{348}}</width>
-				[[piece("face", canvas, h=48, radius=12, rest="01000000")]]
-				[[piece("switch", canvas, w=348)]]
+				[[piece("face", h=48, radius=12, rest="01000000")]]
+				[[piece("switch", w=348)]]
 				<label>$LOCALIZE[19267]</label>
 			</control>
 		</control>

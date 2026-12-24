@@ -5,14 +5,14 @@
 		<control type="image">
 			<width>{{w}}</width>
 			<height>{{48}}</height>
-			<texture border="{{12}}" colordiffuse="$VAR[LM_SheetHigh]">lexmedia/[[canvas]]/box12.png</texture>
+			<texture border="{{12}}" colordiffuse="$VAR[LM_SheetHigh]">lexmedia/xml/box12.png</texture>
 			<visible>[[changed]]</visible>
 		</control>
 		<repeat f="(1,) if look == 'focused' else ()">
 		<control type="image">
 			<width>{{w}}</width>
 			<height>{{48}}</height>
-			<texture border="{{12}}" colordiffuse="$VAR[LM_SheetFill]">lexmedia/[[canvas]]/box12.png</texture>
+			<texture border="{{12}}" colordiffuse="$VAR[LM_SheetFill]">lexmedia/xml/box12.png</texture>
 			<visible>Control.HasFocus([[list]])</visible>
 		</control>
 		</repeat>

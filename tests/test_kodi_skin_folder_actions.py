@@ -12,7 +12,7 @@ def test_grouping_view_only_applies_outside_folders(monkeypatch):
     from builder import assemble, template
 
     sheet = skin / "src/areas/library/windows/Custom_1142_LexMediaSheet.xml"
-    window = ET.fromstring(template.fill(sheet.read_text(), assemble.names("xml"), "xml"))
+    window = ET.fromstring(template.fill(sheet.read_text(), assemble.names()))
     group = window.find(".//control[@id='740']")
     assert group.findtext("control[@id='7490']/visible") == "!$EXP[lm_folders]"
     rows = {row.findtext("param[@name='id']"): row for row in group.findall("include")}
