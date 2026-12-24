@@ -425,13 +425,9 @@
 					<textcolor>lm_textMuted</textcolor>
 					<label>$VAR[LM_EmptyText]</label>
 				</control>
-				<include content="LM_StatePill">
+				<include content="LM_FilesPill">
 					<param name="id">992</param>
-					<param name="left">{{510}}</param>
 					<param name="top">{{424}}</param>
-					<param name="label">$LOCALIZE[744]</param>
-					<param name="icon">lexmedia/icons/Folder.png</param>
-					<param name="click">LexMedia(files)</param>
 					<param name="visible">$EXP[lm_library_empty]</param>
 					<param name="up">302</param>
 				</include>

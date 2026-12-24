@@ -1225,8 +1225,6 @@
 
 	<include name="LM_StatePill">
 		<description>A 300 by 40 dp action on an empty page. Down from the last action reaches the mini player.</description>
-		<param name="focus">noop</param>
-		<param name="focus2">noop</param>
 		<param name="left">{{490}}</param>
 		<param name="up">noop</param>
 		<param name="down">noop</param>
@@ -1259,8 +1257,6 @@
 					<onleft>9000</onleft>
 					<onright>noop</onright>
 					<onfocus>ClearProperty(lm.menu,home)</onfocus>
-					<onfocus>$PARAM[focus]</onfocus>
-					<onfocus>$PARAM[focus2]</onfocus>
 					<onclick>$PARAM[click]</onclick>
 					<onclick>$PARAM[then]</onclick>
 				</control>
@@ -2044,8 +2040,8 @@
 		<value condition="$EXP[lm_pl_row_focus]">$VAR[LM_FocusInk]</value>
 		<value>lm_textMuted</value>
 	</variable>
-	<include name="LM_PlaylistChip">
-		<description>A button of the playlist page: the chip of the header with its icon, no arrow. The group before it holds the icon, the one after it the gap.</description>
+	<include name="LM_IconChip">
+		<description>The chip of the header with its icon and no arrow, as wide as its text. The group before it holds the icon. Children of a horizontal list with a gap of minus 20 dp. The caller nests the ways of the button.</description>
 		<param name="tint">lm_surfaceHigh</param>
 		<param name="visible">true</param>
 		<param name="enable">true</param>
@@ -2099,15 +2095,70 @@
 				<label>$PARAM[label]</label>
 				<enable>$PARAM[enable]</enable>
 				<visible>$PARAM[visible]</visible>
-				<onup>9980</onup>
+				<nested/>
+				<onup>noop</onup>
+				<ondown>noop</ondown>
 				<onleft>noop</onleft>
 				<onright>noop</onright>
-				<include content="LM_DownToMiniPlayer"><param name="when">Integer.IsEqual(Container(1350).NumItems,0)</param></include>
-				<ondown condition="Integer.IsEqual(Container(1350).NumItems,0)">noop</ondown>
-				<ondown>1350</ondown>
 				<onfocus>ClearProperty(lm.menu,home)</onfocus>
 				<onclick>$PARAM[click]</onclick>
 			</control>
+		</definition>
+	</include>
+	<include name="LM_FilesPill">
+		<description>The button of an empty screen that opens Files, in the middle under the text that says so.</description>
+		<param name="visible">true</param>
+		<param name="focus">noop</param>
+		<param name="focus2">noop</param>
+		<definition>
+			<control type="grouplist">
+				<left>{{88}}</left>
+				<top>$PARAM[top]</top>
+				<width>{{1144}}</width>
+				<height>{{40}}</height>
+				<orientation>horizontal</orientation>
+				<align>center</align>
+				<itemgap>{{-20}}</itemgap>
+				<visible>$PARAM[visible]</visible>
+				<include content="LM_IconChip">
+					<param name="id">$PARAM[id]</param>
+					<param name="before">$PARAM[id]1</param>
+					<param name="icon">lexmedia/icons/Folder.png</param>
+					<param name="label">$LOCALIZE[744]</param>
+					<param name="tint">lm_primaryRest</param>
+					<param name="visible">$PARAM[visible]</param>
+					<param name="click">LexMedia(files)</param>
+					<include content="LM_PageBack"/>
+					<onup>$PARAM[up]</onup>
+					<include content="LM_DownToMiniPlayer"/>
+					<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
+					<onleft>9000</onleft>
+					<onfocus>$PARAM[focus]</onfocus>
+					<onfocus>$PARAM[focus2]</onfocus>
+				</include>
+			</control>
+		</definition>
+	</include>
+	<include name="LM_PlaylistChip">
+		<description>A button of the playlist page. The group after it holds the gap.</description>
+		<param name="tint">lm_surfaceHigh</param>
+		<param name="visible">true</param>
+		<param name="enable">true</param>
+		<definition>
+			<include content="LM_IconChip">
+				<param name="id">$PARAM[id]</param>
+				<param name="before">$PARAM[before]</param>
+				<param name="icon">$PARAM[icon]</param>
+				<param name="label">$PARAM[label]</param>
+				<param name="tint">$PARAM[tint]</param>
+				<param name="visible">$PARAM[visible]</param>
+				<param name="enable">$PARAM[enable]</param>
+				<param name="click">$PARAM[click]</param>
+				<onup>9980</onup>
+				<include content="LM_DownToMiniPlayer"><param name="when">Integer.IsEqual(Container(1350).NumItems,0)</param></include>
+				<ondown condition="Integer.IsEqual(Container(1350).NumItems,0)">noop</ondown>
+				<ondown>1350</ondown>
+			</include>
 			<control type="group" id="$PARAM[after]">
 				<width>{{47.67}}</width>
 				<height>{{40}}</height>

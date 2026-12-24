@@ -32,13 +32,28 @@ def goes_to(skin_built, area, action, *true):
 
 def pill(window, ident):
     return next({one.get("name"): one.text for one in item.findall("param")} for item in window.iter("include")
-                if item.get("content") == "LM_StatePill" and item.findtext("param[@name='id']") == ident)
+                if item.get("content") == "LM_FilesPill" and item.findtext("param[@name='id']") == ident)
+
+
+def shared(skin_built, name):
+    return ET.parse(skin_built / "xml/Includes_LexMedia_Library.xml").find(f"include[@name='{name}']")
+
+
+def test_the_button_opens_files_and_is_as_wide_as_its_text_in_the_middle(skin_built):
+    row = shared(skin_built, "LM_FilesPill").find("definition/control")
+    texts = ET.parse(skin_built / "xml/Home.xml").find(".//control[@id='5000']/control[@id='140']/control[@type='label']")
+    assert (row.get("type"), row.findtext("align")) == ("grouplist", "center")
+    assert [row.findtext(side) for side in ("left", "width")] == [texts.findtext(side) for side in ("left", "width")], "under the middle of the text above it"
+    chip, = row.findall("include[@content='LM_IconChip']")
+    given = {one.get("name"): one.text for one in chip.findall("param")}
+    assert (given["label"], given["icon"], given["click"]) == ("$LOCALIZE[744]", "lexmedia/icons/Folder.png", "NotifyAll(script.lexmedia,files)")
+    assert next(shared(skin_built, "LM_IconChip").iter("width")).text == "30"
+    assert shared(skin_built, "LM_IconChip").findtext(".//control[@type='button']/width") == "auto"
 
 
 def test_empty_home_has_a_button_that_opens_files(skin_built):
     home = ET.parse(skin_built / "xml/Home.xml").getroot()
-    button = pill(home.find(".//control[@id='5000']/control[@id='140']"), "141")  # Right from the side menu goes to 5000
-    assert (button["label"], button["icon"], button["click"]) == ("$LOCALIZE[744]", "lexmedia/icons/Folder.png", "NotifyAll(script.lexmedia,files)")
+    assert pill(home.find(".//control[@id='5000']/control[@id='140']"), "141")  # Right from the side menu goes to 5000
 
 
 def test_the_button_is_on_the_way_down_from_the_chips_and_back_up(skin_built):
@@ -68,8 +83,7 @@ def test_the_first_focus_does_not_come_back_from_a_chip(skin_built):
     timer = source_timers()["lm_first_focus"]
     assert not holds(timer.findtext("start"), *moved) and not holds(pending_condition(timer), *moved)
     button = pill(ET.parse(skin_built / "xml/Home.xml").getroot(), "141")
-    shared = next(one for one in ET.parse(skin_built / "xml/Includes_LexMedia_Library.xml").iter("include") if one.get("name") == "LM_StatePill")
-    focused = [button.get(one.text[7:-1]) for one in shared.iter("onfocus") if one.text.startswith("$PARAM[")]
+    focused = [button.get(one.text[7:-1]) for one in shared(skin_built, "LM_FilesPill").iter("onfocus") if one.text.startswith("$PARAM[")]
     assert focused == ["SetProperty(lm.row,141,home)", "SetProperty(lm.home.row,141,home)"]
 
 
@@ -101,7 +115,6 @@ def test_a_library_shows_a_filter_only_when_there_is_one_and_files_when_it_is_em
     window = library(skin_built)
     empty = next(group for group in window.iter("control") if any(one.text == "$VAR[LM_EmptyIcon]" for one in group.findall("control/texture")))
     button = pill(empty, "992")
-    assert (button["label"], button["icon"], button["click"]) == ("$LOCALIZE[744]", "lexmedia/icons/Folder.png", "NotifyAll(script.lexmedia,files)")
     assert holds(empty.findtext("visible"), LIBRARY, *true) == (icon is not None)
     assert holds(button["visible"], *true) == files
     if icon:

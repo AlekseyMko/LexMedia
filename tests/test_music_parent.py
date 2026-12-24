@@ -15,7 +15,7 @@ def test_playlist_header_has_distinct_navigation_ids_including_spacers():
     source = (ROOT / 'src/areas/library/windows/Custom_1143_LexMediaPlaylist.xml').read_text()
     page = ET.fromstring(fill(source, names('xml'), 'xml'))
     chips = page.findall(".//control[@id='1300']/include[@content='LM_PlaylistChip']")
-    parts = includes('library').findall("include[@name='LM_PlaylistChip']/definition/control")
+    parts = [part for name in ('LM_IconChip', 'LM_PlaylistChip') for part in includes('library').findall(f"include[@name='{name}']/definition/control")]
     ids = []
     for chip in chips:
         params = {f"$PARAM[{p.get('name')}]": p.text for p in chip.findall('param')}
