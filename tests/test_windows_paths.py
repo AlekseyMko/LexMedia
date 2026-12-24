@@ -159,6 +159,6 @@ def test_titles_of_two_lines_are_known_by_the_name_of_the_file(areas, monkeypatc
     monkeypatch.setattr(areas.library, "skin_string", lambda name: "1")
     monkeypatch.setattr(areas.library.wrap, "faces", lambda: {"Regular": SimpleNamespace(widths={})})
     monkeypatch.setattr(areas.library.wrap, "Face", lambda widths: SimpleNamespace(width=lambda *args: 999))
-    monkeypatch.setattr(areas.library.kodi, "call", lambda method, params: {"movies": [{"title": "Film", "file": "C:\\Films\\Film.mkv"}]} if method.endswith("GetMovies") else {})
+    monkeypatch.setattr(areas.library.kodi, "call", lambda method, params: {"movies": [{"title": "Two Words", "file": "C:\\Films\\Film.mkv"}]} if method.endswith("GetMovies") else {})
     areas.library.two_lines()
     assert kept["two.rail"] == "Film.mkv"

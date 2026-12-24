@@ -842,7 +842,7 @@
 				<font>lm_title</font>
 				<textcolor>lm_text</textcolor>
 				<label>$VAR[LM_LibraryTitle]</label>
-				<scroll>[["Control.HasFocus($PARAM[id]) + !$EXP[lm_pointer]" if look == "focused" and not two else "false"]]</scroll>
+				<scroll>[["Control.HasFocus($PARAM[id]) + !$EXP[lm_pointer]" if look == "focused" else "false"]]</scroll>
 				<visible>[[one_line(d,rail)]] + !Skin.HasSetting(full_cards)</visible>
 			</control>
 			<control type="label">

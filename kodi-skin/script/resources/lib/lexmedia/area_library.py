@@ -395,7 +395,8 @@ def order(direction):
 
 
 def two_lines(_=""):
-    """Names of the cards whose title takes two lines: the skin cannot measure a text and puts the year under it."""
+    """Names of the cards whose title takes two lines: the skin cannot measure a text and puts the year under it. A longer title stays on one line, which
+    ends in an ellipsis and scrolls under the focus."""
     density = skin_string("density") or "1"
     face = wrap.Face(wrap.faces()["Regular"].widths)
     named = [(file_name(item["file"]), item["title"]) for item in kodi.call("VideoLibrary.GetMovies", {"properties": ["title", "file"]}).get("movies", [])]
@@ -403,9 +404,7 @@ def two_lines(_=""):
         named += [(item["title"], item["title"]) for item in kodi.call(f"VideoLibrary.{method}", {"properties": ["title"]}).get(key, [])]
     for end, widths in CARD.items():
         width = widths[density]
-        put(f"two.{end}", "|".join(name for name, title in named if face.width(title, 14, CARD_STRETCH) > width))
-
-
+        put(f"two.{end}", "|".join(name for name, title in named if len(wrap.lines(face, title, 14, width, CARD_STRETCH)) == 2))
     put("two.density", density)
 
 
