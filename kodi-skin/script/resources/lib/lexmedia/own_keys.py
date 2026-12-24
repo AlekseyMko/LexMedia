@@ -132,9 +132,10 @@ def skin_window():
 
 
 def question(say, ok_chosen, arrows_chosen):
-    """What the keys do, but for the buttons that the viewer has chosen: yes does not change those."""
-    lines = [*([] if ok_chosen else [say["ok"]]), *([] if arrows_chosen else [say["arrows"]]), say["hold_ok"], say["hold_back"]]
-    return "\n\n".join([say["intro"], "\n".join(lines), *([say["stays"]] if ok_chosen or arrows_chosen else []), say["outro"]])
+    """What the keys do, but for the buttons that the viewer has set: the answer does not change those."""
+    intro = [say["intro"], *([say["kept"]] if ok_chosen or arrows_chosen else [])]
+    lines = [say["heading"], *([] if ok_chosen else [say["ok"]]), *([] if arrows_chosen else [say["arrows"]]), say["hold_ok"], say["hold_back"]]
+    return "\n\n".join([" ".join(intro), "\n".join(lines), say["outro"]])
 
 
 def ask(_=""):
@@ -144,7 +145,7 @@ def ask(_=""):
     monitor = xbmc.Monitor()  # it hears only what comes after it is there
     try:
         skin_window().setProperty("lm.asking", "1")
-        yes = xbmcgui.Dialog().yesno(say["title"], text, nolabel=say["no"], yeslabel=say["yes"], defaultbutton=xbmcgui.DLG_YESNO_YES_BTN)
+        yes = xbmcgui.Dialog().yesno(say["title"], text, nolabel="Kodi", yeslabel="LexMedia", defaultbutton=xbmcgui.DLG_YESNO_YES_BTN)
         # Kodi closes the question with a no when it ends or loads the skin again, as after an update. That is no answer.
         if not monitor.waitForAbort(1) and skin_window().getProperty("lm.asking"):
             answer(yes)

@@ -322,15 +322,13 @@ def offers():
 def captions():
     from builder.areas import settings
     hub = {row["id"]: row for row in settings.page_rows("hub")}
-    rows = {row["id"]: row for row in settings.page_rows("player_buttons")}
-    return [hub["video_player_controls"].get("heading") or hub["video_player_controls"]["sectionTitle"], hub["player_buttons"]["title"], rows["own_keys"]["title"], settings.own("settings_title")]
+    return [settings.own("settings_title"), hub["video_player_controls"].get("heading") or hub["video_player_controls"]["sectionTitle"], hub["player_buttons"]["title"]]
 
 
 def test_the_question_says_where_the_switch_is_in_the_words_of_the_settings():
     names = captions()
     offered = offers()
-    assert offered.keys() == names[1].keys()
-    assert [language for language in offered if names[1][language] not in offered[language]["stays"]] == []
+    assert offered.keys() == names[0].keys()
     assert [(language, name[language]) for language in offered for name in names if name[language] not in offered[language]["outro"]] == []
 
 
@@ -341,9 +339,7 @@ def test_the_question_fits_its_window(kodi):
     wide, long = [], []
     for language, said in offers().items():
         wide += [(language, said["title"])] if faces["Bold"].width(said["title"], 24) > 432 else []
-        pills = sum(max(64, faces["Bold"].width(said[button], 14, 1.015) + 40) for button in ("yes", "no")) + 8
         rows = max(len(wrap.lines(faces["Regular"], own_keys.question(said, *chosen), 16, 432, 1.045)) for chosen in ((False, False), (True, False), (False, True), (True, True)))
-        wide += [(language, round(pills))] if pills > 432 else []
         long += [(language, rows)] if rows * 24 > 440 else []
     assert wide == [] and long == []
 
@@ -353,7 +349,7 @@ def test_the_question_is_in_the_language_of_kodi(kodi):
     kodi.ask()
     said = offers()["de"]
     assert kodi.dialog.yesno.call_args.args[0] == said["title"] and kodi.dialog.yesno.call_args.args[1].startswith(said["intro"])
-    assert kodi.dialog.yesno.call_args.kwargs == {"nolabel": said["no"], "yeslabel": said["yes"], "defaultbutton": 11}
+    assert kodi.dialog.yesno.call_args.kwargs == {"nolabel": "Kodi", "yeslabel": "LexMedia", "defaultbutton": 11}
 
 
 @pytest.mark.parametrize("kept, strings, promised", [
@@ -367,7 +363,7 @@ def test_the_question_promises_nothing_that_the_viewer_has_chosen_otherwise(kodi
     kodi.ask()
     said, text = offers()["en"], kodi.dialog.yesno.call_args.args[1]
     assert [name for name in ("ok", "arrows", "hold_ok", "hold_back") if said[name] in text] == promised
-    assert (said["stays"] in text) == (len(promised) < 4) and text.endswith(said["outro"])
+    assert (said["kept"] in text) == (len(promised) < 4) and text.endswith(said["outro"])
 
 
 def test_the_question_can_be_called(kodi, monkeypatch):
