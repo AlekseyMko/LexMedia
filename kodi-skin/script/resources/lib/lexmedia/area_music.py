@@ -565,12 +565,25 @@ def channel(name):
 
 def start_page(path, title, station=""):
     """The head of a page that opens has its title at once; what is read from the rows follows."""
-    tell(page_path=path, page_title=title, page_station=station, page_facts="", page_artist="", page_cover="", page_text="", page_songs="")
+    tell(page_path=path, page_title=title, page_station=station, page_facts="", page_artist="", page_cover="", page_covers="", page_text="", page_songs="")
 
 
 def folder_picture(folder):
-    pictures = (music.slash(folder) + name for name in ("folder.jpg", "cover.jpg"))
-    return next((picture for picture in pictures if xbmcvfs.exists(picture)), "")
+    """The picture Kodi shows for the folder in the grid: the first of the names in its setting, in capitals or not."""
+    found = {name.lower(): name for name in xbmcvfs.listdir(folder)[1]}
+    names = kodi.call("Settings.GetSettingValue", {"setting": "musiclibrary.musicthumbs"}).get("value") or ()
+    return next((music.slash(folder) + found[name.lower()] for name in names if name.lower() in found), "")
+
+
+def page_album():
+    """Whether the songs of the page are one album, and whether each of them has its number there."""
+    names, numbered = set(), True
+    for at, *_ in audio_rows():
+        names.add(label(f"{at}.Album"))
+        numbered = numbered and bool(label(f"{at}.TrackNumber"))
+        if len(names) > 1 or "" in names:
+            return False, False
+    return bool(names), numbered
 
 
 def page(value=""):
@@ -612,12 +625,16 @@ def page(value=""):
         wait_for(lambda: label("Container.FolderPath") != path or label(f"Container({ROWS}).NumItems") not in ("", "0"))
         if label("Container.FolderPath") != path:
             return
+    one_album, numbered = page_album() if native_page else (False, False)
+    if label("Container.FolderPath") != path:
+        return
+    tell(page_covers="" if numbered else "1")
     native = listed_songs() if native_page else []
     native_folders = native_page and any(xbmc.getCondVisibility(f"Container({ROWS}).ListItemAbsolute({row}).IsFolder")
                                          for row in music_rows())
     artists = {song["artist"] for song in native}
     artist = "" if station else (artists.pop() if len(artists) == 1 else "")
-    cover = entry.get("thumbnail") or next((song["cover"] for song in native if song["cover"]), "") or (folder_picture(path) if native_page else "")
+    cover = entry.get("thumbnail") or (folder_picture(path) if native_page else "")
     if label("Container.FolderPath") != path:
         return
     tell(page_artist=artist, page_cover=cover,
@@ -626,7 +643,13 @@ def page(value=""):
     if station and not native and not native_folders:
         give_focus(LISTEN)
         return
-    tell(page_facts=music.facts("" if station else label(f"Container({ROWS}).ListItemAbsolute({music_rows().start}).Year"), len(native), label("Container.TotalTime"), words))
+    first = f"Container({ROWS}).ListItemAbsolute({music_rows().start})"
+    tell(page_facts=music.facts(label(f"{first}.Year") if one_album and not station else "", len(native), label("Container.TotalTime"), words))
+    if one_album and not cover:
+        wait_for(lambda: label("Container.FolderPath") != path or label(f"{first}.Art(thumb)"))  # Kodi reads the covers after the list is there
+        cover = next((song["cover"] for song in listed_songs() if song["cover"]), "")
+        if label("Container.FolderPath") == path:
+            tell(page_cover=cover)
 
 
 def restore(owner=""):

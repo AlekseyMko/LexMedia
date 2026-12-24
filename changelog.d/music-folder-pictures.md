@@ -1,0 +1,2 @@
+- The page of a music folder shows the folder's own picture, the same as in the grid. It used to show the cover of one of the songs, not always the same one.
+- Songs in a folder show their covers unless the folder is one album with track numbers. Songs without a number used to have an empty space there.
