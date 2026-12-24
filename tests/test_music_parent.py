@@ -8,12 +8,12 @@ from builder.template import fill
 
 def includes(area):
     source = (ROOT / 'src/areas' / area / 'includes.xml').read_text()
-    return ET.fromstring(fill(source, names('xml'), 'xml'))
+    return ET.fromstring(fill(source, names()))
 
 
 def test_playlist_header_has_distinct_navigation_ids_including_spacers():
     source = (ROOT / 'src/areas/library/windows/Custom_1143_LexMediaPlaylist.xml').read_text()
-    page = ET.fromstring(fill(source, names('xml'), 'xml'))
+    page = ET.fromstring(fill(source, names()))
     chips = page.findall(".//control[@id='1300']/include[@content='LM_PlaylistChip']")
     parts = [part for name in ('LM_IconChip', 'LM_PlaylistChip') for part in includes('library').findall(f"include[@name='{name}']/definition/control")]
     ids = []

@@ -15,7 +15,7 @@ LAST, READY = (f"String.IsEmpty(Window(home).Property(lm.p.{name}))" for name in
 
 @pytest.fixture(scope="module")
 def page(skin_built):
-    return window(skin_built, "xml", "Custom_1141_LexMediaPage.xml")
+    return window(skin_built, "Custom_1141_LexMediaPage.xml")
 
 
 def test_every_control_of_the_page_steps_down_the_pile(page):

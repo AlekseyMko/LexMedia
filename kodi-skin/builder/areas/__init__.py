@@ -27,11 +27,11 @@ def collected(attribute):
     return merged(attribute.lower(), ((area, getattr(module(area), attribute)) for area in AREAS))
 
 
-def canvas_textures(scale, px):
-    """White shapes as alpha arrays, drawn for one canvas: {name: alpha}."""
-    return merged("texture", ((area, module(area).canvas_textures(scale, px)) for area in AREAS))
+def shape_textures(px):
+    """White shapes as alpha arrays, drawn at the size they are shown: {name: alpha}."""
+    return merged("texture", ((area, module(area).shape_textures(px)) for area in AREAS))
 
 
 def textures():
-    """Pictures that serve both canvases: {name: RGBA}."""
+    """Pictures that Kodi scales: {name: RGBA}."""
     return merged("texture", ((area, module(area).textures()) for area in AREAS))

@@ -30,7 +30,7 @@
 				<onleft>Action(Back)</onleft>
 				<onright>noop</onright>
 				<repeat id,label,setting="(7,25001,'general.addonforeignfilter'),(8,24999,'general.addonbrokenfilter')">
-				[[piece("switch_pill", canvas, own=True, id=id, after=5000 + id, pill=20, label="$LOCALIZE[" + str(label) + "]", on="System.GetBool(" + setting + ")", up="noop", down=50, ink="lm_text", focus_ink="$VAR[LM_FocusInk]", rest="lm_surfaceHigh", focus="$VAR[LM_FocusFill]")]]
+				[[piece("switch_pill", own=True, id=id, after=5000 + id, pill=20, label="$LOCALIZE[" + str(label) + "]", on="System.GetBool(" + setting + ")", up="noop", down=50, ink="lm_text", focus_ink="$VAR[LM_FocusInk]", rest="lm_surfaceHigh", focus="$VAR[LM_FocusFill]")]]
 				</repeat>
 				<repeat id,label="(9,'$LOCALIZE[24034]'),(5,'$LOCALIZE[10004]')">
 				<control type="button" id="[[id]]">

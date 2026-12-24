@@ -159,7 +159,7 @@
 						<texture colordiffuse="[[ink]]">lexmedia/icons/Check.png</texture>
 						<visible>[[chosen]] + ![[toggle]]</visible>
 					</control>
-					[[piece("switch_image", canvas, x=432 - 12 - SWITCH[0], y=30 - SWITCH[1] / 2, on=chosen, ink=ink, seen=" + " + toggle)]]
+					[[piece("switch_image", x=432 - 12 - SWITCH[0], y=30 - SWITCH[1] / 2, on=chosen, ink=ink, seen=" + " + toggle)]]
 				</[[look]]layout>
 				</repeat>
 				[[sheet_rows('panel', 60)]]

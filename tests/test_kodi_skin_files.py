@@ -9,15 +9,14 @@ SKIN = Path(__file__).resolve().parents[1] / "kodi-skin"
 AREAS = SKIN / "src/areas"
 
 
-def generated(path, canvas):
+def generated(path):
     from builder.assemble import names
     from builder.template import fill
-    return ET.fromstring(fill((AREAS / path).read_text(), names(canvas), canvas))
+    return ET.fromstring(fill((AREAS / path).read_text(), names()))
 
 
-@pytest.mark.parametrize("canvas", ["xml", "uhd"])
-def test_native_files_playing_labels_keep_their_normal_and_focused_ink(canvas):
-    shared = generated("shared/includes.xml", canvas)
+def test_native_files_playing_labels_keep_their_normal_and_focused_ink():
+    shared = generated("shared/includes.xml")
     listing = shared.find("include[@name='LM_FilesList']/definition/control[@type='list']")
     for layout in ("itemlayout", "focusedlayout"):
         labels = listing.findall(f"{layout}/control[@type='label']")
@@ -26,9 +25,8 @@ def test_native_files_playing_labels_keep_their_normal_and_focused_ink(canvas):
             assert node.findtext("selectedcolor") == node.findtext("textcolor")
 
 
-@pytest.mark.parametrize("canvas", ["xml", "uhd"])
-def test_files_is_in_every_rail_order_even_with_an_empty_library(canvas):
-    shared = generated("shared/includes.xml", canvas)
+def test_files_is_in_every_rail_order_even_with_an_empty_library():
+    shared = generated("shared/includes.xml")
     orders = [node for node in shared.findall("include") if node.get("name", "").startswith("LM_MenuLibs_")]
     assert orders
     for order in orders:
@@ -72,16 +70,15 @@ def test_files_chooser_opens_kodi_source_roots(monkeypatch, choice, active, expe
         ]
 
 
-@pytest.mark.parametrize("canvas", ["xml", "uhd"])
 @pytest.mark.parametrize("path,ident", [("library/windows/MyVideoNav.xml", "50"),
                                         ("music/windows/MyMusicNav.xml", "52")])
-def test_files_are_kodis_own_list_and_remain_reachable_above_audio(canvas, path, ident):
-    window = generated(path, canvas)
+def test_files_are_kodis_own_list_and_remain_reachable_above_audio(path, ident):
+    window = generated(path)
     assert ident in window.findtext("views").split(",")
     include = window.find(".//include[@content='LM_FilesList']")
     assert include is not None
     assert include.findtext("param[@name='id']") == ident
-    shared = generated("shared/includes.xml", canvas)
+    shared = generated("shared/includes.xml")
     rows = shared.find(".//include[@name='LM_FilesList']//control[@type='list']")
     assert rows is not None
     assert rows.get("id") == "$PARAM[id]"
@@ -100,9 +97,8 @@ def test_files_are_kodis_own_list_and_remain_reachable_above_audio(canvas, path,
     assert any(node.text == "9000" for node in rows.findall("onleft"))
 
 
-@pytest.mark.parametrize("canvas", ["xml", "uhd"])
-def test_native_music_files_are_distinguished_from_custom_music_pages(canvas):
-    music = generated("music/windows/MyMusicNav.xml", canvas)
+def test_native_music_files_are_distinguished_from_custom_music_pages():
+    music = generated("music/windows/MyMusicNav.xml")
     include = music.find(".//include[@content='LM_FilesList']")
     assert include is not None
     assert include.findtext("param[@name='visible']") == "$EXP[lm_music_files]"
@@ -147,8 +143,7 @@ def test_restoring_a_music_page_exits_files_mode(monkeypatch, owner):
         home.setProperty.assert_any_call("lm.music.files", "")
 
 
-@pytest.mark.parametrize("canvas", ["xml", "uhd"])
-def test_set_content_labels_stop_before_the_switch(skin_built, canvas):
-    row = ET.parse(skin_built / canvas / "DialogSettings.xml").find(".//control[@type='radiobutton'][@id='8']")
+def test_set_content_labels_stop_before_the_switch(skin_built):
+    row = ET.parse(skin_built / "xml" / "DialogSettings.xml").find(".//control[@type='radiobutton'][@id='8']")
     inset = float(row.findtext("textoffsetx"))
     assert 0 < float(row.findtext("textwidth", "0")) <= float(row.findtext("radioposx")) - 2 * inset

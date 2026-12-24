@@ -17,7 +17,7 @@
 			<onright condition="Container(9500).Hasfocus(1)">9501</onright>
 			<onright>2</onright>
 			<scrolltime tween="cubic" easing="out">200</scrolltime>
-			[[piece("rows", canvas, list=9500, w=settings_pane_width, icon="", text="$INFO[ListItem.Label]", changed="false", dim="false", locked="false")]]
+			[[piece("rows", list=9500, w=settings_pane_width, icon="", text="$INFO[ListItem.Label]", changed="false", dim="false", locked="false")]]
 			<content>
 				<item id="1">
 					<label>$LOCALIZE[128]</label>
@@ -47,13 +47,13 @@
 			<visible>Container(9500).Hasfocus(1)</visible>
 			<control type="radiobutton" id="4">
 				<width>{{settings_width}}</width>
-				[[piece("face", canvas, h=48, radius=12, rest="01000000")]]
-				[[piece("switch", canvas, w=settings_width)]]
+				[[piece("face", h=48, radius=12, rest="01000000")]]
+				[[piece("switch", w=settings_width)]]
 				<label>$LOCALIZE[31057]</label>
 			</control>
 			<control type="button" id="5">
 				<width>{{settings_width}}</width>
-				[[piece("face", canvas, h=48, radius=12, rest="01000000")]]
+				[[piece("face", h=48, radius=12, rest="01000000")]]
 				<label>$LOCALIZE[31058]</label>
 			</control>
 		</control>
@@ -73,7 +73,7 @@
 			<visible>Container(9500).Hasfocus(2)</visible>
 			<repeat look="('item','focused')">
 			<[[look]]layout width="{{176}}" height="{{240}}">
-				[[piece("avatar", canvas, x=24, y=16, w=128, add="String.IsEqual(ListItem.Label,$LOCALIZE[20058])", ring="false" if look == "item" else "Control.HasFocus(2)")]]
+				[[piece("avatar", x=24, y=16, w=128, add="String.IsEqual(ListItem.Label,$LOCALIZE[20058])", ring="false" if look == "item" else "Control.HasFocus(2)")]]
 				<control type="label">
 					<left>{{4}}</left>
 					<top>{{156}}</top>

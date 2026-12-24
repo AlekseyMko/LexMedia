@@ -49,7 +49,7 @@
 				<aligny>center</aligny>
 				<texturefocus border="{{12}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/box12.png</texturefocus>
 				<texturenofocus/>
-				[[piece("switch", canvas, w=settings_width, native=True)]]
+				[[piece("switch", w=settings_width, native=True)]]
 				<label>$LOCALIZE[31981]</label>
 				<selected>Skin.HasSetting(panel_on_pause)</selected>
 				<onclick>Skin.ToggleSetting(panel_on_pause)</onclick>

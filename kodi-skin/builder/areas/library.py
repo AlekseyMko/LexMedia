@@ -190,7 +190,8 @@ def without_start(shape, width):
     return out
 
 
-def canvas_textures(scale, px):
+def fine_textures(px):
+    """The shapes of the cards in the libraries, twice as fine as the windows, for a 4K screen. Those of the shelves are not: every one would take four times the memory."""
     put = {}
     for density in (1, 2, 5):
         for rail, end in ((False, ""), (True, "_rail")):
@@ -205,27 +206,30 @@ def canvas_textures(scale, px):
         put[f"face_ring_{COLUMNS[density]}"] = shapes.ring(side, side, side / 2, px(2))
     for density in range(1, 6):
         width, height = size("wide", density)
-        put[f"ring_wide_{density}"] = shapes.ring(px(width), px(height), px(12), px(2))
-    for density in range(1, 6):
-        width, height = size("wide", density)
         put[f"mask_episode_{density}"] = shapes.rounded(px(width), px(height), px(8))
         put[f"ring_episode_{density}"] = shapes.ring(px(width), px(height), px(8), px(2))
-    for name, width, height in ART_TILES:
-        put[f"mask_art_{name}"] = shapes.rounded(px(width), px(height), px(8))
-        put[f"ring_art_{name}"] = shapes.ring(px(width), px(height), px(8), px(2))
-    for name, width, height in ART_PREVIEWS:
-        put[f"mask_ed_{name}"] = shapes.rounded(px(width), px(height), px(4))
     put["mask_row"] = shapes.rounded(px(64), px(96), px(10))
-    put["mask_pl"] = shapes.rounded(px(60), px(90), px(8))
-    put["mask_pl_square"] = shapes.rounded(px(90), px(90), px(8))
     put["mask_row_small"] = shapes.rounded(px(48), px(72), px(10))
     put["mask_row_round"] = shapes.rounded(px(64), px(64), px(32))
     put["mask_row_square"] = shapes.rounded(px(64), px(64), px(8))
     put["mask_tile"] = shapes.rounded(px(card(1, False)[0]), px(100), px(12))
     put["mask_photo"] = shapes.rounded(px(80), px(80), px(40))
+    put["play_start"] = shapes.rounded(px(96), px(48), px(24))[:, :px(48)]
+    return put
+
+
+def shape_textures(px):
+    put = {}
+    for name, width, height in ART_TILES:
+        put[f"mask_art_{name}"] = shapes.rounded(px(width), px(height), px(8))
+        put[f"ring_art_{name}"] = shapes.ring(px(width), px(height), px(8), px(2))
+    for name, width, height in ART_PREVIEWS:
+        put[f"mask_ed_{name}"] = shapes.rounded(px(width), px(height), px(4))
+    put["mask_pl"] = shapes.rounded(px(60), px(90), px(8))
+    put["mask_pl_square"] = shapes.rounded(px(90), px(90), px(8))
     put["pill28"] = shapes.rounded(px(28), px(28), px(8))
     put["pill24"] = shapes.rounded(px(28), px(24), px(12))
-    put["outline"] = shapes.ring(px(60), px(56), px(28), max(1, round(scale)))
+    put["outline"] = shapes.ring(px(60), px(56), px(28), px(1))
     put["outline_focus"] = shapes.ring(px(60), px(56), px(28), px(2))
     whole = shapes.rounded(px(96), px(40), px(20))
     inner = px(2)
@@ -240,6 +244,5 @@ def canvas_textures(scale, px):
         put[f"{name}_clear"] = without_start(shifted[:, ::-1], px(32))
     play = np.zeros((px(48), px(126)))
     play[:, :px(96)] = shapes.rounded(px(96), px(48), px(24))
-    put["play_start"] = play[:, :px(48)]
     put["play_end"] = np.pad(without_start(play, px(48) - 1), ((px(8), px(8)), (0, 0)))
     return put

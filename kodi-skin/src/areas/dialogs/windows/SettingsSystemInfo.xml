@@ -20,7 +20,7 @@
 			<repeat id,label="(95,20037),(94,13277),(96,13279),(97,13280),(98,13281),(99,19191),(100,12389)">
 			<control type="button" id="[[id]]">
 				<width>{{settings_pane_width}}</width>
-				[[piece("face", canvas, h=56, radius=12, rest="01000000")]]
+				[[piece("face", h=56, radius=12, rest="01000000")]]
 				<label>[[ '$LOCALIZE[' + str(label) + ']' ]]</label>
 			</control>
 			</repeat>

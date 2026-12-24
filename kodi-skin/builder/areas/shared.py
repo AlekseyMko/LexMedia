@@ -99,7 +99,7 @@ def spinner():
     return shapes.tinted(shapes.ring(216, 216, 108, 15) * turn)
 
 
-def canvas_textures(scale, px):
+def shape_textures(px):
     put = {}
     for name, dp, radius in (("box6", 20, 6), ("box12", 40, 12), ("box10", 40, 10), ("box16", 52, 16), ("pill40", 44, 20), ("pill48", 52, 24)):
         height = 2 * radius if name.startswith("pill") else dp

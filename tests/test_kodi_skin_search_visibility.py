@@ -11,13 +11,12 @@ LIB = Path(__file__).resolve().parents[1] / "kodi-skin/script/resources/lib"
 sys.path.insert(0, str(LIB))
 
 
-@pytest.mark.parametrize("canvas", ["xml", "uhd"])
-def test_fresh_sidebar_search_focuses_input_without_overriding_detail_return(canvas):
+def test_fresh_sidebar_search_focuses_input_without_overriding_detail_return():
     from builder.assemble import names
     from builder.template import fill
 
     template = LIB.parents[2] / "src/areas/library/windows/Custom_1107_SearchDialog.xml"
-    root = ET.fromstring(fill(template.read_text(), names(canvas), canvas))
+    root = ET.fromstring(fill(template.read_text(), names()))
     assert root.findtext("defaultcontrol[@always='true']") == "2"
     actions = root.findall("onload")
     restore = next(node for node in actions if node.text == "SetFocus($INFO[Window(home).Property(lm.search.focus)])")
@@ -29,13 +28,12 @@ def test_fresh_sidebar_search_focuses_input_without_overriding_detail_return(can
         assert clicks[1].text == f"LexMedia(result,{row - 1000})"
 
 
-@pytest.mark.parametrize("canvas", ["xml", "uhd"])
-def test_the_spinner_turns_while_nothing_is_found_yet_and_no_matches_waits_for_the_end(canvas):
+def test_the_spinner_turns_while_nothing_is_found_yet_and_no_matches_waits_for_the_end():
     from builder.assemble import names
     from builder.template import fill
 
     template = LIB.parents[2] / "src/areas/library/windows/Custom_1107_SearchDialog.xml"
-    root = ET.fromstring(fill(template.read_text(), names(canvas), canvas))
+    root = ET.fromstring(fill(template.read_text(), names()))
     spinner = next(control for control in root.iter("control") if "spinner" in control.findtext("texture", ""))
     typed, nothing = "!String.IsEmpty(Control.GetLabel(2).index(1))", "String.IsEqual(Window(home).Property(lm.q.found),none)"
     built = "String.IsEmpty(Window(home).Property(lm.q.building))"

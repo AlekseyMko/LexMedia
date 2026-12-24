@@ -25,14 +25,14 @@
 				<repeat id,label="(22,'$LOCALIZE[467]'),(12,'$LOCALIZE[21433]'),(16,'$LOCALIZE[21424]'),(17,'$LOCALIZE[21427]'),(18,'$LOCALIZE[21429]'),(19,'$LOCALIZE[31032]'),(23,'$LOCALIZE[21458]')">
 				<control type="button" id="[[id]]">
 					<width>{{432}}</width>
-					[[piece("face", canvas, h=44, radius=12, rest="01000000")]]
+					[[piece("face", h=44, radius=12, rest="01000000")]]
 					<label>[[label]]</label>
 				</control>
 				</repeat>
 				<control type="radiobutton" id="24">
 					<width>{{432}}</width>
-					[[piece("face", canvas, h=44, radius=12, rest="01000000")]]
-					[[piece("switch", canvas, w=432)]]
+					[[piece("face", h=44, radius=12, rest="01000000")]]
+					[[piece("switch", w=432)]]
 					<label>$LOCALIZE[467]: $LOCALIZE[21459]</label>
 				</control>
 			</control>

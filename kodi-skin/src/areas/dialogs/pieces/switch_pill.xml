@@ -30,6 +30,6 @@
 	<width>{{SWITCH[0] + SWITCH_EDGE}}</width>
 	<height>{{2 * pill}}</height>
 	<visible>Control.IsEnabled([[id]])</visible>
-	[[piece("switch_image", canvas, x=0, y=pill - SWITCH[1] / 2, on=on, ink=ink, seen=" + !Control.HasFocus(" + str(id) + ")")]]
-	[[piece("switch_image", canvas, x=0, y=pill - SWITCH[1] / 2, on=on, ink=focus_ink, seen=" + Control.HasFocus(" + str(id) + ")")]]
+	[[piece("switch_image", x=0, y=pill - SWITCH[1] / 2, on=on, ink=ink, seen=" + !Control.HasFocus(" + str(id) + ")")]]
+	[[piece("switch_image", x=0, y=pill - SWITCH[1] / 2, on=on, ink=focus_ink, seen=" + Control.HasFocus(" + str(id) + ")")]]
 </control>

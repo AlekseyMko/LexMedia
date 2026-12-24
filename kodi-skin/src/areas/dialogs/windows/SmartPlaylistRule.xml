@@ -31,17 +31,17 @@
 				<control type="button" id="15">
 					<description>Rule Field</description>
 					<width>{{432}}</width>
-					[[piece("face", canvas, h=48, radius=12, rest="01000000")]]
+					[[piece("face", h=48, radius=12, rest="01000000")]]
 				</control>
 				<control type="button" id="16">
 					<description>Rule operator</description>
 					<width>{{432}}</width>
-					[[piece("face", canvas, h=48, radius=12, rest="01000000")]]
+					[[piece("face", h=48, radius=12, rest="01000000")]]
 				</control>
 				<control type="edit" id="17">
 					<description>Value Button</description>
 					<width>{{432}}</width>
-					[[piece("face", canvas, h=48, radius=12, rest="01000000")]]
+					[[piece("face", h=48, radius=12, rest="01000000")]]
 					<hinttext>$LOCALIZE[31103]</hinttext>
 				</control>
 			</control>

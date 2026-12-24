@@ -2,14 +2,12 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "kodi-skin"))
 
 
-@pytest.mark.parametrize("canvas", ["xml", "uhd"])
-def test_radio_offers_grid_and_station_details(skin_built, canvas):
-    folder = skin_built / canvas
+def test_radio_offers_grid_and_station_details(skin_built):
+    folder = skin_built / "xml"
     window = ET.parse(folder / "MyPVRChannels.xml").getroot()
     assert window.findtext("views") == "50,51,56"
     assert not any("Control.HasFocus(520)" in text for text in window.itertext())

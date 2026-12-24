@@ -120,7 +120,7 @@
 						<visible>[[seen]]</visible>
 					</control>
 					</repeat>
-					[[piece("switch_image", canvas, x=432 - 12 - SWITCH[0], y=24 - SWITCH[1] / 2, on="!String.IsEmpty(ListItem.Property(checked))", ink=ink, seen=" + String.IsEqual(ListItem.Property(kind),exclude)")]]
+					[[piece("switch_image", x=432 - 12 - SWITCH[0], y=24 - SWITCH[1] / 2, on="!String.IsEmpty(ListItem.Property(checked))", ink=ink, seen=" + String.IsEqual(ListItem.Property(kind),exclude)")]]
 				</[[look]]layout>
 				</repeat>
 			</control>

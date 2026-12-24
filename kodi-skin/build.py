@@ -13,7 +13,7 @@ from builder.ways import controls  # noqa: E402
 def main():
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).parent / "build"
     skin = build(out)
-    (out / "ways.json").write_text(json.dumps(controls(skin / "uhd")))
+    (out / "ways.json").write_text(json.dumps(controls(skin / "xml")))
     found = faults(skin)
     print(*found, sep="\n")
     size = sum(file.stat().st_size for file in skin.rglob("*") if file.is_file())

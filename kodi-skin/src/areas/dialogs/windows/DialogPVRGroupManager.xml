@@ -48,7 +48,7 @@
 			<onleft>9000</onleft>
 			<onright>11</onright>
 			<scrolltime tween="cubic" easing="out">200</scrolltime>
-			[[piece("rows", canvas, list=13, w=272, icon="", text="$INFO[ListItem.Label]", changed="false", dim="false", locked="false")]]
+			[[piece("rows", list=13, w=272, icon="", text="$INFO[ListItem.Label]", changed="false", dim="false", locked="false")]]
 		</control>
 		<repeat hid,lid,left,before,after="(21,11,380,13,12),(22,12,672,11,9000)">
 		<control type="grouplist">
@@ -85,7 +85,7 @@
 			<onleft>[[before]]</onleft>
 			<onright>[[after]]</onright>
 			<scrolltime tween="cubic" easing="out">200</scrolltime>
-			[[piece("rows", canvas, list=lid, w=272, icon="$INFO[ListItem.ActualIcon]", text="$INFO[ListItem.ChannelNumberLabel,, - ]$INFO[ListItem.ChannelName]", changed="false", dim="false", locked="false")]]
+			[[piece("rows", list=lid, w=272, icon="$INFO[ListItem.ActualIcon]", text="$INFO[ListItem.ChannelNumberLabel,, - ]$INFO[ListItem.ChannelName]", changed="false", dim="false", locked="false")]]
 		</control>
 		</repeat>
 		<control type="grouplist" id="9000">
@@ -137,7 +137,7 @@
 				<aligny>center</aligny>
 				<texturefocus border="{{24}}" colordiffuse="$VAR[LM_SheetFill]">lexmedia/xml/pill48.png</texturefocus>
 				<texturenofocus border="{{24}}" colordiffuse="$VAR[LM_SheetHigh]">lexmedia/xml/pill48.png</texturenofocus>
-				[[piece("switch", canvas, w=224)]]
+				[[piece("switch", w=224)]]
 				<label>$LOCALIZE[19289]</label>
 				<onup>27</onup>
 				<ondown>28</ondown>

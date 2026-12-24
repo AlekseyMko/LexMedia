@@ -40,7 +40,7 @@
 	<onup>noop</onup>
 	<ondown>[[9000 if buttons else 20]]</ondown>
 </control>
-[[piece("settings", canvas, h=48, radius=12, rest="01000000", w=sw)]]
+[[piece("settings", h=48, radius=12, rest="01000000", w=sw)]]
 <control type="textbox" id="6">
 	<description>help text</description>
 	<left>{{sx}}</left>
@@ -81,4 +81,4 @@
 	</repeat>
 	<ondown>noop</ondown>
 </control>
-[[ "" if not buttons else piece("pagebuttons", canvas, x=sx + sw - BUTTONS, y=top + height + 8, width=BUTTONS) ]]
+[[ "" if not buttons else piece("pagebuttons", x=sx + sw - BUTTONS, y=top + height + 8, width=BUTTONS) ]]

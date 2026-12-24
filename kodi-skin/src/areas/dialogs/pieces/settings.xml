@@ -1,17 +1,17 @@
 <control type="button" id="7">
 	<description>a row with a value</description>
-	[[piece("face", canvas, h=h, radius=radius, rest=rest, native=native)]]
+	[[piece("face", h=h, radius=radius, rest=rest, native=native)]]
 </control>
 <control type="radiobutton" id="8">
 	<description>a row with a switch</description>
 	<textwidth>{{w-64-2*16}}</textwidth>
-	[[piece("face", canvas, h=h, radius=radius, rest=rest, native=native)]]
-	[[piece("switch", canvas, w=w, native=native)]]
+	[[piece("face", h=h, radius=radius, rest=rest, native=native)]]
+	[[piece("switch", w=w, native=native)]]
 </control>
 <control type="spincontrolex" id="9">
 	<description>a row whose value steps with Left and Right</description>
-	[[piece("face", canvas, h=h, radius=radius, rest=rest, native=native)]]
-	[[piece("spin", canvas, native=native)]]
+	[[piece("face", h=h, radius=radius, rest=rest, native=native)]]
+	[[piece("spin", native=native)]]
 </control>
 <control type="image" id="11">
 	<description>the space between two groups</description>
@@ -20,14 +20,14 @@
 </control>
 <control type="edit" id="12">
 	<description>a row with a text</description>
-	[[piece("face", canvas, h=h, radius=radius, rest=rest, native=native)]]
+	[[piece("face", h=h, radius=radius, rest=rest, native=native)]]
 </control>
 <control type="sliderex" id="13">
 	<description>a row with a slider</description>
-	[[piece("face", canvas, h=h, radius=radius, rest=rest, native=native)]]
+	[[piece("face", h=h, radius=radius, rest=rest, native=native)]]
 	<sliderwidth>{{160}}</sliderwidth>
 	<sliderheight>{{20}}</sliderheight>
-	[[piece("bar", canvas)]]
+	[[piece("bar")]]
 </control>
 <control type="label" id="14">
 	<description>heading of a group</description>
@@ -39,7 +39,7 @@
 </control>
 <control type="colorbutton" id="15">
 	<description>a row with a colour</description>
-	[[piece("face", canvas, h=h, radius=radius, rest=rest, native=native)]]
+	[[piece("face", h=h, radius=radius, rest=rest, native=native)]]
 	<colorwidth>{{48}}</colorwidth>
 	<colorheight>{{28}}</colorheight>
 	<colorposx>{{w-64}}</colorposx>

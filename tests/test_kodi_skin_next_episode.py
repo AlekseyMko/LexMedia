@@ -1475,9 +1475,9 @@ def test_the_page_below_takes_no_focus_from_the_page_of_the_next_episode(kodi, m
 
 # what the skin does without the helper
 
-def window(built, canvas, name):
+def window(built, name):
     """The window with its includes in place, as Kodi has it once it has read the skin."""
-    includes = {node.get("name"): node for file in (built / canvas).glob("Includes*.xml") for node in ET.parse(file).getroot().findall("include") if node.get("name")}
+    includes = {node.get("name"): node for file in (built / "xml").glob("Includes*.xml") for node in ET.parse(file).getroot().findall("include") if node.get("name")}
 
     def brought(include):
         return includes.get(include.get("content") or (include.text or "").strip())
@@ -1501,12 +1501,11 @@ def window(built, canvas, name):
                 copy.extend(resolved(one, given, nested))
                 out.append(copy)
         return out
-    return resolved([ET.parse(built / canvas / name).getroot()], {}, [])[0]
+    return resolved([ET.parse(built / "xml" / name).getroot()], {}, [])[0]
 
 
-@pytest.mark.parametrize("canvas", ["xml", "uhd"])
-def test_the_cover_stands_from_the_frame_the_film_is_gone_and_takes_no_key(skin_built, canvas):
-    root = window(skin_built, canvas, "Custom_1134_LexMediaNextCover.xml")
+def test_the_cover_stands_from_the_frame_the_film_is_gone_and_takes_no_key(skin_built):
+    root = window(skin_built, "Custom_1134_LexMediaNextCover.xml")
     assert root.findtext("visible") == "!String.IsEmpty(Window(home).Property(lm.next.ready)) + !Player.HasVideo"
     assert root.get("type") == "dialog" and root.get("modality") is None, "Kodi makes a dialog with a condition modeless unless it says modal"
     picture = root.find("controls/control")
@@ -1514,9 +1513,8 @@ def test_the_cover_stands_from_the_frame_the_film_is_gone_and_takes_no_key(skin_
     assert root.findall(".//animation") == []
 
 
-@pytest.mark.parametrize("canvas", ["xml", "uhd"])
-def test_the_page_has_two_buttons_and_back_goes_to_the_show(skin_built, canvas):
-    root = window(skin_built, canvas, "Custom_1133_LexMediaNextEpisode.xml")
+def test_the_page_has_two_buttons_and_back_goes_to_the_show(skin_built):
+    root = window(skin_built, "Custom_1133_LexMediaNextEpisode.xml")
     buttons = {node.get("id"): node for node in root.iter("control") if node.get("type") == "button"}
     assert root.findtext("defaultcontrol") == "1201" and set(buttons) == {"1201", "1202", "9990"}
     assert [buttons[ident].findtext("onclick") for ident in ("1201", "1202")] == ["NotifyAll(script.lexmedia,next_play)", "NotifyAll(script.lexmedia,next_show)"]
@@ -1535,9 +1533,8 @@ def shows_property(root, name):
     return [node for node in root.iter("control") if f"$INFO[Window(home).Property(lm.next.{name})]" in (node.findtext("texture"), node.findtext("label"))]
 
 
-@pytest.mark.parametrize("canvas, scale", [("xml", 1.5), ("uhd", 3)])
-def test_the_texts_end_right_above_the_buttons_and_the_still_stands_beside_them(skin_built, canvas, scale):
-    root = window(skin_built, canvas, "Custom_1133_LexMediaNextEpisode.xml")
+def test_the_texts_end_right_above_the_buttons_and_the_still_stands_beside_them(skin_built, scale):
+    root = window(skin_built, "Custom_1133_LexMediaNextEpisode.xml")
     lists = {node.findtext("orientation"): node for node in root.iter("control") if node.get("type") == "grouplist"}
     texts, buttons = lists["vertical"], lists["horizontal"]
     assert texts.findtext("align") == "bottom", "with a line less the others move down"
@@ -1555,17 +1552,16 @@ def test_the_texts_end_right_above_the_buttons_and_the_still_stands_beside_them(
     assert struct.unpack(">II", mask[16:24]) == (wide, high)
 
 
-@pytest.mark.parametrize("canvas, scale", [("xml", 1), ("uhd", 2)])
-def test_every_line_of_the_page_has_room_for_the_tails_of_its_letters(skin_built, canvas, scale):
-    """Kodi sets the first baseline a whole ascender below the top of the box and cuts a text box off at its height. Both canvases share the Font.xml of the 1080 one."""
+def test_every_line_of_the_page_has_room_for_the_tails_of_its_letters(skin_built):
+    """Kodi sets the first baseline a whole ascender below the top of the box and cuts a text box off at its height. Font.xml gives its sizes in the units of the windows."""
     from fontTools.ttLib import TTFont
-    root = window(skin_built, canvas, "Custom_1133_LexMediaNextEpisode.xml")
+    root = window(skin_built, "Custom_1133_LexMediaNextEpisode.xml")
     fonts = {font.findtext("name"): font for font in ET.parse(skin_built / "xml/Font.xml").getroot().iter("font")}
     short = {}
     for name in ("label", "title", "info", "plot"):
         for lines, node in enumerate(shows_property(root, name), 1):
             font = fonts[node.findtext("font")]
-            size, metrics = float(font.findtext("size")) * scale, TTFont(skin_built / "fonts" / font.findtext("filename"))["hhea"]
+            size, metrics = float(font.findtext("size")), TTFont(skin_built / "fonts" / font.findtext("filename"))["hhea"]
             ascent, descent = (math.ceil(size * value / 1000) for value in (metrics.ascent, -metrics.descent))
             line = size * (metrics.ascent - metrics.descent) / 1000 * float(font.findtext("linespacing", "1"))
             missing = ascent + descent + (lines - 1) * line - float(node.findtext("height"))
@@ -1574,9 +1570,8 @@ def test_every_line_of_the_page_has_room_for_the_tails_of_its_letters(skin_built
     assert short == {}
 
 
-@pytest.mark.parametrize("canvas, scale", [("xml", 1.5), ("uhd", 3)])
-def test_the_room_below_the_title_moves_no_line(skin_built, canvas, scale):
-    root = window(skin_built, canvas, "Custom_1133_LexMediaNextEpisode.xml")
+def test_the_room_below_the_title_moves_no_line(skin_built, scale):
+    root = window(skin_built, "Custom_1133_LexMediaNextEpisode.xml")
     texts = next(node for node in root.iter("control") if node.findtext("align") == "bottom")
     gap = float(texts.findtext("itemgap"))
     [info] = shows_property(root, "info")
@@ -1586,9 +1581,8 @@ def test_the_room_below_the_title_moves_no_line(skin_built, canvas, scale):
         assert box(title)[3] + gap + box(row)[3] == (40 * lines + 36) * scale, "from the top of the title to the end of that line"
 
 
-@pytest.mark.parametrize("canvas", ["xml", "uhd"])
-def test_the_page_shows_its_texts_once_and_only_the_shades_of_the_show_page_over_the_backdrop(skin_built, canvas):
-    root = window(skin_built, canvas, "Custom_1133_LexMediaNextEpisode.xml")
+def test_the_page_shows_its_texts_once_and_only_the_shades_of_the_show_page_over_the_backdrop(skin_built):
+    root = window(skin_built, "Custom_1133_LexMediaNextEpisode.xml")
     fonts = {name: [node.findtext("font") for node in shows_property(root, name)] for name in ("label", "title", "info", "plot", "seen", "show", "length")}
     assert fonts == {"label": ["lm_menu"], "title": ["lm_display"] * 2, "info": ["lm_body"], "plot": ["lm_text"] * 2, "seen": [], "show": [], "length": []}
     pictures = [texture.text for texture in root.find("controls").iter("texture") if texture.text]
@@ -1616,12 +1610,11 @@ def test_the_keys_that_leave_the_page_go_to_the_show_or_home(skin_out):
     assert len(back | home) == sum(len(section) for section in keymap.find("window1133"))
 
 
-@pytest.mark.parametrize("canvas", ["xml", "uhd"])
-def test_the_buttons_of_the_page_grow_with_the_focus_as_the_one_of_the_show_page_does(skin_built, canvas):
+def test_the_buttons_of_the_page_grow_with_the_focus_as_the_one_of_the_show_page_does(skin_built):
     def grows(root, number):
         return [(node.get("id"), ET.tostring(node.find("animation"), encoding="unicode").replace(f"HasFocus({number})", "HasFocus()"))
                 for node in root.iter("control") if node.find("animation") is not None and f"HasFocus({number})" in node.find("animation").get("condition", "")]
-    page, show = window(skin_built, canvas, "Custom_1133_LexMediaNextEpisode.xml"), window(skin_built, canvas, "Custom_1141_LexMediaPage.xml")
+    page, show = window(skin_built, "Custom_1133_LexMediaNextEpisode.xml"), window(skin_built, "Custom_1141_LexMediaPage.xml")
     usual = [animation for _, animation in grows(show, 802)]
     assert len(usual) == 2 and 'effect="zoom"' in usual[0]
     for number in (1201, 1202):
@@ -1955,9 +1948,8 @@ def test_the_name_goes_with_its_film(skin_built):
     assert "ClearProperty(lm.chapter.name,home)" in [action.text for action in gone.findall("onstop")]
 
 
-@pytest.mark.parametrize("canvas", ["xml", "uhd"])
-def test_the_player_names_the_chapter_between_its_buttons(skin_built, canvas):
-    window = ET.parse(skin_built / canvas / "VideoOSD.xml").getroot()
+def test_the_player_names_the_chapter_between_its_buttons(skin_built):
+    window = ET.parse(skin_built / "xml" / "VideoOSD.xml").getroot()
     label = "$INFO[Window(home).Property(lm.chapter.name)]"
     hint = next(group for group in window.iter("control") if group.get("type") == "grouplist" and group.findtext("control/label") == label)
     assert hint.findtext("visible") == "Integer.IsGreater(Player.ChapterCount,1) + !String.IsEmpty(Window(home).Property(lm.chapter.name))"

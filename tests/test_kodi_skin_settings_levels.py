@@ -11,13 +11,13 @@ SKIN = Path(__file__).resolve().parents[1] / "kodi-skin"
 sys.path[:0] = [str(SKIN), str(SKIN / "script/resources/lib")]
 
 from builder.areas import settings as pages  # noqa: E402
+from builder.template import SCALE
 
-CANVASES = [("xml", 1.5), ("uhd", 3)]
 PROPERTY = "Window(home).Property(lm.settings.{})"
 
 
-def surface(canvas="xml"):
-    return ET.fromstring(f"<controls>{pages.surface_xml(canvas)}</controls>")
+def surface():
+    return ET.fromstring(f"<controls>{pages.surface_xml()}</controls>")
 
 
 @pytest.fixture(scope="module")
@@ -92,14 +92,13 @@ def test_the_left_column_has_the_focus_and_the_right_one_shows_what_belongs_to_i
             assert on_screen(drawn, values) == wanted, (page, row["id"])
 
 
-@pytest.mark.parametrize("canvas,scale", CANVASES)
-def test_all_columns_have_the_same_width_and_begin_at_the_same_height(canvas, scale):
-    root = surface(canvas)
+def test_all_columns_have_the_same_width_and_begin_at_the_same_height():
+    root = surface()
     lists = [node for node in root.iter("control") if node.get("type") == "grouplist" and int(node.get("id") or 0) >= 5000]
     assert len(lists) == len(pages.tree())
-    assert {(float(node.findtext("top")) / scale, float(node.findtext("width")) / scale) for node in lists} == {(58, 570)}
+    assert {(float(node.findtext("top")) / SCALE, float(node.findtext("width")) / SCALE) for node in lists} == {(58, 570)}
     whole = root.find("control")
-    assert {one.get("end") for one in whole.findall("animation")} == {f"{-594 * scale:g},0"}
+    assert {one.get("end") for one in whole.findall("animation")} == {f"{-594 * SCALE:g},0"}
     assert not [one for column in whole.findall("control") for one in column.iter("animation") if one.get("effect") == "slide"]  # nothing moves on its own
 
 
@@ -140,7 +139,7 @@ def test_the_pointer_moves_the_pages_only_with_a_click(drawn):
 def test_the_first_page_gets_the_focus_from_another_window_of_the_settings():
     """Kodi gives the focus back to the row that had it when the window closed, which may be on a deeper level than the one that is shown."""
     def opening(page, values):
-        window = ET.fromstring(pages.page_window(page, "xml").split("?>", 1)[1])
+        window = ET.fromstring(pages.page_window(page).split("?>", 1)[1])
         assert "ClearProperty(lm.settings.way,home)" in actions(window, "onunload")
         return [action for action in pressed(window, "onload", {PROPERTY.format(name): value for name, value in values.items()}) if action.startswith("SetFocus")]
     to_the_list = [f"SetFocus({pages.list_of('hub')})"]
@@ -225,17 +224,16 @@ def test_numbers_do_not_repeat(drawn):
 
 def test_kodi_has_room_for_the_variables_of_the_settings(skin_built):
     """Kodi 21 keeps 2499 variables of all windows together, each window counts its own. Beyond that texts are empty and colours wrong."""
-    used = set(re.findall(r"\$VAR\[(\w+)", pages.surface_xml("xml")))
+    used = set(re.findall(r"\$VAR\[(\w+)", pages.surface_xml()))
     assert len(used) < 90, (len(used), sorted(used))
 
 
 def test_no_window_of_the_settings_has_the_round_back_button(skin_built):
-    for canvas, _ in CANVASES:
-        files = [skin_built / canvas / "Settings.xml", skin_built / canvas / "Includes_LexMedia_Settings.xml", *(skin_built / canvas).glob("Custom_11[67]?_LexMediaSettings*.xml")]
-        assert len(files) == 9
-        for file in files:
-            text = file.read_text()
-            assert "LM_BackButton" not in text and "9980" not in text and "9990" not in text, file.name
+    files = [skin_built / "xml" / "Settings.xml", skin_built / "xml" / "Includes_LexMedia_Settings.xml", *(skin_built / "xml").glob("Custom_11[67]?_LexMediaSettings*.xml")]
+    assert len(files) == 9
+    for file in files:
+        text = file.read_text()
+        assert "LM_BackButton" not in text and "9980" not in text and "9990" not in text, file.name
 
 
 def test_kodis_settings_make_room_for_the_player_bar(skin_built):
@@ -250,10 +248,9 @@ def test_kodis_settings_make_room_for_the_player_bar(skin_built):
     assert "Container(3).Position" in when(control(window, 9310)) and "Container(5).Position" in when(control(window, 5))
 
 
-@pytest.mark.parametrize("canvas", ["xml", "uhd"])
 @pytest.mark.parametrize("name", ["SettingsCategory", "DialogAddonSettings", "DialogSettings"])
-def test_a_space_without_a_line_is_between_two_groups(skin_built, canvas, name):
-    space = control(ET.parse(skin_built / canvas / f"{name}.xml"), 11)
+def test_a_space_without_a_line_is_between_two_groups(skin_built, name):
+    space = control(ET.parse(skin_built / "xml" / f"{name}.xml"), 11)
     assert float(space.findtext("height")) > 0 and not space.findtext("texture")
 
 
@@ -317,17 +314,16 @@ def test_every_number_that_is_allowed_has_one_row_with_the_check(drawn):
             assert rows[-1]["value"] == f"$VAR[LMV_{name}]" and rows[-1]["value_when"] == rows[-1]["state"], "the number is there only while it applies"
 
 
-def window_of(page, canvas="xml"):
-    return ET.fromstring(pages.page_window(page, canvas).split("?>", 1)[1])
+def window_of(page):
+    return ET.fromstring(pages.page_window(page).split("?>", 1)[1])
 
 
-@pytest.mark.parametrize("canvas,scale", CANVASES)
-def test_the_pointer_over_nothing_does_not_lose_the_row(canvas, scale):
+def test_the_pointer_over_nothing_does_not_lose_the_row():
     """Kodi gives a key without a focus to the first row of the window, and with Back it closes the window."""
     for page in pages.WINDOWS:
-        window = window_of(page, canvas)
+        window = window_of(page)
         below, group = window.find("controls")[0], window.find(f"controls/control[@id='{pages.LIST}']")
-        assert below.get("id") == str(pages.CATCHER) and (float(below.findtext("width")) / scale, float(below.findtext("height")) / scale) == (1280, 720)
+        assert below.get("id") == str(pages.CATCHER) and (float(below.findtext("width")) / SCALE, float(below.findtext("height")) / SCALE) == (1280, 720)
         for tag, target in (("onup", pages.LIST), ("ondown", pages.LIST), ("onright", pages.LIST), ("onleft", pages.WAY_UP), ("onback", pages.WAY_UP)):
             assert actions(below, tag) == [str(target)], tag  # an Action here would run while this button has the focus, and so call itself for ever
         way_up = window.find(f"controls/control[@id='{pages.WAY_UP}']")
@@ -459,17 +455,16 @@ def test_a_value_with_a_comma_reaches_the_skin_whole(monkeypatch):
         assert [call.args[0] for call in area_settings.xbmc.executebuiltin.call_args_list] == ['Skin.SetString(custom_contrast,"17,9:1")']
 
 
-@pytest.mark.parametrize("canvas,scale", CANVASES)
-def test_kodis_settings_stand_where_our_own_pages_do(skin_built, canvas, scale):
-    window = ET.parse(skin_built / canvas / "SettingsCategory.xml").getroot()
-    top = lambda number: float(control(window, number).findtext("top")) / scale
-    title, gap = float(control(window, 14).findtext("height")) / scale, float(control(window, 5).findtext("itemgap")) / scale
+def test_kodis_settings_stand_where_our_own_pages_do(skin_built):
+    window = ET.parse(skin_built / "xml" / "SettingsCategory.xml").getroot()
+    top = lambda number: float(control(window, number).findtext("top")) / SCALE
+    title, gap = float(control(window, 14).findtext("height")) / SCALE, float(control(window, 5).findtext("itemgap")) / SCALE
     assert top(9310) == top(5) + title + gap == pages.TOP
-    assert top(20) == 645 and float(control(window, 20).findtext("height")) == 48 * scale  # level with the power button
+    assert top(20) == 645 and float(control(window, 20).findtext("height")) == 48 * SCALE  # level with the power button
     surface = next(group for group in window.iter("control") if any(one.get("effect") == "slide" for one in group.findall("animation")))
-    assert float(surface.findtext("left")) == pages.LEFT * scale
-    lefts = [float(group.findtext("left", "0")) / scale for group in surface.findall("control[@type='group']")]
-    assert lefts[:3] == [-pages.STEP, 0, pages.STEP] and float(control(window, 6).findtext("left")) == (2 * pages.STEP + 16) * scale
+    assert float(surface.findtext("left")) == pages.LEFT * SCALE
+    lefts = [float(group.findtext("left", "0")) / SCALE for group in surface.findall("control[@type='group']")]
+    assert lefts[:3] == [-pages.STEP, 0, pages.STEP] and float(control(window, 6).findtext("left")) == (2 * pages.STEP + 16) * SCALE
 
 
 def test_the_copy_of_advanced_has_the_rows_of_the_page(skin_built):

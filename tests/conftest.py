@@ -38,6 +38,12 @@ def skin_built(skin_out):
     return skin_out / "skin.lexmedia"
 
 
+@pytest.fixture(scope="session")
+def scale():
+    from builder.template import SCALE
+    return SCALE
+
+
 @pytest.fixture
 def area(monkeypatch, tmp_path):
     """The open search with "cat" typed, over a small library with a cat of every kind."""

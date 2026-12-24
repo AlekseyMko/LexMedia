@@ -32,7 +32,7 @@ def textures():
     return {}
 
 
-def canvas_textures(scale, px):
+def shape_textures(px):
     """now_line: the guide's mark of the present, which Kodi stretches from the start of the hours to now: clear, with a line at its right end."""
     line = np.zeros((px(8), px(8)))
     line[:, -px(2):] = 1
