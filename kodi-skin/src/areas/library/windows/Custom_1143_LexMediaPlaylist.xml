@@ -256,7 +256,7 @@
 				<visible>$EXP[lm_pl_editing]</visible>
 				<onup>Control.Move(1350,-1)</onup>
 				<include content="LM_DownToMiniPlayer"><param name="when">Integer.IsEqual(Container(1350).CurrentItem,Container(1350).NumItems)</param></include>
-				<ondown condition="!Player.HasAudio | !Integer.IsEqual(Container(1350).CurrentItem,Container(1350).NumItems)">Control.Move(1350,1)</ondown>
+				<ondown condition="!$EXP[lm_bar] | !Integer.IsEqual(Container(1350).CurrentItem,Container(1350).NumItems)">Control.Move(1350,1)</ondown>
 				<repeat r="(1,) if id == 1351 else ()">
 				<onleft>1350</onleft>
 				<onright condition="!Integer.IsEqual(Container(1350).CurrentItem,1)">1352</onright>

@@ -81,7 +81,7 @@ The status `works` marks an implemented setting. A `table` entry stores a settin
 | `credits_pattern` | player | video_playback | Credits chapter pattern | skin setting `credits_pattern` (number) | works | chapter names that count as credits; empty means the usual pattern |
 | `remember_track_selections` | player | video_playback | Keep track choices | dropped | dropped | Kodi keeps the sound and subtitle stream per file by itself; everywhere is its Set as default button in the video settings |
 | `follow_server_track_selections` | player | video_playback | Use server track choices | dropped | dropped | no server |
-| `resume_music_on_launch` | player | video_playback | Restore music on startup | skin setting `resume_music` (set = on) | works | when the service starts and nothing plays, the last music queue comes back paused where it stopped |
+| `resume_music_on_launch` | player | video_playback | Restore music on startup | skin setting `resume_music` (set = on) | works | when the service starts and nothing plays, the last music queue comes back paused where it stopped, unless a radio station was heard last; without it the queue waits in the player bar of Music and Radio |
 | `show_chapter_markers_on_timeline` | interface | video_playback | Chapter ticks | skin setting `hide_chapter_marks` (unset = on) | works | gaps at the chapters on the seek bar |
 | `specials_ordering` | interface | video_playback | Placement of specials | skin setting `specials` (RESPECT_SERVER=unset, AIR_DATE=air, SPECIALS_LAST=last) | table | place of specials in episode lists |
 | `exit_fullscreen_on_player_close` | interface | video_playback | Leave full screen on close | dropped | dropped | Kodi on this box stays full screen; a window has no use on a television |

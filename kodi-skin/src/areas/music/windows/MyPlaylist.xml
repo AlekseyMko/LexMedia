@@ -304,8 +304,9 @@
 						<enable>[[enabled]]</enable>
 						<onup>[[up]]</onup>
 						<repeat r="(1,) if down == 'queue' else ()">
-						<ondown condition="Integer.IsGreater(Container(50).NumItems,0)">50</ondown>
-						<ondown>911</ondown>
+						<ondown condition="$EXP[lm_queue_waits] + Integer.IsGreater(Container(50).NumItems,0)">SetFocus(50,$INFO[Window(home).Property(lm.queue.at)],absolute)</ondown>
+						<ondown condition="!$EXP[lm_queue_waits] + Integer.IsGreater(Container(50).NumItems,0)">50</ondown>
+						<ondown condition="!Integer.IsGreater(Container(50).NumItems,0)">911</ondown>
 						</repeat>
 						<repeat r="(1,) if id in (703, 705) else ()">
 						<ondown condition="$EXP[lm_bar_radio] | $EXP[lm_idle]">708</ondown>
@@ -322,7 +323,7 @@
 						<repeat r="(1,) if id == 707 else ()">
 						<onback condition="!String.IsEmpty(Window(home).Property(lm.lyrics))">704</onback>
 						</repeat>
-						<repeat act,when="((click,'true'),) if id in (702, 709) else ((click,'Player.HasAudio'),({703: 'LexMedia(music_resume,-1)', 705: 'LexMedia(music_resume,1)', 706: 'LexMedia(music_repeat)'}[id],'$EXP[lm_idle]')) if click else (('SetProperty(lm.lyrics,1,home)','String.IsEmpty(Window(home).Property(lm.lyrics))'),('SetFocus(7061)','String.IsEmpty(Window(home).Property(lm.lyrics)) + !String.IsEmpty(MusicPlayer.Lyrics)'),('ClearProperty(lm.lyrics,home)','!String.IsEmpty(Window(home).Property(lm.lyrics))')) if id == 707 else (('SetFocus(50)','Integer.IsGreater(Container(50).NumItems,0)'),('SetFocus(911)','!Integer.IsGreater(Container(50).NumItems,0)'))">
+						<repeat act,when="((click,'true'),) if id in (702, 709) else ((click,'Player.HasAudio'),({703: 'LexMedia(music_resume,-1)', 705: 'LexMedia(music_resume,1)', 706: 'LexMedia(music_repeat)'}[id],'$EXP[lm_idle]')) if click else (('SetProperty(lm.lyrics,1,home)','String.IsEmpty(Window(home).Property(lm.lyrics))'),('SetFocus(7061)','String.IsEmpty(Window(home).Property(lm.lyrics)) + !String.IsEmpty(MusicPlayer.Lyrics)'),('ClearProperty(lm.lyrics,home)','!String.IsEmpty(Window(home).Property(lm.lyrics))')) if id == 707 else (('SetFocus(50)','!$EXP[lm_queue_waits] + Integer.IsGreater(Container(50).NumItems,0)'),('SetFocus(50,$INFO[Window(home).Property(lm.queue.at)],absolute)','$EXP[lm_queue_waits] + Integer.IsGreater(Container(50).NumItems,0)'),('SetFocus(911)','!Integer.IsGreater(Container(50).NumItems,0)'))">
 						<onclick condition="[[when]]">[[act]]</onclick>
 						</repeat>
 					</control>
@@ -438,7 +439,7 @@
 							<include>LM_QueueBack</include>
 							<onclick condition="String.IsEmpty(Window(home).Property(lm.np.queue))">SetFocus(708)</onclick>
 							<onclick condition="!String.IsEmpty(Window(home).Property(lm.np.queue))">Action(PreviousMenu)</onclick>
-							<onclick condition="!String.IsEmpty(Window(home).Property(lm.np.queue))">SetFocus(8008)</onclick>
+							<onclick condition="!String.IsEmpty(Window(home).Property(lm.np.queue))">SetFocus($VAR[LM_QueueFrom])</onclick>
 						</control>
 						<control type="image">
 							<left>{{11}}</left>
@@ -471,7 +472,7 @@
 						<visible>[[spoken]] + Window.IsActive(musicplaylist)</visible>
 					</control>
 					</repeat>
-					<repeat id,x,icon,on,prev,next,click="(911,1060,'lexmedia/icons/Shuffle.png','Playlist.IsRandom',912,26,'LexMedia(music_shuffle)'),(26,1108,'$VAR[LM_RepeatIcon]','Playlist.IsRepeat(music) | Playlist.IsRepeatOne(music)',911,913,''),(913,1156,'lexmedia/icons/PlaylistRemove.png','false',26,21,'LexMedia(queue_clear)'),(21,1204,'lexmedia/icons/PlaylistAdd.png','false',913,'noop','')">
+					<repeat id,x,icon,on,prev,next,click="(911,1060,'lexmedia/icons/Shuffle.png','Playlist.IsRandom(music)',912,26,'LexMedia(music_shuffle)'),(26,1108,'$VAR[LM_RepeatIcon]','Playlist.IsRepeat(music) | Playlist.IsRepeatOne(music)',911,913,''),(913,1156,'lexmedia/icons/PlaylistRemove.png','false',26,21,'LexMedia(queue_clear)'),(21,1204,'lexmedia/icons/PlaylistAdd.png','false',913,'noop','')">
 					<control type="group">
 						<left>{{x}}</left>
 						<top>{{16}}</top>

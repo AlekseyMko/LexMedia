@@ -24,8 +24,20 @@ def left(until, now):
     return max(1, -int(-(until - now) // 60))
 
 
-def session(files, at, seconds):
-    return json.dumps({"files": files[:QUEUE_MAX], "at": at, "seconds": seconds}, ensure_ascii=False)
+def window(length, at):
+    """The first place of the queue that is kept: of a long one the part around the song."""
+    return max(0, min(at - QUEUE_MAX // 2, length - QUEUE_MAX))
+
+
+def session(files, at, seconds, numbers=(), first=0):
+    """`at` counts from the start of `files`, `first` is the place of that start in the queue. `numbers`: the library's, for the songs of a cue sheet share a file."""
+    return json.dumps({"files": files[:QUEUE_MAX], "at": at, "seconds": seconds, **({"numbers": numbers} if any(numbers) else {}), **({"first": first} if first else {})}, ensure_ascii=False)
+
+
+def session_details(text):
+    """(numbers, first) of a kept session."""
+    found = json.loads(text)
+    return found.get("numbers", []), found.get("first", 0)
 
 
 def restored(text):

@@ -213,24 +213,183 @@ def test_close_forgets_the_queue_and_the_station(heard, state):
     assert not player.getProperty("lm.last") and not player.opened
 
 
+def restart(area, player, monkeypatch, found=lambda file: True, meanwhile=lambda: None):
+    """Kodi starts with an empty queue and leaves out files it does not find. It adds what it was given only after the call, when asked again."""
+    player.audio = player.radio = False
+    player.files, player.properties, added, call = [], {}, [], area.kodi.call
+
+    def answer(method, params):
+        if method == "Playlist.Add":
+            added.extend(item["file"] for item in params["item"])
+            return "OK"
+        return call(method, params)
+
+    def settle(check, steps=1):
+        player.files += [file for file in added if found(file)]
+        added.clear()
+        return check()
+
+    items = area.queue_items
+    monkeypatch.setattr(area, "queue_items", lambda *asked: (items(*asked), meanwhile())[0])
+    monkeypatch.setattr(area.kodi, "call", answer)
+    monkeypatch.setattr(area.kodi, "wait_for", settle)
+    area.resume_session()
+
+
 def test_the_bar_and_its_queue_are_back_after_a_restart(heard, monkeypatch):
     area, player = heard
     stop(area, player)
-    files, player.files, player.properties = player.files, [], {}
-    added = []
-
-    def add(method, params):
-        if method == "Playlist.Add":
-            added.append(params["item"])
-            player.files = files
-        return area_call(method, params)
-
-    area_call = area.kodi.call
-    monkeypatch.setattr(area.kodi, "call", add)
-    area.resume_session()
-    assert added == [[{"file": file} for file in files]] and not player.opened, "the queue waits, nothing plays"
+    files = player.files
+    restart(area, player, monkeypatch)
+    assert player.files == files and not player.opened, "the queue waits, nothing plays"
     assert shown(player)["line"] == "The Sleepers · From Jazz · 1:13"
-    assert player.getProperty("lm.queue.at") == "12"
+    assert (player.getProperty("lm.queue.at"), player.getProperty("lm.queue.place")) == ("12", "13")
+
+
+def test_a_queue_kept_by_an_older_version_brings_the_bar_too(heard, monkeypatch):
+    area, player = heard
+    stop(area, player)
+    area.last_file().unlink()
+    restart(area, player, monkeypatch)
+    assert (player.getProperty("lm.last"), player.getProperty("lm.last.title")) == ("music", "Night Train")
+
+
+def test_a_disk_that_is_not_there_at_the_start_costs_nothing(heard, monkeypatch):
+    area, player = heard
+    stop(area, player)
+    kept, last, files = area.session_file().read_text(), area.last_file().read_text(), player.files
+    restart(area, player, monkeypatch, found=lambda file: False)
+    area.music_wait()
+    assert (area.session_file().read_text(), area.last_file().read_text()) == (kept, last)
+    assert shown(player)["title"] == "Night Train"
+    parked = []
+    monkeypatch.setattr(area, "park", lambda songs, at, seconds=0, paused=True: parked.append(([song["file"] for song in songs], at, seconds, paused)))
+    area.resume()
+    assert parked == [(files, 12, 73, False)], "Play tries the files again"
+
+
+def test_files_that_have_gone_do_not_move_the_waiting_song(heard, monkeypatch):
+    area, player = heard
+    stop(area, player)
+    kept, gone = area.session_file().read_text(), {f"/fixtures/Music/Jazz/{n:03}.flac" for n in (2, 5, 7)}
+    restart(area, player, monkeypatch, found=lambda file: file not in gone)
+    area.music_wait()
+    assert player.getProperty("lm.queue.at") == "9" and area.session_file().read_text() == kept
+    parked = []
+    monkeypatch.setattr(area, "park", lambda songs, at, seconds=0, paused=True: parked.append((player.files[at], seconds)))
+    area.resume()
+    assert parked == [("/fixtures/Music/Jazz/012.flac", 73)]
+
+
+def test_what_is_played_while_the_queue_comes_back_keeps_its_own(heard, monkeypatch):
+    area, player = heard
+    stop(area, player)
+
+    def play_an_album():
+        player.files, player.audio, player.at = ["/fixtures/Music/Rock/1.flac", "/fixtures/Music/Rock/2.flac"], True, 0
+
+    restart(area, player, monkeypatch, meanwhile=play_an_album)
+    assert player.files == ["/fixtures/Music/Rock/1.flac", "/fixtures/Music/Rock/2.flac"]
+
+
+def test_the_songs_of_a_cue_sheet_come_back_by_their_numbers(heard, monkeypatch):
+    area, _ = heard
+    songs = [{"file": "/fixtures/Music/Jazz/live.flac", "songid": number} for number in (31, 32, 33)]
+    monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda condition: condition == "Library.HasContent(music)")
+    monkeypatch.setattr(area.kodi, "call", lambda method, params: {"songs": songs})
+    files = [song["file"] for song in songs]
+    assert area.queue_items(files, [33, 31, 32]) == [{"songid": 33}, {"songid": 31}, {"songid": 32}]
+    assert area.queue_items(files, [99, 31]) == [{"songid": 33}, {"songid": 31}, {"songid": 33}], "a number the library no longer has there"
+    kept = area.playback.session(files, 1, 5, [33, 31, 32], 7)
+    assert area.playback.restored(kept) == (files, 1, 5) and area.playback.session_details(kept) == ([33, 31, 32], 7)
+    assert area.playback.session_details(area.playback.session(files, 1, 5, [0, 0, 0])) == ([], 0)
+
+
+def test_shuffle_tells_the_songs_of_a_cue_sheet_apart(heard, monkeypatch):
+    area, player = heard
+    stop(area, player)
+    numbers, call = list(range(500, 620)), area.kodi.call
+    player.files = ["/fixtures/Music/Jazz/live.flac"] * 120
+
+    def answer(method, params):
+        if method == "Playlist.GetItems":
+            limits = params.get("limits", {"start": 0, "end": 120})
+            return {"items": [{"file": player.files[0], "id": number} for number in numbers[limits["start"]:limits["end"]]]}
+        if method == "Player.SetShuffle":
+            numbers.sort(reverse=params["shuffle"])
+        if method == "Playlist.Swap":
+            a, b = params["position1"], params["position2"]
+            numbers[a], numbers[b] = numbers[b], numbers[a]
+        return call(method, params)
+
+    monkeypatch.setattr(area.kodi, "call", answer)
+    song = numbers[12]
+    area.shuffle()
+    assert numbers[0] == song and player.getProperty("lm.queue.at") == "0"
+    area.shuffle()
+    assert numbers[12] == song and player.getProperty("lm.queue.at") == "12"
+
+
+def test_shuffle_changes_nothing_under_a_station(heard):
+    """Kodi refuses to shuffle while a station plays."""
+    area, player = heard
+    before = player.files.copy()
+    start_station(area, player)
+    area.shuffle()
+    assert player.files == before and not player.random and player.getProperty("lm.queue.at") == "12"
+
+
+def test_a_song_far_down_a_long_queue_is_kept(heard):
+    area, player = heard
+    player.files = [f"/fixtures/Music/Jazz/{n:04}.flac" for n in range(5000)]
+    player.at = 3500
+    call = area.kodi.call
+
+    def answer(method, params):
+        found = call(method, params)
+        if method == "Playlist.GetItems" and "limits" in params and "title" not in params["properties"]:
+            found["items"] = found["items"][params["limits"]["start"]:params["limits"]["end"]]
+        return found
+
+    area.kodi.call = answer
+    area.xbmc.getInfoLabel = lambda name, label=area.xbmc.getInfoLabel: "3501" if name == "Playlist.Position(music)" else label(name)
+    area.keep()
+    files, at, seconds = saved(area)
+    assert (len(files), files[at], seconds) == (2000, "/fixtures/Music/Jazz/3500.flac", 73)
+    stop(area, player)
+    assert player.getProperty("lm.queue.at") == "3500"
+    started_by_kodi(area, player, at=3500)
+    assert player.seeks == [73]
+
+
+@pytest.mark.parametrize("at,step,opened", [(0, "-1", 119), (119, "1", 0)])
+def test_previous_and_next_go_round_a_queue_that_repeats(heard, monkeypatch, at, step, opened):
+    area, player = heard
+    stop(area, player)
+    area.mark_waiting(at)
+    visible = area.xbmc.getCondVisibility
+    monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda condition: condition == "Playlist.IsRepeat(music)" or visible(condition))
+    parked = []
+    monkeypatch.setattr(area, "park", lambda songs, at, seconds=0, paused=True: parked.append(at))
+    area.resume(step)
+    assert parked == [opened]
+
+
+def test_a_song_that_cannot_be_kept_takes_the_station_from_the_bar(heard):
+    area, player = heard
+    start_station(area, player)
+    player.radio, player.files, player.at = False, ["plugin://some.addon/?song=5"], 0
+    area.keep()
+    assert not player.getProperty("lm.last")
+
+
+def test_a_song_that_had_all_but_ended_starts_anew(heard):
+    area, player = heard
+    player.seconds = 236
+    area.keep()
+    stop(area, player)
+    started_by_kodi(area, player)
+    assert not player.seeks
 
 
 def test_a_station_heard_last_waits_after_a_restart_also_when_paused_music_would_come_back(heard, monkeypatch):

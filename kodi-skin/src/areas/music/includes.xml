@@ -71,12 +71,16 @@
 		<animation effect="fade" start="0" end="100" time="220" condition="![$EXP[lm_reduced]]">WindowOpen</animation>
 		<animation effect="fade" start="100" end="0" time="240" condition="![$EXP[lm_reduced]]">WindowClose</animation>
 	</include>
+	<variable name="LM_QueueFrom">
+		<value condition="$EXP[lm_bar_radio] + !$EXP[lm_queue_behind]">8000</value>
+		<value>8008</value>
+	</variable>
 	<include name="LM_QueueBack">
 		<description>Opened from the bar, the queue gives way to the page it was opened from, back on its button; reached from the playing screen, it goes back up there</description>
 		<definition>
 			<onback condition="String.IsEmpty(Window(home).Property(lm.np.queue))">708</onback>
 			<onback condition="!String.IsEmpty(Window(home).Property(lm.np.queue))">Action(PreviousMenu)</onback>
-			<onback condition="!String.IsEmpty(Window(home).Property(lm.np.queue))">SetFocus(8008)</onback>
+			<onback condition="!String.IsEmpty(Window(home).Property(lm.np.queue))">SetFocus($VAR[LM_QueueFrom])</onback>
 		</definition>
 	</include>
 	<expression name="lm_queue_first">[Integer.IsEqual(Playlist.Position(music),1) | [$EXP[lm_idle] + String.IsEqual(Window(home).Property(lm.queue.place),1)]] + !Playlist.IsRepeat(music)</expression>
@@ -150,8 +154,12 @@
 	</repeat>
 	<repeat id="(702,706,707,708,911,26,913,21)">
 	<variable name="LM_MusicInk_[[id]]">
+		<repeat r="(1,) if id == 911 else ()">
+		<value condition="PVR.IsPlayingRadio + Control.HasFocus([[id]])">lm_onFocusMuted</value>
+		<value condition="PVR.IsPlayingRadio">lm_textFaint</value>
+		</repeat>
 		<value condition="Control.HasFocus([[id]])">$VAR[LM_FocusInk]</value>
-		<value condition="[[{702: 'Playlist.IsRandom', 911: 'Playlist.IsRandom', 706: 'Playlist.IsRepeat(music) | Playlist.IsRepeatOne(music)', 26: 'Playlist.IsRepeat(music) | Playlist.IsRepeatOne(music)', 707: '!String.IsEmpty(Window(home).Property(lm.lyrics))'}.get(id, 'false')]]">lm_text</value>
+		<value condition="[[{702: 'Playlist.IsRandom(music)', 911: 'Playlist.IsRandom(music)',706: 'Playlist.IsRepeat(music) | Playlist.IsRepeatOne(music)', 26: 'Playlist.IsRepeat(music) | Playlist.IsRepeatOne(music)', 707: '!String.IsEmpty(Window(home).Property(lm.lyrics))'}.get(id, 'false')]]">lm_text</value>
 		<value>lm_textMuted</value>
 	</variable>
 	</repeat>

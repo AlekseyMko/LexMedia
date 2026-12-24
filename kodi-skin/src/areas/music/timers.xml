@@ -125,6 +125,14 @@
 		<onstart condition="!Integer.IsGreater(Container(50).NumItems,0)">SetFocus(911)</onstart>
 	</timer>
 	<timer>
+		<name>lm_idle_focus</name>
+		<description>The player went away under the focus, on the seek bar, the lyrics or the menu: Play takes it, for these need a player</description>
+		<start>Window.IsActive(musicplaylist) + $EXP[lm_idle] + [Control.HasFocus(701) | Control.HasFocus(707) | Control.HasFocus(709) | Control.HasFocus(710) | [$EXP[lm_idle_radio] + [Control.HasFocus(703) | Control.HasFocus(705)]]]</start>
+		<pending>start</pending>
+		<stop>![Window.IsActive(musicplaylist) + $EXP[lm_idle] + [Control.HasFocus(701) | Control.HasFocus(707) | Control.HasFocus(709) | Control.HasFocus(710) | [$EXP[lm_idle_radio] + [Control.HasFocus(703) | Control.HasFocus(705)]]]]</stop>
+		<onstart>SetFocus(704)</onstart>
+	</timer>
+	<timer>
 		<name>lm_now_gone</name>
 		<description>The screen of the playing track closes when nothing is left to go on with, not between two tracks</description>
 		<start>Window.IsActive(musicplaylist) + !Player.HasAudio + !$EXP[lm_idle] + String.IsEmpty(Window(home).Property(lm.parking))</start>
