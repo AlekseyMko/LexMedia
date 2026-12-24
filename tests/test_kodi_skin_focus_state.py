@@ -23,9 +23,9 @@ def test_tag_editor_uses_the_action_name_only_for_tags(areas, monkeypatch):
 
 
 def test_last_tag_and_last_suggestion_disappear(areas, monkeypatch):
-    library, _, edit = areas
+    _, _, edit = areas
     fields = {}
-    monkeypatch.setattr(library, "put", fields.__setitem__)
+    monkeypatch.setattr(edit.area_library, "put", fields.__setitem__)
     monkeypatch.setattr(edit, "TAGS", {"tags": ["Drama"], "suggestions": ["Comedy"]})
     edit.render_tags()
     assert fields["tagrow.0.label"] == "Drama"

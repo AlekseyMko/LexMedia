@@ -14,6 +14,7 @@ NOT_LISTED = "String.IsEmpty(Window(home).Property(lm.continue.listed))"
 NO_ALBUMS = "String.IsEmpty(Window(home).Property(lm.albums))"
 ALBUMS_KNOWN = "String.IsEqual(Window(home).Property(lm.albums.listed),1)"
 RADIO = "PVR.HasRadioChannels"
+MENU = "String.IsEqual(Window(home).Property(lm.menu),open)"
 
 
 def left_on(row):
@@ -33,12 +34,21 @@ def left(skin_built, *true):
     return [way.text for way in home.findall("onunload") if holds(way.get("condition") or "true", "true", *true)]
 
 
-def lands(skin_built, *true):
-    """Where the timer puts the focus, or None while it waits."""
+def done(skin_built, *true):
+    """What the timer does, nothing while it waits."""
     timer = built_timers(skin_built)["lm_home_back"]
     if not holds(timer.findtext("start"), HOME, *true):
+        return []
+    menu = "open" if MENU in true else ""
+    return [way.text.replace("$INFO[Window(home).Property(lm.menu)]", menu) for way in timer.findall("onstart") if holds(way.get("condition") or "true", "true", *true)]
+
+
+def lands(skin_built, *true):
+    """Where the timer puts the focus, or None while it waits."""
+    acts = done(skin_built, *true)
+    if not acts:
         return None
-    name = re.fullmatch(r"SetFocus\(\$VAR\[(\w+)\]\)", timer.findtext("onstart"))[1]
+    name = re.fullmatch(r"SetFocus\(\$VAR\[(\w+)\]\)", acts[0])[1]
     places = next(one for one in ET.parse(skin_built / "xml/Includes_LexMedia_Home.xml").iter("variable") if one.get("name") == name)
     return next(place.text for place in places.findall("value") if holds(place.get("condition") or "true", "true", *true))
 
@@ -63,3 +73,15 @@ def test_home_left_through_the_menu_asks_for_its_content_again(skin_built):
 ])
 def test_the_focus_goes_to_the_place_home_was_left_on_or_the_first_that_is_there(skin_built, true, place):
     assert lands(skin_built, *true) == place
+
+
+@pytest.mark.parametrize("true", [
+    pytest.param([left_on(103), filled(103)], id="the row is there"),
+    pytest.param([left_on(103), loading(103)], id="the row still comes"),
+    pytest.param([NEVER_LEFT], id="Home was never left"),
+])
+def test_a_viewer_who_moves_in_the_menu_before_that_keeps_the_focus(skin_built, true):
+    """A key unfolds the menu, and every window folds it again when it is left. The timer looks twice a second, and in the picture of the key its
+    conditions still say that the menu is folded. The property itself is new at once, and Kodi goes nowhere for a number that does not begin with a digit."""
+    focus, forgets = done(skin_built, MENU, *true)
+    assert re.match(r"SetFocus\(open\$VAR", focus) and forgets == "ClearProperty(lm.home.pick,home)"

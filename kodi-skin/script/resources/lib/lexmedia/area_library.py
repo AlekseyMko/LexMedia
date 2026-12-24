@@ -2167,7 +2167,7 @@ def found_for(query, names=b""):
     compared here."""
     hidden = search_visibility()
     selections = library_folders.load()
-    films, shows, episodes, stations, music = [], [], [], [], {kind: [] for kind in MUSIC}
+    films, shows, episodes, stations, heard = [], [], [], [], {kind: [] for kind in MUSIC}
     if not {"movies", "cartoons"} <= hidden:
         prepared = category_paths.movie_roots(selections)
         films = [{**item, "lexmedia_library": name} for item in indexed("movies", selections)
@@ -2175,8 +2175,8 @@ def found_for(query, names=b""):
     if "series" not in hidden:
         shows, episodes = indexed("shows", selections), indexed("episodes", selections)
     if "music" not in hidden:
-        music = music_results(query, names)
-        if music is None:
+        heard = music_results(query, names)
+        if heard is None:
             return None
     if "radio" not in hidden:
         stations = indexed("stations", selections)
@@ -2184,7 +2184,7 @@ def found_for(query, names=b""):
     return {"movies": search.best(query, films, lambda item: (item["title"], item.get("originaltitle"))),
             "shows": search.best(query, shows, lambda item: (item["title"], item.get("originaltitle"))),
             "episodes": search.best(query, episodes, by_title),
-            **{kind: [{DETAILS[kind][1]: number} for number in numbers] for kind, numbers in music.items()},
+            **{kind: [{DETAILS[kind][1]: number} for number in numbers] for kind, numbers in heard.items()},
             "people": search.people(query, [*films, *shows]), "stations": search.best(query, stations, lambda item: (item["label"],))}
 
 

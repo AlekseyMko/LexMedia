@@ -5,13 +5,6 @@ FAVOURITES = ("favourites", "favorites", "избранное")
 TV_CHANNELS = 10700  # Kodi's window of the TV channels, which the startup option Live TV opens
 
 
-def at_start(ask_profile):
-    builtins = []
-    if ask_profile:
-        builtins.append("System.LogOff")
-    return builtins
-
-
 def channel_groups(base, folders):
     """The channel groups under pvr://channels/tv/ or /radio/ from the folder names Kodi lists there, <name>@<client>; Kodi's JSON-RPC refuses pvr:// folders."""
     return [{"label": unquote(name.rpartition("@")[0] or name), "file": f"{base}{name}/"} for name in folders]
