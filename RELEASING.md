@@ -9,7 +9,7 @@
 
 ## Publish a candidate
 
-1. After clearance, set the project version to match the skin. Use a new version for each release. Bump the helper version and the skin's dependency together if the interface changes. Run `uv run python changelog.py` to move the entries from changelog.d into the changelog, rename its Unreleased section to the version, and update the [release notes](RELEASE_NOTES.md) with tested versions, limitations, installation order and rollback steps.
+1. After clearance, set the project version to match the skin. Use a new version for each release. Bump the helper version in `kodi-skin/script/addon.xml` if the helper changed, the skin's dependency follows it. Run `uv run python changelog.py` to move the entries from changelog.d into the changelog, rename its Unreleased section to the version, and update the [release notes](RELEASE_NOTES.md) with tested versions, limitations, installation order and rollback steps.
 2. In Actions, run **Prepare release draft** on main. The workflow tests and packages that commit, verifies hashes and attaches the two ZIPs and SHA256SUMS to an unpublished draft. It refuses an add-on that differs from the latest published release without a higher version.
 3. Verify the three files and confirm the release target matches the tested commit. Stop if the tag already exists. After approval, publish a regular release marked latest. Increment the version of every changed package, including the helper, even for compatible fixes.
 
@@ -17,7 +17,7 @@
 
 Before the first deployment, publish a regular release marked latest with both versioned ZIPs and SHA256SUMS. An existing prerelease can be promoted by clearing its prerelease label. Select GitHub Actions under Settings > Pages > Source once. Allow the github-pages environment to deploy main and release tags.
 
-The Pages workflow builds the site and the [nightly repository](CONTRIBUTING.md#nightly-builds) from main and the Kodi catalog from the latest regular release. A nightly appears after the check of the merge has passed. Drafts and prereleases do not enter the release feed. A failed build leaves the previous deployment in place. If the release predates the workflow or a deployment needs a retry, run **Publish website and Kodi repository** manually on main.
+The Pages workflow builds the site and the [nightly repository](CONTRIBUTING.md#nightly-builds) from main and the Kodi catalog from the latest regular release. A nightly appears after the check of the merge has passed. If that check failed for a temporary reason, re-run it. A check started by hand does not count. Drafts and prereleases do not enter the release feed. A failed build leaves the previous deployment in place. If the release predates the workflow or a deployment needs a retry, run **Publish website and Kodi repository** manually on main.
 
 Verify the repository ZIP from the installation page in a fresh Kodi 21 profile. Check the installed helper and skin versions and test an update from the previous release. For recovery publish a corrected pair with higher versions. Kodi will not automatically downgrade.
 

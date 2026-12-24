@@ -1,6 +1,7 @@
 """LexMedia Sans: today's Noto Sans plus the Noto glyphs of every other script in the Basic Multilingual Plane, built into a cache.
 The character | has a glyph of its own, because Kodi draws the text cursor with it."""
 import hashlib
+import http.client
 import io
 import json
 import os
@@ -42,7 +43,7 @@ def download(url):
         try:
             with urllib.request.urlopen(url, timeout=120) as response:
                 return response.read()
-        except (urllib.error.URLError, TimeoutError, ConnectionError) as error:
+        except (OSError, http.client.HTTPException) as error:
             lasting = isinstance(error, urllib.error.HTTPError) and error.code != 429 and error.code < 500
             if lasting or pause is None:
                 raise

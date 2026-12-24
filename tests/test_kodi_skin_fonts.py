@@ -1,5 +1,7 @@
 import hashlib
+import http.client
 import io
+import ssl
 import sys
 import urllib.error
 from pathlib import Path
@@ -99,8 +101,9 @@ def status(code):
     return urllib.error.HTTPError("https://example.test/font.ttf", code, "", {}, None)
 
 
-@pytest.mark.parametrize("error", [urllib.error.URLError("no route"), TimeoutError(), ConnectionResetError(), status(429), status(500),
-                                   status(503)], ids=["url", "timeout", "reset", "429", "500", "503"])
+@pytest.mark.parametrize("error", [urllib.error.URLError("no route"), TimeoutError(), ConnectionResetError(), ssl.SSLError(),
+                                   http.client.IncompleteRead(b""), status(429), status(500), status(503)],
+                         ids=["url", "timeout", "reset", "ssl", "cut off", "429", "500", "503"])
 def test_a_passing_download_fault_is_tried_again(server, error):
     server.answers += [error, error, error, b"font"]
     assert server.fetch().read_bytes() == b"font"

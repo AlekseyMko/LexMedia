@@ -30,6 +30,4 @@ def faults(released, built):
 
 
 if __name__ == "__main__":
-    found = list(faults(Path(sys.argv[1]), Path(sys.argv[2])))
-    print(*found, sep="\n", file=sys.stderr)
-    sys.exit(bool(found))
+    sys.exit("\n".join(faults(Path(sys.argv[1]), Path(sys.argv[2]))) or None)
