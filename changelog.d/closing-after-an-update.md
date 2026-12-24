@@ -1,0 +1,1 @@
+- Kodi closes also when LexMedia was updated right after the start. Before, the old version could go on beside the new one, and Kodi then never finished closing.
