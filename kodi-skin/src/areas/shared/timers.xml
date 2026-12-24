@@ -2,7 +2,9 @@
 	<set name="anchored" value="(50,51,55,60,70,75,76,101,102,103,104,105,106,910,920,1350,1400)"/>
 	<set name="anchored_focus" value="' | '.join('Control.HasFocus(%d)' % id for id in anchored)"/>
 	<set name="anchored_item_changed" value="' | '.join('[Control.HasFocus(%d) + !String.IsEqual(Window.Property(lm.player.item),Container(%d).CurrentItem)]' % (id,id) for id in anchored)"/>
-	<repeat name,shown,gone="('lm_player_anchor','Player.HasAudio','!$EXP[lm_bar]'),('lm_idle_anchor','$EXP[lm_idle] + $EXP[lm_listening_here]','!$EXP[lm_bar] + $EXP[lm_listening_here]')">
+	<repeat name="('lm_player_anchor','lm_idle_anchor')">
+	<set name="shown" value="{'lm_player_anchor': 'Player.HasAudio', 'lm_idle_anchor': '$EXP[lm_idle] + $EXP[lm_listening_here]'}[name]"/>
+	<set name="gone" value="{'lm_player_anchor': '!$EXP[lm_bar]', 'lm_idle_anchor': '!$EXP[lm_bar] + $EXP[lm_listening_here]'}[name]"/>
 	<timer>
 		<name>[[name]]</name>
 		<description>The bar went away on a page that stays: the list keeps its place until the focus moves</description>

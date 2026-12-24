@@ -185,8 +185,8 @@ def test_the_queue_stays_open_when_the_pointer_leaves_it(skin_built, canvas):
 def test_the_open_queue_gets_its_focus_back_when_the_pointer_took_it(skin_built):
     """With nothing focused Back would leave the window past LM_QueueBack. A control that hands the focus on does it after Back, in the next window."""
     timer = next(timer for timer in ET.parse(skin_built / "xml/Timers.xml").findall("timer") if timer.findtext("name") == "lm_queue_focus")
-    lost = ("Window.IsActive(musicplaylist) + !String.IsEmpty(Window(home).Property(lm.queue.open)) + Player.HasAudio"
-            " + !ControlGroup(7100).HasFocus + !System.HasActiveModalDialog")
+    lost = ("Window.IsActive(musicplaylist) + !String.IsEmpty(Window(home).Property(lm.queue.open))"
+            " + [Player.HasAudio | [!Player.HasMedia + !String.IsEmpty(Window(home).Property(lm.last))]] + !ControlGroup(7100).HasFocus + !System.HasActiveModalDialog")
     again = "Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(lm_queue_focus),1)"
     assert (timer.findtext("start"), timer.findtext("stop")) == (lost, f"![{lost}] | {again}"), "a pointer that keeps moving takes the focus again"
     songs = "Integer.IsGreater(Container(50).NumItems,0)"
@@ -251,8 +251,12 @@ def test_next_and_previous_keep_the_focus_at_the_ends_of_the_queue(skin_built, n
     """A disabled button cannot hold the focus, so a press that led to the end of the queue left nothing focused."""
     button, _ = lit(the_bar(skin_built, "uhd"), number)
     assert button.find("enable") is None
-    assert [(way.get("condition"), way.text) for way in button.findall("onclick")] == [(f"PVR.IsPlayingRadio | ![$EXP[{end}]]", click)]
+    step = "-1" if number == "8005" else "1"
+    assert [(way.get("condition"), way.text) for way in button.findall("onclick")] == [
+        (f"Player.HasAudio + [PVR.IsPlayingRadio | ![$EXP[{end}]]]", click),
+        (f"$EXP[lm_idle] + !$EXP[lm_idle_radio] + ![$EXP[{end}]]", f"NotifyAll(script.lexmedia,music_resume|{step})")]
     colours = next(found for path in (skin_built / "uhd").glob("*.xml") for found in ET.parse(path).getroot().findall("variable") if found.get("name") == f"LM_MiniColour_{number}")
     at_the_end = f"!PVR.IsPlayingRadio + $EXP[{end}]"
-    faint = [(value.get("condition"), re.search(r"_([A-Za-z]+)\]?$", value.text)[1]) for value in colours.findall("value")][:2]
-    assert faint == [(f"{at_the_end} + Control.HasFocus({number}) + ![$EXP[lm_pointer]]", "onFocusMuted"), (at_the_end, "textFaint")], "faint ink on the lit circle has the colour of the circle"
+    faint = [(value.get("condition"), re.search(r"_([A-Za-z]+)\]?$", value.text)[1]) for value in colours.findall("value")][:4]
+    station = "$EXP[lm_idle_radio]"
+    assert faint == [(f"{station} + Control.HasFocus({number}) + ![$EXP[lm_pointer]]", "onFocusMuted"), (station, "textFaint"), (f"{at_the_end} + Control.HasFocus({number}) + ![$EXP[lm_pointer]]", "onFocusMuted"), (at_the_end, "textFaint")], "faint ink on the lit circle has the colour of the circle"

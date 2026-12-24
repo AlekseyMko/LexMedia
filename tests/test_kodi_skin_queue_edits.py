@@ -79,11 +79,11 @@ def music_area(monkeypatch, tmp_path):
     monkeypatch.setitem(sys.modules, package.__name__, package)
     for submodule in ("area_library", "wrap"):
         monkeypatch.setitem(sys.modules, f"{package.__name__}.{submodule}", ModuleType(submodule))
-    monkeypatch.setitem(sys.modules, f"{package.__name__}.kodi", SimpleNamespace(call=player.call, home=lambda: player))
+    monkeypatch.setitem(sys.modules, f"{package.__name__}.kodi", SimpleNamespace(call=player.call, home=lambda: player, spoken=lambda: "en", wait_for=lambda check, steps=1: check()))
     monkeypatch.setitem(sys.modules, "xbmc", SimpleNamespace(getInfoLabel=player.label, getCondVisibility=player.visible, executebuiltin=player.builtin))
     monkeypatch.setitem(sys.modules, "xbmcgui", ModuleType("xbmcgui"))
-    monkeypatch.setitem(sys.modules, "xbmcvfs", SimpleNamespace(translatePath=lambda _: str(tmp_path)))
-    area = importlib.import_module(f"{package.__name__}.area_music")
+    monkeypatch.setitem(sys.modules, "xbmcvfs", SimpleNamespace(translatePath=lambda _: str(tmp_path), exists=lambda _: False))
+    area =importlib.import_module(f"{package.__name__}.area_music")
     monkeypatch.setattr(area, "put", player.put)
     area.keep()
     yield area, player

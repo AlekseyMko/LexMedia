@@ -36,6 +36,7 @@ RADIO_GROUPS = "pvr://channels/radio/"
 RADIO_SORTS = {"name": (46, 551), "number": (47, 549), "played": (41, 568)}
 PAGE_SONGS = []
 SESSION_LOCK = threading.RLock()
+WAITING = {"due": False, "cleared": False}  # the music queue has waited, so its song goes on when it starts; it was emptied since a song last played
 
 
 def say():
@@ -1134,7 +1135,13 @@ def park(songs, at, seconds=0, paused=True):
         open_at(songs, at, files[at], seconds, paused)
 
 
+def seek(target):
+    target = int(target)
+    kodi.call("Player.Seek", {"playerid": PLAYER, "value": {"time": {"hours": target // 3600, "minutes": target // 60 % 60, "seconds": target % 60, "milliseconds": 0}}})
+
+
 def open_at(songs, at, path, seconds, paused):
+    WAITING["due"] = False
     muted = kodi.call("Application.GetProperties", {"properties": ["muted"]}).get("muted", False)
     kodi.call("Application.SetMute", {"mute": True})
     try:
@@ -1168,7 +1175,7 @@ def open_at(songs, at, path, seconds, paused):
         properties = kodi.call("Player.GetProperties", {"playerid": PLAYER, "properties": ["totaltime"]})
         target = int(playback.bookmark(seconds, playback.clock_seconds(properties.get("totaltime", {}))))
         if target and arrived():
-            kodi.call("Player.Seek", {"playerid": PLAYER, "value": {"time": {"hours": target // 3600, "minutes": target // 60 % 60, "seconds": target % 60, "milliseconds": 0}}})
+            seek(target)
             kodi.wait_for(lambda: not arrived() or abs(playback.clock_seconds(kodi.call("Player.GetProperties", {"playerid": PLAYER, "properties": ["time"]}).get("time", {})) - target) <= 1, PLAY_STEPS)
         if not arrived():
             return
@@ -1182,9 +1189,14 @@ def open_at(songs, at, path, seconds, paused):
         kodi.call("Application.SetMute", {"mute": muted})
 
 
+def music_plays():
+    """A song has the player, sounding or paused; a station does not count."""
+    return xbmc.getCondVisibility("Player.HasAudio") and not xbmc.getCondVisibility("PVR.IsPlayingRadio")
+
+
 def queue_waits():
     """The music queue is there but not what plays: a station does, or nothing."""
-    return xbmc.getCondVisibility("[PVR.IsPlayingRadio | !Player.HasAudio] + Integer.IsGreater(Playlist.Length(music),0)")
+    return not music_plays() and int(label("Playlist.Length(music)") or 0) > 0
 
 
 def mark_waiting(at):
@@ -1530,14 +1542,33 @@ def sleep_end(value=""):
 
 def music_wait(value=""):
     """A station plays or nothing does: the place of the waiting queue is the one the session kept. A station that starts looks like music for a moment."""
-    kodi.wait_for(lambda: xbmc.getCondVisibility("PVR.IsPlayingRadio | !Player.HasAudio"), STATION_STEPS)
+    kodi.wait_for(lambda: not music_plays(), STATION_STEPS)
     with SESSION_LOCK:
-        if xbmc.getCondVisibility("Player.HasAudio + !PVR.IsPlayingRadio"):
+        if music_plays():
             return
         kept = read_session()
         waiting = int(label("Playlist.Length(music)") or 0)
         at = kept[1] if kept and kept[1] < waiting else 0
         mark_waiting(at if waiting else -1)
+    if kodi.wait_for(music_plays, STATION_STEPS):  # only the pause between two songs
+        return
+    with SESSION_LOCK:
+        WAITING["due"] = not music_plays()
+
+
+def queue_cleared():
+    """What is played after this is another queue, even with the same songs in it."""
+    WAITING["due"], WAITING["cleared"] = False, True
+
+
+def goes_on(kept, files, at, seconds):
+    """The waiting song starts again: from where it stopped, also when Kodi's own OK or a phone started it from the beginning."""
+    due, cleared = WAITING["due"], WAITING["cleared"]
+    WAITING["due"] = WAITING["cleared"] = False
+    if not due or cleared or not kept or (kept[0], kept[1]) != (files, at) or seconds >= kept[2]:
+        return False
+    seek(kept[2])
+    return True
 
 
 def waiting_place(length):
@@ -1748,12 +1779,15 @@ def forget_last():
     kodi.home().clearProperty("lm.last")
 
 
-def remember_playing():
-    path = label("Player.FilenameAndPath")
+def remember_playing(length):
+    path, title = label("Player.FilenameAndPath"), label("MusicPlayer.Title") or label("Player.Title")
+    last = read_last()
+    if (last.get("file"), last.get("title"), last.get("length")) == (path, title, length):
+        publish_last()
+        return
     folder = playing_folder()
-    write_last(kind="music", file=path, title=label("MusicPlayer.Title") or label("Player.Title"), artist=label("MusicPlayer.Artist"),
-               cover=label("Player.Art(thumb)") or folder_picture(folder), source=kept_source(path) or music.path_title(folder),
-               length=playback.clock_seconds(kodi.call("Player.GetProperties", {"playerid": PLAYER, "properties": ["totaltime"]}).get("totaltime", {})))
+    write_last(kind="music", file=path, title=title, artist=label("MusicPlayer.Artist"), cover=label("Player.Art(thumb)") or folder_picture(folder),
+               source=kept_source(path) or music.path_title(folder), length=length)
 
 
 def remember_waiting(at):
@@ -1762,7 +1796,8 @@ def remember_waiting(at):
     if not found:
         return
     song, folder = found[0], os.path.dirname(found[0]["file"])
-    if read_last().get("file") == song["file"]:
+    last = read_last()
+    if last.get("file") == song["file"] and song.get("title") in (None, "", last["title"]):  # it has its cover already; the songs of a cue sheet share a file
         publish_last()
         return
     write_last(kind="music", file=song["file"], title=song.get("title") or song.get("label") or music.path_title(song["file"]), artist=", ".join(song.get("artist", [])),
@@ -1840,6 +1875,8 @@ def keep(value="", reset=False):
         if 0 <= at < len(files):
             if audio and not radio and files[at] != path:
                 return
+            if audio and not radio and goes_on(kept, files, at, seconds):
+                return
             if kept != (files, at, seconds):
                 file = session_file()
                 file.parent.mkdir(parents=True, exist_ok=True)
@@ -1847,7 +1884,7 @@ def keep(value="", reset=False):
                 temporary.write_text(playback.session(files, at, seconds), encoding="utf-8")
                 temporary.replace(file)
             if audio and not radio:
-                remember_playing()
+                remember_playing(playback.clock_seconds(properties.get("totaltime", {})))
             elif not radio and read_last().get("kind") != "radio":
                 remember_waiting(at)
         if audio and not radio:
@@ -1876,9 +1913,13 @@ def resume_session():
     publish_last()
     if not xbmc.getCondVisibility("Skin.HasSetting(resume_music)") or read_last().get("kind") == "radio":
         if kept and not queued() and not xbmc.getCondVisibility("Player.HasMedia"):
-            kodi.call("Playlist.Add", {"playlistid": QUEUE, "item": queue_items(kept[0])})
-            mark_waiting(kept[1])
-            keep("queue")
+            with SESSION_LOCK:
+                kodi.call("Playlist.Add", {"playlistid": QUEUE, "item": queue_items(kept[0])})
+                mark_waiting(kept[1])
+                last = read_last()
+                if last.get("source"):
+                    remember_source(last["source"], song=last["file"])
+                keep("queue")
         xbmc.log("script.lexmedia: music session restore disabled", xbmc.LOGINFO)
         return
     if xbmc.getCondVisibility("Player.HasMedia"):

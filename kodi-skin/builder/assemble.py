@@ -122,12 +122,17 @@ def with_fresh_fills(text):
     return FOCUSED_ROW.sub(lambda row: f'{row[1]} infoupdate="50">{row[2]}' if ROW_FILL.search(row[2]) else row[0], text)
 
 
+@cache
+def expressions():
+    """{name: condition} of the areas' includes."""
+    return {name: text for _, includes in area_files("includes.xml")
+            for name, text in re.findall(r'<expression name="(\w+)">(.*?)</expression>', fill(includes, names(DEFAULT), DEFAULT))}
+
+
 def without_expressions(timers):
     """Kodi knows no $EXP in the timers, so each is written out there."""
-    known = {name: text for _, includes in area_files("includes.xml")
-             for name, text in re.findall(r'<expression name="(\w+)">(.*?)</expression>', fill(includes, names(DEFAULT), DEFAULT))}
     while "$EXP[" in timers:
-        timers = re.sub(r"\$EXP\[(\w+)\]", lambda use: f"[{known[use[1]]}]", timers)
+        timers = re.sub(r"\$EXP\[(\w+)\]", lambda use: f"[{expressions()[use[1]]}]", timers)
     return timers
 
 

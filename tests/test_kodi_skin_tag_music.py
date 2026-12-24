@@ -141,7 +141,6 @@ def test_many_calls_go_to_kodi_in_batches(monkeypatch):
     monkeypatch.delitem(sys.modules, "lexmedia.kodi")
 
 
-def test_timers_spell_out_their_conditions():
-    """Kodi reads timers without the skin's expressions, so $EXP[...] there is a parse error and the condition never holds."""
-    timers = Path(__file__).resolve().parents[1].glob("kodi-skin/src/areas/*/timers.xml")
-    assert [timer.parent.name for timer in timers if "$EXP[" in timer.read_text(encoding="utf-8")] == []
+def test_timers_spell_out_their_conditions(skin_built):
+    """Kodi reads timers without the skin's expressions, so $EXP[...] there is a parse error and the condition never holds. The build writes them out."""
+    assert "$EXP[" not in (skin_built / "xml/Timers.xml").read_text(encoding="utf-8")

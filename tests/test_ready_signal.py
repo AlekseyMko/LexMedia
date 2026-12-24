@@ -39,9 +39,11 @@ def test_every_timer_that_moves_focus_says_when_it_is_pending():
 
 
 def test_ready_and_busy_follow_every_pending_condition(skin_built):
+    from builder.assemble import without_expressions
+
     built = built_timers(skin_built)
     sources = source_timers()
-    pending = [pending_condition(sources[name]) for name in built if name in sources and sources[name].findtext("pending")]
+    pending = [without_expressions(pending_condition(sources[name])) for name in built if name in sources and sources[name].findtext("pending")]
     pending.append(SHEET)
     settled = " + ".join(f"![{condition}]" for condition in pending)
     busy = " | ".join(f"[{condition}]" for condition in pending)
