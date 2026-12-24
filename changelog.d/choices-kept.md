@@ -1,1 +1,1 @@
-- The chosen filters, the folders of radio recordings and the recent tags survive a power cut while they are saved.
+- The chosen filters, the folders of radio recordings and the recent tags survive a crash of Kodi while they are saved.
