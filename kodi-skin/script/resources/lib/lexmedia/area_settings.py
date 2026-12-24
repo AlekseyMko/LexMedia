@@ -293,22 +293,25 @@ def custom_sync(_=""):
 
 
 def apply_custom(six):
-    keep_custom(six)
-    if read_kodi(COLOURS) != "custom":
-        write_kodi(COLOURS, "custom")
-    mirror("k_theme", "custom")
+    with THEME_LOCK:
+        keep_custom(six)
+        if read_kodi(COLOURS) != "custom":
+            write_kodi(COLOURS, "custom")
+        put_string("k_theme", "custom")
 
 
 def theme(value):
-    if value == "system":
-        write_kodi(COLOURS, settingmap.theme_to_kodi(desktop_theme()))
-    elif value == "custom":
-        six = saved_six() or starting_six()
-        keep_custom(six)
-        write_kodi(COLOURS, "custom")
-    else:
-        write_kodi(COLOURS, settingmap.theme_to_kodi(value))
-    mirror("k_theme", value)
+    """One after the other, and the name is always written: Kodi may still have to take in the one before, and tells the older name until then."""
+    with THEME_LOCK:
+        if value == "system":
+            write_kodi(COLOURS, settingmap.theme_to_kodi(desktop_theme()))
+        elif value == "custom":
+            six = saved_six() or starting_six()
+            keep_custom(six)
+            write_kodi(COLOURS, "custom")
+        else:
+            write_kodi(COLOURS, settingmap.theme_to_kodi(value))
+        put_string("k_theme", value)
 
 
 def sync_theme():

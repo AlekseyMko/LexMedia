@@ -144,7 +144,10 @@ def ask(_=""):
     text = question(say, chosen["ok_menu"] or chosen["ok_pause"], bool(chosen[ARROWS]))
     monitor = xbmc.Monitor()  # it hears only what comes after it is there
     try:
-        skin_window().setProperty("lm.asking", "1")
+        try:
+            skin_window().setProperty("lm.asking", "1")
+        except RuntimeError:  # the skin of before has no such window: an update brings the helper first, and the question waits for the new skin
+            return
         yes = xbmcgui.Dialog().yesno(say["title"], text, nolabel="Kodi", yeslabel="LexMedia", defaultbutton=xbmcgui.DLG_YESNO_YES_BTN)
         # Kodi closes the question with a no when it ends or loads the skin again, as after an update. That is no answer.
         if not monitor.waitForAbort(1) and skin_window().getProperty("lm.asking"):

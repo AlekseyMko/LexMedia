@@ -608,6 +608,14 @@ def rows_read(path):
 
 
 def page(value=""):
+    """The timer lm_page runs until the head belongs to the open folder, and only its start calls this. When another folder has been opened
+    meanwhile, it is stopped, so that it starts again for that one."""
+    write_head()
+    if label("Container.FolderPath") != kodi.home().getProperty("lm.page.path"):
+        xbmc.executebuiltin("Skin.TimerStop(lm_page)")
+
+
+def write_head():
     """What the head of a folder's page says."""
     path, words = label("Container.FolderPath"), say()
     if not path:

@@ -2,6 +2,7 @@ import json
 import sys
 from itertools import count
 from pathlib import Path
+from threading import Thread
 from unittest.mock import Mock
 
 import pytest
@@ -140,6 +141,40 @@ def test_the_question_about_the_keys_waits_until_the_theme_is_back(helper):
     kodi = Kodi(*THEMES[0])
     helper(kodi, *round_trip(kodi))
     assert helper.asked and not any(helper.asked)
+
+
+def test_the_tick_is_on_the_last_of_two_themes_chosen_at_once(helper):
+    """Kodi keeps the name of a theme a moment after its colours. Compared with the old name, going back looked like no change."""
+    kodi = Kodi("forest", "forest")
+    helper(kodi, lambda: helper.settings.theme("plum"), lambda: helper.settings.theme("forest"), kodi.work)
+    assert_kept(kodi, "forest", "forest")
+
+
+def test_an_own_colour_set_right_after_a_theme_was_chosen_has_the_tick(helper):
+    kodi = Kodi("custom", "custom")
+    helper(kodi, lambda: helper.settings.theme("forest"), lambda: helper.settings.apply_custom(helper.settings.saved_six()), kodi.work)
+    assert_kept(kodi, "custom", "custom")
+
+
+def test_a_theme_chosen_while_another_one_is_written_comes_after_it(helper, monkeypatch):
+    kodi, second = Kodi("forest", "forest"), []
+
+    def first():
+        write = helper.settings.write_kodi
+
+        def interrupted(*given):
+            write(*given)
+            if not second:
+                second.append(Thread(target=helper.settings.theme, args=("nord",)))
+                second[0].start()
+                second[0].join(0.2)
+
+        monkeypatch.setattr(helper.settings, "write_kodi", interrupted)
+        helper.settings.theme("plum")
+        second[0].join(5)
+
+    helper(kodi, first, kodi.work)
+    assert_kept(kodi, "nord", "nord")
 
 
 def round_trip(kodi):

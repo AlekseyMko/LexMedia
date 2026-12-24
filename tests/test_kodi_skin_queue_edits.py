@@ -653,6 +653,29 @@ def test_a_late_answer_for_a_page_that_was_left_changes_nothing(opened, monkeypa
     assert opened.head() == new_head
 
 
+AGAIN = "Skin.TimerStop(lm_page)"
+
+
+@pytest.mark.parametrize("path", [FOLDER, TAGGED, ""])
+def test_a_folder_opened_before_the_head_of_the_last_one_is_written_gets_its_own(opened, monkeypatch, path):
+    """The timer lm_page runs until the head belongs to the open folder, and only its start calls for a head. So it has to start again."""
+    done = []
+    monkeypatch.setattr(opened.area.xbmc, "executebuiltin", lambda command, *_: done.append(command))
+    opened.show(path, [song_row("One")] if path else [])
+    opened.during.append(lambda: opened.show("/fixtures/Music/Next/", [song_row("Two")]))
+    opened.area.page()
+    assert done == [AGAIN]
+
+
+@pytest.mark.parametrize("path", [FOLDER, TAGGED])
+def test_the_head_of_a_folder_that_stays_open_is_written_once(opened, monkeypatch, path):
+    done = []
+    monkeypatch.setattr(opened.area.xbmc, "executebuiltin", lambda command, *_: done.append(command))
+    opened.show(path, [song_row("One")])
+    opened.area.page()
+    assert opened.head()["path"] == path and AGAIN not in done
+
+
 @pytest.mark.parametrize("covers,found,files,shown", [
     (["", "own.jpg"], "front.png", ["folder.jpg"], "front.png"),
     (["", "own.jpg"], "", ["folder.jpg"], f"{FOLDER}folder.jpg"),
