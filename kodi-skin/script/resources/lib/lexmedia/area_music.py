@@ -92,8 +92,7 @@ def read_json(name):
 
 
 def write_json(name, value):
-    data_file(name).parent.mkdir(parents=True, exist_ok=True)
-    data_file(name).write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
+    profile_files.replace_contents(data_file(name), json.dumps(value, ensure_ascii=False).encode())
 
 
 def music_sources():

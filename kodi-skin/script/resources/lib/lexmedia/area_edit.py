@@ -8,6 +8,7 @@ import xbmcgui
 import xbmcvfs
 
 from . import area_home, area_library, artwork, edit, kodi, menu, tags
+from .profile_files import replace_contents
 
 WINDOW = 1144
 SHEET = 1142
@@ -183,9 +184,7 @@ def load_recent():
 
 def record_recent(field, added):
     store = tags.recent(load_recent(), field, added)
-    path = Path(xbmcvfs.translatePath(RECENT_FILE))
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(store, ensure_ascii=False), encoding="utf-8")
+    replace_contents(Path(xbmcvfs.translatePath(RECENT_FILE)), json.dumps(store, ensure_ascii=False).encode())
 
 
 def tag_title(field):

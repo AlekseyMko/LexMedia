@@ -15,6 +15,7 @@ import xbmcvfs
 
 from . import area_home, category_paths, continue_watching, kodi, library, library_folders, menu, music, music_names, panel, playlists, search, tag_music, titles, tree, wrap
 from .category_paths import file_folder, file_name, first_file, normalized_path
+from .profile_files import replace_contents
 from .text import natural, quoted, without_prefix
 
 PAGE, SEARCH, LIBRARY = 1141, 1107, 1140
@@ -86,9 +87,7 @@ def apply_filters(name, chosen):
     put(f"filters.{name}", library.count(chosen))
     kept = {other: chosen_filters(other) for other in library.LIBRARIES}
     kept[name] = chosen
-    path = filters_file()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({other: found for other, found in kept.items() if library.count(found)}, ensure_ascii=False), encoding="utf-8")
+    replace_contents(filters_file(), json.dumps({other: found for other, found in kept.items() if library.count(found)}, ensure_ascii=False).encode())
 
 
 def filters_back(_=""):
