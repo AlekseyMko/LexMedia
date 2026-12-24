@@ -3,11 +3,9 @@ import re
 import xml.etree.ElementTree as ET
 
 import pytest
+from test_listening_bar_skin import holds
 from test_ready_signal import built_timers
 
-from builder.assemble import without_expressions
-
-FACT = re.compile(r"[A-Za-z][\w.]*(?:\([^()]*(?:\([^()]*\)[^()]*)*\)[\w.]*)*")
 HOME, PICK = "Window.IsActive(home)", "SetProperty(lm.home.pick,1,home)"
 WAITS_FOR_NOTHING = "String.IsEmpty(Window(home).Property(lm.home.pick))"
 NEVER_LEFT = "String.IsEmpty(Window(home).Property(lm.home.row))"
@@ -15,12 +13,6 @@ CONTINUE_EMPTY = "String.IsEmpty(Window(home).Property(lm.continue))"
 NOT_LISTED = "String.IsEmpty(Window(home).Property(lm.continue.listed))"
 NO_ALBUMS = "String.IsEmpty(Window(home).Property(lm.albums))"
 RADIO = "PVR.HasRadioChannels"
-
-
-def holds(condition, *true):
-    """A condition of Kodi with these facts true and every other one false."""
-    text = FACT.sub(lambda fact: str(fact[0] in true), without_expressions(condition))
-    return eval(text.replace("[", "(").replace("]", ")").replace("!", " not ").replace("+", " and ").replace("|", " or ").strip())
 
 
 def left_on(row):

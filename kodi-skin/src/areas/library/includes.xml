@@ -1050,6 +1050,7 @@
 	<expression name="lm_at_cast">String.IsEqual(Window(home).Property(lm.row),cast)</expression>
 	<expression name="lm_at_facts">String.IsEqual(Window(home).Property(lm.row),facts)</expression>
 	<expression name="lm_page_helper_back">!String.IsEmpty(Window(home).Property(lm.p.under)) | !String.IsEmpty(Window(home).Property(lm.p.loading))</expression>
+	<expression name="lm_page_leaves">![$EXP[lm_from_bar]] + !$EXP[lm_back_to_play] + ![$EXP[lm_quick_episodes]]</expression>
 	<expression name="lm_quick_genres">!Skin.HasSetting(no_quick_jumps) + String.IsEqual(Window(home).Property(lm.at),genres) + !Container(70).Row(0) + !String.IsEqual(Window(home).Property(lm.menu),open)</expression>
 	<expression name="lm_quick_library">!Skin.HasSetting(no_quick_jumps) + String.IsEqual(Window(home).Property(lm.at),grid) + ![Container(50).Row(0)] + !String.IsEqual(Window(home).Property(lm.menu),open)</expression>
 	<expression name="lm_quick_episodes">!Skin.HasSetting(no_quick_jumps) + String.IsEqual(Window(home).Property(lm.row),episodes) + Integer.IsGreater(Container(860).CurrentItem,1) + !String.IsEqual(Window(home).Property(lm.menu),open)</expression>

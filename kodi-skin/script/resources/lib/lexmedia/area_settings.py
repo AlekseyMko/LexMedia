@@ -318,16 +318,10 @@ def name_theme(value):
 
 
 def theme(value):
-    """One after the other."""
     with THEME_LOCK:
-        if value == "system":
-            write_kodi(COLOURS, settingmap.theme_to_kodi(desktop_theme()))
-        elif value == "custom":
-            six = saved_six() or starting_six()
-            keep_custom(six)
-            write_kodi(COLOURS, "custom")
-        else:
-            write_kodi(COLOURS, settingmap.theme_to_kodi(value))
+        if value == "custom":
+            keep_custom(saved_six() or starting_six())
+        write_kodi(COLOURS, settingmap.theme_to_kodi(desktop_theme() if value == "system" else value))
         name_theme(value)
 
 

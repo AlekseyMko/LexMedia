@@ -41,7 +41,7 @@
 	</timer>
 	<timer>
 		<name>lm_film_left</name>
-		<description>A video that is left ends: Kodi keeps a position only when it stops, and only the windows of lm_film_beside show that it plays. The next one may start before it has the screen, so the file is compared</description>
+		<description>A video that is left ends: Kodi keeps a position only when it stops. It goes on under the windows chosen in lm_film_beside, but a recording ends in the lists it can be started from. The next one may start before it has the screen, so the file is compared</description>
 		<start>Player.HasVideo + [$EXP[lm_video] | $EXP[lm_film_beside] + String.IsEqual(Player.FilenameAndPath,Window(home).Property(lm.film.seen))]</start>
 		<stop>!Player.HasVideo | [$EXP[lm_film_left]]</stop>
 		<onstop condition="Player.HasVideo + $EXP[lm_film_left]">SetProperty(lm.film.away,1,home)</onstop>

@@ -18,6 +18,11 @@ def file_name(path):
     return path[max(path.rfind("/"), path.rfind("\\")) + 1:]
 
 
+def file_folder(path):
+    """The rest of the path before its file name, with the last slash."""
+    return path[:len(path) - len(file_name(path))]
+
+
 def roots(paths):
     out = []
     for path in paths:

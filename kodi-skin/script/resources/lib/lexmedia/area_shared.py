@@ -6,7 +6,7 @@ from . import area_livetv, area_music, area_settings, keys, kodi, library_folder
 
 def start(kodi_started=""):
     """The service starts with Kodi, and again after every profile that is loaded and every update of the helper."""
-    for builtin in startup.at_start(kodi_started and xbmc.getCondVisibility("Skin.HasSetting(ask_profile)")):
+    for builtin in startup.at_start(kodi_started and xbmc.getCondVisibility("Skin.HasSetting(ask_profile) + !System.HasLoginScreen")):
         xbmc.executebuiltin(builtin)
     area_settings.theme_at_start()
     library_folders.publish(kodi.home().setProperty)

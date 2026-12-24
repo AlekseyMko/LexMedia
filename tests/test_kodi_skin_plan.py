@@ -52,7 +52,7 @@ def test_s1_settings_are_there():
 def test_s1_what_the_start_does():
     at_start = module("startup").at_start
     assert at_start(ask_profile=False) == []
-    assert at_start(ask_profile=True) == ["ActivateWindow(loginscreen)"]
+    assert at_start(ask_profile=True) == ["System.LogOff"]
 
 
 @piece("S1")

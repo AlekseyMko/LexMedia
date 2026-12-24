@@ -35,7 +35,7 @@ PLAY_STEPS = 200
 STATION_STEPS = 40
 TOLD_STEPS = 12
 TAB, PLAY, LISTEN = 512, 601, 604
-ALL_TRACKS = f"{tag_music.SONGS}?group=tracks"
+ALL_TRACKS = tag_music.address("tracks")
 RADIO_GROUPS = "pvr://channels/radio/"
 FAVOURITES_TEXT = 1036  # Kodi's word for favourites
 RADIO_SORTS = {"name": (46, 551), "number": (47, 549), "played": (41, 568)}
@@ -1632,7 +1632,7 @@ def music_tab(name):
         xbmc.executebuiltin(f'ReplaceWindow(Music,"{path}",return)')
         if not wait_for(lambda: label("Container.FolderPath").rstrip("/") == path):
             return
-    give_focus(512)
+    give_focus(TAB)
 
 
 def music_tab_sync(value=""):
