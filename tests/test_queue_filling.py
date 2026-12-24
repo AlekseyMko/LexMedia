@@ -125,3 +125,29 @@ def test_clear_queue_ends_the_filling(filling):
 
 def test_close_ends_the_filling(filling):
     assert filling(lambda: filling.area.close()) == []
+
+
+@pytest.mark.parametrize("before", [[], OTHER])
+def test_the_queue_is_as_long_as_kodi_says_and_not_as_its_label_still_says(filling, monkeypatch, before):
+    """Kodi draws its labels later than it takes songs. A length that is too short would make the helper take its own emptying for somebody else's."""
+    filling.player.files[:] = before
+    waited, label, wait_for = [], filling.player.label, filling.area.kodi.wait_for
+    monkeypatch.setattr(filling.area.xbmc, "getInfoLabel", lambda name: "0" if name == "Playlist.Length(music)" else label(name))
+    monkeypatch.setattr(filling.area.kodi, "wait_for", lambda check, steps=1: waited.append(wait_for(check, steps)) or waited[-1])
+    assert filling() == LIST
+    assert waited and all(waited)
+
+
+def test_the_word_of_an_emptied_queue_counts_while_the_next_one_is_measured(filling, monkeypatch):
+    area, call = filling.area, filling.area.kodi.call
+    area.WAITING["echoes"] = 1
+
+    def told_meanwhile(method, params):
+        if method == "Playlist.GetProperties":
+            area.queue_cleared()
+        return call(method, params)
+
+    filling.player.files[:], filling.player.audio = OTHER, False
+    monkeypatch.setattr(area.kodi, "call", told_meanwhile)
+    area.clear_queue()
+    assert area.WAITING["echoes"] == 1, "one word has come and one is still to come"

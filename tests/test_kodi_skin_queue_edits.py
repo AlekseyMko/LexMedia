@@ -41,6 +41,8 @@ class QueuePlayer:
         if method == "Playlist.GetItems":
             limits = params.get("limits", {})
             return {"items": [{"file": file} for file in self.files[limits.get("start", 0):limits.get("end")]]}
+        if method == "Playlist.GetProperties":
+            return {"size": len(self.files)}
         if method == "Player.GetProperties":
             return {"position": -1 if self.radio else self.at}
         if method == "Playlist.Remove":
