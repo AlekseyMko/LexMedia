@@ -15,6 +15,7 @@ SKIN = "skin.lexmedia"
 STOP_WITHIN_S = 4
 HEARS_EVERY_S = 0.015
 LISTENING = "lm.listening"
+SESSION = "lm.session"
 
 
 def guarded(arguments):
@@ -117,9 +118,11 @@ def attend(keys):
     video_sleep.film_runs()
     listener = Listener()
     kodi.home().setProperty(LISTENING, "1")
+    kodi_started = "" if kodi.home().getProperty(SESSION) else "1"
+    kodi.home().setProperty(SESSION, "1")
     if xbmc.getSkinDir() == SKIN:  # another skin may have a list of its own under the same number
         listener.start(["refresh"])
-        listener.start(["start"])
+        listener.start(["start", kodi_started])
     keys.settle()
     away, returning = False, True
     check = 0
