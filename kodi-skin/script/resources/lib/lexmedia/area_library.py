@@ -1503,7 +1503,7 @@ def fix_match(kind, ident, item):
         state["ended"] = True
         watcher.join()
         put("fixing", "")
-    now = ident if details(kind, ident) else relocated(item)
+    now = ident if details(kind, ident) else relocated(kind, item)
     after = details(kind, now) if now else {}
     if state["failed"]:
         playlist_notice(item.get("title", ""), say["match_failed"])
@@ -1520,11 +1520,13 @@ def fix_match(kind, ident, item):
     changed()
 
 
-def relocated(item):
-    """A film that Kodi read anew has a new number in the library: found again by its file."""
-    name = file_name(item.get("file", ""))
-    found = kodi.call("VideoLibrary.GetMovies", {"filter": {"field": "filename", "operator": "is", "value": name}, "properties": ["file"]}).get("movies", [])
-    return next((one["movieid"] for one in found if one["file"] == item.get("file")), 0)
+def relocated(kind, item):
+    """A title that Kodi read anew has a new number in the library: a film is found again by its file, a show by its folder. For a film in several
+    parts, in an archive or of an add-on Kodi calls the whole path the name of the file."""
+    path = item.get("file", "")
+    method, key, field, names = {"movie": ("GetMovies", "movies", "filename", [file_name(path), path]), "tvshow": ("GetTVShows", "tvshows", "path", [path])}[kind]
+    found = kodi.call(f"VideoLibrary.{method}", {"filter": {"field": field, "operator": "is", "value": names}, "properties": ["file"]}).get(key, [])
+    return next((one[f"{kind}id"] for one in found if one["file"] == path), 0)
 
 
 def file_deletion_allowed():

@@ -120,8 +120,8 @@ def test_similar_films_are_asked_for_by_the_name_of_the_file(areas, monkeypatch)
 def test_a_film_read_anew_is_found_by_the_name_of_its_file(areas, monkeypatch):
     file, asked = "C:\\Films\\A\\A (2020).mkv", []
     monkeypatch.setattr(areas.library.kodi, "call", lambda method, params: asked.append(params["filter"]["value"]) or {"movies": [{"movieid": 9, "file": file}]})
-    assert areas.library.relocated({"file": file}) == 9
-    assert asked == ["A (2020).mkv"]
+    assert areas.library.relocated("movie", {"file": file}) == 9
+    assert asked == [["A (2020).mkv", file]]
 
 
 @pytest.mark.parametrize("path, written", [
