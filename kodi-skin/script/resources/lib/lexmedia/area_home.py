@@ -23,16 +23,21 @@ def show_row(name, rows):
 
 
 def scan_library():
-    """The service hears the end of each scan and calls refresh("scanned") or show_albums()."""
+    """The service hears the end of each scan and calls refresh("scanned") or music_scanned()."""
     if not xbmc.getCondVisibility("Library.IsScanningVideo"):
         xbmc.executebuiltin("UpdateLibrary(video)")
     if not xbmc.getCondVisibility("Skin.HasSetting(hide_music)"):
         area_music.scan()
 
 
-def show_albums(_=""):
+def show_albums():
     albums = [] if xbmc.getCondVisibility("Skin.HasSetting(hide_music)") else area_music.newest(continue_watching.LIMIT)
     show_row("albums", [*albums, ALL] if albums else [])
+
+
+def music_scanned(_=""):
+    if not area_music.music_scanned():
+        show_albums()
 
 
 def refresh(what=""):
@@ -67,4 +72,4 @@ def refresh(what=""):
 
 
 PAGES = {}
-COMMANDS = {"refresh": refresh, "albums": show_albums}
+COMMANDS = {"refresh": refresh, "music_scanned": music_scanned}

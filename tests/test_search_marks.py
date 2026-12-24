@@ -122,6 +122,43 @@ def test_a_mark_is_not_lost_when_the_rows_are_drawn_under_a_dialog(area, monkeyp
     assert marks(area, "episode") == ("1", "")
 
 
+def test_a_change_told_between_two_steps_of_a_row_does_not_end_the_search(area, monkeypatch):
+    """Kodi tells of a change in another thread."""
+    module = area.module
+
+    class Told(dict):
+        def __contains__(self, key):
+            found = super().__contains__(key)
+            module.search_changed()
+            return found
+
+    module.show_results("cat")
+    monkeypatch.setattr(module, "SEARCH_DETAILS", Told(module.SEARCH_DETAILS))
+    row = module.described("episodes", {"episodeid": 4})
+    assert row["showtitle"] == "Cat show"
+
+
+def test_a_change_told_while_another_text_is_searched_is_not_lost(area, monkeypatch):
+    """The new text is taken back before its results are drawn, so the old rows stay, and they are stale."""
+    module = area.module
+    module.find()
+    found_for = module.found_for
+
+    def told(*given):
+        video(area, "episode", playcount=1)
+        module.invalidate_trees(items=False)
+        return found_for(*given)
+
+    monkeypatch.setattr(module, "found_for", told)
+    described = module.described
+    monkeypatch.setattr(module, "described", lambda kind, item: area.field.__setitem__(0, "cat") or described(kind, item))
+    area.field[0] = "cat e"
+    assert not module.show_results("cat e")
+    monkeypatch.setattr(module, "found_for", found_for)
+    module.find()
+    assert marks(area, "episode") == ("1", "")
+
+
 def test_the_search_runs_again_when_a_mark_has_changed():
     timers = ET.parse(LIB.parents[2] / "src/areas/library/timers.xml").getroot()
     timer = next(node for node in timers if node.findtext("name") == "lm_search")

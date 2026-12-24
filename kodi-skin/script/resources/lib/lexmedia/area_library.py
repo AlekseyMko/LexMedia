@@ -2033,9 +2033,9 @@ def described(kind, item):
         return item
     method, field, key, properties = DETAILS[kind]
     shown_as = SEARCH_REVISION, kind, item[field]
-    if shown_as not in SEARCH_DETAILS:
-        SEARCH_DETAILS[shown_as] = kodi.call(method, {field: item[field], "properties": properties}).get(key, {})
-    details = SEARCH_DETAILS[shown_as]
+    details = SEARCH_DETAILS.get(shown_as)
+    if details is None:
+        details = SEARCH_DETAILS[shown_as] = kodi.call(method, {field: item[field], "properties": properties}).get(key, {})
     return {**item, **details} if details else None
 
 
@@ -2148,6 +2148,7 @@ def show_results(raw, reuse=False):
         found = {kind: items[:search.ROWS] for kind, items in found.items()}
     if typed_text() != raw or not search_active():
         return False
+    stale = reuse or place("q.stale")
     put("q.stale", "")
     only, shown = shown_rows(found, place("q.only"))
     present = search.present(found)
@@ -2161,8 +2162,8 @@ def show_results(raw, reuse=False):
                   where, kind_of_page, str(ident), picture, *unseen, *result_marks(item))
         rows.append(dict(zip(RESULT, values)))
     if typed_text() != raw or not search_active() or search_key(query) != key:
-        if reuse:
-            put("q.stale", "1")  # the text may stay the same, and the rows on screen are still the old ones
+        if stale:
+            put("q.stale", "1")  # the text may be the old one again, and so are the rows on screen
         return False
     SEARCH_CACHE = key, names, found
     put("q.only", only)

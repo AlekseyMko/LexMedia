@@ -41,9 +41,7 @@ class Listener(xbmc.Monitor):
         if library == "video":
             self.start(["refresh", "scanned"])
         if library == "music":
-            self.start(["albums"])
-            if kodi.home().getProperty("lm.music.refresh") or kodi.home().getProperty("lm.music.scan.next"):
-                self.start(["music_scanned"])
+            self.start(["music_scanned"])
 
     def onCleanFinished(self, library):
         if library == "video":

@@ -1621,7 +1621,8 @@ def scan_selected_music(roots, start):
     return False
 
 
-def music_scanned(value=""):
+def music_scanned():
+    """Whether Kodi goes on with the next chosen folder; else the list that waits for the scan is read anew."""
     home = kodi.home()
     pending = home.getProperty("lm.music.scan.next")
     home.clearProperty("lm.music.scan.next")
@@ -1629,11 +1630,12 @@ def music_scanned(value=""):
         key, _, position = pending.partition(":")
         roots = library_folders.selected("music")
         if position.isdigit() and key == scan_selection_key(roots) and scan_selected_music(roots, int(position)):
-            return
+            return True
     path = home.getProperty("lm.music.refresh")
     home.clearProperty("lm.music.refresh")
     if path and path == label("Container.FolderPath") and xbmc.getCondVisibility("Window.IsActive(music)"):
         xbmc.executebuiltin("Container.Refresh")
+    return False
 
 
 def now(value=""):
@@ -1788,7 +1790,7 @@ def switch(name):
 
 
 COMMANDS = {"music_restore": restore, "radio": radio, "switch": switch, "radio_sort_apply": radio_sort_apply,"music_page": page, "music_play": play, "music_all": play_all, "music_shuffle": shuffle, "music_listen": listen, "music_about": about,
-            "music_sheet": open_sheet, "music_menu": open_menu, "music_pick": pick, "music_now": now, "music_keep": keep, "music_scanned": music_scanned,
+            "music_sheet": open_sheet, "music_menu": open_menu, "music_pick": pick, "music_now": now, "music_keep": keep,
             "radio_view": radio_view, "radio_back": radio_back, "radio_preview": radio_preview,
             "music_tab_sync": music_tab_sync, "music_wait": music_wait, "sleep_end": sleep_end, "music_forget": music_forget,
             "queue_clear": queue_clear, "queue_move": move_row, "music_park": park_last, "music_ok": ok, "music_back": music_back,

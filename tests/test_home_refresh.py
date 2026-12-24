@@ -79,7 +79,8 @@ def test_refresh_scans_each_chosen_music_folder(home):
     home.roots, home.refuses = ("/songs/", "/gone/", "/more/"), {"/gone/"}
     home.area.refresh("all")
     home.scan_ends()
-    assert scans(home) == ["UpdateLibrary(video)", "scan /songs/", "scan /more/"] and home.log[-1] == "row albums"
+    assert scans(home) == ["UpdateLibrary(video)", "scan /songs/", "scan /more/"]
+    assert home.log[-1] == "row albums" and home.log.count("row albums") == 2, "once after the films and once after the last folder"
 
 
 def test_music_hidden_on_home_is_not_scanned(home):
