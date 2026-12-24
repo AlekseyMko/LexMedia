@@ -7,7 +7,8 @@ from unittest.mock import Mock, patch
 AREAS = Path(__file__).resolve().parents[1] / "kodi-skin/src/areas"
 SCRIPT = AREAS.parents[1] / "script/resources/lib"
 EXEMPT = {
-    "lm_bar_gone": "repairs focus only when the player bar vanishes outside Home and Music",
+    "lm_home_came_[[row]]": "gives the focus to the control that has it, and runs as long as the row is there",
+    "lm_bar_gone":"repairs focus only when the player bar vanishes outside Home and Music",
     "lm_chapters_focus": "the chapter list of the video OSD, not a screen the lab navigates",
     "lm_search_same": "its start stays true after it has placed the focus, so it cannot say pending",
 }
