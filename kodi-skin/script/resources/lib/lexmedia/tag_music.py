@@ -44,10 +44,10 @@ def fields(options, pictures=True):
     return [field for field in SONG_FIELDS if pictures or field != "thumbnail"] + [field for group, field in (("artists", "artistid"), ("genres", "genreid")) if group in options or options.get("group") == group]
 
 
-def paged(rows, page):
+def paged(rows, page, size=PAGE):
     """The rows of a page, its number, and whether more follow. A list that has become shorter shows its last page."""
-    page = min(page, max(1, -(-len(rows) // PAGE)))
-    return rows[(page - 1) * PAGE:page * PAGE], page, len(rows) > page * PAGE
+    page = min(page, max(1, -(-len(rows) // size)))
+    return rows[(page - 1) * size:page * size], page, len(rows) > page * size
 
 
 def turn_address(page):

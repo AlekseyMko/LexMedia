@@ -1,4 +1,5 @@
 """Lists longer than a page: nothing is lost on the way, and Play and Shuffle take all of it."""
+import xml.etree.ElementTree as ET
 from types import SimpleNamespace
 
 import pytest
@@ -34,6 +35,110 @@ def test_play_and_shuffle_take_the_whole_playlist(playlist, length):
     playlist.module.COMMANDS["playlist_play"]()
     playlist.module.COMMANDS["playlist_shuffle"]()
     assert playlist.started == [(whole, 0, False), (whole, 0, True)]
+
+
+def names(area, name):
+    out = []
+    while area.props.get(f"{name}.{len(out)}.name"):
+        out.append(area.props[f"{name}.{len(out)}.name"])
+    return out
+
+
+def walk(area, name, press):
+    """The names of every page on the way to the last one and back, by OK on "Load more" and on "Back". The focus goes on with the first new
+    row, and back to "Load more"."""
+    pages = [names(area, name)]
+    while pages[-1][-1] == "Load more":
+        press(len(pages[-1]) - 1)
+        pages.append(names(area, name))
+        assert area.builtins[-1].endswith(",1,absolute)")
+    for page in reversed(pages[:-1]):
+        assert names(area, name)[0] == "Back"
+        press(0)
+        assert names(area, name) == page and area.builtins[-1].endswith(f",{len(page) - 1},absolute)")
+    return pages
+
+
+def without_steps(page):
+    return [name for name in page if name not in ("Load more", "Back")]
+
+
+@pytest.mark.parametrize("length, pages", [(500, 1), (501, 2), (LONG, 3)])
+def test_a_playlist_shows_all_of_its_items_page_by_page(playlist, monkeypatch, length, pages):
+    playlist.long = length
+    monkeypatch.setattr(playlist.module.xbmc, "getCondVisibility", lambda condition: True)
+    playlist.module.playlist_read_rows()
+    found = walk(playlist, "pl", lambda row: playlist.module.COMMANDS["playlist_play"](str(row)))
+    assert len(found) == pages and sum(map(without_steps, found), []) == [f"Film {number}" for number in range(length)]
+    assert not playlist.started
+
+
+def test_ok_on_a_later_page_of_a_playlist_plays_that_item(playlist, monkeypatch):
+    monkeypatch.setattr(playlist.module.xbmc, "getCondVisibility", lambda condition: True)
+    playlist.module.playlist_read_rows()
+    play = playlist.module.COMMANDS["playlist_play"]
+    play("500")
+    row = names(playlist, "pl").index("Film 700")
+    play(str(row))
+    play()
+    assert [(len(files), at) for files, at, _ in playlist.started] == [(LONG, 700), (LONG, 0)]
+
+
+@pytest.fixture
+def folders(area, monkeypatch):
+    """The folder view with one folder of `area.long` films and another one after it."""
+    module, props = area.module, area.props
+    area.long = LONG
+    monkeypatch.setattr(module.kodi, "home", lambda: SimpleNamespace(setProperty=lambda name, value: props.__setitem__(name[3:], value)))
+    monkeypatch.setattr(module.xbmc, "getCondVisibility", lambda condition: True)
+    monkeypatch.setattr(module, "once", lambda act: act())
+    monkeypatch.setattr(module, "current_library", lambda: "movies")
+    roots = [{"label": name, "file": f"/{name}/", "filetype": "directory"} for name in ("films", "more")]
+    monkeypatch.setattr(module, "TREES", {"movies": {"expanded": set(), "loading": set(), "rows": [], "indexed": set(), "children": {module.VIDEO_ROOT: roots}}})
+    monkeypatch.setattr(module, "read_folder", lambda path: [{"label": f"Film {number}", "file": f"/films/{number}.mkv", "filetype": "file"} for number in range(area.long)])
+    monkeypatch.setattr(module, "scoped_folder", lambda entries, indexed: entries)
+    module.write_tree("movies")
+    return area
+
+
+def test_the_folder_view_shows_all_rows_page_by_page(folders):
+    ok = folders.module.COMMANDS["tree_ok"]
+    ok("0")
+    found = walk(folders, "tree", lambda row: ok(str(row)))
+    assert sum(map(without_steps, found), []) == ["films", *(f"Film {number}" for number in range(LONG)), "more"]
+    assert len(found) == 5
+    ok("0")
+    assert names(folders, "tree") == ["films", "more"], "a folder that closes on the first page"
+
+
+def test_ok_and_the_menu_on_a_later_page_of_the_folder_view_mean_the_row_that_is_seen(folders, monkeypatch):
+    module = folders.module
+    ok = module.COMMANDS["tree_ok"]
+    ok("0")
+    ok("300")
+    row = names(folders, "tree").index("Film 400")
+    ok(str(row))
+    assert folders.builtins[-1] == 'PlayMedia("/films/400.mkv")'
+    asked = []
+    monkeypatch.setattr(module.xbmcgui, "Dialog", lambda: SimpleNamespace(contextmenu=lambda entries: asked.append(entries) or -1), raising=False)
+    monkeypatch.setattr(module.xbmc, "getInfoLabel", lambda name: str(row + 1), raising=False)
+    module.tree_menu()
+    monkeypatch.setattr(module.xbmc, "getInfoLabel", lambda name: "1", raising=False)
+    module.tree_menu()
+    assert len(asked) == 1, "Back has no menu"
+
+
+@pytest.mark.parametrize("window, control, name, rows", [("Custom_1143_LexMediaPlaylist.xml", "1350", "pl", 500), ("Custom_1140_LexMediaLibrary.xml", "55", "tree", 300)])
+def test_the_skin_has_a_place_for_every_row_and_both_steps(skin_built, window, control, name, rows):
+    items = next(one for one in ET.parse(skin_built / "xml" / window).iter("control") if one.get("id") == control).findall("content/item")
+    assert len(items) == rows + 2
+    steps = {at: item.findtext("property[@name='turn']") for at, item in enumerate(items) if item.find("property[@name='turn']") is not None}
+    assert steps == {at: f"$INFO[Window(home).Property(lm.{name}.{at}.turn)]" for at in (0, rows, rows + 1)}, "Kodi reads every property once a second"
+
+
+def test_play_of_a_playlist_begins_with_its_first_item_on_every_page(skin_built):
+    chip = next(one for one in ET.parse(skin_built / "xml/Custom_1143_LexMediaPlaylist.xml").iter("include") if one.findtext("param[@name='id']") == "1301")
+    assert chip.findtext("param[@name='click']") == "NotifyAll(script.lexmedia,playlist_play)"
 
 
 def test_a_playlist_that_was_open_when_the_helper_started_anew_plays_too(playlist):

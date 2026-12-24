@@ -71,7 +71,7 @@
 					<param name="label">$LOCALIZE[31268]</param>
 					<param name="tint">lm_primaryRest</param>
 					<param name="visible">!$EXP[lm_pl_editing]</param>
-					<param name="click">LexMedia(playlist_play,0)</param>
+					<param name="click">LexMedia(playlist_play)</param>
 				</include>
 				<include content="LM_PlaylistChip">
 					<param name="id">1302</param>
@@ -170,6 +170,14 @@
 						<texture background="true" diffuse="lexmedia/[[canvas]]/[[mask]].png">$INFO[ListItem.Art(thumb)]</texture>
 						<visible>[[when]]</visible>
 					</control>
+					<control type="image">
+						<left>{{12+w/2-12}}</left>
+						<top>{{36}}</top>
+						<width>{{24}}</width>
+						<height>{{24}}</height>
+						<texture colordiffuse="lm_textMuted">$VAR[LM_StepIcon]</texture>
+						<visible>[[when]]</visible>
+					</control>
 					</repeat>
 					<control type="group">
 						<left>{{84}}</left>
@@ -232,12 +240,15 @@
 				</[[look]]layout>
 				</repeat>
 				<content>
-					<repeat n="0..499">
+					<repeat n="0..501">
 					<item>
 						<label>$INFO[Window(home).Property(lm.pl.[[n]].name)]</label>
 						<label2>$INFO[Window(home).Property(lm.pl.[[n]].subtitle)]</label2>
 						<thumb>$INFO[Window(home).Property(lm.pl.[[n]].thumb)]</thumb>
 						<property name="stamp">$INFO[Window(home).Property(lm.pl.[[n]].stamp)]</property>
+						<repeat f="(1,) if n in (0, 500, 501) else ()">
+						<property name="turn">$INFO[Window(home).Property(lm.pl.[[n]].turn)]</property>
+						</repeat>
 						<visible>!String.IsEmpty(Window(home).Property(lm.pl.[[n]].name))</visible>
 						<onclick>LexMedia(playlist_play,[[n]])</onclick>
 					</item>

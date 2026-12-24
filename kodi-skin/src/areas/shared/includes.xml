@@ -120,7 +120,13 @@
 	<variable name="LM_WideArt">
 		<value>$INFO[ListItem.Art(thumb)]</value>
 	</variable>
+	<variable name="LM_StepIcon">
+		<description>"Back" stands above the rows of a page and "Load more" below them.</description>
+		<value condition="!String.IsEmpty(ListItem.Property(turn)) + Integer.IsEqual(ListItem.CurrentItem,1)">lexmedia/icons/ChevronLeft.png</value>
+		<value condition="!String.IsEmpty(ListItem.Property(turn))">lexmedia/icons/ChevronRight.png</value>
+	</variable>
 	<variable name="LM_PlaceholderVideo">
+		<value condition="!String.IsEmpty(ListItem.Property(turn))">$VAR[LM_StepIcon]</value>
 		<value condition="String.IsEqual(ListItem.DBType,tvshow) | String.IsEqual(ListItem.DBType,season) | String.IsEqual(ListItem.DBType,episode)">lexmedia/icons/Tv.png</value>
 		<value condition="String.IsEqual(ListItem.DBType,set)">lexmedia/icons/VideoLibrary.png</value>
 		<value condition="String.IsEqual(ListItem.DBType,artist)">lexmedia/icons/Mic.png</value>

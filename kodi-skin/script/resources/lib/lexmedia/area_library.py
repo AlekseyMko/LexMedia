@@ -13,7 +13,7 @@ import xbmc
 import xbmcgui
 import xbmcvfs
 
-from . import area_home, category_paths, continue_watching, kodi, library, library_folders, menu, music_names, panel, playlists, search, tag_music, titles, tree, wrap
+from . import area_home, category_paths, continue_watching, kodi, library, library_folders, menu, music, music_names, panel, playlists, search, tag_music, titles, tree, wrap
 from .category_paths import file_folder, file_name, first_file, normalized_path
 from .text import natural, quoted, without_prefix
 
@@ -149,7 +149,9 @@ def opened(name=""):
 
 VIDEO_ROOT = "sources://video/"
 TREE = 300
-TREE_FIELDS = ("name", "depth", "folder", "open", "loading", "thumb", "wide", "second", "facts", "watched")
+STEPS = 2  # "Back" above the rows of a page and "Load more" below them
+ROWS_TAKEN = 120
+TREE_FIELDS = ("name", "depth", "folder", "open", "loading", "thumb", "wide", "second", "facts", "watched", "turn")
 TREE_PROPERTIES = ["title", "art", "playcount", "year", "runtime", "season", "episode", "showtitle"]
 TREES = {}
 TREE_REVISION = ITEMS_REVISION = SEARCH_REVISION = 0
@@ -245,13 +247,29 @@ def shown(row, say):
             "facts": titles.length(item.get("runtime") or 0, say), "watched": "1" if item.get("playcount") else ""}
 
 
+def between_steps(rows, page, more):
+    """The rows of a page between "Back" and "Load more", as the lists of Music have them. `turn` is the page a step leads to."""
+    say = music.texts(kodi.spoken())
+    before = [{"name": say["back"], "turn": page - 1}] if page > 1 else []
+    return [*before, *rows, *([{"name": say["load_more"], "turn": page + 1}] if more else [])]
+
+
+def focus_after_step(control, rows, onward):
+    """ "Load more" goes on with the first new row, "Back" returns to "Load more". Kodi takes the new rows within a second."""
+    row = 1 if onward else len(rows) - 1
+    step = 0 if onward else row
+    if wait_for(f"String.IsEqual(Container({control}).ListItemAbsolute({step}).Property(turn),{rows[step]['turn']})", ROWS_TAKEN) and xbmc.getCondVisibility(f"Control.HasFocus({control})"):
+        xbmc.executebuiltin(f"SetFocus({control},{row},absolute)")
+
+
 def write_tree(name):
     state = tree_state(name)
-    rows = tree.rows(VIDEO_ROOT, state["expanded"], state["children"], state["loading"])[:TREE]
-    state["rows"] = rows
+    rows = tree.rows(VIDEO_ROOT, state["expanded"], state["children"], state["loading"])
+    rows, page, more = tag_music.paged(rows, state.get("page", 1), TREE)
+    state.update(page=page, rows=between_steps(rows, page, more))
     say = titles.texts(kodi.spoken())
-    put_rows("tree", [shown(row, say) for row in rows], TREE, TREE_FIELDS)
-    kodi.home().setProperty("lm.tree.count", str(len(rows)))
+    put_rows("tree", [{**row, "depth": "0"} if row.get("turn") else shown(row, say) for row in state["rows"]], TREE + STEPS, TREE_FIELDS)
+    kodi.home().setProperty("lm.tree.count", str(len(state["rows"])))
     put("tree.library", name)
 
 
@@ -265,7 +283,7 @@ def show_tree(keep=""):
         return
     paths = source_paths(name)
     indexed = folder_index(paths)
-    state.update(expanded=set(), children={VIDEO_ROOT: video_sources(indexed)}, loading=set(), media_paths=paths, indexed=indexed, revision=revision)
+    state.update(expanded=set(), children={VIDEO_ROOT: video_sources(indexed)}, loading=set(), media_paths=paths, indexed=indexed, revision=revision, page=1)
     write_tree(name)
 
 
@@ -295,6 +313,12 @@ def open_row(at):
     if at >= len(state["rows"]):
         return
     row = state["rows"][at]
+    if row.get("turn"):
+        onward = row["turn"] > state["page"]
+        state["page"] = row["turn"]
+        write_tree(name)
+        focus_after_step(55, state["rows"], onward)
+        return
     item = row["item"]
     if row["folder"]:
         path = row["path"]
@@ -316,7 +340,7 @@ def tree_play(position, action):
     rows = tree_state(current_library())["rows"]
     first = number(xbmc.getInfoLabel("Container(55).CurrentItem")) - 1 - number(xbmc.getInfoLabel("Container(55).Position"))
     at = first + number(position)
-    if first >= 0 and 0 <= at < len(rows) and rows[at]["folder"]:
+    if first >= 0 and 0 <= at < len(rows) and rows[at].get("folder"):
         play_folder(rows[at]["path"], action == "shuffle")
 
 
@@ -328,7 +352,7 @@ def play_folder(path, shuffled):
 def tree_menu():
     rows = tree_state(current_library())["rows"]
     at = number(xbmc.getInfoLabel("Container(55).CurrentItem")) - 1
-    if not 0 <= at < len(rows):
+    if not 0 <= at < len(rows) or rows[at].get("turn"):
         return
     row = rows[at]
     item = row["item"]
@@ -1507,7 +1531,6 @@ PLAYLIST_FILES = "", []  # the open playlist and its files
 PLAYLIST_FOLDER = "special://profile/playlists/video/"
 PLAYLIST_MUSIC_FOLDER = "special://profile/playlists/music/"
 PLAYLIST_ITEM = ["title", "art", "runtime", "showtitle", "season", "episode", "duration", "artist", "year", "file"]
-PLAYLIST_STAMPED = 120
 
 
 def playlist_text(name):
@@ -1615,18 +1638,35 @@ def playlist_listed(path):
     return items
 
 
-def playlist_read_rows():
-    """Writes the rows of the open playlist and tells their stamp; the list takes them within a second."""
+def playlist_write_page():
+    """Writes a page of the open playlist: its rows with the steps, their stamp, and how many items the playlist has."""
     stamp = str(time.time())
     language = kodi.spoken()
-    rows = [{**playlists.row(item, language), "stamp": stamp} for item in playlist_listed(place("pl.file"))]
-    put_rows("pl", rows, PLAYLIST_ROWS, ("name", "subtitle", "thumb", "file", "kind", "ident", "stamp"))
-    kodi.home().setProperty("lm.pl.count", str(len(rows)))
-    return stamp, len(rows)
+    items = playlist_listed(place("pl.file"))
+    shown, page, more = tag_music.paged(items, max(1, number(place("pl.page"))), PLAYLIST_ROWS)
+    rows = between_steps([playlists.row(item, language) for item in shown], page, more)
+    put_rows("pl", [{**row, "stamp": stamp} for row in rows], PLAYLIST_ROWS + STEPS,
+             ("name", "subtitle", "thumb", "file", "kind", "ident", "stamp", "turn"))
+    put("pl.page", page)
+    kodi.home().setProperty("lm.pl.count", str(len(items)))
+    return rows, stamp, len(items)
+
+
+def playlist_read_rows():
+    """Writes the rows of the open playlist and tells their stamp; the list takes them within a second."""
+    return playlist_write_page()[1:]
+
+
+def playlist_step(row):
+    """OK on "Load more" or "Back"."""
+    page = number(place(f"pl.{row}.turn"))
+    onward = page > number(place("pl.page"))
+    put("pl.page", page)
+    focus_after_step(1350, playlist_write_page()[0], onward)
 
 
 def playlist_wait_rows(stamp, count):
-    return not count or wait_for(f"String.IsEqual(Container(1350).ListItemAbsolute(0).Property(stamp),{stamp})", PLAYLIST_STAMPED)
+    return not count or wait_for(f"String.IsEqual(Container(1350).ListItemAbsolute(0).Property(stamp),{stamp})", ROWS_TAKEN)
 
 
 def playlist_open(at, kind=""):
@@ -1646,6 +1686,7 @@ def open_playlist(at, music_files=False):
     put("pl.smart", place(f"plist.{at}.smart"))
     put("pl.music", "1" if music_files else "")
     put("pl.edit", "")
+    put("pl.page", "")
     PLAYLIST_EDIT = None
     playlist_read_rows()
     put("return", "1")
@@ -1683,8 +1724,18 @@ def playlist_files():
     return PLAYLIST_FILES[1]
 
 
-def playlist_play(at="0"):
-    once(lambda: start_playlist(playlist_files(), bool(place("pl.music")), number(at)))
+def play_row(row):
+    if place(f"pl.{row}.turn"):
+        playlist_step(row)
+        return
+    page = max(1, number(place("pl.page")))
+    before = (page - 1) * PLAYLIST_ROWS - (page > 1)
+    start_playlist(playlist_files(), bool(place("pl.music")), before + number(row))
+
+
+def playlist_play(row=""):
+    """A row of the page, or the whole playlist from its start."""
+    once(lambda: play_row(row) if row else start_playlist(playlist_files(), bool(place("pl.music"))))
 
 
 def playlist_shuffle(_=""):

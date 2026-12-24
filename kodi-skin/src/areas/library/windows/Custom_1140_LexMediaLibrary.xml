@@ -115,7 +115,7 @@
 				<scrolltime tween="cubic" easing="out">200</scrolltime>
 				<include content="LM_TreeLayout"/>
 				<content>
-					<repeat n="0..299">
+					<repeat n="0..301">
 					<item>
 						<label>$INFO[Window(home).Property(lm.tree.[[n]].name)]</label>
 						<thumb>$INFO[Window(home).Property(lm.tree.[[n]].thumb)]</thumb>
@@ -127,6 +127,9 @@
 						<property name="second">$INFO[Window(home).Property(lm.tree.[[n]].second)]</property>
 						<property name="facts">$INFO[Window(home).Property(lm.tree.[[n]].facts)]</property>
 						<property name="watched">$INFO[Window(home).Property(lm.tree.[[n]].watched)]</property>
+						<repeat f="(1,) if n in (0, 300, 301) else ()">
+						<property name="turn">$INFO[Window(home).Property(lm.tree.[[n]].turn)]</property>
+						</repeat>
 						<visible>!String.IsEmpty(Window(home).Property(lm.tree.[[n]].name))</visible>
 						<onclick>LexMedia(tree_ok,[[n]])</onclick>
 					</item>
