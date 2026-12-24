@@ -224,7 +224,7 @@ def shown_again(area, menu, monkeypatch):
     module.find()
     assert module.write_names()
     show = module.show_results
-    monkeypatch.setattr(module, "show_results", lambda raw: shown.append((raw, len(waits), module.SEARCH_LOCK.locked())) or show(raw))
+    monkeypatch.setattr(module, "show_results", lambda raw, reuse=False: shown.append((raw, len(waits), module.SEARCH_LOCK.locked())) or show(raw, reuse))
 
     def run(wait, most=10):
         monkeypatch.setattr(module.xbmc, "Monitor", lambda: SimpleNamespace(waitForAbort=lambda seconds: waits.append(seconds) or wait(len(waits)) or len(waits) == most))
@@ -334,7 +334,7 @@ def test_a_search_without_results_is_still_running_until_the_first_file_is_there
 def test_the_spinner_turns_until_the_results_from_the_new_file_are_there(area, monkeypatch, building):
     """"No matches" would flash up between the end of the writing and the search of the file."""
     before, show = [], area.module.show_results
-    monkeypatch.setattr(area.module, "show_results", lambda raw: before.append("q.done" in area.props and building.seen()) or show(raw))
+    monkeypatch.setattr(area.module, "show_results", lambda raw, reuse=False: before.append("q.done" in area.props and building.seen()) or show(raw, reuse))
     assert building.run({2: lambda: building.search_for("night whiskerton") and None}) == "some"
     assert before == [False, "spinner"]
 
