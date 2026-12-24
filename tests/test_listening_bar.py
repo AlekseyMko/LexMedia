@@ -202,9 +202,9 @@ def test_an_emptied_queue_is_heard_by_the_service(heard, monkeypatch):
     listener = importlib.import_module(f"{package}.listener").Listener()
     stop(area, player)
     listener.onNotification("xbmc", "Playlist.OnClear", json.dumps({"playlistid": 1}))
-    assert area.WAITING == {"due": True, "cleared": False}, "the queue of videos is another one"
+    assert area.WAITING["due"] and not area.WAITING["cleared"], "the queue of videos is another one"
     listener.onNotification("xbmc", "Playlist.OnClear", json.dumps({"playlistid": 0}))
-    assert area.WAITING == {"due": False, "cleared": True}
+    assert area.WAITING["cleared"] and not area.WAITING["due"]
 
 
 @pytest.mark.parametrize("state", ["song", "station", "waiting"])
@@ -334,6 +334,52 @@ def test_a_press_without_the_disk_loses_nothing(heard, monkeypatch, press):
     monkeypatch.setattr(area.kodi, "call", lambda method, params: {} if method.startswith("Application.") else call(method, params))
     getattr(area, press)()
     assert area.session_file().read_text() == kept and not player.opened and player.getProperty("lm.last") == "music"
+
+
+def in_parts(area, player, monkeypatch, after_first):
+    """Kodi starts and takes the kept queue in parts; `after_first` happens after the first of them."""
+    player.files, player.properties, call, parts = [], {}, area.kodi.call, []
+
+    def answer(method, params):
+        if method != "Playlist.Add":
+            return call(method, params)
+        player.files += [item["file"] for item in params["item"]]
+        parts.append(len(params["item"]))
+        if len(parts) == 1:
+            after_first()
+        return "OK"
+
+    monkeypatch.setattr(area.kodi, "call", answer)
+    area.resume_session()
+    return parts
+
+
+def test_a_film_started_right_after_the_start_leaves_the_queue_whole(heard, monkeypatch):
+    area, player = heard
+    player.at = 100
+    area.keep()
+    stop(area, player)
+    files, visible, film = player.files, area.xbmc.getCondVisibility, []
+    monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda condition: bool(film) if condition == "Player.HasMedia" else visible(condition))
+    assert len(in_parts(area, player, monkeypatch, lambda: film.append(True))) == 3
+    assert player.files == files and player.getProperty("lm.queue.at") == "100"
+
+
+def test_play_waits_until_the_queue_has_come(heard, monkeypatch):
+    area, player = heard
+    stop(area, player)
+    asked = []
+    monkeypatch.setattr(area.kodi, "wait_for", lambda check, steps=1: asked.append(area.WAITING["coming"]) or check())
+    monkeypatch.setattr(area, "resume_last", lambda step: None)
+    in_parts(area, player, monkeypatch, area.resume)
+    assert asked[0] is True and not area.WAITING["coming"]
+
+
+def test_a_playlist_empties_the_queue_as_new_music(heard):
+    area, player = heard
+    clears = area.WAITING["clears"]
+    area.clear_queue()
+    assert not player.files and area.WAITING["clears"] == clears + 1 and area.WAITING["cleared"]
 
 
 def test_an_album_started_while_kodi_takes_the_songs_stays_alone(heard, monkeypatch):
