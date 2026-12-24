@@ -1,0 +1,1 @@
+- When you leave the home screen through the side menu and come back with Back, the focus is on the row or the button you came from. Before, it stayed in the folded side menu, where it is hard to see.

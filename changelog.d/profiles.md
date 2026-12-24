@@ -1,0 +1,2 @@
+- With **Ask for a profile** on, Kodi asks once after its start. Before, the question came back after every choice, and nobody got past it.
+- **Switch profile** in the settings also leads back into the profile you were in. Before, choosing the same one left you on that screen.
