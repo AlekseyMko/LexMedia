@@ -233,12 +233,6 @@ def test_down_from_the_buttons_leads_to_the_episodes_of_a_show_without_season_ch
     assert below[:3] == ((820, "$EXP[lm_has_seasons]"), (860, "$EXP[lm_has_episodes]"), (880, "$EXP[lm_has_cast]"))
 
 
-def test_every_cyrillic_letter_stands_under_one_latin_one(built):
-    letters = "".join(built.CYRILLIC.values())
-    assert sorted(letters) == sorted(set("АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЫЭЮЯ"))
-    assert json.loads(f"[{built.titles_with('C')}]") == ["C", "Ц", "Ч", "ц", "ч"]
-
-
 def test_custom_windows_load_from_both_canvases_without_a_clash():
     from builder.assemble import STAND_IN, stand_in
     assert stand_in('<window type="window" id="1140">\n<control id="50">') == f'<window type="window" id="{1140 + STAND_IN}">\n<control id="50">'

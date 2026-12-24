@@ -14,8 +14,6 @@ LIST_ROW_TOP = 16
 LIST_ROW_HEIGHT = 120
 LETTER_FILTER_HEIGHT = 48
 LETTERS = "#ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-CYRILLIC = {"A": "АЯ", "B": "Б", "C": "ЦЧ", "D": "Д", "E": "ЕЁЭ", "F": "Ф", "G": "Г", "H": "Х", "I": "И", "J": "Й", "K": "К", "L": "Л", "M": "М",
-            "N": "Н", "O": "О", "P": "П", "R": "Р", "S": "СШЩ", "T": "Т", "U": "УЮ", "V": "В", "Y": "Ы", "Z": "ЗЖ"}
 LIBRARIES = (("movies", 31956, LIBRARY_ICONS["movies"]), ("cartoons", 31951, LIBRARY_ICONS["cartoons"]), ("shows", 31959, LIBRARY_ICONS["series"]))
 SORTS = (("sorttitle", 31210), ("rating", 31211), ("dateadded", 31212), ("lastplayed", 31213), ("playcount", 31214), ("year", 31215),
          ("time", 31216), ("mpaa", 31217), ("random", 31218))
@@ -65,14 +63,6 @@ def grid_slide(density, rail, top=68, lettered=False):
 def face(density):
     """The circle of a portrait: 80 % of the poster of the density."""
     return card(density, False)[0] * 0.8
-
-
-def titles_with(letter):
-    """Beginnings that stand for a letter of the bar, as values of a smart playlist's rule. Kodi compares Cyrillic letters by case."""
-    if letter == "#":
-        return '"' + '","'.join("0123456789«(.") + '"'
-    other = CYRILLIC.get(letter, "")
-    return '"' + '","'.join([letter, *other, *other.lower()]) + '"'
 
 
 def any_library(condition):
@@ -161,7 +151,7 @@ NAMES = {"library_sheet_rows": library_sheet_rows, "HEAD_KINDS": tuple(HEAD_CHIP
          "FILTERED": any_library("!String.IsEmpty(Window(home).Property(lm.filters.%s))"),
          "sorted_by": sorted_by, "one_line": one_line, "dense": dense, "card": card, "grid_card": grid_card, "step": step, "grid_step": grid_step, "grid_slide": grid_slide, "face": face, "growth_of": growth, "COLUMNS": COLUMNS, "TITLE_LINES": TITLE_LINES, "PLOT_LINES": PLOT_LINES,
          "LIST_ROW_PITCH": LIST_ROW_PITCH, "LIST_ROW_TOP": LIST_ROW_TOP, "LIST_ROW_HEIGHT": LIST_ROW_HEIGHT, "LETTER_FILTER_HEIGHT": LETTER_FILTER_HEIGHT,
-         "LETTERS": tuple(LETTERS), "titles_with": titles_with, "LIBRARIES": LIBRARIES, "SORTS": SORTS, "ABOVE": ABOVE, "TABS": TABS, "SEASONS": SEASONS,
+         "LETTERS": tuple(LETTERS),"LIBRARIES": LIBRARIES, "SORTS": SORTS, "ABOVE": ABOVE, "TABS": TABS, "SEASONS": SEASONS,
          "RESULTS": RESULTS, "RAIL": RAIL, "ENDS": {0: "", 1: "_rail"}}
 
 

@@ -9,6 +9,7 @@
 	<onload condition="String.IsEmpty(Window(home).Property(lm.two.density)) | ![[[" | ".join("[$EXP[lm_density_%d] + String.IsEqual(Window(home).Property(lm.two.density),%d)]" % (d, d) for d in range(1, 6))]]]">LexMedia(lines)</onload>
 	<onload condition="$EXP[lm_folders]">LexMedia(tree,keep)</onload>
 	<onload>LexMedia(tab_sync)</onload>
+	<onload>LexMedia(letters)</onload>
 	<onload condition="String.IsEmpty(Window(home).Property(lm.filters.loaded))">LexMedia(filters_back)</onload>
 	<onload>ClearProperty(lm.return,home)</onload>
 	<onload>SetProperty(lm.from,library,home)</onload>

@@ -35,7 +35,7 @@
 	<variable name="LM_LetterFilter">
 		<repeat kind,libs="('tvshows','$EXP[lm_lib_shows]'),('movies','!$EXP[lm_lib_shows]')">
 		<repeat letter="LETTERS">
-		<value condition="$EXP[lm_lettered] + [[libs]] + String.IsEqual(Container(60).ListItem.Label,[[letter]])">&amp;filter={"rules":{"and":[{"field":"title","operator":"startswith","value":[[[titles_with(letter)]]]}]},"type":"[[kind]]"}</value>
+		<value condition="$EXP[lm_lettered] + [[libs]] + String.IsEqual(Container(60).ListItem.Label,[[letter]])">&amp;filter={"rules":$INFO[Window(home).Property(lm.letter.[[letter]])],"type":"[[kind]]"}</value>
 		</repeat>
 		</repeat>
 	</variable>
