@@ -7,13 +7,6 @@
 		<onstop>LexMedia(ended)</onstop>
 	</timer>
 	<timer>
-		<name>lm_library_scanned</name>
-		<description>New films and shows get their place and their backdrop on the home screen</description>
-		<start>Library.IsScanningVideo</start>
-		<stop>!Library.IsScanningVideo</stop>
-		<onstop>LexMedia(refresh,scanned)</onstop>
-	</timer>
-	<timer>
 		<name>lm_home_back</name>
 		<description>Home picked in the side menu shows the row it was left on, as soon as that row is there</description>
 		<start>Window.IsActive(home) + !String.IsEmpty(Window(home).Property(lm.home.pick)) + [String.IsEmpty(Window(home).Property(lm.home.row)) | String.IsEqual(Window(home).Property(lm.home.row),101) | String.IsEqual(Window(home).Property(lm.home.row),110) | [String.IsEqual(Window(home).Property(lm.home.row),102) + Integer.IsGreater(Container(102).NumItems,0) + !Skin.HasSetting(hide_cartoons)] | [String.IsEqual(Window(home).Property(lm.home.row),103) + Integer.IsGreater(Container(103).NumItems,0) + !Skin.HasSetting(hide_movies)] | [String.IsEqual(Window(home).Property(lm.home.row),104) + Integer.IsGreater(Container(104).NumItems,0) + !Skin.HasSetting(hide_music)] | [String.IsEqual(Window(home).Property(lm.home.row),105) + Integer.IsGreater(Container(105).NumItems,0) + !Skin.HasSetting(hide_radio)] | [String.IsEqual(Window(home).Property(lm.home.row),106) + Integer.IsGreater(Container(106).NumItems,0) + !Skin.HasSetting(hide_series)]]</start>

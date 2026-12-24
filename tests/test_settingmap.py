@@ -124,6 +124,7 @@ def test_the_background_is_off_while_kodi_hides_its_opacity(monkeypatch, given, 
         written = {}
         monkeypatch.setattr(area_settings, "entries", lambda: {name: ENTRIES[name] for name in ("subtitle_background_opacity", "subtitle_font_size")})
         monkeypatch.setattr(area_settings.kodi, "call", lambda method, params: given if params["setting"] == "subtitles.bgopacity" else {})
+        monkeypatch.setattr(area_settings.kodi, "home", Mock())
         monkeypatch.setattr(area_settings, "mirror", written.__setitem__)
         for name in ("sync_theme", "custom_sync", "library_folders", "kodi_pages", "xbmc"):
             monkeypatch.setattr(area_settings, name, Mock())
@@ -164,6 +165,7 @@ OWN = [OFFERED[2], OFFERED[0]]
     ("match_content_resolution", OWN, [], OWN[1:], OFFERED[:2]),  # another television since
     ("match_content_resolution", OWN[:1], [], OFFERED[:2], OFFERED[:2]),  # and one that has none of them
     ("match_content_resolution", [], [], OFFERED, OFFERED),
+    ("match_content_resolution", OFFERED[1::-1], [], OFFERED, [OFFERED[:2], OFFERED]),  # all of an older television, now a better one
     ("match_refresh_rate", 2, 0, 2, []), ("match_refresh_rate", 1, 0, 1, []), ("match_refresh_rate", 0, 0, 1, [])])
 def test_a_switch_turned_off_and_on_gives_back_what_kodi_had(monkeypatch, name, before, off, after, offered):
     with patch.dict(sys.modules, {name: Mock() for name in ("xbmc", "xbmcaddon", "xbmcgui", "xbmcvfs")}):
@@ -172,10 +174,11 @@ def test_a_switch_turned_off_and_on_gives_back_what_kodi_had(monkeypatch, name, 
 
         setting = entry(name)["setting"]
         held, strings = {setting: before}, {}
+        lists = list(offered) if offered and isinstance(offered[0], list) else [offered] * 2
 
         def call(method, params):
             if method == "Settings.GetSettings":
-                return {"settings": [{"id": setting, "definition": {"options": [{"value": value} for value in offered]}}]}
+                return {"settings": [{"id": setting, "definition": {"options": [{"value": value} for value in lists[0 if held[setting] == before else 1]]}}]}
             if method == "Settings.SetSettingValue":
                 held[params["setting"]] = params["value"]
             return {"value": held[params["setting"]]}

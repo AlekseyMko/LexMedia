@@ -96,40 +96,40 @@
 							<aspectratio scalediffuse="false">scale</aspectratio>
 							<texture background="true" diffuse="lexmedia/uhd/[[mask]].png">$INFO[[[item]]thumb)]</texture>
 						</control>
+						<repeat marks="(1,) if shape == 'poster' else ()">
+						<control type="group">
+							<visible>!String.IsEmpty([[item]]played))</visible>
+							<control type="image">
+								<width>{{64}}</width>
+								<height>{{96}}</height>
+								<texture diffuse="lexmedia/uhd/mask_row.png">lexmedia/card_fade.png</texture>
+							</control>
+							<control type="image">
+								<left>{{6}}</left>
+								<top>{{84}}</top>
+								<width>{{52}}</width>
+								<height>{{6}}</height>
+								<texture border="{{3}}" colordiffuse="4DFFFFFF">lexmedia/[[canvas]]/bar6.png</texture>
+							</control>
+							<control type="image">
+								<left>{{6}}</left>
+								<top>{{84}}</top>
+								<width>{{52}}</width>
+								<height>{{6}}</height>
+								<texture>$INFO[[[item]]played),lexmedia/[[canvas]]/played_,.png]</texture>
+							</control>
+						</control>
+						<control type="image">
+							<left>{{38}}</left>
+							<top>{{4}}</top>
+							<width>{{22}}</width>
+							<height>{{22}}</height>
+							<texture>lexmedia/watched.png</texture>
+							<visible>!String.IsEmpty([[item]]seen)) + !Skin.HasSetting(hide_watched_marks)</visible>
+						</control>
+						</repeat>
 					</control>
 					</repeat>
-					<control type="group">
-						<left>{{12}}</left>
-						<top>{{12}}</top>
-						<visible>!String.IsEmpty([[item]]played))</visible>
-						<control type="image">
-							<width>{{64}}</width>
-							<height>{{96}}</height>
-							<texture diffuse="lexmedia/uhd/mask_row.png">lexmedia/card_fade.png</texture>
-						</control>
-						<control type="image">
-							<left>{{6}}</left>
-							<top>{{84}}</top>
-							<width>{{52}}</width>
-							<height>{{6}}</height>
-							<texture border="{{3}}" colordiffuse="4DFFFFFF">lexmedia/[[canvas]]/bar6.png</texture>
-						</control>
-						<control type="image">
-							<left>{{6}}</left>
-							<top>{{84}}</top>
-							<width>{{52}}</width>
-							<height>{{6}}</height>
-							<texture>$INFO[[[item]]played),lexmedia/[[canvas]]/played_,.png]</texture>
-						</control>
-					</control>
-					<control type="image">
-						<left>{{50}}</left>
-						<top>{{16}}</top>
-						<width>{{22}}</width>
-						<height>{{22}}</height>
-						<texture>lexmedia/watched.png</texture>
-						<visible>!String.IsEmpty([[item]]seen)) + !Skin.HasSetting(hide_watched_marks)</visible>
-					</control>
 					<repeat digits="1..3">
 					<set name="bw" value="max(20, text('0'*digits, 12, 0.5) + 12)"/>
 					<control type="group">

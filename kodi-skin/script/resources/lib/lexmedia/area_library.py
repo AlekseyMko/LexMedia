@@ -150,17 +150,27 @@ VIDEO_ROOT = "sources://video/"
 TREE = 300
 TREE_PROPERTIES = ["title", "art", "playcount", "year", "runtime", "season", "episode", "showtitle"]
 TREES = {}
-TREE_REVISION = ITEMS_REVISION = 0
+TREE_REVISION = ITEMS_REVISION = SEARCH_REVISION = 0
 
 
 def invalidate_trees(items=True):
     """The video library has changed. `items` tells whether some may be new or gone, so that the search asks for all names again."""
     global TREE_REVISION, ITEMS_REVISION
     TREE_REVISION += 1
-    put("q.stale", "1")
     if items:
         ITEMS_REVISION += 1
         search.simplified_once.cache_clear()
+    if items or not xbmc.getCondVisibility("Library.IsScanningVideo"):  # a scan tells of every item, and at last of its end
+        search_changed()
+
+
+def search_changed():
+    """The rows of the search are drawn anew, the same items with their new marks. Kodi tells of a changed watched mark, but too early
+    of the place where a film was left, and not of one taken away."""
+    global SEARCH_REVISION
+    SEARCH_REVISION += 1
+    SEARCH_DETAILS.clear()
+    put("q.stale", "1")
 
 
 def tree_state(name):
@@ -1192,7 +1202,7 @@ def mark(kind, ident, seen):
 
 
 def changed():
-    invalidate_trees(items=False)  # Kodi does not tell of every change, not of a place to go on from that is gone
+    search_changed()
     if page_is_open() and stack():
         held = stack()
         show(held[-1], False, focused())
@@ -2022,7 +2032,7 @@ def described(kind, item):
     if kind not in DETAILS:
         return item
     method, field, key, properties = DETAILS[kind]
-    shown_as = TREE_REVISION, kind, item[field]
+    shown_as = SEARCH_REVISION, kind, item[field]
     if shown_as not in SEARCH_DETAILS:
         SEARCH_DETAILS[shown_as] = kodi.call(method, {field: item[field], "properties": properties}).get(key, {})
     details = SEARCH_DETAILS[shown_as]
@@ -2074,8 +2084,7 @@ def result_row(kind, item, say):
 
 def result_marks(item):
     """(watched, step of the bar), one of them at most, as on the pages of the libraries"""
-    resume = item.get("resume", {})
-    played = continue_watching.played(resume.get("position", 0), resume.get("total", 0) or item.get("runtime", 0))
+    played = continue_watching.played(item)
     return "1" if item.get("playcount") and not played else "", str(played)
 
 
@@ -2084,11 +2093,6 @@ def music_place(item, say):
 
 
 RESULT = ("name", "facts", "head", "first", "plot", "shape", "icon", "where", "kind", "ident", "thumb", "count", "digits", "seen", "played")
-
-
-def search_stale():
-    """Whether an item has changed since the rows were drawn, such as its watched mark. A scan announces every item, so it ends first."""
-    return bool(place("q.stale")) and not xbmc.getCondVisibility("Library.IsScanningVideo")
 
 
 def find(moment=""):
@@ -2106,13 +2110,16 @@ def find(moment=""):
                 xbmc.executebuiltin(BUILD_NAMES)
         done = None
         while search_open():
-            covered, query, stale = search_covered(), typed_text(), search_stale()
+            covered, query, stale = search_covered(), typed_text(), bool(place("q.stale"))
             if covered or query == done and not stale:
                 if not xbmc.getCondVisibility(SEARCH_TIMER):
                     break
                 xbmc.sleep(SEARCH_POLL_MS)
-            elif not stale and up_to_date(query) or show_results(query, reuse=stale) and up_to_date(query):
-                done = query
+            else:
+                if stale:
+                    xbmc.sleep(SEARCH_SETTLE_MS)  # many change one after the other, such as the episodes of a season
+                if not stale and up_to_date(query) or show_results(query, reuse=stale) and up_to_date(query):
+                    done = query
             if covered or typed_text() == query == done:
                 continue
             xbmc.sleep(SEARCH_SETTLE_MS)
@@ -2154,6 +2161,8 @@ def show_results(raw, reuse=False):
                   where, kind_of_page, str(ident), picture, *unseen, *result_marks(item))
         rows.append(dict(zip(RESULT, values)))
     if typed_text() != raw or not search_active() or search_key(query) != key:
+        if reuse:
+            put("q.stale", "1")  # the text may stay the same, and the rows on screen are still the old ones
         return False
     SEARCH_CACHE = key, names, found
     put("q.only", only)

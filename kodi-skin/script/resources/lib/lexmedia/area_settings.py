@@ -152,9 +152,11 @@ def apply(entry, given):
     if entry.get("conv") == "whitelist":
         current[settingmap.OPTIONS + entry["setting"]] = whitelist_modes(entry["setting"])
     if entry.get("keeps"):
-        if not given and settingmap.to_original(entry, current[entry["setting"]]):
-            mirror(f"kept_{entry['id']}", current[entry["setting"]])
-        current[settingmap.KEPT + entry["setting"]] = skin_string(f"kept_{entry['id']}")
+        name = f"kept_{entry['id']}"
+        if given:
+            current[settingmap.KEPT + entry["setting"]] = skin_string(name)
+        elif settingmap.to_original(entry, current[entry["setting"]]):
+            mirror(name, settingmap.own_choice(entry, current))
     for setting, text in settingmap.writes(entry, given, current).items():
         write_kodi(setting, text)
     if entry["setting"] == settingmap.SEEK:

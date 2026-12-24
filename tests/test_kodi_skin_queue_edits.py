@@ -269,10 +269,13 @@ def test_listener_dispatches_music_scan_finished(music_area, monkeypatch):
     dispatched = []
     monkeypatch.setattr(listener, "start", dispatched.append)
     listener.onScanFinished("music")
-    assert not dispatched
-    area.kodi.home().setProperty("lm.music.refresh", "plugin://script.lexmedia/albums?group=artists")
-    listener.onScanFinished("music")
-    assert dispatched == [["music_scanned"]]
+    assert dispatched == [["albums"]]
+    for waiting in ("lm.music.refresh", "lm.music.scan.next"):  # a list on screen, or the next chosen folder
+        area.kodi.home().setProperty(waiting, "something")
+        dispatched.clear()
+        listener.onScanFinished("music")
+        assert dispatched == [["albums"], ["music_scanned"]]
+        area.kodi.home().clearProperty(waiting)
 
 
 @pytest.mark.parametrize("after", [True, False])

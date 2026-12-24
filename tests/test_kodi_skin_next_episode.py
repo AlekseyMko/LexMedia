@@ -1247,7 +1247,7 @@ def test_the_end_of_a_video_that_play_replaced_is_no_failed_start(kodi, nothing_
 
 
 def test_the_search_reads_its_rows_anew_after_a_film(kodi):
-    """Kodi does not announce the place where a film was left, which the results of the search show."""
+    """Kodi announces the place where a film was left before it has written it, and the results of the search show it."""
     kodi.setProperty("lm.q.stale", "")
     kodi.call("ended")
     assert kodi.getProperty("lm.q.stale") == "1"

@@ -10,8 +10,6 @@ BACKDROPS = "special://profile/addon_data/script.lexmedia/backdrops/"
 FIELDS = ("label", "subtitle", "thumb", "dbtype", "dbid", "played", "path", "node.type")
 READ_AFTER_MS = 1100
 ALL = {"node.type": "target_folder"}
-SCAN_START_S = 2
-SCAN_LIMIT_S = 30 * 60
 HIDING ={"movies": "hide_movies", "cartoons": "hide_cartoons", "series": "hide_series"}
 
 
@@ -24,39 +22,22 @@ def show_row(name, rows):
     kodi.home().setProperty(f"lm.{name}", str(count) if count else "")
 
 
-def scanning_video():
-    return xbmc.getCondVisibility("Library.IsScanningVideo")
-
-
-def wait_while(scanning):
-    monitor = xbmc.Monitor()
-    for _ in range(SCAN_LIMIT_S):
-        if not scanning() or monitor.waitForAbort(1):
-            return
-
-
 def scan_library():
-    """New films and shows do not wait for the music, which can take much longer."""
-    if not scanning_video():
+    """The service hears the end of each scan and calls refresh("scanned") or show_albums()."""
+    if not xbmc.getCondVisibility("Library.IsScanningVideo"):
         xbmc.executebuiltin("UpdateLibrary(video)")
     if not xbmc.getCondVisibility("Skin.HasSetting(hide_music)"):
         area_music.scan()
-    xbmc.Monitor().waitForAbort(SCAN_START_S)
-    wait_while(scanning_video)
-    refresh("scanned")
-    if area_music.scanning():
-        wait_while(area_music.scanning)
-        show_albums()
 
 
-def show_albums():
+def show_albums(_=""):
     albums = [] if xbmc.getCondVisibility("Skin.HasSetting(hide_music)") else area_music.newest(continue_watching.LIMIT)
     show_row("albums", [*albums, ALL] if albums else [])
 
 
 def refresh(what=""):
-    """What "list" leaves out: the albums and the backdrops are not looked at. "all" scans the library for new files first, and only
-    somebody who asks for it does that: the end of every scan comes here with "scanned", and a scan begun then would never be the last."""
+    """What "list" leaves out: the albums and the backdrops are not looked at. "all" only starts a scan for new files, and its end
+    comes here with "scanned": a scan begun then would never be the last."""
     if what == "all":
         scan_library()
         return
@@ -86,4 +67,4 @@ def refresh(what=""):
 
 
 PAGES = {}
-COMMANDS = {"refresh": refresh}
+COMMANDS = {"refresh": refresh, "albums": show_albums}

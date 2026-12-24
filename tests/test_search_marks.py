@@ -93,17 +93,40 @@ def test_the_marks_wait_for_the_end_of_a_scan(area, monkeypatch):
     area.calls.clear()
     module.find()
     assert not area.calls
-    on.discard("Library.IsScanningVideo")
+    module.invalidate_trees()  # the end of the scan, which Kodi tells while it still counts as running
     module.find()
     assert marks(area, "movie") == ("1", "")
+
+
+@pytest.mark.parametrize("over", ["System.HasVisibleModalDialog", "another window"])
+def test_a_mark_is_not_lost_when_the_rows_are_drawn_under_a_dialog(area, monkeypatch, over):
+    """The item menu opens, or a result, while the rows are drawn: they are given up then and drawn once the search is back."""
+    module, on = area.module, {"Window.IsActive(1107)", area.module.ON_A_RESULT}
+    monkeypatch.setattr(module.xbmc, "getCondVisibility", lambda condition: condition in on)
+    module.find()
+    video(area, "episode", playcount=1)
+    module.invalidate_trees(items=False)
+    described = module.described
+
+    def interrupted(kind, item):
+        on.discard("Window.IsActive(1107)") if over == "another window" else on.add(over)
+        return described(kind, item)
+
+    monkeypatch.setattr(module, "described", interrupted)
+    module.find()
+    assert marks(area, "episode") == ("", "")
+    monkeypatch.setattr(module, "described", described)
+    on.discard(over)
+    on.add("Window.IsActive(1107)")
+    module.find()
+    assert marks(area, "episode") == ("1", "")
 
 
 def test_the_search_runs_again_when_a_mark_has_changed():
     timers = ET.parse(LIB.parents[2] / "src/areas/library/timers.xml").getroot()
     timer = next(node for node in timers if node.findtext("name") == "lm_search")
-    stale = "!String.IsEmpty(Window(home).Property(lm.q.stale)) + !Library.IsScanningVideo"
-    assert stale in timer.findtext("start")
-    assert "[String.IsEmpty(Window(home).Property(lm.q.stale)) | Library.IsScanningVideo]" in timer.findtext("stop")
+    stale = "String.IsEmpty(Window(home).Property(lm.q.stale))"
+    assert f" | !{stale}]" in timer.findtext("start") and f" + {stale}]" in timer.findtext("stop")
 
 
 @pytest.mark.parametrize("canvas", ["xml", "uhd"])

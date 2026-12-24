@@ -147,6 +147,12 @@ def to_original(entry, kodi):
     return kodi
 
 
+def own_choice(entry, current):
+    """What Kodi has, nothing when it is the whole list: another television may offer another one."""
+    held = current[entry["setting"]]
+    return "" if set(held.split(",")) == set(current.get(OPTIONS + entry["setting"], "").split(",")) else held
+
+
 def bool_write(entry, given, current):
     on = bool(given)
     kept = current.get(KEPT + entry["setting"], "")

@@ -9,24 +9,25 @@ IN_PROGRESS = {"field": "inprogress", "operator": "true", "value": ""}
 
 
 def entry(kind, item, lastplayed=None, language="en"):
-    position = item.get("resume", {})
     base = {"dbtype": kind, "dbid": item[f"{kind}id"], "file": item["file"], "art": item.get("art", {}),
-            "position": position.get("position", 0), "total": position.get("total", 0) or item.get("runtime", 0),
+            "played": played(item),
             "lastplayed": lastplayed or item.get("lastplayed", "")}
     if kind == "movie":
         return {**base, "label": item["title"], "subtitle": str(item.get("year") or ""), "tag": item.get("tag", [])}
     return {**base, "label": item["showtitle"], "subtitle": f"{titles.episode_code(item['season'], item['episode'], language)} · {item['title']}"}
 
 
-def played(position, total):
+def played(item):
     """The step of the bar, of PLAYED, nothing for a film that has not begun."""
-    share = position / total if position and total else 0
+    resume = item.get("resume", {})
+    total = resume.get("total", 0) or item.get("runtime", 0)
+    share = resume.get("position", 0) / total if total else 0
     return max(1, min(PLAYED, round(share * PLAYED))) if share else ""
 
 
 def row(item):
     return {"label": item["label"], "subtitle": item["subtitle"], "thumb": art(item)["thumb"], "dbtype": item["dbtype"], "dbid": item["dbid"],
-            "played": played(item["position"], item["total"])}
+            "played": item["played"]}
 
 
 def art(item):

@@ -1,98 +1,110 @@
-"""Refresh on Home looks for new files, video and music alike, and only when somebody asks for it."""
+"""Refresh on Home looks for new files, video and music alike. The end of a scan shows them and never starts another one."""
 import importlib
-import xml.etree.ElementTree as ET
-from pathlib import Path
-from types import SimpleNamespace
+import sys
+from types import ModuleType, SimpleNamespace
 
 import pytest
 from test_kodi_skin_queue_edits import music_area  # noqa: F401
 
-TIMERS = Path(__file__).resolve().parents[1] / "kodi-skin/src/areas/home/timers.xml"
 VIDEO, MUSIC = "Library.IsScanningVideo", "Library.IsScanningMusic"
 
 
 @pytest.fixture
 def home(music_area, monkeypatch):  # noqa: F811
-    """Kodi whose scans last some seconds; `log` has the scans and the rows in their order."""
+    """Kodi and the service: `scan_ends` lets Kodi tell the end of its scans until none runs. `log` has the scans and what is shown."""
     music, _ = music_area
-    area = importlib.import_module(f"{music.__package__}.area_home")
-    state = SimpleNamespace(area=area, music=music, log=[], left={}, flags=set(), roots=(), props={}, refuses=set())
+    package = music.__package__
+    area = importlib.import_module(f"{package}.area_home")
+    state = SimpleNamespace(area=area, log=[], scans=[], flags={"Skin.HasSetting(home_per_library)"}, roots=(), refuses=set(), skin="skin.lexmedia")
 
-    def begin(kind, what, seconds):
+    def begin(library, what):
         state.log.append(what)
-        state.left[kind] = seconds
+        state.scans.append(library)
 
     def call(method, params):
         assert method == "AudioLibrary.Scan"
         if params.get("directory") in state.refuses:
             return {}
-        begin(MUSIC, f"scan {params.get('directory', 'music')}", 5)
+        begin("music", f"scan {params.get('directory', 'music')}")
         return "OK"
 
-    def wait(seconds):
-        for kind in [kind for kind, left in state.left.items() if left > 0]:
-            state.left[kind] -= seconds
-            if state.left[kind] <= 0 and kind == MUSIC:
-                music.music_scanned()
-        return False
-
-    window = SimpleNamespace(getProperty=lambda name: state.props.get(name, ""), setProperty=state.props.__setitem__, clearProperty=lambda name: state.props.pop(name, None))
-    monkeypatch.setattr(area.kodi, "home", lambda: window)
+    running = lambda condition: condition == VIDEO and "video" in state.scans or condition == MUSIC and "music" in state.scans
     monkeypatch.setattr(area.kodi, "call", call)
-    monkeypatch.setattr(area.kodi, "spoken", lambda: "en", raising=False)
     monkeypatch.setattr(area.kodi, "read", None, raising=False)
-    monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda condition: state.left.get(condition, 0) > 0 or condition in state.flags)
-    monkeypatch.setattr(area.xbmc, "executebuiltin", lambda command, *_: begin(VIDEO, command, 3))
+    monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda condition: running(condition) or condition in state.flags)
+    monkeypatch.setattr(area.xbmc, "executebuiltin", lambda command, *_: begin("video", command))
     monkeypatch.setattr(area.xbmc, "getInfoLabel", lambda name: "")
-    monkeypatch.setattr(area.xbmc, "Monitor", lambda: SimpleNamespace(waitForAbort=wait, abortRequested=lambda: False), raising=False)
-    monkeypatch.setattr(area.library_folders, "load", lambda: {})
+    monkeypatch.setattr(area.xbmc, "Monitor", lambda: SimpleNamespace(abortRequested=lambda: False), raising=False)
+    monkeypatch.setattr(area.xbmc, "getSkinDir", lambda: state.skin, raising=False)
     monkeypatch.setattr(music.library_folders, "selected", lambda name: state.roots)
-    monkeypatch.setattr(area.continue_watching, "collect", lambda *_: [])
     monkeypatch.setattr(area.backdrops, "bake", lambda *_: (0, 0))
-    monkeypatch.setattr(music, "newest", lambda limit: state.log.append("albums read") or [])
-    monkeypatch.setattr(area, "show_row", lambda name, rows: None)
+    monkeypatch.setattr(area, "show_row", lambda name, rows: state.log.append(f"row {name}"))
+    monkeypatch.setattr(music, "newest", lambda limit: [])
+
+    monkeypatch.setitem(sys.modules, f"{package}.main", ModuleType("main"))
+    monkeypatch.setitem(sys.modules, f"{package}.artcache", SimpleNamespace(Schedule=lambda: None))
+    monkeypatch.setattr(sys.modules[f"{package}.area_library"], "invalidate_trees", lambda: None, raising=False)
+    with monkeypatch.context() as patch:
+        patch.setattr(area.xbmc, "Monitor", object)
+        module = importlib.import_module(f"{package}.listener")
+        listener = module.Listener()
+    monkeypatch.setattr(module, "art_enabled", lambda: False)
+    commands = {**area.COMMANDS, **music.COMMANDS}
+    monkeypatch.setattr(listener, "start", lambda arguments: commands[arguments[0]](*arguments[1:]))
+
+    def scan_ends():
+        for _ in range(10):
+            if not state.scans:
+                return
+            listener.onScanFinished(state.scans.pop(0))
+        raise AssertionError("the scans never end")
+
+    state.scan_ends = scan_ends
     return state
 
 
 def scans(home):
-    return [entry for entry in home.log if entry != "albums read"]
+    return [entry for entry in home.log if not entry.startswith("row ")]
 
 
-def test_refresh_scans_video_and_music_and_shows_the_albums_after_that(home):
+def test_refresh_scans_video_and_music_once_and_shows_what_is_new(home):
     home.area.refresh("all")
-    assert home.log[:2] == ["UpdateLibrary(video)", "scan music"]
-    assert home.log[-1] == "albums read" and not any(left > 0 for left in home.left.values())
+    assert home.log == ["UpdateLibrary(video)", "scan music"]
+    home.scan_ends()
+    assert scans(home) == ["UpdateLibrary(video)", "scan music"]
+    assert home.log[2:] == ["row continue", "row albums", "row albums"]
 
 
 def test_refresh_scans_each_chosen_music_folder(home):
-    home.roots = ("/songs/", "/more/")
+    home.roots, home.refuses = ("/songs/", "/gone/", "/more/"), {"/gone/"}
     home.area.refresh("all")
-    assert scans(home) == ["UpdateLibrary(video)", "scan /songs/", "scan /more/"] and home.log[-1] == "albums read"
-
-
-def test_music_that_kodi_does_not_scan_does_not_hold_refresh(home):
-    home.roots, home.refuses = ("/gone/",), {"/gone/"}
-    home.area.refresh("all")
-    assert home.log == ["UpdateLibrary(video)", "albums read"]
+    home.scan_ends()
+    assert scans(home) == ["UpdateLibrary(video)", "scan /songs/", "scan /more/"] and home.log[-1] == "row albums"
 
 
 def test_music_hidden_on_home_is_not_scanned(home):
     home.flags.add("Skin.HasSetting(hide_music)")
     home.area.refresh("all")
-    assert home.log == ["UpdateLibrary(video)"]
+    home.scan_ends()
+    assert scans(home) == ["UpdateLibrary(video)"]
 
 
-@pytest.mark.parametrize("running, begun", [(VIDEO, "scan music"), (MUSIC, "UpdateLibrary(video)")])
+@pytest.mark.parametrize("running, begun", [("video", "scan music"), ("music", "UpdateLibrary(video)")])
 def test_a_scan_that_runs_is_not_begun_again(home, running, begun):
-    home.left[running] = 4
+    home.scans.append(running)
     home.area.refresh("all")
-    assert scans(home) == [begun] and home.log[-1] == "albums read"
+    assert home.log == [begun]
 
 
-def test_the_end_of_a_scan_begins_no_other_one(home):
-    """The timer runs when any scan of films ends. With "all" it would start the next scan, whose end starts another one."""
-    timer = next(node for node in ET.parse(TIMERS).getroot() if node.findtext("name") == "lm_library_scanned")
-    command, _, value = timer.findtext("onstop").replace("LexMedia(", "").replace(")", "").partition(",")
-    assert command == "refresh" and value
-    home.area.refresh(value)
-    assert home.log == ["albums read"]
+@pytest.mark.parametrize("library, shown", [("video", ["row continue", "row albums"]), ("music", ["row albums"])])
+def test_a_scan_that_somebody_else_began_shows_what_is_new_and_begins_none(home, library, shown):
+    home.scans.append(library)
+    home.scan_ends()
+    assert home.log == shown
+
+
+def test_the_rows_wait_while_another_skin_is_on(home):
+    home.skin = "skin.estuary"
+    home.scans += ["video", "music"]
+    home.scan_ends()
+    assert not home.log
