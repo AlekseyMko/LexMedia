@@ -6,7 +6,7 @@ from unittest.mock import Mock
 
 import pytest
 
-LOGIN = "ActivateWindow(loginscreen)"
+LOGIN = "System.LogOff"  # the window alone lets nobody back into the profile that is loaded, unless it is the master's
 
 
 class Kodi:

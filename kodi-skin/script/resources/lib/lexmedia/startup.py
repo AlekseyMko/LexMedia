@@ -8,7 +8,7 @@ TV_CHANNELS = 10700  # Kodi's window of the TV channels, which the startup optio
 def at_start(ask_profile):
     builtins = []
     if ask_profile:
-        builtins.append("ActivateWindow(loginscreen)")
+        builtins.append("System.LogOff")
     return builtins
 
 
