@@ -24,6 +24,13 @@ jobs:
       - run: uv sync --locked
       - run: uv run --locked pytest -ra
       - run: uv run --locked python package.py
+      - name: Refuse a changed add-on under a released version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release download --dir "$RUNNER_TEMP/released" --pattern '*.zip'
+          uv run --locked python released.py "$RUNNER_TEMP/released" dist
       - id: version
         working-directory: dist
         run: |
