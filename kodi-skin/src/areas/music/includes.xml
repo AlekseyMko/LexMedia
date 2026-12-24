@@ -1181,6 +1181,7 @@
 					<onup condition="!String.IsEmpty(Window(home).Property(lm.before.bar))">SetFocus($INFO[Window(home).Property(lm.before.bar)])</onup>
 					<onup condition="String.IsEmpty(Window(home).Property(lm.before.bar))">$PARAM[above]</onup>
 					<onback condition="$EXP[lm_from_bar]">9009</onback>
+					<include content="LM_PageBack"/>
 					<ondown>noop</ondown>
 					<onfocus>ClearProperty(lm.menu,home)</onfocus>
 					<onfocus>SetProperty(lm.bar.in,1,home)</onfocus>
@@ -1285,6 +1286,7 @@
 							<onup condition="!String.IsEmpty(Window(home).Property(lm.before.bar))">SetFocus($INFO[Window(home).Property(lm.before.bar)])</onup>
 							<onup condition="String.IsEmpty(Window(home).Property(lm.before.bar))">$PARAM[above]</onup>
 							<onback condition="$EXP[lm_from_bar]">9009</onback>
+							<include content="LM_PageBack"/>
 							<ondown>noop</ondown>
 							<onfocus>SetProperty(lm.bar.in,1,home)</onfocus>
 							<onfocus condition="Control.IsVisible(5001)">SetProperty(lm.before.bar,$INFO[Window(home).Property(lm.settings.row)],home)</onfocus>

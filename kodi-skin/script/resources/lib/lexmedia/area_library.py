@@ -693,6 +693,7 @@ def focused():
 
 def show(page, opens, focus=None):
     """The window opens at once on an empty page of the right kind; reading the library takes longer than OK may."""
+    put("p.under", "1" if len(stack()) > 1 else "")
     if opens:
         clear_page(page)
         xbmc.executebuiltin(f"ActivateWindow({PAGE})")
@@ -809,7 +810,6 @@ def describe(page):
     put("p.kind", page["kind"])
     put("p.id", page["id"])
     put("p.key", f"{page['kind']}-{page['id']}")
-    put("p.under", "1" if len(stack()) > 1 else "")
     put("row", {"movie": "title", "episode": "title", "tvshow": "episodes" if place("season") else "title"}.get(page["kind"], "grid"))
 
 

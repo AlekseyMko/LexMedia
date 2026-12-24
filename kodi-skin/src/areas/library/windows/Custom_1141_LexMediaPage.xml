@@ -16,6 +16,7 @@
 			<texturefocus/>
 			<texturenofocus/>
 			<label/>
+			<include content="LM_PageBack"/>
 			<onup>5000</onup>
 			<ondown>5000</ondown>
 			<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
@@ -313,6 +314,7 @@
 									<texturefocus border="{{13}}" colordiffuse="lm_text">lexmedia/[[canvas]]/ring12.png</texturefocus>
 									<texturenofocus/>
 									<label>$INFO[Window(home).Property(lm.p.facts.longest)]</label>
+									<include content="LM_PageBack"/>
 									<onup>SetFocus($VAR[LM_Above_facts])</onup>
 									<include content="LM_DownToMiniPlayer"/>
 									<ondown>noop</ondown>
@@ -370,6 +372,7 @@
 						<texturenofocus/>
 						<label/>
 						<visible>$EXP[lm_pointer]</visible>
+						<include content="LM_PageBack"/>
 						<onup>noop</onup>
 						<include content="LM_DownToMiniPlayer"/>
 						<ondown>noop</ondown>
@@ -521,6 +524,7 @@
 						<include content="LM_GridSize_[[d]]" condition="$EXP[lm_density_[[d]]]"/>
 						</repeat>
 						<orientation>vertical</orientation>
+						<include content="LM_PageBack"/>
 						<onup>[[9980 if kind == "person" else 902]]</onup>
 						<include content="LM_DownToMiniPlayer"/>
 						<ondown>[[grid]]</ondown>
@@ -583,6 +587,7 @@
 				<onfocus>ClearProperty(lm.menu,home)</onfocus>
 				<onfocus condition="$EXP[lm_page_title]">SetProperty(lm.row,title,home)</onfocus>
 				<onfocus condition="!$EXP[lm_page_title]">SetProperty(lm.row,header,home)</onfocus>
+				<include content="LM_PageBack"/>
 				<onup>noop</onup>
 				<ondown>SetFocus($VAR[LM_Below_back])</ondown>
 				<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
@@ -599,6 +604,8 @@
 			<texturefocus/>
 			<texturenofocus/>
 			<label/>
+			<onback condition="!String.IsEmpty(Window(home).Property(lm.p.under))">LexMedia(back)</onback>
+			<onback condition="!String.IsEmpty(Window(home).Property(lm.p.under))">9991</onback>
 			<onup>noop</onup>
 			<ondown>noop</ondown>
 			<onleft>noop</onleft>

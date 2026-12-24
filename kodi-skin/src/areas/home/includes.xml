@@ -89,6 +89,7 @@
 				<width>{{1280-72}}</width>
 				<height>{{h+16+10+36+16}}</height>
 				<orientation>horizontal</orientation>
+				<include content="LM_PageBack"/>
 				<onup>$PARAM[up]</onup>
 				<ondown>SetProperty(lm.before.bar,$PARAM[id],home)</ondown>
 				<ondown>$PARAM[down]</ondown>

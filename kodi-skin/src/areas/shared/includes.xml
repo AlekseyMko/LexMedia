@@ -59,6 +59,12 @@
 			</repeat>
 		</definition>
 	</include>
+	<include name="LM_PageBack">
+		<description>Back that comes as an action (Kodi's own keys, a gamepad, a phone) goes the way of the Back key on the page of a title, one page down the pile. Kodi asks only the control with the focus, so every one there has this. Some are in other windows too, where Back stays as it is.</description>
+		<definition>
+			<onback condition="Window.IsActive(1141)">9990</onback>
+		</definition>
+	</include>
 	<expression name="lm_covered">Window.IsActive(movieinformation) | Window.IsActive(musicinformation) | Window.IsActive(songinformation) | Window.IsActive(addoninformation) | Window.IsActive(pvrguideinfo)</expression>
 	<include name="LM_HideWhenCovered">
 		<animation effect="fade" start="100" end="0" time="150" condition="$EXP[lm_covered]">Conditional</animation>
@@ -361,6 +367,7 @@
 					<onclick condition="![$PARAM[plain]]">ClearProperty(lm.menu,home)</onclick>
 					<onclick condition="![$PARAM[plain]]">ActivateWindow(MusicPlaylist)</onclick>
 					<include content="LM_MenuBlocked"/>
+					<include content="LM_PageBack"/>
 					<onup>SetProperty(lm.menu,open,home)</onup>
 					<onup condition="$PARAM[upif]">$PARAM[upto]</onup>
 					<repeat n="1..8">
@@ -773,6 +780,7 @@
 				<animation effect="zoom" start="100" end="105" time="120" tween="cubic" easing="out" center="{{70}},{{32}}" condition="Control.HasFocus($PARAM[id]) + !$EXP[lm_pointer]">Conditional</animation>
 				<label>$PARAM[label]</label>
 				<nested/>
+				<include content="LM_PageBack"/>
 				<onup>$PARAM[up]</onup>
 				<ondown>$PARAM[down]</ondown>
 			</control>
@@ -842,6 +850,7 @@
 					<onfocus condition="$EXP[lm_section_[[id]]] + ![$EXP[lm_from_bar]] + !$EXP[lm_menu_last_shown]">SetFocus([[id]])</onfocus>
 					</repeat>
 					<onfocus condition="![$EXP[lm_menu_last_shown] | $EXP[lm_section_9003] |$EXP[lm_section_9021] | $EXP[lm_section_9022] | $EXP[lm_section_9023] | $EXP[lm_section_9024] | $EXP[lm_section_9025] | $EXP[lm_section_9004] | $EXP[lm_section_9007] | $EXP[lm_section_9005] | $EXP[lm_section_9008] | $EXP[lm_section_9006] | $EXP[lm_from_bar]]">SetFocus(9001)</onfocus>
+					<include content="LM_PageBack"/>
 					<onup>9001</onup>
 					<ondown>9001</ondown>
 					<onleft>9001</onleft>
@@ -896,6 +905,7 @@
 						<texturenofocus/>
 						<label/>
 						<include content="LM_MenuBlocked"/>
+						<include content="LM_PageBack"/>
 						<onup>SetProperty(lm.menu,open,home)</onup>
 						<onup>9006</onup>
 						<ondown>SetProperty(lm.menu,open,home)</ondown>
