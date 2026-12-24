@@ -12,17 +12,23 @@ SOON = 60
 
 @pytest.fixture
 def videos(area, monkeypatch):
-    """Kodi's queue of films. It leaves out the files in `missing`. `then` runs once, after films have come behind the one that plays."""
+    """Kodi's queue of films. It leaves out the files in `missing`. `then` runs once, after films have come behind the one that plays. `looked_up` runs
+    once before they come: Kodi looks for the files of a call first, which takes a second or two on a weak box."""
     module = area.module
-    state = SimpleNamespace(files=[], missing=set(), opened=[], then=lambda: None, stopping=False)
+    state = SimpleNamespace(files=[], missing=set(), opened=[], then=lambda: None, looked_up=lambda: None, stopping=False)
 
     def call(method, params):
         if method.startswith("Playlist."):
             assert params["playlistid"] == 1
         if method == "Playlist.Clear":
             state.files = []
+        elif method == "Playlist.Remove":
+            state.files = state.files[:params["position"]] + state.files[params["position"] + 1:]
         elif method == "Playlist.Add":
-            state.files = state.files + [item["file"] for item in params["item"] if item["file"] not in state.missing]
+            if state.opened:
+                looked_up, state.looked_up = state.looked_up, lambda: None
+                looked_up()
+            state.files = state.files +[item["file"] for item in params["item"] if item["file"] not in state.missing]
             if state.opened:
                 then, state.then = state.then, lambda: None
                 then()
@@ -103,6 +109,12 @@ def test_what_is_played_meanwhile_keeps_its_own_queue(videos, meanwhile):
     seen = []
     videos.then = lambda: (meanwhile(videos), seen.extend(videos.files))
     assert videos.play() == seen and len(seen) < 6
+
+
+@pytest.mark.parametrize("other", [[OTHER], [OTHER, LIST[3], "/films/last.mkv"], [LIST[60]]])
+def test_films_that_come_into_the_queue_of_another_film_are_taken_back(videos, other):
+    videos.looked_up = lambda: setattr(videos, "files", list(other))
+    assert videos.play() == other
 
 
 def test_the_same_list_started_again_has_every_film_once(videos):

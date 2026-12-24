@@ -1,6 +1,7 @@
 """The library, film and show pages, the person, the item menu and the search."""
 import contextlib
 import functools
+import itertools
 import json
 import ntpath
 import os
@@ -1770,6 +1771,14 @@ def films_queued():
     return next((item["file"] for item in found.get("items", [])), ""), found.get("limits", {}).get("total", 0)
 
 
+def take_back(files, size):
+    """Kodi looks for the files of a call before it adds them. When another film has begun meanwhile, they stand behind it."""
+    start = max(1, size - len(files))
+    found = kodi.call("Playlist.GetItems", {"playlistid": FILMS, "properties": ["file"], "limits": {"start": start, "end": size}}).get("items", [])
+    ours = itertools.takewhile(lambda place: found[place - start]["file"] in files, range(start + len(found) - 1, start - 1, -1))
+    kodi.call_each("Playlist.Remove", [{"playlistid": FILMS, "position": place} for place in ours])
+
+
 def play_films(files, at, shuffled):
     """The first films play while the rest is added. Something else that is played meanwhile keeps its queue: it begins with another film or is shorter."""
     global FILLING
@@ -1787,8 +1796,12 @@ def play_films(files, at, shuffled):
             now, size = films_queued()
             if monitor.abortRequested() or filling != FILLING or now != first or size < length:
                 return
-            length = size
-            add_films(files[start:start + FILMS_BATCH])
+            length, batch = size, files[start:start + FILMS_BATCH]
+            add_films(batch)
+            now, size = films_queued()
+            if now != first:
+                take_back(batch, size)
+                return
 
 
 def playlist_files():
