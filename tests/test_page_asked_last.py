@@ -14,7 +14,7 @@ class Pages:
     """The helper with a library that answers when the test lets it."""
 
     def __init__(self, area):
-        self.area, self.module, self.late, self.asked, self.open = area, area.module, {}, {}, False
+        self.area, self.module, self.late, self.asked, self.open, self.control = area, area.module, {}, {}, False, ""
 
     def holds(self, method):
         """The next question of this kind waits for the test."""
@@ -63,7 +63,7 @@ def pages(area, monkeypatch):
     monkeypatch.setattr(area.module.xbmc, "getCondVisibility", found.condition)
     monkeypatch.setattr(area.module.xbmc, "executebuiltin", found.builtin)
     monkeypatch.setattr(area.module.xbmc, "getLocalizedString", str, raising=False)
-    monkeypatch.setattr(area.module.xbmc, "getInfoLabel", lambda _: "", raising=False)
+    monkeypatch.setattr(area.module.xbmc, "getInfoLabel", lambda name: found.control if name == "System.CurrentControlID" else "", raising=False)
     monkeypatch.setattr(area.module.wrap, "faces", lambda: dict.fromkeys(("Regular", "Bold"), area.module.wrap.Face({})))
     monkeypatch.setattr(area.module, "place",lambda key: str(area.props.get(key, "")))
     return found
@@ -132,3 +132,20 @@ def test_the_page_below_that_back_has_asked_for_wins_over_the_one_that_still_loa
     assert (pages.area.props["p.kind"], pages.area.props["p.file"], pages.area.props["p.under"]) == ("movie", FILM["file"], "")
     assert [page["kind"] for page in pages.module.stack()] == ["movie"]
     assert not [text for text in pages.focused() if "860" in text]
+
+
+@pytest.mark.parametrize("step", ["9990", "9991"])
+def test_a_mark_set_while_back_is_on_its_way_takes_no_second_step(pages, monkeypatch, step):
+    """The focus is on the step of the page then. Given back to it, the page below would be left too."""
+    monkeypatch.setattr(pages.module.area_home, "refresh", lambda _: None)
+    pages.control = "805"
+    pages.module.open_page("movie", 1)
+    pages.module.open_page("tvshow", 7)
+    pages.control = step
+    pages.module.back()
+    pages.area.builtins.clear()
+    pages.module.changed()
+    assert pages.focused() == ["SetFocus(805)"]
+    pages.control = "803"
+    pages.module.changed()
+    assert pages.focused()[1:] == ["SetFocus(803)"], "from the page itself it stays where it is"

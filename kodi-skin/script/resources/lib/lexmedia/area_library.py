@@ -654,6 +654,7 @@ def play_title(kind, ident, resume):
 
 PAGE_LOCK = threading.Lock()  # held for every change of the pile and for every word written on the page
 PAGE_ASKED = 0
+BACK_STEPS = (9990, 9991)  # the controls that Back goes over: a focus given to them is a step out of the page
 
 
 class AnotherPage(Exception):
@@ -1265,7 +1266,7 @@ def changed():
         focus = focused()
         asked, page = shown_page()
         if page:
-            show(asked, page, False, focus)
+            show(asked, page, False, page.get("focus") if focus[0] in BACK_STEPS else focus)
     area_home.refresh("list")
 
 
