@@ -36,13 +36,27 @@ def entries():
     return entries
 
 
-def read_kodi(setting):
+def read_kodi(setting, hidden=""):
+    """`hidden` for a setting that Kodi hides: it tells no value of it then and takes none."""
     value = kodi.call("Settings.GetSettingValue", {"setting": setting}).get("value")
     if isinstance(value, bool):
         return "true" if value else "false"
     if isinstance(value, list):
         return ",".join(str(item) for item in value)
-    return "" if value is None else str(value)
+    return hidden if value is None else str(value)
+
+
+def held_by_kodi(entry):
+    """What Kodi has for the setting, None when nothing tells it. A condition also tells of a switch that Kodi hides."""
+    held = read_kodi(entry["setting"], hidden=None)
+    if held is None and settingmap.is_switch(entry):
+        return "true" if xbmc.getCondVisibility(f"System.GetBool({entry['setting']})") else "false"
+    return settingmap.hidden_value(entry) if held is None else held
+
+
+def show_kodi(entry, held):
+    if held is not None:
+        mirror_setting(entry, settingmap.to_original(entry, held))
 
 
 def write_kodi(setting, text):
@@ -104,9 +118,8 @@ def sync(_=""):
             continue
         setting = entry["setting"]
         if setting not in cache:
-            cache[setting] = read_kodi(setting) or settingmap.hidden_value(entry)
-        if cache[setting] != "":
-            mirror_setting(entry, settingmap.to_original(entry, cache[setting]))
+            cache[setting] = held_by_kodi(entry)
+        show_kodi(entry, cache[setting])
     sync_theme()
     custom_sync()
     library_folders.publish(kodi.home().setProperty)
@@ -132,7 +145,7 @@ def kodi_pages(*_):
 
 
 def apply(entry, given):
-    """Gives the setting the value of the original; the skin string that the page shows follows."""
+    """Gives the setting the value of the original; the skin string that the page shows follows what Kodi made of it, for Kodi may refuse the value."""
     if entry["how"] == "skin":
         value = settingmap.skin_value(entry, given) if entry["kind"] == "choice" else given
         if entry.get("as_bool"):
@@ -160,13 +173,10 @@ def apply(entry, given):
             mirror(name, settingmap.own_choice(entry, current))
     for setting, text in settingmap.writes(entry, given, current).items():
         write_kodi(setting, text)
-    if entry["setting"] == settingmap.SEEK:
-        held = read_kodi(settingmap.SEEK)
-        for one in entries().values():
-            if one.get("setting") == settingmap.SEEK:
-                mirror_setting(one, settingmap.to_original(one, held))
-        return
-    mirror_setting(entry, given)
+    held = held_by_kodi(entry)
+    for one in entries().values():
+        if one.get("setting") == entry["setting"]:
+            show_kodi(one, held)
 
 
 def whitelist_modes(setting):

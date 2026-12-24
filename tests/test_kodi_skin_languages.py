@@ -37,8 +37,9 @@ def test_language_setting_routes_uninstalled_pack_to_native_settings(monkeypatch
         calls.getCondVisibility.return_value = installed
         calls.getLocalizedString.return_value = "Regional"
         monkeypatch.setattr(area_settings, "xbmc", calls)
-        monkeypatch.setattr(area_settings, "read_kodi", Mock(return_value="resource.language.en_gb"))
-        monkeypatch.setattr(area_settings, "write_kodi", Mock())
+        held = {"locale.language": "resource.language.en_gb"}
+        monkeypatch.setattr(area_settings, "read_kodi", lambda setting, hidden="": held.get(setting, hidden))
+        monkeypatch.setattr(area_settings, "write_kodi", Mock(side_effect=held.__setitem__))
         monkeypatch.setattr(area_settings, "mirror", Mock())
 
         entry = area_settings.entries()["language"]

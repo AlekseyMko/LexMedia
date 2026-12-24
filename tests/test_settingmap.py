@@ -160,6 +160,89 @@ OFFERED = ["0192001080060.00000pstd", "0192001080050.00000pstd", "0384002160023.
 OWN = [OFFERED[2], OFFERED[0]]
 
 
+class Settings:
+    """Kodi's settings: it neither changes nor tells one that it hides, but for a condition that asks whether one is on."""
+
+    def __init__(self, monkeypatch, area_settings, held, hidden=(), frozen=(), strings=()):
+        self.held, self.hidden, self.frozen, self.strings = held, set(hidden), set(frozen), dict(strings)
+        monkeypatch.setattr(area_settings, "entries", lambda: ENTRIES)
+        monkeypatch.setattr(area_settings, "mirror", self.strings.__setitem__)
+        monkeypatch.setattr(area_settings, "skin_string", lambda name: self.strings.get(name, ""))
+        monkeypatch.setattr(area_settings.kodi, "call", self.call)
+        monkeypatch.setattr(area_settings, "xbmc", Mock(getCondVisibility=lambda condition: self.held.get(condition[len("System.GetBool("):-1]) is True))
+
+    def call(self, method, params):
+        if method == "Settings.GetSettings":
+            return {"settings": [{"id": "videoscreen.whitelist", "definition": {"options": [{"value": value} for value in OFFERED]}}]}
+        setting = params["setting"]
+        if setting in self.hidden or setting not in self.held:
+            return {}
+        if method == "Settings.SetSettingValue":
+            if setting in self.frozen:
+                return False
+            self.held[setting] = params["value"]
+            return True
+        return {"value": self.held[setting]}
+
+
+@pytest.fixture
+def area_settings():
+    with patch.dict(sys.modules, {name: Mock() for name in ("xbmc", "xbmcaddon", "xbmcgui", "xbmcvfs")}):
+        sys.modules["xbmcgui"].WindowXMLDialog = object
+        from lexmedia import area_settings
+        yield area_settings
+
+
+@pytest.mark.parametrize("refuses", ["hidden", "frozen"])
+@pytest.mark.parametrize("name, value", [("audio_passthrough", False), ("hardware_decoding", False), ("audio_passthrough", True)])
+def test_a_switch_that_kodi_refuses_shows_what_kodi_holds(monkeypatch, area_settings, name, value, refuses):
+    """Also one that shows the wrong state already."""
+    setting = entry(name)["setting"]
+    for before in ("", "1"):
+        kodi = Settings(monkeypatch, area_settings, {setting: value}, **{refuses: [setting]}, strings={f"k_{name}": before})
+        area_settings.toggle(name)
+        assert kodi.held == {setting: value} and kodi.strings[f"k_{name}"] == ("1" if value else "")
+
+
+@pytest.mark.parametrize("name, given, held, shown", [
+    ("match_refresh_rate", "1", 0, ""), ("match_content_resolution", "1", [], ""), ("auto_play_next_episode", "", [1, 2], "1"), ("subtitle_bold", "1", 2, ""),
+    ("subtitle_use_margins", "1", "1", ""), ("audio_channel_limit", "STEREO", 10, "ORIGINAL"), ("startup_section", "LIVE_TV", "10000", "DISCOVER"),
+    ("subtitle_font_size", "60", 38, "38"), ("subtitle_text_color", "FF000000", "FFFFFFFF", "FFFFFFFF")])
+def test_every_kind_of_setting_shows_what_kodi_holds_after_a_refusal(monkeypatch, area_settings, name, given, held, shown):
+    setting = entry(name)["setting"]
+    kodi = Settings(monkeypatch, area_settings, {setting: held}, frozen=[setting])
+    area_settings.apply(entry(name), given)
+    assert kodi.held == {setting: held} and kodi.strings[f"k_{name}"] == shown
+
+
+def test_a_value_that_kodi_hides_and_does_not_tell_stays_as_it_was_shown(monkeypatch, area_settings):
+    kodi = Settings(monkeypatch, area_settings, {"subtitles.bgcolorpick": "FF000000"}, hidden=["subtitles.bgcolorpick"], strings={"k_subtitle_background_color": "FF000000"})
+    area_settings.apply(entry("subtitle_background_color"), "FFABCDEF")
+    assert kodi.strings["k_subtitle_background_color"] == "FF000000"
+
+
+@pytest.mark.parametrize("name, held, off, on", [
+    ("audio_passthrough", False, False, True), ("match_refresh_rate", 0, 0, 1), ("auto_play_next_episode", [], [], [1, 2]), ("subtitle_bold", 2, 2, 3),
+    ("match_content_resolution", [], [], OFFERED)])
+def test_a_switch_that_kodi_takes_goes_on_and_off(monkeypatch, area_settings, name, held, off, on):
+    setting = entry(name)["setting"]
+    kodi = Settings(monkeypatch, area_settings, {setting: held})
+    area_settings.toggle(name)
+    assert kodi.held == {setting: on} and kodi.strings[f"k_{name}"] == "1"
+    area_settings.toggle(name)
+    assert kodi.held == {setting: off} and kodi.strings[f"k_{name}"] == ""
+
+
+def test_the_start_corrects_a_switch_that_shows_the_wrong_state(monkeypatch, area_settings):
+    kodi = Settings(monkeypatch, area_settings, {"audiooutput.passthrough": False, "videoscreen.whitelist": []}, hidden=["audiooutput.passthrough"],
+                    strings={"k_audio_passthrough": "1", "k_match_content_resolution": "1", "k_subtitle_border_size": "3"})
+    for name in ("sync_theme", "custom_sync", "library_folders", "kodi_pages"):
+        monkeypatch.setattr(area_settings, name, Mock())
+    monkeypatch.setattr(area_settings.kodi, "home", Mock())
+    area_settings.sync()
+    assert (kodi.strings["k_audio_passthrough"], kodi.strings["k_match_content_resolution"], kodi.strings["k_subtitle_border_size"]) == ("", "", "3")
+
+
 @pytest.mark.parametrize("name, before, off, after, offered", [
     ("match_content_resolution", OWN, [], OWN, OFFERED),  # the list somebody has picked in Kodi
     ("match_content_resolution", OWN, [], OWN[1:], OFFERED[:2]),  # another television since
