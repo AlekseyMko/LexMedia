@@ -100,6 +100,60 @@ def test_the_focus_after_a_step_is_on_a_row_that_is_there(area, monkeypatch, onw
     assert asked[:1] == ([taken] if taken else [])
 
 
+HAS_FOCUS = "Control.HasFocus(55)"
+
+
+@pytest.mark.parametrize("true", [
+    pytest.param(lambda condition: condition == HAS_FOCUS, id="Kodi has not taken the rows"),
+    pytest.param(lambda condition: condition != HAS_FOCUS, id="the viewer has gone elsewhere"),
+])
+def test_a_step_gives_no_focus_too_early_and_takes_none_from_elsewhere(area, monkeypatch, true):
+    monkeypatch.setattr(area.module.xbmc, "getCondVisibility", true)
+    area.module.focus_after_step(55, [step(1), ROW, ROW], True)
+    assert not area.builtins
+
+
+@pytest.fixture
+def two_playlists(playlist, monkeypatch):
+    """A long playlist and a short one, both on the page of the playlists."""
+    module, short = playlist.module, [film(number) for number in (9001, 9002)]
+    call = module.kodi.call
+    monkeypatch.setattr(module.kodi, "call", lambda method, params: {"files": short} if params["directory"].endswith("short.m3u") else call(method, params))
+    monkeypatch.setattr(module.xbmc, "getCondVisibility", lambda condition: True)
+    playlist.props.update({"plist.0.name": "Long", "plist.0.file": "long.m3u", "plist.1.name": "Short", "plist.1.file": "short.m3u"})
+    playlist.open = lambda at: module.COMMANDS["playlist_open"](str(at))
+    playlist.short = [item["file"] for item in short]
+    return playlist
+
+
+@pytest.mark.parametrize("command, shuffled", [("playlist_play", False), ("playlist_shuffle", True)])
+def test_play_takes_the_playlist_that_is_open_and_not_the_one_before(two_playlists, command, shuffled):
+    two_playlists.open(0)
+    two_playlists.open(1)
+    two_playlists.module.COMMANDS[command]()
+    two_playlists.open(0)
+    two_playlists.module.COMMANDS[command]()
+    whole = [film(number)["file"] for number in range(LONG)]
+    assert two_playlists.started == [(two_playlists.short, 0, shuffled), (whole, 0, shuffled)]
+
+
+def test_play_does_not_take_the_files_of_another_playlist_than_the_named_one(two_playlists):
+    """The page may name another playlist before its files are read."""
+    two_playlists.open(0)
+    two_playlists.props["pl.file"] = PLAYLIST.replace("long", "short")
+    two_playlists.module.COMMANDS["playlist_play"]()
+    assert two_playlists.started == [(two_playlists.short, 0, False)]
+
+
+def test_a_playlist_opens_on_its_first_page(two_playlists):
+    two_playlists.open(0)
+    first = names(two_playlists, "pl")
+    two_playlists.module.COMMANDS["playlist_play"]("500")
+    assert names(two_playlists, "pl") != first
+    two_playlists.open(0)
+    assert names(two_playlists, "pl") == first
+
+
 def test_ok_on_a_later_page_of_a_playlist_plays_that_item(playlist, monkeypatch):
     monkeypatch.setattr(playlist.module.xbmc, "getCondVisibility", lambda condition: True)
     playlist.module.playlist_read_rows()
@@ -136,6 +190,18 @@ def test_the_folder_view_shows_all_rows_page_by_page(folders):
     assert len(found) == 5
     ok("0")
     assert names(folders, "tree") == ["films", "more"], "a folder that closes on the first page"
+
+
+def test_the_folder_view_opens_on_its_first_page(folders, monkeypatch):
+    module = folders.module
+    sources = [{"label": f"Folder {number}", "file": f"/{number}/", "filetype": "directory"} for number in range(400)]
+    monkeypatch.setattr(module, "source_paths", lambda name: [])
+    monkeypatch.setattr(module, "video_sources", lambda indexed: sources)
+    module.COMMANDS["tree"]()
+    module.COMMANDS["tree_ok"]("300")
+    assert names(folders, "tree")[:2] == ["Back", "Folder 300"]
+    module.COMMANDS["tree"]()
+    assert names(folders, "tree")[0] == "Folder 0"
 
 
 def test_ok_and_the_menu_on_a_later_page_of_the_folder_view_mean_the_row_that_is_seen(folders, monkeypatch):
@@ -196,6 +262,16 @@ def test_every_season_of_a_show_has_its_chip(show, length, pages):
     for page in reversed(found[:-1]):
         show.module.COMMANDS["season_step"]("0")
         assert names(show, "season") == page and show.builtins[-1] == f"SetFocus({821 + len(page) - 2})"
+
+
+def test_a_step_on_the_page_of_another_show_does_not_bring_the_seasons_of_the_one_before(show, monkeypatch):
+    """The page of the other show has opened, but its seasons are not read yet."""
+    show.open()
+    before, asked = dict(show.props), []
+    monkeypatch.setattr(show.module, "describe_again", lambda *_: asked.append(1))
+    show.props["p.id"] = "8"
+    show.module.COMMANDS["season_step"](str(len(names(show, "season")) - 1))
+    assert show.props == {**before, "p.id": "8"} and asked == [1] and not show.builtins
 
 
 @pytest.mark.parametrize("seen", [0, 27, 28, 40, 74])

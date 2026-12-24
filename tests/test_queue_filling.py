@@ -127,6 +127,11 @@ def test_close_ends_the_filling(filling):
     assert filling(lambda: filling.area.close()) == []
 
 
+def test_the_end_of_kodi_ends_the_filling(filling, monkeypatch):
+    monkeypatch.setattr(filling.area.xbmc, "Monitor", lambda: SimpleNamespace(abortRequested=lambda: len(filling.player.files) > 300))
+    assert len(filling()) == 550
+
+
 @pytest.mark.parametrize("before", [[], OTHER])
 def test_the_queue_is_as_long_as_kodi_says_and_not_as_its_label_still_says(filling, monkeypatch, before):
     """Kodi draws its labels later than it takes songs. A length that is too short would make the helper take its own emptying for somebody else's."""
