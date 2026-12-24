@@ -9,6 +9,7 @@ from . import area_music, backdrops, continue_watching, kodi, library, library_f
 
 BACKDROPS = "special://profile/addon_data/script.lexmedia/backdrops/"
 FIELDS = ("label", "subtitle", "thumb", "dbtype", "dbid", "played", "path", "node.type")
+ROWS = {"continue": 101, "albums": 104}  # their lists on Home
 READ_AFTER_MS = 1100
 ALL = {"node.type": "target_folder"}
 HIDING ={"movies": "hide_movies", "cartoons": "hide_cartoons", "series": "hide_series"}
@@ -20,6 +21,8 @@ def show_row(name, rows):
     count, had = len(rows), int(kodi.home().getProperty(f"lm.{name}") or 0)
     if count > had:
         xbmc.sleep(READ_AFTER_MS)
+    if count and not had:
+        kodi.home().setProperty(f"lm.came.{ROWS[name]}", "1")
     kodi.home().setProperty(f"lm.{name}", str(count) if count else "")
 
 

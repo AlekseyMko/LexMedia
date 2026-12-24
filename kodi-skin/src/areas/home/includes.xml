@@ -22,6 +22,9 @@
 	</variable>
 	<expression name="lm_home_empty">[[HOME_EMPTY]]</expression>
 	<expression name="lm_home_files_gone">Control.HasFocus([[FILES]]) + ![$EXP[lm_home_empty]]<repeat row="(102,103,105,106)"> + ![[[row_shown(row)]] + Container([[row]]).IsUpdating]</repeat></expression>
+	<repeat row="(101,102,103,104,106)">
+	<expression name="lm_came_[[row]]">!String.IsEmpty(Window(home).Property(lm.came.[[row]])) + Integer.IsGreater(Container([[row]]).NumItems,0)</expression>
+	</repeat>
 	<expression name="lm_home_row_gone">!String.IsEmpty(Window(home).Property(lm.continue.listed)) + [ [[HOME_ROW_GONE]] ]</expression>
 	<variable name="LM_HomeFirst">
 		<value condition="!String.IsEmpty(Window(home).Property(lm.continue))">101,0,absolute</value>

@@ -14,6 +14,22 @@
 		<onstart condition="$EXP[lm_fill_102]">SetProperty(lm.asked.102,$INFO[Window(home).Property(lm.held.cartoons)],home)</onstart>
 		<onstart condition="$EXP[lm_fill_103]">SetProperty(lm.asked.103,$INFO[Window(home).Property(lm.held.movies)],home)</onstart>
 		<onstart condition="$EXP[lm_fill_106]">SetProperty(lm.asked.106,$INFO[Window(home).Property(lm.held.shows)],home)</onstart>
+		<onstart condition="$EXP[lm_fill_102]">SetProperty(lm.came.102,1,home)</onstart>
+		<onstart condition="$EXP[lm_fill_103]">SetProperty(lm.came.103,1,home)</onstart>
+		<onstart condition="$EXP[lm_fill_106]">SetProperty(lm.came.106,1,home)</onstart>
+	</timer>
+	<timer>
+		<name>lm_home_came</name>
+		<description>A row that comes pushes the rows below it down. The control with the focus is given it again, and Kodi scrolls to it</description>
+		<start>Window.IsActive(home) + !System.HasActiveModalDialog + [$EXP[lm_came_101] | $EXP[lm_came_102] | $EXP[lm_came_103] | $EXP[lm_came_104] | $EXP[lm_came_106]]</start>
+		<pending>start</pending>
+		<stop>true</stop>
+		<onstart condition="ControlGroup(5000).HasFocus + !Control.HasFocus(141)">SetFocus($INFO[System.CurrentControlID])</onstart>
+		<onstart condition="$EXP[lm_came_101]">ClearProperty(lm.came.101,home)</onstart>
+		<onstart condition="$EXP[lm_came_102]">ClearProperty(lm.came.102,home)</onstart>
+		<onstart condition="$EXP[lm_came_103]">ClearProperty(lm.came.103,home)</onstart>
+		<onstart condition="$EXP[lm_came_104]">ClearProperty(lm.came.104,home)</onstart>
+		<onstart condition="$EXP[lm_came_106]">ClearProperty(lm.came.106,home)</onstart>
 	</timer>
 	<timer>
 		<name>lm_home_back</name>

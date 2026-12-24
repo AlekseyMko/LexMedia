@@ -72,7 +72,7 @@ def asked(skin_built, name, *true):
     timer = built_timers(skin_built)[name]
     if not holds(timer.findtext("start"), *true):
         return set()
-    return {int(re.match(r"SetProperty\(lm\.asked\.(\d+),", way.text)[1]) for way in timer.findall("onstart") if holds(way.get("condition"), *true)}
+    return {int(list_[1]) for way in timer.findall("onstart") if (list_ := re.match(r"SetProperty\(lm\.asked\.(\d+),", way.text)) and holds(way.get("condition"), *true)}
 
 
 def nothing_held(library):
@@ -122,3 +122,48 @@ def test_every_address_of_the_lists_can_take_one_more_option(skin_built):
     assert len(addresses) > 8 and all("/?" in address for address in addresses)
     grid = next(one for one in ET.parse(skin_built / "xml/Custom_1140_LexMediaLibrary.xml").iter("control") if one.get("id") == "50")
     assert grid.findtext("content") == "$VAR[LM_LibraryPath]$INFO[Window(home).Property(lm.asked.50),&asked=,]"
+
+
+ROW_THERE = {row: f"Integer.IsGreater(Container({row}).NumItems,0)" for row in (101, 102, 103, 104, 106)}
+
+
+def came(row):
+    return f"!String.IsEmpty(Window(home).Property(lm.came.{row}))"
+
+
+@pytest.mark.parametrize("row", ROW_THERE)
+def test_a_row_that_has_come_brings_the_row_with_the_focus_back_into_view(skin_built, row):
+    timer = built_timers(skin_built)["lm_home_came"]
+    others = [f"String.IsEmpty(Window(home).Property(lm.came.{other}))" for other in ROW_THERE if other != row]
+
+    def does(*true):
+        known = [HOME, *others, *true]
+        return [way.text for way in timer.findall("onstart") if holds(way.get("condition"), *known)] if holds(timer.findtext("start"), *known) else []
+
+    forget = f"ClearProperty(lm.came.{row},home)"
+    again = "SetFocus($INFO[System.CurrentControlID])"
+    assert does("ControlGroup(5000).HasFocus") == [], "it still comes"
+    assert does("ControlGroup(5000).HasFocus", ROW_THERE[row]) == [again, forget]
+    assert does(ROW_THERE[row]) == [forget], "the focus is in the side menu"
+    assert does("ControlGroup(5000).HasFocus", "Control.HasFocus(141)", ROW_THERE[row]) == [forget], "it goes from the button of an empty Home to the titles"
+    assert does("ControlGroup(5000).HasFocus", ROW_THERE[row], f"String.IsEmpty(Window(home).Property(lm.came.{row}))") == []
+
+
+@pytest.mark.parametrize("name, row", [("continue", "101"), ("albums", "104")])
+def test_a_row_of_the_helper_tells_when_it_comes(home, monkeypatch, name, row):  # noqa: F811
+    props = {}
+    monkeypatch.undo()
+    monkeypatch.setattr(home.area.kodi, "home", lambda: SimpleNamespace(getProperty=lambda key: props.get(key, ""), setProperty=props.__setitem__))
+    monkeypatch.setattr(home.area.kodi, "write_rows", lambda *_: None, raising=False)
+    monkeypatch.setattr(home.area.xbmc, "sleep", lambda _: None, raising=False)
+    home.area.show_row(name, [])
+    assert not props.get(f"lm.came.{row}")
+    home.area.show_row(name, [{"label": "One"}])
+    assert props.pop(f"lm.came.{row}") == "1"
+    home.area.show_row(name, [{"label": "One"}, {"label": "Two"}])
+    assert not props.get(f"lm.came.{row}"), "the row was there"
+
+
+def test_an_empty_row_that_is_asked_for_tells_that_it_may_come(skin_built):
+    asks = [way.text for way in built_timers(skin_built)["lm_home_fill"].findall("onstart")]
+    assert {f"SetProperty(lm.came.{row},1,home)" for row in ROWS} <= set(asks)
