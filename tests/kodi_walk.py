@@ -2,7 +2,7 @@
 import re
 import xml.etree.ElementTree as ET
 from copy import deepcopy
-from functools import cache
+from functools import lru_cache
 
 from builder.assemble import without_expressions
 from builder.check import FOCUSABLE
@@ -13,7 +13,7 @@ HOME = r"Window\(home\)\.Property\(([\w.]+)\)"
 OPPOSITE = {"onup": -1, "ondown": 1}
 
 
-@cache
+@lru_cache(maxsize=None)
 def asked(condition):
     """(the facts of a condition, the condition as Python, which looks at each fact by itself and stops where Kodi does)"""
     facts, text = [], without_expressions(condition or "true")
@@ -28,12 +28,12 @@ def decided(condition, fact):
     return eval(asked(condition)[1], {"fact": fact})  # noqa: S307 - conditions of our own skin
 
 
-@cache
+@lru_cache(maxsize=None)
 def drawn(built, file):
     return window(built, file)
 
 
-@cache
+@lru_cache(maxsize=None)
 def variables(built):
     return {node.get("name"): node for file in (built / "xml").glob("Includes_LexMedia_*.xml") for node in ET.parse(file).getroot().findall("variable")}
 
