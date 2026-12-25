@@ -281,14 +281,16 @@
 				<visible>[["!" if c == "" else ""]]Control.HasFocus([[id]])[["" if id != 116 else " + !Library.IsScanningVideo"]]</visible>
 			</control>
 			<repeat f="(1,) if id == 116 else ()">
-			<control type="image">
+			<control type="group">
 				<left>{{gap+32/3}}</left>
 				<top>{{11}}</top>
-				<width>{{18}}</width>
-				<height>{{18}}</height>
-				<texture colordiffuse="[[colour]]">lexmedia/spinner.png</texture>
-				<animation effect="rotate" start="0" end="-360" center="auto" time="1300" loop="true" condition="true">Conditional</animation>
 				<visible>[["!" if c == "" else ""]]Control.HasFocus([[id]]) + Library.IsScanningVideo</visible>
+				<control type="image">
+					<width>{{18}}</width>
+					<height>{{18}}</height>
+					<texture colordiffuse="[[colour]]">lexmedia/spinner.png</texture>
+					<animation effect="rotate" start="0" end="-360" center="auto" time="1300" loop="true" condition="true">Conditional</animation>
+				</control>
 			</control>
 			</repeat>
 			<control type="label">

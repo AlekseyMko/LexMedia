@@ -99,14 +99,16 @@
 				<onright>noop</onright>
 				<onclick>LexMedia(edit_save)</onclick>
 			</control>
-			<control type="image" id="1402">
+			<control type="group" id="1402">
 				<left>{{1140.67}}</left>
 				<top>{{32}}</top>
-				<width>{{24}}</width>
-				<height>{{24}}</height>
-				<texture colordiffuse="lm_text">lexmedia/spinner.png</texture>
-				<animation effect="rotate" start="0" end="-360" center="auto" time="1300" loop="true" condition="true">Conditional</animation>
 				<visible>!String.IsEmpty(Window(home).Property(lm.ed.saving))</visible>
+				<control type="image">
+					<width>{{24}}</width>
+					<height>{{24}}</height>
+					<texture colordiffuse="lm_text">lexmedia/spinner.png</texture>
+					<animation effect="rotate" start="0" end="-360" center="auto" time="1300" loop="true" condition="true">Conditional</animation>
+				</control>
 			</control>
 			<control type="grouplist" id="1400">
 				<include content="LM_PlayerScroll"><param name="when">Integer.IsGreater(Container(1400).Position,7)</param><param name="offset">{{-42}}</param></include>

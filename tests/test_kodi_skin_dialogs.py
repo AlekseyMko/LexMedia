@@ -43,6 +43,18 @@ def test_versions_guards_only_the_running_skin(skin):
         assert pills[control].find("param[@name='visible']") is None
 
 
+def test_install_guards_only_the_running_skin(skin):
+    """The entry of the running skin in the list of another repository: Kodi 21.3 crashed there in 5 of 7 tries. The same button uninstalls and updates."""
+    root = ET.parse(skin / "xml" / "DialogAddonInfo.xml")
+    pills = {p.findtext("param[@name='id']"): p for p in root.findall(".//include[@content='LM_Pill']")}
+    installs = "String.IsEqual(ListItem.Property(Addon.ID),skin.lexmedia) + String.IsEqual(Control.GetLabel(6),$LOCALIZE[24038])"
+    assert pills["6"].findtext("param[@name='visible']") == f"![{installs}]"
+    guarded = pills["5006"]
+    assert guarded.findtext("param[@name='visible']") == installs
+    assert guarded.findtext("param[@name='label']") == "$LOCALIZE[24038]"
+    assert guarded.findtext("param[@name='onclick']") == "Notification($LOCALIZE[24038],$LOCALIZE[31791],6000)"
+
+
 @pytest.mark.parametrize("window", sorted(KEPT_IDS))
 def test_a_window_keeps_the_controls_kodi_expects(skin, window):
     text = (skin / "xml" / f"{window}.xml").read_text()

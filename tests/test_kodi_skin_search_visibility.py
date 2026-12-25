@@ -34,7 +34,7 @@ def test_the_spinner_turns_while_nothing_is_found_yet_and_no_matches_waits_for_t
 
     template = LIB.parents[2] / "src/areas/library/windows/Custom_1107_SearchDialog.xml"
     root = ET.fromstring(fill(template.read_text(), names()))
-    spinner = next(control for control in root.iter("control") if "spinner" in control.findtext("texture", ""))
+    spinner = next(control for control in root.iter("control") if "spinner" in control.findtext("control/texture", ""))
     typed, nothing = "!String.IsEmpty(Control.GetLabel(2).index(1))", "String.IsEqual(Window(home).Property(lm.q.found),none)"
     built = "String.IsEmpty(Window(home).Property(lm.q.building))"
     assert spinner.findtext("visible") == f"{typed} + [!String.IsEqual(Control.GetLabel(2).index(1),Window(home).Property(lm.q.done)) | [{nothing} + !{built}]]"
