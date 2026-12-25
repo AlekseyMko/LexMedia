@@ -1155,7 +1155,7 @@ def profile_xml():
             f'<control type="button" id="{PROFILE}">\n<width>{units(WIDTH)}</width>\n<height>{units(PROFILE_HEIGHT)}</height>\n'
             f'<texturefocus border="{units(20)}" colordiffuse="$VAR[LM_FocusFill]">{tex("st_row_only")}</texturefocus>\n'
             f'<texturenofocus border="{units(20)}" colordiffuse="lm_surface">{tex("st_row_only")}</texturenofocus>\n<label/>\n'
-            f'<onup>noop</onup>\n<ondown>{page_rows("hub")[0]["control"]}</ondown>\n{up_a_level("hub")}<onright>noop</onright>\n<onclick>System.LogOff</onclick>\n'
+            f'<onup>noop</onup>\n<ondown>{page_rows("hub")[0]["control"]}</ondown>\n{up_a_level("hub")}<onright>noop</onright>\n<onclick>LexMedia(switch_profile)</onclick>\n'
             f'{entered("hub", "", PROFILE)}</control>\n'
             + image(16, 10, 48, 48, "lexmedia/circle.png", "FF4527A0") + image(28, 22, 24, 24, "lexmedia/icons/SetPerson.png", "FFFFFFFF")
             + "".join(label(80, 10, WIDTH - 96, 26, "lm_body", ink, "$INFO[System.ProfileName]", extra=f"<visible>{when}</visible>\n") for ink, when in (("lm_text", f"!{here}"), ("$VAR[LM_FocusInk]", here)))

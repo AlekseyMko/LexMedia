@@ -1,3 +1,5 @@
+import threading
+
 import xbmc
 import xbmcgui
 import xbmcvfs
@@ -6,6 +8,8 @@ from . import area_livetv, area_music, area_settings, keys, kodi, letters, libra
 
 
 QUESTION_LOOKS, QUESTION_LOOK_S = 40, 0.5
+STOP_STEPS = 200
+leaving = threading.Lock()
 
 
 def ask_profile(_=""):
@@ -16,11 +20,36 @@ def ask_profile(_=""):
     monitor, master = xbmc.Monitor(), xbmcvfs.translatePath("special://profile/") == xbmcvfs.translatePath("special://masterprofile/")
     for _ in range(0 if master else QUESTION_LOOKS):
         if not xbmc.getCondVisibility("System.HasPVRAddon") or area_livetv.pvr_ready():
-            xbmc.executebuiltin("System.LogOff")
+            switch_profile()
             return
         if monitor.waitForAbort(QUESTION_LOOK_S):
             return
     xbmc.executebuiltin("ActivateWindow(loginscreen)")
+
+
+def switch_profile(_=""):
+    """System.LogOff stops the player and the PVR in one go. When a station or a channel plays, Kodi 21.3 is told of the stop only after the PVR has
+    let go of its channels, and crashes over them (CPVRPlaybackState::UpdateLastWatched). So the player stops first, and the profile is left once
+    Kodi is done with that. A second press meanwhile would find a player that has stopped already."""
+    if not leaving.acquire(blocking=False):
+        return
+    stopped = threading.Event()
+
+    class Player(xbmc.Player):
+        def onPlayBackStopped(self):
+            stopped.set()
+
+        def onPlayBackEnded(self):
+            stopped.set()
+
+    try:
+        player = Player()
+        if player.isPlaying():
+            player.stop()
+            kodi.wait_for(stopped.is_set, STOP_STEPS)
+        xbmc.executebuiltin("System.LogOff")
+    finally:
+        leaving.release()
 
 
 def start(_=""):
@@ -65,4 +94,4 @@ def library_letters(_=""):
 
 
 PAGES = {}
-COMMANDS = {"keys": keys.handle, "start": start, "ask_profile": ask_profile, "files": files, "key_offer": own_keys.ask, "letters": library_letters}
+COMMANDS = {"keys": keys.handle, "start": start, "ask_profile": ask_profile, "switch_profile": switch_profile, "files": files, "key_offer": own_keys.ask, "letters": library_letters}
