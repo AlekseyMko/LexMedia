@@ -117,7 +117,9 @@ class Back:
 class Head:
     """The header of one page. below: the action that goes down from it; leave: what is done before; remember_bar: whether that way can be taken back from the bar.
     waits: ((condition, action), ...) as the focus comes to the empty part of the header; tap: the same for a click there.
-    At its left it has chips or, on a page one goes into, the arrow `back` and the `name`.
+    At its left it has chips or a `name`, on a page one goes into with the arrow `back` before it, which is None on every other one.
+    on_back: the control that Back leads to from everything in the header, where it does not go the way of LM_PageBack.
+    left, right, up: where these lead from the empty part of the header, when not to what stands there.
     group: the row of the chips; default: the chip that takes the focus, 0 for the first that is shown.
     sets: ((condition, chips), ...) of which one holds, as `always` gives them for a page with one set."""
     below: str
@@ -125,7 +127,11 @@ class Head:
     default: int = 0
     sets: tuple = ()
     name: str = ""
-    back: Back = Back()
+    back: Back | None = Back()
+    on_back: str = ""
+    left: str = ""
+    right: str = ""
+    up: str = "noop"
     buttons: tuple = ()
     remember_bar: str = "false"
     leave: str = "noop"
@@ -134,7 +140,14 @@ class Head:
 
     @property
     def at_left(self):
-        return ARROW if self.name else self.group
+        if self.name:
+            return ARROW if self.back else "noop"
+        return self.group
+
+    @property
+    def from_empty(self):
+        """(left, right) of the empty part."""
+        return self.left or self.at_left, self.right or (self.first_button if self.buttons else self.at_left)
 
     @property
     def starts_plain(self):
