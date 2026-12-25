@@ -62,7 +62,7 @@ If the switch times out, go to **Settings > Interface > Skin > Skin > LexMedia**
 
 LexMedia brings its own keys for keyboards and TV remotes and asks once, on the home screen, whether you want them or Kodi's. With them OK pauses a video, Up and Down open the player menu, and holding Back outside a video leads to the home screen, in Music one step back. On Home, title pages, library pages, playlists, search and in Music, hold Enter to open the LexMedia menu for the selected item, as the Menu key does. The keys work only while LexMedia is your skin. Kodi's `keymaps/` folder may hold files of your own, and those win over LexMedia's. The switch **LexMedia controls** under **Settings > Controls > Player buttons** turns them on and off at any time. What OK, Up and Down do during a video can be chosen on the same page, with LexMedia's keys and with Kodi's.
 
-Version 0.2.0 and older need a file instead: copy `lexmedia.xml` from [that release](https://github.com/AlekseyMko/LexMedia/releases/tag/v0.2.0) to the active profile's `keymaps/` directory and restart Kodi. Later versions take this copy for a yes, do not ask and remove it. If you have changed it, it stays and wins over the new keys. Delete it and restart Kodi to get them.
+Version 0.2.0 and older need a file instead: copy `lexmedia.xml` from [that release](https://github.com/AlekseyMko/LexMedia/releases/tag/v0.2.0) to the active profile's `keymaps/` directory and restart Kodi. Later versions take this copy for a yes, do not ask and remove it. If you have changed it, it stays and wins over the new keys. To get them, move the file out of `keymaps/` and restart Kodi, so your own keys are not lost.
 
 ### Manual installation
 
@@ -85,6 +85,8 @@ Add your video and music sources in Kodi and scan them. The optional Cartoons se
 | ![Blender films in the movie grid](docs/images/showcase/movies.png) | ![Radio stations in a list with artwork for the selected one](docs/images/showcase/radio.png) |
 | **Albums** | **Mini player on Home** |
 | ![Albums in the Kodi music library](docs/images/showcase/records.png) | ![Music controls on the Home screen](docs/images/showcase/playing.png) |
+| **Player with chapters** | **Libraries** |
+| ![The player menu over Big Buck Bunny with the name of the chapter](docs/images/showcase/player.png) | ![Libraries, their order and the side menu in the settings](docs/images/libraries.png) |
 | **Tracks** | **Appearance** |
 | ![Tracks in the music library](docs/images/showcase/songs.png) | ![Appearance settings in the LexMedia profile](docs/images/appearance.png) |
 

@@ -21,7 +21,7 @@
 
 **Large libraries**
 
-- Artists, Albums, Tracks and Genres open much faster: one to three seconds instead of about 15, in a test with 28,000 songs and a processor slowed down to the speed of a TV box. The lists show up to 500 entries at a time, with **Load more** and **Back**, and Play still covers the whole list. ([#31](https://github.com/AlekseyMko/LexMedia/pull/31) by @Xitee1, [#77](https://github.com/AlekseyMko/LexMedia/pull/77))
+- Artists, Albums, Tracks and Genres open much faster: one to three seconds instead of about 15, measured with 28,000 songs in Docker with a limited processor, not on a real TV box. The lists show up to 500 entries at a time, with **Load more** and **Back**, and Play still covers the whole list. ([#31](https://github.com/AlekseyMko/LexMedia/pull/31) by @Xitee1, [#77](https://github.com/AlekseyMko/LexMedia/pull/77))
 - LexMedia needs much less memory with a large music library. ([#65](https://github.com/AlekseyMko/LexMedia/pull/65))
 - **Play** and **Shuffle** on the page of a playlist take all of its items. Before, they left out what comes after the first 500. A long playlist, folder or show also starts much sooner, and the rest of it follows while it plays. ([#85](https://github.com/AlekseyMko/LexMedia/pull/85))
 - The page of a playlist, **Folders** of a library and the seasons of a show have **Load more** and **Back** too. Before, they ended at 500 items, 300 rows and 30 seasons without a word. ([#85](https://github.com/AlekseyMko/LexMedia/pull/85))
@@ -116,7 +116,7 @@
 
 ### When you update from 0.2.0
 
-- There is no `lexmedia.xml` to copy any more. If you had copied it, there is no question about the keys, and LexMedia removes the file. A file that you have changed yourself stays and wins over the new keys. Delete it and restart Kodi to get them.
+- There is no `lexmedia.xml` to copy any more. If you had copied it, there is no question about the keys, and LexMedia removes the file. A file that you have changed yourself stays and wins over the new keys. To get them, move the file out of `keymaps/` and restart Kodi, so your own keys are not lost.
 - What you have set for Up, Down and OK during playback stays, whatever you choose.
 - Music now also shows library tracks from outside your music sources, for example from a media server, and scanned radio recordings. To leave a source out, use Settings > Manage libraries > **Choose folders**.
 - The setting **Scan local music folders** is gone. Search finds only music that is in Kodi's library.
