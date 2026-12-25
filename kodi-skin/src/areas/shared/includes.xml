@@ -1341,17 +1341,24 @@
 		</control>
 	</include>
 	<include name="LM_HeaderShade">
-		<description>Under the header, over content that has been scrolled beneath it. container: the list that scrolls.</description>
+		<description>Behind the header, over content that has been scrolled beneath it: solid as far as the header goes, because a list that makes room for the player bar slides there with its edge, then fading. container: the list that scrolls.</description>
 		<definition>
-			<control type="image">
-				<top>{{HEADER.top + HEADER.height}}</top>
-				<width>{{1280}}</width>
-				<height>{{HEADER.shade}}</height>
-				<texture colordiffuse="lm_background">lexmedia/fade_down.png</texture>
+			<control type="group">
 				<visible>Container($PARAM[container]).HasPrevious</visible>
 				<include>LM_HideWhenCovered</include>
 				<animation effect="fade" start="0" end="100" time="180">Visible</animation>
 				<animation effect="fade" start="100" end="0" time="180">Hidden</animation>
+				<control type="image">
+					<width>{{SCREEN[0]}}</width>
+					<height>{{HEADER.top + HEADER.height}}</height>
+					<texture colordiffuse="lm_background">lexmedia/white.png</texture>
+				</control>
+				<control type="image">
+					<top>{{HEADER.top + HEADER.height}}</top>
+					<width>{{SCREEN[0]}}</width>
+					<height>{{HEADER.shade}}</height>
+					<texture colordiffuse="lm_background">lexmedia/fade_down.png</texture>
+				</control>
 			</control>
 		</definition>
 	</include>

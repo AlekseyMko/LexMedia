@@ -399,11 +399,15 @@ def test_the_header_of_home_stands_over_the_rows_and_outside_them(skin_built):
 def test_the_shade_shows_only_over_scrolled_rows(skin_built, built):
     use = home_window(skin_built).find(".//include[@content='LM_HeaderShade']")
     assert use.findtext("param[@name='container']") == "5000"
-    image = include(built, "LM_HeaderShade").find("definition/control[@type='image']")
-    assert [float(image.findtext(side)) / SCALE for side in ("top", "height")] == [48, 24]
-    assert image.findtext("visible") == "Container($PARAM[container]).HasPrevious"
-    assert image.find("texture").text == "lexmedia/fade_down.png" and image.find("texture").get("colordiffuse") == "$VAR[LM_Profile_background]"
-    assert {(node.text, node.get("time")) for node in image.findall("animation")} == {("Visible", "180"), ("Hidden", "180")}
+    group = include(built, "LM_HeaderShade").find("definition/control[@type='group']")
+    assert group.findtext("visible") == "Container($PARAM[container]).HasPrevious"
+    assert {(node.text, node.get("time")) for node in group.findall("animation")} == {("Visible", "180"), ("Hidden", "180")}
+    solid, fade = group.findall("control[@type='image']")
+    assert [(float(image.findtext("top") or 0) / SCALE, float(image.findtext("height")) / SCALE) for image in (solid, fade)] == [(0, 48), (48, 24)]
+    assert [image.findtext("texture") for image in (solid, fade)] == ["lexmedia/white.png", "lexmedia/fade_down.png"]
+    for image in (solid, fade):
+        assert image.find("texture").get("colordiffuse") == "$VAR[LM_Profile_background]" and float(image.findtext("width")) / SCALE == 1280
+        assert not image.findall("animation") and image.find("visible") is None, "both come and go with the group"
 
 
 def test_the_empty_home_goes_16_lower(skin_built):
