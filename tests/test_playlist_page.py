@@ -171,6 +171,7 @@ def test_the_list_begins_below_the_cover_and_its_last_row_is_clear_of_the_bar(pa
     top, height = place(page, rows, State(page))[1], float(rows.findtext("height")) / SCALE
     row = float(rows.find("itemlayout").get("height")) / SCALE
     assert (top, top + height, row) == (LIST, SCREEN, ROW)
+    assert (place(page, rows, State(page))[0], float(rows.findtext("width")) / SCALE) == (88, 1144), "below the cover and as wide as the header"
     whole = int((height - row) / row) + 1
     assert whole == 4 and top + whole * row - 4 == 626 <= BAR
     for position in range(whole):
@@ -179,7 +180,7 @@ def test_the_list_begins_below_the_cover_and_its_last_row_is_clear_of_the_bar(pa
 
 def test_the_buttons_of_the_pointer_stand_on_the_rows(page):
     for k in range(5):
-        assert [place(page, control(page, base + k), State(page)) for base in (1360, 1370, 1380)] == [(106 + x, LIST + 24 + ROW * k) for x in (902, 960, 1018)]
+        assert [place(page, control(page, base + k), State(page)) for base in (1360, 1370, 1380)] == [(88 + x, LIST + 24 + ROW * k) for x in (980, 1038, 1096)]
     assert not controls(page, 1365), "it would stand below the screen"
 
 

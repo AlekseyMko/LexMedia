@@ -39,7 +39,7 @@ class State:
             return self.props.get(held[1], "")
         if held := re.fullmatch(r"Container\((?:51|1350)\)\.(CurrentItem|Position|NumItems)", name):
             return str({"CurrentItem": self.item, "Position": self.position, "NumItems": self.items}[held[1]])
-        return {"Container.FolderPath": self.path, "System.CurrentControlID": self.focus}.get(name, name if not name.startswith(("Skin.", "Container", "Player.")) else "")
+        return {"Container.FolderPath": self.path, "Container(51).FolderPath": self.path, "System.CurrentControlID": self.focus}.get(name, name if not name.startswith(("Skin.", "Container", "Player.")) else "")
 
     def inside(self, group):
         one = next((one for one in self.root.iter("control") if one.get("id") == self.focus and one.get("type") != "group"), None) if self.root is not None else None
@@ -219,7 +219,7 @@ def test_play_and_shuffle_of_a_folder_are_buttons_of_the_header(nav):
 
 # the name
 
-LABELS = {"$INFO[Container.PluginCategory]": "category", "$INFO[Container.FolderName]": "folder", "$INFO[Window(home).Property(lm.station.name)]": "station"}
+LABELS = {"$INFO[Window(home).Property(lm.page.title)]": "page", "$INFO[Container.PluginCategory]": "category", "$INFO[Container.FolderName]": "folder", "$INFO[Window(home).Property(lm.station.name)]": "station"}
 
 
 @pytest.mark.parametrize("name, source", [("artist", "category"), ("folder", "folder"), ("album", "category"), ("genre", "category"), ("songs", "folder"), ("station", "station"),
@@ -230,6 +230,19 @@ def test_the_name_comes_with_the_list(nav, includes, name, source):
     assert label.findtext("label") == "$VAR[LM_MusicPageName]" and label.find("scroll") is None
     for written in ({}, {"page_title": "The page before"}):
         assert LABELS[said(includes, "LM_MusicPageName", State(nav, **PAGES[name], **written))] == source
+
+
+def test_a_folder_with_a_plus_or_a_percent_sign_gets_its_own_name_once_it_is_read(nav, includes):
+    """Kodi takes what it calls the name of a folder for an address: "Florence + The Machine" loses its plus."""
+    songs = PAGES["songs"]
+    read = {"page_title": "Florence + The Machine", "page_path": songs["path"]}
+    assert LABELS[said(includes, "LM_MusicPageName", State(nav, **songs, **read))] == "page"
+    assert LABELS[said(includes, "LM_MusicPageName", State(nav, **songs, **read | {"page_path": "/music/Before/"}))] == "folder"
+
+
+def test_a_list_of_another_add_on_has_a_name(nav, includes):
+    other = State(nav, "plugin://plugin.audio.other/new")
+    assert LABELS[said(includes, "LM_MusicPageName", other)] == "folder", "it tells no category here"
 
 
 @pytest.mark.parametrize("path", [ARTIST, ALBUM, GENRE, EMPTY_STATION, f"{ALBUMS}?group=albums&genres=4", f"{TRACKS}?group=tracks&artists=4"])
@@ -273,7 +286,7 @@ def test_a_list_of_the_helper_says_its_name_before_its_end(helper, title):
 def test_a_tab_says_no_name(helper):
     main, told = helper
     main.directory(ALBUMS, 5, "?group=artists")
-    assert ("name", 5, "") in told or not [one for one in told if one[0] == "name"]
+    assert not [one for one in told if one[0] == "name"]
 
 
 @pytest.mark.parametrize("act", ["open", "restore", "reopen"])
@@ -466,7 +479,6 @@ def test_the_songs_of_all_tracks_are_read_once_one_of_the_two_is_chosen(music_ar
     monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda _: False)
     monkeypatch.setattr(area, "page_songs", lambda: whole)
     monkeypatch.setattr(area, "enqueue", lambda songs, following: put.append((songs, following)))
-    area.PAGE_SONGS[:] = [{"file": "of the page before.mp3"}]
     area.open_sheet("more")
     area.queue_choice("next")
     area.queue_choice("end")

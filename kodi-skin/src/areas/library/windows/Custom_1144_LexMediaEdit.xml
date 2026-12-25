@@ -12,9 +12,9 @@
 			<control type="grouplist" id="1400">
 				<set name="high" value="628"/>
 				<include content="LM_PlayerScroll"><param name="when">Integer.IsGreater(Container(1400).Position,7)</param><param name="offset">{{SCREEN[1] - MINI_HEIGHT - UNDER_HEADER - high}}</param></include>
-				<left>{{106}}</left>
+				<left>{{HEADER.left}}</left>
 				<top>{{UNDER_HEADER}}</top>
-				<width>{{1066.67}}</width>
+				<width>{{HEADER.wide}}</width>
 				<height>{{high}}</height>
 				<orientation>vertical</orientation>
 				<itemgap>{{2}}</itemgap>
@@ -27,7 +27,7 @@
 				<set name="rowh" value="80 if id == 1440 else 65 if id == 1441 else 62"/>
 				<repeat head="(1411,) if id == 1420 else (1412,) if id == 1430 else (1413,) if id == 1440 else ()">
 				<control type="label" id="[[head]]">
-					<width>{{1066.67}}</width>
+					<width>{{HEADER.wide}}</width>
 					<height>{{56}}</height>
 					<textoffsetx>{{16}}</textoffsetx>
 					<aligny>center</aligny>
@@ -38,23 +38,23 @@
 				</control>
 				</repeat>
 				<control type="group">
-					<width>{{1066.67}}</width>
+					<width>{{HEADER.wide}}</width>
 					<height>{{rowh}}</height>
 					<visible>!String.IsEmpty(Window(home).Property(lm.ed.[[id]].label))</visible>
 					<control type="image">
-						<width>{{1066.67}}</width>
+						<width>{{HEADER.wide}}</width>
 						<height>{{rowh}}</height>
 						<texture border="{{20}}" colordiffuse="lm_surface">$VAR[LM_EdShape_[[id]]]</texture>
 						<visible>!Control.HasFocus([[id]])</visible>
 					</control>
 					<control type="image">
-						<width>{{1066.67}}</width>
+						<width>{{HEADER.wide}}</width>
 						<height>{{rowh}}</height>
 						<texture border="{{20}}" colordiffuse="$VAR[LM_FocusFill]">$VAR[LM_EdShape_[[id]]]</texture>
 						<visible>Control.HasFocus([[id]])</visible>
 					</control>
 					<control type="button" id="[[id]]">
-						<width>{{1066.67}}</width>
+						<width>{{HEADER.wide}}</width>
 						<height>{{rowh}}</height>
 						<texturefocus/>
 						<texturenofocus/>
@@ -81,7 +81,7 @@
 					<control type="label">
 						<left>{{16}}</left>
 						<top>{{9}}</top>
-						<width>{{960}}</width>
+						<width>{{HEADER.wide - 106}}</width>
 						<height>{{22}}</height>
 						<aligny>center</aligny>
 						<font>lm_body</font>
@@ -91,7 +91,7 @@
 					<control type="label">
 						<left>{{16}}</left>
 						<top>{{34}}</top>
-						<width>{{960}}</width>
+						<width>{{HEADER.wide - 106}}</width>
 						<height>{{20}}</height>
 						<aligny>center</aligny>
 						<font>lm_caption</font>
@@ -120,7 +120,7 @@
 						<control type="label">
 							<left>{{16 + pw + 16}}</left>
 							<top>0</top>
-							<width>{{960 - pw}}</width>
+							<width>{{HEADER.wide - 106 - pw}}</width>
 							<height>{{rowh}}</height>
 							<aligny>center</aligny>
 							<font>lm_body</font>
@@ -130,7 +130,7 @@
 					</control>
 					</repeat>
 					<control type="image">
-						<left>{{1066.67 - 40}}</left>
+						<left>{{HEADER.wide - 40}}</left>
 						<top>{{17 if id < 1440 else (rowh - 22) / 2}}</top>
 						<width>{{22}}</width>
 						<height>{{22}}</height>
@@ -140,9 +140,9 @@
 				</repeat>
 			</control>
 			<control type="label" id="1490">
-				<left>{{106}}</left>
+				<left>{{HEADER.left}}</left>
 				<top>{{300}}</top>
-				<width>{{1066.67}}</width>
+				<width>{{HEADER.wide}}</width>
 				<height>{{40}}</height>
 				<align>center</align>
 				<aligny>center</aligny>

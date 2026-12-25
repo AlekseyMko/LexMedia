@@ -1766,7 +1766,6 @@
 		<description>The chip of the header with its icon and no arrow, as wide as its text. The group before it holds the icon. Children of a horizontal list with a gap of minus 20 dp. The caller nests the ways of the button.</description>
 		<param name="tint">lm_surfaceHigh</param>
 		<param name="visible">true</param>
-		<param name="enable">true</param>
 		<param name="then">noop</param>
 		<definition>
 			<control type="group" id="$PARAM[before]">
@@ -1792,17 +1791,9 @@
 					<width>{{18}}</width>
 					<height>{{18}}</height>
 					<texture colordiffuse="[[colour]]">$PARAM[icon]</texture>
-					<visible>[[c]]Control.HasFocus($PARAM[id]) + [$PARAM[enable]]</visible>
+					<visible>[[c]]Control.HasFocus($PARAM[id])</visible>
 				</control>
 				</repeat>
-				<control type="image">
-					<left>{{9.67}}</left>
-					<top>{{11}}</top>
-					<width>{{18}}</width>
-					<height>{{18}}</height>
-					<texture colordiffuse="lm_textFaint">$PARAM[icon]</texture>
-					<visible>![$PARAM[enable]]</visible>
-				</control>
 			</control>
 			<control type="button" id="$PARAM[id]">
 				<width min="{{40}}" max="{{420}}">auto</width>
@@ -1810,13 +1801,11 @@
 				<font>lm_title</font>
 				<textcolor>lm_text</textcolor>
 				<focusedcolor>$VAR[LM_FocusInk]</focusedcolor>
-				<disabledcolor>lm_textFaint</disabledcolor>
 				<textoffsetx>{{34}}</textoffsetx>
 				<aligny>center</aligny>
 				<texturefocus border="{{32}},0,{{20}},0" colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/chip_on_end.png</texturefocus>
 				<texturenofocus border="{{32}},0,{{20}},0" colordiffuse="$PARAM[tint]">lexmedia/xml/chip_end.png</texturenofocus>
 				<label>$PARAM[label]</label>
-				<enable>$PARAM[enable]</enable>
 				<visible>$PARAM[visible]</visible>
 				<nested/>
 				<onup>noop</onup>

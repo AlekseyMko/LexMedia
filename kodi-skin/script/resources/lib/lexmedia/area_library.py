@@ -1897,7 +1897,7 @@ def playlist_edit(how=""):
         PLAYLIST_EDIT = None
         put("pl.edit", "")
         target = 1303 if how == "back" else 1301
-        wait_for(f"Control.IsVisible({target})")
+        wait_for(f"Control.IsVisible({target}0)")  # the group of the button: Kodi asks only for its own visibility
         xbmc.executebuiltin(f"SetFocus({target})")
     else:
         dots_sheet_closed()

@@ -60,6 +60,11 @@ class HeaderPlace:
         return self.left + self.height + self.after_arrow
 
     @property
+    def wide(self):
+        """Of the header, and of a list below it."""
+        return layout.CONTENT
+
+    @property
     def right(self):
         """Where the pill with the weather and the time ends on every page."""
         return self.left + layout.CONTENT
@@ -98,6 +103,12 @@ class CoverPlace:
     @property
     def beside_width(self):
         return self.left + layout.CONTENT - self.beside
+
+    def tops(self, *lines):
+        """Where lines of these heights begin, 6 apart, and the buttons 14 below them, all in the middle of the height of the cover."""
+        whole = sum(lines) + 6 * (len(lines) - 1) + 14 + self.button
+        top = self.top + (self.size - whole) / 2
+        return *(top + sum(lines[:n]) + 6 * n for n in range(len(lines))), top + whole - self.button
 
     @property
     def list_top(self):

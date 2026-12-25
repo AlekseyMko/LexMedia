@@ -304,7 +304,7 @@ def test_other_round_buttons_are_never_dimmed_or_disabled(page):
 
 def test_the_list_of_the_editor_begins_under_the_header_and_ends_where_it_did(editor):
     rows = control(editor, 1400)
-    assert (number_of(rows, "left"), number_of(rows, "top"), number_of(rows, "height")) == (106, 68, 628)
+    assert (number_of(rows, "left"), number_of(rows, "top"), number_of(rows, "height")) == (88, 68, 628) and number_of(rows, "width") == 1144
     scroll, = (one for one in rows.findall("animation") if one.get("effect") == "slide")
     assert 68 + 628 + float(scroll.get("end").split(",")[1]) / SCALE == 720 - 66, "the last row stands on the bar"
 

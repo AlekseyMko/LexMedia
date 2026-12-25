@@ -61,9 +61,11 @@
 	</variable>
 	<expression name="lm_page_of_songs">![$EXP[lm_albums]] + ![$EXP[lm_music_files]] + ![$EXP[lm_folder_grid]]</expression>
 	<variable name="LM_MusicPageName">
-		<description>What Kodi has together with the list. For a list of the helper Container.FolderName is the name of the add-on, and what the helper reads from the rows comes later.</description>
-		<value condition="String.StartsWith(Container.FolderPath,plugin://)">$INFO[Container.PluginCategory]</value>
+		<description>What Kodi has together with the list, so that the name is there at once. For a list of the helper Container.FolderName is the name of the add-on. For a folder Kodi reads it like an address, without its plus signs, until the helper has read the page.</description>
+		<value condition="String.StartsWith(Container.FolderPath,plugin://script.lexmedia/)">$INFO[Container.PluginCategory]</value>
+		<value condition="String.StartsWith(Container.FolderPath,plugin://) + !String.IsEmpty(Container.PluginCategory)">$INFO[Container.PluginCategory]</value>
 		<value condition="$EXP[lm_station_page]">$INFO[Window(home).Property(lm.station.name)]</value>
+		<value condition="$EXP[lm_page_ready] + !String.IsEmpty(Window(home).Property(lm.page.title))">$INFO[Window(home).Property(lm.page.title)]</value>
 		<value>$INFO[Container.FolderName]</value>
 	</variable>
 	<variable name="LM_MusicPageBelow">
@@ -648,7 +650,7 @@
 		</include>
 		<control type="label">
 			<left>{{COVER.beside}}</left>
-			<top>{{81}}</top>
+			<top>{{COVER.tops(28, 20)[0]}}</top>
 			<width>{{COVER.beside_width}}</width>
 			<height>{{28}}</height>
 			<aligny>center</aligny>
@@ -658,12 +660,12 @@
 			<visible>$EXP[lm_tracks_root]</visible>
 		</control>
 		<include content="LM_CoverLine">
-			<param name="top">{{85}}</param>
+			<param name="top">{{COVER.tops(20, 20)[0]}}</param>
 			<param name="ink">lm_text</param>
 			<param name="label">$INFO[Window(home).Property(lm.page.artist)]</param>
 			<param name="visible">$EXP[lm_album_page]</param>
 		</include>
-		<repeat facts,when="(98,'![$EXP[lm_tracks_root]] + ![$EXP[lm_album_page]] + ![$EXP[lm_station_page]]'),(111,'$EXP[lm_album_page]'),(64,'$EXP[lm_station_page]'),(115,'$EXP[lm_tracks_root]')">
+		<repeat facts,when="(COVER.tops(20)[0],'![$EXP[lm_tracks_root]] + ![$EXP[lm_album_page]] + ![$EXP[lm_station_page]]'),(COVER.tops(20, 20)[1],'$EXP[lm_album_page]'),(COVER.top,'$EXP[lm_station_page]'),(COVER.tops(28, 20)[1],'$EXP[lm_tracks_root]')">
 		<include content="LM_CoverLine">
 			<param name="top">{{facts}}</param>
 			<param name="label">$INFO[Window(home).Property(lm.page.facts)]</param>
@@ -684,11 +686,11 @@
 		<control type="group" id="5300">
 			<control type="group">
 				<visible>![$EXP[lm_station_page]]</visible>
-				<animation effect="slide" end="0,{{13}}" time="0" condition="$EXP[lm_album_page]">Conditional</animation>
-				<animation effect="slide" end="0,{{17}}" time="0" condition="$EXP[lm_tracks_root]">Conditional</animation>
+				<animation effect="slide" end="0,{{COVER.tops(20, 20)[-1] - COVER.tops(20)[-1]}}" time="0" condition="$EXP[lm_album_page]">Conditional</animation>
+				<animation effect="slide" end="0,{{COVER.tops(28, 20)[-1] - COVER.tops(20)[-1]}}" time="0" condition="$EXP[lm_tracks_root]">Conditional</animation>
 				<include content="LM_CoverButtons">
 					<param name="row">5301</param>
-					<param name="top">{{132 - COVER.clear}}</param>
+					<param name="top">{{COVER.tops(20)[-1] - COVER.clear}}</param>
 					<param name="id">601</param>
 					<param name="label">$LOCALIZE[31403]</param>
 					<param name="play_click">LexMedia(music_play)</param>

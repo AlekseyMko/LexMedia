@@ -39,7 +39,6 @@ ALL_TRACKS = tag_music.address("tracks")
 RADIO_GROUPS = "pvr://channels/radio/"
 FAVOURITES_TEXT = 1036  # Kodi's word for favourites
 RADIO_SORTS = {"name": (46, 551), "number": (47, 549), "played": (41, 568)}
-PAGE_SONGS = []
 SESSION_LOCK, ECHOES_LOCK = threading.RLock(), threading.Lock()
 SESSION = {"stamp": None, "kept": None}  # the kept queue as it was read from this state of its file
 # due: the music queue has waited, so its song goes on when it starts. cleared: it was emptied since a song last played. clears: how often it was
@@ -1181,7 +1180,6 @@ def open_sheet(kind):
     tracks = kind == "more" and label("Container.FolderPath") == ALL_TRACKS
     if tracks:
         tell(menu_kind="page")
-        PAGE_SONGS.clear()
     tell(sheet=kind, sheet_station=name)
     wanted = (f"{label('Skin.String(radio_sort)') or 'name'},{'desc' if label('Skin.String(radio_order)') == 'descending' else 'asc'}"
               if kind == "radio_sort" else label("Skin.String(music_sort)"))
@@ -1242,18 +1240,17 @@ def open_menu(kind="row"):
     tell(menu_row=label(f"Container({ROWS}).CurrentItem"), menu_song=label(f"Container({ROWS}).ListItem.DBID"), menu_file=entry["file"], menu_kind=entry["kind"],
          menu_title=entry["title"], menu_artist=label(f"Container({ROWS}).ListItem.Artist"), menu_album=label(f"Container({ROWS}).ListItem.Album"), menu_cover=label(f"Container({ROWS}).ListItem.Art(thumb)"),
          menu_folder="1" if entry["kind"] != "track" else "", menu_button=button)
-    PAGE_SONGS[:] = (page_songs() if entry["kind"] == "page" else [])
     tell(sheet="track", sheet_title=entry["title"])
     _, rows = music.sheet("track", say())
     kodi.show_sheet(SHEET, "sheet", rows, last=True)
 
 
 def menu_songs():
-    """The songs of the menu that was opened. That of the header over all tracks has not read them: it opens at once in a large library."""
+    """The songs of the menu that was opened. They are read once something is chosen there, so the menu opens at once in a large library."""
     home = kodi.home()
     kind = home.getProperty("lm.menu.kind")
     if kind == "page":
-        return list(PAGE_SONGS) or page_songs()
+        return page_songs()
     if kind == "folder":
         folder = home.getProperty("lm.menu.file")
         inside = {"field": "path", "operator": "startswith", "value": sorted(tag_music.folders_of([music.slash(folder) + "song"]))}
