@@ -21,11 +21,11 @@
 		<defaultcontrol>5000</defaultcontrol>
 		<control type="grouplist" id="5000">
 			<include content="LM_PlayerScroll">
-				<param name="when">Container(5000).HasPrevious + !Container(5000).HasNext + !Container(5000).Position(0)</param>
+				<param name="when">Container(5000).HasPrevious + !Container(5000).HasNext + $EXP[lm_home_from_above]</param>
 				<param name="offset">{{-HOME_PLAYER_OFFSET}}</param>
 			</include>
 			<include content="LM_PlayerScroll">
-				<param name="when">Container(5000).HasPrevious + Container(5000).HasNext + !Container(5000).Position(0)</param>
+				<param name="when">Container(5000).HasPrevious + Container(5000).HasNext + $EXP[lm_home_from_above]</param>
 				<param name="offset">{{-HOME_PLAYER_OFFSET-HOME_FOOTER}}</param>
 			</include>
 

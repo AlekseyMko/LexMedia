@@ -17,6 +17,8 @@
 		<value condition="$EXP[lm_home_empty]">[[FILES]]</value>
 		<value>110</value>
 	</variable>
+	<!-- Kodi scrolls just far enough: a row reached with Down stands at the lower edge, under the player bar, and one reached with Up at the upper edge. -->
+	<expression name="lm_home_from_above">String.IsEqual(Window(home).Property(lm.home.way),down)</expression>
 	<expression name="lm_home_empty">[[part_is_there(FILES)]]</expression>
 	<expression name="lm_home_files_gone">Control.HasFocus([[FILES]]) + ![$EXP[lm_home_empty]]<repeat row="(102,103,105,106)"> + ![[[row_shown(row)]] + Container([[row]]).IsUpdating]</repeat></expression>
 	<expression name="lm_home_row_gone">!String.IsEmpty(Window(home).Property(lm.continue.listed)) + [ [[HOME_ROW_GONE]] ]</expression>
@@ -99,8 +101,10 @@
 				<height>{{h+16+10+36+16}}</height>
 				<orientation>horizontal</orientation>
 				<include content="LM_PageBack"/>
+				<onup>ClearProperty(lm.home.way,home)</onup>
 				<onup>$PARAM[up]</onup>
 				<ondown>SetProperty(lm.before.bar,$PARAM[id],home)</ondown>
+				<ondown>SetProperty(lm.home.way,down,home)</ondown>
 				<ondown>$PARAM[down]</ondown>
 				<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
 				<onleft>9000</onleft>

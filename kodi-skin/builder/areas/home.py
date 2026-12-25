@@ -65,7 +65,7 @@ def home_chip(name):
                 then=then, focus=REMEMBERED)
 
 
-HEADS = {"home": Head(group=CHIP_ROW, default=0, below=f"SetFocus($VAR[LM_HomeBelow_{CHIP_ROW}])", remember_bar="true",
+HEADS = {"home": Head(group=CHIP_ROW, default=0, below=f"SetFocus($VAR[LM_HomeBelow_{CHIP_ROW}])", leave="SetProperty(lm.home.way,down,home)", remember_bar="true",
                       sets=tuple((order_when(digits), tuple(home_chip(name) for name, *_ in menu_libraries(digits))) for digits in orders()),
                       buttons=(Button(REFRESH, "Refresh", "LexMedia(refresh,all)", focus=REMEMBERED, busy="Library.IsScanningVideo"),
                                Button(MORE, "MoreVert", "SetProperty(lm.sheet,home,home)", "ActivateWindow(1142)", focus=REMEMBERED)))}

@@ -1,3 +1,4 @@
 - Movies, Shows, Music, Radio and Live TV share one header, with the time and, if Kodi has a weather add-on, the weather at its right end.
 - Settings > Appearance can switch the clock and the weather off.
 - Home has the same header: the libraries stay at the top while the rows scroll, with Refresh, a menu that opens Manage libraries, and the time and weather at the right.
+- While music plays, the captions of the row with the focus on Home no longer hide under the player bar.
