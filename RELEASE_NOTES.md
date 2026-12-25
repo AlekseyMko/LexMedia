@@ -14,6 +14,7 @@ LexMedia 0.3.0 brings its own keys for the remote, opens large libraries quickly
 - **Search.** Finds artists too, ignores accents, case and punctuation, and takes title and artist in any order. Results show what you have watched.
 - **What you heard last.** The player bar stays in Music and Radio with the last song or station, also after a film and after a restart. Play goes on where you stopped.
 - **Settings.** Two levels side by side: Right goes deeper, Left goes back to the row you came from.
+- **LibreELEC.** Its own settings, with Bluetooth and the network, open from Settings > Advanced.
 - **Fixed.** The player menu is right with the interface in 4K, the question for a profile comes only once, and texts and icons in light themes can be read.
 
 See the [full list of changes](https://github.com/AlekseyMko/LexMedia/blob/main/CHANGELOG.md).
