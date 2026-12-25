@@ -139,6 +139,8 @@ def test_restoring_a_music_page_exits_files_mode(monkeypatch, owner):
         monkeypatch.setattr(area_music.kodi, "home", lambda: home)
         monkeypatch.setattr(area_music, "xbmc", Mock())
         monkeypatch.setattr(area_music, "music_roots", lambda: [])
+        monkeypatch.setattr(area_music, "station_overrides", dict)
+        monkeypatch.setattr(area_music, "station_roots", tuple)
         area_music.restore(owner)
         home.setProperty.assert_any_call("lm.music.files", "")
 
