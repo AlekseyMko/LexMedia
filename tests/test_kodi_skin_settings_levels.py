@@ -12,6 +12,7 @@ sys.path[:0] = [str(SKIN), str(SKIN / "script/resources/lib")]
 
 from builder.areas import settings as pages  # noqa: E402
 from builder.template import SCALE
+from test_kodi_skin_next_episode import window
 
 PROPERTY = "Window(home).Property(lm.settings.{})"
 
@@ -224,16 +225,26 @@ def test_numbers_do_not_repeat(drawn):
 
 def test_kodi_has_room_for_the_variables_of_the_settings(skin_built):
     """Kodi 21 keeps 2499 variables of all windows together, each window counts its own. Beyond that texts are empty and colours wrong."""
-    used = set(re.findall(r"\$VAR\[(\w+)", pages.surface_xml()))
+    beside = {name for page in ("settings", "settings_page") for name in re.findall(r"\$VAR\[(\w+)", pages.HEADS[page].name)}
+    assert beside == {"LM_SettingsTitle"}, "one name for all pages"
+    used = set(re.findall(r"\$VAR\[(\w+)", pages.surface_xml())) | beside
     assert len(used) < 90, (len(used), sorted(used))
 
 
-def test_no_window_of_the_settings_has_the_round_back_button(skin_built):
-    files = [skin_built / "xml" / "Settings.xml", skin_built / "xml" / "Includes_LexMedia_Settings.xml", *(skin_built / "xml").glob("Custom_11[67]?_LexMediaSettings*.xml")]
-    assert len(files) == 9
+def test_every_page_of_the_settings_below_the_first_has_the_arrow_back(skin_built, drawn):
+    files = ["Settings.xml", *(file.name for file in (skin_built / "xml").glob("Custom_11[67]?_LexMediaSettings*.xml"))]
+    assert len(files) == 8
     for file in files:
-        text = file.read_text()
-        assert "LM_BackButton" not in text and "9980" not in text and "9990" not in text, file.name
+        root = window(skin_built, file)
+        parents = {child: parent for parent in root.iter() for child in parent}
+        arrow, = (one for one in root.iter("control") if one.get("id") == "9980")
+        conditions = []
+        while (arrow := parents.get(arrow)) is not None:
+            conditions += [arrow.findtext("visible")] if arrow.tag == "control" and arrow.find("visible") is not None else []
+        for page, (level, _, _) in pages.tree().items():
+            values = focused(control(drawn, pages.page_rows(page)[0]["control"]), {})
+            assert all(holds(condition, values) for condition in conditions) == (level > 0), (file, page)
+        assert "9990" not in {one.text for one in root.iter() if one.get("condition") is None}, "Back needs no step of its own here"
 
 
 def test_kodis_settings_make_room_for_the_player_bar(skin_built):
@@ -332,7 +343,7 @@ def test_the_pointer_over_nothing_does_not_lose_the_row():
         assert actions(below, "onclick") == [f"SetFocus({pages.LIST})"] and actions(below, "onfocus") == [pages.FOLD_MENU]
         default = group.find("defaultcontrol")
         assert (default.text, default.get("always")) == (str(pages.WAY_IN), "true") and group.find("control").get("id") == str(pages.WAY_IN)
-        opened = [node.text for node in window.findall("onload") if node.get("condition") == f"Control.HasFocus({pages.CATCHER}) | ControlGroup(9000).HasFocus"]
+        opened = [node.text for node in window.findall("onload") if node.get("condition") == f"Control.HasFocus({pages.CATCHER}) | Control.HasFocus(9980) | Control.HasFocus(5291) | ControlGroup(9000).HasFocus"]
         top = pages.page_rows(page)[0]
         first = pages.list_of(page) if top.get("visible") else top["control"]
         assert opened == [f"SetFocus({pages.LIST if page == 'hub' else first})"], "a window that opens has a row with the focus"

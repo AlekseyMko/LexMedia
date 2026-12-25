@@ -1487,18 +1487,18 @@ def window(built, name):
     inside one of them, and leaves a deeper one alone."""
     includes = {node.get("name"): node for file in (built / "xml").glob("Includes*.xml") for node in ET.parse(file).getroot().findall("include") if node.get("name")}
 
-    def brought(include):
-        return includes.get(include.get("content") or (include.text or "").strip())
-
     def filled(text, given):
         return re.sub(r"\$PARAM\[(\w+)\]", lambda found: given.get(found[1], ""), text or "")
+
+    def brought(include, given):
+        return includes.get(filled(include.get("content") or include.text, given).strip())
 
     def resolved(node, given, nested, depth=0):
         out = []
         for one in node:
             if one.tag == "nested":
                 out += nested if depth < 2 else []
-            elif one.tag == "include" and (body := brought(one)) is not None:
+            elif one.tag == "include" and (body := brought(one, given)) is not None:
                 own = {**{param.get("name"): param.text for param in body.findall("param")}, **{param.get("name"): filled(param.text, given) for param in one.findall("param")}}
                 inside = resolved([child for child in one if child.tag != "param"], given, nested, depth)
                 defined = body.find("definition")

@@ -10,6 +10,7 @@
 			<width>{{settings_width}}</width>
 			<height>{{580}}</height>
 			<orientation>vertical</orientation>
+			<onup>[[ARROW]]</onup>
 			<onleft>Action(Back)</onleft>
 			<include content="LM_DownToMiniPlayer"/>
 			<ondown>noop</ondown>
@@ -55,9 +56,9 @@
 				<onclick>Skin.ToggleSetting(panel_on_pause)</onclick>
 			</control>
 		</control>
-		<include content="LM_PageTitle"><param name="text">LexMedia</param></include>
 		</control>
 		<include>LM_MenuStrip</include>
+		<include>LM_Header_skinsettings</include>
 		<include content="LM_SideMenu">
 			<param name="content">5000</param>
 		</include>
