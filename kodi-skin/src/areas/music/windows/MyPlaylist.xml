@@ -334,7 +334,6 @@
 						<texturefocus colordiffuse="$VAR[LM_FocusFill]">lexmedia/circle.png</texturefocus>
 						<texturenofocus/>
 						<label/>
-						<onup condition="$EXP[lm_idle]">9980</onup>
 						<onup>701</onup>
 						<ondown>708</ondown>
 						<onleft>703</onleft>
