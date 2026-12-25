@@ -52,9 +52,17 @@ def test_an_address_of_the_net_is_read_like_one(way):
     assert way.names("davs://box/dav/My%20Films/C%23%20+%201/", source) == ["Cloud", "My Films", "C# + 1"]
 
 
-@pytest.mark.parametrize("path", ["https://box/dav/x/?token=secret", "https://box/dav/x/|auth=secret", "https://box/dav/#secret/"])
+@pytest.mark.parametrize("scheme", ["ftp", "ftps"])
+def test_the_names_of_an_ftp_server_are_taken_as_they_are(way, scheme):
+    """Kodi puts them into the address as the server says them."""
+    source = [{"label": "Box", "file": f"{scheme}://ann:secret@box/films/"}]
+    assert way.names(f"{scheme}://box/films/100%25 C#/a+b/", source) == ["Box", "100%25 C#", "a+b"]
+
+
+@pytest.mark.parametrize("path", ["https://box/dav/x/?token=secret", "https://box/dav/x/|auth=secret", "https://box/dav/#secret/", "https://box/dav/x/;token=secret",
+                                  "ftp://box/dav/x/;type=secret", "ftp://box/dav/x/|auth=secret", "ftp://box/dav/x/?token=secret"])
 def test_a_key_in_an_address_is_never_shown(way, path):
-    assert way.names(path, [{"label": "Cloud", "file": "https://box/dav/"}]) == []
+    assert way.names(path, [{"label": "Cloud", "file": path[:path.index("dav/") + 4]}]) == []
 
 
 def test_numbers_of_a_media_server_are_no_names(way):

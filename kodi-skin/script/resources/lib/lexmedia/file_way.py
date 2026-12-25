@@ -3,7 +3,8 @@ from urllib.parse import unquote
 
 from . import category_paths, music
 
-NET = ("ftp", "ftps", "dav", "davs", "http", "https")  # their names are written with signs like %20; every other protocol has no names in its addresses
+SIGNED = ("dav", "davs", "http", "https")  # their names are written with signs like %20
+KEYS = {**dict.fromkeys(SIGNED, "?;#|"), "ftp": "?;|", "ftps": "?;|"}  # where Kodi ends the names and an address may keep a password; every other protocol has no names in its addresses
 BETWEEN, LEFT_OUT = " / ", "…"
 
 
@@ -14,15 +15,16 @@ def without_user(path):
     return scheme + mark + (server.partition("@")[2] if "@" in server else server) + between + inside
 
 
-def on_net(path):
-    return path.partition("://")[0].lower() in NET
+def scheme_of(path):
+    return path.partition("://")[0].lower()
 
 
 def has_names(path):
-    """Whether the parts of the path are names of folders. Behind ? # and | an address of the net may keep a password."""
+    """Whether the parts of the path are names of folders."""
     if "://" not in path or music.on_share(path):
         return True
-    return on_net(path) and not any(marker in path for marker in "?#|")
+    keys = KEYS.get(scheme_of(path))
+    return keys is not None and not any(key in path for key in keys)
 
 
 def places(path):
@@ -42,7 +44,7 @@ def names(path, sources):
     chain = music.folder_chain(here, tuple(labels))
     between = category_paths.separator(here)
     folders = [folder[len(above):].rstrip(between) for above, folder in zip(chain, chain[1:])]
-    return [labels[chain[0]], *(unquote(name) if on_net(here) else name for name in folders)] if chain else []
+    return [labels[chain[0]], *(unquote(name) if scheme_of(here) in SIGNED else name for name in folders)] if chain else []
 
 
 def fitted(parts, face, width, size=1):
