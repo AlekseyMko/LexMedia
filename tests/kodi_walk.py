@@ -1,6 +1,8 @@
 """A built window that is walked through with the remote and the pointer, as Kodi 21 does it."""
 import re
 import xml.etree.ElementTree as ET
+from copy import deepcopy
+from functools import cache
 
 from builder.assemble import without_expressions
 from builder.check import FOCUSABLE
@@ -11,17 +13,40 @@ HOME = r"Window\(home\)\.Property\(([\w.]+)\)"
 OPPOSITE = {"onup": -1, "ondown": 1}
 
 
+@cache
+def asked(condition):
+    """The condition as Python, which looks at each fact by itself and stops where Kodi does."""
+    facts, text = [], without_expressions(condition)
+    text = FACT.sub(lambda fact: f"<{facts.append(fact[0]) or len(facts) - 1}>", text)
+    for sign, word in (("[", "("), ("]", ")"), ("!", " not "), ("+", " and "), ("|", " or ")):
+        text = text.replace(sign, word)
+    return compile(re.sub(r"<(\d+)>", lambda found: f"fact({facts[int(found[1])]!r})", text).strip(), condition, "eval")
+
+
+@cache
+def drawn(built, file):
+    return window(built, file)
+
+
+@cache
+def variables(built):
+    return {node.get("name"): node for file in (built / "xml").glob("Includes_LexMedia_*.xml") for node in ET.parse(file).getroot().findall("variable")}
+
+
 class Walk:
     """facts: what holds beside the properties of Home, the settings of the skin and the focus. done: what the helper or Kodi is asked for."""
 
     def __init__(self, built, file, properties=(), facts=(), rows=()):
-        self.root = window(built, file)
+        self.root = deepcopy(drawn(built, file)) if rows else drawn(built, file)
         self.properties, self.facts, self.done, self.at = dict(properties), {"true", *facts}, [], ""
         for group, children in dict(rows).items():
-            self.one(group).extend(children)
+            self.root.find(f".//control[@id='{group}']").extend(children)
+        self.numbered = {}
+        for one in self.root.iter("control"):
+            self.numbered.setdefault(one.get("id"), []).append(one)
         self.parents = {child: parent for parent in self.root.iter() for child in parent}
         self.last = {}
-        self.variables = {node.get("name"): node for file in (built / "xml").glob("Includes_LexMedia_*.xml") for node in ET.parse(file).getroot().findall("variable")}
+        self.variables = variables(built)
 
     def variable(self, name):
         """What a variable of the skin says now, as it is written there."""
@@ -29,8 +54,8 @@ class Walk:
 
     def one(self, number):
         """The control with this id; of several the one that is shown."""
-        found = [one for one in self.root.iter("control") if one.get("id") == str(number)]
-        return next((one for one in found if not hasattr(self, "parents") or self.shown(one)), found[0] if found else None)
+        found = self.numbered.get(str(number), [None])
+        return found[0] if len(found) == 1 else next((one for one in found if self.shown(one)), found[0])
 
     def value(self, text):
         """The text with what Kodi fills in."""
@@ -56,10 +81,7 @@ class Walk:
         return fact in self.facts
 
     def holds(self, condition):
-        text = FACT.sub(lambda fact: str(self.fact(fact[0])), without_expressions(condition or "true"))
-        for sign, word in (("[", "("), ("]", ")"), ("!", " not "), ("+", " and "), ("|", " or ")):
-            text = text.replace(sign, word)
-        return eval(text.strip())  # noqa: S307 - conditions of our own skin
+        return eval(asked(condition or "true"), {"fact": self.fact})  # noqa: S307 - conditions of our own skin
 
     def above(self, one):
         while (one := self.parents.get(one)) is not None:
