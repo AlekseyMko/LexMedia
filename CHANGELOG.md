@@ -48,6 +48,7 @@
 - Settings with a number are chosen from a list. Where other numbers are allowed, the last row, **Custom**, opens the number pad. ([#69](https://github.com/AlekseyMko/LexMedia/pull/69))
 - **Card density** is now called **Card size** and is a list from 1 to 5. Your setting stays the same. ([#58](https://github.com/AlekseyMko/LexMedia/pull/58) by @Xitee1, [#69](https://github.com/AlekseyMko/LexMedia/pull/69))
 - **Side menu shortcuts**, **Favourites** and **Live TV (beta)** have moved from Appearance to **Manage libraries**, and **Custom colours** from the themes to **Appearance**. A library is moved on a page of its own, **Change order**. ([#69](https://github.com/AlekseyMko/LexMedia/pull/69))
+- **LibreELEC.** Its settings, with Bluetooth and the network, open from Settings > Advanced, as those of CoreELEC do.
 - **Theme** and **Base theme** show a sample of the focused theme. Colours of the subtitles show a sample too, and you can enter a code of your own. ([#69](https://github.com/AlekseyMko/LexMedia/pull/69))
 - Settings, player menus, filters and sort labels use the same names as the screens they belong to. ([#58](https://github.com/AlekseyMko/LexMedia/pull/58) by @Xitee1)
 - Everything you switch on and off has the same switch instead of a check. ([#60](https://github.com/AlekseyMko/LexMedia/pull/60) by @Xitee1)

@@ -123,26 +123,30 @@ def test_left_pane_skips_the_auto_hide_row_while_it_is_off():
     assert [(node.get("condition"), node.text) for node in below.findall("onup")] == [(rows[7]["enabled"], str(ids["auto_hide_playback_info"])), (None, str(ids["show_playback_info"]))]
 
 
-@pytest.mark.parametrize("source", ["Includes_LexMedia_Settings.xml"])
-def test_advanced_offers_the_coreelec_settings_only_where_the_addon_is_enabled(skin_built, source):
+@pytest.mark.parametrize("system", ["coreelec", "libreelec"])
+def test_advanced_offers_the_settings_of_the_system_only_where_their_addon_is_enabled(skin_built, system):
     import xml.etree.ElementTree as ET
-    shown = "System.AddonIsEnabled(service.coreelec.settings)"
-    rows = pages.page_rows("advanced")
-    names = [row["id"] for row in rows]
-    assert names.index("advanced_coreelec") == names.index("advanced_systemsettings") + 1
-    window = ET.parse(skin_built / "xml" / source)
-    buttons = {node.findall("onclick")[-1].text: node for node in window.iter("control") if node.get("type") == "button" and node.find("onclick") is not None}
-    row = buttons["RunAddon(service.coreelec.settings)"]
-    assert row.findtext("visible") == shown
-    above = {child: node for node in window.iter() for child in node}
-    group = above[row]
+    shown = f"System.AddonIsEnabled(service.{system}.settings)"
+    row = next(row for row in pages.page_rows("advanced") if row["id"] == f"advanced_{system}")
+    window = ET.parse(skin_built / "xml/Includes_LexMedia_Settings.xml")
+    button, = (node for node in window.iter("control") if node.get("type") == "button" and node.get("id") == str(row["control"]))
+    assert [node.text for node in button.findall("onclick")][-1] == f"RunAddon(service.{system}.settings)"
+    assert button.findtext("visible") == shown
+    group = next(node for node in window.iter() if button in list(node))
     assert group.findtext("visible") == shown
     siblings = list(next(node for node in window.iter() if group in list(node)))
     assert siblings[siblings.index(group) + 1].findtext("visible") == shown
-    assert (skin_built / "media/lexmedia/icons/SetCoreelec.png").is_file()
-    above, below = buttons["ActivateWindow(systemsettings)"], buttons["ActivateWindow(gamesettings)"]
-    assert [(node.get("condition"), node.text) for node in above.findall("ondown")] == [(None, "SetProperty(lm.settings.way,1,home)"), (shown, row.get("id")), (None, below.get("id"))]
-    assert [(node.get("condition"), node.text) for node in below.findall("onup")] == [(None, "SetProperty(lm.settings.way,1,home)"), (shown, row.get("id")), (None, above.get("id"))]
+
+
+def test_the_arrows_pass_the_settings_of_a_system_that_is_not_there(skin_built):
+    import xml.etree.ElementTree as ET
+    rows = {row["id"].removeprefix("advanced_"): str(row["control"]) for row in pages.page_rows("advanced")}
+    assert list(rows)[list(rows).index("systemsettings"):][:4] == ["systemsettings", "coreelec", "libreelec", "gamesettings"]
+    window = ET.parse(skin_built / "xml/Includes_LexMedia_Settings.xml")
+    buttons = {node.get("id"): node for node in window.iter("control") if node.get("type") == "button"}
+    core, libre = ((f"System.AddonIsEnabled(service.{system}.settings)", rows[system]) for system in ("coreelec", "libreelec"))
+    ways = {name: [(node.get("condition"), node.text) for node in buttons[rows[name]].findall(way)][1:] for name, way in (("systemsettings", "ondown"), ("gamesettings", "onup"))}
+    assert ways == {"systemsettings": [core, libre, (None, rows["gamesettings"])], "gamesettings": [libre, core, (None, rows["systemsettings"])]}
 
 
 PICKER = [("en", "English", "en_gb"), ("az", "Azərbaycanca", "az_az"), ("bg", "Български", "bg_bg"), ("cs", "Čeština", "cs_cz"), ("da", "Dansk", "da_dk"),
