@@ -51,6 +51,11 @@ class HeaderPlace:
     after_arrow: int = 12  # between the arrow and the name
 
     @property
+    def under(self):
+        """Where the room below the header begins."""
+        return self.top * 2 + self.height
+
+    @property
     def name_left(self):
         return self.left + self.height + self.after_arrow
 
@@ -71,6 +76,32 @@ class HeaderPlace:
     def right_part(self, buttons, text):
         """The room of the right part with its pill at its widest, around a text of this width."""
         return buttons * (self.height + self.gap) + 2 * self.pad + self.weather_room + text
+
+
+@dataclass(frozen=True)
+class CoverPlace:
+    """Where the cover of a page with a list stands, in dp, and what is beside it: lines of 20 and a row of buttons of 48, in the middle of its height."""
+    left: int = HeaderPlace.left
+    top: int = 64
+    size: int = 150
+    icon: int = 60  # while there is no picture
+    gap: int = 24  # to what stands beside it
+    below: int = 16  # to the list
+    line: int = 20
+    button: int = 48
+    clear: int = 8  # around the big button, which grows there
+
+    @property
+    def beside(self):
+        return self.left + self.size + self.gap
+
+    @property
+    def beside_width(self):
+        return self.left + layout.CONTENT - self.beside
+
+    @property
+    def list_top(self):
+        return self.top + self.size + self.below
 
 
 @dataclass(frozen=True)
@@ -213,7 +244,7 @@ def owner_of(key):
 
 NAMES = layout.names() | {"owner_of": owner_of,"sheet_rows": sheet_rows, "ORDERS": orders(), "order_when": order_when, "order_of": order_of,
                           "menu_libraries": menu_libraries, "menu_ways": menu_ways,
-                          "HEADER": HeaderPlace()}
+                          "HEADER": HeaderPlace(), "COVER": CoverPlace()}
 PLAYED = 50  # steps of the bar on a card whose list is filled by the script: such an item has a property, no number for a progress bar
 
 

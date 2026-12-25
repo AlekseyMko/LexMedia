@@ -171,7 +171,8 @@ HEADS = {
                  tap=(("$EXP[lm_below_hero]", "SetFocus(802)"),)),
     "editor": Head(name="$LOCALIZE[31287]", below="SetFocus($VAR[LM_Below_editor])", remember_bar="true",
                    buttons=(Button(1401, "Check", "LexMedia(edit_save)", busy="!String.IsEmpty(Window(home).Property(lm.ed.saving))",
-                                   enabled="!String.IsEmpty(Window(home).Property(lm.ed.dirty)) + String.IsEmpty(Window(home).Property(lm.ed.saving))"),))}
+                                   enabled="!String.IsEmpty(Window(home).Property(lm.ed.dirty)) + String.IsEmpty(Window(home).Property(lm.ed.saving))"),)),
+    "playlist": Head(name="$INFO[Window(home).Property(lm.pl.name)]", below="SetFocus($VAR[LM_PlaylistButton])")}
 
 
 SHEET_LIBRARIES = {701: (31951, "$EXP[lm_lib_cartoons]", "LexMedia(opened,cartoons)", "noop", "hide_cartoons"),

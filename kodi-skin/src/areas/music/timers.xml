@@ -17,8 +17,8 @@
 		<start>Window.IsActive(music) + String.StartsWith(Container.FolderPath,plugin://script.lexmedia/albums)</start>
 		<pending>Window.IsActive(music) + String.StartsWith(Container.FolderPath,plugin://script.lexmedia/albums) + [String.IsEmpty(Window(home).Property(lm.albums.seen)) | !String.IsEmpty(Window(home).Property(lm.page.path))]</pending>
 		<stop>!Window.IsActive(music) | !String.StartsWith(Container.FolderPath,plugin://script.lexmedia/albums)</stop>
-		<onstart condition="String.IsEmpty(Window(home).Property(lm.albums.seen)) | String.IsEqual(Window(home).Property(lm.page.path),plugin://script.lexmedia/tagtracks?group=tracks)">SetFocus(512)</onstart>
-		<onstart condition="!String.IsEmpty(Window(home).Property(lm.albums.seen)) + !String.IsEmpty(Window(home).Property(lm.page.path)) + !String.IsEqual(Window(home).Property(lm.page.path),plugin://script.lexmedia/tagtracks?group=tracks)">SetFocus(50)</onstart>
+		<onstart condition="$EXP[lm_albums_root] + [String.IsEmpty(Window(home).Property(lm.albums.seen)) | String.IsEqual(Window(home).Property(lm.page.path),plugin://script.lexmedia/tagtracks?group=tracks)]">SetFocus(512)</onstart>
+		<onstart condition="!$EXP[lm_albums_root] | [!String.IsEmpty(Window(home).Property(lm.albums.seen)) + !String.IsEmpty(Window(home).Property(lm.page.path)) + !String.IsEqual(Window(home).Property(lm.page.path),plugin://script.lexmedia/tagtracks?group=tracks)]">SetFocus(50)</onstart>
 		<onstart>SetProperty(lm.albums.seen,1,home)</onstart>
 		<onstart>ClearProperty(lm.music.files,home)</onstart>
 		<onstart>ClearProperty(lm.page.path,home)</onstart>
@@ -55,12 +55,12 @@
 	</timer>
 	<timer>
 		<name>lm_music_focus</name>
-		<description>Focus never stays on a bar that has gone, nor on the head of a page that has gone</description>
-		<start>[[Window.IsActive(music) | Window.IsActive(radiochannels)] + !$EXP[lm_bar] + ControlGroup(8100).HasFocus] | [Window.IsActive(music) + String.StartsWith(Container.FolderPath,plugin://script.lexmedia/albums) + ControlGroup(5300).HasFocus]</start>
-		<stop>![[[Window.IsActive(music) | Window.IsActive(radiochannels)] + !$EXP[lm_bar] + ControlGroup(8100).HasFocus] | [Window.IsActive(music) + String.StartsWith(Container.FolderPath,plugin://script.lexmedia/albums) + ControlGroup(5300).HasFocus]]</stop>
+		<description>Focus never stays on a bar that has gone, nor on the head of a page that has gone, nor on the header with the arrow once a tab or the files are shown</description>
+		<start>[[Window.IsActive(music) | Window.IsActive(radiochannels)] + !$EXP[lm_bar] + ControlGroup(8100).HasFocus] | [Window.IsActive(music) + String.StartsWith(Container.FolderPath,plugin://script.lexmedia/albums) + ControlGroup(5300).HasFocus] | [Window.IsActive(music) + [$EXP[lm_albums_root] | $EXP[lm_music_files]] + ControlGroup(5210).HasFocus]</start>
+		<stop>![[[Window.IsActive(music) | Window.IsActive(radiochannels)] + !$EXP[lm_bar] + ControlGroup(8100).HasFocus] | [Window.IsActive(music) + String.StartsWith(Container.FolderPath,plugin://script.lexmedia/albums) + ControlGroup(5300).HasFocus] | [Window.IsActive(music) + [$EXP[lm_albums_root] | $EXP[lm_music_files]] + ControlGroup(5210).HasFocus]]</stop>
 		<pending>start</pending>
 		<onstart condition="Window.IsActive(radiochannels)">SetFocus($VAR[LM_RadioBelow])</onstart>
-		<onstart condition="Window.IsActive(music) + String.StartsWith(Container.FolderPath,plugin://script.lexmedia/albums)">SetFocus(50)</onstart>
+		<onstart condition="Window.IsActive(music) + String.StartsWith(Container.FolderPath,plugin://script.lexmedia/albums)">SetFocus($VAR[LM_MusicBelow])</onstart>
 		<onstart condition="Window.IsActive(music) + Control.IsVisible(52)">SetFocus(52)</onstart>
 		<onstart condition="![Window.IsActive(radiochannels) | Control.IsVisible(52) | String.StartsWith(Container.FolderPath,plugin://script.lexmedia/albums)]">SetFocus(51)</onstart>
 	</timer>

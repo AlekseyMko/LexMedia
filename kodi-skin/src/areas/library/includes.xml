@@ -1738,6 +1738,16 @@
 	</repeat>
 	<expression name="lm_pl_row_focus">Control.HasFocus(1350) | Control.HasFocus(1351) | Control.HasFocus(1352) | Control.HasFocus(1353)</expression>
 	<expression name="lm_pl_editing">!String.IsEmpty(Window(home).Property(lm.pl.edit))</expression>
+	<variable name="LM_PlaylistButton">
+		<value condition="$EXP[lm_pl_editing]">1305</value>
+		<value>1301</value>
+	</variable>
+	<variable name="LM_PlaylistBelow">
+		<description>What is below the buttons of the page: an empty playlist has only the bar there.</description>
+		<value condition="Integer.IsEqual(Container(1350).NumItems,0) + $EXP[lm_bar]">8000</value>
+		<value condition="Integer.IsEqual(Container(1350).NumItems,0)">$INFO[System.CurrentControlID]</value>
+		<value>1350</value>
+	</variable>
 	<repeat id="(1351,1352,1353)">
 	<variable name="LM_PlCircle_[[id]]">
 		<value condition="Control.HasFocus([[id]])">$VAR[LM_FocusInk]</value>
@@ -1879,34 +1889,6 @@
 				<param name="focus">$PARAM[focus]</param>
 				<param name="focus2">$PARAM[focus2]</param>
 			</include>
-		</definition>
-	</include>
-	<include name="LM_PlaylistChip">
-		<description>A button of the playlist page. The group after it holds the gap.</description>
-		<param name="tint">lm_surfaceHigh</param>
-		<param name="visible">true</param>
-		<param name="enable">true</param>
-		<definition>
-			<include content="LM_IconChip">
-				<param name="id">$PARAM[id]</param>
-				<param name="before">$PARAM[before]</param>
-				<param name="icon">$PARAM[icon]</param>
-				<param name="label">$PARAM[label]</param>
-				<param name="tint">$PARAM[tint]</param>
-				<param name="visible">$PARAM[visible]</param>
-				<param name="enable">$PARAM[enable]</param>
-				<param name="click">$PARAM[click]</param>
-				<include content="LM_PageBack"/>
-				<onup>9980</onup>
-				<include content="LM_DownToMiniPlayer"><param name="when">Integer.IsEqual(Container(1350).NumItems,0)</param></include>
-				<ondown condition="Integer.IsEqual(Container(1350).NumItems,0)">noop</ondown>
-				<ondown>1350</ondown>
-			</include>
-			<control type="group" id="$PARAM[after]">
-				<width>{{47.67}}</width>
-				<height>{{40}}</height>
-				<visible>$PARAM[visible]</visible>
-			</control>
 		</definition>
 	</include>
 	<repeat id="(1420, 1421, 1422, 1423, 1424, 1425, 1426, 1427, 1430, 1431, 1432, 1433, 1434, 1435, 1436, 1440, 1441, 1442)">

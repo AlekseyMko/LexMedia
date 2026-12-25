@@ -136,9 +136,9 @@ def test_a_click_in_the_header_reaches_nothing_below_it(built, page):
 def test_the_painted_strip_over_the_tracks_catches_nothing_itself(skin_built):
     music = ET.parse(skin_built / "xml/MyMusicNav.xml").getroot()
     assert not [node for node in music.iter("control") if node.get("id") == "5199"]
-    strip, = (image for image in music.iter("control") if image.get("type") == "image" and image.findtext("visible") == "$EXP[lm_tracks_root]"
+    strip, = (image for image in music.iter("control") if image.get("type") == "image" and image.findtext("visible") == "$EXP[lm_page_of_songs]"
               and image.findtext("texture") == "lexmedia/white.png")
-    assert [float(strip.findtext(side)) / SCALE for side in ("left", "width", "height")] == [72, 1280 - 72, 52]
+    assert [float(strip.findtext(side)) / SCALE for side in ("left", "width", "height")] == [72, 1280 - 72, 56]
 
 
 def test_no_default_of_an_include_holds_a_parameter(skin_built):
@@ -321,7 +321,7 @@ def test_every_area_says_which_headers_it_has():
     assert all(isinstance(areas.module(area).HEADS, dict) for area in areas.AREAS)
     heads = assemble.names()["HEADS"]
     assert tuple(page for page, head in heads.items() if head.sets) == ("home", *PAGES)
-    assert tuple(page for page, head in heads.items() if head.name) == ("page", "editor")
+    assert tuple(page for page, head in heads.items() if head.name) == ("page", "editor", "playlist", "music_page")
 
 
 def test_the_right_edge_follows_the_width_of_the_content():

@@ -731,45 +731,102 @@
 	</include>
 	</repeat>
 
-	<include name="LM_BackButton">
-		<description>The look of the round back button of a nested screen, 40 by 40 at left, top, for the button 9980 that the window carries itself with the same left and top.</description>
-		<param name="left">0</param>
-		<param name="top">0</param>
+	<include name="LM_Cover">
+		<description>The cover at the top of a page with a list: its box, and the icon that stands there while there is no picture. The caller nests the picture, in the size of the box.</description>
 		<definition>
 			<control type="group">
-				<left>$PARAM[left]</left>
+				<left>{{COVER.left}}</left>
+				<top>{{COVER.top}}</top>
+				<control type="image">
+					<width>{{COVER.size}}</width>
+					<height>{{COVER.size}}</height>
+					<texture border="{{16}}" colordiffuse="lm_surfaceHigh">lexmedia/xml/box16.png</texture>
+				</control>
+				<control type="image">
+					<left>{{(COVER.size - COVER.icon) / 2}}</left>
+					<top>{{(COVER.size - COVER.icon) / 2}}</top>
+					<width>{{COVER.icon}}</width>
+					<height>{{COVER.icon}}</height>
+					<texture colordiffuse="lm_textMuted">$PARAM[icon]</texture>
+				</control>
+				<nested/>
+			</control>
+		</definition>
+	</include>
+	<include name="LM_CoverLine">
+		<description>A line of text beside the cover.</description>
+		<param name="ink">lm_textMuted</param>
+		<param name="visible">true</param>
+		<definition>
+			<control type="label">
+				<left>{{COVER.beside}}</left>
 				<top>$PARAM[top]</top>
-				<width>{{40}}</width>
-				<height>{{40}}</height>
-				<animation effect="zoom" start="100" end="105" time="120" tween="cubic" easing="out" center="auto" condition="Control.HasFocus(9980) + ![$EXP[lm_pointer]]">Conditional</animation>
-				<control type="image">
-					<width>{{40}}</width>
-					<height>{{40}}</height>
-					<texture colordiffuse="lm_surfaceHigh">lexmedia/circle.png</texture>
-					<visible>!Control.HasFocus(9980)</visible>
-				</control>
-				<control type="image">
-					<width>{{40}}</width>
-					<height>{{40}}</height>
-					<texture colordiffuse="$VAR[LM_FocusFill]">lexmedia/circle.png</texture>
-					<visible>Control.HasFocus(9980)</visible>
-				</control>
-				<control type="image">
-					<left>{{8}}</left>
-					<top>{{8}}</top>
-					<width>{{24}}</width>
-					<height>{{24}}</height>
-					<texture colordiffuse="$VAR[LM_FocusInk]">lexmedia/icons/ArrowBack.png</texture>
-					<visible>Control.HasFocus(9980)</visible>
-				</control>
-				<control type="image">
-					<left>{{8}}</left>
-					<top>{{8}}</top>
-					<width>{{24}}</width>
-					<height>{{24}}</height>
-					<texture colordiffuse="lm_text">lexmedia/icons/ArrowBack.png</texture>
-					<visible>!Control.HasFocus(9980)</visible>
-				</control>
+				<width>{{COVER.beside_width}}</width>
+				<height>{{COVER.line}}</height>
+				<aligny>center</aligny>
+				<font>lm_title</font>
+				<textcolor>$PARAM[ink]</textcolor>
+				<label>$PARAM[label]</label>
+				<visible>$PARAM[visible]</visible>
+			</control>
+		</definition>
+	</include>
+	<include name="LM_CoverButtons">
+		<description>The buttons beside the cover: Play with its word, Shuffle and the dots, by the numbers id, shuffle and dots; row is that of the list they stand in. top: where that list begins, COVER.clear above the buttons.</description>
+		<param name="play_shown">true</param>
+		<param name="shuffle_shown">true</param>
+		<param name="dots_shown">true</param>
+		<param name="dots_then">noop</param>
+		<param name="remember_bar">false</param>
+		<definition>
+			<control type="grouplist" id="$PARAM[row]">
+				<left>{{COVER.beside - COVER.clear}}</left>
+				<top>$PARAM[top]</top>
+				<width>{{COVER.beside_width + COVER.clear}}</width>
+				<height>{{COVER.button + 2 * COVER.clear}}</height>
+				<orientation>horizontal</orientation>
+				<itemgap>{{-20}}</itemgap>
+				<defaultcontrol>$PARAM[id]</defaultcontrol>
+				<onup>$PARAM[up]</onup>
+				<ondown>$PARAM[down]</ondown>
+				<onleft>9000</onleft>
+				<onright>noop</onright>
+				<include content="LM_PageButton">
+					<param name="id">$PARAM[id]</param>
+					<param name="group">$PARAM[id]0</param>
+					<param name="label">$PARAM[label]</param>
+					<param name="visible">$PARAM[play_shown]</param>
+					<param name="up">$PARAM[up]</param>
+					<param name="down">$PARAM[down]</param>
+					<onfocus>ClearProperty(lm.menu,home)</onfocus>
+					<ondown condition="$PARAM[remember_bar]">SetProperty(lm.before.bar,$INFO[System.CurrentControlID],home)</ondown>
+					<onleft>9000</onleft>
+					<onright>$PARAM[shuffle]</onright>
+					<onclick>$PARAM[play_click]</onclick>
+				</include>
+				<repeat name,icon,prev,next,then="('shuffle','Shuffle','$PARAM[id]','$PARAM[dots]','noop'),('dots','MoreVert','$PARAM[shuffle]','noop','$PARAM[dots_then]')">
+				<include content="LM_RoundButton">
+					<param name="id">$PARAM[[[name]]]</param>
+					<param name="group">$PARAM[[[name]]]0</param>
+					<param name="left">0</param>
+					<param name="top">0</param>
+					<param name="sink">{{COVER.clear}}</param>
+					<param name="size">{{COVER.button}}</param>
+					<param name="icon_size">{{24}}</param>
+					<param name="inset">{{12}}</param>
+					<param name="width">{{COVER.button + 30}}</param>
+					<param name="grown">105</param>
+					<param name="icon">lexmedia/icons/[[icon]].png</param>
+					<param name="visible">$PARAM[[[name]]_shown]</param>
+					<param name="prev">[[prev]]</param>
+					<param name="next">[[next]]</param>
+					<param name="up">$PARAM[up]</param>
+					<param name="down">$PARAM[down]</param>
+					<param name="remember_bar">$PARAM[remember_bar]</param>
+					<param name="click">$PARAM[[[name]]_click]</param>
+					<param name="then">[[then]]</param>
+				</include>
+				</repeat>
 			</control>
 		</definition>
 	</include>
@@ -778,12 +835,14 @@
 		<param name="rest">lm_primaryRest</param>
 		<param name="icon">PlayArrow</param>
 		<param name="closer">false</param>
+		<param name="visible">true</param>
 		<param name="up">noop</param>
 		<param name="down">noop</param>
 		<definition>
 			<control type="group" id="$PARAM[group]">
 				<width>{{28}}</width>
 				<height>{{64}}</height>
+				<visible>$PARAM[visible]</visible>
 				<animation effect="zoom" start="100" end="105" time="120" tween="cubic" easing="out" center="{{78}},{{32}}" condition="Control.HasFocus($PARAM[id]) + !$EXP[lm_pointer]">Conditional</animation>
 				<repeat c,tint,ink="('!','$PARAM[rest]','lm_text'),('','$VAR[LM_FocusFill]','$VAR[LM_FocusInk]')">
 				<control type="group">
@@ -820,6 +879,7 @@
 				<texturenofocus border="{{48}},0,{{54}},0" colordiffuse="$PARAM[rest]">lexmedia/xml/play_end.png</texturenofocus>
 				<animation effect="zoom" start="100" end="105" time="120" tween="cubic" easing="out" center="{{70}},{{32}}" condition="Control.HasFocus($PARAM[id]) + !$EXP[lm_pointer]">Conditional</animation>
 				<label>$PARAM[label]</label>
+				<visible>$PARAM[visible]</visible>
 				<nested/>
 				<include content="LM_PageBack"/>
 				<onup>$PARAM[up]</onup>
@@ -1379,7 +1439,7 @@
 			<left>{{HEADER.catch_left}}</left>
 			<top>0</top>
 			<width>{{SCREEN[0] - HEADER.catch_left}}</width>
-			<height>{{HEADER.top * 2 + HEADER.height}}</height>
+			<height>{{HEADER.under}}</height>
 			<texturefocus/>
 			<texturenofocus/>
 			<label/>

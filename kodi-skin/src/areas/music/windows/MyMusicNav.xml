@@ -26,43 +26,6 @@
 			<repeat d="1..5">
 			<include condition="$EXP[lm_density_[[d]]]">LM_AlbumsView_[[d]]</include>
 			</repeat>
-			<control type="group">
-				<visible>$EXP[lm_folder_grid]</visible>
-				<repeat id,x,icon,click,prev,next="(617,88,'ArrowBack','Action(ParentDir)',9000,618),(618,1128,'PlayArrow','LexMedia(music_play,ordered)',617,619),(619,1186,'Shuffle','LexMedia(music_play,shuffled)',618,'noop')">
-				<include content="LM_MusicCircle">
-					<param name="id">[[id]]</param>
-					<param name="x">{{x}}</param>
-					<param name="y">{{6}}</param>
-					<param name="icon">lexmedia/icons/[[icon]].png</param>
-					<param name="click">[[click]]</param>
-					<param name="up">noop</param>
-					<param name="down">50</param>
-					<param name="prev">[[prev]]</param>
-					<param name="next">[[next]]</param>
-				</include>
-				</repeat>
-				<control type="label">
-					<left>{{150}}</left>
-					<top>{{6}}</top>
-					<width>{{960}}</width>
-					<height>{{48}}</height>
-					<aligny>center</aligny>
-					<font>lm_section</font>
-					<textcolor>lm_text</textcolor>
-					<label>$INFO[Container.FolderName]</label>
-				</control>
-			</control>
-			<control type="label">
-				<left>{{88}}</left>
-				<top>{{12}}</top>
-				<width>{{1144}}</width>
-				<height>{{32}}</height>
-				<aligny>center</aligny>
-				<font>lm_section</font>
-				<textcolor>lm_text</textcolor>
-				<label>$INFO[Container(50).ListItemAbsolute(0).Property(heading)]</label>
-				<visible>$EXP[lm_albums] + ![$EXP[lm_albums_root]]</visible>
-			</control>
 			<control type="label" id="5391">
 				<left>{{144}}</left>
 				<top>{{270}}</top>
@@ -128,38 +91,12 @@
 			</control>
 
 			<control type="group">
-				<visible>![$EXP[lm_albums]] + ![$EXP[lm_music_files]] + ![$EXP[lm_folder_grid]]</visible>
-				<include content="LM_PlayerScroll"><param name="when">Integer.IsEqual(Container(51).CurrentItem,6) + !ControlGroup(5200).HasFocus + !$EXP[lm_tracks_root]</param><param name="offset">{{720 - MINI_HEIGHT - HEAD - 6*ROW}}</param></include>
-				<include content="LM_PlayerScroll"><param name="when">Container(51).Position(9) + $EXP[lm_page_down] + !$EXP[lm_tracks_root]</param></include>
-				<include content="LM_PlayerScroll"><param name="when">[Container(51).Position(8) | Container(51).Position(9)] + $EXP[lm_page_down] + $EXP[lm_tracks_root]</param><param name="offset">{{-ROW}}</param></include>
-				<include content="LM_MusicPageSlide"><param name="when">$EXP[lm_tracks_root]</param><param name="offset">{{52-HEAD}}</param></include>
-				<include content="LM_MusicPageSlide"><param name="when">$EXP[lm_tracks_root] + Container(51).Position(9)</param><param name="offset">{{-ROW}}</param></include>
-				<include content="LM_MusicPageSlide"><param name="when">!$EXP[lm_tracks_root]</param></include>
+				<visible>$EXP[lm_page_of_songs]</visible>
+				<include content="LM_MusicPageSlide"><param name="offset">{{HEADER.under - HEAD}}</param></include>
+				<include content="LM_MusicPageSlide"><param name="when">Container(51).Position(9)</param><param name="offset">{{-ROW}}</param></include>
+				<include content="LM_PlayerScroll"><param name="when">[Container(51).Position(8) | Container(51).Position(9)] + $EXP[lm_page_down]</param><param name="offset">{{-ROW}}</param></include>
 				<control type="group" id="5200">
 					<include>LM_MusicHead</include>
-					<control type="group">
-						<left>{{296}}</left>
-						<top>{{82}}</top>
-						<animation effect="slide" end="0,{{-14}}" time="0" condition="![$EXP[lm_collection]] + !String.IsEmpty(Window(home).Property(lm.page.artist))">Conditional</animation>
-						<animation effect="slide" end="0,{{-32}}" time="0" condition="$EXP[lm_station_page]">Conditional</animation>
-						<include content="LM_BackButton"/>
-						<control type="button" id="9980">
-							<width>{{40}}</width>
-							<height>{{40}}</height>
-							<texturefocus/>
-							<texturenofocus/>
-							<label/>
-							<onfocus>ClearProperty(lm.menu,home)</onfocus>
-							<onup condition="$EXP[lm_tag_root]">512</onup>
-							<onup>noop</onup>
-							<ondown condition="$EXP[lm_station_page]">604</ondown>
-							<ondown>601</ondown>
-							<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
-							<onleft>9000</onleft>
-							<onright>noop</onright>
-							<onclick>LexMedia(music_back)</onclick>
-						</control>
-					</control>
 				</control>
 				<control type="list" id="51">
 					<left>{{76}}</left>
@@ -290,16 +227,20 @@
 				</control>
 				</repeat>
 			</control>
+			<control type="image">
+				<left>{{MINI_LEFT}}</left>
+				<width>{{SCREEN[0] - MINI_LEFT}}</width>
+				<height>{{HEADER.under}}</height>
+				<texture colordiffuse="lm_background">lexmedia/white.png</texture>
+				<visible>$EXP[lm_page_of_songs]</visible>
+			</control>
 			<control type="group">
 				<visible>$EXP[lm_albums_root]</visible>
-				<control type="image">
-					<left>{{72}}</left>
-					<width>{{1280-72}}</width>
-					<height>{{52}}</height>
-					<texture colordiffuse="lm_background">lexmedia/white.png</texture>
-					<visible>$EXP[lm_tracks_root]</visible>
-				</control>
 				<include>LM_Header_music</include>
+			</control>
+			<control type="group" id="5210">
+				<visible>![$EXP[lm_albums_root]] + ![$EXP[lm_music_files]]</visible>
+				<include>LM_Header_music_page</include>
 			</control>
 		</control>
 		<include content="LM_SideMenu">
