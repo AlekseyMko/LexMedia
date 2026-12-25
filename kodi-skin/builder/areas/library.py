@@ -4,7 +4,7 @@ from lexmedia import letters
 
 from .. import shapes
 from ..layout import CAPTIONS, CONTENT, FOCUS_ROOM, GUTTER, MINI_HEIGHT, SCREEN, growth, size
-from .shared import LIBRARY_ICONS, Button, Chip, Head, order_of
+from .shared import LIBRARY_ICONS, Button, Chip, Head, always, order_of
 
 COLUMNS = {1: 6, 2: 4, 3: 4, 4: 4, 5: 3}
 RAIL = 40
@@ -119,22 +119,22 @@ SORTABLE_VIDEO = "$EXP[lm_tab_browse] + !$EXP[lm_folders] + $EXP[lm_not_grouped]
 BY_DATE = "String.StartsWith(Skin.String(music_sort),date)"
 HEADS = {
     "video": Head(group=310, default=302, below=BELOW_VIDEO, remember_bar="true",
-                  chips=(Chip(301, "icon", "$VAR[LM_LibraryName]", PICKER, "$VAR[LM_LibraryIcon]", then=TO_SHEET),
-                         Chip(302, "plain", "$VAR[LM_TabName]", "SetProperty(lm.sheet,tab,home)", then=TO_SHEET),
-                         Chip(303, "icon", "$VAR[LM_FilterName]", "LexMedia(filters)", "lexmedia/icons/FilterAlt.png", SORTABLE_VIDEO, "$VAR[LM_FilterTint]"),
-                         Chip(304, "icon", "$VAR[LM_SortName]", "SetProperty(lm.sheet,sort,home)", "$VAR[LM_SortIcon]", SORTABLE_VIDEO, then=TO_SHEET),
-                         Chip(305, "icon", "$VAR[LM_GroupingName]", "SetProperty(lm.sheet,grouping,home)", "lexmedia/icons/Category.png", "$EXP[lm_tab_browse]", then=TO_SHEET)),
+                  sets=always(Chip(301, "icon", "$VAR[LM_LibraryName]", PICKER, "$VAR[LM_LibraryIcon]", then=TO_SHEET),
+                              Chip(302, "plain", "$VAR[LM_TabName]", "SetProperty(lm.sheet,tab,home)", then=TO_SHEET),
+                              Chip(303, "icon", "$VAR[LM_FilterName]", "LexMedia(filters)", "lexmedia/icons/FilterAlt.png", SORTABLE_VIDEO, "$VAR[LM_FilterTint]"),
+                              Chip(304, "icon", "$VAR[LM_SortName]", "SetProperty(lm.sheet,sort,home)", "$VAR[LM_SortIcon]", SORTABLE_VIDEO, then=TO_SHEET),
+                              Chip(305, "icon", "$VAR[LM_GroupingName]", "SetProperty(lm.sheet,grouping,home)", "lexmedia/icons/Category.png", "$EXP[lm_tab_browse]", then=TO_SHEET)),
                   buttons=(Button(306, "Shuffle", "LexMedia(shuffle,library)"),
                            Button(307, "MoreVert", "SetProperty(lm.sheet,more,home)", TO_SHEET))),
     "music": Head(group=519, default=512, below=BELOW_MUSIC,
-                  chips=(Chip(511, "icon", "$LOCALIZE[31412]", "LexMedia(music_sheet,library)", "lexmedia/icons/MusicNote.png"),
-                         Chip(512, "plain", "$VAR[LM_MusicTabName]", "LexMedia(music_sheet,tab)"),
-                         Chip(513, "icon", "$LOCALIZE[31401]", "LexMedia(music_sheet,sort)", "$VAR[LM_SortIcon]", f"!{BY_DATE} + ![$EXP[lm_music_plist]]"),
-                         Chip(510, "icon", "$LOCALIZE[31402]", "LexMedia(music_sheet,sort)", "$VAR[LM_SortIcon]", f"{BY_DATE} + ![$EXP[lm_music_plist]]")),
+                  sets=always(Chip(511, "icon", "$LOCALIZE[31412]", "LexMedia(music_sheet,library)", "lexmedia/icons/MusicNote.png"),
+                              Chip(512, "plain", "$VAR[LM_MusicTabName]", "LexMedia(music_sheet,tab)"),
+                              Chip(513, "icon", "$LOCALIZE[31401]", "LexMedia(music_sheet,sort)", "$VAR[LM_SortIcon]", f"!{BY_DATE} + ![$EXP[lm_music_plist]]"),
+                              Chip(510, "icon", "$LOCALIZE[31402]", "LexMedia(music_sheet,sort)", "$VAR[LM_SortIcon]", f"{BY_DATE} + ![$EXP[lm_music_plist]]")),
                   buttons=(Button(514, "Shuffle", "LexMedia(music_all)"), Button(515, "MoreVert", "LexMedia(music_sheet,more)"))),
     "radio": Head(group=529, default=521, below=BELOW_RADIO,
-                  chips=(Chip(521, "icon", "$LOCALIZE[31411]", "LexMedia(music_sheet,library)", "lexmedia/icons/Radio.png"),
-                         Chip(522, "icon", "$VAR[LM_RadioSortName]", "LexMedia(music_sheet,radio_sort)", "$VAR[LM_RadioSortIcon]")),
+                  sets=always(Chip(521, "icon", "$LOCALIZE[31411]", "LexMedia(music_sheet,library)", "lexmedia/icons/Radio.png"),
+                              Chip(522, "icon", "$VAR[LM_RadioSortName]", "LexMedia(music_sheet,radio_sort)", "$VAR[LM_RadioSortIcon]")),
                   buttons=(Button(523, "Dashboard", "LexMedia(radio_view,50)", rest="$VAR[LM_RadioTint_523]"),
                            Button(520, "SetListAll", "LexMedia(radio_view,51)", rest="$VAR[LM_RadioTint_520]")))}
 

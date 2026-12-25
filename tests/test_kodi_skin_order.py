@@ -13,7 +13,6 @@ from lexmedia import music  # noqa: E402
 
 
 def test_chips_follow_the_order_with_cartoons_before_movies():
-    assert home.chip_ids("3142") == [113, 111, 112, 114, 115]
     assert [chip.id for chip in dict(home.HEADS["home"].sets)[shared.order_when("3142")]] == [113, 111, 112, 114, 115]
 
 
@@ -60,7 +59,7 @@ def test_one_icon_per_library_type_in_menu_chips_and_picker():
     assert icons == {"movies": "Movie", "cartoons": "Movie", "series": "Tv", "music": "MusicNote", "radio": "Radio", "podcasts": "Podcasts"}
     assert {name: row[1] for name, row in shared.MENU_LIBRARIES.items()} == {name: icons[name] for name in shared.MENU_LIBRARIES}
     chips = {111: "cartoons", 112: "movies", 113: "music", 114: "radio", 115: "series"}
-    assert {chip: home.CHIPS[chip][1] for chip in chips} == {chip: icons[name] for chip, name in chips.items()}
+    assert {chip.id: chip.icon for _, row in home.HEADS["home"].sets for chip in row} == {chip: f"lexmedia/icons/{icons[name]}.png" for chip, name in chips.items()}
     assert [row[2] for row in music.LIBRARIES] == [icons[name] for name in ("cartoons", "movies", "music", "radio", "series")]
     for name in ("Radio", "Podcasts"):
         assert name in assemble.icons()

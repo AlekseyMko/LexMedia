@@ -1091,6 +1091,7 @@
 		<param name="below">noop</param>
 		<param name="remember_bar">false</param>
 		<param name="focus">noop</param>
+		<param name="leave">noop</param>
 		<param name="end">end</param>
 		<param name="end_border">{{20}}</param>
 		<param name="arrow">lexmedia/icons/ArrowDropDown.png</param>
@@ -1139,6 +1140,7 @@
 				<onleft>noop</onleft>
 				<onright>noop</onright>
 				<ondown condition="$PARAM[remember_bar]">SetProperty(lm.before.bar,$INFO[System.CurrentControlID],home)</ondown>
+				<ondown>$PARAM[leave]</ondown>
 				<ondown>$PARAM[below]</ondown>
 				<onfocus>ClearProperty(lm.menu,home)</onfocus>
 				<onfocus>SetProperty(lm.at,header,home)</onfocus>
@@ -1230,6 +1232,7 @@
 		<param name="down">noop</param>
 		<param name="remember_bar">false</param>
 		<param name="focus">noop</param>
+		<param name="leave">noop</param>
 		<param name="spinner">false</param>
 		<definition>
 			<control type="group" id="$PARAM[group]">
@@ -1254,6 +1257,7 @@
 					<include content="LM_PageBack"/>
 					<onup>$PARAM[up]</onup>
 					<ondown condition="$PARAM[remember_bar]">SetProperty(lm.before.bar,$INFO[System.CurrentControlID],home)</ondown>
+					<ondown>$PARAM[leave]</ondown>
 					<ondown>$PARAM[down]</ondown>
 					<onfocus>ClearProperty(lm.menu,home)</onfocus>
 					<onfocus>SetProperty($PARAM[where],$PARAM[place],home)</onfocus>
@@ -1379,6 +1383,9 @@
 			<onclick>noop</onclick>
 			<include content="LM_PageBack"/>
 			<onup>noop</onup>
+			<repeat leave="() if head.leave == 'noop' else (head.leave,)">
+			<ondown>[[leave]]</ondown>
+			</repeat>
 			<ondown>[[head.below]]</ondown>
 			<onleft>[[head.group]]</onleft>
 			<onright>[[head.buttons[0].id if head.buttons else head.group]]</onright>
@@ -1390,12 +1397,15 @@
 			<height>{{HEADER.height}}</height>
 			<orientation>horizontal</orientation>
 			<itemgap>{{-20}}</itemgap>
-<repeat d="(1,) if head.default else ()">			<defaultcontrol>[[head.default]]</defaultcontrol>
-</repeat>			<onup>noop</onup>
+			<repeat d="(1,) if head.default else ()">
+			<defaultcontrol>[[head.default]]</defaultcontrol>
+			</repeat>
+			<onup>noop</onup>
 			<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
 			<onleft>9000</onleft>
 			<onright>[[head.first_button]]</onright>
-<repeat when,row="head.sets_and_room">			<repeat chip,wide="row">
+			<repeat when,row="head.sets_and_room">
+			<repeat chip,wide="row">
 			<repeat s="(1,) if chip.style == 'plain' else ()">
 			<include content="LM_PlainChip"[[when]]>
 				<param name="id">[[chip.id]]</param>
@@ -1421,18 +1431,26 @@
 				<param name="remember_bar">[[head.remember_bar]]</param>
 				<param name="click">[[chip.click]]</param>
 				<param name="then">[[chip.then]]</param>
-<repeat f="(1,) if chip.focus != 'noop' else ()">				<param name="focus">[[chip.focus]]</param>
-</repeat><repeat l="(1,) if chip.style == 'link' else ()">				<param name="arrow"></param>
+				<repeat leave="() if head.leave == 'noop' else (head.leave,)">
+				<param name="leave">[[leave]]</param>
+				</repeat>
+				<repeat f="(1,) if chip.focus != 'noop' else ()">
+				<param name="focus">[[chip.focus]]</param>
+				</repeat>
+				<repeat l="(1,) if chip.style == 'link' else ()">
+				<param name="arrow"></param>
 				<param name="end">clear</param>
 				<param name="end_border">{{HEADER.clear_border}}</param>
 				<param name="step">{{HEADER.link_room}}</param>
-</repeat>				<repeat t="(1,) if wide else ()">
+				</repeat>
+				<repeat t="(1,) if wide else ()">
 				<param name="step">{{HEADER.room_before_plain}}</param>
 				</repeat>
 			</include>
 			</repeat>
 			</repeat>
-</repeat>		</control>
+			</repeat>
+		</control>
 		<control type="image">
 			<left>{{start}}</left>
 			<top>{{HEADER.top}}</top>
@@ -1471,9 +1489,16 @@
 				<param name="remember_bar">[[head.remember_bar]]</param>
 				<param name="click">[[button.click]]</param>
 				<param name="then">[[button.then]]</param>
-<repeat f="(1,) if button.focus != 'noop' else ()">				<param name="focus">[[button.focus]]</param>
-</repeat><repeat f="(1,) if button.busy != 'false' else ()">				<param name="spinner">[[button.busy]]</param>
-</repeat>			</include>
+				<repeat leave="() if head.leave == 'noop' else (head.leave,)">
+				<param name="leave">[[leave]]</param>
+				</repeat>
+				<repeat f="(1,) if button.focus != 'noop' else ()">
+				<param name="focus">[[button.focus]]</param>
+				</repeat>
+				<repeat f="(1,) if button.busy != 'false' else ()">
+				<param name="spinner">[[button.busy]]</param>
+				</repeat>
+			</include>
 			</repeat>
 			<include>LM_HeaderStatus</include>
 		</control>

@@ -3,7 +3,7 @@ MyPVRChannels.xml of the music area, which shows these parts only while the TV c
 import numpy as np
 
 from .. import layout
-from .shared import Button, Chip, Head
+from .shared import Button, Chip, Head, always
 
 FONTS = {}
 LIST = 56  # the channel list; the radio's views are 50 and 51 in the same window
@@ -23,7 +23,7 @@ def head(below, buttons=()):
     """The header of a Live TV page over `below`: the chip of the page, which opens the sheet of Channels and Guide, and the chip of the
     channel group, which opens Kodi's choice of groups."""
     return Head(group=549, default=541, below=f"SetFocus({below})",
-                chips=(Chip(541, "plain", "$VAR[LM_TvTabName]", TABS), Chip(543, "icon", "$VAR[LM_TvGroupName]", GROUPS, "lexmedia/icons/Category.png")),
+                sets=always(Chip(541, "plain", "$VAR[LM_TvTabName]", TABS), Chip(543, "icon", "$VAR[LM_TvGroupName]", GROUPS, "lexmedia/icons/Category.png")),
                 buttons=buttons)
 
 

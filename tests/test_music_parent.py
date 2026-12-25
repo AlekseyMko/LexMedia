@@ -29,8 +29,10 @@ def test_music_and_radio_down_cannot_also_focus_a_video_view(page, below):
     chips = shared.findall(f"include[@name='LM_Header_{page}']/control[@type='grouplist'][@id]/include")
     assert chips and {chip.findtext("param[@name='below']") for chip in chips} == {f'SetFocus($VAR[{below}])'}
     for name in ('LM_HeaderChip', 'LM_PlainChip'):
-        moves = shared.findall(f"include[@name='{name}']/definition//ondown")
-        assert [move.text for move in moves if move.get('condition') is None] == ['$PARAM[below]']
+        given = {param.get('name'): param.text for param in shared.findall(f"include[@name='{name}']/param")}
+        moves = [move.text for move in shared.findall(f"include[@name='{name}']/definition//ondown") if move.get('condition') is None]
+        assert [move for move in moves if given.get(move[7:-1]) != 'noop' or move == '$PARAM[below]'] == ['$PARAM[below]']
+    assert not [chip for chip in chips if chip.find("param[@name='leave']") is not None]
     assert '50,0,absolute' in [value.text for value in includes('library').findall("variable[@name='LM_BelowHeader']/value")]
 
 

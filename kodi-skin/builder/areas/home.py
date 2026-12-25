@@ -2,7 +2,7 @@
 from lexmedia import backdrops
 
 from ..layout import CAPTIONS, FOCUS_ROOM, MINI_HEIGHT
-from .shared import LIBRARY_ICONS, Button, Chip, Head, order_of, order_when, orders
+from .shared import MENU_LIBRARIES, Button, Chip, Head, menu_libraries, order_when, orders
 
 SHELF_HEADER = 32
 SHELF_HEADER_GAP = 6
@@ -16,22 +16,11 @@ def shelf_height(card_height):
     return SHELF_GAP + SHELF_HEADER + SHELF_HEADER_GAP + card_height + CAPTIONS + FOCUS_ROOM
 
 
-CHIPS = {111: (31951, LIBRARY_ICONS["cartoons"], "Skin.SetString(library,cartoons)"), 112: (31956, LIBRARY_ICONS["movies"], "Skin.SetString(library,movies)"),
-         113: (31957, LIBRARY_ICONS["music"], "ActivateWindow(Music,plugin://script.lexmedia/albums,return)"),
-         114: (31958, LIBRARY_ICONS["radio"], "LexMedia(radio)"),
-         115: (31959, LIBRARY_ICONS["series"], "Skin.SetString(library,shows)")}
-CHIP_IDS = {"movies": (111, 112), "music": (113,), "radio": (114,), "series": (115,)}
-REFRESH, MORE = 116, 117
-
-
-def chip_ids(digits):
-    return [chip for name in order_of(digits) for chip in CHIP_IDS[name]]
-
-
-CHIP_FLAGS = {111: "hide_cartoons", 112: "hide_movies", 113: "hide_music", 114: "hide_radio", 115: "hide_series"}
+CHIPS = {name: 111 + place for place, name in enumerate(MENU_LIBRARIES)}
+CHIP_ROW, REFRESH, MORE = 110, 116, 117
+ANY_CHIP = "[" + " | ".join(f"!Skin.HasSetting(hide_{name})" for name in CHIPS) + "]"
 ROW_FLAGS = {102: "hide_cartoons", 103: "hide_movies", 104: "hide_music", 105: "hide_radio", 106: "hide_series"}
-CHIP_ROW, FILES = 110, 141
-ANY_CHIP = "[" + " | ".join(f"!Skin.HasSetting({flag})" for flag in CHIP_FLAGS.values()) + "]"
+FILES = 141
 ROWS = (101, 102, 103, 104, 105, 106)
 PARTS = (CHIP_ROW, *ROWS, FILES)
 ALBUMS_READY = "!String.IsEmpty(Window(home).Property(lm.albums))"
@@ -68,16 +57,16 @@ def home_ways():
 REMEMBERED = f"SetProperty(lm.home.row,{CHIP_ROW},home)"
 
 
-def home_chip(ident):
+def home_chip(name):
     """A chip of the header of Home. Music and Radio are told that they were opened from here, a video library is shown in its window."""
-    string, icon, click = CHIPS[ident]
-    first, then = (click, "ActivateWindow(1140)") if click.startswith("Skin") else ("ClearProperty(lm.from,home)", click)
-    return Chip(ident, "link", f"$LOCALIZE[{string}]", first, f"lexmedia/icons/{icon}.png", f"!Skin.HasSetting({CHIP_FLAGS[ident]})",
+    _, icon, string, click, video = MENU_LIBRARIES[name]
+    first, then = (click, "ActivateWindow(1140)") if video else ("ClearProperty(lm.from,home)", click)
+    return Chip(CHIPS[name], "link", f"$LOCALIZE[{string}]", first, f"lexmedia/icons/{icon}.png", f"!Skin.HasSetting(hide_{name})",
                 then=then, focus=REMEMBERED)
 
 
-HEADS = {"home": Head(group=CHIP_ROW, default=0, below=f"SetFocus($VAR[LM_HomeBelow_{CHIP_ROW}])", remember_bar="true", chips=(),
-                      sets=tuple((order_when(digits), tuple(home_chip(chip) for chip in chip_ids(digits))) for digits in orders()),
+HEADS = {"home": Head(group=CHIP_ROW, default=0, below=f"SetFocus($VAR[LM_HomeBelow_{CHIP_ROW}])", remember_bar="true",
+                      sets=tuple((order_when(digits), tuple(home_chip(name) for name, *_ in menu_libraries(digits))) for digits in orders()),
                       buttons=(Button(REFRESH, "Refresh", "LexMedia(refresh,all)", focus=REMEMBERED, busy="Library.IsScanningVideo"),
                                Button(MORE, "MoreVert", "SetProperty(lm.sheet,home,home)", "ActivateWindow(1142)", focus=REMEMBERED)))}
 
@@ -88,7 +77,7 @@ def row_shown(part):
     return f"{enabled} + PVR.HasRadioChannels" if part == 105 else enabled
 
 
-NAMES = {"shelf_height": shelf_height, "home_ways": home_ways, "HOME_WAYS": home_ways(), "CHIP_FLAGS": CHIP_FLAGS, "row_shown": row_shown, "part_is_there": part_is_there, "PARTS": PARTS, "ALBUMS_READY": ALBUMS_READY,
+NAMES = {"shelf_height": shelf_height, "home_ways": home_ways, "HOME_WAYS": home_ways(), "row_shown": row_shown, "part_is_there": part_is_there, "PARTS": PARTS, "ALBUMS_READY": ALBUMS_READY,
          "FILES": FILES, "BACKDROP_VERSION": backdrops.VERSION,
          "HOME_ROW_GONE": " | ".join(f"[String.IsEqual(Window(home).Property(lm.home.row),{row}) + ![{part_is_there(row)}]]" for row in (*ROW_FLAGS, FILES)),
          "HOME_ROW_LOST": " | ".join(f"[String.IsEqual(Window(home).Property(lm.row),{row}) + ![{part_is_there(row)}]]" for row in ROWS),

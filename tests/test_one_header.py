@@ -284,8 +284,9 @@ def test_every_control_and_action_of_the_old_head_is_there(built, page):
 @pytest.mark.parametrize("name, below", [("LM_HeaderChip", "below"), ("LM_PlainChip", "below"), ("LM_RoundButton", "down")])
 def test_down_from_a_control_of_the_header_is_one_way(built, name, below):
     definition = include(built, name).find("definition")
+    before = [] if name == "LM_PlainChip" else [(None, "$PARAM[leave]")]
     assert [(way.get("condition"), way.text) for way in definition.iter("ondown")] == [
-        ("$PARAM[remember_bar]", "SetProperty(lm.before.bar,$INFO[System.CurrentControlID],home)"), (None, f"$PARAM[{below}]")]
+        ("$PARAM[remember_bar]", "SetProperty(lm.before.bar,$INFO[System.CurrentControlID],home)"), *before, (None, f"$PARAM[{below}]")]
     assert not [way for way in definition.iter("include") if way.get("content") == "LM_DownToMiniPlayer"]
 
 

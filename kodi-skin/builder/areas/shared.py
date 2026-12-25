@@ -97,25 +97,26 @@ class Button:
 @dataclass(frozen=True)
 class Head:
     """The header of one page. default: the chip that takes the focus, 0 for the first that is shown. below: the action that goes down from it;
-    remember_bar: whether that way can be taken back from the bar. sets: in place of chips, ((condition, chips), ...) of which one holds."""
+    leave: what is done before; remember_bar: whether that way can be taken back from the bar.
+    sets: ((condition, chips), ...) of which one holds, as `always` gives them for a page with one set."""
     group: int
     default: int
     below: str
-    chips: tuple
+    sets: tuple
     buttons: tuple = ()
     remember_bar: str = "false"
-    sets: tuple = ()
+    leave: str = "noop"
 
     @property
     def first_chip(self):
-        return (self.chips or self.sets[0][1])[0]
+        return self.sets[0][1][0]
 
     @property
     def sets_and_room(self):
         """(the condition of an include of the set, ((chip, whether the room after it is wider, for the plain chip that follows), ...))."""
         def rooms(chips):
             return tuple((chip, after is not None and after.style == "plain") for chip, after in zip(chips, [*chips[1:], None]))
-        return tuple((f' condition="{when}"' if when else "", rooms(chips)) for when, chips in self.sets or (("", self.chips),))
+        return tuple((f' condition="{when}"' if when else "", rooms(chips)) for when, chips in self.sets)
 
     @property
     def buttons_and_ways(self):
@@ -126,6 +127,11 @@ class Head:
     @property
     def first_button(self):
         return self.buttons[0].id if self.buttons else "noop"
+
+
+def always(*chips):
+    """The one set of chips of a page, without a condition."""
+    return ((None, chips),)
 
 
 ORDER_NAMES = {"1": "movies", "2": "series", "3": "music", "4": "radio"}
