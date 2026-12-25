@@ -321,7 +321,9 @@ def test_every_area_says_which_headers_it_has():
     assert all(isinstance(areas.module(area).HEADS, dict) for area in areas.AREAS)
     heads = assemble.names()["HEADS"]
     assert tuple(page for page, head in heads.items() if head.sets) == ("home", *PAGES)
-    assert tuple(page for page, head in heads.items() if head.name) == ("page", "editor")
+    assert tuple(page for page, head in heads.items() if head.name) == (
+        "page", "editor", "settings", "settings_page", "kodi_settings", "profiles", "systeminfo", "eventlog", "skinsettings", "addonbrowser", "filemanager")
+    assert [page for page, head in heads.items() if head.name and not head.back] == ["settings"], "only a first page has a name without the arrow"
 
 
 def test_the_right_edge_follows_the_width_of_the_content():

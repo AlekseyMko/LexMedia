@@ -10,7 +10,7 @@
 			<width>{{settings_pane_width}}</width>
 			<height>{{104}}</height>
 			<orientation>vertical</orientation>
-			<onup>noop</onup>
+			<onup>[[ARROW]]</onup>
 			<include content="LM_DownToMiniPlayer"/>
 			<ondown>noop</ondown>
 			<onleft>Action(Back)</onleft>
@@ -38,7 +38,7 @@
 			<height>{{104}}</height>
 			<orientation>vertical</orientation>
 			<itemgap>{{4}}</itemgap>
-			<onup>noop</onup>
+			<onup>[[ARROW]]</onup>
 			<include content="LM_DownToMiniPlayer"/>
 			<ondown>noop</ondown>
 			<onleft>9500</onleft>
@@ -63,7 +63,7 @@
 			<width>{{settings_width}}</width>
 			<height>{{240}}</height>
 			<orientation>horizontal</orientation>
-			<onup>noop</onup>
+			<onup>[[ARROW]]</onup>
 			<include content="LM_DownToMiniPlayer"/>
 			<ondown>noop</ondown>
 			<onleft>9500</onleft>
@@ -100,9 +100,9 @@
 			</[[look]]layout>
 			</repeat>
 		</control>
-		<include content="LM_PageTitle"><param name="text">$LOCALIZE[10034]</param></include>
 		</control>
 		<include>LM_MenuStrip</include>
+		<include>LM_Header_profiles</include>
 		<include content="LM_SideMenu">
 			<param name="content">5000</param>
 		</include>

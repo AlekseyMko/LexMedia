@@ -14,7 +14,7 @@
 			<height>{{300}}</height>
 			<orientation>vertical</orientation>
 			<itemgap>{{4}}</itemgap>
-			<onup>noop</onup>
+			<onup>[[ARROW]]</onup>
 			<include content="LM_DownToMiniPlayer"/>
 			<ondown>noop</ondown>
 			<onleft>Action(Back)</onleft>
@@ -48,7 +48,7 @@
 			<onleft>9500</onleft>
 			<onback>9500</onback>
 			<onright>noop</onright>
-			<onup>50</onup>
+			<onup>[[ARROW]]</onup>
 			<include content="LM_DownToMiniPlayer"/>
 			<ondown>50</ondown>
 			<pagecontrol>60</pagecontrol>
@@ -116,9 +116,9 @@
 			<onup>60</onup>
 			<ondown>60</ondown>
 		</control>
-		<include content="LM_PageTitle"><param name="text">$LOCALIZE[14111]</param></include>
 		</control>
 		<include>LM_MenuStrip</include>
+		<include>LM_Header_eventlog</include>
 		<include content="LM_SideMenu">
 			<param name="content">5000</param>
 		</include>

@@ -1,0 +1,163 @@
+"""A built window that is walked through with the remote and the pointer, as Kodi 21 does it."""
+import re
+import xml.etree.ElementTree as ET
+
+from builder.assemble import without_expressions
+from builder.check import FOCUSABLE
+from test_kodi_skin_next_episode import window
+from test_listening_bar_skin import FACT
+
+HOME = r"Window\(home\)\.Property\(([\w.]+)\)"
+OPPOSITE = {"onup": -1, "ondown": 1}
+
+
+class Walk:
+    """facts: what holds beside the properties of Home, the settings of the skin and the focus. done: what the helper or Kodi is asked for."""
+
+    def __init__(self, built, file, properties=(), facts=(), rows=()):
+        self.root = window(built, file)
+        self.properties, self.facts, self.done, self.at = dict(properties), {"true", *facts}, [], ""
+        for group, children in dict(rows).items():
+            self.one(group).extend(children)
+        self.parents = {child: parent for parent in self.root.iter() for child in parent}
+        self.last = {}
+        self.variables = {node.get("name"): node for file in (built / "xml").glob("Includes_LexMedia_*.xml") for node in ET.parse(file).getroot().findall("variable")}
+
+    def variable(self, name):
+        """What a variable of the skin says now, as it is written there."""
+        return next((value.text for value in self.variables[name].findall("value") if self.holds(value.get("condition"))), "")
+
+    def one(self, number):
+        """The control with this id; of several the one that is shown."""
+        found = [one for one in self.root.iter("control") if one.get("id") == str(number)]
+        return next((one for one in found if not hasattr(self, "parents") or self.shown(one)), found[0] if found else None)
+
+    def value(self, text):
+        """The text with what Kodi fills in."""
+        text = re.sub(r"\$VAR\[(\w+)\]", lambda found: self.variable(found[1]), text)
+        text = re.sub(rf"\$(?:ESC)?INFO\[{HOME}\]", lambda found: self.properties.get(found[1], ""), text)
+        return text.replace("$INFO[System.CurrentControlID]", self.at)
+
+    def fact(self, fact):
+        if found := re.fullmatch(rf"String\.IsEmpty\({HOME}\)", fact):
+            return not self.properties.get(found[1])
+        if found := re.fullmatch(rf"String\.IsEqual\({HOME},(.*)\)", fact):
+            return self.properties.get(found[1], "") == found[2]
+        if found := re.fullmatch(r"String\.IsEmpty\((Skin\.String\(\w+\))\)", fact):
+            return not self.properties.get(found[1])
+        if found := re.fullmatch(r"String\.IsEqual\((Skin\.String\(\w+\)),(.*)\)", fact):
+            return self.properties.get(found[1], "") == found[2]
+        if found := re.fullmatch(r"Control\.HasFocus\((-?\d+)\)", fact):
+            return self.at == found[1]
+        if found := re.fullmatch(r"ControlGroup\((\d+)\)\.HasFocus", fact):
+            return fact in self.facts or found[1] in self.groups(self.at)
+        if found := re.fullmatch(r"Control\.IsVisible\((\d+)\)", fact):
+            return self.one(found[1]) is not None and self.shown(self.one(found[1]))
+        return fact in self.facts
+
+    def holds(self, condition):
+        text = FACT.sub(lambda fact: str(self.fact(fact[0])), without_expressions(condition or "true"))
+        for sign, word in (("[", "("), ("]", ")"), ("!", " not "), ("+", " and "), ("|", " or ")):
+            text = text.replace(sign, word)
+        return eval(text.strip())  # noqa: S307 - conditions of our own skin
+
+    def above(self, one):
+        while (one := self.parents.get(one)) is not None:
+            yield one
+
+    def groups(self, number):
+        return [group.get("id") for group in self.above(self.one(number)) if group.get("id")] if number else []
+
+    def shown(self, one):
+        return all(self.holds(node.findtext("visible")) for node in (one, *self.above(one)) if node.tag == "control")
+
+    def can_focus(self, one):
+        kinds = (*FOCUSABLE, "togglebutton", "scrollbar")
+        return one is not None and one.get("type") in kinds and self.shown(one) and self.holds(one.findtext("enable"))
+
+    def siblings(self, one, step):
+        """What a list of controls gives its children: the one before or after, or its own way at the end."""
+        row = [child for child in self.parents[one] if child.tag == "control"]
+        place = row.index(one) + step
+        return [("true", row[place].get("id") or "")] if 0 <= place < len(row) else None
+
+    def ways(self, one, tag):
+        inside = self.parents.get(one)
+        own = [(way.get("condition"), way.text) for way in one.findall(tag) if way.text]
+        if inside is None or inside.get("type") != "grouplist":
+            return own
+        if inside.findtext("orientation", "vertical") == "vertical" and tag in OPPOSITE:
+            return self.siblings(one, OPPOSITE[tag]) or self.ways(inside, tag)
+        return own or self.ways(inside, tag)
+
+    def run(self, actions):
+        for text in [text for when, text in actions if self.holds(when)]:
+            action = self.value(text)
+            name, _, inside = action.partition("(")
+            inside = inside[:-1]
+            if action.lstrip("-").isdigit() or action == "noop":
+                continue
+            if name == "SetProperty":
+                key, _, value = inside.removesuffix(",home").partition(",")
+                self.properties[key] = value
+            elif name == "ClearProperty":
+                self.properties.pop(inside.removesuffix(",home"), None)
+            elif name == "SetFocus":
+                self.focus(inside)
+            elif action == "Action(Left)":
+                self.key("onleft")
+            elif action == "Action(Back)":
+                self.key("onback")
+            else:
+                self.done.append(action)
+
+    def point(self, number):
+        """The pointer over a control, or a key that has led to it."""
+        self.focus(number)
+        assert self.at == str(number), f"{number} cannot have the focus"
+        return self
+
+    def focus(self, number):
+        """Kodi leaves the focus where it is when a control cannot have it."""
+        one = self.one(number)
+        if one is None or not self.shown(one):
+            return
+        if one.get("type") in ("group", "grouplist"):
+            inside = [child for child in one.iter("control") if child is not one and self.can_focus(child)]
+            default = one.find("defaultcontrol")
+            wanted = [default.text] if default is not None and default.get("always") == "true" else [self.last.get(str(number)), default.text if default is not None else None]
+            found = next((child for name in wanted if name for child in inside if child.get("id") == name), inside[0] if inside else None)
+            if found is not None:
+                self.focus(found.get("id"))
+        elif self.can_focus(one):
+            self.at = str(number)
+            for group in self.groups(self.at):
+                self.last[group] = self.at
+            self.run([(way.get("condition"), way.text) for way in one.findall("onfocus")])
+
+    def key(self, tag):
+        """A key of the remote. Back closes the window when no control has a way for it."""
+        one, seen = self.one(self.at), {self.at}
+        while one is not None:
+            ways = self.ways(one, tag)
+            self.run(ways)
+            to = next((way for when, way in ways if way.lstrip("-").isdigit() and self.holds(when)), None)
+            if to is None or to in seen:
+                break
+            seen.add(to)
+            one = self.one(to)
+            if one is not None and self.shown(one) and (one.get("type") in ("group", "grouplist") or self.can_focus(one)):
+                self.focus(to)
+                return self
+        if tag == "onback" and not self.ways(self.one(self.at), tag):
+            self.done.append("closed")
+        elif tag == "onback" and not any(self.holds(when) for when, _ in self.ways(self.one(self.at), tag)):
+            self.done.append("closed")
+        return self
+
+    def click(self, number=None):
+        """OK on the control with the focus, or the pointer on another one."""
+        if number:
+            self.point(number)
+        self.run([(way.get("condition"), way.text) for way in self.one(self.at).findall("onclick")])
+        return self
