@@ -1713,6 +1713,7 @@ def playlist_write_page():
     kodi.write_rows("pl", [{**row, "stamp": stamp} for row in rows], ("name", "subtitle", "thumb", "file", "kind", "ident", "stamp", "turn"))
     put("pl.page", page)
     kodi.home().setProperty("lm.pl.count", str(len(whole)))
+    put("pl.facts", playlists.facts(len(whole), bool(place("pl.smart")), bool(place("pl.music")), kodi.spoken()))
     return rows, stamp, len(whole)
 
 
@@ -1885,15 +1886,21 @@ def playlist_reload_edit(entries, row=None, arrow=""):
     return PLAYLIST_EDIT is not None
 
 
+def dots_sheet_closed():
+    """Edit and Delete are chosen in the sheet behind the dots. Their question and the way back are for the page below it."""
+    wait_for("!Window.IsVisible(1142)", 40)
+
+
 def playlist_edit(how=""):
     global PLAYLIST_EDIT
     if place("pl.edit"):
         PLAYLIST_EDIT = None
         put("pl.edit", "")
         target = 1303 if how == "back" else 1301
-        wait_for("Control.IsVisible(1301) + Control.IsEnabled(1303)")
+        wait_for(f"Control.IsVisible({target})")
         xbmc.executebuiltin(f"SetFocus({target})")
     else:
+        dots_sheet_closed()
         path = place("pl.file")
         target = playlist_target(path)
         if target is None:
@@ -1980,6 +1987,7 @@ def playlist_delete_file(path, name):
 
 
 def playlist_delete(_=""):
+    dots_sheet_closed()
     if not playlist_delete_file(place("pl.file"), place("pl.name")):
         return
     put("pl.edit", "")

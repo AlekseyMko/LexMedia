@@ -63,6 +63,13 @@ def card(one, count, language):
             "subtitle": say["smart"] if one["smart"] else music.counted(count, say, "items"), "count": str(count)}
 
 
+def facts(count, smart, music_files, language):
+    """The line beside the cover of a playlist."""
+    say = music.texts(language) if music_files else texts(language)
+    held = music.counted(count, say, "tracks" if music_files else "items") if count else ""
+    return " · ".join(part for part in (held, texts(language)["smart"] if smart else "") if part)
+
+
 def span(seconds, language):
     return titles.length(seconds, titles.texts(language))
 
