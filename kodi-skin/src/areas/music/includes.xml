@@ -70,6 +70,7 @@
 		<value condition="String.StartsWith(Container.FolderPath,plugin://script.lexmedia/)">$INFO[Container.PluginCategory]</value>
 		<value condition="String.StartsWith(Container.FolderPath,plugin://) + !String.IsEmpty(Container.PluginCategory)">$INFO[Container.PluginCategory]</value>
 		<value condition="$EXP[lm_station_page]">$INFO[Window(home).Property(lm.station.name)]</value>
+		<value condition="String.IsEqual(Container.FolderPath,sources://music/)">$LOCALIZE[2]</value>
 		<value condition="$EXP[lm_page_ready] + !String.IsEmpty(Window(home).Property(lm.page.title))">$INFO[Window(home).Property(lm.page.title)]</value>
 		<value>$INFO[Container.FolderName]</value>
 	</variable>

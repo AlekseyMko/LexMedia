@@ -247,6 +247,12 @@ def test_a_folder_with_a_plus_or_a_percent_sign_gets_its_own_name_once_it_is_rea
     assert LABELS[said(includes, "LM_MusicPageName", State(nav, **songs, **read | {"page_path": "/music/Before/"}))] == "folder"
 
 
+@pytest.mark.parametrize("read", [{}, {"page_title": "music", "page_path": "sources://music/"}])
+def test_the_list_of_the_music_sources_is_named_by_kodi(nav, includes, read):
+    """The arrow of a folder that was opened directly can lead there. The name of its address is "music"."""
+    assert said(includes, "LM_MusicPageName", State(nav, "sources://music/", folders=True, **read)) == "$LOCALIZE[2]"
+
+
 def test_a_list_of_another_add_on_has_a_name(nav, includes):
     other = State(nav, "plugin://plugin.audio.other/new")
     assert LABELS[said(includes, "LM_MusicPageName", other)] == "folder", "it tells no category here"
