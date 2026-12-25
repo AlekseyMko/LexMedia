@@ -59,7 +59,8 @@ def test_the_guarded_install_gets_the_focus_that_kodi_gives_to_the_hidden_one(sk
     """The dialog stays in the memory with the label of the last time, so 6 is hidden from the start when it opens again, and Kodi drops the focus."""
     timer = next(node for node in ET.parse(skin / "xml/Timers.xml").iter("timer") if node.findtext("name") == "lm_install_guard")
     lost = "!ControlGroup(9000).HasFocus + !Control.HasFocus(5000) + !Control.HasFocus(50)"
-    assert timer.findtext("start") == f"Window.IsActive(addoninformation) + Control.IsVisible(5006) + {lost}"
+    pointer = ET.parse(skin / "xml/Includes_LexMedia_Shared.xml").findtext("expression[@name='lm_pointer']")
+    assert timer.findtext("start") == f"Window.IsActive(addoninformation) + Control.IsVisible(5006) + ![{pointer}] + {lost}", "a pointer beside the buttons leaves none with the focus"
     assert [node.text for node in timer.findall("onstart")] == ["SetFocus(5006)"]
 
 
