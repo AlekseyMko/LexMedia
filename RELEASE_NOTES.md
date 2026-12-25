@@ -2,12 +2,12 @@ LexMedia 0.3.0 brings its own keys for the remote and new settings, opens large 
 
 ## Thank you, @Xitee1
 
-[@Xitee1](https://github.com/Xitee1) again tested on a real TV box and wrote part of this release: the base of the new settings in two levels, search in Kodi's music library, the visualization and track information in the music view, and many fixes to focus, labels and dialogs. Many of the other fixes began with their reports. Thank you!
+[@Xitee1](https://github.com/Xitee1) again tested on a real TV box and wrote part of this release: the new design of the settings with two levels side by side, as on Android TV, search in Kodi's music library, the visualization and track information in the music view, and many fixes to focus, labels and dialogs. Many of the other fixes began with their reports. Thank you!
 
 ## What's new
 
 - **Keys for your remote.** LexMedia comes with its own keys and asks once whether you want them or Kodi's. With them OK pauses a video, and Up and Down open the player menu. You can switch at any time under Settings > Controls > Player buttons.
-- **New settings.** Two levels side by side, on a base by @Xitee1: Right goes deeper, Left goes back to the row you came from. Kodi's own settings pages work the same way. Values and numbers are chosen from lists, and themes show a sample.
+- **Settings.** Two levels side by side, as on Android TV: Right goes deeper, Left goes back to the row you came from. Kodi's own settings pages work the same way. Values and numbers are chosen from lists, and themes show a sample.
 - **Back stops a video.** It goes on from the same place next time. Before, the video kept playing unseen. Live TV still plays on while you are in its channels or guide.
 - **Next episode.** An episode plays to its last picture. Then the next one starts, or a page offers it, depending on **Continue to next episode**.
 - **Chapters.** The player shows the name of the chapter, and intros and credits are recognised in 15 languages.

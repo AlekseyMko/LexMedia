@@ -4,7 +4,7 @@
 
 ## 0.3.0
 
-[@Xitee1](https://github.com/Xitee1) wrote seven of the pull requests in this release, the base of the new settings among them, and reported many of the faults that are fixed here. Thank you!
+[@Xitee1](https://github.com/Xitee1) wrote seven of the pull requests in this release, the new design of the settings among them, and reported many of the faults that are fixed here. Thank you!
 
 ### New
 
