@@ -26,14 +26,14 @@
 	</timer>
 	<timer>
 		<name>lm_home_row</name>
-		<description>Runs while a row has the focus. When the row goes, Kodi gives the focus to the first chip in the same picture, so what comes next has to be told that the viewer did not go there</description>
+		<description>Runs while a row has the focus. When the row goes, Kodi moves the focus in the same picture. In the header it looks as if the viewer had gone there, so what comes next has to be told that he did not</description>
 		<start>Window.IsActive(home) + !System.HasActiveModalDialog + [Control.HasFocus(101) | Control.HasFocus(102) | Control.HasFocus(103) | Control.HasFocus(104) | Control.HasFocus(105) | Control.HasFocus(106)]</start>
 		<stop>!Window.IsActive(home) | [!System.HasActiveModalDialog + ![Control.HasFocus(101) | Control.HasFocus(102) | Control.HasFocus(103) | Control.HasFocus(104) | Control.HasFocus(105) | Control.HasFocus(106)]]</stop>
 		<onstop condition="Window.IsActive(home) + $EXP[lm_home_row_lost]">Skin.TimerStart(lm_home_lost)</onstop>
 	</timer>
 	<timer>
 		<name>lm_home_lost</name>
-		<description>Runs while the focus is among the chips because its row has gone, see lm_home_focus</description>
+		<description>Runs while the focus is in the header because its row has gone, see lm_home_focus</description>
 		<stop>!Window.IsActive(home) | [!System.HasActiveModalDialog + !ControlGroup(5110).HasFocus]</stop>
 	</timer>
 	<timer>
@@ -55,7 +55,7 @@
 	<timer>
 		<name>lm_home_moved</name>
 		<description>Once the focus has been moved anywhere but the first place, the first focus no longer takes it back</description>
-		<start>Window.IsActive(home) + !System.HasActiveModalDialog + String.IsEmpty(Window(home).Property(lm.home.moved)) + String.IsEmpty(Window(home).Property(lm.row)) + [ControlGroup(9000).HasFocus | ControlGroup(5000).HasFocus] + !Control.HasFocus(101) + ![[Control.HasFocus(111) + [String.IsEmpty(Skin.String(library_order)) | String.StartsWith(Skin.String(library_order),1)]] | [Control.HasFocus(115) + String.StartsWith(Skin.String(library_order),2)] | [Control.HasFocus(113) + String.StartsWith(Skin.String(library_order),3)] | [Control.HasFocus(114) + String.StartsWith(Skin.String(library_order),4)]]</start>
+		<start>Window.IsActive(home) + !System.HasActiveModalDialog + String.IsEmpty(Window(home).Property(lm.home.moved)) + String.IsEmpty(Window(home).Property(lm.row)) + [ControlGroup(9000).HasFocus | ControlGroup(5000).HasFocus | ControlGroup(5110).HasFocus] + !Control.HasFocus(101) + ![[Control.HasFocus(111) + [String.IsEmpty(Skin.String(library_order)) | String.StartsWith(Skin.String(library_order),1)]] | [Control.HasFocus(115) + String.StartsWith(Skin.String(library_order),2)] | [Control.HasFocus(113) + String.StartsWith(Skin.String(library_order),3)] | [Control.HasFocus(114) + String.StartsWith(Skin.String(library_order),4)]]</start>
 		<stop>!String.IsEmpty(Window(home).Property(lm.home.moved))</stop>
 		<onstart>SetProperty(lm.home.moved,1,home)</onstart>
 	</timer>

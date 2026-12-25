@@ -73,7 +73,7 @@ def test_home_first_focus_waits_for_the_continue_list_and_spares_a_moved_focus()
     assert "[String.IsEmpty(Window(home).Property(lm.continue.listed)) | Integer.IsGreater(Container(101).NumItems,0)]" in first.findtext("pending")
     moved = timers["lm_home_moved"].findtext("start")
     assert moved == ("Window.IsActive(home) + !System.HasActiveModalDialog + String.IsEmpty(Window(home).Property(lm.home.moved))"
-                     " + String.IsEmpty(Window(home).Property(lm.row)) + [ControlGroup(9000).HasFocus | ControlGroup(5000).HasFocus]"
+                     " + String.IsEmpty(Window(home).Property(lm.row)) + [ControlGroup(9000).HasFocus | ControlGroup(5000).HasFocus | ControlGroup(5110).HasFocus]"
                      f" + !Control.HasFocus(101) + ![{FIRST_PLACE}]")
     assert [action.text for action in timers["lm_home_moved"].findall("onstart")] == ["SetProperty(lm.home.moved,1,home)"]
 

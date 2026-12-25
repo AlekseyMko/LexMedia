@@ -9,6 +9,7 @@ import json
 import os
 import re
 import sys
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pytest
@@ -149,8 +150,8 @@ def test_s4_order_of_the_libraries():
 
 @piece("S4")
 def test_s4_chips_exist_for_every_order(skin_built):
-    text = (skin_built /"xml/Includes_LexMedia_Home.xml").read_text()
-    assert len(set(re.findall(r'<include name="LM_Chips_[01]_(\d{4})">', text))) == 24
+    head = ET.parse(skin_built / "xml/Includes_LexMedia_Shared.xml").find("include[@name='LM_Header_home']")
+    assert len({use.get("condition") for use in head.find("control[@type='grouplist']").findall("include")}) == 24
 
 
 @piece("S5")

@@ -318,7 +318,7 @@ def test_the_room_before_a_plain_chip_is_wider(built, page):
 def test_every_area_says_which_headers_it_has():
     from builder import areas, assemble
     assert all(isinstance(areas.module(area).HEADS, dict) for area in areas.AREAS)
-    assert tuple(assemble.names()["HEADS"]) == PAGES
+    assert tuple(assemble.names()["HEADS"]) == ("home", *PAGES)
 
 
 def test_the_right_edge_follows_the_width_of_the_content():
@@ -350,3 +350,165 @@ def test_the_switches_are_named_in_every_language(name, russian):
     texts = json.loads((AREAS / "settings/captions.json").read_text())["OWN"][name]
     assert set(texts) == set(languages.CODES) and texts["ru"] == russian
     assert all(text and len(text.split()) <= 2 for text in texts.values())
+
+
+def home_window(skin_built):
+    return ET.parse(skin_built / "xml/Home.xml").getroot()
+
+
+HOME_LIBRARIES = {"111": ("31951", "Movie", "hide_cartoons", "Skin.SetString(library,cartoons)", "ActivateWindow(1140)"),
+                  "112": ("31956", "Movie", "hide_movies", "Skin.SetString(library,movies)", "ActivateWindow(1140)"),
+                  "113": ("31957", "MusicNote", "hide_music", "ClearProperty(lm.from,home)", "ActivateWindow(Music,plugin://script.lexmedia/albums,return)"),
+                  "114": ("31958", "Radio", "hide_radio", "ClearProperty(lm.from,home)", "NotifyAll(script.lexmedia,radio)"),
+                  "115": ("31959", "Tv", "hide_series", "Skin.SetString(library,shows)", "ActivateWindow(1140)")}
+ORDERED = {"movies": ("111", "112"), "music": ("113",), "radio": ("114",), "series": ("115",)}
+
+
+def home_parts(built):
+    head = include(built, "LM_Header_home")
+    left, right = head.findall("control[@type='grouplist']")
+    return head, left, right
+
+
+def test_home_has_the_same_right_part_as_the_other_pages(built):
+    head, _, right = home_parts(built)
+    x, y, width, height = box(right)
+    assert (x + width, y, height) == (1232, 8, 40)
+    assert right.findtext("align") == "right"
+    uses = right.findall("include")
+    assert [name_of(use) for use in uses] == ["LM_RoundButton", "LM_RoundButton", "LM_HeaderStatus"]
+    assert [(effective(built, use)["id"], effective(built, use)["icon"]) for use in uses[:-1]] == [
+        ("116", "lexmedia/icons/Refresh.png"), ("117", "lexmedia/icons/MoreVert.png")]
+    assert head.find("control").get("id") == "5291"
+
+
+def test_the_header_of_home_stands_over_the_rows_and_outside_them(skin_built):
+    home = home_window(skin_built)
+    assert home.findtext("defaultcontrol") == "110"
+    wrapper = home.find(".//control[@id='5200']")
+    assert wrapper.findtext("defaultcontrol") == "5000"
+    rows, shade, header = [child for child in wrapper if child.tag in ("control", "include")]
+    assert rows.get("id") == "5000" and name_of(shade) == "LM_HeaderShade" and header.get("id") == "5110"
+    assert [name_of(use) for use in header.findall("include")] == ["LM_HideWhenCovered", "LM_Header_home"]
+    assert not rows.find(".//control[@id='110']") and not rows.find(".//control[@id='5110']")
+    assert (float(rows.findtext("top")) / SCALE, float(rows.findtext("height")) / SCALE) == (48, 672)
+    menu = home.find(".//include[@content='LM_SideMenu']")
+    assert {param.get("name"): param.text for param in menu.findall("param")} == {"content": "5200", "home": "SetFocus(5200)"}
+
+
+def test_the_shade_shows_only_over_scrolled_rows(skin_built, built):
+    use = home_window(skin_built).find(".//include[@content='LM_HeaderShade']")
+    assert use.findtext("param[@name='container']") == "5000"
+    image = include(built, "LM_HeaderShade").find("definition/control[@type='image']")
+    assert [float(image.findtext(side)) / SCALE for side in ("top", "height")] == [48, 24]
+    assert image.findtext("visible") == "Container($PARAM[container]).HasPrevious"
+    assert image.find("texture").text == "lexmedia/fade_down.png" and image.find("texture").get("colordiffuse") == "$VAR[LM_Profile_background]"
+    assert {(node.text, node.get("time")) for node in image.findall("animation")} == {("Visible", "180"), ("Hidden", "180")}
+
+
+def test_the_empty_home_goes_16_lower(skin_built):
+    empty = home_window(skin_built).find(".//control[@id='140']")
+    assert float(empty.findtext("height")) / SCALE == 328
+    assert [float(label.findtext("top")) / SCALE for label in empty.findall("control[@type='label']")] == [204, 244]
+    assert float(empty.findtext("include[@content='LM_FilesPill']/param[@name='top']")) / SCALE == 288
+
+
+@pytest.mark.parametrize("digits", [a + b + c + d for a, b, c, d in __import__("itertools").permutations("1234")])
+def test_the_chips_of_home_follow_every_order_of_the_libraries(built, digits):
+    from builder.areas.shared import order_of, order_when
+    _, left, _ = home_parts(built)
+    mine = [use for use in left.findall("include") if use.get("condition") == order_when(digits)]
+    values = [effective(built, use) for use in mine]
+    assert [one["id"] for one in values] == [chip for name in order_of(digits) for chip in ORDERED[name]]
+    for one in values:
+        string, icon, flag, click, then = HOME_LIBRARIES[one["id"]]
+        assert (one["label"], one["icon"]) == (f"$LOCALIZE[{string}]", f"lexmedia/icons/{icon}.png")
+        assert (one["visible"], one["click"], one["then"]) == (f"!Skin.HasSetting({flag})", click, then)
+        assert (one["arrow"], one["end"]) == ("", "clear"), "it only leads somewhere"
+        assert float(one["step"]) / SCALE == 32, "8 between the pills"
+        assert (one["below"], one["focus"]) == ("SetFocus($VAR[LM_HomeBelow_110])", "SetProperty(lm.home.row,110,home)")
+
+
+def test_one_set_of_chips_is_there_for_each_order(built):
+    _, left, _ = home_parts(built)
+    conditions = [use.get("condition") for use in left.findall("include")]
+    assert len(set(conditions)) == 24 and len(conditions) == 24 * 5 and None not in conditions
+    assert left.find("defaultcontrol") is None, "the first chip that is shown takes the focus, whatever the order"
+
+
+def test_the_chips_of_home_reach_the_side_menu_and_the_buttons(built):
+    _, left, right = home_parts(built)
+    assert left.get("id") == "110"
+    assert [(way.tag, way.text) for way in left if way.tag.startswith("on")] == [
+        ("onup", "noop"), ("onleft", MENU), ("onleft", "9000"), ("onright", "116")]
+    refresh, dots = [effective(built, use) for use in right.findall("include[@content='LM_RoundButton']")]
+    assert (refresh["prev"], refresh["next"], dots["prev"], dots["next"]) == ("110", "117", "116", "noop")
+    assert {(one["up"], one["down"], one["focus"]) for one in (refresh, dots)} == {
+        ("noop", "SetFocus($VAR[LM_HomeBelow_110])", "SetProperty(lm.home.row,110,home)")}
+
+
+def test_the_refresh_button_turns_while_the_library_is_scanned(built):
+    refresh, dots = [effective(built, use) for use in home_parts(built)[2].findall("include[@content='LM_RoundButton']")]
+    assert (refresh["click"], refresh["spinner"], dots["spinner"]) == ("NotifyAll(script.lexmedia,refresh|all)", "Library.IsScanningVideo", "false")
+    definition = include(built, "LM_RoundButton").find("definition/control/control")
+    spinners = [group for group in definition.findall("control[@type='group']")]
+    assert len(spinners) == 2
+    for group in spinners:
+        assert "$PARAM[spinner]" in group.findtext("visible")
+        image = group.find("control[@type='image']")
+        assert image.findtext("texture") == "lexmedia/spinner.png" and image.find("animation").get("effect") == "rotate"
+    icons = [image for image in definition.findall("control[@type='image']")]
+    assert all("![$PARAM[spinner]]" in image.findtext("visible") for image in icons) and len(icons) == 2
+
+
+def test_the_dots_of_home_open_a_sheet_with_the_one_row(skin_built, built):
+    dots = effective(built, home_parts(built)[2].findall("include[@content='LM_RoundButton']")[1])
+    assert (dots["click"], dots["then"]) == ("SetProperty(lm.sheet,home,home)", "ActivateWindow(1142)")
+    sheet = ET.parse(skin_built / "xml/Custom_1142_LexMediaSheet.xml").getroot()
+    assert [way.text for way in sheet.findall("onload") if way.get("condition") == "String.IsEqual(Window(home).Property(lm.sheet),home)"] == ["SetFocus(791)"]
+    group = sheet.find(".//control[@id='790']")
+    assert group.findtext("visible") == "String.IsEqual(Window(home).Property(lm.sheet),home)"
+    row, = group.findall("include")
+    values = {param.get("name"): param.text for param in row.findall("param")}
+    assert values == {"id": "791", "up": "noop", "down": "noop", "label": "$LOCALIZE[31280]", "icon": "Edit",
+                      "click": "NotifyAll(script.lexmedia,manage_libraries)"}
+
+
+ROWS_THAT_CAN_BE_FIRST = {101: (), 102: (), 103: (), 104: (), 105: (), 106: ()}
+
+
+def there(row):
+    """Facts with which exactly this row is there."""
+    from test_home_focus_after_menu import CONTINUE_EMPTY, NO_ALBUMS, RADIO, filled
+    if row == 101:
+        return (NO_ALBUMS,)
+    if row == 104:
+        return (CONTINUE_EMPTY,)
+    return (CONTINUE_EMPTY, NO_ALBUMS, filled(row), *((RADIO,) if row == 105 else ()))
+
+
+@pytest.mark.parametrize("row", ROWS_THAT_CAN_BE_FIRST)
+def test_up_from_the_first_row_leads_to_the_chips_and_down_from_them_to_it(skin_built, row):
+    from test_home_focus_after_menu import value
+    assert value(skin_built, "Home", f"LM_HomeAbove_{row}", *there(row)) == "110"
+    assert value(skin_built, "Home", "LM_HomeBelow_110", *there(row)) == str(row)
+
+
+def test_with_every_library_hidden_up_still_reaches_the_buttons(skin_built):
+    from test_home_focus_after_menu import value
+    hidden = [f"Skin.HasSetting(hide_{name})" for name in ("cartoons", "movies", "music", "radio", "series")]
+    assert value(skin_built, "Home", "LM_HomeAbove_101", *hidden) == "116"
+    assert value(skin_built, "Home", "LM_HomeAbove_101", *hidden[1:]) == "110"
+
+
+def test_the_header_of_home_counts_as_a_place_the_viewer_moved_to():
+    from test_ready_signal import source_timers
+    assert "ControlGroup(5110).HasFocus" in source_timers()["lm_home_moved"].findtext("start")
+
+
+@pytest.mark.parametrize("page", PAGES)
+def test_the_other_headers_have_nothing_of_home(built, page):
+    head, left, right = parts(built, page)
+    assert not [use for use in head.iter("include") if use.get("condition")]
+    for use in [*left.findall("include"), *right.findall("include[@content='LM_RoundButton']")]:
+        assert not {param.get("name") for param in use.findall("param")} & {"focus", "spinner", "arrow", "end", "end_border"}
