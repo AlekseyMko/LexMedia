@@ -18,7 +18,7 @@ def filling(music_area, monkeypatch):  # noqa: F811
     Kodi 21.3, songs that go into a shuffled queue mix all songs after the next one, and songs that go in before the one that plays move its place
     by one."""
     area, player = music_area
-    state = SimpleNamespace(then=lambda: None, told=0, marks=0, missing=set(), random=False)
+    state = SimpleNamespace(then=lambda: None, told=0, marks=[], missing=set(), random=False)
     luck = Random(1)
 
     def tell():
@@ -26,8 +26,7 @@ def filling(music_area, monkeypatch):  # noqa: F811
             state.told -= 1
             area.queue_cleared()
         while state.marks:
-            state.marks -= 1
-            area.mark_heard()
+            area.mark_heard(state.marks.pop(0))
 
     def mix(start):
         rest = player.files[start:]
@@ -38,7 +37,7 @@ def filling(music_area, monkeypatch):  # noqa: F811
         if method == "Playlist.Clear" and player.files:
             state.told += 1
         if method == "JSONRPC.NotifyAll":
-            state.marks += 1
+            state.marks.append(params["data"])
         if method in ("Playlist.Add", "Playlist.Insert"):
             place = params.get("position", len(player.files))
             player.files[place:place] = [item["file"] for item in params["item"] if item["file"] not in state.missing]

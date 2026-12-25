@@ -229,8 +229,8 @@ def test_the_service_counts_the_songs_that_kodi_tells_of(heard, monkeypatch):
     area.WAITING["echoes"] = 1
     tell("OnAdd", "OnClear")
     assert area.WAITING["told"] == 0 and area.WAITING["ended"] == [3, 1], "the helper emptied that one itself"
-    listener.onNotification(area.MARK, "Other.heard", "null")
-    assert area.WAITING["heard"] == 1 and not listener.running, "it is no call of the skin"
+    listener.onNotification(area.MARK, "Other.heard", "7")
+    assert area.WAITING["heard"] == 7 and not listener.running, "it is no call of the skin"
 
 
 @pytest.mark.parametrize("state", ["song", "station", "waiting"])

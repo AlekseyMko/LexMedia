@@ -46,13 +46,13 @@ def queue(music_area, monkeypatch):  # noqa: F811
     the songs of the second part of the list or the first one of the kept queue, `landed` once they are in the queue, and `after` when the helper waits
     for a length that the queue does not have. As in Kodi 21.3, songs that go into a shuffled queue mix all songs after the next one, a local file that
     is gone is left out, and Kodi tells of every song that comes or goes and of every emptied queue that had songs, in this order. The helper hears it
-    one by one while it waits, all of it in `area.queue_cleared()`, and nothing when `silent`."""
+    one by one while it waits, all of it in `area.queue_cleared()`, and nothing when `silent`. Each of `marks` runs after one of the helper's own words."""
     area, player = music_area
     labels = {"Container.FolderPath": "/fixtures/Music/Album/", "System.CurrentControlID": "51", "Container(51).NumItems": "3", f"{ROW}.Label": "Album",
               f"{ROW}.FileNameAndPath": "/fixtures/Music/Album/"}
     true, gone, luck = {f"{ROW}.IsFolder"}, set(), Random(1)
     self = SimpleNamespace(area=area, player=player, true=true, gone=gone, album=ALBUM, during=None, landed=None, after=None, random=False,
-                           opening=lambda: None, opens=True, parts_before=0, silent=False)
+                           opening=lambda: None, opens=True, parts_before=0, silent=False, marks=[])
     words, cleared = [], area.queue_cleared
 
     def hear(most=None):
@@ -62,8 +62,8 @@ def queue(music_area, monkeypatch):  # noqa: F811
                 cleared()
             elif word == "added":
                 area.queue_grew()
-            elif word == "mark":
-                area.mark_heard()
+            elif isinstance(word, int):
+                area.mark_heard(word)
 
     def replace(shuffled=False):
         words.extend(["cleared"] * bool(player.files) + ["added"] * len(self.album))
@@ -76,7 +76,9 @@ def queue(music_area, monkeypatch):  # noqa: F811
         if method == "Playlist.Remove":
             words.append("removed")
         if method == "JSONRPC.NotifyAll":
-            words.append("mark")
+            words.append(params["data"])
+            if self.marks:
+                self.marks.pop(0)()
         if method in ("Playlist.Add", "Playlist.Insert"):
             if self.parts_before:
                 self.parts_before -= 1
@@ -475,3 +477,22 @@ def test_a_kept_queue_whose_disk_is_gone_holds_nothing_up(queue, monkeypatch):
     monkeypatch.setattr(queue.area.kodi, "wait_for", lambda check, steps=1: waited.append((wait_for(check, steps), steps)) or waited[-1][0])
     assert queue.bring_back() == [] and waited
     assert "JSONRPC.NotifyAll" not in queue.player.calls
+
+
+def test_a_second_start_loses_no_song_to_the_first(queue):
+    """The part stands in the first of the two queues, and the second one comes while the helper is about to take it away."""
+    second = [f"/fixtures/Music/Second/{n}.flac" for n in range(12)]
+
+    def start_again():
+        queue.album = second
+        queue.replace()
+
+    queue.during = queue.replace
+    queue.marks = [lambda: None, start_again]
+    assert queue.fill() == second
+
+
+def test_a_word_of_the_helper_that_is_lost_does_not_stop_it_for_good(queue):
+    area = queue.area
+    area.WAITING["asked"] += 1
+    assert area.heard_all()

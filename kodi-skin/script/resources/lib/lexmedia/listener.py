@@ -59,7 +59,7 @@ class Listener(xbmc.Monitor):
             else:
                 area_music.queue_cleared()
         if sender == area_music.MARK:
-            area_music.mark_heard()
+            area_music.mark_heard(json.loads(data))
         if xbmc.getSkinDir() == SKIN and method in ("Player.OnAVStart", "Player.OnSeek", "Player.OnPause"):
             self.start(["music_keep"])
         if method == "Player.OnAVStart":

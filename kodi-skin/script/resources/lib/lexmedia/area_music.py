@@ -46,7 +46,7 @@ SESSION = {"stamp": None, "kept": None}  # the kept queue as it was read from th
 # emptied. echoes: how many of these Kodi has yet to tell of. coming: the kept queue is on its way into Kodi's. late: the files that were added
 # to the end of the queue since the last list began to go into it. filling: `clears` as it was when that list began, None once it is whole.
 # told: how many songs Kodi has told of since the queue was last emptied. ended: these numbers of the queues that others emptied since the last list
-# began. asked, heard: the marks of `heard_all`.
+# began. asked, heard: the numbers of the last marks of `heard_all`.
 WAITING = {"due": False, "cleared": False, "clears": 0, "echoes": 0, "coming": False, "late": [], "filling": None, "told": 0, "ended": [], "asked": 0, "heard": 0}
 
 
@@ -820,7 +820,7 @@ def add_part(items, clears, size, late=()):
     if not heard_all() or not started and not WAITING["ended"]:
         return now
     songs = queue_songs()
-    if heard_all() and queue.outlived(WAITING["ended"], size, len(items)):
+    if heard_all() and queue.outlived(WAITING["ended"], size, len(items)) and queue_songs()[:len(songs)] == songs:  # not yet another one
         if place is not None and not xbmc.getCondVisibility("Playlist.IsRandom(music)"):
             songs = songs[:place + len(items)]
         kodi.call_each("Playlist.Remove", [{"playlistid": QUEUE, "position": place} for place in queue.taken_back(songs, items)])
@@ -1777,12 +1777,12 @@ def music_wait(value=""):
 def heard_all():
     """Whether the helper has heard all that Kodi told until now. Kodi passes on every word in its order, so one of the helper's own comes after them."""
     WAITING["asked"] += 1
-    kodi.call("JSONRPC.NotifyAll", {"sender": MARK, "message": "heard"})
+    kodi.call("JSONRPC.NotifyAll", {"sender": MARK, "message": "heard", "data": WAITING["asked"]})
     return kodi.wait_for(lambda: WAITING["heard"] == WAITING["asked"], WAIT_STEPS)
 
 
-def mark_heard():
-    WAITING["heard"] += 1
+def mark_heard(number):
+    WAITING["heard"] = number
 
 
 def queue_grew():
