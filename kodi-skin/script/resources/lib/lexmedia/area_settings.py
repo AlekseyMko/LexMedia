@@ -46,17 +46,19 @@ def read_kodi(setting, hidden=""):
     return hidden if value is None else str(value)
 
 
-def held_by_kodi(entry):
-    """What Kodi has for the setting, None when nothing tells it. A condition also tells of a switch that Kodi hides."""
-    held = read_kodi(entry["setting"], hidden=None)
-    if held is None and settingmap.is_switch(entry):
-        return "true" if xbmc.getCondVisibility(f"System.GetBool({entry['setting']})") else "false"
-    return settingmap.hidden_value(entry) if held is None else held
-
-
-def show_kodi(entry, held):
-    if held is not None:
-        mirror_setting(entry, settingmap.to_original(entry, held))
+def show_rows():
+    """Every row of Kodi: what it holds, and which rows have no setting to show. One write may hide or bring back the setting of another row."""
+    cache, put = {}, kodi.home().setProperty
+    for entry in entries().values():
+        if entry["how"] != "kodi":
+            continue
+        setting = entry["setting"]
+        if setting not in cache:
+            cache[setting] = read_kodi(setting, hidden=None)
+        held = settingmap.hidden_value(entry) if cache[setting] is None else cache[setting]
+        put(f"lm.absent.{entry['id']}", "1" if held is None else "")
+        if held is not None:
+            mirror_setting(entry, settingmap.to_original(entry, held))
 
 
 def write_kodi(setting, text):
@@ -112,14 +114,7 @@ def current_original(entry):
 def sync(_=""):
     if kodi.home().getProperty("lm.synced"):  # nothing waits for it then, so a page that opens or closes glides first
         xbmc.Monitor().waitForAbort(AFTER_GLIDE_S)
-    cache = {}
-    for entry in entries().values():
-        if entry["how"] != "kodi":
-            continue
-        setting = entry["setting"]
-        if setting not in cache:
-            cache[setting] = held_by_kodi(entry)
-        show_kodi(entry, cache[setting])
+    show_rows()
     sync_theme()
     custom_sync()
     library_folders.publish(kodi.home().setProperty)
@@ -166,17 +161,15 @@ def apply(entry, given):
     if entry.get("conv") == "whitelist":
         current[settingmap.OPTIONS + entry["setting"]] = whitelist_modes(entry["setting"])
     if entry.get("keeps"):
-        name = f"kept_{entry['id']}"
-        if given:
-            current[settingmap.KEPT + entry["setting"]] = skin_string(name)
-        elif settingmap.to_original(entry, current[entry["setting"]]):
-            mirror(name, settingmap.own_choice(entry, current))
+        name, setting = f"kept_{entry['id']}", settingmap.kept_setting(entry)
+        current[setting] = read_kodi(setting)
+        if settingmap.turns_on(entry, given):
+            current[settingmap.KEPT + setting] = skin_string(name)
+        elif settingmap.is_on(entry, current):
+            mirror(name, settingmap.own_choice(setting, current))
     for setting, text in settingmap.writes(entry, given, current).items():
         write_kodi(setting, text)
-    held = held_by_kodi(entry)
-    for one in entries().values():
-        if one.get("setting") == entry["setting"]:
-            show_kodi(one, held)
+    show_rows()
 
 
 def whitelist_modes(setting):

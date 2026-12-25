@@ -223,12 +223,11 @@ def test_a_group_ends_with_large_corners_when_its_last_row_hides():
             continue
         rows = settings.page_rows(page)
         for number, position in enumerate(settings.positions(rows)):
-            if position == "first":
-                assert not rows[number].get("visible"), rows[number]["id"]  # the row after it would need a notch at the top
             hidden_end = settings.last_when(rows, number)
             drawn = settings.row_xml(page, rows[number], number, rows, position)
             assert ("st_notch_bottom" in drawn) == bool(hidden_end), rows[number]["id"]
+            assert ("st_notch_top" in drawn) == bool(settings.first_when(rows, number)), rows[number]["id"]
     ends = {row["id"]: settings.last_when(rows, number) for rows in [settings.page_rows("video_playback")] for number, row in enumerate(rows)}
     assert "k_match_refresh_rate" in ends["match_content_resolution"]
     assert "k_audio_channel_limit" in ends["audio_channel_limit"]
-    assert not ends["match_refresh_rate"] and not ends["display_switch_delay"]
+    assert "k_match_refresh_rate" in ends["match_refresh_rate"] and not ends["display_switch_delay"]

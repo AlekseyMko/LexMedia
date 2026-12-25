@@ -25,6 +25,7 @@
 						<label>$LOCALIZE[13014]</label>
 						<onclick>Dialog.Close(shutdownmenu)</onclick>
 						<onclick>Minimize()</onclick>
+						<visible>[[has_desktop()]]</visible>
 					</item>
 					<item>
 						<label>$LOCALIZE[13012]</label>

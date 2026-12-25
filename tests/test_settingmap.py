@@ -67,7 +67,7 @@ def test_kodi_values_become_the_original_ones(name, kodi, given):
 @pytest.mark.parametrize("name, given, written", [
     ("subtitle_position", "100", {"subtitles.marginvertical": "0"}), ("subtitle_border_size", "5", {"subtitles.bordersize": "42"}),
     ("display_switch_delay", "2", {"videoscreen.delayrefreshchange": "20"}), ("audio_passthrough", "1", {"audiooutput.passthrough": "true"}),
-    ("audio_passthrough", "", {"audiooutput.passthrough": "false"}), ("subtitle_use_margins", "", {"subtitles.align": "1"}),
+    ("audio_passthrough", "", {"audiooutput.passthrough": "false"}),
     ("auto_play_next_episode", "1", {"videoplayer.autoplaynextitem": "1,2"}), ("match_refresh_rate", "", {"videoplayer.adjustrefreshrate": "0"}),
     ("audio_channel_limit", "STEREO", {"audiooutput.channels": "1"}), ("startup_section", "LIVE_TV", {"lookandfeel.startupwindow": "10700"})])
 def test_original_values_become_kodis(name, given, written):
@@ -77,6 +77,23 @@ def test_original_values_become_kodis(name, given, written):
 def test_the_value_of_a_number_is_kept_in_its_range():
     assert settingmap.writes(entry("subtitle_font_size"), "500", {}) == {"subtitles.fontsize": "74"}
     assert settingmap.writes(entry("display_switch_delay"), "99", {}) == {"videoscreen.delayrefreshchange": "200"}
+
+
+@pytest.mark.parametrize("held, given, written, shown", [
+    ("", "1", "1,2", ""), ("0", "1", "0,1,2", ""), ("0,3,4", "1", "0,1,2,3,4", ""), ("2", "1", "1,2", "1"),
+    ("0,1,2,3", "", "0,3", "1"), ("1,2", "", "", "1"), ("0", "", "0", ""), ("1", "", "", "")])
+def test_auto_play_adds_and_takes_out_only_tv_shows_and_episodes(held, given, written, shown):
+    name, setting = "auto_play_next_episode", "videoplayer.autoplaynextitem"
+    assert settingmap.writes(entry(name), given, {setting: held}) == {setting: written}
+    assert settingmap.to_original(entry(name), held) == shown
+
+
+@pytest.mark.parametrize("held, on, off, shown", [("0", "2", "0", ""), ("1", "2", "1", ""), ("2", "2", "1", "1"), ("3", "4", "3", ""), ("4", "4", "3", "1")])
+def test_the_margins_switch_keeps_the_text_at_the_top_or_at_the_bottom(held, on, off, shown):
+    name = "subtitle_use_margins"
+    assert settingmap.writes(entry(name), "1", {"subtitles.align": held}) == {"subtitles.align": on}
+    assert settingmap.writes(entry(name), "", {"subtitles.align": held}) == {"subtitles.align": off}
+    assert settingmap.to_original(entry(name), held) == shown
 
 
 CHOICES = json.loads((LIB.parent / "i18n/choices.json").read_text(encoding="utf-8"))["entries"]
@@ -146,14 +163,15 @@ def test_both_jumps_show_what_kodi_holds_after_the_change(monkeypatch, name, giv
             if method == "Settings.SetSettingValue" and accepts:
                 assert all(isinstance(step, int) for step in params["value"]), "Kodi refuses a step that is text"
                 held[params["setting"]] = params["value"]
-            return {"value": held[params["setting"]]}
+            return {"value": held.get(params["setting"])}
 
         monkeypatch.setattr(area_settings, "entries", lambda: ENTRIES)
+        monkeypatch.setattr(area_settings.kodi, "home", Mock())
         monkeypatch.setattr(area_settings.kodi, "call", call)
         monkeypatch.setattr(area_settings, "mirror", mirrored.__setitem__)
         area_settings.apply(entry(name), given)
     assert held == {"videoplayer.seeksteps": steps}
-    assert mirrored == {"k_seek_time_small": shown[0], "k_seek_time_large": shown[1]}
+    assert (mirrored["k_seek_time_small"], mirrored["k_seek_time_large"]) == shown
 
 
 OFFERED = ["0192001080060.00000pstd", "0192001080050.00000pstd", "0384002160023.97602pstd"]
@@ -161,7 +179,7 @@ OWN = [OFFERED[2], OFFERED[0]]
 
 
 class Settings:
-    """Kodi's settings: it neither changes nor tells one that it hides, but for a condition that asks whether one is on."""
+    """Kodi's settings: it neither changes nor tells one that it hides."""
 
     def __init__(self, monkeypatch, area_settings, held, hidden=(), frozen=(), strings=()):
         self.held, self.hidden, self.frozen, self.strings = held, set(hidden), set(frozen), dict(strings)
@@ -169,7 +187,7 @@ class Settings:
         monkeypatch.setattr(area_settings, "mirror", self.strings.__setitem__)
         monkeypatch.setattr(area_settings, "skin_string", lambda name: self.strings.get(name, ""))
         monkeypatch.setattr(area_settings.kodi, "call", self.call)
-        monkeypatch.setattr(area_settings, "xbmc", Mock(getCondVisibility=lambda condition: self.held.get(condition[len("System.GetBool("):-1]) is True))
+        monkeypatch.setattr(area_settings, "xbmc", Mock())
 
     def call(self, method, params):
         if method == "Settings.GetSettings":
@@ -201,7 +219,8 @@ def test_a_switch_that_kodi_refuses_shows_what_kodi_holds(monkeypatch, area_sett
     for before in ("", "1"):
         kodi = Settings(monkeypatch, area_settings, {setting: value}, **{refuses: [setting]}, strings={f"k_{name}": before})
         area_settings.toggle(name)
-        assert kodi.held == {setting: value} and kodi.strings[f"k_{name}"] == ("1" if value else "")
+        kept = before if refuses == "hidden" else "1" if value else ""  # a hidden row is not on the screen
+        assert kodi.held == {setting: value} and kodi.strings[f"k_{name}"] == kept
 
 
 @pytest.mark.parametrize("name, given, held, shown", [
@@ -233,14 +252,65 @@ def test_a_switch_that_kodi_takes_goes_on_and_off(monkeypatch, area_settings, na
     assert kodi.held == {setting: off} and kodi.strings[f"k_{name}"] == ""
 
 
+@pytest.mark.parametrize("chosen", [1, 2, 3])
+def test_the_background_keeps_the_type_that_kodi_has(monkeypatch, area_settings, chosen):
+    held = {"subtitles.bgopacity": 80, "subtitles.backgroundtype": chosen}
+    Settings(monkeypatch, area_settings, held)
+    for given, kind in (("60", chosen), ("0", 0), ("0", 0), ("40", chosen)):
+        area_settings.apply(entry("subtitle_background_opacity"), given)
+        assert held == {"subtitles.bgopacity": int(given), "subtitles.backgroundtype": kind}
+
+
+def test_a_background_that_was_never_there_becomes_a_box(monkeypatch, area_settings):
+    held = {"subtitles.bgopacity": 0, "subtitles.backgroundtype": 0}
+    Settings(monkeypatch, area_settings, held)
+    area_settings.apply(entry("subtitle_background_opacity"), "60")
+    assert held == {"subtitles.bgopacity": 60, "subtitles.backgroundtype": 2}
+
+
 def test_the_start_corrects_a_switch_that_shows_the_wrong_state(monkeypatch, area_settings):
-    kodi = Settings(monkeypatch, area_settings, {"audiooutput.passthrough": False, "videoscreen.whitelist": []}, hidden=["audiooutput.passthrough"],
+    kodi = Settings(monkeypatch, area_settings, {"audiooutput.passthrough": False, "videoscreen.whitelist": []},
                     strings={"k_audio_passthrough": "1", "k_match_content_resolution": "1", "k_subtitle_border_size": "3"})
     for name in ("sync_theme", "custom_sync", "library_folders", "kodi_pages"):
         monkeypatch.setattr(area_settings, name, Mock())
     monkeypatch.setattr(area_settings.kodi, "home", Mock())
     area_settings.sync()
     assert (kodi.strings["k_audio_passthrough"], kodi.strings["k_match_content_resolution"], kodi.strings["k_subtitle_border_size"]) == ("", "", "3")
+
+
+@pytest.fixture
+def started(monkeypatch, area_settings):
+    """sync() over these settings of Kodi: the properties of Home that it leaves."""
+    def start(held, hidden=()):
+        properties = {}
+        kodi = Settings(monkeypatch, area_settings, held, hidden=hidden)
+        for name in ("sync_theme", "custom_sync", "library_folders", "kodi_pages"):
+            monkeypatch.setattr(area_settings, name, Mock())
+        monkeypatch.setattr(area_settings.kodi, "home", lambda: Mock(setProperty=properties.__setitem__, getProperty=lambda name: properties.get(name, "")))
+        area_settings.sync()
+        return kodi, properties
+    return start
+
+
+def absent(properties):
+    return {name[len("lm.absent."):] for name, value in properties.items() if name.startswith("lm.absent.") and value}
+
+
+def test_a_row_whose_setting_kodi_lacks_or_hides_is_marked(started):
+    held = {one["setting"]: "0" for one in ENTRIES.values() if one["how"] == "kodi"}
+    del held["videoplayer.usevaapi"]
+    _, properties = started(held, hidden=["audiooutput.passthrough", "subtitles.bgopacity"])
+    assert absent(properties) == {"hardware_decoding", "audio_passthrough"}
+
+
+def test_a_row_comes_back_with_the_setting_that_it_depends_on(monkeypatch, area_settings, started):
+    held = {one["setting"]: 0 for one in ENTRIES.values() if one["how"] == "kodi"}
+    kodi, properties = started(held, hidden=["subtitles.bgcolorpick"])
+    assert absent(properties) == {"subtitle_background_color"}
+    kodi.hidden.clear()
+    held["subtitles.bgcolorpick"] = "FF000000"
+    area_settings.apply(entry("subtitle_background_opacity"), "60")
+    assert absent(properties) == set() and kodi.strings["k_subtitle_background_color"] == "FF000000"
 
 
 @pytest.mark.parametrize("name, before, off, after, offered", [
@@ -262,11 +332,14 @@ def test_a_switch_turned_off_and_on_gives_back_what_kodi_had(monkeypatch, name, 
         def call(method, params):
             if method == "Settings.GetSettings":
                 return {"settings": [{"id": setting, "definition": {"options": [{"value": value} for value in lists[0 if held[setting] == before else 1]]}}]}
+            if params["setting"] != setting:
+                return {}
             if method == "Settings.SetSettingValue":
-                held[params["setting"]] = params["value"]
-            return {"value": held[params["setting"]]}
+                held[setting] = params["value"]
+            return {"value": held[setting]}
 
         monkeypatch.setattr(area_settings.kodi, "call", call)
+        monkeypatch.setattr(area_settings.kodi, "home", Mock())
         monkeypatch.setattr(area_settings, "mirror", strings.__setitem__)
         monkeypatch.setattr(area_settings, "skin_string", lambda name: strings.get(name, ""))
         area_settings.apply(entry(name), "")

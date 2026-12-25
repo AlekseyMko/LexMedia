@@ -95,6 +95,11 @@ ADVANCED = (
 )
 
 
+def has_desktop():
+    """Kodi has nothing behind it to be minimized to on a system whose own settings it offers."""
+    return " + ".join(f"!{visible}" for key, _, _, _, visible in ADVANCED if key in ("coreelec", "libreelec"))
+
+
 FROM = "SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)"
 
 
@@ -261,6 +266,9 @@ def rows_for(page):
         if row.get("kind") == "colour":
             row["dot"] = f"$INFO[Skin.String(k_{row['id']})]"
         row["section"] = order_of(row)[0]
+        if row.get("how") == "kodi" and settingmap.hidden_value(row) is None:
+            present = f"String.IsEmpty(Window(home).Property(lm.absent.{row['id']}))"
+            row["visible"] = f"[{row['visible']}] + {present}" if row.get("visible") else present
     rows.sort(key=lambda row: (order_of(row), row.get("index", 999)))
     return rows
 
@@ -274,6 +282,8 @@ def theme_rows():
         built_in = theme["group"] == "built in"
         out.append({"id": f"theme_{value}", "title": theme["label"], "shape": "pick", "section": 1 if built_in else 2, "heading": own("built_in") if built_in else own("presets"),
                     "theme": value, "state": f"String.IsEqual(Skin.String(k_theme),{value})", "click": [leave_mark("theme"), f"LexMedia(theme,{value})"]})
+    out.append({"id": "theme_custom", "title": own("custom"), "shape": "pick", "section": 3, "theme": "custom", "visible": "Skin.HasSetting(custom_made)",
+                "state": "String.IsEqual(Skin.String(k_theme),custom)", "click": [leave_mark("theme"), "LexMedia(theme,custom)"]})
     return out
 
 
@@ -731,16 +741,24 @@ def group_positions(group):
     return ["first"] + ["mid"] * (len(group) - 2) + ["last"]
 
 
+def none_shown(rows):
+    """When all of these rows are hidden. Empty when one of them never is, or there are none."""
+    return " + ".join(f"![{row['visible']}]" for row in rows) if all(row.get("visible") for row in rows) else ""
+
+
+def first_when(rows, number):
+    """When a row begins its group although others stand above."""
+    return none_shown([row for row in rows[:number] if row["section"] == rows[number]["section"]])
+
+
 def last_when(rows, number):
-    """When a row ends its group although others follow: all of those can hide. Empty when it never does."""
-    after = []
-    for row in rows[number + 1:]:
-        if row["section"] != rows[number]["section"]:
-            break
-        if not row.get("visible"):
-            return ""
-        after.append(f"![{row['visible']}]")
-    return " + ".join(after)
+    """When a row ends its group although others follow."""
+    return none_shown([row for row in rows[number + 1:] if row["section"] == rows[number]["section"]])
+
+
+def any_shown(rows):
+    """When a group has a row to show. Empty when it always has."""
+    return " | ".join(bracket(row["visible"]) for row in rows) if all(row.get("visible") for row in rows) else ""
 
 
 def tex(name):
@@ -1085,9 +1103,16 @@ def key_xml(row, edge):
             f'<align>right</align>\n<orientation>horizontal</orientation>\n<itemgap>0</itemgap>\n{twice(row["control"], framed)}</control>\n')
 
 
+def theme_colours(theme):
+    """None for the theme that follows the system. The own colours are known only in Kodi."""
+    if theme == "custom":
+        return {role: f"$INFO[Skin.String(custom_{role})]" for role in palette.SIX}
+    return tokens()["themes"]["palettes"].get(theme)
+
+
 def theme_xml(theme):
     """The colours of a theme, half white and half black for the one that follows the system."""
-    colours = tokens()["themes"]["palettes"].get(theme)
+    colours = theme_colours(theme)
     circle = [image(14, 7, 42, 42, "lexmedia/circle.png", colours["background"]), image(28, 21, 14, 14, "lexmedia/circle.png", colours["accent"])] if colours else \
         [image(14, 7, 42, 42, "lexmedia/circle.png", "FFFFFFFF"), image(14, 7, 42, 42, "lexmedia/circle_half.png", "FF000000")]
     return "".join(circle) + image(14, 7, 42, 42, tex("st_ring42"), "FF8A8A8A")
@@ -1122,7 +1147,7 @@ def row_xml(page, row, number, rows, position):
     else:
         moves += ways("onup", rows, number, -1, row.get("up", "noop")) + ways("ondown", rows, number, 1, "noop") + up_a_level(page)
     look = "radiobutton" if kind in ("switch", "pick") else "button"
-    ends_group = last_when(rows, number)
+    begins_group, ends_group = first_when(rows, number), last_when(rows, number)
     out = (f'<control type="group">\n<width>{units(WIDTH)}</width>\n<height>{units(ROW)}</height>\n{group_when(row)}'
            f'<control type="{look}" id="{control}">\n<width>{units(WIDTH)}</width>\n<height>{units(ROW)}</height>\n'
            f"<font>lm_body</font>\n<textcolor>lm_text</textcolor>\n<focusedcolor>$VAR[LM_FocusInk]</focusedcolor>\n<disabledcolor>lm_textFaint</disabledcolor>\n"
@@ -1132,6 +1157,7 @@ def row_xml(page, row, number, rows, position):
            + (radio_xml(row) if look == "radiobutton" else "") + f"<label>{label_of(row)}</label>\n"
            + (f"<visible>{escape(row['visible'])}</visible>\n" if row.get("visible") else "") + (f"<enable>{escape(row['enabled'])}</enable>\n" if row.get("enabled") else "")
            + moves + entered(page, beside(row), control) + "</control>\n"
+           + (notch(0, 0, WIDTH, "top", begins_group) if begins_group else "")
            + (notch(0, ROW - OUTER, WIDTH, "bottom", ends_group) if ends_group else ""))
     if row.get("theme"):
         out += theme_xml(row["theme"])
@@ -1173,7 +1199,8 @@ def stacked(page, rows):
     for number, row in enumerate(rows):
         if number and rows[number - 1]["section"] != row["section"]:
             title = heading_of(row)
-            out.append(heading_xml(title) if title else space(row.get("gap", HEAD_SPACE + 10)))
+            when = any_shown([one for one in rows if one["section"] == row["section"]])
+            out.append(heading_xml(title, when) if title else space(row.get("gap", HEAD_SPACE + 10), {"visible": when}))
         out.append(row_xml(page, row, number, rows, place[number]) + space(GAP, row))
     if text_below(page):
         out.append(f'<control type="group">\n<width>{units(WIDTH)}</width>\n<height>{units(80)}</height>\n<control type="textbox">\n<left>{units(16)}</left>\n<top>{units(14)}</top>\n'
@@ -1181,8 +1208,8 @@ def stacked(page, rows):
     return "".join(out), heading_of(rows[0])
 
 
-def heading_xml(text):
-    return (f'<control type="group">\n<width>{units(WIDTH)}</width>\n<height>{units(HEAD_SPACE + HEAD_LINE + HEAD_GAP)}</height>\n'
+def heading_xml(text, when=""):
+    return (f'<control type="group">\n<width>{units(WIDTH)}</width>\n<height>{units(HEAD_SPACE + HEAD_LINE + HEAD_GAP)}</height>\n{group_when({"visible": when})}'
             + label(16, HEAD_SPACE, WIDTH - 16, HEAD_LINE, "lm_set_head", "lm_textMuted", text_label(text)) + "</control>\n")
 
 
@@ -1203,12 +1230,13 @@ def fading(when):
                                                     for start, kind in ((0, "Visible"), (100, "Hidden")))
 
 
-def titles_xml(page, first):
+def titles_xml(page, first, first_shown=""):
     """The title of the page while it is the left column, before that the title of its first group unless the list is scrolled. The strip below hides rows that moved up."""
     level = level_of(page)
     out = image(0, 0, WIDTH, TOP, "lexmedia/white.png", "lm_background")
     out += label(0, 3, WIDTH, 48, "lm_section", "lm_text", text_label(page_title(page)), extra=fading(on_level(level)))
-    return out + (label(16,20, WIDTH - 16, 36, "lm_set_head", "lm_textMuted", text_label(first), extra=fading(f"![{on_level(level)}] + !Container({list_of(page)}).HasPrevious")) if first and level else "")
+    beside_title = f"![{on_level(level)}] + !Container({list_of(page)}).HasPrevious" + (f" + [{first_shown}]" if first_shown else "")
+    return out + (label(16,20, WIDTH - 16, 36, "lm_set_head", "lm_textMuted", text_label(first), extra=fading(beside_title)) if first and level else "")
 
 
 def page_xml(page):
@@ -1216,7 +1244,8 @@ def page_xml(page):
     if page == "hub":
         rows[0]["up"] = PROFILE
     body, first = stacked(page, rows)
-    whole = list_xml(page, (profile_xml() if page == "hub" else "") + body) + titles_xml(page, first)
+    first_shown = any_shown([row for row in rows if row["section"] == rows[0]["section"]])
+    whole = list_xml(page, (profile_xml() if page == "hub" else "") + body) + titles_xml(page, first, first_shown)
     return group_xml(whole) if page == "hub" else column_xml(page, level_of(page), 50, whole)
 
 
@@ -1227,7 +1256,7 @@ def text_xml(name, level, text):
 
 def sample_xml(name, level, theme):
     """How a theme looks: its background, a text on it, a surface and the accent. Not dimmed, or its colours would be others."""
-    colours = tokens()["themes"]["palettes"].get(theme) or tokens()["themes"]["palettes"]["dark"]  # the system decides between light and dark
+    colours = theme_colours(theme) or tokens()["themes"]["palettes"]["dark"]  # the system decides between light and dark
     bars = "".join(image(22, TOP + 50 + 27 * number, 214, 18, tex("st_bar16"), colours[role], border=8) for number, role in enumerate(("surface", "accent", "surface")))
     return column_xml(name, level, 100, image(0, TOP, 258, 146, tex("box16"), colours["textMuted"], border=16) + image(1.5, TOP + 1.5, 255, 143, tex("box16"), colours["background"], border=16)
                       + label(22,TOP + 16, 220, 26,"lm_body", colours["text"], text_label(HELP["sample"])) + bars)
@@ -1405,8 +1434,9 @@ def page_window(page):
     """Every window holds all pages; one other than the first only starts on its own page, for whoever opens it from outside."""
     window_id = WINDOWS[page]
     head = f'<window type="window" id="{window_id}">\n' if isinstance(window_id, int) else "<window>\n"
-    first = page_rows(page)[0]["control"]
-    sync = "<onload>LexMedia(sync)</onload>\n"  # lm.synced stays, or rows that hide would show for a moment whenever the window opens
+    top = page_rows(page)[0]
+    first = list_of(page) if top.get("visible") else top["control"]
+    sync ="<onload>LexMedia(sync)</onload>\n"  # lm.synced stays, or rows that hide would show for a moment whenever the window opens
     if page == "hub":
         # Out of another window of the settings: Kodi gives the focus to the row that had it when this one closed, but the way still belongs to the other window.
         across = "!String.IsEmpty(Window(home).Property(lm.settings.page)) + [!String.IsEmpty(Window(home).Property(lm.settings.reopen)) | !String.IsEmpty(Window(home).Property(lm.settings.way))]"
@@ -1466,7 +1496,7 @@ def script_entries():
 def script_map():
     out = {}
     for name, item in script_entries().items():
-        piece = {key: item[key] for key in ("id", "how", "kind", "setting", "name", "values", "min", "max", "conv", "bit", "on", "off", "unit", "default", "invert", "reload", "as_bool", "keymap", "keeps")
+        piece = {key: item[key] for key in ("id", "how", "kind", "setting", "name", "values", "min", "max", "conv", "bit", "on", "off", "unit", "default", "invert", "reload", "as_bool", "keymap", "keeps", "shows")
                  if key in item}
         out[name] = piece
     return json.dumps({"entries": out}, ensure_ascii=False, indent=1, sort_keys=True) + "\n"
@@ -1519,7 +1549,7 @@ def files():
 
 
 NAMES = {"surface_xml": surface_xml, "level_expressions": level_expressions, "place_expressions": place_expressions, "setting_variables": value_variables,
-         "page_window": page_window, "menu_strip": menu_strip}
+         "page_window": page_window, "menu_strip": menu_strip, "has_desktop": has_desktop}
 
 
 def main():

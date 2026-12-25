@@ -130,3 +130,13 @@ def test_a_pill_leaves_left_and_right_to_its_grouplist(skin):
     assert pill.find("onleft") is None and pill.find("onright") is None
     keys = ET.parse(skin / "xml" / "DialogKeyboard.xml").getroot()
     assert keys.find(".//control[@id='95200']").findtext("onleft") == "78500"
+
+
+def test_minimize_is_not_offered_where_kodi_has_no_desktop_behind_it(skin):
+    from builder.areas import settings as pages
+
+    menu = ET.parse(skin / "xml" / "DialogButtonMenu.xml")
+    item = next(node for node in menu.iter("item") if node.findtext("label") == "$LOCALIZE[13014]")
+    systems = [row["visible"] for row in pages.page_rows("advanced") if row["id"] in ("advanced_coreelec", "advanced_libreelec")]
+    assert len(systems) == 2
+    assert item.findtext("visible") == " + ".join(f"!{shown}" for shown in systems)
