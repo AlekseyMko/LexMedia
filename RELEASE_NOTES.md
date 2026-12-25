@@ -1,21 +1,29 @@
-LexMedia 0.3.0 brings its own keys for the remote, opens large libraries quickly and lets an episode play to its last picture.
+LexMedia 0.3.0 brings its own keys for the remote and redesigned settings, opens large libraries quickly and lets an episode play to its last picture.
 
 ## Thank you, @Xitee1
 
-[@Xitee1](https://github.com/Xitee1) again tested on a real TV box and wrote part of this release: search in Kodi's music library, the visualization and track information in the music view, and many fixes to focus, labels and dialogs. Many of the other fixes began with their reports. Thank you!
+[@Xitee1](https://github.com/Xitee1) again tested on a real TV box and wrote part of this release: the new design of the settings with two levels side by side, as on Android TV, search in Kodi's music library, the visualization and track information in the music view, and many fixes to focus, labels and dialogs. Many of the other fixes began with their reports. Thank you!
 
 ## What's new
 
 - **Keys for your remote.** LexMedia comes with its own keys and asks once whether you want them or Kodi's. With them OK pauses a video, and Up and Down open the player menu. You can switch at any time under Settings > Controls > Player buttons.
+- **Settings.** Two levels side by side, as on Android TV: Right goes deeper, Left goes back to the row you came from. Kodi's own settings pages work the same way. Values and numbers are chosen from lists, and themes show a sample.
 - **Back stops a video.** It goes on from the same place next time. Before, the video kept playing unseen. Live TV still plays on while you are in its channels or guide.
 - **Next episode.** An episode plays to its last picture. Then the next one starts, or a page offers it, depending on **Continue to next episode**.
-- **Large libraries.** Artists, Albums, Tracks and Genres open in one to three seconds instead of about 15. This was measured with 28,000 songs in Docker with a limited processor, not on a real TV box. Long playlists play whole and start much sooner.
-- **New libraries.** The first films and shows appear as soon as the scan ends. Before, you had to start Kodi again.
+- **Chapters.** The player shows the name of the chapter, and intros and credits are recognised in 15 languages.
+- **Music.** The full-screen view shows the visualization you have chosen in Kodi. Music folders show their own picture. The player bar keeps what you heard last, also after a film and after a restart.
 - **Search.** Finds artists too, ignores accents, case and punctuation, and takes title and artist in any order. Results show what you have watched.
-- **What you heard last.** The player bar stays in Music and Radio with the last song or station, also after a film and after a restart. Play goes on where you stopped.
-- **Settings.** Two levels side by side: Right goes deeper, Left goes back to the row you came from.
+- **Large libraries.** Artists, Albums, Tracks and Genres open in one to three seconds instead of about 15. This was measured with 28,000 songs in Docker with a limited processor, not on a real TV box. Long playlists play whole and start much sooner.
+- **New libraries.** The first films and shows appear as soon as the scan ends. Before, you had to start Kodi again. An empty home screen leads to Files, where you add your folders.
 - **LibreELEC.** Its own settings, with Bluetooth and the network, open from Settings > Advanced.
-- **Fixed.** The player menu is right with the interface in 4K, the question for a profile comes only once, and texts and icons in light themes can be read.
+
+Also fixed:
+
+- With the interface in 4K, the buttons of the player menu no longer lie over each other.
+- With **Ask for a profile** on, Kodi asks once after its start, not after every choice.
+- Leaving **Edit details** with unsaved changes asks first.
+- When you come back to Home or a library after the side menu, the focus is on its content again.
+- In light themes, texts and icons that were hard to see can be read.
 
 See the [full list of changes](https://github.com/AlekseyMko/LexMedia/blob/main/CHANGELOG.md).
 
