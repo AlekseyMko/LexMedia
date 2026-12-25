@@ -6,7 +6,6 @@
 	<onunload>ClearProperty(lm.settings.through,home)</onunload>
 	<onunload>ClearProperty(lm.settings.leaving,home)</onunload>
 	<onunload>[[FORGET_CATEGORY]]</onunload>
-	<onunload>[[FORGET_SETTING]]</onunload>
 	<set name="low" value="POWER_TOP - 8"/>
 	<set name="rows" value="low - settings_top"/>
 	<set name="above" value="settings_top - group_title - settings_gap"/>
@@ -43,7 +42,6 @@
 							[[kodi_leave()]]
 							<onright>SetProperty(lm.settings.category,$ESCINFO[System.CurrentControl],home)</onright>
 							<onright>SetProperty(lm.settings.inside,1,home)</onright>
-							<onright>[[FORGET_SETTING]]</onright>
 							<onright>5</onright>
 							<onup>[[FORGET_INSIDE]]</onup>
 							<onup>[[ARROW]]</onup>
@@ -116,7 +114,6 @@
 					<onright></onright>
 					<onclick>SetProperty(lm.settings.category,$ESCINFO[System.CurrentControl],home)</onclick>
 					<onclick>SetProperty(lm.settings.inside,1,home)</onclick>
-					<onclick>[[FORGET_SETTING]]</onclick>
 					<onclick>SetFocus(5)</onclick>
 				</control>
 				<control type="group">

@@ -154,10 +154,10 @@ class Walk:
         the focus goes to what lies behind the whole screen. Where nothing does, the category that Kodi marks counts as the one with the focus."""
         if number is None:
             self.last.clear()
+            self.at = self.chosen  # what the pointer has left loses the focus before anything else gets it
             behind = (one.get("id") for one in self.root.iter("control") if (one.findtext("width"), one.findtext("height")) == ("1920", "1080") and self.can_focus(one))
             number = next(behind, None)
             if number is None:
-                self.at = self.chosen
                 return self
         self.focus(number)
         assert self.at == str(number), f"{number} cannot have the focus"

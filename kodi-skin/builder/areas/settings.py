@@ -1307,10 +1307,10 @@ def way_up_xml():
     return crossing_xml(WAY_UP, [*TO_THE_ROW, "Action(Left)"])
 
 
-def catcher_xml(control=CATCHER, below=LIST, click=f"SetFocus({LIST})", way_up=WAY_UP, noted=()):
+def catcher_xml(control=CATCHER, below=LIST, click=f"SetFocus({LIST})", way_up=WAY_UP):
     """The pointer takes the focus from a row when it moves over nothing. Kodi would then begin at the first row with the next key, or leave the settings with
     Back. This button below everything has the focus instead."""
-    return unseen_button(control, units(1280), units(720),actions_xml("onfocus", [FOLD_MENU, *noted]), *(actions_xml(tag, [below]) for tag in ("onup", "ondown", "onright")),
+    return unseen_button(control, units(1280), units(720),actions_xml("onfocus", [FOLD_MENU]), *(actions_xml(tag, [below]) for tag in ("onup", "ondown", "onright")),
                          *(actions_xml(tag, [way_up]) for tag in ("onleft", "onback")), actions_xml("onclick", [click]))
 
 
@@ -1389,11 +1389,10 @@ def kodi_opens():
     return actions_xml("onload", [(beside_the_columns(), KODI_BELOW)]) + kodi_back_to_place()
 
 
-# Kodi numbers what it makes from the patterns: the categories, and one after the other the headings, spaces and settings of the chosen one, 40 at most in Kodi 21.
-KODI_CATEGORIES, KODI_SETTINGS = range(-200, -180), range(-180, -120)
+# Kodi numbers the categories it makes from the pattern.
+KODI_CATEGORIES = range(-200, -180)
 # A group forgets its control as soon as the pointer moves over nothing, and would then give the focus to its first one. A category that gets the focus has its settings built anew.
-KODI_CATEGORY, KODI_SETTING = (f"Window(home).Property(lm.kodi.{name})" for name in ("category", "setting"))
-FORGET_CATEGORY, FORGET_SETTING = (f"ClearProperty(lm.kodi.{name},home)" for name in ("category", "setting"))
+KODI_CATEGORY, FORGET_CATEGORY = "Window(home).Property(lm.kodi.category)", "ClearProperty(lm.kodi.category,home)"
 
 
 def has_focus(number):
@@ -1407,9 +1406,7 @@ def kodi_note_category():
 
 
 def kodi_catcher():
-    """The setting that had the focus is noted here, because the rows with values to step through have no onfocus. Kodi asks the conditions while the control before still counts."""
-    noted = [(has_focus(number), f"SetProperty(lm.kodi.setting,{number},home)") for number in KODI_SETTINGS]
-    return catcher_xml(KODI_CATCHER, KODI_BELOW, KODI_BELOW, KODI_UP, noted)
+    return catcher_xml(KODI_CATCHER, KODI_BELOW, KODI_BELOW, KODI_UP)
 
 
 def kodi_way_up():
@@ -1421,9 +1418,7 @@ def kodi_way_up():
 def kodi_variables():
     """The name in the header, which is that of the page Advanced as soon as the window glides away, where Down leads from there, and the category with the focus."""
     names = ((LEAVING, text_label(page_title("advanced"))), (KODI_INSIDE, "$INFO[Window(home).Property(lm.settings.category)]"), ("", "$INFO[Control.GetLabel(2)]"))
-    group_knows = " | ".join(f"ControlGroup(5).HasFocus({number})" for number in KODI_SETTINGS)
-    below = ((f"!String.IsEmpty({INSIDE}) + [String.IsEmpty({KODI_SETTING}) | {group_knows}]", 5), (f"!String.IsEmpty({INSIDE})", f"$INFO[{KODI_SETTING}]"),
-             (f"!String.IsEmpty({KODI_CATEGORY})", f"$INFO[{KODI_CATEGORY}]"), ("", 3))
+    below = ((f"!String.IsEmpty({INSIDE})", 5), (f"!String.IsEmpty({KODI_CATEGORY})", f"$INFO[{KODI_CATEGORY}]"), ("", 3))
     category = (*((has_focus(number), number) for number in KODI_CATEGORIES), ("", f"$INFO[{KODI_CATEGORY}]"))
     return "".join(f'\t<variable name="{name}">\n' + "".join(f'\t\t<value condition="{when}">{value}</value>\n' if when else f"\t\t<value>{value}</value>\n" for when, value in values) + "\t</variable>\n"
                    for name, values in (("LM_KodiSettingsTitle", names), ("LM_KodiSettingsBelow", below), ("LM_KodiCategory", category)))

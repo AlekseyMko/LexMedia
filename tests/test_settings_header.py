@@ -327,7 +327,7 @@ def test_the_pointer_over_nothing_leaves_the_columns_where_they_are(kodi):
 
 
 @pytest.mark.parametrize("tag", ["ondown", "onup", "onright", "click"])
-def test_the_pointer_over_nothing_loses_neither_the_category_nor_the_setting(kodi, tag):
+def test_a_key_after_the_pointer_was_over_nothing_goes_on_in_the_same_category(kodi, tag):
     walk = kodi()
     walk.point("-199")
     walk.point()
@@ -337,7 +337,7 @@ def test_the_pointer_over_nothing_loses_neither_the_category_nor_the_setting(kod
     walk.point("-178")
     walk.point()
     walk.click() if tag == "click" else walk.key(tag)
-    assert walk.at == "-178" and walk.properties["lm.settings.inside"] == "1"
+    assert walk.at == "-179" and walk.properties["lm.settings.inside"] == "1", "Kodi has forgotten the setting by then, so it is the first one"
 
 
 @pytest.mark.parametrize("tag", ["onleft", "onback"])
@@ -359,29 +359,12 @@ def test_left_and_back_on_a_setting_go_to_its_category_after_the_pointer_was_ove
 
 def test_down_from_the_arrow_leads_to_the_setting_that_had_the_focus(kodi):
     walk = inside(kodi(category="-199"))
-    walk.point("-178")
-    walk.point()
-    walk.point(ARROW)
-    assert walk.key("ondown").at == "-178"
     walk.point("-177")
     walk.point(ARROW)
-    assert walk.key("ondown").at == "-177", "straight from a setting to the arrow, after another one had lain beside nothing"
+    assert walk.key("ondown").at == "-177"
     walk.point("-179")
     walk.key("onup")
     assert walk.at == str(ARROW) and walk.key("ondown").at == "-179"
-
-
-def test_a_category_does_not_begin_at_the_setting_of_another_one(kodi):
-    for way in ("click", "onright"):
-        walk = inside(kodi())
-        walk.point("-178")
-        walk.point()
-        walk.click(ARROW)
-        walk.point("-199")
-        walk.click() if way == "click" else walk.key(way)
-        walk.point(ARROW)
-        walk.last.clear()
-        assert walk.key("ondown").at == "-179", way
 
 
 def test_the_arrow_finds_the_category_of_a_page_that_opened_inside_it(kodi):
@@ -401,7 +384,7 @@ def test_another_level_of_the_settings_forgets_the_category(kodi):
     assert walk.properties["lm.kodi.category"] == "-198"
     walk.click()
     assert not walk.properties.get("lm.kodi.category")
-    assert {f"ClearProperty(lm.kodi.{name},home)" for name in ("category", "setting")} <= {one.text for one in walk.root.findall("onunload")}, "nor does the next page begin with it"
+    assert "ClearProperty(lm.kodi.category,home)" in {one.text for one in walk.root.findall("onunload")}, "nor does the next page begin with it"
 
 
 def test_what_takes_the_pointer_behind_a_page_of_kodi_is_not_that_of_our_own_pages(kodi):

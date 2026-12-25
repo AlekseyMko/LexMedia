@@ -65,7 +65,7 @@ NAMES = {"piece": piece, "BUTTONS": BUTTONS, "PILL_PADDING": PILL_PADDING, "SWIT
          "COLUMN": settings.WIDTH, "STEP": settings.STEP, "LEAVING": settings.LEAVING, "SCROLL_MS": settings.SCROLL_MS, "advanced_copy": settings.advanced_copy,
          "kodi_slides": settings.kodi_slides, "kodi_columns": settings.kodi_columns, "kodi_dimmed": settings.kodi_dimmed, "kodi_strip": settings.kodi_strip, "strip": settings.strip_xml, "kodi_hidden": settings.kodi_hidden,
          "kodi_still": settings.kodi_still, "kodi_leave": settings.kodi_leave, "kodi_leave_button": settings.kodi_leave_button, "kodi_opens": settings.kodi_opens, "kodi_way_up": settings.kodi_way_up, "crossing_xml": settings.crossing_xml,
-         "kodi_catcher": settings.kodi_catcher, "KODI_UP": settings.KODI_UP, "kodi_note_category": settings.kodi_note_category, "FORGET_CATEGORY": settings.FORGET_CATEGORY, "FORGET_SETTING": settings.FORGET_SETTING,
+         "kodi_catcher": settings.kodi_catcher, "KODI_UP": settings.KODI_UP, "kodi_note_category": settings.kodi_note_category, "FORGET_CATEGORY": settings.FORGET_CATEGORY,
          "FORGET_INSIDE": settings.FORGET_INSIDE, "MANAGER_UP": MANAGER_UP, "MANAGER_LIST": MANAGER_LIST}
 
 
