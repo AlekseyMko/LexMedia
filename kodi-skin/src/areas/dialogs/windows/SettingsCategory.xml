@@ -5,10 +5,12 @@
 	[[kodi_opens()]]
 	<onunload>ClearProperty(lm.settings.through,home)</onunload>
 	<onunload>ClearProperty(lm.settings.leaving,home)</onunload>
+	<onunload>[[FORGET_CATEGORY]]</onunload>
 	<set name="low" value="POWER_TOP - 8"/>
 	<set name="rows" value="low - settings_top"/>
 	<set name="above" value="settings_top - group_title - settings_gap"/>
 	<controls>
+		[[kodi_catcher()]]
 		<control type="group" id="5000">
 			<control type="group">
 				<description>One surface as on our own pages: the page this one was opened from, the categories, the settings of the chosen category, what Kodi says about a setting.</description>
@@ -69,6 +71,7 @@
 							<aligny>center</aligny>
 							<onclick>SettingsLevelChange</onclick>
 							<onclick>LexMedia(kodi_pages)</onclick>
+							<onclick>[[FORGET_CATEGORY]]</onclick>
 							<texturefocus border="{{20}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/st_row_only.png</texturefocus>
 							<texturenofocus border="{{20}}" colordiffuse="lm_surface">lexmedia/xml/st_row_only.png</texturenofocus>
 							<radioposx>{{14}}</radioposx>
@@ -93,6 +96,7 @@
 				</control>
 				[[kodi_leave_button()]]
 				<control type="button" id="10">
+					[[kodi_note_category()]]
 					[[kodi_leave()]]
 					<description>a category</description>
 					<width>{{COLUMN}}</width>
@@ -125,11 +129,9 @@
 						<itemgap>{{settings_gap}}</itemgap>
 						<include content="LM_PlayerScroll"><param name="when">ControlGroup(5).HasFocus + Integer.IsGreater(Container(5).Position,7)</param></include>
 						<animation effect="slide" end="0,{{group_title + settings_gap}}" time="[[SCROLL_MS]]" tween="cubic" easing="out" condition="Container(5).HasPrevious">Conditional</animation>
-						<onback>ClearProperty(lm.settings.inside,home)</onback>
-						<onback>3</onback>
+						<onback>[[KODI_UP]]</onback>
 						<scrolltime tween="cubic" easing="out">[[SCROLL_MS]]</scrolltime>
-						<onleft>ClearProperty(lm.settings.inside,home)</onleft>
-						<onleft>3</onleft>
+						<onleft>[[KODI_UP]]</onleft>
 						<onright>noop</onright>
 						<onup>[[ARROW]]</onup>
 						<include content="LM_DownToMiniPlayer"/>

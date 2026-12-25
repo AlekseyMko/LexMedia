@@ -50,20 +50,7 @@
 				<label>$INFO[Container([[lid]]).NumItems]</label>
 			</control>
 			</repeat>
-			<control type="button" id="[[MANAGER_UP]]">
-				<description>Back in the header: what Back does in the list that had the focus last</description>
-				<left>{{-1300}}</left>
-				<width>1</width>
-				<height>1</height>
-				<texturefocus/>
-				<texturenofocus/>
-				<label/>
-				<onfocus>[[MANAGER_LIST]]</onfocus>
-				<onfocus>Action(Back)</onfocus>
-				<repeat way="('onup','ondown','onleft','onright')">
-				<[[way]]>20</[[way]]>
-				</repeat>
-			</control>
+			[[crossing_xml(MANAGER_UP, [MANAGER_LIST, "Action(Back)"], 20)]]
 			<include>LM_Header_filemanager</include>
 		</control>
 		<include content="LM_SideMenu">

@@ -1307,11 +1307,11 @@ def way_up_xml():
     return crossing_xml(WAY_UP, [*TO_THE_ROW, "Action(Left)"])
 
 
-def catcher_xml():
+def catcher_xml(control=CATCHER, below=LIST, click=f"SetFocus({LIST})", way_up=WAY_UP):
     """The pointer takes the focus from a row when it moves over nothing. Kodi would then begin at the first row with the next key, or leave the settings with
     Back. This button below everything has the focus instead."""
-    return unseen_button(CATCHER, units(1280), units(720),actions_xml("onfocus", [FOLD_MENU]), *(actions_xml(tag, [LIST]) for tag in ("onup", "ondown", "onright")),
-                         *(actions_xml(tag, [WAY_UP]) for tag in ("onleft", "onback")), actions_xml("onclick", [f"SetFocus({LIST})"]))
+    return unseen_button(control, units(1280), units(720),actions_xml("onfocus", [FOLD_MENU]), *(actions_xml(tag, [below]) for tag in ("onup", "ondown", "onright")),
+                         *(actions_xml(tag, [way_up]) for tag in ("onleft", "onback")), actions_xml("onclick", [click]))
 
 
 def settings_head(name, below, way_up=WAY_UP, arrow=True, **given):
@@ -1349,8 +1349,15 @@ def in_the_header():
     return f"Control.HasFocus({ARROW}) | Control.HasFocus({EMPTY_PART})"
 
 
+KODI_CATCHER = 9602  # what CATCHER is on our own pages, which are known by the number of that one
+
+
+def beside_the_columns():
+    return f"{in_the_header()} | Control.HasFocus({KODI_CATCHER})"
+
+
 # The settings of a category, not when the pointer only passes them. Kodi can count the chosen category as focused meanwhile, and the header, the menu or the player bar may have the focus.
-KODI_INSIDE = f"!String.IsEmpty({INSIDE}) + [ControlGroup(5).HasFocus | {in_the_header()} | [!ControlGroup(3).HasFocus + !Control.HasFocus(20)]]"
+KODI_INSIDE = f"!String.IsEmpty({INSIDE}) + [ControlGroup(5).HasFocus | {beside_the_columns()} | [!ControlGroup(3).HasFocus + !Control.HasFocus(20)]]"
 LEAVING = "!String.IsEmpty(Window(home).Property(lm.settings.leaving))"  # Left or Back on the categories: they glide away, and only then the window closes
 LEAVE = 9600  # has the focus meanwhile. A window that closes takes no keys, so the movement is over before
 KODI_UP = 9601  # what WAY_UP is on our own pages
@@ -1379,20 +1386,42 @@ def kodi_back_to_place():
 
 def kodi_opens():
     """Kodi gives the focus back to where it was when the window closed, which is not to be the header."""
-    return actions_xml("onload", [(in_the_header(), KODI_BELOW)]) + kodi_back_to_place()
+    return actions_xml("onload", [(beside_the_columns(), KODI_BELOW)]) + kodi_back_to_place()
+
+
+# Kodi numbers the categories it makes from the pattern.
+KODI_CATEGORIES = range(-200, -180)
+# A group forgets its control as soon as the pointer moves over nothing, and would then give the focus to its first one. A category that gets the focus has its settings built anew.
+KODI_CATEGORY, FORGET_CATEGORY = "Window(home).Property(lm.kodi.category)", "ClearProperty(lm.kodi.category,home)"
+
+
+def has_focus(number):
+    """Control.HasFocus never holds for a negative number: Kodi cuts its upper bits off."""
+    return f"String.IsEqual(System.CurrentControlID,{number})"
+
+
+def kodi_note_category():
+    """A category notes that it has the focus. Kodi also gives it to the chosen one in every picture while something else really has it, so the variable says which has."""
+    return actions_xml("onfocus", ["SetProperty(lm.kodi.category,$VAR[LM_KodiCategory],home)"])
+
+
+def kodi_catcher():
+    return catcher_xml(KODI_CATCHER, KODI_BELOW, KODI_BELOW, KODI_UP)
 
 
 def kodi_way_up():
-    """Click, Left and Back in the header: from the settings of a category to the categories, from there what Left does on a category."""
-    return crossing_xml(KODI_UP, [(f"!String.IsEmpty({INSIDE})", FORGET_INSIDE), "SetFocus(3)", (f"String.IsEmpty({INSIDE})", "Action(Left)")], 3)
+    """Click, Left and Back beside the columns: from the settings of a category to the categories, from there what Left does on a category."""
+    return crossing_xml(KODI_UP, [(f"!String.IsEmpty({INSIDE})", FORGET_INSIDE), (f"!String.IsEmpty({KODI_CATEGORY})", f"SetFocus($INFO[{KODI_CATEGORY}])"),
+                                  (f"String.IsEmpty({KODI_CATEGORY})", "SetFocus(3)"), (f"String.IsEmpty({INSIDE})", "Action(Left)")], 3)
 
 
 def kodi_variables():
-    """The name in the header, which is that of the page Advanced as soon as the window glides away, and where Down leads from there."""
+    """The name in the header, which is that of the page Advanced as soon as the window glides away, where Down leads from there, and the category with the focus."""
     names = ((LEAVING, text_label(page_title("advanced"))), (KODI_INSIDE, "$INFO[Window(home).Property(lm.settings.category)]"), ("", "$INFO[Control.GetLabel(2)]"))
-    below = ((f"!String.IsEmpty({INSIDE})", 5), ("", 3))
+    below = ((f"!String.IsEmpty({INSIDE})", 5), (f"!String.IsEmpty({KODI_CATEGORY})", f"$INFO[{KODI_CATEGORY}]"), ("", 3))
+    category = (*((has_focus(number), number) for number in KODI_CATEGORIES), ("", f"$INFO[{KODI_CATEGORY}]"))
     return "".join(f'\t<variable name="{name}">\n' + "".join(f'\t\t<value condition="{when}">{value}</value>\n' if when else f"\t\t<value>{value}</value>\n" for when, value in values) + "\t</variable>\n"
-                   for name, values in (("LM_KodiSettingsTitle", names), ("LM_KodiSettingsBelow", below)))
+                   for name, values in (("LM_KodiSettingsTitle", names), ("LM_KodiSettingsBelow", below), ("LM_KodiCategory", category)))
 
 
 def leave_when():
