@@ -43,8 +43,9 @@ PAGE_SONGS = []
 SESSION_LOCK, ECHOES_LOCK = threading.RLock(), threading.Lock()
 SESSION = {"stamp": None, "kept": None}  # the kept queue as it was read from this state of its file
 # due: the music queue has waited, so its song goes on when it starts. cleared: it was emptied since a song last played. clears: how often it was
-# emptied. echoes: how many of these Kodi has yet to tell of. coming: the kept queue is on its way into Kodi's.
-WAITING = {"due": False, "cleared": False, "clears": 0, "echoes": 0, "coming": False}
+# emptied. echoes: how many of these Kodi has yet to tell of. coming: the kept queue is on its way into Kodi's. late: the files that were added
+# to the end of the queue since the last list began to go into it. filling: `clears` as it was when that list began, None once it is whole.
+WAITING = {"due": False, "cleared": False, "clears": 0, "echoes": 0, "coming": False, "late": [], "filling": None}
 
 
 def say():
@@ -276,6 +277,13 @@ def song_pictures(filters):
     return [next((song["thumbnail"] for song in answer.get("songs", []) if song["thumbnail"]), "") for answer in answers]
 
 
+def album_pictures(albums):
+    """The picture of each album by its number, the same in every list, on its page and in the search: Kodi's own, else that of its first song in the
+    library that has one, whoever sings it. One short question for each album without its own."""
+    blank = [number for number, picture in albums.items() if not picture]
+    return {**albums, **dict(zip(blank, song_pictures([{"albumid": number} for number in blank])))}
+
+
 def pages_shown():
     """The page of each list that is past its first, by list. The address of a list stays the same on every page, so the Back key works on
     all of them as on the first and finds the page again from an artist or album opened there."""
@@ -415,9 +423,8 @@ def album_cards(options):
         return None
     answers, page, more, _ = found
     albums = tag_music.album_index(*answers)
-    blank = [number for number, album in albums.items() if not album["thumbnail"]]
-    others = dict(zip(blank, song_pictures([{"albumid": number} for number in blank])))
-    return [(tag_music.address("tracks", albums=number, title=album["label"]), album["label"], ", ".join(album["artist"]), album["thumbnail"] or others[number])
+    pictures = album_pictures({number: album["thumbnail"] for number, album in albums.items()})
+    return [(tag_music.address("tracks", albums=number, title=album["label"]), album["label"], ", ".join(album["artist"]), pictures[number])
             for number, album in albums.items()], page, more
 
 
@@ -456,6 +463,8 @@ def grouped_cards(options):
     if group == "artists":
         artists = kodi.call("AudioLibrary.GetArtists", {"properties": ["thumbnail"], "albumartistsonly": False}).get("artists", [])
         own = {artist["artistid"]: artist["thumbnail"] for artist in artists if artist["thumbnail"]}
+    elif group == "albums":
+        own = album_pictures({key: tracks[0]["thumbnail"] for *_, key, tracks in shown if key})
     others = iter(covers([tracks for *_, key, tracks in shown if key not in own]))
     return [(path, name, subtitle, own[key] if key in own else next(others)) for path, name, subtitle, key, _ in shown], page, more
 
@@ -497,11 +506,14 @@ def songs_facts(songs):
 
 
 def listed_tracks(options):
-    """The same of any other list of tracks."""
+    """The same of any other list of tracks, with the picture of an album."""
     songs = sorted_tagged(options)
     shown, page, more = tag_music.paged(songs, page_shown(options))
     own = own_pictures([song["songid"] for song in shown])
-    return ([{**song, "thumbnail": own.get(song["songid"]) or song.get("thumbnail", "")} for song in shown], page, more, songs_facts(songs))
+    facts = songs_facts(songs)
+    if "albums" in options and songs:
+        (facts["cover"],) = album_pictures({songs[0]["albumid"]: songs[0]["thumbnail"]}).values()
+    return [{**song, "thumbnail": own.get(song["songid"]) or song.get("thumbnail", "")} for song in shown], page, more, facts
 
 
 def tagged_tracks(options):
@@ -557,9 +569,10 @@ def newest(count):
     entries = tag_music.entries(tag_music.with_albums(tag_music.scoped_songs(songs, *scope), library_albums(songs)), "albums")
     entries.sort(key=lambda row: tag_music.newest_date(row[2]), reverse=True)
     shown = entries[:count]
-    return [{"label": name, "subtitle": ", ".join(tracks[0].get("albumartist", [])), "thumb": cover,
-             "dbid": key, "path": tag_music.address("tracks", albums=key, title=name)}
-            for (key, name, tracks), cover in zip(shown, covers([tracks for *_, tracks in shown]))]
+    pictures = album_pictures({key: tracks[0]["thumbnail"] for key, _, tracks in shown})
+    return [{"label": name, "subtitle": ", ".join(tracks[0].get("albumartist", [])), "thumb": pictures[key], "dbid": key,
+             "path": tag_music.address("tracks", albums=key, title=name)}
+            for key, name, tracks in shown]
 
 
 def station_list(options):
@@ -637,7 +650,7 @@ def write_head():
         start += bool(label(f"Container({ROWS}).ListItemAbsolute({start}).Property(back)"))
         first = f"Container({ROWS}).ListItemAbsolute({start})"
         artist = label(f"{first}.Artist") if "albums" in options else ""
-        cover = label(f"{first}.Art(thumb)") if "albums" in options else ""
+        cover = label(f"{first}.Property(cover)")
         seconds = int(label(f"{first}.Property(seconds)") or 0)
         total = label(f"{first}.Property(total)")
         clock = f"{seconds // 3600}:{seconds // 60 % 60:02}:{seconds % 60:02}" if seconds else "" if total else label("Container.TotalTime")
@@ -754,20 +767,74 @@ def queue_up(files, shuffled=False, source="", first=0, song_ids=None):
             remember_page(files[0])
         kodi.call("Player.Open", {"item": {"playlistid": QUEUE, "position": place}, "options": {"shuffled": False, **playback.shuffle_options(xbmc.getCondVisibility("Skin.HasSetting(shuffle_from_start)"))}})
         length = queue_size()
+        late, WAITING["filling"] = [], clears
+        WAITING["late"] = late
     if shuffled:
         kodi.call("Player.SetShuffle", {"playerid": PLAYER, "shuffle": True})
         wait_for(lambda: xbmc.getCondVisibility("Playlist.IsRandom(music)"))
     monitor = xbmc.Monitor()
     for start in range(added, len(items), BATCH):
-        # Another length may mean another queue: Kodi tells of an emptied one only a moment later.
-        kodi.wait_for(lambda: queue_size() == length, TOLD_STEPS)
         with SESSION_LOCK:
+            size, first = queue_start()
+            if size != length:  # maybe another queue: Kodi tells of an emptied one only a moment later
+                kodi.wait_for(lambda: WAITING["clears"] != clears, TOLD_STEPS)
             if monitor.abortRequested() or WAITING["clears"] != clears:
                 return
-            batch = items[start:start + BATCH]
-            length = queue_size() + len(batch)
-            kodi.call("Playlist.Add", {"playlistid": QUEUE, "item": batch})
+            length = add_part(items[start:start + BATCH], clears, size, first, late)
+    if WAITING["filling"] == clears:
+        WAITING["filling"] = None
     keep("queue")
+
+
+def queue_start():
+    """The length of the queue and its first song, in one question."""
+    found = kodi.call("Playlist.GetItems", {"playlistid": QUEUE, "properties": ["file"], "limits": {"start": 0, "end": 1}})
+    return found.get("limits", {}).get("total", 0), [item.get("file", "") for item in found.get("items", [])]
+
+
+def place_before(late, size):
+    """Where the next part of a list goes: before the songs that were added to its end meanwhile, None for the end of the queue. When one of them
+    plays, or is the next to play while Kodi looks for the part, the rest follows them: Kodi loses the place of the song that plays when a part goes
+    in before it. In a shuffled queue there is no end, and Kodi loses the order from before the shuffle when songs go into its middle."""
+    if not late or xbmc.getCondVisibility("Playlist.IsRandom(music)"):
+        return None
+    behind = queue.behind([file for file, _ in queue_songs(max(0, size - len(late)), size)], late)
+    if not behind or (waiting_place(size) if queue_waits() else current_place()) >= size - behind - 1:
+        late.clear()
+        return None
+    return size - behind
+
+
+def add_part(items, clears, size, first, late=()):
+    """Adds to a queue of this size with this first song, and tells the new size. Kodi looks for the songs of a call before it adds them. When it
+    plays something else by then, they stand in that queue and go away again. When the other music has not come yet, it takes the whole queue away,
+    and nothing may be removed: that could already be a song of the other music."""
+    place, request = place_before(late, size), {"playlistid": QUEUE, "item": items}
+    if place is None:
+        kodi.call("Playlist.Add", request)
+    else:
+        kodi.call("Playlist.Insert", {**request, "position": place})
+    now = queue_size()
+    if now != size + len(items):  # Kodi leaves out a local file that is gone, or has not told of another queue yet
+        items = [item for item in items if "songid" in item or "://" in item["file"] or xbmcvfs.exists(item["file"])]
+        if now != size + len(items):
+            kodi.wait_for(lambda: WAITING["clears"] != clears, TOLD_STEPS)
+    if WAITING["clears"] != clears:
+        songs = queue_songs()
+        if len(songs) != size + len(items) or [file for file, _ in songs[:1]][:size] != first:
+            kodi.call_each("Playlist.Remove", [{"playlistid": QUEUE, "position": place} for place in queue.taken_back(songs, items)])
+    return now
+
+
+def end_filling():
+    """The list that still goes into the queue stops here. It waits for nothing: `add_part` takes back what comes later."""
+    WAITING["clears"] += 1
+
+
+def open_music(request):
+    """Player.Open for other music than the queue. Kodi reads a whole folder before it answers, and the list goes on when that does not open."""
+    if kodi.call("Player.Open", request) == "OK":
+        end_filling()
 
 
 def queue_items(files, numbers=()):
@@ -856,7 +923,7 @@ def play_directory(shuffled):
     options = {"shuffled": shuffled}
     if shuffled:
         options.update(playback.shuffle_options(xbmc.getCondVisibility("Skin.HasSetting(shuffle_from_start)")))
-    kodi.call("Player.Open", {"item": {"directory": label("Container.FolderPath"), "recursive": True, "media": "music"}, "options": options})
+    open_music({"item": {"directory": label("Container.FolderPath"), "recursive": True, "media": "music"}, "options": options})
 
 
 def play(how=""):
@@ -894,6 +961,7 @@ def play_first():
     remember_page()
     tell(starting="1")
     xbmc.executebuiltin(f"SetFocus({ROWS},{row},absolute)", True)
+    end_filling()
     xbmc.executebuiltin("Action(Select)", True)
     give_focus(button)
     kodi.home().clearProperty("lm.starting")
@@ -923,7 +991,7 @@ def play_folder(how, slot):
     folder = music.folder_of(path)
     if folder:
         remember_source(title, folder)
-        kodi.call("Player.Open", {"item": {"directory": folder, "recursive": True, "media": "music"}, "options": {"shuffled": how == "shuffled"}})
+        open_music({"item": {"directory": folder, "recursive": True, "media": "music"}, "options": {"shuffled": how == "shuffled"}})
 
 
 def shuffle(value=""):
@@ -1192,10 +1260,20 @@ def menu_songs():
              "album": home.getProperty("lm.menu.album"), "cover": home.getProperty("lm.menu.cover")}]
 
 
+def shares_file(file):
+    """Whether the library has several songs of this file, or does not find it by its folder and name."""
+    rules = [{"field": "path", "operator": "is", "value": category_paths.file_folder(file)}, {"field": "filename", "operator": "is", "value": category_paths.file_name(file)}]
+    found = kodi.call("AudioLibrary.GetSongs", {"properties": [], "filter": {"and": rules}, "limits": {"start": 0, "end": 1}})
+    return found.get("limits", {}).get("total") != 1
+
+
 def put(songs, position):
     """Songs into the queue with the tags that are known: Kodi reads a tag only when a song is played, and a queue entry without one shows no title.
-    Kodi finds the part of a file with a cue sheet only by the number of its song. That takes longer, so many songs go in this way only if some share a file."""
-    if all(song.get("songid") for song in songs) and (len(songs) == 1 or len({song["file"] for song in songs}) < len(songs)):
+    Kodi finds the part of a file with a cue sheet only by the number of its song. That takes longer, so many songs go in this way only if some share a file.
+    It also mixes a shuffled queue anew, so there a single song goes in this way only if others of the library share its file."""
+    if all(song.get("songid") for song in songs) and (
+            len({song["file"] for song in songs}) < len(songs)
+            or len(songs) == 1 and (not xbmc.getCondVisibility("Playlist.IsRandom(music)") or shares_file(songs[0]["file"]))):
         items = [{"songid": song["songid"]} for song in songs]
         kodi.call(*(("Playlist.Add", {"playlistid": QUEUE, "item": items}) if position is None else ("Playlist.Insert", {"playlistid": QUEUE, "position": position, "item": items})))
         return
@@ -1332,11 +1410,20 @@ def kept_place(kept):
 
 
 def enqueue(songs, after_current):
-    """Right after the current song or at the end; with nothing playing the songs wait paused on the first."""
+    """Right after the current song or at the end, also at the end of a list that still goes into the queue. The part of it that Kodi looks for comes first."""
     if not songs:
         return
-    files = [song["file"] for song in songs]
     queue_has_come()
+    with SESSION_LOCK:
+        late, size = WAITING["late"], queue_size()
+        add_songs(songs, after_current)
+        if not after_current:
+            late.extend(file for file, _ in queue_songs(size, queue_size()))
+
+
+def add_songs(songs, after_current):
+    """With nothing playing the songs wait paused on the first. In a shuffled queue that a list still goes into they go in with the others: Kodi mixes
+    all of them again with every part."""
     if xbmc.getCondVisibility("PVR.IsPlayingRadio") or queue_waits():
         waiting = int(label("Playlist.Length(music)") or 0)
         at = label("Window(home).Property(lm.queue.at)")
@@ -1354,11 +1441,11 @@ def enqueue(songs, after_current):
         keep("queue")
         return
     at = kodi.call("Player.GetProperties", {"playerid": PLAYER, "properties": ["position"]}).get("position", 0)
-    shuffled = xbmc.getCondVisibility("Playlist.IsRandom(music)")
-    before = queued() if shuffled else []
+    in_order = xbmc.getCondVisibility("Playlist.IsRandom(music)") and (after_current or WAITING["filling"] != WAITING["clears"])
+    before = queued() if in_order else []
     put(songs, at + 1 if after_current else None)
-    if shuffled:
-        wanted = queue.inserted(before, at + 1, files) if after_current else before + files
+    if in_order:
+        wanted = queue.inserted(before, at + 1 if after_current else len(before), [song["file"] for song in songs])
         for first, second in queue.swaps(queued(), wanted):
             kodi.call("Playlist.Swap", {"playlistid": QUEUE, "position1": first, "position2": second})
     keep("queue")
@@ -1380,7 +1467,7 @@ def queue_clear(value=""):
         keep("queue")
         return
     with SESSION_LOCK:
-        WAITING["clears"] += 1
+        end_filling()
         length = int(label("Playlist.Length(music)") or 0)
         kodi.call_each("Playlist.Remove", [{"playlistid": QUEUE, "position": place} for place in queue.upcoming(length, current_place())])
         keep("queue")
@@ -1528,6 +1615,7 @@ def select_row():
     if control == str(ROWS) and label("Container.FolderPath").startswith(tag_music.SONGS):
         number = label(f"Container({ROWS}).ListItem.DBID")
         if not number.isdigit() or not tagged_selection(int(number)):
+            end_filling()
             xbmc.executebuiltin("Action(Select)")
         return
     native_grid = control == str(GRID) and folder_grid()
@@ -1539,6 +1627,7 @@ def select_row():
             xbmc.executebuiltin("PlayerControl(RandomOff)", True)
     if song:
         remember_page(label(f"Container({control}).ListItem.FileNameAndPath"))
+        end_filling()
     if control == str(GRID):
         tell(opening=network_source(label(f"Container({GRID}).ListItem.FolderPath")))
     xbmc.executebuiltin("Action(Select)")
@@ -1555,7 +1644,7 @@ def play_row():
         return
     if home.getProperty("lm.menu.folder"):
         remember_source(home.getProperty("lm.menu.title"), home.getProperty("lm.menu.file"))
-        kodi.call("Player.Open", {"item": {"directory": home.getProperty("lm.menu.file"), "recursive": True, "media": "music"}, "options": {"shuffled": False}})
+        open_music({"item": {"directory": home.getProperty("lm.menu.file"), "recursive": True, "media": "music"}, "options": {"shuffled": False}})
         return
     row = int(home.getProperty("lm.menu.row") or 1) - 1
     if label("Container.FolderPath").startswith(tag_music.SONGS):
@@ -1567,6 +1656,7 @@ def play_row():
     remember_page()
     tell(starting="1")
     xbmc.executebuiltin(f"SetFocus({ROWS},{row},absolute)", True)
+    end_filling()
     xbmc.executebuiltin("Action(Select)", True)
     give_focus(home.getProperty("lm.menu.button") or ROWS)
     home.clearProperty("lm.starting")
@@ -2107,7 +2197,7 @@ def bring_back(kept):
             with SESSION_LOCK:
                 if WAITING["clears"] != clears or not kodi.wait_for(lambda: not music_plays(), STATION_STEPS):  # a station that starts looks like music
                     return
-                kodi.call("Playlist.Add", {"playlistid": QUEUE, "item": items[start:start + FIRST_BATCH]})
+                add_part(items[start:start + FIRST_BATCH], clears, *queue_start())
         with SESSION_LOCK:
             if WAITING["clears"] == clears and not music_plays():
                 put_in_place(kept)

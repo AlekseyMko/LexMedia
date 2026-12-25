@@ -138,6 +138,22 @@ def test_network_source_titles_hide_credentials_and_query():
     assert music.path_title("https://user:password@nas/albums/collection?token=secret") == "collection"
 
 
+@pytest.mark.parametrize("name", ["Album #1", "Who?", "One|Two", "#", "50%23", "a@b?c#d|e"])
+@pytest.mark.parametrize("root", ["/music/", "smb://nas/Music/", "SMB://nas/", "nfs://nas/Music/", "sftp://user:password@nas:22/Music/"])
+def test_a_folder_on_a_disk_or_a_share_has_its_whole_name(root, name):
+    assert music.path_title(f"{root}{name}/") == music.path_title(root + name) == name
+
+
+@pytest.mark.parametrize("address", ["https://nas/Album?token=secret", "http://nas/Album#secret", "https://nas/Album|Authorization=secret", "dav://nas/Album/?token=secret"])
+def test_an_address_that_can_hold_a_password_shows_only_its_name(address):
+    assert music.path_title(address) == "Album"
+
+
+def test_a_share_without_a_folder_has_the_name_of_its_server():
+    assert music.path_title("smb://user:password@nas") == music.path_title("nfs://nas/") == "nas"
+    assert music.path_title("smb://") == "smb"
+
+
 def test_session_safety_for_network_and_local_paths():
     assert music.session_safe("/music/Who? Me.mp3")
     assert music.session_safe("smb://nas/music/song.mp3")

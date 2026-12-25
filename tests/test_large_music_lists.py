@@ -211,6 +211,43 @@ def test_an_album_without_a_cover_takes_the_picture_of_any_of_its_songs(lists):
     assert [row.art["thumb"] for row in lists.rows("albums")] == ["album1.jpg", "song4.jpg", "album3.jpg", "album4.jpg"]
 
 
+@pytest.mark.parametrize("cover, pictures, shown", [
+    ("album.jpg", ["1.jpg", "2.jpg", "3.jpg", "4.jpg"], "album.jpg"), ("", ["1.jpg", "2.jpg", "3.jpg", "4.jpg"], "1.jpg"),
+    ("", ["", "2.jpg", "", "4.jpg"], "2.jpg"), ("", ["", "", "3.jpg", "4.jpg"], "3.jpg"), ("", ["", "", "", ""], "")])
+def test_an_album_has_the_same_picture_on_its_cards_and_on_its_page(lists, monkeypatch, cover, pictures, shown):
+    """The songs stand on the page by their track and in the folder by their file, both in another order than in the library. The last ones, which are
+    alone on the first page and by an artist of their own, have a picture of their own."""
+    area = lists.area
+    pictures = [*pictures, *["last.jpg" if any(pictures) else ""] * 8]
+    monkeypatch.setattr(area, "wait_for", lambda ready: ready())
+    monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda condition: False)
+    monkeypatch.setattr(area, "say", lambda: area.music.texts("en"))
+    artists = [{"artistid": [1], "artist": ["Band"]}, {"artistid": [2], "artist": ["Guest"]}]
+    lists.library([{**song, **artists[n > 3], "album": "Album", "albumid": 1, "cover": cover, "thumbnail": picture, "track": 12 - n, "file": f"/music/{99 - n}.mp3"}
+                   for n, (song, picture) in enumerate(zip(songs(12), pictures))])
+    found = {"albums": lists.opened("albums")[0][1].art["thumb"], "home": area.newest(1)[0]["thumb"],
+             **{f"artist {number}": lists.opened("albums", artists=number)[1][1].art["thumb"] for number in "12"}}
+    for page in (1, 2):
+        rows = lists.opened("tracks", page, albums="1")
+        lists.shown["Container(51).NumItems"] = str(len(rows))
+        for at, (_, item, _) in enumerate(rows):
+            row = f"Container(51).ListItemAbsolute({at})."
+            lists.shown.update({f"{row}Art(thumb)": item.art.get("thumb", ""), **{f"{row}Property({name})": item.properties.get(name, "") for name in ("back", "cover", "total")}})
+        area.page()
+        found[f"page {page}"] = lists.player.getProperty("lm.page.cover")
+    assert found == dict.fromkeys(found, shown)
+
+
+@pytest.mark.parametrize("options, blank", [({"group": "albums"}, 8), ({"group": "albums", "genres": "1"}, 8), ({"group": "tracks", "albums": "1"}, 1)])
+def test_only_albums_without_a_cover_cost_a_question_each(lists, options, blank):
+    library = songs(400)
+    asked = []
+    for cover in ("cover.jpg", ""):
+        lists.library([{**song, "cover": cover} for song in library]).opened(**options)
+        asked.append(len(lists.kodi.asked))
+    assert asked[1] - asked[0] == blank
+
+
 def test_a_genre_whose_newest_songs_have_no_picture_takes_that_of_another(lists):
     library = songs(30)
     for song in library[6:]:

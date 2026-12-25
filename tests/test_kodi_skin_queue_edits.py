@@ -40,7 +40,7 @@ class QueuePlayer:
         self.calls.append(method)
         if method == "Playlist.GetItems":
             limits = params.get("limits", {})
-            return {"items": [{"file": file} for file in self.files[limits.get("start", 0):limits.get("end")]]}
+            return {"items": [{"file": file} for file in self.files[limits.get("start", 0):limits.get("end")]], "limits": {"total": len(self.files)}}
         if method == "Playlist.GetProperties":
             return {"size": len(self.files)}
         if method == "Player.GetProperties":
@@ -90,6 +90,7 @@ def music_area(monkeypatch, tmp_path):
     monkeypatch.setitem(sys.modules, "xbmcgui", ModuleType("xbmcgui"))
     monkeypatch.setitem(sys.modules, "xbmcvfs", SimpleNamespace(translatePath=lambda _: str(tmp_path), exists=lambda _: False))
     area =importlib.import_module(f"{package.__name__}.area_music")
+    player.helper_put = area.put
     monkeypatch.setattr(area, "put", player.put)
     area.keep()
     yield area, player

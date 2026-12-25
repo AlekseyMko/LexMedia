@@ -267,13 +267,21 @@ def test_music_comes_from_the_library_filtered_by_kodi(area):
     module = area.module
     module.show_results("cat")
     assert module.search.present(module.SEARCH_CACHE[2]) == ["movies", "shows", "episodes", "artists", "albums", "songs", "people", "stations"]
-    songs = dict(area.asked)["AudioLibrary.GetSongs"]
+    *_, songs = (params for method, params in area.asked if method == "AudioLibrary.GetSongs" and "albumid" not in params["filter"])
     assert songs["filter"] == {"or": [{"field": "title", "operator": "contains", "value": "cat"}]}
     assert songs["limits"] == {"start": 0, "end": module.search.MUSIC_ROWS}
     rows = {area.props[f"r.{n}.kind"]: (area.props[f"r.{n}.ident"], area.props[f"r.{n}.where"]) for n in range(module.search.ROWS) if area.props.get(f"r.{n}.kind")}
     assert rows["artist"][0] == module.tag_music.address("albums", artists=6, title="Cat Whiskerton")
     assert rows["album"] == (module.tag_music.address("tracks", albums=7, title="Cat album"), "Cat Whiskerton • Music")
     assert rows["song"] == ("8", "Cat Whiskerton • Cat album • Music")
+
+
+@pytest.mark.parametrize("cover, shown", [("album.jpg", "album.jpg"), ("", "song.jpg")])
+def test_a_found_album_has_the_picture_of_its_card_in_music(area, cover, shown):
+    area.library.songs = [{**song(number, f"Cat {number}", album="Cat album", number=6, albumid=7), "cover": cover, "thumbnail": picture} for number, picture in ((8, ""), (9, "song.jpg"))]
+    area.module.show_results("cat")
+    pictures = {area.props[f"r.{row}.kind"]: area.props.get(f"r.{row}.thumb") for row in range(area.module.search.ROWS) if area.props.get(f"r.{row}.kind")}
+    assert pictures["album"] == shown
 
 
 def cat_song(songid, number, file):

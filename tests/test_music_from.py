@@ -1,4 +1,5 @@
 """The line "From ..." of the playing screen: where the queue was loaded from."""
+import threading
 from types import SimpleNamespace
 
 import pytest
@@ -125,6 +126,20 @@ def test_a_song_from_the_search_forgets_the_source_before_it_plays(elsewhere):
     elsewhere.props.update({"r.0.kind": "song", "r.0.ident": "8"})
     elsewhere.module.result("0")
     assert elsewhere.order == [("", "", ""), "Player.Open"]
+
+
+def test_a_song_from_the_search_ends_the_list_that_still_goes_into_the_queue(elsewhere, monkeypatch):
+    """That list ends once the song has started, and the song does not wait for the part that Kodi looks for."""
+    elsewhere.props.update({"r.0.kind": "song", "r.0.ident": "8"})
+    music, seen = elsewhere.music, []
+    clears = music.WAITING["clears"]
+    monkeypatch.setattr(elsewhere.module.kodi, "call", lambda method, params: seen.append((method, music.WAITING["clears"])) or "OK")
+    searching = threading.Thread(target=elsewhere.module.result, args=("0",))
+    with music.SESSION_LOCK:
+        searching.start()
+        searching.join(5)
+        assert seen == [("Player.Open", clears)] and music.WAITING["clears"] == clears + 1
+    searching.join(5)
 
 
 @pytest.mark.parametrize("command", ["playlist_play", "playlist_shuffle"])

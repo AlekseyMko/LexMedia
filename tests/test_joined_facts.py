@@ -30,8 +30,9 @@ def written(text, known, facts):
 
 
 def holds(condition, facts, known):
-    condition = re.sub(r"\$EXP\[(lm_list_\w+)\]", lambda asked: str(holds(known[asked[1]], facts, known)), condition)
+    condition = re.sub(r"\$EXP\[(lm_list_\w+|lm_full_date)\]", lambda asked: str(holds(known[asked[1]], facts, known)), condition)
     condition = re.sub(r"String\.IsEmpty\(([\w.()]+?)\)(?=[\s\]]|$)", lambda asked: str(not facts.get(asked[1])), condition)
+    condition = re.sub(r"String\.Contains\((ListItem\.\w+),(.)\)", lambda asked: str(asked[2] in facts.get(asked[1], "")), condition)
     condition = condition.replace("ListItem.IsFolder", "False").replace("String.IsEqual(ListItem.DBTYPE,episode)", str("ListItem.Episode" in facts))
     condition = condition.replace("Integer.IsGreater(ListItem.Duration(secs_total),0)", str("ListItem.Duration(m)" in facts))
     condition = re.sub(r"(?:String\.IsEqual|Integer\.IsGreater)\([\w.()]+,[\w .-]+\)|Skin\.\w+\(\w+\)|\$EXP\[\w+\]", "False", condition)
@@ -75,8 +76,21 @@ def test_a_dot_stands_only_between_two_facts(skin_built, name):
     known = variables(skin_built)
     text = line(skin_built, known, window, mark)
     for present in itertools.product((True, False), repeat=len(fields)):
-        facts = {field: f"fact{number}" for number, field in enumerate(fields) if present[number]}
+        facts = {field: f"fact-{number}" for number, field in enumerate(fields) if present[number]}
         if "ListItem.Duration" in facts:
             facts["ListItem.Duration(m)"] = facts["ListItem.Duration"]
         parts = [part.strip() for part in re.split(r"[·•]", written(text, known, facts))]
         assert len(parts) == max(1, sum(present)) and (all(parts) or not any(present)), (present, parts)
+
+
+@pytest.mark.parametrize("heading, names", [("LM_MusicInfoSong", ["Band", "Album"]), ("LM_MusicInfoAlbum", ["Band"])])
+@pytest.mark.parametrize("genre", ["Jazz", ""])
+@pytest.mark.parametrize("year, date, first, second", [
+    ("2004", "2004", "2004", ""), ("2004", "", "2004", ""), ("2004", "12/05/2004", "", "12/05/2004"), ("2004", "05/2004", "", "05/2004"), ("", "", "", ""),
+    ("2004", "12.05.2004", "", "12.05.2004"), ("2004", "2004-05-12", "", "2004-05-12"), ("2004", "20040512", "2004", "")])
+def test_track_information_says_when_the_music_came_out_once(skin_built, heading, names, genre, year, date, first, second):
+    """Kodi gives the year as the release date when it knows no more, and the bare digits of a date that it cannot read."""
+    known = variables(skin_built)
+    facts = {"ListItem.Artist": "Band", "ListItem.Album": "Album", "ListItem.Genre": genre, "ListItem.Year": year, "ListItem.ReleaseDate": date}
+    lines = [written(f"$VAR[{name}]", known, facts) for name in (heading, "LM_MusicInfoFacts")]
+    assert lines == [" · ".join(filter(None, parts)) for parts in ([*names, first], [genre, second])]

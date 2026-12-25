@@ -80,8 +80,9 @@ class Library:
         return {"albums": [{"albumid": number, "displayartist": f"Shown {number}", "thumbnail": f"album{number}.jpg" if number % 3 else ""} for number in names]}
 
     def songs_answered(self):
-        """How many songs Kodi was asked for at most, by question."""
-        return [params["limits"]["end"] - params["limits"]["start"] for method, params in self.asked if method == "AudioLibrary.GetSongs" and "limits" in params]
+        """How many songs Kodi was asked for at most, by question about the whole library."""
+        return [params["limits"]["end"] - params["limits"]["start"] for method, params in self.asked
+                if method == "AudioLibrary.GetSongs" and "limits" in params and "albumid" not in params.get("filter", {})]
 
 
 def track(number, album, date, file="", name=None, artist="Band"):
@@ -127,9 +128,9 @@ def expected(area, count):
     entries = area.tag_music.entries(list(first.values()), "albums")
     entries.sort(key=lambda row: max(song["dateadded"] for song in row[2]), reverse=True)
     shown = entries[:count]
-    return [{"label": name, "subtitle": ", ".join(tracks[0]["albumartist"]), "thumb": cover, "dbid": key,
-             "path": area.tag_music.address("tracks", albums=key, title=name)}
-            for (key, name, tracks), cover in zip(shown, area.covers([tracks for *_, tracks in shown]))]
+    pictures = area.album_pictures({key: tracks[0]["thumbnail"] for key, _, tracks in shown})
+    return [{"label": name, "subtitle": ", ".join(tracks[0]["albumartist"]), "thumb": pictures[key], "dbid": key, "path": area.tag_music.address("tracks", albums=key, title=name)}
+            for key, name, tracks in shown]
 
 
 def test_a_large_library_is_asked_only_for_its_newest_songs(home):

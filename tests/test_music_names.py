@@ -184,7 +184,7 @@ def test_the_file_is_written_when_search_opens_and_not_again_after_a_play(area):
     area.library.changes["songsmodified"] = "2026-03-03 10:00:00"
     area.calls.clear()
     module.find("open")
-    assert not [method for method in area.calls if method in ("AudioLibrary.GetProperties", "AudioLibrary.GetSongs")]
+    assert "AudioLibrary.GetProperties" not in area.calls and len(asked_for_songs(area)) == 1
     module.build_names()
     assert len(asked_for_songs(area)) == 1
 
@@ -441,7 +441,7 @@ def test_an_older_file_is_searched_while_the_new_one_is_built(area, monkeypatch)
     library.changes["librarylastupdated"] = "2026-03-03 10:00:00"
     module.find("open")
     assert area.builtins == [module.BUILD_NAMES] and area.names()
-    assert not [params for method, params in area.asked if method == "AudioLibrary.GetSongs" and "filter" in params]
+    assert not [params for method, params in area.asked if method == "AudioLibrary.GetSongs" and params.get("filter", {"albumid": 7}) != {"albumid": 7}]
     module.only("songs")
     assert [area.props[f"r.{row}.name"] for row in range(2)] == ["Cat song", ""]
     module.build_names()

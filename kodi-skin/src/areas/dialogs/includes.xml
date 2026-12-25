@@ -344,9 +344,10 @@
 		<value condition="String.IsEqual(ListItem.DBType,album)">$VAR[LM_MusicInfoAlbum]</value>
 		<value>$VAR[LM_MusicInfoSong]</value>
 	</variable>
-[[joined_variables('LM_MusicInfoAlbum', ' · ', 'ListItem.Artist', 'ListItem.Year')]]
-[[joined_variables('LM_MusicInfoSong', ' · ', 'ListItem.Artist', 'ListItem.Album', 'ListItem.Year')]]
-[[joined_variables('LM_MusicInfoFacts', ' · ', 'ListItem.Genre', 'ListItem.Mood', 'ListItem.ReleaseDate')]]
+	<expression name="lm_full_date">String.Contains(ListItem.ReleaseDate,/) | String.Contains(ListItem.ReleaseDate,.) | String.Contains(ListItem.ReleaseDate,-)</expression>
+[[joined_variables('LM_MusicInfoAlbum', ' · ', 'ListItem.Artist', ('ListItem.Year', '', '!$EXP[lm_full_date]'))]]
+[[joined_variables('LM_MusicInfoSong', ' · ', 'ListItem.Artist', 'ListItem.Album', ('ListItem.Year', '', '!$EXP[lm_full_date]'))]]
+[[joined_variables('LM_MusicInfoFacts', ' · ', 'ListItem.Genre', 'ListItem.Mood', ('ListItem.ReleaseDate', '', '$EXP[lm_full_date]'))]]
 	<variable name="LM_MusicInfoText">
 		<value condition="String.IsEqual(ListItem.DbType,song)">$INFO[ListItem.Comment]</value>
 		<value condition="String.IsEqual(ListItem.DbType,album)">$INFO[ListItem.Property(Album_Description)]</value>

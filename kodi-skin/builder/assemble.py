@@ -90,12 +90,13 @@ def joined_values(info, separator, before, suffix="", when=""):
 
 
 def joined_variables(name, separator, *facts):
-    """The variable `name` with these facts in one line, a separator between those that are there. A fact is an info or (info, suffix)."""
-    facts = [fact if isinstance(fact, tuple) else (fact, "") for fact in facts]
+    """The variable `name` with these facts in one line, a separator between those that are there. A fact is an info, (info, suffix) or
+    (info, suffix, when), which only the last one can be: the facts after it do not look at its condition."""
+    facts = [(*fact, "")[:3] if isinstance(fact, tuple) else (fact, "", "") for fact in facts]
     parts = "".join(f"$VAR[{name}_{number}]" for number in range(2, len(facts) + 1))
     lines = [f'\t<variable name="{name}">', f"\t\t<value>$INFO[{facts[0][0]},,{facts[0][1]}]{parts}</value>", "\t</variable>"]
-    for number, (info, suffix) in enumerate(facts[1:], 2):
-        lines += [f'\t<variable name="{name}_{number}">', joined_values(info, separator, [earlier for earlier, _ in facts[:number - 1]], suffix), "\t</variable>"]
+    for number, (info, suffix, when) in enumerate(facts[1:], 2):
+        lines += [f'\t<variable name="{name}_{number}">', joined_values(info, separator, [earlier for earlier, *_ in facts[:number - 1]], suffix, when), "\t</variable>"]
     return "\n".join(lines)
 
 

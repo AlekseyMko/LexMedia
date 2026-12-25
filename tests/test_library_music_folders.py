@@ -144,6 +144,9 @@ def test_new_albums_on_home_ask_only_for_the_pictures_they_show(music_area, monk
     asked, pictures = [], []
 
     def call(method, params):
+        if method == "AudioLibrary.GetSongs" and params["properties"] == ["thumbnail"]:
+            pictures.append(params["filter"])
+            return {"songs": [{"songid": 18, "thumbnail": ""}, {"songid": 19, "thumbnail": "own19.jpg"}]}
         if method == "AudioLibrary.GetSongs":
             asked.append(params["properties"])
             return {"songs": songs}
@@ -153,12 +156,11 @@ def test_new_albums_on_home_ask_only_for_the_pictures_they_show(music_area, monk
 
     configured(area, monkeypatch, {})
     monkeypatch.setattr(area.kodi, "call", call)
-    monkeypatch.setattr(area, "own_pictures", lambda songids: pictures.append(songids) or {19: "own19.jpg", 16: "own16.jpg"})
     cards = area.newest(3)
     assert [(card["label"], card["subtitle"], card["thumb"]) for card in cards] == [
         ("Album 10", "Band 10", "album10.jpg"), ("Album 09", "", "own19.jpg"), ("Album 08", "Band 8", "album8.jpg")]
     assert cards[0]["path"] == area.tag_music.address("tracks", albums=10, title="Album 10")
-    assert "thumbnail" not in asked[0] and pictures == [[18], [19]]
+    assert "thumbnail" not in asked[0] and pictures == [{"albumid": 9}]
 
 
 def test_selecting_the_source_again_brings_its_songs_back(music_area, monkeypatch):
@@ -189,7 +191,7 @@ def test_a_large_library_without_artwork_needs_few_calls(music_area, monkeypatch
     monkeypatch.setattr(area.kodi, "call_each", call_each, raising=False)
     cards = [row for row in area.tagged_grid({"group": group}) if "more" not in row[1].properties]
     assert len(cards) == {"genres": 40}.get(group, area.tag_music.PAGE) and {card.art["thumb"] for _, card, _ in cards} == {""}
-    assert "AudioLibrary.GetSongDetails" in calls and len(calls) < 40
+    assert ("AudioLibrary.GetSongDetails" in calls) == (group != "albums") and len(calls) < 40
 
 
 @pytest.fixture
