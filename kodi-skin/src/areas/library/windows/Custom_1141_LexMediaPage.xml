@@ -17,11 +17,14 @@
 			<texturenofocus/>
 			<label/>
 			<include content="LM_PageBack"/>
-			<onup>5000</onup>
-			<ondown>5000</ondown>
+			<onup condition="$EXP[lm_page_failed]">9980</onup>
+			<onup condition="!$EXP[lm_page_failed]">5000</onup>
+			<ondown condition="$EXP[lm_page_failed]">9980</ondown>
+			<ondown condition="!$EXP[lm_page_failed]">5000</ondown>
 			<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
 			<onleft>9000</onleft>
-			<onright>5000</onright>
+			<onright condition="$EXP[lm_page_failed]">9980</onright>
+			<onright condition="!$EXP[lm_page_failed]">5000</onright>
 		</control>
 		<control type="group">
 			<visible>[$EXP[lm_page_title] | [String.IsEqual(Window(home).Property(lm.p.kind),set) + !String.IsEmpty(Window(home).Property(lm.p.fanart))]] + !$EXP[lm_page_failed]</visible>
@@ -58,7 +61,7 @@
 			<control type="group" id="5800">
 				<visible>$EXP[lm_page_title] + !$EXP[lm_page_failed]</visible>
 				<control type="grouplist" id="8300">
-					<left>{{80}}</left>
+					<left>{{88}}</left>
 					<top>{{HERO_TOP}}</top>
 					<width>{{1200}}</width>
 					<height>{{700}}</height>
@@ -69,7 +72,6 @@
 					</repeat>
 					<animation effect="fade" start="100" end="0" time="240" tween="cubic" easing="inout" condition="!$EXP[lm_at_title]">Conditional</animation>
 					<control type="group" id="8315">
-						<left>{{8}}</left>
 						<width>{{720}}</width>
 						<height>{{30}}</height>
 						<visible>!String.IsEmpty(Window(home).Property(lm.p.part))</visible>
@@ -84,7 +86,6 @@
 						</control>
 					</control>
 					<control type="group" id="8320">
-						<left>{{8}}</left>
 						<width>{{720}}</width>
 						<height>{{36}}</height>
 						<control type="label">
@@ -98,7 +99,6 @@
 						</control>
 					</control>
 					<control type="group" id="8330">
-						<left>{{8}}</left>
 						<width>{{720}}</width>
 						<height>{{36}}</height>
 						<visible>!String.IsEmpty(Window(home).Property(lm.p.score)) | !String.IsEmpty(Window(home).Property(lm.p.critics))</visible>
@@ -127,7 +127,6 @@
 					</control>
 					<repeat n="1..3">
 					<control type="group" id="[[8340 + n]]">
-						<left>{{8}}</left>
 						<width>{{720}}</width>
 						<height>{{12 + 20*n}}</height>
 						<visible>String.IsEqual(Window(home).Property(lm.p.plot.count),[[n]])</visible>
@@ -142,7 +141,6 @@
 					</control>
 					</repeat>
 					<control type="group" id="8350">
-						<left>{{8}}</left>
 						<width>{{200}}</width>
 						<height>{{30}}</height>
 						<visible>!String.IsEmpty(Window(home).Property(lm.p.plot.cut))</visible>
@@ -153,7 +151,6 @@
 						</include>
 					</control>
 					<control type="group" id="8360">
-						<left>{{8}}</left>
 						<width>{{1192}}</width>
 						<height>{{68}}</height>
 						<control type="grouplist" id="810">
@@ -212,7 +209,6 @@
 						</control>
 					</control>
 					<control type="group" id="8370">
-						<left>{{8}}</left>
 						<width>{{1192}}</width>
 						<height>{{12 + 20}}</height>
 						<visible>!String.IsEmpty(Window(home).Property(lm.p.picture))</visible>

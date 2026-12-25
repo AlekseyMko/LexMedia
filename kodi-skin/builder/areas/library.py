@@ -111,7 +111,7 @@ def page_ways():
              "similar": ((870, "$EXP[lm_has_similar]"),), "facts": facts}
     above = below | {"episodes": ((860, "$EXP[lm_has_episodes]"), (820, "$EXP[lm_has_seasons]"))}
     order, own = ("episodes", "cast", "set", "similar", "facts"), {"episodes": 860, "cast": 880, "set": 875, "similar": 870}
-    ways = [("Above_title", ARROW,((801, "!String.IsEmpty(Window(home).Property(lm.p.plot.cut))"),)),
+    ways = [("Above_title", ARROW, ((801, "!String.IsEmpty(Window(home).Property(lm.p.plot.cut))"),)),
             ("Below_title", 802, sum((below[part] for part in order), ()) + ((8000, "Player.HasAudio"),))]
     for at, part in enumerate(order[:-1]):
         ways.append((f"Below_{part}", own[part], sum((below[other] for other in order[at + 1:]), ()) + ((8000, "Player.HasAudio"),)))
@@ -167,7 +167,7 @@ HEADS = {
                   buttons=(Button(523, "Dashboard", "LexMedia(radio_view,50)", rest="$VAR[LM_RadioTint_523]"),
                            Button(520, "SetListAll", "LexMedia(radio_view,51)", rest="$VAR[LM_RadioTint_520]"))),
     "page": Head(name="$INFO[Window(home).Property(lm.p.name)]", below="SetFocus($VAR[LM_Below_back])",
-                 back=Back(focus=(("$EXP[lm_page_title]", "SetProperty(lm.row,title,home)"), ("!$EXP[lm_page_title]", "SetProperty(lm.row,header,home)"))),
+                 back=Back(click="SetProperty(lm.row,$VAR[LM_PageTop],home)", then="SetFocus(9990)", focus="SetProperty(lm.row,$VAR[LM_ArrowRow],home)"),
                  tap=(("$EXP[lm_below_hero]", "SetFocus(802)"),)),
     "editor": Head(name="$LOCALIZE[31287]", below="SetFocus($VAR[LM_Below_editor])", remember_bar="true",
                    buttons=(Button(1401, "Check", "LexMedia(edit_save)", busy="!String.IsEmpty(Window(home).Property(lm.ed.saving))",
@@ -188,7 +188,7 @@ def library_sheet_rows(digits):
     return [(row, *SHEET_LIBRARIES[row], ids[at - 1] if at else "noop", ids[at + 1] if at + 1 < len(ids) else "noop") for at, row in enumerate(ids)]
 
 
-NAMES = {"HERO_TOP": HERO_TOP, "UNDER_HEADER": UNDER_HEADER, "hero_slides": hero_slides, "GRID_SLID": f"[{grid_slid('person', 910)} | {grid_slid('set', 920)}]","ROWS_OUT": ROWS_OUT, "library_sheet_rows": library_sheet_rows,"PAGE_WAYS": page_ways(), "HERO_TOP": HERO_TOP, "UNDER_HEADER": UNDER_HEADER, "hero_slides": hero_slides,"BY_TITLE": any_library("[String.IsEmpty(Skin.String(sort_%s)) | String.IsEqual(Skin.String(sort_%s),sorttitle)]"),
+NAMES = {"HERO_TOP": HERO_TOP, "UNDER_HEADER": UNDER_HEADER, "hero_slides": hero_slides, "GRID_SLID": f"[{grid_slid('person', 910)} | {grid_slid('set', 920)}]", "ROWS_OUT": ROWS_OUT, "library_sheet_rows": library_sheet_rows, "PAGE_WAYS": page_ways(), "BY_TITLE": any_library("[String.IsEmpty(Skin.String(sort_%s)) | String.IsEqual(Skin.String(sort_%s),sorttitle)]"),
          "LIBRARY_LIST": any_library("[String.IsEqual(Skin.String(view_%s),list) | [String.IsEmpty(Skin.String(view_%s)) + Skin.HasSetting(library_list)]]"),
          "FILLED_LISTS": FILLED_LISTS,
          "SORTED": any_library("!String.IsEmpty(Skin.String(sort_%s))"),

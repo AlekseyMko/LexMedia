@@ -139,8 +139,15 @@ def test_a_result_of_the_search_hands_its_name_over(area, opened, monkeypatch):
 
 @pytest.mark.parametrize("item, name", [({"type": "movie", "id": 1, "title": "Cat movie"}, "Cat movie"),
                                         ({"type": "episode", "id": 4, "title": "Cat episode", "showtitle": "Cat show"}, "Cat show")])
-def test_a_row_of_the_folders_hands_its_name_over(area, opened, item, name):
-    assert area.module.page_name(item) == name
+def test_a_row_of_the_folders_hands_its_name_over(area, opened, monkeypatch, item, name):
+    monkeypatch.setattr(area.module, "tree_state", lambda _: {"rows": [{"item": item, "folder": False}]})
+    area.module.open_row(0)
+    assert opened == [(item["type"], str(item["id"]), name)]
+
+
+def test_the_show_in_the_menu_of_an_episode_hands_its_name_over(area, opened):
+    area.module.act("series", {"tvshowid": 3, "showtitle": "Cat show"}, "episode", 4)
+    assert opened == [("tvshow", "3", "Cat show")]
 
 
 # from a row of Kodi to the helper
@@ -148,7 +155,8 @@ def test_a_row_of_the_folders_hands_its_name_over(area, opened, item, name):
 def test_every_card_that_opens_a_page_sends_the_name(skin_out):
     import re
     asked = {call for file in skin_out.rglob("*.xml") for call in re.findall(r"NotifyAll\(script\.lexmedia,ok[^<\"]*", file.read_text())}
-    assert asked
+    asked |= {call for file in skin_out.rglob("DialogVideoInfo.xml") for call in re.findall(r"NotifyAll\(script\.lexmedia,info[^<\"]*", file.read_text())}
+    assert len([call for call in asked if ",info" in call]) == 1 and len(asked) > 1
     for call in asked:
         assert call.endswith(("\ufdd0$ESCVAR[LM_PageName])", "\ufdd0$ESCINFO[ListItem.Label])")), call
 

@@ -806,6 +806,16 @@
 		<value condition="$EXP[lm_bar]">8000</value>
 		<value>$INFO[System.CurrentControlID]</value>
 	</variable>
+	<variable name="LM_PageTop">
+		<description>What lm.row is at the top of the page.</description>
+		<value condition="$EXP[lm_page_title]">title</value>
+		<value>header</value>
+	</variable>
+	<variable name="LM_ArrowRow">
+		<description>What lm.row becomes as the arrow gets the focus: the pointer only passes over it, and the page stays as it is.</description>
+		<value condition="$EXP[lm_pointer]">$INFO[Window(home).Property(lm.row)]</value>
+		<value>$VAR[LM_PageTop]</value>
+	</variable>
 	<expression name="lm_at_title">String.IsEqual(Window(home).Property(lm.row),title)</expression>
 	<expression name="lm_below_hero">[$EXP[lm_page_title]] + !$EXP[lm_page_failed] + !$EXP[lm_at_title]</expression>
 	<expression name="lm_grid_slid">[[GRID_SLID]]</expression>

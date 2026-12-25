@@ -106,18 +106,11 @@ ARROW = 9980  # the arrow back, the same on every page
 
 @dataclass(frozen=True)
 class Back:
-    """The arrow back at the left of a header. left: what Left does, step by step; focus: ((condition, action), ...) as it gets the focus, beside what every control of a header does."""
+    """The arrow back at the left of a header. left: where Left leads; focus: what is done as it gets the focus, beside what every control of a header does."""
     click: str = "SetFocus(9990)"
-    left: tuple = ("SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)", "9000")
-    focus: tuple = ()
-
-    @property
-    def left_first(self):
-        return self.left[:-1]
-
-    @property
-    def left_last(self):
-        return self.left[-1]
+    then: str = "noop"
+    left: str = "9000"
+    focus: str = "noop"
 
 
 @dataclass(frozen=True)

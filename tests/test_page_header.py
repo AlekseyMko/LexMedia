@@ -8,12 +8,12 @@ from builder.assemble import names
 from builder.template import SCALE, fill
 from test_kodi_skin_appearance import TITLE
 from test_kodi_skin_appearance import width as width_of_text
+from test_home_focus_after_menu import value
 from test_kodi_skin_next_episode import window
 from test_listening_bar_skin import holds
 
 SHARED = Path(__file__).resolve().parents[1] / "kodi-skin/src/areas/shared/includes.xml"
 PAGE, EDITOR = "Custom_1141_LexMediaPage.xml", "Custom_1144_LexMediaEdit.xml"
-MENU = ["SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)", "9000"]
 PLACE = ("left", "top", "width", "height")
 
 
@@ -102,8 +102,8 @@ def test_the_arrow_is_a_round_button_like_the_others(page):
 @pytest.mark.parametrize("file", [PAGE, EDITOR])
 def test_the_arrow_goes_back_and_to_the_menu(skin_built, file):
     arrow = control(window(skin_built, file), 9980)
-    assert ways(arrow, "onclick") == ["SetFocus(9990)"]
-    assert ways(arrow, "onleft") == MENU and ways(arrow, "onup") == []
+    assert ways(arrow, "onclick")[-1] == "SetFocus(9990)"
+    assert ways(arrow, "onleft") == ["9000"] and ways(arrow, "onup") == []
     assert "ClearProperty(lm.menu,home)" in ways(arrow, "onfocus")
 
 
@@ -114,8 +114,24 @@ def test_right_of_the_arrow_is_the_first_button_or_nothing(page, editor):
 
 
 @pytest.mark.parametrize("facts, row", [((FILM,), "title"), ((SHOW,), "title"), ((EPISODE,), "title"), ((PERSON,), "header"), ((SET,), "header")])
-def test_the_arrow_brings_the_hero_back(page, facts, row):
-    assert [way for way in ways(control(page, 9980), "onfocus", *facts) if "lm.row" in way] == [f"SetProperty(lm.row,{row},home)"]
+def test_the_arrow_brings_the_hero_back(skin_built, page, facts, row):
+    """Back asks lm.row where the viewer stands: from an episode or a film of a collection it would go to the first one, so the click says it too."""
+    top = "SetProperty(lm.row,$VAR[LM_PageTop],home)"
+    assert value(skin_built, "Library", "LM_PageTop", *facts) == row
+    assert [way for way in ways(control(page, 9980), "onfocus") if "lm.row" in way] == ["SetProperty(lm.row,$VAR[LM_ArrowRow],home)"]
+    assert value(skin_built, "Library", "LM_ArrowRow", *facts) == row
+    assert ways(control(page, 9980), "onclick") == [top, "SetFocus(9990)"]
+
+
+def test_the_pointer_over_the_arrow_moves_nothing(skin_built):
+    assert value(skin_built, "Library", "LM_ArrowRow", FILM, "Window.IsVisible(99)") == "$INFO[Window(home).Property(lm.row)]"
+
+
+def test_down_from_a_page_that_failed_reaches_the_arrow(page):
+    """Its focus waits on a button that shows nothing."""
+    waits = control(page, 9991)
+    for way in ("onup", "ondown", "onright"):
+        assert ways(waits, way) == ["9980"] and ways(waits, way, READ) == ["5000"]
 
 
 @pytest.mark.parametrize("file, below, right", [(PAGE, "SetFocus($VAR[LM_Below_back])", "9980"), (EDITOR, "SetFocus($VAR[LM_Below_editor])", "1401")])
@@ -325,12 +341,11 @@ def given(use):
 def test_a_page_says_what_its_arrow_does():
     from builder.areas.shared import Back, Head
     head = drawn(Head(name="Name", below="50", leave="SetProperty(way,down,home)",
-                      back=Back(click="Action(Back)", left=("Action(Left)",), focus=(("true", "SetProperty(a,b,home)"),))))
+                      back=Back(click="Action(Back)", then="SetFocus(1)", left="Action(Left)", focus="SetProperty(a,b,home)")))
     arrow, = head.findall("include[@content='LM_RoundButton']")
     values = given(arrow)
-    assert (values["id"], values["click"], values["prev"], values["next"], values["up"], values["down"], values["leave"]) == (
-        "9980", "Action(Back)", "Action(Left)", "noop", "noop", "50", "SetProperty(way,down,home)")
-    assert not arrow.findall("onleft") and [(way.get("condition"), way.text) for way in arrow.findall("onfocus")] == [("true", "SetProperty(a,b,home)")]
+    assert (values["id"], values["click"], values["then"], values["prev"], values["next"], values["up"], values["down"], values["leave"], values["focus"]) == (
+        "9980", "Action(Back)", "SetFocus(1)", "Action(Left)", "noop", "noop", "50", "SetProperty(way,down,home)", "SetProperty(a,b,home)")
     assert not head.findall("control[@type='image']") and len(head.findall("control[@type='grouplist']")) == 1, "no chips and no fades of chips"
 
 

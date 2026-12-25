@@ -1255,7 +1255,6 @@
 					<texturenofocus colordiffuse="$PARAM[rest]">lexmedia/circle.png</texturenofocus>
 					<label/>
 					<enable>$PARAM[enabled]</enable>
-					<nested/>
 					<onleft>$PARAM[prev]</onleft>
 					<onright>$PARAM[next]</onright>
 					<include content="LM_PageBack"/>
@@ -1408,19 +1407,15 @@
 			<param name="left">{{HEADER.left}}</param>
 			<param name="top">{{HEADER.top}}</param>
 			<param name="icon">lexmedia/icons/ArrowBack.png</param>
-			<param name="prev">[[back.left_last]]</param>
+			<param name="prev">[[back.left]]</param>
 			<param name="next">[[head.first_button]]</param>
 			<param name="up">noop</param>
 			<param name="down">[[head.below]]</param>
 			<param name="remember_bar">[[head.remember_bar]]</param>
 			<param name="leave">[[head.leave]]</param>
 			<param name="click">[[back.click]]</param>
-			<repeat step="back.left_first">
-			<onleft>[[step]]</onleft>
-			</repeat>
-			<repeat when,action="back.focus">
-			<onfocus condition="[[when]]">[[action]]</onfocus>
-			</repeat>
+			<param name="then">[[back.then]]</param>
+			<param name="focus">[[back.focus]]</param>
 		</include>
 		<control type="label">
 			<left>{{HEADER.name_left}}</left>

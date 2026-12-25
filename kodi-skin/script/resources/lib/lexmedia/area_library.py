@@ -30,8 +30,8 @@ SEASONS = 30
 WAIT_STEPS, WAIT_STEP_MS = 60, 25
 REPEAT_GAP_MS = 120
 FIRST_REPEAT_MS = (400, 950)
-PAGE_FIELDS = ("fanart", "info","score", "critics", "plot", "plot.cut", "plot.whole", "plot.count", "picture", "sound", "words", "trailer", "file",
-               "watched", "similar", "cast", "facts", "poster", "role", "count", "row", "titles", "shows", "part", "play","started",
+PAGE_FIELDS = ("fanart", "info", "score", "critics", "plot", "plot.cut", "plot.whole", "plot.count", "picture", "sound", "words", "trailer", "file",
+               "watched", "similar", "cast", "facts", "poster", "role", "count", "row", "titles", "shows", "part", "play", "started",
                "failed", "retry", "set", "set.name", "empty", "loaded")
 BRIEF = ["title", "year", "genre", "art", "playcount", "resume", "director", "set", "file", "runtime"]
 MOVIE = [*BRIEF, "setid", "mpaa", "ratings", "plot", "streamdetails", "studio", "trailer", "cast"]
@@ -1004,7 +1004,7 @@ def describe_episode(page, say, faces, put):
         return
     art = item["art"]
     shown = {**item, "title": item["showtitle"], "genre": [],
-             "art": {"fanart":art.get("thumb") or art.get("tvshow.fanart")}}
+             "art": {"fanart": art.get("thumb") or art.get("tvshow.fanart")}}
     describe_title(shown, say, faces, put)
     put("p.part", item["title"])
     place_in_show = titles.episode_code(item["season"], item["episode"], kodi.spoken())

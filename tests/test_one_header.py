@@ -548,3 +548,12 @@ def test_the_two_pieces_of_a_chip_leave_no_line_between_them(name, end):
     start, rest = pieces[f"{name}_start"], pieces[f"{name}_{end}"]
     middle = start.shape[0] // 2
     assert start[middle, -1] == rest[middle, start.shape[1] - 1] == 1 and rest[middle, start.shape[1] - 2] == 0
+
+
+def test_what_is_nested_in_an_include_stands_where_kodi_puts_it(skin_out):
+    """Kodi looks for <nested/> among the controls of an include and right inside them, no deeper."""
+    for file in skin_out.rglob("Includes_LexMedia_*.xml"):
+        for include in ET.parse(file).getroot().iter("include"):
+            for definition in include.findall("definition"):
+                filled = {node for one in definition for node in (one, *one) if node.tag == "nested"}
+                assert set(definition.iter("nested")) == filled, include.get("name")

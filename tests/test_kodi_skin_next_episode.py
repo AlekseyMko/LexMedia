@@ -1483,7 +1483,8 @@ def test_the_page_below_takes_no_focus_from_the_page_of_the_next_episode(kodi, m
 # what the skin does without the helper
 
 def window(built, name):
-    """The window with its includes in place, as Kodi has it once it has read the skin."""
+    """The window with its includes in place, as Kodi has it once it has read the skin. Kodi fills <nested/> among the controls of an include and right
+    inside one of them, and leaves a deeper one alone."""
     includes = {node.get("name"): node for file in (built / "xml").glob("Includes*.xml") for node in ET.parse(file).getroot().findall("include") if node.get("name")}
 
     def brought(include):
@@ -1492,20 +1493,20 @@ def window(built, name):
     def filled(text, given):
         return re.sub(r"\$PARAM\[(\w+)\]", lambda found: given.get(found[1], ""), text or "")
 
-    def resolved(node, given, nested):
+    def resolved(node, given, nested, depth=0):
         out = []
         for one in node:
             if one.tag == "nested":
-                out += nested
+                out += nested if depth < 2 else []
             elif one.tag == "include" and (body := brought(one)) is not None:
                 own = {**{param.get("name"): param.text for param in body.findall("param")}, **{param.get("name"): filled(param.text, given) for param in one.findall("param")}}
-                inside = resolved([child for child in one if child.tag != "param"], given, nested)
+                inside = resolved([child for child in one if child.tag != "param"], given, nested, depth)
                 defined = body.find("definition")
                 out += resolved(body if defined is None else defined, own, inside)
             else:
                 copy = ET.Element(one.tag, {name: filled(value, given) for name, value in one.attrib.items()})
                 copy.text = filled(one.text, given)
-                copy.extend(resolved(one, given, nested))
+                copy.extend(resolved(one, given, nested, depth + 1))
                 out.append(copy)
         return out
     return resolved([ET.parse(built / "xml" / name).getroot()], {}, [])[0]
