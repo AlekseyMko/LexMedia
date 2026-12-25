@@ -10,6 +10,7 @@ SHELF_GAP = 12
 HOME_FOOTER = 15
 HOME_PLAYER_OFFSET = MINI_HEIGHT - HOME_FOOTER - FOCUS_ROOM
 FONTS = {}
+HEADS = {}
 
 
 def shelf_height(card_height):

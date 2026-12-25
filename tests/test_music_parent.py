@@ -23,15 +23,15 @@ def test_playlist_header_has_distinct_navigation_ids_including_spacers():
     assert all(ids) and len(ids) == len(set(ids)) == 15
 
 
-@pytest.mark.parametrize('name', ['LM_HeaderChip', 'LM_PlainChip'])
-def test_music_and_radio_down_cannot_also_focus_a_video_view(name):
-    library = includes('library')
-    moves = library.findall(f"include[@name='{name}']/definition//ondown")
-    assert [move.text for move in moves if move.get('condition') == '$PARAM[own]'] == ['$PARAM[below]']
-    video = [move for move in moves if move.text != '$PARAM[below]']
-    assert 'SetFocus($VAR[LM_BelowHeader])' in [move.text for move in video]
-    assert '50,0,absolute' in [value.text for value in library.findall("variable[@name='LM_BelowHeader']/value")]
-    assert all('![$PARAM[own]]' in move.get('condition', '') for move in video)
+@pytest.mark.parametrize('page, below', [('video', 'LM_BelowHeader'), ('music', 'LM_MusicBelow'), ('radio', 'LM_RadioBelow')])
+def test_music_and_radio_down_cannot_also_focus_a_video_view(page, below):
+    shared = includes('shared')
+    chips = shared.findall(f"include[@name='LM_Header_{page}']/control[@type='grouplist'][@id]/include")
+    assert chips and {chip.findtext("param[@name='below']") for chip in chips} == {f'SetFocus($VAR[{below}])'}
+    for name in ('LM_HeaderChip', 'LM_PlainChip'):
+        moves = shared.findall(f"include[@name='{name}']/definition//ondown")
+        assert [move.text for move in moves if move.get('condition') is None] == ['$PARAM[below]']
+    assert '50,0,absolute' in [value.text for value in includes('library').findall("variable[@name='LM_BelowHeader']/value")]
 
 
 @pytest.mark.parametrize('density', range(1, 6))

@@ -4,6 +4,7 @@ import numpy as np
 from .. import shapes
 
 FONTS = {"lm_music_bar": ("bodyLarge", 1.06, {"drawn": "Bold"}), "lm_music_title": ("headlineMedium", 1), "lm_music_row": ("labelLarge", 1.013, {"drawn": "Bold"}), "lm_music_lyrics": ("titleLarge", 1, {"drawn": "Regular", "size": 54})}
+HEADS = {}
 BAR, BAR_GAP, BARS = 5.13, 1.3, 18
 HEAD = 252
 ROW = 72

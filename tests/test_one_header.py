@@ -12,7 +12,29 @@ from test_kodi_skin_appearance import width as width_of_text
 from test_listening_bar_skin import holds
 
 PAGES = ("video", "music", "radio", "channels", "guide")
-BEFORE = json.loads((Path(__file__).parent / "fixtures/header_heads.json").read_text())
+MENU = "SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)"
+VIDEO, MUSIC, RADIO = (f"SetFocus($VAR[{name}])" for name in ("LM_BelowHeader", "LM_MusicBelow", "LM_RadioBelow"))
+SHEET, TV_TAB, TV_GROUP = "ActivateWindow(1142)", "NotifyAll(script.lexmedia,live_tv_sheet)", "SendClick(28)"
+MUSIC_SHEET = "NotifyAll(script.lexmedia,music_sheet|{})"
+TV_CHIPS = [("541", TV_TAB, "noop"), ("543", TV_GROUP, "noop")]
+# (row, default, way down, whether it comes back from the bar, chips as (id, click, then), buttons as (id, click, then, left, right)), as in the build of main
+MAIN = {
+    "video": ("310", "302", VIDEO, "true",
+              [("301", "SetProperty(lm.sheet,library,home)", SHEET), ("302", "SetProperty(lm.sheet,tab,home)", SHEET),
+               ("303", "NotifyAll(script.lexmedia,filters)", "noop"), ("304", "SetProperty(lm.sheet,sort,home)", SHEET),
+               ("305", "SetProperty(lm.sheet,grouping,home)", SHEET)],
+              [("306", "NotifyAll(script.lexmedia,shuffle|library)", "noop", "310", "307"),
+               ("307", "SetProperty(lm.sheet,more,home)", SHEET, "306", "noop")]),
+    "music": ("519", "512", MUSIC, "false",
+              [("511", MUSIC_SHEET.format("library"), "noop"), ("512", MUSIC_SHEET.format("tab"), "noop"),
+               ("513", MUSIC_SHEET.format("sort"), "noop"), ("510", MUSIC_SHEET.format("sort"), "noop")],
+              [("514", "NotifyAll(script.lexmedia,music_all)", "noop", "519", "515"), ("515", MUSIC_SHEET.format("more"), "noop", "514", "noop")]),
+    "radio": ("529", "521", RADIO, "false",
+              [("521", MUSIC_SHEET.format("library"), "noop"), ("522", MUSIC_SHEET.format("radio_sort"), "noop")],
+              [("523", "NotifyAll(script.lexmedia,radio_view|50)", "noop", "529", "520"),
+               ("520", "NotifyAll(script.lexmedia,radio_view|51)", "noop", "523", "noop")]),
+    "channels": ("549", "541", "SetFocus(56)", "false", TV_CHIPS, []),
+    "guide": ("549", "541", "SetFocus(50)", "false", TV_CHIPS, [("544", "ActivateWindow(PVRGuideControls)", "noop", "549", "noop")])}
 AREAS = Path(__file__).resolve().parents[1] / "kodi-skin/src/areas"
 CLOCK, NO_CLOCK = (), ("Skin.HasSetting(no_clock)",)
 WEATHER = ("Weather.IsFetched",)
@@ -51,11 +73,6 @@ def test_the_pages_with_chips_draw_the_one_header(skin_built, built, window, ins
     if not inside.startswith("LM_Header"):
         page = {"LM_TvChannels": "channels", "LM_TvGuide": "guide"}[inside]
         assert f"LM_Header_{page}" in [name_of(use) for use in include(built, inside).iter("include")]
-
-
-def test_the_old_heads_are_gone(skin_built):
-    text = "".join(file.read_text() for file in (skin_built / "xml").glob("*.xml"))
-    assert "LM_LibraryHead_" not in text and "LM_TvHead_" not in text
 
 
 @pytest.mark.parametrize("page", PAGES)
@@ -251,15 +268,68 @@ def effective(built, use):
 
 @pytest.mark.parametrize("page", PAGES)
 def test_every_control_and_action_of_the_old_head_is_there(built, page):
-    was = BEFORE[page]
+    row, default, below, remember, chips, buttons = MAIN[page]
     _, left, right = parts(built, page)
-    assert (left.get("id"), left.findtext("defaultcontrol")) == (was["row"], was["default"])
-    assert [[node.tag, node.get("condition"), node.text] for node in left if node.tag.startswith("on")] == was["ways"]
-    uses = [*left.findall("include"), *right.findall("include")[:-1]]
-    assert [use.get("content") for use in uses] == [name for name, _ in was["parts"]]
-    for use, (_, values) in zip(uses, was["parts"]):
-        now = effective(built, use)
-        assert {key: now.get(key) for key in values} == values
+    assert (left.get("id"), left.findtext("defaultcontrol")) == (row, default)
+    assert [(way.tag, way.text) for way in left if way.tag.startswith("on")] == [
+        ("onup", "noop"), ("onleft", MENU), ("onleft", "9000"), ("onright", buttons[0][0] if buttons else "noop")], "the children have their own way down"
+    found = [effective(built, use) for use in left.findall("include")]
+    assert [(one["id"], one["click"], one["then"]) for one in found] == chips
+    assert {(one["below"], one["remember_bar"]) for one in found} == {(below, remember)}
+    found = [effective(built, use) for use in right.findall("include[@content='LM_RoundButton']")]
+    assert [(one["id"], one["click"], one["then"], one["prev"], one["next"]) for one in found] == buttons
+    assert {(one["down"], one["remember_bar"], one["up"]) for one in found} <= {(below, remember, "noop")}
+
+
+@pytest.mark.parametrize("name, below", [("LM_HeaderChip", "below"), ("LM_PlainChip", "below"), ("LM_RoundButton", "down")])
+def test_down_from_a_control_of_the_header_is_one_way(built, name, below):
+    definition = include(built, name).find("definition")
+    assert [(way.get("condition"), way.text) for way in definition.iter("ondown")] == [
+        ("$PARAM[remember_bar]", "SetProperty(lm.before.bar,$INFO[System.CurrentControlID],home)"), (None, f"$PARAM[{below}]")]
+    assert not [way for way in definition.iter("include") if way.get("content") == "LM_DownToMiniPlayer"]
+
+
+@pytest.mark.parametrize("name", ["LM_HeaderChip", "LM_PlainChip"])
+def test_the_row_of_chips_gives_the_ways_to_the_sides(built, name):
+    button = include(built, name).find("definition/control[@type='button']")
+    assert [button.findtext(way) for way in ("onup", "onleft", "onright")] == ["noop"] * 3
+
+
+@pytest.mark.parametrize("area, variable, when", [
+    ("Library", "LM_BelowHeader", "$EXP[lm_tab_playlists]"), ("Library", "LM_BelowHeader", "$EXP[lm_folders]"),
+    ("Music", "LM_MusicBelow", "$EXP[lm_music_plist]")])
+def test_with_nothing_below_the_header_the_focus_stays_where_it_is(skin_built, area, variable, when):
+    found = ET.parse(skin_built / f"xml/Includes_LexMedia_{area}.xml").find(f"variable[@name='{variable}']")
+    values = {value.get("condition"): value.text for value in found.findall("value")}
+    assert values[when] == "$INFO[System.CurrentControlID]"
+    assert not [condition for condition in values if "Player.HasAudio" in (condition or "")]
+    if area == "Library":
+        assert values[f"$EXP[lm_bar] + {when}"] == "8000", "the bar, also while it waits without a player"
+
+
+@pytest.mark.parametrize("page", PAGES)
+def test_the_room_before_a_plain_chip_is_wider(built, page):
+    uses = parts(built, page)[1].findall("include")
+    for use, after in zip(uses, [*uses[1:], None]):
+        if use.get("content") == "LM_HeaderChip":
+            assert float(effective(built, use)["step"]) / SCALE == pytest.approx(32 if after is not None and after.get("content") == "LM_PlainChip" else 47.67, abs=0.01)
+
+
+def test_every_area_says_which_headers_it_has():
+    from builder import areas, assemble
+    assert all(isinstance(areas.module(area).HEADS, dict) for area in areas.AREAS)
+    assert tuple(assemble.names()["HEADS"]) == PAGES
+
+
+def test_the_right_edge_follows_the_width_of_the_content():
+    from builder import layout
+    from builder.areas.shared import HeaderPlace
+    assert HeaderPlace(left=100).right == 100 + layout.CONTENT and HeaderPlace().right == 1232
+
+
+def test_the_controls_of_a_header_know_nothing_of_the_library(built):
+    names = {node.get("name") for node in built["Shared"].findall("include")}
+    assert {"LM_HeaderChip", "LM_PlainChip", "LM_ChipArrow", "LM_RoundButton"} <= names
 
 
 def test_clock_and_weather_have_their_switches_after_fast_navigation(skin_built):

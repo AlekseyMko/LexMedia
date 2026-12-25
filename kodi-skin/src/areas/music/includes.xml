@@ -55,7 +55,7 @@
 	</variable>
 	<variable name="LM_MusicBelow">
 		<value condition="$EXP[lm_music_plist] + Integer.IsGreater(Window(home).Property(lm.plist.count),0)">76</value>
-		<value condition="$EXP[lm_music_plist]">512</value>
+		<value condition="$EXP[lm_music_plist]">$INFO[System.CurrentControlID]</value>
 		<value condition="$EXP[lm_tag_tracks]">51</value>
 		<value>50</value>
 	</variable>

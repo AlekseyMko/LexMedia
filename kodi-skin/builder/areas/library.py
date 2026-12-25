@@ -4,7 +4,7 @@ from lexmedia import letters
 
 from .. import shapes
 from ..layout import CAPTIONS, CONTENT, FOCUS_ROOM, GUTTER, MINI_HEIGHT, SCREEN, growth, size
-from .shared import LIBRARY_ICONS, Head, order_of
+from .shared import LIBRARY_ICONS, Button, Chip, Head, order_of
 
 COLUMNS = {1: 6, 2: 4, 3: 4, 4: 4, 5: 3}
 RAIL = 40
@@ -114,33 +114,29 @@ PICKER = "SetProperty(lm.sheet,library,home)"
 BELOW_VIDEO = "SetFocus($VAR[LM_BelowHeader])"
 BELOW_MUSIC = "SetFocus($VAR[LM_MusicBelow])"
 BELOW_RADIO = "SetFocus($VAR[LM_RadioBelow])"
-LIBRARY_HEADS = {
-    "video": Head(group=310, default=302, own="false", below="50", button_down=BELOW_VIDEO, right_to=306, remember_bar="true",
-                  down=(("$EXP[lm_all_hidden]", "991"), ("$EXP[lm_tab_playlists] + Integer.IsGreater(Window(home).Property(lm.plist.count),0)", "75"),
-                        ("$EXP[lm_tab_playlists]", "noop"), ("$EXP[lm_folders] + Integer.IsGreater(Container(55).NumItems,0)", "55"),
-                        ("$EXP[lm_folders]", "noop"), ("$EXP[lm_library_empty]", "992"), ("true", "50")),
-                  chips=((301, "icon", "$VAR[LM_LibraryIcon]", "$VAR[LM_LibraryName]", "true", "lm_surfaceHigh", 32, PICKER, "ActivateWindow(1142)"),
-                         (302, "plain", "", "$VAR[LM_TabName]", "true", "lm_surfaceHigh", 0, "SetProperty(lm.sheet,tab,home)", "ActivateWindow(1142)"),
-                         (303, "icon", "lexmedia/icons/FilterAlt.png", "$VAR[LM_FilterName]", "$EXP[lm_tab_browse] + !$EXP[lm_folders] + $EXP[lm_not_grouped]", "$VAR[LM_FilterTint]", "", "LexMedia(filters)", "noop"),
-                         (304, "icon", "$VAR[LM_SortIcon]", "$VAR[LM_SortName]", "$EXP[lm_tab_browse] + !$EXP[lm_folders] + $EXP[lm_not_grouped]", "lm_surfaceHigh", 0, "SetProperty(lm.sheet,sort,home)", "ActivateWindow(1142)"),
-                         (305, "icon", "lexmedia/icons/Category.png", "$VAR[LM_GroupingName]", "$EXP[lm_tab_browse]", "lm_surfaceHigh", 0, "SetProperty(lm.sheet,grouping,home)", "ActivateWindow(1142)")),
-                  buttons=((306, "Shuffle", "LexMedia(shuffle,library)", 310, 307, "noop", "lm_surfaceHigh"),
-                           (307, "MoreVert", "SetProperty(lm.sheet,more,home)", 306, "noop", "ActivateWindow(1142)", "lm_surfaceHigh"))),
-    "music": Head(group=519, default=512, own="true", below=BELOW_MUSIC, button_down=BELOW_MUSIC, right_to=514,
-                  down=(("$EXP[lm_music_plist] + Integer.IsGreater(Window(home).Property(lm.plist.count),0)", "76"), ("$EXP[lm_music_plist]", "noop"),
-                        ("$EXP[lm_tag_tracks]", "51"), ("true", "50")),
-                  chips=((511, "icon", "lexmedia/icons/MusicNote.png", "$LOCALIZE[31412]", "true", "lm_surfaceHigh", 32, "LexMedia(music_sheet,library)", "noop"),
-                         (512, "plain", "", "$VAR[LM_MusicTabName]", "true", "lm_surfaceHigh", "", "LexMedia(music_sheet,tab)", "noop"),
-                         (513, "icon", "$VAR[LM_SortIcon]", "$LOCALIZE[31401]", "!String.StartsWith(Skin.String(music_sort),date) + ![$EXP[lm_music_plist]]", "lm_surfaceHigh", "", "LexMedia(music_sheet,sort)", "noop"),
-                         (510, "icon", "$VAR[LM_SortIcon]", "$LOCALIZE[31402]", "String.StartsWith(Skin.String(music_sort),date) + ![$EXP[lm_music_plist]]", "lm_surfaceHigh", "", "LexMedia(music_sheet,sort)", "noop")),
-                  buttons=((514, "Shuffle", "LexMedia(music_all)", 519, 515, "noop", "lm_surfaceHigh"),
-                           (515, "MoreVert", "LexMedia(music_sheet,more)", 514, "noop", "noop", "lm_surfaceHigh"))),
-    "radio": Head(group=529, default=521, own="true", below=BELOW_RADIO, button_down=BELOW_RADIO, right_to=523,
-                  down=(("Control.IsVisible(51)", "51"), ("!Control.IsVisible(51)", "50")),
-                  chips=((521, "icon", "lexmedia/icons/Radio.png", "$LOCALIZE[31411]", "true", "lm_surfaceHigh", "", "LexMedia(music_sheet,library)", "noop"),
-                         (522, "icon", "$VAR[LM_RadioSortIcon]", "$VAR[LM_RadioSortName]", "true", "lm_surfaceHigh", "", "LexMedia(music_sheet,radio_sort)", "noop")),
-                  buttons=((523, "Dashboard", "LexMedia(radio_view,50)", 529, 520, "noop", "$VAR[LM_RadioTint_523]"),
-                           (520, "SetListAll", "LexMedia(radio_view,51)", 523, "noop", "noop", "$VAR[LM_RadioTint_520]")))}
+TO_SHEET = "ActivateWindow(1142)"
+SORTABLE_VIDEO = "$EXP[lm_tab_browse] + !$EXP[lm_folders] + $EXP[lm_not_grouped]"
+BY_DATE = "String.StartsWith(Skin.String(music_sort),date)"
+HEADS = {
+    "video": Head(group=310, default=302, below=BELOW_VIDEO, remember_bar="true",
+                  chips=(Chip(301, "icon", "$VAR[LM_LibraryName]", PICKER, "$VAR[LM_LibraryIcon]", then=TO_SHEET),
+                         Chip(302, "plain", "$VAR[LM_TabName]", "SetProperty(lm.sheet,tab,home)", then=TO_SHEET),
+                         Chip(303, "icon", "$VAR[LM_FilterName]", "LexMedia(filters)", "lexmedia/icons/FilterAlt.png", SORTABLE_VIDEO, "$VAR[LM_FilterTint]"),
+                         Chip(304, "icon", "$VAR[LM_SortName]", "SetProperty(lm.sheet,sort,home)", "$VAR[LM_SortIcon]", SORTABLE_VIDEO, then=TO_SHEET),
+                         Chip(305, "icon", "$VAR[LM_GroupingName]", "SetProperty(lm.sheet,grouping,home)", "lexmedia/icons/Category.png", "$EXP[lm_tab_browse]", then=TO_SHEET)),
+                  buttons=(Button(306, "Shuffle", "LexMedia(shuffle,library)"),
+                           Button(307, "MoreVert", "SetProperty(lm.sheet,more,home)", TO_SHEET))),
+    "music": Head(group=519, default=512, below=BELOW_MUSIC,
+                  chips=(Chip(511, "icon", "$LOCALIZE[31412]", "LexMedia(music_sheet,library)", "lexmedia/icons/MusicNote.png"),
+                         Chip(512, "plain", "$VAR[LM_MusicTabName]", "LexMedia(music_sheet,tab)"),
+                         Chip(513, "icon", "$LOCALIZE[31401]", "LexMedia(music_sheet,sort)", "$VAR[LM_SortIcon]", f"!{BY_DATE} + ![$EXP[lm_music_plist]]"),
+                         Chip(510, "icon", "$LOCALIZE[31402]", "LexMedia(music_sheet,sort)", "$VAR[LM_SortIcon]", f"{BY_DATE} + ![$EXP[lm_music_plist]]")),
+                  buttons=(Button(514, "Shuffle", "LexMedia(music_all)"), Button(515, "MoreVert", "LexMedia(music_sheet,more)"))),
+    "radio": Head(group=529, default=521, below=BELOW_RADIO,
+                  chips=(Chip(521, "icon", "$LOCALIZE[31411]", "LexMedia(music_sheet,library)", "lexmedia/icons/Radio.png"),
+                         Chip(522, "icon", "$VAR[LM_RadioSortName]", "LexMedia(music_sheet,radio_sort)", "$VAR[LM_RadioSortIcon]")),
+                  buttons=(Button(523, "Dashboard", "LexMedia(radio_view,50)", rest="$VAR[LM_RadioTint_523]"),
+                           Button(520, "SetListAll", "LexMedia(radio_view,51)", rest="$VAR[LM_RadioTint_520]")))}
 
 
 SHEET_LIBRARIES = {701: (31951, "$EXP[lm_lib_cartoons]", "LexMedia(opened,cartoons)", "noop", "hide_cartoons"),
@@ -157,7 +153,7 @@ def library_sheet_rows(digits):
     return [(row, *SHEET_LIBRARIES[row], ids[at - 1] if at else "noop", ids[at + 1] if at + 1 < len(ids) else "noop") for at, row in enumerate(ids)]
 
 
-NAMES = {"library_sheet_rows": library_sheet_rows, "LIBRARY_HEADS": LIBRARY_HEADS, "PAGE_WAYS": page_ways(), "BY_TITLE": any_library("[String.IsEmpty(Skin.String(sort_%s)) | String.IsEqual(Skin.String(sort_%s),sorttitle)]"),
+NAMES = {"library_sheet_rows": library_sheet_rows, "PAGE_WAYS": page_ways(), "BY_TITLE": any_library("[String.IsEmpty(Skin.String(sort_%s)) | String.IsEqual(Skin.String(sort_%s),sorttitle)]"),
          "LIBRARY_LIST": any_library("[String.IsEqual(Skin.String(view_%s),list) | [String.IsEmpty(Skin.String(view_%s)) + Skin.HasSetting(library_list)]]"),
          "FILLED_LISTS": FILLED_LISTS,
          "SORTED": any_library("!String.IsEmpty(Skin.String(sort_%s))"),

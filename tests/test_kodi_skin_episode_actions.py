@@ -44,7 +44,8 @@ def test_native_long_select_is_routed_to_episode_hold_and_dialog_guard():
 
 def test_episode_dots_travel_inside_both_thumbnail_layouts():
     root = ET.fromstring(fill((SKIN / "src/areas/library/includes.xml").read_text(), names()))
-    round_button = root.find("include[@name='LM_RoundButton']/definition")
+    shared = ET.fromstring(fill((SKIN / "src/areas/shared/includes.xml").read_text(), names()))
+    round_button = shared.find("include[@name='LM_RoundButton']/definition")
     assert round_button.find(".//texturenofocus").get("colordiffuse") == "$PARAM[rest]"
     assert round_button.find(".//control[@type='image']/texture").get("colordiffuse") == "$PARAM[rest_ink]"
     for density in range(1, 6):

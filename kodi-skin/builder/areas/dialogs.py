@@ -21,6 +21,7 @@ TRACK = (160, 20)
 CHECK = "M9,16.17L4.83,12l-1.42,1.41L9,19 21,7l-1.41,-1.41z"
 
 FONTS = {}
+HEADS = {}
 
 SHEET_ROW_PALETTE = {"row_fill": "$VAR[LM_SheetFill]", "row_focus_ink": "$VAR[LM_SheetFillInk]",
                      "row_ink": "$VAR[LM_SheetInk]", "row_muted": "$VAR[LM_SheetMuted]", "row_faint": "$VAR[LM_SheetFaint]"}

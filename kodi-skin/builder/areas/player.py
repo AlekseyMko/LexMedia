@@ -14,6 +14,7 @@ def pvr(*pages):
 
 
 FONTS = {}
+HEADS = {}
 NAMES = {"FILM_BESIDE": shown("videoplaylist", "musicplaylist", "screensaver", "screencalibration", *pvr("channels", "guide")),
          "RECORDING_LISTS": shown(*pvr("search", "recordings", "timers", "timerrules"))}
 SKIP, NEXT = "M4,18l8.5,-6L4,6v12zM13,6v12l8.5,-6L13,6z", "M6,18l8.5,-6L6,6v12zM16,6v12h2V6h-2z"

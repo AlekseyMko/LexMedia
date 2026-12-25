@@ -45,6 +45,7 @@ CATCHER, WAY_IN, WAY_UP = 5001, 5002, 5003
 FALLBACK_ORDER = {"subtitle_font": [1, 99]}
 FONTS = {"lm_set_head": ("labelLarge", 1, {"drawn": "Bold"}), "lm_set_title": ("titleLarge", 1, {"drawn": "Bold"})}
 NAMES = {}
+HEADS = {}
 
 ROW, GAP, HEAD_SPACE, HEAD_LINE, HEAD_GAP = 56, 2, 14, 20, 8
 LEFT, WIDTH, TOP = 88, 570, 58  # of a column; every one is 44.5 % as wide as the screen

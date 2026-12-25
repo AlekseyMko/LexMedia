@@ -139,17 +139,9 @@ def test_a_library_shows_a_filter_only_when_there_is_one_and_files_when_it_is_em
 @pytest.mark.parametrize("true, place", [([], "992"), ([filled(50)], "50,0,absolute"), ([loading(50)], "50,0,absolute")])
 def test_down_from_the_head_of_a_library_reaches_files(skin_built, true, place):
     known = [*NO_FILMS, *true]
-    includes = ET.parse(skin_built / "xml/Includes_LexMedia_Library.xml").getroot()
-    own = ["![$PARAM[own]]", "$PARAM[own]"]
-    for name in ("LM_HeaderChip", "LM_PlainChip"):
-        ways = [way for way in includes.find(f"include[@name='{name}']").iter("ondown")
-                if holds(way.get("condition").replace(own[0], "true").replace(own[1], "false"), "true", *known)]
-        assert [goes_to(skin_built, "Library", way.text, *known) for way in ways] == [place]
-    assert value(skin_built, "Library", "LM_BelowHeader", *known) == place
     shared = ET.parse(skin_built / "xml/Includes_LexMedia_Shared.xml").getroot()
-    head = next(group for group in shared.iter("control") if group.get("id") == "310")
-    first = next(way.text for way in head.findall("ondown") if holds(way.get("condition"), "true", *known))
-    assert first == place.split(",")[0]
+    chips = shared.findall("include[@name='LM_Header_video']/control[@id='310']/include")
+    assert {goes_to(skin_built, "Library", given(chip)["below"], *known) for chip in chips} == {place}
     assert pill(library(skin_built), "992")["up"] == "302"
 
 

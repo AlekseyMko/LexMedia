@@ -8,6 +8,7 @@ import numpy as np
 from .. import layout, shapes
 from ..tokens import ROOT
 
+HEADS = {}  # {page: Head} of the areas' pages with chips
 # name in the skin: (role in tokens.json, horizontal stretch that stands in for the letter spacing Kodi does not have)
 FONTS = {"lm_section": ("sectionTitle", 1), "lm_header": ("headlineSmall", 1), "lm_menu": ("titleMedium", 1),
          "lm_title": ("titleSmall", 1.015), "lm_body": ("bodyLarge", 1.045), "lm_caption": ("bodySmall", 1.03),
@@ -32,7 +33,6 @@ class HeaderPlace:
     left: int = 88
     top: int = 8
     height: int = 40
-    right: int = 1232  # where the pill with the weather and the time ends on every page
     gap: int = 8  # between the round things of the right part
     space: int = 16  # between the chips and the right part
     plain_clear: int = 16  # the clear start of the plain chip
@@ -44,6 +44,12 @@ class HeaderPlace:
     overlap: int = 20  # of the two pieces of the pill
     cap: int = 32  # the clear start of chip_end.png, which the piece before fills
     widest_status: str = "188°   88:88 PM"
+    room_before_plain: int = 32  # after a chip that a plain one follows
+
+    @property
+    def right(self):
+        """Where the pill with the weather and the time ends on every page."""
+        return self.left + layout.CONTENT
 
     @property
     def catch_left(self):
@@ -60,19 +66,52 @@ class HeaderPlace:
 
 
 @dataclass(frozen=True)
+class Chip:
+    """A chip of a header. A plain one has no icon."""
+    id: int
+    style: str  # "icon" or "plain"
+    label: str
+    click: str
+    icon: str = ""
+    shown: str = "true"
+    tint: str = "lm_surfaceHigh"
+    then: str = "noop"
+
+
+@dataclass(frozen=True)
+class Button:
+    """A round button at the right of a header."""
+    id: int
+    icon: str
+    click: str
+    then: str = "noop"
+    rest: str = "lm_surfaceHigh"
+
+
+@dataclass(frozen=True)
 class Head:
-    """The header of one page. chips: (id, style, icon, label, shown, tint, gap, click, then); buttons: (id, icon, click, prev, next, then, rest);
-    down: (condition, target) of the ways down from the row of chips."""
+    """The header of one page. below: the action that goes down from it; remember_bar: whether that way can be taken back from the bar."""
     group: int
     default: int
-    own: str
     below: str
-    button_down: str
-    right_to: object
-    down: tuple
     chips: tuple
     buttons: tuple = ()
     remember_bar: str = "false"
+
+    @property
+    def chips_and_room(self):
+        """(chip, whether the room after it is wider, for the plain chip that follows)."""
+        return tuple((chip, after is not None and after.style == "plain") for chip, after in zip(self.chips, [*self.chips[1:], None]))
+
+    @property
+    def buttons_and_ways(self):
+        """(button, what is left of it, what is right of it): the order of the buttons gives them."""
+        ids = [self.group, *(button.id for button in self.buttons), "noop"]
+        return tuple(zip(self.buttons, ids, ids[2:]))
+
+    @property
+    def first_button(self):
+        return self.buttons[0].id if self.buttons else "noop"
 
 
 ORDER_NAMES = {"1": "movies", "2": "series", "3": "music", "4": "radio"}
