@@ -432,7 +432,7 @@
 				</control>
 				<control type="label">
 					<left>{{56}}</left>
-					<width>{{156}}</width>
+					<width>{{164}}</width>
 					<height>{{48}}</height>
 					<aligny>center</aligny>
 					<font>lm_menu</font>
@@ -443,7 +443,7 @@
 				<control type="label">
 					<left>{{56}}</left>
 					<top>{{3}}</top>
-					<width>{{156}}</width>
+					<width>{{164}}</width>
 					<height>{{24}}</height>
 					<aligny>center</aligny>
 					<font>lm_menu</font>
@@ -454,7 +454,7 @@
 				<control type="label">
 					<left>{{56}}</left>
 					<top>{{26}}</top>
-					<width>{{156}}</width>
+					<width>{{164}}</width>
 					<height>{{18}}</height>
 					<aligny>center</aligny>
 					<font>lm_caption</font>

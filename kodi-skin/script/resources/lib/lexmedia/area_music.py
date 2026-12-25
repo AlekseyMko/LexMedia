@@ -558,7 +558,7 @@ def newest(count):
     entries.sort(key=lambda row: tag_music.newest_date(row[2]), reverse=True)
     shown = entries[:count]
     return [{"label": name, "subtitle": ", ".join(tracks[0].get("albumartist", [])), "thumb": cover,
-             "path": tag_music.address("tracks", albums=key, title=name)}
+             "dbid": key, "path": tag_music.address("tracks", albums=key, title=name)}
             for (key, name, tracks), cover in zip(shown, covers([tracks for *_, tracks in shown]))]
 
 

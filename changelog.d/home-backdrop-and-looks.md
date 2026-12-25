@@ -1,0 +1,5 @@
+- Behind the new albums on Home you now see a soft picture of the artist, or of the cover when Kodi has no picture of the artist. It fills its place like the pictures of films and shows do. Radio stations have no picture behind them.
+- Dark pictures behind the rows of Home no longer show stripes. LexMedia makes these pictures again once after the update, which can take a while with many films.
+- "Use a URL" on the picture sheet and long names in the side menu are no longer cut off. Bulgarian and German have shorter names there.
+- The buttons on empty pages, such as Try again and Manage libraries, and those of Live TV without channels look the same everywhere and are as wide as their text.
+- **Edit details** now shows the poster of a film or a show; its row was empty.

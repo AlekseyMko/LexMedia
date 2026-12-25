@@ -199,7 +199,7 @@
 						<label>$INFO[Window(home).Property(lm.ed.[[id]].value)]</label>
 					</control>
 					</repeat>
-					<repeat shape,pw,ph,keep="() if id < 1440 else (('tall', 40, 60, 0), ('wide', 80, 45, 0)) if id == 1440 else (('wide', 80, 45, 0),) if id == 1441 else (('logo', 80, 32, 1),)">
+					<repeat shape,pw,ph,keep="() if id < 1440 else (('poster', 40, 60, 0), ('wide', 80, 45, 0)) if id == 1440 else (('wide', 80, 45, 0),) if id == 1441 else (('logo', 80, 32, 1),)">
 					<control type="group">
 						<visible>String.IsEqual(Window(home).Property(lm.ed.[[id]].shape),[[shape]])</visible>
 						<control type="image">

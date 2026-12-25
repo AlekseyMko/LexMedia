@@ -101,7 +101,7 @@ def test_backdrop_fades_to_nothing_at_the_left_and_the_bottom():
 def test_only_new_changed_or_lost_backdrops_are_due():
     index = {"movie-1": [backdrops.VERSION, "a"], "movie-2": [backdrops.VERSION, "old"], "movie-3": [backdrops.VERSION, "c"]}
     pictures = [("movie-1", "a"), ("movie-2", "b"), ("movie-3", "c"), ("movie-4", "d")]
-    assert backdrops.due(pictures, index, {"movie-1.png", "movie-2.png"}) == [("movie-2", "b"), ("movie-3", "c"), ("movie-4", "d")]
+    assert backdrops.due(pictures, index, {backdrops.file_of("movie-1"), backdrops.file_of("movie-2")}) == [("movie-2", "b"), ("movie-3", "c"), ("movie-4", "d")]
 
 
 RENDER = """
@@ -111,7 +111,7 @@ from PIL import Image
 from lexmedia import backdrops
 raw = io.BytesIO()
 Image.new("RGB", (1920, 1080), (200, 0, 0)).save(raw, "JPEG")
-out = Image.open(io.BytesIO(backdrops.render(raw.getvalue(), backdrops.mask(Image))))
+out = Image.open(io.BytesIO(backdrops.render(raw.getvalue(), *backdrops.mask(Image))))
 print(out.mode, *out.size, *out.getpixel((319, 0)), out.getpixel((0, 0))[3], out.getpixel((319, 125))[3])
 """
 
@@ -127,19 +127,20 @@ def test_backdrop_picture():
 
 
 def test_backdrops_of_removed_films_are_unused():
-    assert backdrops.unused([("movie-1", "a")], {"movie-1.png", "movie-2.png"}) == {"movie-2.png"}
-    assert backdrops.unused([], {"movie-1.png"}) == set()
+    one, two = backdrops.file_of("movie-1"), backdrops.file_of("movie-2")
+    assert backdrops.unused([("movie-1", "a")], {one, two}) == {two}
+    assert backdrops.unused([], {one}) == set()
 
 
 def test_bake_removes_what_the_library_no_longer_has(tmp_path):
-    (tmp_path / "movie-1.png").write_bytes(b"")
-    (tmp_path / "movie-2.png").write_bytes(b"")
+    for name in ("movie-1", "movie-2"):
+        (tmp_path / backdrops.file_of(name)).write_bytes(b"")
     (tmp_path / "index.json").write_text(json.dumps({"movie-1": [backdrops.VERSION, "a"], "movie-2": [backdrops.VERSION, "b"]}))
 
     def call(method, params):
         return {"movies": [{"movieid": 1, "art": {"fanart": "a"}}]} if method.endswith("GetMovies") and "filter" not in params else {}
-    assert backdrops.bake(call, tmp_path, None, lambda: False) == (0, 0)
-    assert {file.name for file in tmp_path.iterdir()} == {"movie-1.png", "index.json"}
+    assert backdrops.bake(backdrops.wanted(call), tmp_path, None, lambda: False) == (0, 0, [])
+    assert {file.name for file in tmp_path.iterdir()} == {backdrops.file_of("movie-1"), "index.json"}
     assert list(json.loads((tmp_path / "index.json").read_text())) == ["movie-1"]
 
 

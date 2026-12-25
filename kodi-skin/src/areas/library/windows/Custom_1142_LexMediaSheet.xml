@@ -641,28 +641,41 @@
 					<label>$LOCALIZE[31303]</label>
 					<visible>String.IsEmpty(Window(home).Property(lm.art.count))</visible>
 				</control>
-				<repeat id,left,wide,label,right="(904,212,112,31302,'905'),(905,332,100,31299,'904')">
-				<control type="group" id="[[id]]0">
-					<left>{{left}}</left>
+				<control type="grouplist">
 					<top>{{508}}</top>
-					<width>{{wide}}</width>
+					<width>{{432}}</width>
 					<height>{{40}}</height>
-					<control type="image">
-						<width>{{wide}}</width>
+					<orientation>horizontal</orientation>
+					<align>right</align>
+					<itemgap>{{8}}</itemgap>
+					<onleft>noop</onleft>
+					<onright>noop</onright>
+					<control type="group">
+						<width>{{24}}</width>
 						<height>{{40}}</height>
-						<texture border="{{20}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/pill40.png</texture>
-						<visible>Control.HasFocus([[id]])</visible>
+						<control type="group" id="907">
+							<top>{{8}}</top>
+							<visible>!String.IsEmpty(Window(home).Property(lm.art.applying))</visible>
+							<control type="image">
+								<width>{{24}}</width>
+								<height>{{24}}</height>
+								<texture colordiffuse="lm_text">lexmedia/spinner.png</texture>
+								<animation effect="rotate" start="0" end="-360" center="auto" time="1300" loop="true" condition="true">Conditional</animation>
+							</control>
+						</control>
 					</control>
+					<repeat id,label,click="(904,31302,'LexMedia(art_url)'),(905,31299,'Dialog.Close(1142)')">
 					<control type="button" id="[[id]]">
-						<width>{{wide}}</width>
+						<width min="{{100}}" max="{{240}}">auto</width>
 						<height>{{40}}</height>
 						<font>lm_strong</font>
 						<textcolor>lm_text</textcolor>
 						<focusedcolor>$VAR[LM_FocusInk]</focusedcolor>
 						<disabledcolor>lm_textMuted</disabledcolor>
+						<textoffsetx>{{20}}</textoffsetx>
 						<align>center</align>
 						<aligny>center</aligny>
-						<texturefocus/>
+						<texturefocus border="{{20}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/pill40.png</texturefocus>
 						<texturenofocus/>
 						<label>$LOCALIZE[[[label]]]</label>
 						<enable>String.IsEmpty(Window(home).Property(lm.art.applying))</enable>
@@ -671,23 +684,10 @@
 						<onup condition="!String.IsEmpty(Window(home).Property(lm.art.count)) + String.IsEqual(Window(home).Property(lm.art.grid),logo)">903</onup>
 						<onup>noop</onup>
 						<ondown>noop</ondown>
-						<onleft>[[ 'noop' if id == 904 else right ]]</onleft>
-						<onright>[[ right if id == 904 else 'noop' ]]</onright>
 						<onback condition="!String.IsEmpty(Window(home).Property(lm.art.applying))">noop</onback>
-						<onclick>[[ 'LexMedia(art_url)' if id == 904 else 'Dialog.Close(1142)' ]]</onclick>
+						<onclick>[[click]]</onclick>
 					</control>
-				</control>
-				</repeat>
-				<control type="group" id="907">
-					<left>{{176}}</left>
-					<top>{{516}}</top>
-					<visible>!String.IsEmpty(Window(home).Property(lm.art.applying))</visible>
-					<control type="image">
-						<width>{{24}}</width>
-						<height>{{24}}</height>
-						<texture colordiffuse="lm_text">lexmedia/spinner.png</texture>
-						<animation effect="rotate" start="0" end="-360" center="auto" time="1300" loop="true" condition="true">Conditional</animation>
-					</control>
+					</repeat>
 				</control>
 			</control>
 			<control type="group" id="7600">

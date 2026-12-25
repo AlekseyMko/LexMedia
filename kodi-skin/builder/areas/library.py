@@ -181,7 +181,7 @@ def textures():
 
 
 ART_TILES = (("poster", 138.67, 208), ("wide", 212, 119.25), ("logo", 212, 84.8))
-ART_PREVIEWS = (("tall", 40, 60), ("wide", 80, 45), ("logo", 80, 32))
+ART_PREVIEWS = (("poster", 40, 60), ("wide", 80, 45), ("logo", 80, 32))
 
 
 def without_start(shape, width):

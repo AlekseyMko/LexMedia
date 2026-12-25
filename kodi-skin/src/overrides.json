@@ -8,6 +8,9 @@
  "31408": {"de":"Tracks"},
  "31409": {"de":"Tracks"},
  "31417": {"de":"Tracks wiedergeben"},
+ "31942": {"bg":"ТВ на живо"},
+ "31944": {"bg":"Сега звучи","de":"Jetzt läuft"},
+ "31951": {"bg":"Анимация"},
  "31979": {"en":"Playback information","ru":"Сведения о воспроизведении","az":"Oynatma məlumatı","bg":"Данни за възпроизвеждането","cs":"Informace o přehrávání","da":"Afspilningsoplysninger","de":"Wiedergabeinformationen","es":"Información de reproducción","fr":"Informations de lecture","hu":"Lejátszási információk","it":"Informazioni di riproduzione","ja":"再生情報","kk":"Ойнату ақпараты","ko":"재생 정보","nb":"Avspillingsinformasjon","nl":"Afspeelinformatie","pl":"Informacje o odtwarzaniu","pt":"Informações da reprodução","pt-PT":"Informações da reprodução","sv":"Uppspelningsinformation","tr":"Oynatma bilgileri","uz":"Ijro ma’lumotlari","zh":"播放信息","zh-Hant":"播放資訊"},
  "31980": {"en":"Card size","ru":"Размер карточек","az":"Kart ölçüsü","bg":"Размер на картите","cs":"Velikost karet","da":"Kortstørrelse","de":"Kartengröße","es":"Tamaño de las tarjetas","fr":"Taille des cartes","hu":"Kártyaméret","it":"Dimensione delle schede","ja":"カードサイズ","kk":"Карточка өлшемі","ko":"카드 크기","nb":"Kortstørrelse","nl":"Kaartgrootte","pl":"Rozmiar kart","pt":"Tamanho dos cartões","pt-PT":"Tamanho dos cartões","sv":"Kortstorlek","tr":"Kart boyutu","uz":"Kartochka o‘lchami","zh":"卡片大小","zh-Hant":"卡片大小"}
 }

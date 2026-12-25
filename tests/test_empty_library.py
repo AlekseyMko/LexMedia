@@ -36,15 +36,29 @@ def shared(skin_built, name):
     return ET.parse(skin_built / "xml/Includes_LexMedia_Library.xml").find(f"include[@name='{name}']")
 
 
-def test_the_button_opens_files_and_is_as_wide_as_its_text_in_the_middle(skin_built):
-    row = shared(skin_built, "LM_FilesPill").find("definition/control")
-    texts = ET.parse(skin_built / "xml/Home.xml").find(".//control[@id='5000']/control[@id='140']/control[@type='label']")
-    assert (row.get("type"), row.findtext("align")) == ("grouplist", "center")
-    assert [row.findtext(side) for side in ("left", "width")] == [texts.findtext(side) for side in ("left", "width")], "under the middle of the text above it"
+def given(include):
+    return {one.get("name"): one.text for one in include.findall("param")}
+
+
+def test_the_button_opens_files(skin_built):
+    params = given(shared(skin_built, "LM_FilesPill").find("definition/include[@content='LM_StatePill']"))
+    assert (params["label"], params["icon"], params["click"]) == ("$LOCALIZE[744]", "lexmedia/icons/Folder.png", "NotifyAll(script.lexmedia,files)")
+
+
+@pytest.mark.parametrize("window, ident", [("Home", "141"), ("Custom_1140_LexMediaLibrary", "992"), ("Custom_1140_LexMediaLibrary", "991"), ("Custom_1141_LexMediaPage", "990"),
+                                           ("Custom_1171_LexMediaLiveTv", "1171"), ("Custom_1171_LexMediaLiveTv", "1172")])
+def test_a_button_of_an_empty_page_is_a_pill_as_wide_as_its_text_in_the_middle(skin_built, window, ident):
+    parents = {child: parent for parent in ET.parse(skin_built / f"xml/{window}.xml").getroot().iter() for child in parent}
+    use = next(one for one in parents if one.tag == "include" and one.findtext("param[@name='id']") == ident and one.get("content") in ("LM_FilesPill", "LM_StatePill"))
+    pill = shared(skin_built, "LM_StatePill")
+    params = {**given(pill), **given(use)}
+    row = pill.find("definition/control")
+    assert (row.get("type"), row.findtext("orientation"), row.findtext("align")) == ("grouplist", "horizontal", "center")
+    assert (row.findtext("left"), row.findtext("width"), row.findtext("top")) == ("$PARAM[left]", "$PARAM[width]", "$PARAM[top]")
+    middle = {float(text.findtext("left")) + float(text.findtext("width")) / 2 for text in parents[use].findall("control[@type='label']")}
+    assert middle == {float(params["left"]) + float(params["width"]) / 2}, "under the middle of the text above it"
     chip, = row.findall("include[@content='LM_IconChip']")
-    given = {one.get("name"): one.text for one in chip.findall("param")}
-    assert (given["label"], given["icon"], given["click"]) == ("$LOCALIZE[744]", "lexmedia/icons/Folder.png", "NotifyAll(script.lexmedia,files)")
-    assert next(shared(skin_built, "LM_IconChip").iter("width")).text == "30"
+    assert "primaryRest" in given(chip)["tint"]
     assert shared(skin_built, "LM_IconChip").findtext(".//control[@type='button']/width") == "auto"
 
 
@@ -80,7 +94,8 @@ def test_the_first_focus_does_not_come_back_from_a_chip(skin_built):
     timer = source_timers()["lm_first_focus"]
     assert not holds(timer.findtext("start"), *moved) and not holds(pending_condition(timer), *moved)
     button = pill(ET.parse(skin_built / "xml/Home.xml").getroot(), "141")
-    focused = [button.get(one.text[7:-1]) for one in shared(skin_built, "LM_FilesPill").iter("onfocus") if one.text.startswith("$PARAM[")]
+    passed = given(shared(skin_built, "LM_FilesPill").find("definition/include"))
+    focused = [button.get(passed[one.text[7:-1]][7:-1]) for one in shared(skin_built, "LM_StatePill").iter("onfocus") if one.text.startswith("$PARAM[")]
     assert focused == ["SetProperty(lm.row,141,home)", "SetProperty(lm.home.row,141,home)"]
 
 
