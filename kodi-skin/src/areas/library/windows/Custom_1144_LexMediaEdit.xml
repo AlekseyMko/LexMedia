@@ -152,7 +152,7 @@
 				<visible>!String.IsEmpty(Window(home).Property(lm.ed.failed))</visible>
 			</control>
 			<include content="LM_HeaderShade">
-				<param name="when">Container(1400).HasPrevious | [ [$EXP[lm_player_space]] +Integer.IsGreater(Container(1400).Position,7)]</param>
+				<param name="when">Container(1400).HasPrevious | [ [$EXP[lm_player_space]] + Integer.IsGreater(Container(1400).Position,7)]</param>
 			</include>
 			<include>LM_Header_editor</include>
 		</control>

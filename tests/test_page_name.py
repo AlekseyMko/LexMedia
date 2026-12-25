@@ -99,6 +99,13 @@ def test_a_page_that_was_left_corrects_nothing(pages):  # noqa: F811
     assert [page["name"] for page in pile(pages)] == ["Paper Harbour", SHOW["title"]]
 
 
+def test_the_pile_is_corrected_only_while_nobody_else_changes_it(pages, monkeypatch):  # noqa: F811
+    held, keep = [], pages.module.keep_name
+    monkeypatch.setattr(pages.module, "keep_name", lambda: held.append(pages.module.PAGE_LOCK.locked()) or keep())
+    pages.module.open_page("movie", 1, name="Paper Harbour")
+    assert held == [True] and pile(pages)[-1]["name"] == FILM["title"]
+
+
 # who hands it over
 
 @pytest.fixture
