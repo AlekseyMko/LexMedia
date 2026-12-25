@@ -1,18 +1,22 @@
 """The home backdrop baked ahead: the picture shrunk to 48 cells, blurred, at 30 % over black, with its two fades.
 
 The fades end in clear pixels, so the theme's background shows through and a theme needs no pictures of its own.
+A dark picture has only a few levels left on the screen, so its colours carry a grain of one such level, which hides the steps between them.
 """
 import io
 import json
 
 from . import continue_watching
+from .profile_files import replace_contents
 
 CELLS = 48
 WIDTH, HEIGHT = 320, 126
 OPACITY = 0.3
 BOTTOM_FROM = 0.3
 LEFT_TO = 0.6
-VERSION = 1
+VERSION = 2
+KEPT_EVERY = 50
+DITHER = ((0, 8, 2, 10), (12, 4, 14, 6), (3, 11, 1, 9), (15, 7, 13, 5))
 
 
 def smoothstep(value, start, end):
@@ -26,17 +30,22 @@ def opacity(x, y):
 
 
 def dither(x, y):
-    return ((x * 7 + y * 13) ^ (x * 3 + y * 5)) % 8 / 8
+    """From 0 to 1, evenly spread over each four by four pixels."""
+    return (DITHER[y % 4][x % 4] + 0.5) / 16
 
 
 def mask(image_module):
-    out = image_module.new("L", (WIDTH, HEIGHT))
-    out.putdata([int(255 * opacity((x + 0.5) / WIDTH, (y + 0.5) / HEIGHT) + dither(x, y)) for y in range(HEIGHT) for x in range(WIDTH)])
-    return out
+    """The fades, and the grain for the colours around 128: the clearer a pixel, the more its colour has to change for one level on the screen."""
+    fades, grain = image_module.new("L", (WIDTH, HEIGHT)), image_module.new("L", (WIDTH, HEIGHT))
+    places = [(x, y) for y in range(HEIGHT) for x in range(WIDTH)]
+    alphas = [int(255 * opacity((x + 0.5) / WIDTH, (y + 0.5) / HEIGHT) + dither(x, y)) for x, y in places]
+    fades.putdata(alphas)
+    grain.putdata([max(0, min(255, round(128 + (dither(x, y) - 0.5) * 255 / max(1, alpha)))) for (x, y), alpha in zip(places, alphas)])
+    return fades, image_module.merge("RGB", (grain, grain, grain))
 
 
-def render(data, alpha):
-    from PIL import Image, ImageFilter
+def render(data, fades, grain):
+    from PIL import Image, ImageChops, ImageFilter
     image = Image.open(io.BytesIO(data))
     image.draft("RGB", (CELLS * 4, CELLS * 4))
     image = image.convert("RGB")
@@ -46,7 +55,8 @@ def render(data, alpha):
     scale = max(WIDTH / image.width, HEIGHT / image.height)
     size = max(WIDTH, round(image.width * scale)), max(HEIGHT, round(image.height * scale))
     image = image.resize(size, Image.BICUBIC).crop((size[0] - WIDTH, 0, size[0], HEIGHT))
-    image.putalpha(alpha)
+    image = ImageChops.add(image, grain, 1, -128)
+    image.putalpha(fades)
     out = io.BytesIO()
     image.save(out, "PNG")
     return out.getvalue()
@@ -64,47 +74,74 @@ def wanted(call):
             yield f"episode-{item['dbid']}", picture
 
 
+def of_albums(call_each, albums, unreadable):
+    """The same for the albums of the row on home, with the cover after the fanart. Kodi gives the fanart of an album, else that of its artist."""
+    asked = [{"albumid": int(album["dbid"]), "properties": ["fanart"]} for album in albums]
+    for album, answer in zip(albums, call_each("AudioLibrary.GetAlbumDetails", asked)):
+        given = [picture for picture in dict.fromkeys((answer.get("albumdetails", {}).get("fanart"), album["thumb"])) if picture]
+        if given:
+            yield (album["dbid"], *([picture for picture in given if picture not in unreadable] or given))
+
+
+def file_of(name):
+    """Kodi shows its own copy of a picture for a day after the file has changed, so another version has another address."""
+    return f"{name}.{VERSION}.png"
+
+
 def due(pictures, index, existing):
-    return [(name, picture) for name, picture in pictures if index.get(name) != [VERSION, picture] or f"{name}.png" not in existing]
+    return [(name, picture, *others) for name, picture, *others in pictures if index.get(name) != [VERSION, picture] or file_of(name) not in existing]
 
 
 def unused(pictures, existing):
     """Nothing is unused while the library answers with nothing: that is a failed question, not an empty shelf."""
-    names = {f"{name}.png" for name, _ in pictures}
+    names = {file_of(name) for name, *_ in pictures}
     return existing - names if names else set()
 
 
-def bake(call, folder, read, stopped):
+def bake(pictures, folder, read, stopped, first=tuple):
+    """(how many were made, how many addresses could not be read, those of them another picture was made instead of).
+    A picture is (name, address, addresses to take instead of an unreadable one). `first` gives the names to begin with."""
     index_file = folder / "index.json"
+
+    def keep():
+        replace_contents(index_file, json.dumps(index).encode())
+
     try:
         index = json.loads(index_file.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         index = {}
     folder.mkdir(parents=True, exist_ok=True)
-    pictures, existing = list(wanted(call)), {file.name for file in folder.glob("*.png")}
+    pictures, existing = list(pictures), {file.name for file in folder.glob("*.png")}
     gone = unused(pictures, existing)
     for name in gone:
         (folder / name).unlink(missing_ok=True)
-        index.pop(name[:-len(".png")], None)
+        index.pop(name.partition(".")[0], None)
     work = due(pictures, index, existing)
     if not work:
         if gone:
-            index_file.write_text(json.dumps(index), encoding="utf-8")
-        return 0, 0
+            keep()
+        return 0, 0, []
     try:
         from PIL import Image
     except ImportError:
-        return 0, len(work)
-    alpha, done, failed = mask(Image), 0, 0
-    for name, picture in work:
-        if stopped():
+        return 0, len(work), []
+    places = {name: place for place, name in enumerate(first())}
+    work.sort(key=lambda row: places.get(row[0], len(places)))
+    (fades, grain), done, failed, replaced = mask(Image), 0, 0, []
+    for name, *choices in work:
+        for at, picture in enumerate(choices):
+            if stopped():
+                break
+            try:
+                (folder / file_of(name)).write_bytes(render(read(picture), fades, grain))
+            except (OSError, ValueError, ImportError):
+                failed += 1
+                continue
+            index[name] = [VERSION, picture]
+            done += 1
+            replaced += choices[:at]
+            if done % KEPT_EVERY == 0:
+                keep()
             break
-        try:
-            (folder / f"{name}.png").write_bytes(render(read(picture), alpha))
-        except (OSError, ValueError, ImportError):
-            failed += 1
-            continue
-        index[name] = [VERSION, picture]
-        done += 1
-    index_file.write_text(json.dumps(index), encoding="utf-8")
-    return done, failed
+    keep()
+    return done, failed, replaced

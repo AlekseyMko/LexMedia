@@ -1227,57 +1227,6 @@
 	</include>
 	</repeat>
 
-	<include name="LM_StatePill">
-		<description>A 300 by 40 dp action on an empty page. Down from the last action reaches the mini player.</description>
-		<param name="left">{{490}}</param>
-		<param name="up">noop</param>
-		<param name="down">noop</param>
-		<param name="last">true</param>
-		<param name="then">noop</param>
-		<definition>
-			<control type="group">
-				<left>$PARAM[left]</left>
-				<top>$PARAM[top]</top>
-				<width>{{300}}</width>
-				<height>{{40}}</height>
-				<visible>$PARAM[visible]</visible>
-				<control type="button" id="$PARAM[id]">
-					<visible>$PARAM[visible]</visible>
-					<width>{{300}}</width>
-					<height>{{40}}</height>
-					<font>lm_strong</font>
-					<textcolor>lm_text</textcolor>
-					<focusedcolor>$VAR[LM_FocusInk]</focusedcolor>
-					<textoffsetx>{{56}}</textoffsetx>
-					<aligny>center</aligny>
-					<texturefocus border="{{8}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/pill28.png</texturefocus>
-					<texturenofocus border="{{8}}" colordiffuse="lm_tonalRest">lexmedia/xml/pill28.png</texturenofocus>
-					<label>$PARAM[label]</label>
-					<include content="LM_PageBack"/>
-					<onup>$PARAM[up]</onup>
-					<include content="LM_DownToMiniPlayer"><param name="when">$PARAM[last]</param></include>
-					<ondown>$PARAM[down]</ondown>
-					<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
-					<onleft>9000</onleft>
-					<onright>noop</onright>
-					<onfocus>ClearProperty(lm.menu,home)</onfocus>
-					<onclick>$PARAM[click]</onclick>
-					<onclick>$PARAM[then]</onclick>
-				</control>
-				<repeat c,colour="('!','lm_text'),('','$VAR[LM_FocusInk]')">
-				<control type="image">
-					<left>{{20}}</left>
-					<top>{{8}}</top>
-					<width>{{24}}</width>
-					<height>{{24}}</height>
-					<texture colordiffuse="[[colour]]">$PARAM[icon]</texture>
-					<visible>[[c]]Control.HasFocus($PARAM[id])</visible>
-				</control>
-				</repeat>
-			</control>
-		</definition>
-	</include>
-
 	<include name="LM_MoreButton">
 		<definition>
 			<control type="button" id="$PARAM[id]">
@@ -2053,6 +2002,7 @@
 		<param name="tint">lm_surfaceHigh</param>
 		<param name="visible">true</param>
 		<param name="enable">true</param>
+		<param name="then">noop</param>
 		<definition>
 			<control type="group" id="$PARAM[before]">
 				<width>{{20}}</width>
@@ -2110,19 +2060,26 @@
 				<onright>noop</onright>
 				<onfocus>ClearProperty(lm.menu,home)</onfocus>
 				<onclick>$PARAM[click]</onclick>
+				<onclick>$PARAM[then]</onclick>
 			</control>
 		</definition>
 	</include>
-	<include name="LM_FilesPill">
-		<description>The button of an empty screen that opens Files, in the middle under the text that says so.</description>
+	<include name="LM_StatePill">
+		<description>A button of an empty page, as wide as its text, in the middle under the text that says so. Down from the last one reaches the mini player.</description>
+		<param name="left">{{88}}</param>
+		<param name="width">{{1144}}</param>
 		<param name="visible">true</param>
+		<param name="up">noop</param>
+		<param name="down">noop</param>
+		<param name="last">true</param>
+		<param name="then">noop</param>
 		<param name="focus">noop</param>
 		<param name="focus2">noop</param>
 		<definition>
 			<control type="grouplist">
-				<left>{{88}}</left>
+				<left>$PARAM[left]</left>
 				<top>$PARAM[top]</top>
-				<width>{{1144}}</width>
+				<width>$PARAM[width]</width>
 				<height>{{40}}</height>
 				<orientation>horizontal</orientation>
 				<align>center</align>
@@ -2134,18 +2091,39 @@
 				<include content="LM_IconChip">
 					<param name="id">$PARAM[id]</param>
 					<param name="before">$PARAM[id]1</param>
-					<param name="icon">lexmedia/icons/Folder.png</param>
-					<param name="label">$LOCALIZE[744]</param>
+					<param name="icon">$PARAM[icon]</param>
+					<param name="label">$PARAM[label]</param>
 					<param name="tint">lm_primaryRest</param>
 					<param name="visible">$PARAM[visible]</param>
-					<param name="click">LexMedia(files)</param>
+					<param name="click">$PARAM[click]</param>
+					<param name="then">$PARAM[then]</param>
 					<include content="LM_PageBack"/>
 					<onup>$PARAM[up]</onup>
-					<include content="LM_DownToMiniPlayer"/>
+					<include content="LM_DownToMiniPlayer"><param name="when">$PARAM[last]</param></include>
+					<ondown>$PARAM[down]</ondown>
 					<onfocus>$PARAM[focus]</onfocus>
 					<onfocus>$PARAM[focus2]</onfocus>
 				</include>
 			</control>
+		</definition>
+	</include>
+	<include name="LM_FilesPill">
+		<description>The button of an empty screen that opens Files.</description>
+		<param name="visible">true</param>
+		<param name="focus">noop</param>
+		<param name="focus2">noop</param>
+		<definition>
+			<include content="LM_StatePill">
+				<param name="id">$PARAM[id]</param>
+				<param name="top">$PARAM[top]</param>
+				<param name="icon">lexmedia/icons/Folder.png</param>
+				<param name="label">$LOCALIZE[744]</param>
+				<param name="visible">$PARAM[visible]</param>
+				<param name="up">$PARAM[up]</param>
+				<param name="click">LexMedia(files)</param>
+				<param name="focus">$PARAM[focus]</param>
+				<param name="focus2">$PARAM[focus2]</param>
+			</include>
 		</definition>
 	</include>
 	<include name="LM_PlaylistChip">

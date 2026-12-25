@@ -180,26 +180,27 @@ def test_empty_tv_actions_share_the_page_center_and_hide_the_menu_entry(skin_bui
     window = ET.parse(folder / f"Custom_{livetv.HINT}_LexMediaLiveTv.xml")
     page = window.find("controls/control[@id='5000']")
     pill = ET.parse(folder / "Includes_LexMedia_Library.xml").find("include[@name='LM_StatePill']")
-    group = pill.find("definition/control")
-    button = group.find("control[@type='button']")
+    row = pill.find("definition/control")
+    chip = row.find("include[@content='LM_IconChip']")
     defaults = {p.get("name"): p.text for p in pill.findall("param")}
     addons, hide = [defaults | {p.get("name"): p.text for p in item.findall("param")}
                     for item in page.findall("include[@content='LM_StatePill']")]
-    assert group.findtext("left") == "$PARAM[left]" and group.findtext("top") == "$PARAM[top]"
     centers = {float(c.findtext("left")) + float(c.findtext("width")) / 2 for c in page.findall("control")}
     for item in (addons, hide):
-        assert centers == {float(item["left"]) + float(group.findtext("width")) / 2}
-    assert float(addons["top"]) + float(group.findtext("height")) < float(hide["top"])
+        assert centers == {float(item["left"]) + float(item["width"]) / 2}
+    assert float(addons["top"]) + float(row.findtext("height")) < float(hide["top"])
     note = page.findall("control[@type='label']")[-1]
     assert note.findtext("label") == "$LOCALIZE[31185]"
-    assert float(hide["top"]) + float(group.findtext("height")) < float(note.findtext("top"))
+    assert float(hide["top"]) + float(row.findtext("height")) < float(note.findtext("top"))
     assert window.findtext("defaultcontrol") == page.findtext("defaultcontrol") == addons["id"]
-    assert button.findtext("onup") == "$PARAM[up]" and button.findtext("ondown") == "$PARAM[down]"
-    assert button.findtext("include[@content='LM_DownToMiniPlayer']/param[@name='when']") == "$PARAM[last]"
+    assert chip.findtext("onup") == "$PARAM[up]" and chip.findtext("ondown") == "$PARAM[down]"
+    assert chip.findtext("include[@content='LM_DownToMiniPlayer']/param[@name='when']") == "$PARAM[last]"
     assert (addons["down"], hide["up"]) == (hide["id"], addons["id"])
     assert (addons["last"], hide["last"]) == ("false", "true")
-    assert [action.text for action in button.findall("onleft")][-1] == "9000"
-    assert [action.text for action in button.findall("onclick")] == ["$PARAM[click]", "$PARAM[then]"]
+    assert [action.text for action in row.findall("onleft")][-1] == "9000"
+    passed = {p.get("name"): p.text for p in chip.findall("param")}
+    clicks = [action.text for action in ET.parse(folder / "Includes_LexMedia_Library.xml").find("include[@name='LM_IconChip']").iter("onclick")]
+    assert [passed[click[7:-1]] for click in clicks] == ["$PARAM[click]", "$PARAM[then]"]
     assert (addons["label"], addons["click"]) == ("$LOCALIZE[31182]", "NotifyAll(script.lexmedia,live_tv_addons)")
     assert (hide["label"], hide["click"], hide["then"]) == ("$LOCALIZE[31184]", "Skin.SetBool(no_menu_live_tv)", "ReplaceWindow(Home)")
     assert ET.parse(folder / "Includes_LexMedia_Livetv.xml").findtext("expression[@name='lm_menu_live_tv']") == "!Skin.HasSetting(no_menu_live_tv)"

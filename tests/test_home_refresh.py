@@ -39,7 +39,7 @@ def home(music_area, monkeypatch):  # noqa: F811
     monkeypatch.setattr(area.xbmc, "Monitor", lambda: SimpleNamespace(abortRequested=lambda: False), raising=False)
     monkeypatch.setattr(area.xbmc, "getSkinDir", lambda: state.skin, raising=False)
     monkeypatch.setattr(music.library_folders, "selected", lambda name: state.roots)
-    monkeypatch.setattr(area.backdrops, "bake", lambda *_: (0, 0))
+    monkeypatch.setattr(area.backdrops, "bake", lambda *_: (0, 0, []))
     monkeypatch.setattr(area, "show_row", lambda name, rows: state.log.append(f"row {name}"))
     monkeypatch.setattr(music, "newest", lambda limit: [])
 

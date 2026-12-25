@@ -1,0 +1,267 @@
+"""The picture behind the rows of Home: films, shows and new albums have a baked one, radio has none, and none of them shows bands."""
+import io
+import json
+import threading
+import time
+import xml.etree.ElementTree as ET
+from types import SimpleNamespace
+
+import pytest
+from lexmedia import backdrops
+from test_helper_python_3_8 import Properties
+from test_home_refresh import home, music_area  # noqa: F401
+
+NOT_BAKED, ALBUMS_NOT_BAKED = "String.IsEmpty(Window(home).Property(lm.baked))", "String.IsEmpty(Window(home).Property(lm.baked.albums))"
+FOLDER = "special://profile/addon_data/script.lexmedia/backdrops/"
+BLOCK = 4
+
+
+def shown(skin_built, row, *true):
+    from test_home_focus_after_menu import value
+    return value(skin_built, "Home", "LM_Backdrop", f"String.IsEqual(Window(home).Property(lm.row),{row})", *true)
+
+
+def picture(size, colour):
+    image_module = pytest.importorskip("PIL.Image")
+    image = image_module.new("RGB", size)
+    image.putdata([colour(x / size[0], y / size[1]) for y in range(size[1]) for x in range(size[0])])
+    raw = io.BytesIO()
+    image.save(raw, "PNG")
+    return raw.getvalue()
+
+
+def on_screen(baked, background):
+    """The levels a screen shows, by row: the baked picture over one colour, rounded to whole levels."""
+    image = pytest.importorskip("PIL.Image").open(io.BytesIO(baked))
+
+    def level(x, y):
+        _, _, blue, alpha = image.getpixel((x, y))
+        return round((blue * alpha + background * (255 - alpha)) / 255)
+
+    return [[level(x, y) for x in range(image.width)] for y in range(image.height)]
+
+
+@pytest.mark.parametrize("background", [0, 18])
+def test_a_smooth_dark_picture_has_no_bands(background):
+    """Blue goes from 10 to 50, which is 12 levels on the screen, each 27 pixels wide."""
+    raw = picture((480, 270), lambda x, y: (0, 0, round(10 + 40 * x)))
+    rows = on_screen(backdrops.render(raw, *backdrops.mask(pytest.importorskip("PIL.Image"))), background)
+    for left in range(int(backdrops.WIDTH * backdrops.LEFT_TO), backdrops.WIDTH, BLOCK):
+        for top in range(0, int(backdrops.HEIGHT * backdrops.BOTTOM_FROM) - BLOCK, BLOCK):
+            block = [level for row in rows[top:top + BLOCK] for level in row[left:left + BLOCK]]
+            assert len(set(block)) > 1, "one level is a wide flat band"
+            wanted = backdrops.OPACITY * (10 + 40 * (left + BLOCK / 2) / backdrops.WIDTH) + (1 - backdrops.OPACITY) * background
+            assert abs(sum(block) / len(block) - wanted) < .5, "the grain keeps the brightness"
+
+
+def test_radio_has_no_picture_and_albums_have_their_baked_one(skin_built):
+    assert not shown(skin_built, 105)
+    assert shown(skin_built, 104) == f"{FOLDER}albums/$INFO[Container(104).ListItem.Property(dbid)].{backdrops.VERSION}.png"
+    assert shown(skin_built, 104, NOT_BAKED) == shown(skin_built, 104), "the albums do not wait for the films"
+    assert not shown(skin_built, 104, ALBUMS_NOT_BAKED) and not shown(skin_built, 103, NOT_BAKED)
+    assert ET.parse(skin_built / "xml/Home.xml").find(".//control[@id='5090']") is None
+    assert "LM_BackdropArt" not in (skin_built / "xml/Includes_LexMedia_Home.xml").read_text()
+
+
+def test_a_new_kind_of_picture_has_a_new_address(skin_built):
+    """Kodi keeps showing its copy of an address for a day after the file has changed."""
+    assert shown(skin_built, 103).endswith(f"ListItem.DBID].{backdrops.VERSION}.png")
+
+
+def test_pictures_of_an_older_version_go(tmp_path):
+    (tmp_path / "movie-1.png").write_bytes(b"old")
+    (tmp_path / "index.json").write_text(json.dumps({"movie-1": [1, "a"]}))
+    raw = picture((48, 27), lambda x, y: (40, 40, 40))
+    assert backdrops.bake([("movie-1", "a")], tmp_path, lambda picture: raw, lambda: False) == (1, 0, [])
+    assert sorted(file.name for file in tmp_path.iterdir()) == ["index.json", f"movie-1.{backdrops.VERSION}.png"]
+
+
+@pytest.fixture
+def shelf(home, monkeypatch, tmp_path):  # noqa: F811
+    """Home with these albums in its row. `albums` are their numbers, `fanart` the pictures of their artists, `baked` what was baked, by list."""
+    props = Properties()
+    state = SimpleNamespace(albums=[], fanart={}, baked=[], asked=[], props=props, home=home, area=home.area)
+
+    def newest(limit):
+        return [{"label": f"Album {number}", "thumb": f"cover{number}", "path": "", "dbid": number} for number in state.albums[:limit]]
+
+    def call_each(method, many):
+        state.asked.append((method, many))
+        return [{"albumdetails": {"albumid": one["albumid"], "fanart": state.fanart.get(one["albumid"], "")}} for one in many]
+
+    def show_row(name, rows):
+        props[f"lm.{name}"] = str(len(rows) or "")
+        props.update({f"lm.{name}.{at}.{field}": str(row.get(field) or "") for at, row in enumerate(rows) for field in home.area.FIELDS})
+
+    def bake(pictures, folder, *_, **__):
+        state.baked.append((folder.name, list(pictures)))
+        return 0, 0, []
+
+    monkeypatch.setattr(home.area.kodi, "home", lambda: props)
+    call = home.area.kodi.call
+    monkeypatch.setattr(home.area.kodi, "call", lambda method, params: {} if method.startswith("VideoLibrary.") else call(method, params))
+    monkeypatch.setattr(home.area.kodi, "call_each", call_each)
+    monkeypatch.setattr(home.area, "show_row", show_row)
+    monkeypatch.setattr(home.area.area_music, "newest", newest)
+    monkeypatch.setattr(home.area.xbmcvfs, "translatePath", str)
+    monkeypatch.setattr(home.area.backdrops, "bake", bake)
+    return state
+
+
+def test_an_album_has_the_fanart_of_its_artist_or_its_cover(shelf):
+    shelf.albums, shelf.fanart = [7, 9], {7: "image://band/"}
+    shelf.area.refresh("scanned")
+    assert dict(shelf.baked)["albums"] == [("7", "image://band/", "cover7"), ("9", "cover9")]
+    assert shelf.asked == [("AudioLibrary.GetAlbumDetails", [{"albumid": 7, "properties": ["fanart"]}, {"albumid": 9, "properties": ["fanart"]}])]
+    assert shelf.props["lm.baked.albums"] == "1"
+
+
+def test_new_albums_are_baked_after_a_music_scan_without_the_films(shelf):
+    shelf.albums = [7]
+    shelf.home.scans.append("music")
+    shelf.home.scan_ends()
+    assert shelf.baked == [("albums", [("7", "cover7")])]
+
+
+def test_only_the_albums_of_the_row_are_baked(shelf):
+    shelf.albums = list(range(1, 500))
+    shelf.area.refresh()
+    (method, many), = shelf.asked
+    assert len(many) == shelf.area.continue_watching.LIMIT == len(dict(shelf.baked)["albums"])
+
+
+def test_home_opened_again_asks_nothing_about_albums(shelf):
+    shelf.albums = [7]
+    shelf.area.refresh()
+    shelf.asked.clear()
+    shelf.baked.clear()
+    shelf.area.refresh()
+    assert not shelf.asked and [name for name, _ in shelf.baked] == ["backdrops"]
+
+
+@pytest.fixture
+def oven(shelf, monkeypatch, tmp_path):
+    """The shelf with real pictures. `read` has the addresses asked for, `dead` those that cannot be read, `slow` those that wait for `go`.
+    `films` are numbers from the oldest to the newest, `cartoons` some of them."""
+    raw = picture((48, 27), lambda x, y: (40, 40, 40))
+    shelf.read, shelf.dead, shelf.slow, shelf.go = [], set(), set(), threading.Event()
+    shelf.films, shelf.cartoons, shelf.sleeps = [], [], []
+    shelf.folder = tmp_path / "backdrops"
+    area = shelf.area
+
+    def call(method, params):
+        if method == "VideoLibrary.GetMovies":
+            films = shelf.cartoons if "filter" in params and params["filter"] == area.library.category_paths.rules("cartoons", area.library_folders.load()) else shelf.films
+            if "sort" in params:
+                assert params["sort"] == {"method": "dateadded", "order": "descending"}
+                films = films[::-1][:params["limits"]["end"]]
+            return {"movies": [{"movieid": number, "art": {"fanart": f"film{number}"}} for number in films]}
+        return {}
+
+    def read(address):
+        shelf.read.append(address)
+        if address in shelf.slow:
+            assert shelf.go.wait(10)
+        if address in shelf.dead:
+            raise OSError
+        return raw
+
+    monkeypatch.setattr(area.kodi, "call", call)
+    monkeypatch.setattr(area.kodi, "read", read)
+    monkeypatch.setattr(area, "tell_titles", lambda: None)
+    monkeypatch.setattr(area.continue_watching, "collect", lambda *_: [])
+    monkeypatch.setattr(area.library_folders, "load", lambda: {})
+    monkeypatch.setattr(area.xbmc, "sleep", shelf.sleeps.append, raising=False)
+    monkeypatch.setattr(area.xbmc, "log", lambda *_: None, raising=False)
+    monkeypatch.setattr(area.xbmc, "LOGINFO", 1, raising=False)
+    monkeypatch.setattr(area.xbmcvfs, "translatePath", lambda path: path.replace(FOLDER, f"{shelf.folder}/"))
+    monkeypatch.setattr(area.backdrops, "bake", backdrops.bake)
+    shelf.exists = lambda name: (shelf.folder / backdrops.file_of(name)).exists()
+    yield shelf
+    shelf.go.set()
+
+
+def soon(ready):
+    until = time.monotonic() + 5
+    while not ready() and time.monotonic() < until:
+        time.sleep(.01)
+    return ready()
+
+
+def test_pictures_are_shown_while_others_are_still_read_and_albums_are_baked_once(oven):
+    oven.films, oven.albums, oven.slow = [1, 2], [7], {"film1", "cover7"}
+    home = threading.Thread(target=oven.area.refresh)
+    home.start()
+    assert soon(lambda: oven.exists("movie-2") and "cover7" in oven.read and "film1" in oven.read), "a slow album does not hold the films"
+    assert oven.props.get("lm.baked") == oven.props.get("lm.baked.albums") == "1"
+    oven.albums = [8, 7]
+    scan = threading.Thread(target=oven.area.music_scanned)
+    scan.start()
+    assert soon(lambda: oven.props.get("lm.albums.0.dbid") == "8")
+    time.sleep(.1)
+    assert "cover8" not in oven.read, "one call bakes the albums at a time"
+    oven.go.set()
+    home.join(5)
+    scan.join(5)
+    assert sorted(oven.read) == ["cover7", "cover8", "film1", "film2"]
+    assert all(map(oven.exists, ("movie-1", "movie-2", "albums/7", "albums/8")))
+
+
+def test_the_first_cards_of_the_rows_are_baked_first(oven, monkeypatch):
+    oven.films, oven.cartoons = list(range(1, 101)), [3, 5]
+    monkeypatch.setattr(oven.area.library_folders, "load", lambda: {"cartoons": ["/films/cartoons/"]})
+    oven.home.flags.clear()
+    monkeypatch.setattr(oven.area.continue_watching, "shown", lambda *_: [50, 40])
+    monkeypatch.setattr(oven.area.continue_watching, "row", lambda number: {"dbtype": "movie", "dbid": number})
+    oven.area.refresh()
+    limit = oven.area.continue_watching.LIMIT
+    first = [50, 40, 5, 3, *range(100, 100 - limit, -1)]
+    assert oven.read[:len(first)] == [f"film{number}" for number in first]
+    assert len(oven.read) == len(set(oven.read)) == 100
+
+
+def test_an_unreadable_picture_of_an_artist_gives_the_cover_and_is_not_read_again(oven):
+    oven.albums, oven.fanart, oven.dead = [7, 8], {7: "band"}, {"band", "cover8"}
+    oven.area.refresh()
+    assert oven.exists("albums/7") and not oven.exists("albums/8")
+    assert sorted(oven.read) == ["band", "cover7", "cover8"]
+    for _ in range(2):
+        oven.area.refresh("scanned")
+    assert oven.read.count("band") == oven.read.count("cover7") == 1 and oven.exists("albums/7")
+
+
+def test_an_album_without_a_readable_picture_is_tried_again_at_the_next_scan(oven):
+    """The share with the music may come up after Home."""
+    oven.albums, oven.fanart, oven.dead = [7, 8], {7: "band"}, {"band", "cover7", "cover8"}
+    oven.area.refresh()
+    assert not oven.exists("albums/7") and not oven.exists("albums/8")
+    oven.dead = set()
+    oven.area.refresh("scanned")
+    assert oven.exists("albums/7") and oven.exists("albums/8")
+    assert oven.read[3:].count("band") == 1 and "cover7" not in oven.read[3:], "the picture of the artist comes first again"
+
+
+def test_kodi_killed_in_the_middle_goes_on_where_it_was(tmp_path):
+    raw, films = picture((48, 27), lambda x, y: (40, 40, 40)), [(f"movie-{number}", f"film{number}") for number in range(120)]
+
+    class Killed(BaseException):
+        pass
+
+    def read(address):
+        if address == "film110":
+            raise Killed
+        return raw
+
+    with pytest.raises(Killed):
+        backdrops.bake(films, tmp_path, read, lambda: False)
+    again = []
+    backdrops.bake(films, tmp_path, lambda address: again.append(address) or raw, lambda: False)
+    assert again == [address for _, address in films[100:]]
+    assert not [file.name for file in tmp_path.iterdir() if file.suffix not in (".png", ".json")]
+
+
+def test_an_album_with_nothing_but_the_unreadable_picture_of_its_artist_keeps_it():
+    """Another album of the same artist has shown its cover instead."""
+    asked = lambda method, many: [{"albumdetails": {"fanart": "band"}} for _ in many]
+    albums = [{"dbid": "7", "thumb": "cover7"}, {"dbid": "8", "thumb": ""}]
+    assert list(backdrops.of_albums(asked, albums, {"band"})) == [("7", "cover7"), ("8", "band")]

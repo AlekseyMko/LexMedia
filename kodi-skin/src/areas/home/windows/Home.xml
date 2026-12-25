@@ -17,16 +17,6 @@
 			<fadetime>280</fadetime>
 			<texture background="true">$VAR[LM_Backdrop]</texture>
 		</control>
-		<control type="image" id="5090">
-			<left>0</left>
-			<width>{{1280}}</width>
-			<height>{{504}}</height>
-			<aspectratio align="right" aligny="top">scale</aspectratio>
-			<colordiffuse>4DFFFFFF</colordiffuse>
-			<fadetime>280</fadetime>
-			<visible>String.IsEqual(Window(home).Property(lm.row),104) | String.IsEqual(Window(home).Property(lm.row),105)</visible>
-			<texture background="true">$VAR[LM_BackdropArt]</texture>
-		</control>
 		<control type="grouplist" id="5000">
 			<include content="LM_PlayerScroll">
 				<param name="when">Container(5000).HasPrevious + !Container(5000).HasNext + !Container(5000).Position(0)</param>

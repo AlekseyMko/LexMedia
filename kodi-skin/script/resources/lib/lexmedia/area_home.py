@@ -1,4 +1,5 @@
 """The home screen: the rows Kodi has no list for, to continue and the new albums, and the backdrops."""
+import threading
 import time
 from pathlib import Path
 
@@ -8,6 +9,9 @@ import xbmcvfs
 from . import area_music, backdrops, continue_watching, kodi, library, library_folders
 
 BACKDROPS = "special://profile/addon_data/script.lexmedia/backdrops/"
+ALBUM_BACKDROPS = BACKDROPS + "albums/"
+ONE_AT_A_TIME = threading.Lock()
+UNREADABLE = set()
 FIELDS = ("label", "subtitle", "thumb", "dbtype", "dbid", "played", "path", "node.type")
 READ_AFTER_MS = 1100
 ALL = {"node.type": "target_folder"}
@@ -46,9 +50,52 @@ def show_albums():
     show_row("albums", [*albums, ALL] if albums else [])
 
 
+def bake(pictures, folder, flag, first=tuple):
+    """With the property `flag` the skin asks for the pictures, also for those that are not there yet."""
+    kodi.home().setProperty(flag, "1")
+    done, failed, replaced = backdrops.bake(pictures, Path(xbmcvfs.translatePath(folder)), kodi.read, xbmc.Monitor().abortRequested, first)
+    if done or failed:
+        xbmc.log(f"script.lexmedia: backdrops baked {done}, failed {failed}", xbmc.LOGINFO)
+    return replaced
+
+
+def row_fields(name, *fields):
+    home = kodi.home()
+    return [tuple(home.getProperty(f"lm.{name}.{at}.{field}") for field in fields) for at in range(int(home.getProperty(f"lm.{name}") or 0))]
+
+
+def first_videos():
+    """The names of what stands in the rows of videos, from the top."""
+    names, selections = ["-".join(card) for card in row_fields("continue", "dbtype", "dbid")], library_folders.load()
+    newest = {"sort": {"method": "dateadded", "order": "descending"}, "limits": {"start": 0, "end": continue_watching.LIMIT}}
+    for name in ("cartoons", "movies", "shows"):
+        method, asked, key = library.question(name, [], selections=selections)
+        names += [f"{key[:-1]}-{item[key[:-1] + 'id']}" for item in kodi.call(method, {**asked, **newest}).get(key, [])]
+    return list(dict.fromkeys(names))
+
+
+def bake_albums():
+    """The backdrops of the albums the row shows by now: another call may have filled it anew in the meantime."""
+    with ONE_AT_A_TIME:
+        albums = [{"dbid": number, "thumb": cover} for number, cover in row_fields("albums", "dbid", "thumb") if number]
+        UNREADABLE.update(bake(backdrops.of_albums(kodi.call_each, albums, UNREADABLE), ALBUM_BACKDROPS, "lm.baked.albums"))
+
+
+def bake_videos():
+    home = kodi.home()
+    if home.getProperty("lm.baking"):
+        return
+    home.setProperty("lm.baking", "1")
+    try:
+        bake(backdrops.wanted(kodi.call), BACKDROPS, "lm.baked", first_videos)
+    finally:
+        home.clearProperty("lm.baking")
+
+
 def music_scanned(_=""):
     if not area_music.music_scanned():
         show_albums()
+        bake_albums()
 
 
 def refresh(what=""):
@@ -70,19 +117,16 @@ def refresh(what=""):
     kodi.home().setProperty("lm.continue.listed", "1")
     if what in ("list", "marks"):
         return
-    if what or not kodi.home().getProperty("lm.albums"):
+    changed = what or not kodi.home().getProperty("lm.albums")
+    if changed:
         show_albums()
     kodi.home().setProperty("lm.albums.listed", "1")
-    if kodi.home().getProperty("lm.baking"):
-        return
-    kodi.home().setProperty("lm.baking", "1")
-    try:
-        done, failed = backdrops.bake(kodi.call, Path(xbmcvfs.translatePath(BACKDROPS)), kodi.read, xbmc.Monitor().abortRequested)
-    finally:
-        kodi.home().clearProperty("lm.baking")
-        kodi.home().setProperty("lm.baked", "1")
-    if done or failed:
-        xbmc.log(f"script.lexmedia: backdrops baked {done}, failed {failed}", xbmc.LOGINFO)
+    albums = threading.Thread(target=bake_albums)
+    if changed:
+        albums.start()
+    bake_videos()
+    if changed:
+        albums.join()
 
 
 PAGES = {}

@@ -257,3 +257,14 @@ def test_a_long_back_asks_too():
 def test_the_home_key_asks_too(key):
     keys = ET.parse(LIB.parents[2] / "src/areas/library/keymap.xml").find("window1144/keyboard")
     assert keys.findtext(key) == "LexMedia(edit_leave,home)"
+
+
+def test_every_picture_of_the_editor_is_drawn_in_the_shape_the_helper_gives_it(skin_built):
+    from lexmedia import artwork, edit
+
+    window = ET.parse(skin_built / "xml/Custom_1144_LexMediaEdit.xml")
+    shown = {node.text for node in window.iter("visible")}
+    asked = {(1440 + number, artwork.shape(field, kind)) for kind in ("movie", "tvshow", "season", "episode")
+             for number, field in enumerate(field for _, fields in edit.sections(kind) for field in fields if field in artwork.NAMES)}
+    assert (1440, "poster") in asked and (1440, "wide") in asked
+    assert [one for one in sorted(asked) if f"String.IsEqual(Window(home).Property(lm.ed.{one[0]}.shape),{one[1]})" not in shown] == []

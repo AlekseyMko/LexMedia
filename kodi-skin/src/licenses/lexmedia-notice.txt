@@ -11,6 +11,9 @@ Card size, settings, player, music, search and library labels,
 2026-12-22, by LexMedia contributors, based on the original LexMedia
 interface catalogs.
 
+Shorter side menu labels in Bulgarian and German, 2026-12-25, by
+LexMedia contributors, based on the original LexMedia interface catalogs.
+
 Help texts of the settings, 2026-12-23, by LexMedia contributors, based
 on the original LexMedia interface catalogs.
 

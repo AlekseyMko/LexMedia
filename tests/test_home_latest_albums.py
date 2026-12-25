@@ -127,7 +127,8 @@ def expected(area, count):
     entries = area.tag_music.entries(list(first.values()), "albums")
     entries.sort(key=lambda row: max(song["dateadded"] for song in row[2]), reverse=True)
     shown = entries[:count]
-    return [{"label": name, "subtitle": ", ".join(tracks[0]["albumartist"]), "thumb": cover, "path": area.tag_music.address("tracks", albums=key, title=name)}
+    return [{"label": name, "subtitle": ", ".join(tracks[0]["albumartist"]), "thumb": cover, "dbid": key,
+             "path": area.tag_music.address("tracks", albums=key, title=name)}
             for (key, name, tracks), cover in zip(shown, area.covers([tracks for *_, tracks in shown]))]
 
 

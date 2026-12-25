@@ -404,6 +404,7 @@
 					</control>
 					<include content="LM_StatePill">
 						<param name="id">990</param>
+						<param name="width">{{1104}}</param>
 						<param name="top">{{340}}</param>
 						<param name="label">$LOCALIZE[31282]</param>
 						<param name="icon">lexmedia/icons/Refresh.png</param>

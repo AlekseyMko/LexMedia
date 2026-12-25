@@ -1,15 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <includes>
 	<variable name="LM_Backdrop">
+		<value condition="String.IsEqual(Window(home).Property(lm.row),104) + !String.IsEmpty(Window(home).Property(lm.baked.albums))">special://profile/addon_data/script.lexmedia/backdrops/albums/$INFO[Container(104).ListItem.Property(dbid)].[[BACKDROP_VERSION]].png</value>
 		<value condition="String.IsEmpty(Window(home).Property(lm.baked))"></value>
-		<value condition="String.IsEmpty(Window(home).Property(lm.row)) | String.IsEqual(Window(home).Property(lm.row),101)">special://profile/addon_data/script.lexmedia/backdrops/$INFO[Container(101).ListItem.Property(dbtype)]-$INFO[Container(101).ListItem.Property(dbid)].png</value>
+		<value condition="String.IsEmpty(Window(home).Property(lm.row)) | String.IsEqual(Window(home).Property(lm.row),101)">special://profile/addon_data/script.lexmedia/backdrops/$INFO[Container(101).ListItem.Property(dbtype)]-$INFO[Container(101).ListItem.Property(dbid)].[[BACKDROP_VERSION]].png</value>
 		<repeat row="(102,103,106)">
-		<value condition="String.IsEqual(Window(home).Property(lm.row),[[row]])">special://profile/addon_data/script.lexmedia/backdrops/$INFO[Container([[row]]).ListItem.DBTYPE]-$INFO[Container([[row]]).ListItem.DBID].png</value>
+		<value condition="String.IsEqual(Window(home).Property(lm.row),[[row]])">special://profile/addon_data/script.lexmedia/backdrops/$INFO[Container([[row]]).ListItem.DBTYPE]-$INFO[Container([[row]]).ListItem.DBID].[[BACKDROP_VERSION]].png</value>
 		</repeat>
-	</variable>
-	<variable name="LM_BackdropArt">
-		<value condition="String.IsEqual(Window(home).Property(lm.row),104)">$INFO[Container(104).ListItem.Art(thumb)]</value>
-		<value condition="String.IsEqual(Window(home).Property(lm.row),105)">$INFO[Container(105).ListItem.Icon]</value>
 	</variable>
 	<variable name="LM_HomeBack">
 		<description>Where the focus goes when Home comes back from the side menu: the row it was left on, the first one when it was never left or that row has gone.</description>
