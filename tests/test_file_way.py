@@ -102,6 +102,20 @@ def test_an_ellipsis_never_stands_for_nothing(way, parts):
         assert said == " / ".join(parts) or "…" in said and len(said) < len(" / ".join(parts))
 
 
+@pytest.mark.parametrize("folder", ["日本映画", "ひらがな", "한국영화", "全角，。"])
+def test_letters_the_font_does_not_know_are_as_wide_as_kodi_draws_them(way, folder):
+    """Kodi takes those of these languages from another font, where each fills a whole square."""
+    from lexmedia import wrap
+    face = wrap.Face(dict.fromkeys("Files/Vdo… ", 0.5))
+    assert face.width(folder, 10) == 40 and face.width("Ϣ", 10) == 6
+    parts = ["Files", "Video", folder, folder, folder]
+    whole = " / ".join(parts)
+    room = sum(1 if letter in folder else 0.5 for letter in whole)
+    assert way.fitted(parts, face, room) == whole
+    said = way.fitted(parts, face, room - 1)
+    assert said == f"Files / Video / … / {folder} / {folder}" and said.endswith(folder)
+
+
 # in Kodi
 
 @pytest.fixture

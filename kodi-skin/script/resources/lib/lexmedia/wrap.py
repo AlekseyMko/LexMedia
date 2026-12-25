@@ -1,9 +1,14 @@
 """How wide a text is and where it breaks, so that the skin knows the height of what it shows."""
 import json
 from pathlib import Path
+from unicodedata import east_asian_width
 
 WIDTHS = Path(__file__).with_name("widths.json")
-UNKNOWN = 0.6
+
+
+def unknown(char):
+    """The width of a letter that is not in the font: the Chinese, Japanese and Korean ones fill a whole square."""
+    return 1 if east_asian_width(char) in "WF" else 0.6
 
 
 class Face:
@@ -13,7 +18,7 @@ class Face:
         self.widths = widths
 
     def width(self, text, size, stretch=1.0):
-        return sum(self.widths.get(char, UNKNOWN) for char in text) * size * stretch
+        return sum(self.widths[char] if char in self.widths else unknown(char) for char in text) * size * stretch
 
 
 def faces():
