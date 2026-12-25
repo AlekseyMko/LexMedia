@@ -3,7 +3,7 @@ import xml.etree.ElementTree as ET
 
 
 def endless(control):
-    return any((one.get("loop") == "true" or one.get("pulse") == "true") and one.get("condition") == "true" for one in control.findall("animation"))
+    return any("true" in (one.get("loop"), one.get("pulse")) for one in control.findall("animation"))
 
 
 def test_an_endless_animation_stands_in_a_group_that_is_hidden_with_it(skin_built):
