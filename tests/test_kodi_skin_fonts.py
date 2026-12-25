@@ -126,6 +126,18 @@ def test_a_lasting_download_fault_fails_at_once(server, answer, error):
     assert (len(server.asked), server.pauses) == (1, [])
 
 
+def test_a_font_of_another_fonttools_is_built_again(monkeypatch, tmp_path):
+    built = []
+    monkeypatch.setattr(fonts, "CACHE", tmp_path)
+    monkeypatch.setattr(fonts, "build", lambda face, target: (built.append(face), target.touch()))
+    fonts.merged("Bold")
+    fonts.merged("Bold")
+    assert built == ["Bold"]
+    monkeypatch.setattr("fontTools.version", "0")
+    fonts.merged("Bold")
+    assert built == ["Bold", "Bold"]
+
+
 def test_notice_names_the_licence():
     text = fonts.notice()
     assert "SIL Open Font License" in text and "Adobe" in text and "Noto Project Authors" in text

@@ -15,7 +15,7 @@
 
 ## Automatic updates
 
-Before the first deployment, publish a regular release marked latest with both versioned ZIPs and SHA256SUMS. An existing prerelease can be promoted by clearing its prerelease label. Select GitHub Actions under Settings > Pages > Source once. Allow the github-pages environment to deploy main and release tags.
+Before the first deployment, publish a regular release marked latest with both versioned ZIPs and SHA256SUMS. An existing prerelease can be promoted by clearing its prerelease label. Select GitHub Actions under Settings > Pages > Source once. Allow the github-pages environment to deploy main.
 
 The Pages workflow builds the site and the [nightly repository](CONTRIBUTING.md#nightly-builds) from main and the Kodi catalog from the latest regular release. A nightly appears after the check of the merge has passed. If that check failed for a temporary reason, re-run it. A check started by hand does not count. Drafts and prereleases do not enter the release feed. A failed build leaves the previous deployment in place. If the release predates the workflow or a deployment needs a retry, run **Publish website and Kodi repository** manually on main.
 
