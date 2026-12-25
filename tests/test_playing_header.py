@@ -3,6 +3,7 @@ import re
 import xml.etree.ElementTree as ET
 
 import pytest
+from builder.template import SCALE
 from kodi_walk import Walk
 from test_page_header import box, control, name_label, number_of, stands_at
 
@@ -159,7 +160,7 @@ def test_nothing_lies_under_the_pill_of_the_open_queue(screen):
     """The header has gone up with the screen, so a click there must find nothing."""
     root = screen("playing").root
     queue = control(root, 7100)
-    up = {float(moved.get("end").split(",")[1]) / 1.5 for moved in control(root, 7001).findall("animation[@effect='slide']")}
+    up = {float(moved.get("end").split(",")[1]) / SCALE for moved in control(root, 7001).findall("animation[@effect='slide']")}
     assert up == {-660}
     for one in control(root, 7001).iter("control"):
         if one.get("type") not in ("button", "list", "slider", "scrollbar") or one.get("id") == "5290":
