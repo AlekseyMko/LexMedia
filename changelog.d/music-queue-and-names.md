@@ -1,0 +1,5 @@
+- A folder on a network share with #, ? or | in its name shows its whole name in Music.
+- A song added to the queue while a long list is still loading stands at the end of the queue, after the whole list. With shuffle on, a song added before the list has loaded can come up anywhere in it.
+- Music started while a long list is still loading plays alone: songs of the old list no longer turn up in it.
+- An album has the same picture everywhere in Music, on the home screen and in the search, also when only some of its songs have one.
+- Track information shows the year or the full release date once, not both, and no bare digits of a date that Kodi cannot read.

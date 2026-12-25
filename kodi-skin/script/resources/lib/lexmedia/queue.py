@@ -1,4 +1,5 @@
 """Order of a queue: where new songs go and which swaps bring the queue to that order."""
+from collections import Counter
 
 
 def begun(add, size, items, first, batch):
@@ -15,6 +16,28 @@ def begun(add, size, items, first, batch):
 
 def inserted(files, position, new):
     return [*files[:position], *new, *files[position:]]
+
+
+def behind(files, late):
+    """How many files at the end are among `late`, each as often as it is there."""
+    left = Counter(late)
+    for number, file in enumerate(reversed(files)):
+        if not left[file]:
+            return number
+        left[file] -= 1
+    return len(files)
+
+
+def taken_back(songs, items):
+    """The places of these items among the songs (file, number), each item once and the last places first: the same songs before them belong to what plays.
+    None at all when an item is missing: then the items are not in this queue, and those found belong to what plays too."""
+    numbers, files, places = Counter(item.get("songid") for item in items), Counter(item.get("file") for item in items), []
+    for place, (file, number) in reversed(list(enumerate(songs))):
+        found, name = (numbers, number) if numbers[number] else (files, file)
+        if found[name]:
+            found[name] -= 1
+            places.append(place)
+    return places if len(places) == len(items) else []
 
 
 def swaps(files, wanted):

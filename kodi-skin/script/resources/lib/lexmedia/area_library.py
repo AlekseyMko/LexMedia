@@ -2251,7 +2251,11 @@ def described(kind, item):
     shown_as = SEARCH_REVISION, kind, item[field]
     details = SEARCH_DETAILS.get(shown_as)
     if details is None:
-        details = SEARCH_DETAILS[shown_as] = kodi.call(method, {field: item[field], "properties": properties}).get(key, {})
+        details = kodi.call(method, {field: item[field], "properties": properties}).get(key, {})
+        if kind == "albums" and details:
+            from . import area_music
+            details["thumbnail"] = area_music.album_pictures({item[field]: details["thumbnail"]})[item[field]]
+        SEARCH_DETAILS[shown_as] = details
     return {**item, **details} if details else None
 
 
@@ -2414,7 +2418,7 @@ def result(row):
     elif kind == "song":
         from . import area_music
         area_music.remember_source()
-        kodi.call("Player.Open", {"item": {"songid": number(ident)}})
+        area_music.open_music({"item": {"songid": number(ident)}})
     elif kind in ("artist", "album"):
         xbmc.executebuiltin(f"ActivateWindow(Music,{quoted(ident)},return)")
     elif kind == "channel":

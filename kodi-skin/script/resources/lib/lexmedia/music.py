@@ -75,6 +75,11 @@ def folder_chain(path, roots):
     return chain
 
 
+def on_share(path):
+    """Behind ? # and | an address keeps passwords and keys, but on a share they are letters of a name like others."""
+    return path.partition("://")[0].lower() in SHARES
+
+
 def path_title(path):
     if "://" not in path:
         folder = path.rstrip("/\\")
@@ -83,20 +88,21 @@ def path_title(path):
         parts = urlsplit(path.split("|", 1)[0])
         if parts.scheme in ("multipath", "stack"):
             return parts.scheme
-        return parts.path.rstrip("/").rsplit("/", 1)[-1] or parts.hostname or parts.scheme
+        folder = path.partition("://")[2].partition("/")[2] if on_share(path) else parts.path
+        return folder.rstrip("/").rsplit("/", 1)[-1] or parts.hostname or parts.scheme
     except ValueError:
         return ""
 
 
 def session_safe(path):
-    """Whether an address holds no password or key. Behind ? # and | an address keeps such things, but on a share they are letters of a file name like others."""
+    """Whether an address holds no password or key."""
     if "://" not in path:
         return True
     try:
         decoded = unquote(path)
         parts = urlsplit(decoded)
         return parts.scheme not in ("multipath", "stack") and "@" not in parts.netloc and (
-            parts.scheme in SHARES or not any(marker in decoded for marker in ("?", "#", "|")))
+            on_share(decoded) or not any(marker in decoded for marker in ("?", "#", "|")))
     except ValueError:
         return False
 
