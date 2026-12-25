@@ -15,12 +15,17 @@ OPPOSITE = {"onup": -1, "ondown": 1}
 
 @cache
 def asked(condition):
-    """The condition as Python, which looks at each fact by itself and stops where Kodi does."""
-    facts, text = [], without_expressions(condition)
+    """(the facts of a condition, the condition as Python, which looks at each fact by itself and stops where Kodi does)"""
+    facts, text = [], without_expressions(condition or "true")
     text = FACT.sub(lambda fact: f"<{facts.append(fact[0]) or len(facts) - 1}>", text)
     for sign, word in (("[", "("), ("]", ")"), ("!", " not "), ("+", " and "), ("|", " or ")):
         text = text.replace(sign, word)
-    return compile(re.sub(r"<(\d+)>", lambda found: f"fact({facts[int(found[1])]!r})", text).strip(), condition, "eval")
+    return facts, compile(re.sub(r"<(\d+)>", lambda found: f"fact({facts[int(found[1])]!r})", text).strip(), condition or "true", "eval")
+
+
+def decided(condition, fact):
+    """Whether a condition holds. fact: a function that says so for each thing it asks."""
+    return eval(asked(condition)[1], {"fact": fact})  # noqa: S307 - conditions of our own skin
 
 
 @cache
@@ -81,7 +86,7 @@ class Walk:
         return fact in self.facts
 
     def holds(self, condition):
-        return eval(asked(condition or "true"), {"fact": self.fact})  # noqa: S307 - conditions of our own skin
+        return decided(condition, self.fact)
 
     def above(self, one):
         while (one := self.parents.get(one)) is not None:

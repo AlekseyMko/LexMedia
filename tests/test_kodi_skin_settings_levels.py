@@ -12,6 +12,7 @@ sys.path[:0] = [str(SKIN), str(SKIN / "script/resources/lib")]
 
 from builder.areas import settings as pages  # noqa: E402
 from builder.template import SCALE
+from kodi_walk import decided
 from test_kodi_skin_next_episode import window
 
 PROPERTY = "Window(home).Property(lm.settings.{})"
@@ -36,17 +37,13 @@ def actions(node, tag):
 
 def holds(condition, values):
     """Whether a condition of Kodi is true with these properties of Home and settings of the skin."""
-    levels = dict(re.findall(r'<expression name="(lm_set_\d)">(.*?)</expression>', pages.level_expressions()))
-    for name, meaning in levels.items():
-        condition = condition.replace(f"$EXP[{name}]", f"[{meaning}]")
-    text = condition.replace("$EXP[lm_reduced]", "False")
-    text = re.sub(r"ControlGroup\((\d+)\)\.HasFocus", r"Control.HasFocus(\1)", text)
-    text = re.sub(r"Control\.HasFocus\((\d+)\)", lambda found: str(values.get("focus") == found[1]), text)
-    text = re.sub(r"String\.IsEqual\(((?:Skin\.String|Window\(home\)\.Property)\([\w.]+\)),([^)]*)\)", lambda found: str(values.get(found[1], "") == found[2]), text)
-    text = re.sub(r"String\.IsEmpty\(((?:Skin\.String|Window\(home\)\.Property)\([\w.]+\))\)", lambda found: str(not values.get(found[1])), text)
-    for sign, word in (("!", " not "), ("[", "("), ("]", ")"), ("|", " or "), ("+", " and "), ("true", "True")):
-        text = text.replace(sign, word)
-    return eval(text.strip(), {"__builtins__": {}})
+    def fact(one):
+        if focus := re.fullmatch(r"Control(?:\.HasFocus\((\d+)\)|Group\((\d+)\)\.HasFocus)", one):
+            return values.get("focus", "") in focus.groups()
+        if text := re.fullmatch(r"String\.Is(?:Empty|Equal)\(((?:Skin\.String|Window\(home\)\.Property)\([\w.]+\)),?(.*)\)", one):
+            return values.get(text[1], "") == text[2]
+        return {"true": True, "false": False}[one]
+    return decided(condition, fact)
 
 
 def focused(button, values):
