@@ -1381,6 +1381,9 @@
 			<texturenofocus/>
 			<label/>
 			<onclick>noop</onclick>
+			<repeat when,action="head.waits">
+			<onfocus condition="[[when]]">[[action]]</onfocus>
+			</repeat>
 			<include content="LM_PageBack"/>
 			<onup>noop</onup>
 			<repeat leave="() if head.leave == 'noop' else (head.leave,)">

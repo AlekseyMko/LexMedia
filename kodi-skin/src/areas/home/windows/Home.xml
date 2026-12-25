@@ -2,11 +2,7 @@
 <window>
 	<defaultcontrol>5000</defaultcontrol>
 	<backgroundcolor>lm_background</backgroundcolor>
-	<!-- As the window opens for the first time Kodi gives the focus to a row that still loads, and the row notes that. The focus waits in the header instead, see lm_first_focus. -->
 	<onload condition="String.IsEmpty(Window(home).Property(lm.home.opened))">SetFocus(5291)</onload>
-	<onload condition="String.IsEmpty(Window(home).Property(lm.home.opened))">ClearProperty(lm.row,home)</onload>
-	<onload condition="String.IsEmpty(Window(home).Property(lm.home.opened))">ClearProperty(lm.home.row,home)</onload>
-	<onload>SetProperty(lm.home.opened,1,home)</onload>
 	<onload>ClearProperty(lm.continue.listed,home)</onload>
 	<onload>LexMedia(refresh)</onload>
 	<onload>ClearProperty(lm.return,home)</onload>

@@ -97,7 +97,7 @@ class Button:
 @dataclass(frozen=True)
 class Head:
     """The header of one page. default: the chip that takes the focus, 0 for the first that is shown. below: the action that goes down from it;
-    leave: what is done before; remember_bar: whether that way can be taken back from the bar.
+    leave: what is done before; waits: ((condition, action), ...) as the focus comes to the empty part of the header; remember_bar: whether that way can be taken back from the bar.
     sets: ((condition, chips), ...) of which one holds, as `always` gives them for a page with one set."""
     group: int
     default: int
@@ -106,6 +106,7 @@ class Head:
     buttons: tuple = ()
     remember_bar: str = "false"
     leave: str = "noop"
+    waits: tuple = ()
 
     @property
     def first_chip(self):

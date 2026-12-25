@@ -128,12 +128,14 @@ def opens(skin_built, *true):
 
 
 def test_the_focus_waits_in_the_header_only_when_home_opens_for_the_first_time(skin_built):
-    """Kodi gives the focus to the default control before that: a row that still loads can take it, and says that it had it."""
-    first = opens(skin_built, "String.IsEmpty(Window(home).Property(lm.home.opened))")
-    assert {"SetFocus(5291)", "ClearProperty(lm.row,home)", "ClearProperty(lm.home.row,home)", "SetProperty(lm.home.opened,1,home)"} <= set(first)
-    assert first.index("SetFocus(5291)") < first.index("ClearProperty(lm.row,home)")
-    again = opens(skin_built, *FRESH)
-    assert not [action for action in again if action.startswith("SetFocus")] and "ClearProperty(lm.home.row,home)" not in again
+    """Kodi gives the focus to the default control before that: a row that still loads can take it, and says so only after the actions of the window.
+    So the place itself takes that back when the focus comes to it, and not when the pointer passes it later."""
+    new = "String.IsEmpty(Window(home).Property(lm.home.opened))"
+    assert "SetFocus(5291)" in opens(skin_built, new) and not [action for action in opens(skin_built, *FRESH) if action.startswith("SetFocus")]
+    header = ET.parse(skin_built / "xml/Includes_LexMedia_Shared.xml").find("include[@name='LM_Header_home']")
+    ways = header.find("control[@id='5291']").findall("onfocus")
+    assert [way.text for way in ways] == ["ClearProperty(lm.row,home)", "ClearProperty(lm.home.row,home)", "SetProperty(lm.home.opened,1,home)"]
+    assert all(holds(way.get("condition"), "true", new) and not holds(way.get("condition"), "true", *FRESH) for way in ways)
 
 
 def test_the_first_focus_does_not_come_back_from_a_chip(skin_built):
