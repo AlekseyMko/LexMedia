@@ -85,6 +85,7 @@ ADVANCED = (
     ("interfacesettings", CAPTIONS["ADVANCED"]["interfacesettings"], "dashboard", "ActivateWindow(interfacesettings)", ""),
     ("systemsettings", CAPTIONS["ADVANCED"]["systemsettings"], "computer", "ActivateWindow(systemsettings)", ""),
     ("coreelec", CAPTIONS["ADVANCED"]["coreelec"], "coreelec", "RunAddon(service.coreelec.settings)", "System.AddonIsEnabled(service.coreelec.settings)"),
+    ("libreelec", CAPTIONS["ADVANCED"]["libreelec"], "settings", "RunAddon(service.libreelec.settings)", "System.AddonIsEnabled(service.libreelec.settings)"),
     ("gamesettings", CAPTIONS["ADVANCED"]["gamesettings"], "apps", "ActivateWindow(gamesettings)", ""),
     ("addonbrowser", CAPTIONS["ADVANCED"]["addonbrowser"], "category", "ActivateWindow(addonbrowser)", ""),
     ("profiles", CAPTIONS["ADVANCED"]["profiles"], "group", "ActivateWindow(profiles)", ""),
@@ -1112,7 +1113,7 @@ def row_xml(page, row, number, rows, position):
         moves = into("onclick", row["opens"]) + into("onright", row["opens"])
     else:
         clicks = [*through(row), *clicks_of(row)]
-        opening = kodi_window(row) or row["id"].startswith("advanced_")  # CoreELEC opens an add-on, no window of Kodi
+        opening = kodi_window(row) or row["id"].startswith("advanced_")  # CoreELEC and LibreELEC open an add-on, no window of Kodi
         moves = actions_xml("onclick", clicks) + actions_xml("onright", clicks if opening else ["noop"])
     moves = clicked(page, row) + moves + "".join(actions_xml(tag, [way_to(level_of(page))]) for tag in ("onup", "ondown") if level_of(page))
     if row.get("ways"):

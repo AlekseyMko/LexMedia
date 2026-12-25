@@ -23,7 +23,7 @@ FIELD = re.compile(r"\{[^{}]*\}")
 LABEL_TAGS = ("label", "label2", "altlabel", "hinttext", "heading", "text", "title", "summary")
 ARGUMENT = re.compile(r"\$(?:LOCALIZE|INFO|VAR|PARAM|ADDON|ESCINFO|NUMBER|EXP|COMMA)(?:\[[^\[\]]*(?:\[[^\[\]]*\][^\[\]]*)*\])?|\[/?(?:COLOR[^\]]*|B|I|CR|UPPERCASE|LOWERCASE|LIGHT)\]|\$FEATURE\[[^\]]*\]|\$[A-Z]+")
 
-SAME_IN_RU = {"Kodi": "brand", "LexMedia": "brand", "CoreELEC": "brand", "OLED": "acronym", "English": "language name", "S": "symbol", "E": "symbol",
+SAME_IN_RU = {"Kodi": "brand", "LexMedia": "brand", "CoreELEC": "brand", "LibreELEC": "brand", "OLED": "acronym", "English": "language name", "S": "symbol", "E": "symbol",
               "Enter": "keycap", "Backspace": "keycap", "Tab": "keycap", "Esc": "keycap", "Ctrl": "keycap", "Shift": "keycap", "Alt": "keycap"}
 LABEL_LITERALS = {"LexMedia": "brand", "LibreELEC": "brand", "Git:": "technical field name"}
 SUFFIX_LITERALS = {"x": "symbol", "p": "symbol", " AR": "term", "&amp;asked=": "address"}
