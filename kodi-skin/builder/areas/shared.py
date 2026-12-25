@@ -45,6 +45,9 @@ class HeaderPlace:
     cap: int = 32  # the clear start of chip_end.png, which the piece before fills
     widest_status: str = "188°   88:88 PM"
     room_before_plain: int = 32  # after a chip that a plain one follows
+    link_room: int = 32  # after a link chip, for 8 between the pills
+    shade: int = 24  # below the header, over what is scrolled beneath it
+    clear_border: int = 36  # of chip_clear.png: the 16 dp of its clear end and the round of the pill
 
     @property
     def right(self):
@@ -67,15 +70,16 @@ class HeaderPlace:
 
 @dataclass(frozen=True)
 class Chip:
-    """A chip of a header. A plain one has no icon."""
+    """A chip of a header. A plain one has no icon, a link one only leads somewhere and has no arrow for a sheet."""
     id: int
-    style: str  # "icon" or "plain"
+    style: str  # "icon", "plain" or "link"
     label: str
     click: str
     icon: str = ""
     shown: str = "true"
     tint: str = "lm_surfaceHigh"
     then: str = "noop"
+    focus: str = "noop"  # on focus, beside what every control of a header does
 
 
 @dataclass(frozen=True)
@@ -86,22 +90,32 @@ class Button:
     click: str
     then: str = "noop"
     rest: str = "lm_surfaceHigh"
+    focus: str = "noop"
+    busy: str = "false"  # while this holds, a turning spinner stands in for the icon
 
 
 @dataclass(frozen=True)
 class Head:
-    """The header of one page. below: the action that goes down from it; remember_bar: whether that way can be taken back from the bar."""
+    """The header of one page. default: the chip that takes the focus, 0 for the first that is shown. below: the action that goes down from it;
+    remember_bar: whether that way can be taken back from the bar. sets: in place of chips, ((condition, chips), ...) of which one holds."""
     group: int
     default: int
     below: str
     chips: tuple
     buttons: tuple = ()
     remember_bar: str = "false"
+    sets: tuple = ()
 
     @property
-    def chips_and_room(self):
-        """(chip, whether the room after it is wider, for the plain chip that follows)."""
-        return tuple((chip, after is not None and after.style == "plain") for chip, after in zip(self.chips, [*self.chips[1:], None]))
+    def first_chip(self):
+        return (self.chips or self.sets[0][1])[0]
+
+    @property
+    def sets_and_room(self):
+        """(the condition of an include of the set, ((chip, whether the room after it is wider, for the plain chip that follows), ...))."""
+        def rooms(chips):
+            return tuple((chip, after is not None and after.style == "plain") for chip, after in zip(chips, [*chips[1:], None]))
+        return tuple((f' condition="{when}"' if when else "", rooms(chips)) for when, chips in self.sets or (("", self.chips),))
 
     @property
     def buttons_and_ways(self):
@@ -172,6 +186,7 @@ def textures():
     return {"white": shapes.tinted(np.ones((8, 8))), "circle": shapes.tinted(shapes.rounded(168, 168, 84)),
             "card_fade": shapes.tinted(shapes.ramp(256, [(0, 0), (0.7, 0), (1, 0.6)])[:, None].repeat(4, 1), (0, 0, 0)),
             "fade_right": shapes.tinted(1 - shapes.smoothstep((np.arange(288) + 0.5) / 288)[None, :].repeat(4, 0)),
+            "fade_down": shapes.tinted(1 - shapes.smoothstep((np.arange(96) + 0.5) / 96)[:, None].repeat(4, 1)),
             "watched": watched(), "spinner": spinner()}
 
 
