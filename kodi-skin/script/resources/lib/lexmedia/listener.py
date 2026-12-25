@@ -53,8 +53,11 @@ class Listener(xbmc.Monitor):
     def onNotification(self, sender, method, data):
         if method in ("VideoLibrary.OnUpdate", "VideoLibrary.OnRemove"):
             area_library.invalidate_trees(items=method == "VideoLibrary.OnRemove")
-        if method == "Playlist.OnClear" and json.loads(data).get("playlistid") == area_music.QUEUE:
-            area_music.queue_cleared()
+        if method in ("Playlist.OnAdd", "Playlist.OnRemove", "Playlist.OnClear") and json.loads(data).get("playlistid") == area_music.QUEUE:
+            if method == "Playlist.OnClear":
+                area_music.queue_cleared()
+            else:
+                area_music.queue_grew(1 if method == "Playlist.OnAdd" else -1)
         if xbmc.getSkinDir() == SKIN and method in ("Player.OnAVStart", "Player.OnSeek", "Player.OnPause"):
             self.start(["music_keep"])
         if method == "Player.OnAVStart":

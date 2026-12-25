@@ -1,0 +1,1 @@
+- Music started from a phone or Kodi's own menu right after Kodi starts plays alone: songs of the last queue no longer turn up in it.

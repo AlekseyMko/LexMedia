@@ -45,7 +45,8 @@ SESSION = {"stamp": None, "kept": None}  # the kept queue as it was read from th
 # due: the music queue has waited, so its song goes on when it starts. cleared: it was emptied since a song last played. clears: how often it was
 # emptied. echoes: how many of these Kodi has yet to tell of. coming: the kept queue is on its way into Kodi's. late: the files that were added
 # to the end of the queue since the last list began to go into it. filling: `clears` as it was when that list began, None once it is whole.
-WAITING = {"due": False, "cleared": False, "clears": 0, "echoes": 0, "coming": False, "late": [], "filling": None}
+# told: the length of the queue by what Kodi has told so far. ended: the lengths of the queues that others emptied since the last list began.
+WAITING = {"due": False, "cleared": False, "clears": 0, "echoes": 0, "coming": False, "late": [], "filling": None, "told": 0, "ended": []}
 
 
 def say():
@@ -759,7 +760,7 @@ def queue_up(files, shuffled=False, source="", first=0, song_ids=None):
         if xbmc.getCondVisibility("Player.HasAudio"):
             kodi.call("Player.Stop", {"playerid": PLAYER})
         clear_queue()
-        clears = WAITING["clears"]
+        clears, WAITING["ended"] = WAITING["clears"], []
         place, added = queue.begun(lambda part: kodi.call("Playlist.Add", {"playlistid": QUEUE, "item": part}), queue_size, items, first, FIRST_BATCH)
         if source:
             remember_source(source, song=files[0])
@@ -775,21 +776,15 @@ def queue_up(files, shuffled=False, source="", first=0, song_ids=None):
     monitor = xbmc.Monitor()
     for start in range(added, len(items), BATCH):
         with SESSION_LOCK:
-            size, first = queue_start()
+            size = queue_size()
             if size != length:  # maybe another queue: Kodi tells of an emptied one only a moment later
                 kodi.wait_for(lambda: WAITING["clears"] != clears, TOLD_STEPS)
             if monitor.abortRequested() or WAITING["clears"] != clears:
                 return
-            length = add_part(items[start:start + BATCH], clears, size, first, late)
+            length = add_part(items[start:start + BATCH], clears, size, late)
     if WAITING["filling"] == clears:
         WAITING["filling"] = None
     keep("queue")
-
-
-def queue_start():
-    """The length of the queue and its first song, in one question."""
-    found = kodi.call("Playlist.GetItems", {"playlistid": QUEUE, "properties": ["file"], "limits": {"start": 0, "end": 1}})
-    return found.get("limits", {}).get("total", 0), [item.get("file", "") for item in found.get("items", [])]
 
 
 def place_before(late, size):
@@ -805,24 +800,32 @@ def place_before(late, size):
     return size - behind
 
 
-def add_part(items, clears, size, first, late=()):
-    """Adds to a queue of this size with this first song, and tells the new size. Kodi looks for the songs of a call before it adds them. When it
-    plays something else by then, they stand in that queue and go away again. When the other music has not come yet, it takes the whole queue away,
-    and nothing may be removed: that could already be a song of the other music."""
+def add_part(items, clears, size, late=()):
+    """Adds to a queue of this size, and tells the new size. Kodi looks for the songs of a call before it adds them. When another queue is there by
+    then, they stand in that one and go away again. The songs look the same whether they came before or after it, so what Kodi tells decides. Until it
+    tells, nothing is removed: a song too many is better than one of the other music gone."""
     place, request = place_before(late, size), {"playlistid": QUEUE, "item": items}
     if place is None:
         kodi.call("Playlist.Add", request)
     else:
         kodi.call("Playlist.Insert", {**request, "position": place})
     now = queue_size()
-    if now != size + len(items):  # Kodi leaves out a local file that is gone, or has not told of another queue yet
+    if now != size + len(items) or WAITING["clears"] != clears:  # Kodi leaves out a local file that is gone, or has not told of another queue yet
         items = [item for item in items if "songid" in item or "://" in item["file"] or xbmcvfs.exists(item["file"])]
-        if now != size + len(items):
-            kodi.wait_for(lambda: WAITING["clears"] != clears, TOLD_STEPS)
-    if WAITING["clears"] != clears:
-        songs = queue_songs()
-        if len(songs) != size + len(items) or [file for file, _ in songs[:1]][:size] != first:
-            kodi.call_each("Playlist.Remove", [{"playlistid": QUEUE, "position": place} for place in queue.taken_back(songs, items)])
+    if now == size + len(items) and WAITING["clears"] == clears:
+        return now
+
+    ended = WAITING["ended"]
+    joined = not size and now > len(items)  # by songs of others: Kodi does not tell of a queue without songs that it empties
+    kodi.wait_for(lambda: ended or joined, TOLD_STEPS)
+    if not ended and not joined or not queue.outlived(ended, size, len(items)):
+        return now
+    end_filling()
+    songs = queue_songs()
+    if kodi.wait_for(lambda: WAITING["told"] == len(songs), WAIT_STEPS) and queue.outlived(ended, size, len(items)):  # no other queue has come since
+        if place is not None and not xbmc.getCondVisibility("Playlist.IsRandom(music)"):
+            songs = songs[:place + len(items)]
+        kodi.call_each("Playlist.Remove", [{"playlistid": QUEUE, "position": place} for place in queue.taken_back(songs, items)])
     return now
 
 
@@ -1773,13 +1776,20 @@ def music_wait(value=""):
         WAITING["due"] = not music_plays()
 
 
+def queue_grew(by):
+    """Kodi tells of every song that comes or goes. After a start in the middle of a queue the length is too short until that one ends."""
+    WAITING["told"] = max(0, WAITING["told"] + by)
+
+
 def queue_cleared():
     """Kodi tells of every queue with songs that was emptied, so of the ones emptied by the helper too."""
     with ECHOES_LOCK:
         ours = WAITING["echoes"] > 0
         WAITING["echoes"] -= ours
+    length, WAITING["told"] = WAITING["told"], 0
     if not ours:
         another_queue()
+        WAITING["ended"].append(length)
 
 
 def another_queue():
@@ -2190,14 +2200,14 @@ def bring_back(kept):
     clears = WAITING["clears"]
     if queue_waits() or music_plays():
         return
-    WAITING["coming"] = True
+    WAITING.update(coming=True, ended=[])
     try:
         items = queue_items(kept.files, kept.numbers)
         for start in range(0, len(items), FIRST_BATCH):
             with SESSION_LOCK:
                 if WAITING["clears"] != clears or not kodi.wait_for(lambda: not music_plays(), STATION_STEPS):  # a station that starts looks like music
                     return
-                add_part(items[start:start + FIRST_BATCH], clears, *queue_start())
+                add_part(items[start:start + FIRST_BATCH], clears, queue_size())
         with SESSION_LOCK:
             if WAITING["clears"] == clears and not music_plays():
                 put_in_place(kept)
