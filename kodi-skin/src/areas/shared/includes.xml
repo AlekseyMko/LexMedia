@@ -60,11 +60,31 @@
 		</definition>
 	</include>
 	<include name="LM_PageBack">
-		<description>Back that comes as an action (Kodi's own keys, a gamepad, a phone) goes the way of the Back key in the library, step by step, on the page of a title, one page down the pile, and in the editor, which asks about changes. Kodi asks only the control with the focus, so every one there has this. Some are in other windows too, where Back stays as it is.</description>
+		<description>Back that comes as an action (Kodi's own keys, a gamepad, a phone) goes the way of the Back key in every window where the keymap gives that key to a step of the window. Kodi asks only the control with the focus, so every one there has this. Some are in other windows too, where Back stays as it is.</description>
 		<definition>
-			<onback condition="Window.IsActive(1140)">9990</onback>
-			<onback condition="Window.IsActive(1141)">9990</onback>
-			<onback condition="Window.IsActive(1144)">9990</onback>
+			<onback condition="Window.IsActive(home)">9000</onback>
+			<repeat window="(1107,1140,1141,1143,1144,'videoosd')">
+			<onback condition="Window.IsActive([[window]])">9990</onback>
+			</repeat>
+		</definition>
+	</include>
+	<include name="LM_BackAgain">
+		<description>Takes the step 9990 again when Back comes as an action while the helper still does what the step has asked for. Kodi does not go from a control to itself.</description>
+		<definition>
+			<control type="button" id="9991">
+				<left>{{-1300}}</left>
+				<width>1</width>
+				<height>1</height>
+				<texturefocus/>
+				<texturenofocus/>
+				<label/>
+				<include content="LM_PageBack"/>
+				<onup>noop</onup>
+				<ondown>noop</ondown>
+				<onleft>noop</onleft>
+				<onright>noop</onright>
+				<onfocus>SetFocus(9990)</onfocus>
+			</control>
 		</definition>
 	</include>
 	<expression name="lm_covered">Window.IsActive(movieinformation) | Window.IsActive(musicinformation) | Window.IsActive(songinformation) | Window.IsActive(addoninformation) | Window.IsActive(pvrguideinfo)</expression>

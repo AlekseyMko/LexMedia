@@ -637,23 +637,10 @@
 		</control>
 	</include>
 	<include name="LM_BackStep">
-		<description>Back comes here by the keymap (SetFocus 9990), because a keymap knows no conditions, or by LM_PageBack. menu: what it does inside the side menu. While the helper still moves the focus out of the letters, Back as an action takes the step again by way of 9991, because Kodi does not go from a control to itself.</description>
+		<description>Back comes here by the keymap (SetFocus 9990), because a keymap knows no conditions, or by LM_PageBack. menu: what it does inside the side menu.</description>
 		<param name="leave">SetFocus(9000)</param>
 		<definition>
-			<control type="button" id="9991">
-				<left>{{-1300}}</left>
-				<width>1</width>
-				<height>1</height>
-				<texturefocus/>
-				<texturenofocus/>
-				<label/>
-				<include content="LM_PageBack"/>
-				<onup>noop</onup>
-				<ondown>noop</ondown>
-				<onleft>noop</onleft>
-				<onright>noop</onright>
-				<onfocus>SetFocus(9990)</onfocus>
-			</control>
+			<include content="LM_BackAgain"/>
 			<control type="button" id="9990">
 				<left>{{-1300}}</left>
 				<width>1</width>
@@ -2172,6 +2159,7 @@
 				<param name="visible">$PARAM[visible]</param>
 				<param name="enable">$PARAM[enable]</param>
 				<param name="click">$PARAM[click]</param>
+				<include content="LM_PageBack"/>
 				<onup>9980</onup>
 				<include content="LM_DownToMiniPlayer"><param name="when">Integer.IsEqual(Container(1350).NumItems,0)</param></include>
 				<ondown condition="Integer.IsEqual(Container(1350).NumItems,0)">noop</ondown>

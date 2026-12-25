@@ -28,6 +28,7 @@
 				<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
 				<onleft>9000</onleft>
 				<onright>noop</onright>
+				<include content="LM_PageBack"/>
 				<onclick>SetFocus(9990)</onclick>
 			</control>
 			<control type="label" id="1310">
@@ -132,6 +133,7 @@
 				<onright>noop</onright>
 				<onfocus>ClearProperty(lm.menu,home)</onfocus>
 				<onfocus>SetProperty(lm.at,playlist,home)</onfocus>
+				<include content="LM_PageBack"/>
 				<scrolltime tween="cubic" easing="out">200</scrolltime>
 				<preloaditems>3</preloaditems>
 				<repeat look="'item','focused'">
@@ -287,7 +289,7 @@
 				<onright>noop</onright>
 				<onclick>LexMedia(playlist_move,$INFO[Container(1350).CurrentItem],1)</onclick>
 				</repeat>
-				<onback>SetFocus(9990)</onback>
+				<include content="LM_PageBack"/>
 			</control>
 			</repeat>
 			<repeat k="0..5">
@@ -305,6 +307,7 @@
 				<ondown>SetFocus(1350)</ondown>
 				<onleft>SetFocus(1350)</onleft>
 				<onright>SetFocus(1350)</onright>
+				<include content="LM_PageBack"/>
 				<repeat p="(lambda k: [x for x in (0, 1, 2, 3, 4, 5) if x != k])(k)">
 				<onclick condition="Integer.IsEqual(Container(1350).Position,[[p]])">Control.Move(1350,[[k - p]])</onclick>
 				</repeat>
@@ -327,14 +330,16 @@
 				<visible>Integer.IsEqual(Container(1350).NumItems,0)</visible>
 			</control>
 		</control>
+		<include content="LM_BackAgain"/>
 		<control type="button" id="9990">
-			<description>Back comes here by the keymap: out of edit mode first, then out of the page.</description>
+			<description>Back comes here: out of edit mode first, then out of the page.</description>
 			<left>{{-1300}}</left>
 			<width>1</width>
 			<height>1</height>
 			<texturefocus/>
 			<texturenofocus/>
 			<label/>
+			<onback condition="$EXP[lm_pl_editing]">9991</onback>
 			<onup>noop</onup>
 			<ondown>noop</ondown>
 			<onleft>noop</onleft>

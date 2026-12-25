@@ -132,10 +132,11 @@ def test_back_that_comes_as_an_action_goes_the_same_way(skin_built):
 
     page = window(skin_built, "Custom_1144_LexMediaEdit.xml")
     found = [(one.get("id"), [(way.get("condition"), way.text) for way in one.findall("onback")]) for one in page.iter("control")
-             if one.get("type") in FOCUSABLE and one.get("id") not in ("9990", "8160")]
+             if one.get("type") in FOCUSABLE and one.get("id") not in ("9990", "9991", "8160")]
     assert {"1401", "1420", "1427", "1430", "1442", "9980", "9001", "9009"} <= {number for number, _ in found}
     assert not {number for number, ways in found if not any(way == "9990" and condition in (None, "", "Window.IsActive(1144)") for condition, way in ways)}
-    assert page.find(".//control[@id='9990']").find("onback") is None
+    out = page.find(".//control[@id='9990']").findall("onback")
+    assert [(way.get("condition"), way.text) for way in out] == [(f"!String.IsEmpty({DIRTY})", "9991")], "nothing keeps it in once the changes are gone"
 
 
 EDITOR, CLEAN = "Window.IsActive(1144)", "String.IsEmpty(Window(home).Property(lm.ed.dirty))"

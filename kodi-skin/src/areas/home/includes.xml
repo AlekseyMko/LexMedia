@@ -260,6 +260,7 @@
 				<texturefocus border="{{20}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/chip_focus.png</texturefocus>
 				<texturenofocus/>
 				<label/>
+				<include content="LM_PageBack"/>
 				<onup>SetFocus($VAR[LM_HomeAbove_110])</onup>
 				<ondown>SetFocus($VAR[LM_HomeBelow_110])</ondown>
 				<onfocus>ClearProperty(lm.menu,home)</onfocus>
