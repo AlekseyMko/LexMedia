@@ -79,6 +79,8 @@ class Walk:
         if found := re.fullmatch(r"String\.IsEqual\((Skin\.String\(\w+\)),(.*)\)", fact):
             return self.properties.get(found[1], "") == found[2]
         if found := re.fullmatch(r"Control\.HasFocus\((-?\d+)\)", fact):
+            return self.at == found[1] and int(found[1]) > 0  # Kodi cuts the upper bits off the number, so a negative one never fits
+        if found := re.fullmatch(r"String\.IsEqual\(System\.CurrentControlID,(-?\d+)\)", fact):
             return self.at == found[1]
         if found := re.fullmatch(r"ControlGroup\((\d+)\)\.HasFocus\((-?\d+)\)", fact):
             return self.last.get(found[1]) == found[2]

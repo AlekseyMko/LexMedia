@@ -488,7 +488,7 @@ def test_the_copy_of_advanced_has_the_rows_of_the_page(skin_built):
 
 def test_left_and_back_let_a_page_of_kodi_glide_away_before_it_closes(skin_out):
     window = ET.parse(skin_out / "skin.lexmedia/xml/SettingsCategory.xml").getroot()
-    assert actions(control(window, 5), "onleft") == actions(control(window, 5), "onback") == ["ClearProperty(lm.settings.inside,home)", "3"]
+    assert actions(control(window, 5), "onleft") == actions(control(window, 5), "onback") == ["9601"]
     for number in (10, 20):
         for tag in ("onleft", "onback"):
             assert "NotifyAll(script.lexmedia,leave_kodi)" in actions(control(window, number), tag) and actions(control(window, number), tag)[-1] == str(pages.LEAVE)

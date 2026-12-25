@@ -1396,6 +1396,11 @@ KODI_CATEGORY, KODI_SETTING = (f"Window(home).Property(lm.kodi.{name})" for name
 FORGET_CATEGORY, FORGET_SETTING = (f"ClearProperty(lm.kodi.{name},home)" for name in ("category", "setting"))
 
 
+def has_focus(number):
+    """Control.HasFocus never holds for a negative number: Kodi cuts its upper bits off."""
+    return f"String.IsEqual(System.CurrentControlID,{number})"
+
+
 def kodi_note_category():
     """A category notes that it has the focus. Kodi also gives it to the chosen one in every picture while something else really has it, so the variable says which has."""
     return actions_xml("onfocus", ["SetProperty(lm.kodi.category,$VAR[LM_KodiCategory],home)"])
@@ -1403,7 +1408,7 @@ def kodi_note_category():
 
 def kodi_catcher():
     """The setting that had the focus is noted here, because the rows with values to step through have no onfocus. Kodi asks the conditions while the control before still counts."""
-    noted = [(f"Control.HasFocus({number})", f"SetProperty(lm.kodi.setting,{number},home)") for number in KODI_SETTINGS]
+    noted = [(has_focus(number), f"SetProperty(lm.kodi.setting,{number},home)") for number in KODI_SETTINGS]
     return catcher_xml(KODI_CATCHER, KODI_BELOW, KODI_BELOW, KODI_UP, noted)
 
 
@@ -1419,7 +1424,7 @@ def kodi_variables():
     group_knows = " | ".join(f"ControlGroup(5).HasFocus({number})" for number in KODI_SETTINGS)
     below = ((f"!String.IsEmpty({INSIDE}) + [String.IsEmpty({KODI_SETTING}) | {group_knows}]", 5), (f"!String.IsEmpty({INSIDE})", f"$INFO[{KODI_SETTING}]"),
              (f"!String.IsEmpty({KODI_CATEGORY})", f"$INFO[{KODI_CATEGORY}]"), ("", 3))
-    category = (*((f"Control.HasFocus({number})", number) for number in KODI_CATEGORIES), ("", f"$INFO[{KODI_CATEGORY}]"))
+    category = (*((has_focus(number), number) for number in KODI_CATEGORIES), ("", f"$INFO[{KODI_CATEGORY}]"))
     return "".join(f'\t<variable name="{name}">\n' + "".join(f'\t\t<value condition="{when}">{value}</value>\n' if when else f"\t\t<value>{value}</value>\n" for when, value in values) + "\t</variable>\n"
                    for name, values in (("LM_KodiSettingsTitle", names), ("LM_KodiSettingsBelow", below), ("LM_KodiCategory", category)))
 

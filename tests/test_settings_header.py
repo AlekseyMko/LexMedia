@@ -349,6 +349,14 @@ def test_left_and_back_over_nothing_go_one_step_up(kodi, tag):
     assert walk.key(tag).at == str(pages.LEAVE)
 
 
+@pytest.mark.parametrize("tag", ["onleft", "onback"])
+def test_left_and_back_on_a_setting_go_to_its_category_after_the_pointer_was_over_nothing(kodi, tag):
+    walk = inside(kodi(category="-199"))
+    walk.point()
+    walk.point("-178")
+    assert walk.key(tag).at == "-199" and "lm.settings.inside" not in walk.properties and not walk.done
+
+
 def test_down_from_the_arrow_leads_to_the_setting_that_had_the_focus(kodi):
     walk = inside(kodi(category="-199"))
     walk.point("-178")
