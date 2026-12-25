@@ -413,7 +413,7 @@
 		<param name="rest_ink">lm_text</param>
 		<param name="visible">true</param>
 		<param name="grown">100</param>
-		<param name="width">$PARAM[size]</param>
+		<param name="width">{{40}}</param>
 		<param name="group">0</param>
 		<param name="place">header</param>
 		<param name="where">lm.at</param>

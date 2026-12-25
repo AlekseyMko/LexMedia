@@ -7,6 +7,7 @@ import pytest
 from builder.assemble import text_width
 from builder.template import SCALE
 from lexmedia import languages
+from test_empty_library import given
 from test_listening_bar_skin import holds
 
 PAGES = ("video", "music", "radio", "channels", "guide")
@@ -75,27 +76,101 @@ def widest_pill():
 def test_the_left_row_starts_at_88_and_ends_before_the_right_part(built, page):
     head, left, right = parts(built, page)
     x, y, width, height = box(left)
-    assert (x, y, height) == (88, 8, 40)
+    start = 72 if page in ("channels", "guide") else 88
+    assert (x, y, height) == (start, 8, 40)
     buttons = len(right.findall("include")) - 1
     assert x + width <= box(right)[0] and x + width + 16 <= 1232 - buttons * 48 - widest_pill()
     assert x + width > 1232 - buttons * 48 - widest_pill() - 16 - 12, "no more room is taken from the chips than the right part needs"
     group = left.get("id")
     fades = {image.findtext("visible"): image for image in head.findall("control[@type='image']")}
     before, after = fades[f"Container({group}).HasPrevious"], fades[f"Container({group}).HasNext"]
-    assert box(before)[0] == 88 and box(before)[2] == box(after)[2] == 48
+    assert box(before)[0] == x and box(before)[2] == box(after)[2] == 48
     assert box(after)[0] + 48 == pytest.approx(x + width, abs=0.5)
     assert after.find("texture").get("flipx") == "true" and before.find("texture").get("flipx") is None
 
 
-def test_the_chips_of_live_tv_start_where_all_chips_start(built):
-    """The tab chip is a plain one, whose first 16 dp are clear: at the start of a row it needs a whole pill."""
-    _, left, _ = parts(built, "channels")
-    first = left.find("include")
-    given = {param.get("name"): param.text for param in first.findall("param")}
-    assert given["id"] == "541"
-    assert (given["face"], given["face_on"]) == ("lexmedia/xml/pill40.png", "lexmedia/xml/chip_focus.png")
-    for page in ("video", "music", "radio"):
-        assert parts(built, page)[1].find("include").get("content") == "LM_HeaderChip"
+@pytest.mark.parametrize("page", ("channels", "guide"))
+def test_the_chips_of_live_tv_start_where_all_chips_start(built, page):
+    """The tab chip is a plain one, whose first 16 dp are clear, so its row starts that much earlier."""
+    _, left, _ = parts(built, page)
+    assert box(left)[0] == 88 - 16
+    assert left.find("include").get("content") == "LM_PlainChip"
+    plain = include(built, "LM_PlainChip")
+    assert not {param.get("name") for param in plain.findall("param")} & {"face", "face_on", "face_border", "ink_at"}
+    button = plain.find("definition/control[@type='button']")
+    assert button.findtext("texturenofocus") == "lexmedia/xml/chip_plain.png"
+    for other in ("video", "music", "radio"):
+        assert parts(built, other)[1].find("include").get("content") == "LM_HeaderChip"
+
+
+@pytest.mark.parametrize("page", PAGES)
+def test_a_click_in_the_header_reaches_nothing_below_it(built, page):
+    """Kodi gives the pointer to what stands there: without a control of its own the header passes a click to the card under it."""
+    head, left, right = parts(built, page)
+    catcher = head.find("control")
+    assert (catcher.get("type"), catcher.get("id")) == ("button", "5291")
+    assert box(catcher) == (72, 0, 1280 - 72, 56)
+    assert not catcher.findtext("texturefocus") and not catcher.findtext("texturenofocus") and not catcher.findtext("label")
+    assert catcher.findtext("onclick") == "noop" and catcher.findtext("onup") == "noop"
+    assert catcher.findtext("onleft") == left.get("id")
+    buttons = right.findall("include[@content='LM_RoundButton']")
+    assert catcher.findtext("onright") == (given(buttons[0])["id"] if buttons else left.get("id"))
+    assert [use.text for use in catcher.findall("include")] == [None] and catcher.find("include").get("content") == "LM_PageBack"
+    assert catcher.findtext("ondown") == effective(built, left.find("include"))["below"]
+
+
+def test_the_painted_strip_over_the_tracks_catches_nothing_itself(skin_built):
+    music = ET.parse(skin_built / "xml/MyMusicNav.xml").getroot()
+    assert not [node for node in music.iter("control") if node.get("id") == "5199"]
+    strip, = (image for image in music.iter("control") if image.get("type") == "image" and image.findtext("visible") == "$EXP[lm_tracks_root]"
+              and image.findtext("texture") == "lexmedia/white.png")
+    assert [float(strip.findtext(side)) / SCALE for side in ("left", "width", "height")] == [72, 1280 - 72, 52]
+
+
+def test_no_default_of_an_include_holds_a_parameter(skin_built):
+    """Kodi does not resolve a parameter inside the default of another: the value stays as written."""
+    broken = [(include.get("name"), param.get("name")) for file in (skin_built / "xml").glob("*.xml")
+              for include in ET.parse(file).getroot().iter("include") if include.get("name")
+              for param in include.findall("param") if "$PARAM[" in (param.text or "") + (param.get("default") or "")]
+    assert not broken
+
+
+@pytest.mark.parametrize("page", PAGES)
+def test_the_round_buttons_of_the_header_are_as_wide_as_they_are_drawn(built, page):
+    for use in parts(built, page)[2].findall("include[@content='LM_RoundButton']"):
+        values = effective(built, use)
+        assert values["width"] == values["size"] == f"{40 * SCALE:g}"
+
+
+def test_a_round_button_in_a_row_takes_its_width(skin_built, built):
+    seen = 0
+    for file in (skin_built / "xml").glob("*.xml"):
+        for row in ET.parse(file).getroot().iter("control"):
+            if row.get("type") == "grouplist" and row.findtext("orientation") == "horizontal":
+                for use in row.findall("include[@content='LM_RoundButton']"):
+                    values = effective(built, use)
+                    assert float(values["width"]) >= float(values["size"]), (file.name, values["id"])
+                    seen += 1
+    assert seen
+
+
+@pytest.mark.parametrize("page", PAGES)
+def test_the_fades_lie_over_the_chips_in_the_colour_of_the_page(built, page):
+    head, left, _ = parts(built, page)
+    order = list(head)
+    assert left.findtext("itemgap") == f"{-20 * SCALE:g}"
+    fades = head.findall("control[@type='image']")
+    assert len(fades) == 2
+    for image in fades:
+        assert order.index(image) > order.index(left), "drawn after the chips"
+        assert image.find("texture").get("colordiffuse") == "$VAR[LM_Profile_background]"
+
+
+def test_the_pill_is_filled_like_the_buttons(built):
+    row, groups, button = status(built)
+    fills = [texture.get("colordiffuse") for group in groups for texture in group.iter("texture") if texture.text == "lexmedia/xml/chip_start.png"]
+    fills += [button.find(name).get("colordiffuse") for name in ("texturefocus", "texturenofocus")]
+    assert fills == ["$VAR[LM_Profile_surfaceHigh]"] * 4
 
 
 def status(built):
@@ -104,8 +179,12 @@ def status(built):
     return row, groups, row.find("control[@type='button']")
 
 
+CODE = "Window(Weather).Property(Current.FanartCode)"
+
+
 @pytest.mark.parametrize("facts, shown, weather", [
     ((*WEATHER,), True, True), ((), True, False), ((*WEATHER, NO_ADDON), True, False), ((*WEATHER, "Skin.HasSetting(no_weather)"), True, False),
+    ((*WEATHER, f"String.IsEmpty({CODE})"), True, False), ((*WEATHER, f"String.IsEqual({CODE},na)"), True, False),
     ((*WEATHER, *NO_CLOCK), True, True), (NO_CLOCK, False, False), ((*WEATHER, *NO_CLOCK, "Skin.HasSetting(no_weather)"), False, False)])
 def test_the_pill_holds_what_is_wanted_and_there(built, facts, shown, weather):
     row, (with_weather, without), _ = status(built)
@@ -122,13 +201,20 @@ def test_the_pill_says_the_temperature_and_then_the_time(built):
     def said(*facts):
         return next((value.text for value in variable.findall("value") if holds(value.get("condition") or "true", "true", *facts)), "")
 
-    temperature, time = "$INFO[Window(Weather).Property(Current.Temperature)]$INFO[System.TemperatureUnits]", "$INFO[System.Time]"
+    temperature, time = "$INFO[Window(Weather).Property(Current.Temperature)]°", "$INFO[System.Time]"
     assert said(*WEATHER) == f"{temperature}   {time}"
     assert said() == time
     assert said(*WEATHER, *NO_CLOCK) == temperature
     assert status(built)[2].findtext("label") == "$VAR[LM_HeaderStatusText]"
-    icon = next(node for node in status(built)[1][0].iter("texture") if "FanartCode" in (node.text or ""))
-    assert icon.text == "$INFO[Weather.FanartCode,weather/small/,.png]"
+
+
+def test_the_weather_icon_is_drawn_in_the_ink_of_the_theme(built):
+    """The pictures are 100 x 100 with the drawing in the middle half."""
+    group = status(built)[1][0]
+    image = next(image for image in group.findall("control[@type='image']") if "FanartCode" in (image.findtext("texture") or ""))
+    assert image.findtext("texture") == f"$INFO[{CODE},weather/small/,.png]"
+    assert image.find("texture").get("colordiffuse") == "$VAR[LM_Profile_text]"
+    assert box(image) == (6, 0, 40, 40)
 
 
 def test_the_pill_is_no_button_for_anybody(built):
@@ -142,21 +228,21 @@ def test_the_pill_is_no_button_for_anybody(built):
     assert not [node for node in row.iter("animation")]
 
 
-@pytest.mark.parametrize("facts, inset", [(WEATHER, 26), ((), 0)])
+@pytest.mark.parametrize("facts, inset", [(WEATHER, 28), ((), 0)])
 def test_the_pill_is_as_wide_as_its_content(built, facts, inset):
     row, groups, button = status(built)
     assert button.find("width").text == "auto"
     assert float(button.findtext("textoffsetx")) / SCALE == 16
     group = next(group for group in groups if holds(group.findtext("visible"), *facts))
     assert (float(group.findtext("width")) + float(row.findtext("itemgap"))) / SCALE == inset
+    assert inset + float(button.findtext("textoffsetx")) / SCALE == (44 if inset else 16), "where the text starts"
     cap = group.find("control/texture[.='lexmedia/xml/chip_start.png']/..")
     assert float(cap.findtext("width")) / SCALE == inset + 32, "the fill reaches the part of the button that is drawn"
 
 
 def effective(built, use):
     name = use.get("content")
-    values = {param.get("name"): param.text or "" for param in include(built, name).findall("param")}
-    return values | {param.get("name"): param.text or "" for param in use.findall("param")}
+    return {key: value or "" for key, value in (given(include(built, name)) | given(use)).items()}
 
 
 @pytest.mark.parametrize("page", PAGES)

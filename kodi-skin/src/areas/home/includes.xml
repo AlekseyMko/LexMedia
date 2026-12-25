@@ -50,7 +50,7 @@
 		<param name="click">noop</param>
 		<param name="call">noop</param>
 		<param name="titles">false</param>
-		<param name="all">ActivateWindow($PARAM[window],$PARAM[target],return)</param>
+		<param name="all">noop</param>
 		<param name="shown">false</param>
 		<param name="flag">true</param>
 		<param name="before">noop</param>
