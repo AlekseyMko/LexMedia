@@ -49,12 +49,9 @@ def test_root_tracks_toolbar_stays_above_the_scrolling_list(skin_built):
     assert chips.find("include[@content='LM_MusicPageSlide']") is None
     content = music.find(".//control[@id='5000']")
     assert list(content).index(chips) > list(content).index(list_group)
-    strip = chips.find("control[@type='button'][@id='5199']")
+    strip = chips.find("control[@type='image']")
     assert strip.findtext("visible") == "$EXP[lm_tracks_root]"
-    assert strip.findtext("onclick") == "noop"
-    assert strip.findtext("ondown") == "51"
-    for texture in ("texturefocus", "texturenofocus"):
-        assert strip.find(texture).get("colordiffuse") == "$VAR[LM_Profile_background]"
+    assert strip.find("texture").get("colordiffuse") == "$VAR[LM_Profile_background]"
     assert list_group.find("include[@content='LM_MusicPageSlide']") is not None
     assert includes.findtext("expression[@name='lm_tracks_root']") == "String.IsEqual(Container.FolderPath,plugin://script.lexmedia/tagtracks?group=tracks)"
     assert "$EXP[lm_tracks_root]" in includes.findtext("expression[@name='lm_tag_root']")

@@ -45,6 +45,11 @@ class HeaderPlace:
     widest_status: str = "-88°C   88:88 PM"
 
     @property
+    def catch_left(self):
+        """Where the part begins that takes the pointer, so that nothing under the header gets a click."""
+        return self.left - self.plain_clear
+
+    @property
     def weather_room(self):
         return self.icon + self.icon_gap
 

@@ -292,18 +292,12 @@
 			</control>
 			<control type="group">
 				<visible>$EXP[lm_albums_root]</visible>
-				<control type="button" id="5199">
+				<control type="image">
 					<left>{{72}}</left>
 					<width>{{1280-72}}</width>
 					<height>{{52}}</height>
-					<texturefocus colordiffuse="lm_background">lexmedia/white.png</texturefocus>
-					<texturenofocus colordiffuse="lm_background">lexmedia/white.png</texturenofocus>
+					<texture colordiffuse="lm_background">lexmedia/white.png</texture>
 					<visible>$EXP[lm_tracks_root]</visible>
-					<onclick>noop</onclick>
-					<onleft>512</onleft>
-					<onright>512</onright>
-					<onup>512</onup>
-					<ondown>51</ondown>
 				</control>
 				<include>LM_Header_music</include>
 			</control>

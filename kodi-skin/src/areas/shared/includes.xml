@@ -1141,6 +1141,21 @@
 	<set name="start" value="HEADER.left - (HEADER.plain_clear if head.chips[0][1] == 'plain' else 0)"/>
 	<include name="LM_Header_[[page]]">
 		<description>The header of a page with chips: its chips at the left, which scroll and fade where they go on; at the right the round buttons of the page and the pill with the weather and the time, which stays at the edge while the buttons make room for it.</description>
+		<control type="button" id="5291">
+			<left>{{HEADER.catch_left}}</left>
+			<top>0</top>
+			<width>{{SCREEN[0] - HEADER.catch_left}}</width>
+			<height>{{HEADER.top * 2 + HEADER.height}}</height>
+			<texturefocus/>
+			<texturenofocus/>
+			<label/>
+			<onclick>noop</onclick>
+			<include content="LM_PageBack"/>
+			<onup>noop</onup>
+			<ondown>[[head.below]]</ondown>
+			<onleft>[[head.group]]</onleft>
+			<onright>[[head.buttons[0][0] if head.buttons else head.group]]</onright>
+		</control>
 		<control type="grouplist" id="[[head.group]]">
 			<left>{{start}}</left>
 			<top>{{HEADER.top}}</top>

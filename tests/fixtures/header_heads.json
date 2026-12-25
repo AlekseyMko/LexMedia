@@ -123,7 +123,7 @@
      "up": "noop",
      "visible": "true",
      "where": "lm.at",
-     "width": "$PARAM[size]"
+     "width": "60"
     }
    ]
   ],
@@ -251,7 +251,7 @@
      "up": "noop",
      "visible": "true",
      "where": "lm.at",
-     "width": "$PARAM[size]"
+     "width": "60"
     }
    ],
    [
@@ -277,7 +277,7 @@
      "up": "noop",
      "visible": "true",
      "where": "lm.at",
-     "width": "$PARAM[size]"
+     "width": "60"
     }
    ]
   ],
@@ -385,7 +385,7 @@
      "up": "noop",
      "visible": "true",
      "where": "lm.at",
-     "width": "$PARAM[size]"
+     "width": "60"
     }
    ],
    [
@@ -411,7 +411,7 @@
      "up": "noop",
      "visible": "true",
      "where": "lm.at",
-     "width": "$PARAM[size]"
+     "width": "60"
     }
    ]
   ],
@@ -556,7 +556,7 @@
      "up": "noop",
      "visible": "true",
      "where": "lm.at",
-     "width": "$PARAM[size]"
+     "width": "60"
     }
    ],
    [
@@ -582,7 +582,7 @@
      "up": "noop",
      "visible": "true",
      "where": "lm.at",
-     "width": "$PARAM[size]"
+     "width": "60"
     }
    ]
   ],
