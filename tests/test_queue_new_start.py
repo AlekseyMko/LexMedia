@@ -46,7 +46,7 @@ def queue(music_area, monkeypatch):  # noqa: F811
     the songs of the second part of the list or the first one of the kept queue, `landed` once they are in the queue, and `after` when the helper waits
     for a length that the queue does not have. As in Kodi 21.3, songs that go into a shuffled queue mix all songs after the next one, a local file that
     is gone is left out, and Kodi tells of every song that comes or goes and of every emptied queue that had songs, in this order. The helper hears it
-    while it waits and in `area.queue_cleared()`, but never when `silent`."""
+    one by one while it waits, all of it in `area.queue_cleared()`, and nothing when `silent`."""
     area, player = music_area
     labels = {"Container.FolderPath": "/fixtures/Music/Album/", "System.CurrentControlID": "51", "Container(51).NumItems": "3", f"{ROW}.Label": "Album",
               f"{ROW}.FileNameAndPath": "/fixtures/Music/Album/"}
@@ -55,16 +55,18 @@ def queue(music_area, monkeypatch):  # noqa: F811
                            opening=lambda: None, opens=True, parts_before=0, silent=False)
     words, cleared = [], area.queue_cleared
 
-    def hear():
-        while words and not self.silent:
-            word = words.pop(0)
+    def hear(most=None):
+        for word in words[:0 if self.silent else most]:
+            words.pop(0)
             if word == "cleared":
                 cleared()
-            else:
-                area.queue_grew(word)
+            elif word == "added":
+                area.queue_grew()
+            elif word == "mark":
+                area.mark_heard()
 
     def replace(shuffled=False):
-        words.extend(["cleared"] * bool(player.files) + [1] * len(self.album))
+        words.extend(["cleared"] * bool(player.files) + ["added"] * len(self.album))
         player.files[:], player.at, player.audio, self.random = self.album, 0, True, shuffled
 
     def call(method, params):
@@ -72,7 +74,9 @@ def queue(music_area, monkeypatch):  # noqa: F811
         if method == "Playlist.Clear" and before:
             words.append("cleared")
         if method == "Playlist.Remove":
-            words.append(-1)
+            words.append("removed")
+        if method == "JSONRPC.NotifyAll":
+            words.append("mark")
         if method in ("Playlist.Add", "Playlist.Insert"):
             if self.parts_before:
                 self.parts_before -= 1
@@ -82,7 +86,7 @@ def queue(music_area, monkeypatch):  # noqa: F811
             place = params.get("position", len(player.files))
             files = [item["file"] if "file" in item else LIST[item["songid"] - 1] for item in params["item"] if item.get("file") not in gone]
             player.files[place:place] = files
-            words.extend([1] * len(files))
+            words.extend(["added"] * len(files))
             if self.random:
                 rest = player.files[player.at + 2:]
                 luck.shuffle(rest)
@@ -110,7 +114,8 @@ def queue(music_area, monkeypatch):  # noqa: F811
         if self.after:
             after, self.after = self.after, None
             after()
-        hear()
+        while words and not self.silent and not check():
+            hear(1)
         return check()
 
     def fill(files=LIST, **how):
@@ -305,15 +310,16 @@ def part_of(queue, fill):
     return PART[:queue.area.FIRST_BATCH] if fill == "bring_back" else PART
 
 
+@pytest.mark.parametrize("heard", ["at once", "one by one"])
 @pytest.mark.parametrize("shuffled", [False, True])
 @pytest.mark.parametrize("fill", ["fill", "fill_library", "bring_back"])
 @pytest.mark.parametrize("timing", ["landed", "during"])
 @pytest.mark.parametrize("overlap", OVERLAPS)
-def test_a_new_queue_with_the_songs_of_the_part_is_left_as_it_was(queue, overlap, timing, fill, shuffled):
+def test_a_new_queue_with_the_songs_of_the_part_is_left_as_it_was(queue, overlap, timing, fill, shuffled, heard):
     queue.album = OVERLAPS[overlap](part_of(queue, fill))
     if timing == "landed":
         queue.during = lambda: None
-    setattr(queue, timing, lambda: (queue.replace(shuffled), queue.area.queue_cleared()))
+    setattr(queue, timing, lambda: (queue.replace(shuffled), heard == "at once" and queue.area.queue_cleared()))
     files = getattr(queue, fill)()
     assert Counter(files) == Counter(queue.album) and (shuffled or files == queue.album)
     if timing == "landed":
@@ -374,15 +380,57 @@ def test_a_word_that_comes_only_with_the_next_part(queue, fill):
     assert getattr(queue, fill)() == queue.album
 
 
-def test_songs_that_a_phone_queues_while_the_kept_queue_comes_stay(queue):
-    """Kodi has nothing to empty and nothing plays, so it is only told that songs came."""
-    def phone():
-        queue.album = [*PART[:50], *ALBUM]
+@pytest.mark.parametrize("overlap", [[], PART[:50]])
+def test_songs_that_a_phone_queues_while_the_kept_queue_comes_stand_before_it(queue, overlap):
+    """Nothing plays, so they are no start of other music."""
+    songs = [*overlap, ALBUM[0]]
+    queue.during = lambda: from_a_phone(queue, "Playlist.Add", item=[{"file": song} for song in songs])
+    assert queue.bring_back() == [*songs, *PART]
+
+
+@pytest.mark.parametrize("own", [False, True])
+def test_music_that_sounds_only_a_moment_later_is_a_start_too(queue, own):
+    """The helper knows of its own start before the first sound."""
+    def start():
         queue.replace()
         queue.player.audio = False
+        if own:
+            queue.area.end_filling()
+        else:
+            queue.after = lambda: setattr(queue.player, "audio", True)
 
-    queue.during = phone
-    assert queue.bring_back() == [*PART[:50], *ALBUM]
+    queue.album = [*PART[:50], *ALBUM]
+    queue.during = start
+    assert queue.bring_back() == queue.album
+
+
+@pytest.mark.parametrize("timing", ["landed", "during"])
+def test_the_word_of_the_queue_that_the_list_itself_replaced_is_no_other_music(queue, timing):
+    """It is still to come when the other music starts."""
+    queue.fill()
+    queue.album = [*ALBUM, *PART]
+    queue.parts_before = 1
+    if timing == "landed":
+        queue.during = lambda: None
+    setattr(queue, timing, queue.replace)
+    queue.area.queue_up(LIST)
+    assert queue.player.files == queue.album
+
+
+def from_a_phone(queue, method, **params):
+    queue.area.kodi.call(method, {"playlistid": 0, **params})
+
+
+@pytest.mark.parametrize("fill", ["fill", "fill_library"])
+@pytest.mark.parametrize("method, params", [("Playlist.Add", {"item": [{"file": ALBUM[0]}]}), ("Playlist.Remove", {"position": 7})])
+def test_a_song_that_a_phone_adds_or_takes_out_does_not_hide_that_the_part_has_gone(queue, fill, method, params):
+    """It does so while Kodi looks for the part, so the old queue ends one song longer or shorter than the helper thinks."""
+    def edit():
+        from_a_phone(queue, method, **params)
+        queue.landed = queue.replace
+
+    queue.album, queue.during = [*PART, *ALBUM], edit
+    assert getattr(queue, fill)() == queue.album
 
 
 def test_a_part_with_missing_files_goes_away_with_its_queue(queue):
@@ -406,7 +454,7 @@ def test_a_part_that_went_before_an_added_song_leaves_the_order_of_the_new_queue
 def test_songs_that_a_phone_took_out_do_not_hide_that_the_part_has_gone(queue):
     def edit():
         for _ in range(3):
-            queue.area.kodi.call("Playlist.Remove", {"playlistid": 0, "position": 7})
+            from_a_phone(queue, "Playlist.Remove", position=7)
         queue.during, queue.landed = lambda: None, queue.replace
 
     queue.album = [*LIST[300:550], *ALBUM]
@@ -425,5 +473,5 @@ def test_a_kept_queue_whose_disk_is_gone_holds_nothing_up(queue, monkeypatch):
     queue.gone.update(LIST)
     waited, wait_for = [], queue.area.kodi.wait_for
     monkeypatch.setattr(queue.area.kodi, "wait_for", lambda check, steps=1: waited.append((wait_for(check, steps), steps)) or waited[-1][0])
-    assert queue.bring_back() == []
-    assert all(at_once for at_once, steps in waited if steps == queue.area.TOLD_STEPS)
+    assert queue.bring_back() == [] and waited
+    assert "JSONRPC.NotifyAll" not in queue.player.calls

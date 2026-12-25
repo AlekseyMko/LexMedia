@@ -208,7 +208,7 @@ def test_an_emptied_queue_is_heard_by_the_service(heard, monkeypatch):
 
 
 def test_the_service_counts_the_songs_that_kodi_tells_of(heard, monkeypatch):
-    """The length of a queue that ends tells what had arrived in it. A helper that starts later than the music has not heard of all songs."""
+    """How many had come when a queue ends tells whether a part was in it."""
     area, _ = heard
     package = area.__package__
     monkeypatch.setitem(sys.modules, f"{package}.main", ModuleType("main"))
@@ -221,14 +221,16 @@ def test_the_service_counts_the_songs_that_kodi_tells_of(heard, monkeypatch):
         for word in words:
             listener.onNotification("xbmc", f"Playlist.{word}", json.dumps({"playlistid": playlist, "position": 0}))
 
-    tell("OnRemove", "OnRemove", "OnAdd", "OnAdd", "OnAdd", "OnRemove")
+    tell("OnRemove", "OnAdd", "OnAdd", "OnAdd", "OnRemove")
     tell("OnAdd", "OnClear", playlist=1)
-    assert area.WAITING["told"] == 2 and not area.WAITING["ended"]
+    assert area.WAITING["told"] == 3 and not area.WAITING["ended"]
     tell("OnClear", "OnAdd", "OnClear")
-    assert area.WAITING["told"] == 0 and area.WAITING["ended"] == [2, 1]
+    assert area.WAITING["told"] == 0 and area.WAITING["ended"] == [3, 1]
     area.WAITING["echoes"] = 1
     tell("OnAdd", "OnClear")
-    assert area.WAITING["told"] == 0 and area.WAITING["ended"] == [2, 1], "the helper emptied that one itself"
+    assert area.WAITING["told"] == 0 and area.WAITING["ended"] == [3, 1], "the helper emptied that one itself"
+    listener.onNotification(area.MARK, "Other.heard", "null")
+    assert area.WAITING["heard"] == 1 and not listener.running, "it is no call of the skin"
 
 
 @pytest.mark.parametrize("state", ["song", "station", "waiting"])

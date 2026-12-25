@@ -33,7 +33,7 @@ DATA = "special://profile/addon_data/script.lexmedia/"
 BLURS = 40
 PLAY_STEPS = 200
 STATION_STEPS = 40
-TOLD_STEPS = 12
+MARK = "script.lexmedia.queue"  # the sender of the helper's own words among those of Kodi
 TAB, PLAY, LISTEN = 512, 601, 604
 ALL_TRACKS = tag_music.address("tracks")
 RADIO_GROUPS = "pvr://channels/radio/"
@@ -45,8 +45,9 @@ SESSION = {"stamp": None, "kept": None}  # the kept queue as it was read from th
 # due: the music queue has waited, so its song goes on when it starts. cleared: it was emptied since a song last played. clears: how often it was
 # emptied. echoes: how many of these Kodi has yet to tell of. coming: the kept queue is on its way into Kodi's. late: the files that were added
 # to the end of the queue since the last list began to go into it. filling: `clears` as it was when that list began, None once it is whole.
-# told: the length of the queue by what Kodi has told so far. ended: the lengths of the queues that others emptied since the last list began.
-WAITING = {"due": False, "cleared": False, "clears": 0, "echoes": 0, "coming": False, "late": [], "filling": None, "told": 0, "ended": []}
+# told: how many songs Kodi has told of since the queue was last emptied. ended: these numbers of the queues that others emptied since the last list
+# began. asked, heard: the marks of `heard_all`.
+WAITING = {"due": False, "cleared": False, "clears": 0, "echoes": 0, "coming": False, "late": [], "filling": None, "told": 0, "ended": [], "asked": 0, "heard": 0}
 
 
 def say():
@@ -773,13 +774,12 @@ def queue_up(files, shuffled=False, source="", first=0, song_ids=None):
     if shuffled:
         kodi.call("Player.SetShuffle", {"playerid": PLAYER, "shuffle": True})
         wait_for(lambda: xbmc.getCondVisibility("Playlist.IsRandom(music)"))
-    monitor = xbmc.Monitor()
     for start in range(added, len(items), BATCH):
         with SESSION_LOCK:
             size = queue_size()
             if size != length:  # maybe another queue: Kodi tells of an emptied one only a moment later
-                kodi.wait_for(lambda: WAITING["clears"] != clears, TOLD_STEPS)
-            if monitor.abortRequested() or WAITING["clears"] != clears:
+                heard_all()
+            if WAITING["clears"] != clears:
                 return
             length = add_part(items[start:start + BATCH], clears, size, late)
     if WAITING["filling"] == clears:
@@ -803,7 +803,8 @@ def place_before(late, size):
 def add_part(items, clears, size, late=()):
     """Adds to a queue of this size, and tells the new size. Kodi looks for the songs of a call before it adds them. When another queue is there by
     then, they stand in that one and go away again. The songs look the same whether they came before or after it, so what Kodi tells decides. Until it
-    tells, nothing is removed: a song too many is better than one of the other music gone."""
+    tells, nothing is removed: a song too many is better than one of the other music gone. Kodi does not tell of a queue without songs that it empties.
+    Then songs of others are a start when music plays, and else a phone has only queued them."""
     place, request = place_before(late, size), {"playlistid": QUEUE, "item": items}
     if place is None:
         kodi.call("Playlist.Add", request)
@@ -815,14 +816,11 @@ def add_part(items, clears, size, late=()):
     if now == size + len(items) and WAITING["clears"] == clears:
         return now
 
-    ended = WAITING["ended"]
-    joined = not size and now > len(items)  # by songs of others: Kodi does not tell of a queue without songs that it empties
-    kodi.wait_for(lambda: ended or joined, TOLD_STEPS)
-    if not ended and not joined or not queue.outlived(ended, size, len(items)):
+    started = not size and now > len(items) and kodi.wait_for(lambda: WAITING["clears"] != clears or music_plays(), STATION_STEPS)
+    if not heard_all() or not started and not WAITING["ended"]:
         return now
-    end_filling()
     songs = queue_songs()
-    if kodi.wait_for(lambda: WAITING["told"] == len(songs), WAIT_STEPS) and queue.outlived(ended, size, len(items)):  # no other queue has come since
+    if heard_all() and queue.outlived(WAITING["ended"], size, len(items)):
         if place is not None and not xbmc.getCondVisibility("Playlist.IsRandom(music)"):
             songs = songs[:place + len(items)]
         kodi.call_each("Playlist.Remove", [{"playlistid": QUEUE, "position": place} for place in queue.taken_back(songs, items)])
@@ -1776,9 +1774,20 @@ def music_wait(value=""):
         WAITING["due"] = not music_plays()
 
 
-def queue_grew(by):
-    """Kodi tells of every song that comes or goes. After a start in the middle of a queue the length is too short until that one ends."""
-    WAITING["told"] = max(0, WAITING["told"] + by)
+def heard_all():
+    """Whether the helper has heard all that Kodi told until now. Kodi passes on every word in its order, so one of the helper's own comes after them."""
+    WAITING["asked"] += 1
+    kodi.call("JSONRPC.NotifyAll", {"sender": MARK, "message": "heard"})
+    return kodi.wait_for(lambda: WAITING["heard"] == WAITING["asked"], WAIT_STEPS)
+
+
+def mark_heard():
+    WAITING["heard"] += 1
+
+
+def queue_grew():
+    """Kodi tells of every song that comes."""
+    WAITING["told"] += 1
 
 
 def queue_cleared():

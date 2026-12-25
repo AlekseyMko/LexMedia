@@ -29,11 +29,9 @@ def behind(files, late):
 
 
 def outlived(ended, size, part):
-    """Whether a part of this many songs is surely not in one of the queues that ended, by the lengths they had. The first of them held `size` songs
-    before the part, so it had the part when it ended with exactly these more. How many songs any other had of its own is not known: only a queue
-    shorter than the part did not have it. An empty queue ends without a word, so then the first one is such another."""
-    first, *others = ended if size else [0, *ended]
-    return first != size + part and all(length < part for length in others)
+    """Whether a part of this many songs is surely in none of the queues that ended, by how many songs had come into each. The first of them held `size`
+    songs before the part. How many any other had of its own is not known, so it is sure only of one that got fewer than the part has."""
+    return all(came < size + part for came in ended[:1]) and all(came < part for came in ended[1:])
 
 
 def taken_back(songs, items):

@@ -74,3 +74,5 @@ def test_a_stop_at_any_moment_of_the_start_ends_the_helper(kodi, monkeypatch, mo
     monkeypatch.setitem(sys.modules, "lexmedia", Package("lexmedia"))
     runpy.run_path(str(SCRIPT / "service.py"), run_name="__main__")
     keys.leave.assert_called()
+    if moment == "later":
+        assert kodi.listener.area_music.WAITING["clears"] == 1, "a long list would still go into the queue"
