@@ -241,7 +241,7 @@ def shape_textures(px):
         shifted = np.zeros((shape.shape[0], shape.shape[1] + px(16)))
         shifted[:, px(16):] = shape
         put[f"{name}_plain"] = shifted
-        put[f"{name}_clear"] = without_start(shifted[:, ::-1], px(32))
+        put[f"{name}_clear"] = without_start(shifted[:, ::-1], px(32) - 1)
     play = np.zeros((px(48), px(126)))
     play[:, :px(96)] = shapes.rounded(px(96), px(48), px(24))
     put["play_end"] = np.pad(without_start(play, px(48) - 1), ((px(8), px(8)), (0, 0)))

@@ -535,3 +535,14 @@ def test_every_way_of_home_is_used(skin_built):
 def test_with_every_library_hidden_and_nothing_below_down_stays_in_the_header(skin_built):
     from test_home_focus_after_menu import ALL_HIDDEN, CONTINUE_EMPTY, NO_ALBUMS, value
     assert value(skin_built, "Home", "LM_HomeBelow_110", CONTINUE_EMPTY, NO_ALBUMS, *ALL_HIDDEN) == "116"
+
+
+@pytest.mark.parametrize("name", ["chip", "chip_on"])
+@pytest.mark.parametrize("end", ["end", "clear"])
+def test_the_two_pieces_of_a_chip_leave_no_line_between_them(name, end):
+    """The start is 32 dp wide. Kodi smooths the edge where a piece begins, so the other one begins a pixel earlier."""
+    from builder.areas import library
+    pieces = library.shape_textures(lambda dp: round(dp * SCALE))
+    start, rest = pieces[f"{name}_start"], pieces[f"{name}_{end}"]
+    middle = start.shape[0] // 2
+    assert start[middle, -1] == rest[middle, start.shape[1] - 1] == 1 and rest[middle, start.shape[1] - 2] == 0
