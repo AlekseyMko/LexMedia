@@ -67,6 +67,7 @@
 				<textcolor>lm_textMuted</textcolor>
 				<label>$LOCALIZE[31185]</label>
 			</control>
+			<include>LM_Header_live_tv</include>
 		</control>
 		<include content="LM_SideMenu">
 			<param name="content">5000</param>

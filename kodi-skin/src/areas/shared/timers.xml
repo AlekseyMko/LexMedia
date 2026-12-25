@@ -43,6 +43,21 @@
 	</timer>
 	</repeat>
 	<timer>
+		<name>lm_file_way</name>
+		<description>A folder of Files opened: the helper writes the way to it once. It stops the timer, so that it can start again for a folder opened meanwhile</description>
+		<start>[$EXP[lm_files_here]] + ![$EXP[lm_files_root]] + ![$EXP[lm_files_way_read]]</start>
+		<stop>![$EXP[lm_files_here]] | [$EXP[lm_files_root]] | [$EXP[lm_files_way_read]]</stop>
+		<onstart>LexMedia(file_way)</onstart>
+	</timer>
+	<timer>
+		<name>lm_files_focus</name>
+		<description>The arrow of Files led to the first page, which has none: its focus goes to the list</description>
+		<start>[$EXP[lm_files_here]] + [$EXP[lm_files_root]] + ControlGroup(5220).HasFocus</start>
+		<pending>start</pending>
+		<stop>![$EXP[lm_files_here]] | ![$EXP[lm_files_root]] | !ControlGroup(5220).HasFocus</stop>
+		<onstart>SetFocus($VAR[LM_FilesBelow])</onstart>
+	</timer>
+	<timer>
 		<name>lm_bar_out</name>
 		<description>The focus has left the bar: Back no longer returns to the place before it</description>
 		<start>!String.IsEmpty(Window(home).Property(lm.bar.in)) + !ControlGroup(8100).HasFocus</start>

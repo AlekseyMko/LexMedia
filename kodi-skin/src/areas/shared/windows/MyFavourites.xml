@@ -9,16 +9,6 @@
 	<controls>
 		<control type="group" id="5000">
 			<include>LM_HideWhenCovered</include>
-			<control type="label">
-				<left>{{88}}</left>
-				<top>{{12}}</top>
-				<width>{{1144}}</width>
-				<height>{{32}}</height>
-				<aligny>center</aligny>
-				<font>lm_section</font>
-				<textcolor>lm_text</textcolor>
-				<label>$LOCALIZE[1036]</label>
-			</control>
 			<control type="panel" id="50">
 				<viewtype label="536">icon</viewtype>
 				<onup>noop</onup>
@@ -56,6 +46,7 @@
 					<label>$LOCALIZE[31945]</label>
 				</control>
 			</control>
+			<include>LM_Header_favourites</include>
 		</control>
 		<include content="LM_SideMenu">
 			<param name="content">5000</param>

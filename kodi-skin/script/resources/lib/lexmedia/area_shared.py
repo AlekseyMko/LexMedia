@@ -4,12 +4,13 @@ import xbmc
 import xbmcgui
 import xbmcvfs
 
-from . import area_livetv, area_music, area_settings, keys, kodi, letters, library_folders, own_keys
+from . import area_livetv, area_music, area_settings, file_way, keys, kodi, letters, library_folders, own_keys, wrap
 
 
 QUESTION_LOOKS, QUESTION_LOOK_S = 40, 0.5
 STOP_STEPS = 200
-leaving = threading.Lock()
+WAY_WIDTH, WAY_SIZE = 900, 28  # the room of the name in a header without buttons, less what Kodi adds when it rounds the letters to whole pixels
+leaving, writing_way = threading.Lock(), threading.Lock()
 
 
 def ask_profile(_=""):
@@ -74,6 +75,23 @@ def files(value=""):
         xbmc.executebuiltin(f"ActivateWindow({window},{path},return)")
 
 
+def write_file_way(_=""):
+    """The way to the folder of Files that is open, for its header. The folder it belongs to is written last, so the way never stands with another one,
+    and the kind of files too, because a folder can be a source of both. A folder opened meanwhile is left to the next call."""
+    home = kodi.home()
+    with writing_way:
+        path = xbmc.getInfoLabel("Container.FolderPath")
+        media, word = ("video", 3) if xbmc.getCondVisibility("Window.IsActive(videos)") else ("music", 2)
+        folders = file_way.names(path, kodi.call("Files.GetSources", {"media": media}).get("sources", []))
+        said = [xbmc.getLocalizedString(744), xbmc.getLocalizedString(word), *folders]
+        if xbmc.getInfoLabel("Container.FolderPath") == path:
+            home.clearProperty("lm.files.path")
+            home.setProperty("lm.files.way", file_way.fitted(said, wrap.faces()["Bold"], WAY_WIDTH, WAY_SIZE) if folders else "")
+            home.setProperty("lm.files.media", media)
+            home.setProperty("lm.files.path", path)
+    xbmc.executebuiltin("Skin.TimerStop(lm_file_way)")
+
+
 LETTERED = None  # the articles that the letters on Home leave out
 
 
@@ -94,4 +112,4 @@ def library_letters(_=""):
 
 
 PAGES = {}
-COMMANDS = {"keys": keys.handle, "start": start, "ask_profile": ask_profile, "switch_profile": switch_profile, "files": files, "key_offer": own_keys.ask, "letters": library_letters}
+COMMANDS = {"keys": keys.handle, "start": start, "ask_profile": ask_profile, "switch_profile": switch_profile, "files": files, "file_way": write_file_way, "key_offer": own_keys.ask, "letters": library_letters}

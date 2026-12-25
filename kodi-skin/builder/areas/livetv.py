@@ -3,7 +3,7 @@ MyPVRChannels.xml of the music area, which shows these parts only while the TV c
 import numpy as np
 
 from .. import layout
-from .shared import Button, Chip, Head, always
+from .shared import Button, Chip, Head, always, first_page
 
 FONTS = {}
 LIST = 56  # the channel list; the radio's views are 50 and 51 in the same window
@@ -27,7 +27,8 @@ def head(below, buttons=()):
                 buttons=buttons)
 
 
-HEADS = {"channels": head(LIST), "guide": head(GRID, (Button(544, "SetSchedule", "ActivateWindow(PVRGuideControls)"),))}
+HEADS = {"channels": head(LIST), "guide": head(GRID, (Button(544, "SetSchedule", "ActivateWindow(PVRGuideControls)"),)),
+         "live_tv": first_page("$LOCALIZE[31942]", HINT)}
 
 NAMES = {"TV_LIST": LIST, "TV_GRID": GRID, "TV_HINT": HINT, "TV_ROW": ROW, "TV_CHANNEL": CHANNEL, "TV_RULER": RULER, "TV_GUIDE_ROW": GUIDE_ROW,
          "TV_GUIDE_TOP": GUIDE_TOP, "TV_GUIDE_HEIGHT": GUIDE_HEIGHT, "TV_DETAIL_TOP": DETAIL_TOP,

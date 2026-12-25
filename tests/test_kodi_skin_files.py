@@ -93,7 +93,9 @@ def test_files_are_kodis_own_list_and_remain_reachable_above_audio(path, ident):
     for kind, label in (("video", 3), ("music", 2)):
         assert any(f"sources://{kind}/" in value.get("condition", "") and f"$LOCALIZE[{label}]" in value.text
                    for value in heading.findall("value"))
-    assert any(label.text == "$VAR[LM_FilesHeading]" for label in shared.find("include[@name='LM_FilesList']").iter("label"))
+    for head in ("LM_Header_files", "LM_Header_files_folder"):
+        assert head in [use.text for use in shared.find("include[@name='LM_FilesList']").iter("include")]
+        assert any(label.text == "$VAR[LM_FilesHeading]" for label in shared.find(f"include[@name='{head}']").iter("label"))
     assert any(node.text == "9000" for node in rows.findall("onleft"))
 
 

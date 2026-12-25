@@ -1036,10 +1036,19 @@
 			</control>
 		</definition>
 	</include>
+	<expression name="lm_files_here">Window.IsActive(videos) | [Window.IsActive(music) + $EXP[lm_music_files]]</expression>
+	<expression name="lm_files_root">String.IsEmpty(Container.FolderPath) | String.IsEqual(Container.FolderPath,sources://video/) | String.IsEqual(Container.FolderPath,sources://music/)</expression>
+	<expression name="lm_files_way_read">String.IsEqual(Container.FolderPath,Window(home).Property(lm.files.path)) + [ [Window.IsActive(videos) + String.IsEqual(Window(home).Property(lm.files.media),video)] | [Window.IsActive(music) + String.IsEqual(Window(home).Property(lm.files.media),music)] ]</expression>
 	<variable name="LM_FilesHeading">
-		<value condition="String.IsEqual(Container.FolderPath,sources://video/)">$LOCALIZE[744]  /  $LOCALIZE[3]</value>
-		<value condition="String.IsEqual(Container.FolderPath,sources://music/)">$LOCALIZE[744]  /  $LOCALIZE[2]</value>
-		<value>$LOCALIZE[744]$INFO[Container.FolderName,  /  ,]</value>
+		<description>The way to the folder comes from the helper together with the folder it belongs to. Until it is there, and for a folder outside every source, the name of the folder alone.</description>
+		<value condition="String.IsEqual(Container.FolderPath,sources://video/)">$LOCALIZE[744] / $LOCALIZE[3]</value>
+		<value condition="String.IsEqual(Container.FolderPath,sources://music/)">$LOCALIZE[744] / $LOCALIZE[2]</value>
+		<value condition="[$EXP[lm_files_way_read]] + !String.IsEmpty(Window(home).Property(lm.files.way))">$INFO[Window(home).Property(lm.files.way)]</value>
+		<value>$LOCALIZE[744]$INFO[Container.FolderName, / ,]</value>
+	</variable>
+	<variable name="LM_FilesBelow">
+		<value condition="Window.IsActive(music)">52</value>
+		<value>50</value>
 	</variable>
 	<variable name="LM_FilesInk">
 		<value condition="Control.HasFocus(50) | Control.HasFocus(52)">$VAR[LM_FocusInk]</value>
@@ -1062,6 +1071,7 @@
 				<orientation>vertical</orientation>
 				<viewtype label="535">list</viewtype>
 				<visible>$PARAM[visible]</visible>
+				<onup condition="![$EXP[lm_files_root]]">9980</onup>
 				<onup>noop</onup>
 				<include content="LM_DownToMiniPlayer"/>
 				<ondown>noop</ondown>
@@ -1129,16 +1139,14 @@
 					<height>{{68}}</height>
 					<texture colordiffuse="lm_background">lexmedia/white.png</texture>
 				</control>
-				<control type="label">
-					<left>{{16}}</left>
-					<top>{{12}}</top>
-					<width>{{1144}}</width>
-					<height>{{48}}</height>
-					<aligny>center</aligny>
-					<font>lm_section</font>
-					<textcolor>lm_text</textcolor>
-					<label>$VAR[LM_FilesHeading]</label>
-				</control>
+			</control>
+			<control type="group">
+				<visible>[$PARAM[visible]] + [$EXP[lm_files_root]]</visible>
+				<include>LM_Header_files</include>
+			</control>
+			<control type="group" id="5220">
+				<visible>[$PARAM[visible]] + ![$EXP[lm_files_root]]</visible>
+				<include>LM_Header_files_folder</include>
 			</control>
 		</definition>
 	</include>
@@ -1363,8 +1371,9 @@
 		<value>$INFO[System.Time]</value>
 	</variable>
 	<include name="LM_HeaderStatus">
-		<description>The pill with the weather and the time, as wide as they are: its start, with the icon of the weather, then a disabled button that is only there for its width, so that the remote, the mouse and a finger all pass it by.</description>
+		<description>The pill with the weather and the time, as wide as they are: its start, with the icon of the weather, then a disabled button that is only there for its width, so that the remote, the mouse and a finger all pass it by. The caller may nest an animation.</description>
 		<control type="grouplist">
+			<nested/>
 			<width>{{300}}</width>
 			<height>{{HEADER.height}}</height>
 			<orientation>horizontal</orientation>
@@ -1408,6 +1417,18 @@
 			</control>
 		</control>
 	</include>
+	<include name="LM_HeaderStatusAlone">
+		<description>The pill where every header has it, for a page whose header goes away while the pill stays.</description>
+		<control type="grouplist">
+			<left>{{HEADER.right - 300}}</left>
+			<top>{{HEADER.top}}</top>
+			<width>{{300}}</width>
+			<height>{{HEADER.height}}</height>
+			<orientation>horizontal</orientation>
+			<align>right</align>
+			<include>LM_HeaderStatus</include>
+		</control>
+	</include>
 	<include name="LM_HeaderShade">
 		<description>Behind the header, over content that has been scrolled beneath it: solid as far as the header goes, because a list that makes room for the player bar slides there with its edge, then fading. when: something has been scrolled there.</description>
 		<definition>
@@ -1432,7 +1453,7 @@
 	</include>
 	<repeat page="[*HEADS]">
 	<set name="head" value="HEADS[page]"/>
-	<set name="end" value="int(HEADER.right - HEADER.space - HEADER.right_part(len(head.buttons), text(HEADER.widest_status, 14) * 1.015))"/>
+	<set name="end" value="HEADER.left_end(len(head.buttons), text(HEADER.widest_status, 14) * 1.015)"/>
 	<set name="start" value="HEADER.left - (HEADER.plain_clear if head.starts_plain else 0)"/>
 	<set name="way_back" value="'LM_HeaderBack_' + page if head.on_back else 'LM_PageBack'"/>
 	<repeat to="(head.on_back,) if head.on_back else ()">
@@ -1625,7 +1646,14 @@
 				</repeat>
 			</include>
 			</repeat>
+			<repeat s="(1,) if head.status else ()">
 			<include>LM_HeaderStatus</include>
+			</repeat>
+			<repeat s="() if head.status else (1,)">
+			<include content="LM_HeaderStatus">
+				<animation effect="fade" start="0" end="0" time="0" condition="true">Conditional</animation>
+			</include>
+			</repeat>
 		</control>
 	</include>
 	</repeat>

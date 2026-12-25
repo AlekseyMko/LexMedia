@@ -42,7 +42,8 @@ class State:
         return {"Container.FolderPath": self.path, "Container(51).FolderPath": self.path, "System.CurrentControlID": self.focus}.get(name, name if not name.startswith(("Skin.", "Container", "Player.")) else "")
 
     def inside(self, group):
-        one = next((one for one in self.root.iter("control") if one.get("id") == self.focus and one.get("type") != "group"), None) if self.root is not None else None
+        found = [one for one in controls(self.root, self.focus) if one.get("type") != "group"] if self.root is not None else []
+        one = control(self.root, self.focus) if self.focus == "9980" else next(iter(found), None)
         while one is not None and one.get("id") != group:
             one = self.parents.get(one)
         return one is not None
@@ -120,8 +121,9 @@ def controls(root, number):
 
 
 def control(root, number):
-    """The only one with this number. The grid of cards is there once for each of the five sizes, of which Kodi loads one."""
-    found = controls(root, number)
+    """The only one with this number. The grid of cards is there once for each of the five sizes, of which Kodi loads one, and Files have an arrow of their own."""
+    files = next((set(group.iter("control")) for group in controls(root, 5220)), ()) if str(number) == "9980" else ()
+    found = [one for one in controls(root, number) if one not in files]
     assert len(found) == (5 if str(number) == "50" else 1), number
     return found[0]
 
@@ -160,15 +162,20 @@ def test_a_tab_has_only_its_chips(nav, path):
     assert {head: shown(nav, one, state) for head, one in heads(nav).items()} == {"chips": True, "name": False}
 
 
-def test_files_have_neither(nav):
-    state = State(nav, "sources://music/", folders=True, music_files="1")
+@pytest.mark.parametrize("path, arrow", [("sources://music/", False), (FOLDER, True)])
+def test_files_have_neither_but_a_header_of_their_own(nav, path, arrow):
+    state = State(nav, path, folders=True, music_files="1")
     assert not any(shown(nav, one, state) for one in heads(nav).values())
+    assert [shown(nav, one, state) for one in controls(nav, 5291)].count(True) == 1
+    assert [shown(nav, one, state) for one in controls(nav, 9980)].count(True) == arrow
 
 
 def test_the_header_stands_still_and_over_the_page(nav):
     state = State(nav, ALBUM, items=500, item=300, position=9)
     assert place(nav, control(nav, 9980), state) == (88, 8)
-    order = [one.get("id") for one in nav.iter("control")]
+    files = next(group for group in nav.iter("control") if group.find("control[@id='52']") is not None)
+    of_files = {inside for one in list(files)[:list(files).index(control(nav, 5220)) + 1] for inside in one.iter("control")}
+    order = [one.get("id") for one in nav.iter("control") if one not in of_files]
     assert min(at for at, number in enumerate(order) if number in ("5291", "9980")) > max(order.index(number) for number in ("50", "51", "601", "5320", "76"))
     numbers = [number for number in order if number and number != "0" and not number.startswith("9")]  # those of the side menu are there once for each order of the libraries
     assert {number for number in numbers if numbers.count(number) > 1} == {"50", "5290", "5291"}, "the two headers never show together"
@@ -226,7 +233,7 @@ LABELS = {"$INFO[Window(home).Property(lm.page.title)]": "page", "$INFO[Containe
                                           ("empty station", "category")])
 def test_the_name_comes_with_the_list(nav, includes, name, source):
     """Kodi has the name of a folder and what the list says of itself in the moment it has the list. For a list of the helper the folder's name is that of the add-on."""
-    label, = (one for one in nav.iter("control") if one.findtext("font") == "lm_page_name")
+    label, = (one for one in controls(nav, 5210)[0].iter("control") if one.findtext("font") == "lm_page_name")
     assert label.findtext("label") == "$VAR[LM_MusicPageName]" and label.find("scroll") is None
     for written in ({}, {"page_title": "The page before"}):
         assert LABELS[said(includes, "LM_MusicPageName", State(nav, **PAGES[name], **written))] == source

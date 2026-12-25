@@ -8,7 +8,6 @@ import numpy as np
 from .. import layout, shapes
 from ..tokens import ROOT
 
-HEADS = {}  # {page: Head} of the areas' pages
 # name in the skin: (role in tokens.json, horizontal stretch that stands in for the letter spacing Kodi does not have)
 FONTS = {"lm_section": ("sectionTitle", 1), "lm_header": ("headlineSmall", 1), "lm_menu": ("titleMedium", 1),
          "lm_title": ("titleSmall", 1.015), "lm_body": ("bodyLarge", 1.045), "lm_caption": ("bodySmall", 1.03),
@@ -81,6 +80,10 @@ class HeaderPlace:
     def right_part(self, buttons, text):
         """The room of the right part with its pill at its widest, around a text of this width."""
         return buttons * (self.height + self.gap) + 2 * self.pad + self.weather_room + text
+
+    def left_end(self, buttons, text):
+        """Where the left part ends before that right part."""
+        return int(self.right - self.space - self.right_part(buttons, text))
 
 
 @dataclass(frozen=True)
@@ -163,7 +166,8 @@ class Head:
     on_back: the control that Back leads to from everything in the header, where it does not go the way of LM_PageBack.
     left, right, up: where these lead from the empty part of the header, when not to what stands there.
     group: the row of the chips; default: the chip that takes the focus, 0 for the first that is shown.
-    sets: ((condition, chips), ...) of which one holds, as `always` gives them for a page with one set."""
+    status: whether the pill is drawn. Without it the header keeps its room, for a page that has the pill elsewhere with LM_HeaderStatusAlone.
+    sets:((condition, chips), ...) of which one holds, as `always` gives them for a page with one set."""
     below: str
     group: int = 0
     default: int = 0
@@ -179,12 +183,13 @@ class Head:
     leave: str = "noop"
     waits: tuple = ()
     tap: tuple = ()
+    status: bool = True
 
     @property
     def at_left(self):
         if self.name:
             return ARROW if self.back else "noop"
-        return self.group
+        return self.group or "noop"
 
     @property
     def from_empty(self):
@@ -216,6 +221,17 @@ class Head:
 def always(*chips):
     """The one set of chips of a page, without a condition."""
     return ((None, chips),)
+
+
+def first_page(name, content):
+    """The header of a page the side menu opens: a name without the arrow. From its empty part every key leads to the content, a control."""
+    way = f"SetFocus({content})"
+    return Head(name=name, back=None, below=way, left=way, right=way, up=way)
+
+
+FILES_NAME, FILES_LIST = "$VAR[LM_FilesHeading]", "$VAR[LM_FilesBelow]"
+HEADS = {"files": first_page(FILES_NAME, FILES_LIST), "files_folder": Head(name=FILES_NAME, back=Back(click="Action(Back)"), below=f"SetFocus({FILES_LIST})"),
+         "favourites": first_page("$LOCALIZE[1036]", 50)}  # {page: Head}, as every area has them
 
 
 ORDER_NAMES = {"1": "movies", "2": "series", "3": "music", "4": "radio"}
