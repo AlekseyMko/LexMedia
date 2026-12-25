@@ -399,9 +399,9 @@ def test_the_header_of_home_stands_over_the_rows_and_outside_them(skin_built):
 
 def test_the_shade_shows_only_over_scrolled_rows(skin_built, built):
     use = home_window(skin_built).find(".//include[@content='LM_HeaderShade']")
-    assert use.findtext("param[@name='container']") == "5000"
+    assert use.findtext("param[@name='when']") == "Container(5000).HasPrevious"
     group = include(built, "LM_HeaderShade").find("definition/control[@type='group']")
-    assert group.findtext("visible") == "Container($PARAM[container]).HasPrevious"
+    assert group.findtext("visible") == "$PARAM[when]"
     assert {(node.text, node.get("time")) for node in group.findall("animation")} == {("Visible", "180"), ("Hidden", "180")}
     solid, fade = group.findall("control[@type='image']")
     assert [(float(image.findtext("top") or 0) / SCALE, float(image.findtext("height")) / SCALE) for image in (solid, fade)] == [(0, 48), (48, 24)]

@@ -1215,7 +1215,7 @@
 		</definition>
 	</include>
 	<include name="LM_RoundButton">
-		<description>A round button with an icon, for the right end of a header and for the actions of a page.</description>
+		<description>A round button with an icon, for both ends of a header and for the actions of a page. The caller may nest more actions. enabled: without it the button is dimmed, unless it shows its spinner.</description>
 		<param name="size">{{40}}</param>
 		<param name="icon_size">{{18}}</param>
 		<param name="inset">{{11}}</param>
@@ -1234,6 +1234,7 @@
 		<param name="focus">noop</param>
 		<param name="leave">noop</param>
 		<param name="spinner">false</param>
+		<param name="enabled">true</param>
 		<definition>
 			<control type="group" id="$PARAM[group]">
 				<left>$PARAM[left]</left>
@@ -1246,12 +1247,15 @@
 				<width>$PARAM[size]</width>
 				<height>$PARAM[size]</height>
 				<animation effect="zoom" start="100" end="$PARAM[grown]" time="120" tween="cubic" easing="out" center="auto" condition="Control.HasFocus($PARAM[id]) + !$EXP[lm_pointer]">Conditional</animation>
+				<animation effect="fade" start="100" end="38" time="0" condition="![$PARAM[enabled]] + ![$PARAM[spinner]]">Conditional</animation>
 				<control type="button" id="$PARAM[id]">
 					<width>$PARAM[size]</width>
 					<height>$PARAM[size]</height>
 					<texturefocus colordiffuse="$VAR[LM_FocusFill]">lexmedia/circle.png</texturefocus>
 					<texturenofocus colordiffuse="$PARAM[rest]">lexmedia/circle.png</texturenofocus>
 					<label/>
+					<enable>$PARAM[enabled]</enable>
+					<nested/>
 					<onleft>$PARAM[prev]</onleft>
 					<onright>$PARAM[next]</onright>
 					<include content="LM_PageBack"/>
@@ -1345,10 +1349,10 @@
 		</control>
 	</include>
 	<include name="LM_HeaderShade">
-		<description>Behind the header, over content that has been scrolled beneath it: solid as far as the header goes, because a list that makes room for the player bar slides there with its edge, then fading. container: the list that scrolls.</description>
+		<description>Behind the header, over content that has been scrolled beneath it: solid as far as the header goes, because a list that makes room for the player bar slides there with its edge, then fading. when: something has been scrolled there.</description>
 		<definition>
 			<control type="group">
-				<visible>Container($PARAM[container]).HasPrevious</visible>
+				<visible>$PARAM[when]</visible>
 				<include>LM_HideWhenCovered</include>
 				<animation effect="fade" start="0" end="100" time="180">Visible</animation>
 				<animation effect="fade" start="100" end="0" time="180">Hidden</animation>
@@ -1369,9 +1373,9 @@
 	<repeat page="[*HEADS]">
 	<set name="head" value="HEADS[page]"/>
 	<set name="end" value="int(HEADER.right - HEADER.space - HEADER.right_part(len(head.buttons), text(HEADER.widest_status, 14) * 1.015))"/>
-	<set name="start" value="HEADER.left - (HEADER.plain_clear if head.first_chip.style == 'plain' else 0)"/>
+	<set name="start" value="HEADER.left - (HEADER.plain_clear if head.starts_plain else 0)"/>
 	<include name="LM_Header_[[page]]">
-		<description>The header of a page with chips: its chips at the left, which scroll and fade where they go on; at the right the round buttons of the page and the pill with the weather and the time, which stays at the edge while the buttons make room for it.</description>
+		<description>The header of a page: at the left its chips, which scroll and fade where they go on, or on a page one goes into the arrow back and the name, which is cut; at the right the round buttons of the page and the pill with the weather and the time, which stays at the edge while the buttons make room for it.</description>
 		<control type="button" id="5291">
 			<left>{{HEADER.catch_left}}</left>
 			<top>0</top>
@@ -1380,7 +1384,12 @@
 			<texturefocus/>
 			<texturenofocus/>
 			<label/>
+			<repeat n="() if head.tap else (1,)">
 			<onclick>noop</onclick>
+			</repeat>
+			<repeat when,action="head.tap">
+			<onclick condition="[[when]]">[[action]]</onclick>
+			</repeat>
 			<repeat when,action="head.waits">
 			<onfocus condition="[[when]]">[[action]]</onfocus>
 			</repeat>
@@ -1390,9 +1399,41 @@
 			<ondown>[[leave]]</ondown>
 			</repeat>
 			<ondown>[[head.below]]</ondown>
-			<onleft>[[head.group]]</onleft>
-			<onright>[[head.buttons[0].id if head.buttons else head.group]]</onright>
+			<onleft>[[head.at_left]]</onleft>
+			<onright>[[head.buttons[0].id if head.buttons else head.at_left]]</onright>
 		</control>
+		<repeat back="(head.back,) if head.name else ()">
+		<include content="LM_RoundButton">
+			<param name="id">[[head.at_left]]</param>
+			<param name="left">{{HEADER.left}}</param>
+			<param name="top">{{HEADER.top}}</param>
+			<param name="icon">lexmedia/icons/ArrowBack.png</param>
+			<param name="prev">[[back.left_last]]</param>
+			<param name="next">[[head.first_button]]</param>
+			<param name="up">noop</param>
+			<param name="down">[[head.below]]</param>
+			<param name="remember_bar">[[head.remember_bar]]</param>
+			<param name="leave">[[head.leave]]</param>
+			<param name="click">[[back.click]]</param>
+			<repeat step="back.left_first">
+			<onleft>[[step]]</onleft>
+			</repeat>
+			<repeat when,action="back.focus">
+			<onfocus condition="[[when]]">[[action]]</onfocus>
+			</repeat>
+		</include>
+		<control type="label">
+			<left>{{HEADER.name_left}}</left>
+			<top>{{HEADER.top}}</top>
+			<width>{{end - HEADER.name_left}}</width>
+			<height>{{HEADER.height}}</height>
+			<aligny>center</aligny>
+			<font>lm_page_name</font>
+			<textcolor>lm_text</textcolor>
+			<label>[[head.name]]</label>
+		</control>
+		</repeat>
+		<repeat c="(1,) if head.sets else ()">
 		<control type="grouplist" id="[[head.group]]">
 			<left>{{start}}</left>
 			<top>{{HEADER.top}}</top>
@@ -1470,6 +1511,7 @@
 			<texture flipx="true" colordiffuse="lm_background">lexmedia/fade_right.png</texture>
 			<visible>Container([[head.group]]).HasNext</visible>
 		</control>
+		</repeat>
 		<control type="grouplist">
 			<left>{{end}}</left>
 			<top>{{HEADER.top}}</top>
@@ -1500,6 +1542,12 @@
 				</repeat>
 				<repeat f="(1,) if button.busy != 'false' else ()">
 				<param name="spinner">[[button.busy]]</param>
+				</repeat>
+				<repeat s="(1,) if button.shown != 'true' else ()">
+				<param name="visible">[[button.shown]]</param>
+				</repeat>
+				<repeat e="(1,) if button.enabled != 'true' else ()">
+				<param name="enabled">[[button.enabled]]</param>
 				</repeat>
 			</include>
 			</repeat>

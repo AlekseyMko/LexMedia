@@ -8,11 +8,11 @@ import numpy as np
 from .. import layout, shapes
 from ..tokens import ROOT
 
-HEADS = {}  # {page: Head} of the areas' pages with chips
+HEADS = {}  # {page: Head} of the areas' pages
 # name in the skin: (role in tokens.json, horizontal stretch that stands in for the letter spacing Kodi does not have)
 FONTS = {"lm_section": ("sectionTitle", 1), "lm_header": ("headlineSmall", 1), "lm_menu": ("titleMedium", 1),
          "lm_title": ("titleSmall", 1.015), "lm_body": ("bodyLarge", 1.045), "lm_caption": ("bodySmall", 1.03),
-         "lm_detail": ("bodySmall", 1.06)}
+         "lm_detail": ("bodySmall", 1.06), "lm_page_name": ("headlineMedium", 1)}
 SHEET_FIELDS = ("detail", "choice", "value", "icon", "chosen", "stamp")
 
 
@@ -29,7 +29,7 @@ def sheet_rows(name, count, command=None):
 
 @dataclass(frozen=True)
 class HeaderPlace:
-    """Where the header of the pages with chips stands, in dp."""
+    """Where the header stands on every page, in dp."""
     left: int = 88
     top: int = 8
     height: int = 40
@@ -48,6 +48,11 @@ class HeaderPlace:
     link_room: int = 32  # after a link chip, for 8 between the pills
     shade: int = 24  # below the header, over what is scrolled beneath it
     clear_border: int = 36  # of chip_clear.png: the 16 dp of its clear end and the round of the pill
+    after_arrow: int = 12  # between the arrow and the name
+
+    @property
+    def name_left(self):
+        return self.left + self.height + self.after_arrow
 
     @property
     def right(self):
@@ -92,25 +97,55 @@ class Button:
     rest: str = "lm_surfaceHigh"
     focus: str = "noop"
     busy: str = "false"  # while this holds, a turning spinner stands in for the icon
+    shown: str = "true"
+    enabled: str = "true"  # without it the button is dimmed and takes no focus
+
+
+ARROW = 9980  # the arrow back, the same on every page
+
+
+@dataclass(frozen=True)
+class Back:
+    """The arrow back at the left of a header. left: what Left does, step by step; focus: ((condition, action), ...) as it gets the focus, beside what every control of a header does."""
+    click: str = "SetFocus(9990)"
+    left: tuple = ("SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)", "9000")
+    focus: tuple = ()
+
+    @property
+    def left_first(self):
+        return self.left[:-1]
+
+    @property
+    def left_last(self):
+        return self.left[-1]
 
 
 @dataclass(frozen=True)
 class Head:
-    """The header of one page. default: the chip that takes the focus, 0 for the first that is shown. below: the action that goes down from it;
-    leave: what is done before; waits: ((condition, action), ...) as the focus comes to the empty part of the header; remember_bar: whether that way can be taken back from the bar.
+    """The header of one page. below: the action that goes down from it; leave: what is done before; remember_bar: whether that way can be taken back from the bar.
+    waits: ((condition, action), ...) as the focus comes to the empty part of the header; tap: the same for a click there.
+    At its left it has chips or, on a page one goes into, the arrow `back` and the `name`.
+    group: the row of the chips; default: the chip that takes the focus, 0 for the first that is shown.
     sets: ((condition, chips), ...) of which one holds, as `always` gives them for a page with one set."""
-    group: int
-    default: int
     below: str
-    sets: tuple
+    group: int = 0
+    default: int = 0
+    sets: tuple = ()
+    name: str = ""
+    back: Back = Back()
     buttons: tuple = ()
     remember_bar: str = "false"
     leave: str = "noop"
     waits: tuple = ()
+    tap: tuple = ()
 
     @property
-    def first_chip(self):
-        return self.sets[0][1][0]
+    def at_left(self):
+        return ARROW if self.name else self.group
+
+    @property
+    def starts_plain(self):
+        return bool(self.sets) and self.sets[0][1][0].style == "plain"
 
     @property
     def sets_and_room(self):
@@ -122,7 +157,7 @@ class Head:
     @property
     def buttons_and_ways(self):
         """(button, what is left of it, what is right of it): the order of the buttons gives them."""
-        ids = [self.group, *(button.id for button in self.buttons), "noop"]
+        ids = [self.at_left, *(button.id for button in self.buttons), "noop"]
         return tuple(zip(self.buttons, ids, ids[2:]))
 
     @property

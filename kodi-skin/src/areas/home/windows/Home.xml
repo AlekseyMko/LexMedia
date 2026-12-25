@@ -117,7 +117,7 @@
 			</control>
 		</control>
 		<include content="LM_HeaderShade">
-			<param name="container">5000</param>
+			<param name="when">Container(5000).HasPrevious</param>
 		</include>
 		<control type="group" id="5110">
 			<include>LM_HideWhenCovered</include>
