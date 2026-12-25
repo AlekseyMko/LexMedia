@@ -96,6 +96,6 @@ The demo library uses silent tracks and [freely licensed artwork](NOTICE.md#gall
 
 Open an issue with your Kodi version, device and exact steps. A short recording helps with scrolling or focus problems. [Pull requests](CONTRIBUTING.md) are welcome. To test changes before a release, use the [nightly builds](CONTRIBUTING.md#nightly-builds). Please [report security issues privately](SECURITY.md).
 
-Thanks to [@Xitee1](https://github.com/Xitee1), who built Live TV, Player buttons and Favourites, fixed many bugs and tests LexMedia on a real TV box.
+Thanks to [@Xitee1](https://github.com/Xitee1), who built Live TV, the settings, Player buttons and Favourites, fixed many bugs and tests LexMedia on a real TV box.
 
 LexMedia builds on Estuary and takes design inspiration from Plezy. It is independent of both projects. Original code is [GPLv2](LICENSE). See [credits and third-party terms](NOTICE.md).
