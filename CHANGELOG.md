@@ -4,12 +4,12 @@
 
 ## 0.3.0
 
-[@Xitee1](https://github.com/Xitee1) wrote seven of the pull requests in this release, the new settings among them, and reported many of the faults that are fixed here. Thank you!
+[@Xitee1](https://github.com/Xitee1) wrote seven of the pull requests in this release, the base of the new settings among them, and reported many of the faults that are fixed here. Thank you!
 
 ### New
 
 - **Keys for your remote.** LexMedia brings its own keys and asks once, on the home screen, whether you want them or Kodi's. With them OK pauses a video, and Up and Down open the player menu. Outside a video, the Menu key or a held OK opens the menu of the selected item, and a held Back leads to the home screen (in Music it goes back one step). Remotes that reach Kodi through the TV (HDMI-CEC) have the same keys. You can switch later under Settings > Controls > Player buttons. ([#78](https://github.com/AlekseyMko/LexMedia/pull/78))
-- **Settings in two levels.** The page you use is on the left, and what belongs to the focused row stands dimmed on the right. Right or OK goes one level deeper, Left or Back returns to the row you came from. Every page remembers its row, and Kodi's own settings pages work the same way. ([#72](https://github.com/AlekseyMko/LexMedia/pull/72) and [#57](https://github.com/AlekseyMko/LexMedia/pull/57) by @Xitee1)
+- **Settings in two levels.** The page you use is on the left, and what belongs to the focused row stands dimmed on the right. Right or OK goes one level deeper, Left or Back returns to the row you came from. Every page remembers its row, and Kodi's own settings pages work the same way. ([#72](https://github.com/AlekseyMko/LexMedia/pull/72) and [#57](https://github.com/AlekseyMko/LexMedia/pull/57) by @Xitee1, [#69](https://github.com/AlekseyMko/LexMedia/pull/69))
 - **Next episode.** With **Continue to next episode** on, an episode plays to its last picture and the next one follows, without the show page in between. With it off, a page offers the next episode after the end. **Next episode screen** in Settings > Video playback turns that page off. ([#67](https://github.com/AlekseyMko/LexMedia/pull/67), [#68](https://github.com/AlekseyMko/LexMedia/pull/68))
 - **More music in Search.** Search also finds artists, and music that a media server add-on syncs into Kodi's library. ([#31](https://github.com/AlekseyMko/LexMedia/pull/31) by @Xitee1)
 - **What you heard last.** After a film, after Stop and after a restart, the player bar stands in Music and Radio with the last song or station. Play goes on in the same queue at the same place. Nothing starts by itself. ([#79](https://github.com/AlekseyMko/LexMedia/pull/79))
@@ -46,7 +46,7 @@
 **Settings and texts**
 
 - Settings with a number are chosen from a list. Where other numbers are allowed, the last row, **Custom**, opens the number pad. ([#69](https://github.com/AlekseyMko/LexMedia/pull/69))
-- **Card density** is now called **Card size** and is a list from 1 to 5. Your setting stays the same. ([#58](https://github.com/AlekseyMko/LexMedia/pull/58) and [#72](https://github.com/AlekseyMko/LexMedia/pull/72) by @Xitee1)
+- **Card density** is now called **Card size** and is a list from 1 to 5. Your setting stays the same. ([#58](https://github.com/AlekseyMko/LexMedia/pull/58) and [#72](https://github.com/AlekseyMko/LexMedia/pull/72) by @Xitee1, [#69](https://github.com/AlekseyMko/LexMedia/pull/69))
 - **Side menu shortcuts**, **Favourites** and **Live TV (beta)** have moved from Appearance to **Manage libraries**, and **Custom colours** from the themes to **Appearance**. A library is moved on a page of its own, **Change order**. ([#72](https://github.com/AlekseyMko/LexMedia/pull/72) by @Xitee1)
 - **LibreELEC.** Its settings, with Bluetooth and the network, open from Settings > Advanced, as those of CoreELEC do. ([#90](https://github.com/AlekseyMko/LexMedia/pull/90))
 - **Theme** and **Base theme** show a sample of the focused theme. Colours of the subtitles show a sample too, and you can enter a code of your own. ([#72](https://github.com/AlekseyMko/LexMedia/pull/72) by @Xitee1)
