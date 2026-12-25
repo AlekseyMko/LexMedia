@@ -242,7 +242,6 @@
 					<param name="up">noop</param>
 					<param name="down">noop</param>
 					<param name="label">$LOCALIZE[31280]</param>
-					<param name="icon">Edit</param>
 					<param name="click">LexMedia(manage_libraries)</param>
 				</include>
 			</control>

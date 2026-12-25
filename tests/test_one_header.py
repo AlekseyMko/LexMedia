@@ -470,8 +470,7 @@ def test_the_dots_of_home_open_a_sheet_with_the_one_row(skin_built, built):
     assert group.findtext("visible") == "String.IsEqual(Window(home).Property(lm.sheet),home)"
     row, = group.findall("include")
     values = {param.get("name"): param.text for param in row.findall("param")}
-    assert values == {"id": "791", "up": "noop", "down": "noop", "label": "$LOCALIZE[31280]", "icon": "Edit",
-                      "click": "NotifyAll(script.lexmedia,manage_libraries)"}
+    assert values == {"id": "791", "up": "noop", "down": "noop", "label": "$LOCALIZE[31280]", "click": "NotifyAll(script.lexmedia,manage_libraries)"}
 
 
 ROWS_THAT_CAN_BE_FIRST = {101: (), 102: (), 103: (), 104: (), 105: (), 106: ()}
