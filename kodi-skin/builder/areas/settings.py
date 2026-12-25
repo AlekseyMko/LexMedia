@@ -220,7 +220,11 @@ def synthetic(page):
     if page == "appearance":
         return [{"id": "theme_custom", "shape": "page", "page": "appearance", "order": [1, 1.5], "title": own("custom_title"), "icon": "palette", "opens": "custom_theme", "synthetic": True},
                 {"id": "quick_jumps", "shape": "switch", "page": "appearance", "order": [4, 0], "title": own("quick_jumps"),
-                 "sectionTitle": entries()["show_unwatched_count"]["sectionTitle"], "icon": "speed", "state": "!Skin.HasSetting(no_quick_jumps)", "click": "Skin.ToggleSetting(no_quick_jumps)", "synthetic": True}]
+                 "sectionTitle": entries()["show_unwatched_count"]["sectionTitle"], "icon": "speed", "state": "!Skin.HasSetting(no_quick_jumps)", "click": "Skin.ToggleSetting(no_quick_jumps)", "synthetic": True},
+                {"id": "clock", "shape": "switch", "page": "appearance", "order": [4, 0.3], "title": own("clock"), "icon": "schedule",
+                 "state": "!Skin.HasSetting(no_clock)", "click": "Skin.ToggleSetting(no_clock)", "synthetic": True},
+                {"id": "weather", "shape": "switch", "page": "appearance", "order": [4, 0.6], "title": own("weather"), "icon": "light-mode",
+                 "state": "!Skin.HasSetting(no_weather)", "click": "Skin.ToggleSetting(no_weather)", "visible": "!String.IsEmpty(Weather.Plugin)", "synthetic": True}]
     return []
 
 

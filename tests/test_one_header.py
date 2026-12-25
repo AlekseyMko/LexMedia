@@ -171,3 +171,22 @@ def test_every_control_and_action_of_the_old_head_is_there(built, page):
         now = effective(built, use)
         assert {key: now.get(key) for key in values} == values
 
+
+def test_clock_and_weather_have_their_switches_after_fast_navigation(skin_built):
+    from builder.areas import settings
+    rows = settings.rows_for("appearance")
+    ids = [row["id"] for row in rows]
+    assert ids[ids.index("quick_jumps"):][:3] == ["quick_jumps", "clock", "weather"]
+    clock, weather = (next(row for row in rows if row["id"] == name) for name in ("clock", "weather"))
+    for row, name in ((clock, "clock"), (weather, "weather")):
+        assert (row["shape"], row["state"], row["click"]) == ("switch", f"!Skin.HasSetting(no_{name})", f"Skin.ToggleSetting(no_{name})")
+    assert "visible" not in clock and weather["visible"] == f"!{NO_ADDON}"
+    drawn = (skin_built / "xml/Includes_LexMedia_Settings.xml").read_text()
+    assert "Skin.ToggleSetting(no_clock)" in drawn and "Skin.ToggleSetting(no_weather)" in drawn
+
+
+@pytest.mark.parametrize("name, russian", [("clock", "Часы"), ("weather", "Погода")])
+def test_the_switches_are_named_in_every_language(name, russian):
+    texts = json.loads((AREAS / "settings/captions.json").read_text())["OWN"][name]
+    assert set(texts) == set(languages.CODES) and texts["ru"] == russian
+    assert all(text and len(text.split()) <= 2 for text in texts.values())

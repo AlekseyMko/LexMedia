@@ -198,7 +198,7 @@ def test_the_rows_of_appearance():
         1: ["Design", "Eigene Farben", "Animationen und Effekte"],
         2: ["Anzeigen als", "Kartengröße", "Kartenabstand", "Bildmaterial für Episoden", "Episodennummern", "Spoiler verbergen", "Gesehen-Markierungen", "Vollständige Karten auf TV"],
         3: ["Beim Fortsetzen eines Titels", "Bei Auswahl einer Episode", "Startseitenreihen zusammenfassen", "Server kennzeichnen"],
-        4: ["Schnelle Navigation", "Anzahl ungesehener Elemente"], 5: ["Favoriten zuerst öffnen"]}
+        4: ["Schnelle Navigation", "Uhr", "Wetter", "Anzahl ungesehener Elemente"], 5: ["Favoriten zuerst öffnen"]}
     explained = {row["title"]["de"] for row in rows if pages.help_name(row)}
     assert explained == {"Spoiler verbergen", "Vollständige Karten auf TV", "Startseitenreihen zusammenfassen", "Server kennzeichnen", "Anzahl ungesehener Elemente", "Schnelle Navigation",
                          "Favoriten zuerst öffnen"}
