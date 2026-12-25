@@ -110,6 +110,28 @@ def test_the_arrow_of_files_is_back(skin_built, window):
     assert files(skin_built, window).point(CATCHER).key("onleft").at == files(skin_built, window).point(CATCHER).key("onright").at == ARROW
 
 
+def opened_again(walk):
+    walk.run([(action.get("condition"), action.text) for action in walk.root.findall("onload")])
+    return walk
+
+
+@pytest.mark.parametrize("window", [VIDEO, MUSIC])
+@pytest.mark.parametrize("left_from", [ARROW, CATCHER])
+def test_a_folder_left_by_the_arrow_opens_on_its_list_the_next_time(skin_built, window, left_from):
+    """Kodi gives a window the control back that had the focus as it was left. On the arrow OK would leave at once."""
+    assert opened_again(files(skin_built, window).point(left_from)).at == LIST[window]
+
+
+def test_the_list_of_files_keeps_its_row_when_the_window_comes_back(skin_built):
+    walk = files(skin_built, VIDEO).point(LIST[VIDEO])
+    assert walk.due([(action.get("condition"), action.text) for action in walk.root.findall("onload")]) == ["SetFocus(50)"], "no row is named, so Kodi keeps the one of the film"
+
+
+def test_the_bar_keeps_the_focus_when_files_come_back(skin_built):
+    walk = files(skin_built, VIDEO, "Player.HasAudio").point("8000")
+    assert opened_again(walk).at == "8000"
+
+
 @pytest.mark.parametrize("window", [VIDEO, MUSIC])
 def test_up_from_the_first_row_of_files(skin_built, window):
     assert files(skin_built, window).point(LIST[window]).key("onup").at == ARROW
