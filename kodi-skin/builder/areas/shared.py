@@ -101,7 +101,7 @@ class Button:
     enabled: str = "true"  # without it the button is dimmed and takes no focus
 
 
-ARROW = 9980  # the arrow back, the same on every page
+ARROW, EMPTY_PART = 9980, 5291  # the arrow back and what takes the pointer beside the controls of a header, the same on every page
 
 
 @dataclass(frozen=True)
@@ -226,7 +226,7 @@ def owner_of(key):
 
 NAMES = layout.names() | {"owner_of": owner_of,"sheet_rows": sheet_rows, "ORDERS": orders(), "order_when": order_when, "order_of": order_of,
                           "menu_libraries": menu_libraries, "menu_ways": menu_ways,
-                          "HEADER": HeaderPlace()}
+                          "HEADER": HeaderPlace(), "ARROW": ARROW}
 PLAYED = 50  # steps of the bar on a card whose list is filled by the script: such an item has a property, no number for a progress bar
 
 

@@ -6,6 +6,10 @@
 		<value condition="$EXP[lm_select_multi]">lm_primaryRest</value>
 		<value>$VAR[LM_SheetHigh]</value>
 	</variable>
+	<variable name="LM_AddonsTitle">
+		<value condition="String.IsEqual(Container.FolderPath,addons://) | String.IsEmpty(Container.FolderName)">$LOCALIZE[24001]</value>
+		<value>$INFO[Container.FolderName]</value>
+	</variable>
 
 	<include name="LM_Pill">
 		<description>A button of a dialog as a pill. Its label comes from Kodi when the id belongs to a C++ dialog. up and down: where the remote goes from it.</description>

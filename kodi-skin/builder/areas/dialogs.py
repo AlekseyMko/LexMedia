@@ -11,6 +11,7 @@ from .. import layout, shapes
 from ..template import fill
 from ..tokens import ROOT
 from . import settings
+from .shared import Back, Head
 
 SOURCE = ROOT / "src/areas/dialogs/pieces"
 ICONS = ROOT / "reference/assets/icons/ui/svg"
@@ -21,7 +22,18 @@ TRACK = (160, 20)
 CHECK = "M9,16.17L4.83,12l-1.42,1.41L9,19 21,7l-1.41,-1.41z"
 
 FONTS = {}
-HEADS = {}
+
+
+def window_head(name, below="5000", click="Action(Back)", left="Action(Back)", **given):
+    """The header of a window of Kodi, whose arrow does what Back does. below: its content as a whole, which knows where the focus was."""
+    return Head(name=name, back=Back(click=click, left=left), below=below, **given)
+
+
+MANAGER_UP = 5003  # the file manager goes up in the list with the focus and closes from any other control, so Back in its header leads through this button
+MANAGER_LIST = "SetFocus($INFO[Window(home).Property(lm.manager.list)])"
+HEADS = {"profiles": window_head("$LOCALIZE[10034]"), "systeminfo": window_head("$LOCALIZE[10007]"), "eventlog": window_head("$LOCALIZE[14111]"),
+         "skinsettings": window_head("LexMedia"), "addonbrowser": window_head("$VAR[LM_AddonsTitle]"),
+         "filemanager": window_head("$LOCALIZE[7]", MANAGER_LIST, f"SetFocus({MANAGER_UP})", "9000", on_back=str(MANAGER_UP))}
 
 SHEET_ROW_PALETTE = {"row_fill": "$VAR[LM_SheetFill]", "row_focus_ink": "$VAR[LM_SheetFillInk]",
                      "row_ink": "$VAR[LM_SheetInk]", "row_muted": "$VAR[LM_SheetMuted]", "row_faint": "$VAR[LM_SheetFaint]"}
@@ -51,8 +63,9 @@ NAMES = {"piece": piece, "BUTTONS": BUTTONS, "PILL_PADDING": PILL_PADDING, "SWIT
          "settings_left": PAGE_LEFT, "settings_width": PAGE_WIDTH, "settings_top": settings.TOP,
          "settings_row": settings.ROW, "settings_gap": settings.GAP, "group_title": 36, "OUTER": settings.OUTER, "notch": settings.notch,
          "COLUMN": settings.WIDTH, "STEP": settings.STEP, "LEAVING": settings.LEAVING, "SCROLL_MS": settings.SCROLL_MS, "advanced_copy": settings.advanced_copy,
-         "kodi_slides": settings.kodi_slides, "kodi_columns": settings.kodi_columns, "kodi_dimmed": settings.kodi_dimmed, "kodi_title": settings.kodi_title, "kodi_hidden": settings.kodi_hidden,
-         "kodi_still": settings.kodi_still, "kodi_leave": settings.kodi_leave, "kodi_leave_button": settings.kodi_leave_button, "kodi_back_to_place": settings.kodi_back_to_place}
+         "kodi_slides": settings.kodi_slides, "kodi_columns": settings.kodi_columns, "kodi_dimmed": settings.kodi_dimmed, "kodi_strip": settings.kodi_strip, "strip": settings.strip_xml, "kodi_hidden": settings.kodi_hidden,
+         "kodi_still": settings.kodi_still, "kodi_leave": settings.kodi_leave, "kodi_leave_button": settings.kodi_leave_button, "kodi_opens": settings.kodi_opens, "kodi_way_up": settings.kodi_way_up,
+         "FORGET_INSIDE": settings.FORGET_INSIDE, "MANAGER_UP": MANAGER_UP, "MANAGER_LIST": MANAGER_LIST}
 
 
 def picture(name):

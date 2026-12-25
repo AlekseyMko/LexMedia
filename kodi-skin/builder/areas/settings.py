@@ -19,7 +19,7 @@ from ..layout import POWER_TOP
 from ..fontmetrics import load
 from ..template import units
 from ..tokens import ROOT, tokens
-from .shared import LIBRARY_ICONS, ORDER_DEFAULT, ORDER_NAMES, orders, order_when
+from .shared import ARROW, EMPTY_PART, LIBRARY_ICONS, ORDER_DEFAULT, ORDER_NAMES, Back, Head, orders, order_when
 
 SKIN = ROOT
 AREA = ROOT / "src/areas/settings"
@@ -44,8 +44,6 @@ LIST = 5000
 CATCHER, WAY_IN, WAY_UP = 5001, 5002, 5003
 FALLBACK_ORDER = {"subtitle_font": [1, 99]}
 FONTS = {"lm_set_head": ("labelLarge", 1, {"drawn": "Bold"}), "lm_set_title": ("titleLarge", 1, {"drawn": "Bold"})}
-NAMES = {}
-HEADS = {}
 
 ROW, GAP, HEAD_SPACE, HEAD_LINE, HEAD_GAP = 56, 2, 14, 20, 8
 LEFT, WIDTH, TOP = 88, 570, 58  # of a column; every one is 44.5 % as wide as the screen
@@ -475,7 +473,7 @@ def order_rows():
         rows.append({"id": f"order_{place + 1}", "label": f"$VAR[LM_OrderName_{place + 1}]", "icon_picture": f"$VAR[LM_OrderIcon_{place + 1}]", "shape": "move", "section": 1, "help": "move",
                      "click": [(unset, f"Skin.SetString(library_order,{ORDER_DEFAULT})"), (unset, f"SetProperty(lm.settings.lifted,{ORDER_DEFAULT},home)"),
                                (f"{down} + !String.IsEmpty(Skin.String(library_order))", "SetProperty(lm.settings.lifted,$INFO[Skin.String(library_order)],home)"), (held, PUT_DOWN)],
-                     "ways": [("onup", carried(place, place - 1) + [first + place - 1] if place else ["noop"]),
+                     "ways": [("onup", carried(place, place - 1) + [first + place - 1] if place else [(down, ARROW), "noop"]),
                               ("ondown", carried(place, place + 1) + [first + place + 1] if place < 3 else [(f"{down} + Player.HasAudio", "SetProperty(lm.before.bar,$INFO[System.CurrentControlID],home)"),
                                                                                                          (f"{down} + Player.HasAudio", 8000), "noop"])]})
     return rows
@@ -717,7 +715,7 @@ def value_variables():
                 usual = row["min"] if kind == "slider" else row.get("default") if row["how"] == "skin" else None
                 out.append(f'\t<variable name="LMV_{row["id"]}">\n{words}\t\t<value condition="!String.IsEmpty({source})">$INFO[{source}]{unit_text(row)}</value>\n'
                            + (f"\t\t<value>{number_label(row, usual)}</value>\n" if usual is not None else "") + "\t</variable>\n")
-    return "".join(out) + appearance_variables() + place_variables()
+    return "".join(out) + appearance_variables() + place_variables() + title_variable() + kodi_variables()
 
 
 @cache
@@ -1016,10 +1014,21 @@ def group_xml(*parts):
     return '<control type="group">\n' + "".join(parts) + "</control>\n"
 
 
+def stands_at(level, name):
+    """When this page, text or sample is the one of a level."""
+    return f"String.IsEqual({shown_at(level)},{name}){after_reload(page for page in reloading() if name in trail(page))}"
+
+
+def title_variable():
+    """The name in the header: of the page on the level with the focus, so the deepest level comes first."""
+    below = sorted((page for page in tree() if page != "hub"), key=level_of, reverse=True)
+    values = "".join(f'\t\t<value condition="{on_level(level_of(page))} + [{stands_at(level_of(page), page)}]">{text_label(page_title(page))}</value>\n' for page in below)
+    return f'\t<variable name="LM_SettingsTitle">\n{values}\t</variable>\n'
+
+
 def column_xml(name, level, share, *parts):
     """One column on the surface. The one on the right stays until the surface has moved when the focus goes back by a level, and changes at once otherwise."""
-    pages = [page for page in reloading() if name in trail(page)]
-    there, before = f"String.IsEqual({shown_at(level)},{name}){after_reload(pages)}", on_level(level - 1)
+    there, before = stands_at(level, name), on_level(level - 1)
     return group_xml(f"<left>{units(level * STEP)}</left>\n<visible>[{there}] + [{before}]</visible>\n",
                      f'<animation effect="fade" start="100" end="100" time="{SLIDE_MS}" condition="![{before}] + ![$EXP[lm_reduced]]">Hidden</animation>\n' if level > 1 else "",
                      dimmed(level, share) if share < 100 else "", *parts)
@@ -1151,7 +1160,7 @@ def row_xml(page, row, number, rows, position):
         moves += "".join(actions_xml(tag, actions) for tag, actions in row["ways"])
         moves += "".join(actions_xml(tag, out_of_order(page)) for tag in ("onleft", "onback"))
     else:
-        moves += ways("onup", rows, number, -1, row.get("up", "noop")) + ways("ondown", rows, number, 1, "noop") + up_a_level(page)
+        moves += ways("onup", rows, number, -1, row.get("up", ARROW if level_of(page) else "noop")) + ways("ondown", rows, number, 1, "noop") + up_a_level(page)
     look = "radiobutton" if kind in ("switch", "pick") else "button"
     begins_group, ends_group = first_when(rows, number), last_when(rows, number)
     out = (f'<control type="group">\n<width>{units(WIDTH)}</width>\n<height>{units(ROW)}</height>\n{group_when(row)}'
@@ -1199,8 +1208,7 @@ def space(height, row=None):
 
 
 def stacked(page, rows):
-    """(the rows below each other, the title of the first group). That title stands beside the title of the page and not in the list, so that every list
-    begins with its first row."""
+    """(the rows below each other, the title of the first group). That title stands above the list and not in it, so that every list begins with its first row."""
     out, place = [], positions(rows)
     for number, row in enumerate(rows):
         if number and rows[number - 1]["section"] != row["section"]:
@@ -1236,13 +1244,16 @@ def fading(when):
                                                     for start, kind in ((0, "Visible"), (100, "Hidden")))
 
 
-def titles_xml(page, first, first_shown=""):
-    """The title of the page while it is the left column, before that the title of its first group unless the list is scrolled. The strip below hides rows that moved up."""
+def strip_xml():
+    """Hides rows that moved up. The header lies above it."""
+    return image(0, 0, WIDTH, TOP, "lexmedia/white.png", "lm_background")
+
+
+def above_the_list(page, first, first_shown=""):
+    """The title of the first group, while the page is the right column and its list is not scrolled."""
     level = level_of(page)
-    out = image(0, 0, WIDTH, TOP, "lexmedia/white.png", "lm_background")
-    out += label(0, 3, WIDTH, 48, "lm_section", "lm_text", text_label(page_title(page)), extra=fading(on_level(level)))
-    beside_title = f"![{on_level(level)}] + !Container({list_of(page)}).HasPrevious" + (f" + [{first_shown}]" if first_shown else "")
-    return out + (label(16,20, WIDTH - 16, 36, "lm_set_head", "lm_textMuted", text_label(first), extra=fading(beside_title)) if first and level else "")
+    in_the_right = f"![{on_level(level)}] + !Container({list_of(page)}).HasPrevious" + (f" + [{first_shown}]" if first_shown else "")
+    return strip_xml() + (label(16, 20, WIDTH - 16, 36, "lm_set_head", "lm_textMuted", text_label(first), extra=fading(in_the_right)) if first and level else "")
 
 
 def page_xml(page):
@@ -1251,7 +1262,7 @@ def page_xml(page):
         rows[0]["up"] = PROFILE
     body, first = stacked(page, rows)
     first_shown = any_shown([row for row in rows if row["section"] == rows[0]["section"]])
-    whole = list_xml(page, (profile_xml() if page == "hub" else "") + body) + titles_xml(page, first, first_shown)
+    whole = list_xml(page, (profile_xml() if page == "hub" else "") + body) + above_the_list(page, first, first_shown)
     return group_xml(whole) if page == "hub" else column_xml(page, level_of(page), 50, whole)
 
 
@@ -1272,13 +1283,16 @@ FOLD_MENU = "ClearProperty(lm.menu,home)"
 TO_THE_ROW = [(f"!String.IsEmpty({ROW_WITH_FOCUS})", f"SetFocus($INFO[{ROW_WITH_FOCUS}])"), (f"String.IsEmpty({ROW_WITH_FOCUS})", f"SetFocus({PANE})")]
 
 
+OUT_OF_REACH = f"<left>{units(-1300)}</left>\n"  # of the pointer, which would take a step by itself in the corner of the screen
+
+
 def unseen_button(control, width, height, *parts):
     return f'<control type="button" id="{control}">\n<width>{width}</width>\n<height>{height}</height>\n<texturefocus/>\n<texturenofocus/>\n<label/>\n' + "".join(parts) + "</control>\n"
 
 
-def crossing_xml(control, actions):
+def crossing_xml(control, actions, else_to=PANE):
     """A button that only passes the focus on. The side menu is folded again, since the focus is no longer there."""
-    return unseen_button(control, 1, 1, actions_xml("onfocus", [FOLD_MENU, *actions]), *(actions_xml(tag, [PANE]) for tag in ("onup", "ondown", "onleft", "onright")))
+    return unseen_button(control, 1, 1, OUT_OF_REACH, actions_xml("onfocus", [FOLD_MENU, *actions]), *(actions_xml(tag, [else_to]) for tag in ("onup", "ondown", "onleft", "onright")))
 
 
 def way_in_xml():
@@ -1300,6 +1314,17 @@ def catcher_xml():
                          *(actions_xml(tag, [WAY_UP]) for tag in ("onleft", "onback")), actions_xml("onclick", [f"SetFocus({LIST})"]))
 
 
+def settings_head(name, below, way_up=WAY_UP, arrow=True, **given):
+    """A header whose click on the arrow, Left and Back all go one step up in the settings, by way of a button that does it."""
+    way = str(way_up)
+    return Head(name=name, back=Back(click=f"SetFocus({way})", left=way) if arrow else None, below=below, on_back=way, left=way, waits=(("true", FOLD_MENU),), **given)
+
+
+def headers_xml():
+    """The header of the first page and that of every page below it. They stand beside the surface, so they stay while the pages move."""
+    return "".join(group_xml(f"<visible>{when}</visible>\n", f"<include>LM_Header_{name}</include>\n") for when, name in ((f"![{on_level(1)}]", "settings"), (on_level(1), "settings_page")))
+
+
 def surface_xml():
     """Every page, text and sample, one column further to the right for every level."""
     out = []
@@ -1317,15 +1342,25 @@ def surface_xml():
 
 # Kodi's own pages of settings are windows. They hold a copy of the page Advanced, so that opening and leaving them looks like one more level.
 THROUGH = "Window(home).Property(lm.settings.through)"  # set by a row of Advanced: the window opens from there
-# The settings of a category, not when the pointer only passes them. Kodi can count the chosen category as focused meanwhile, and the menu or the player bar may have the focus.
-KODI_INSIDE = "!String.IsEmpty(Window(home).Property(lm.settings.inside)) + [ControlGroup(5).HasFocus | [!ControlGroup(3).HasFocus + !Control.HasFocus(20)]]"
+INSIDE = "Window(home).Property(lm.settings.inside)"  # the settings of a category were opened
+
+
+def in_the_header():
+    return f"Control.HasFocus({ARROW}) | Control.HasFocus({EMPTY_PART})"
+
+
+# The settings of a category, not when the pointer only passes them. Kodi can count the chosen category as focused meanwhile, and the header, the menu or the player bar may have the focus.
+KODI_INSIDE = f"!String.IsEmpty({INSIDE}) + [ControlGroup(5).HasFocus | {in_the_header()} | [!ControlGroup(3).HasFocus + !Control.HasFocus(20)]]"
 LEAVING = "!String.IsEmpty(Window(home).Property(lm.settings.leaving))"  # Left or Back on the categories: they glide away, and only then the window closes
 LEAVE = 9600  # has the focus meanwhile. A window that closes takes no keys, so the movement is over before
+KODI_UP = 9601  # what WAY_UP is on our own pages
+KODI_BELOW = "SetFocus($VAR[LM_KodiSettingsBelow])"  # what is open: the settings of a category or the categories
+FORGET_INSIDE = "ClearProperty(lm.settings.inside,home)"
 
 
 def through(row):
     """What a row does before it opens a page of Kodi."""
-    return ["SetProperty(lm.settings.through,1,home)" if row["id"].startswith("advanced_") else "ClearProperty(lm.settings.through,home)", "ClearProperty(lm.settings.inside,home)"] if kodi_window(row) in settingmap.KODI_PAGES else []
+    return ["SetProperty(lm.settings.through,1,home)" if row["id"].startswith("advanced_") else "ClearProperty(lm.settings.through,home)", FORGET_INSIDE] if kodi_window(row) in settingmap.KODI_PAGES else []
 
 
 def kodi_place(window):
@@ -1340,6 +1375,24 @@ def kodi_keep_place():
 def kodi_back_to_place():
     """Only for a window that Advanced opened: what a page of Kodi opens itself comes back to it, and Kodi knows the place then."""
     return actions_xml("onload", [(f"!String.IsEmpty({THROUGH}) + Window.IsActive({window}) + !String.IsEmpty({kodi_place(window)})", f"SetFocus($INFO[{kodi_place(window)}])") for window in settingmap.KODI_PAGES])
+
+
+def kodi_opens():
+    """Kodi gives the focus back to where it was when the window closed, which is not to be the header."""
+    return actions_xml("onload", [(in_the_header(), KODI_BELOW)]) + kodi_back_to_place()
+
+
+def kodi_way_up():
+    """Click, Left and Back in the header: from the settings of a category to the categories, from there what Left does on a category."""
+    return crossing_xml(KODI_UP, [(f"!String.IsEmpty({INSIDE})", FORGET_INSIDE), "SetFocus(3)", (f"String.IsEmpty({INSIDE})", "Action(Left)")], 3)
+
+
+def kodi_variables():
+    """The name in the header, which is that of the page Advanced as soon as the window glides away, and where Down leads from there."""
+    names = ((LEAVING, text_label(page_title("advanced"))), (KODI_INSIDE, "$INFO[Window(home).Property(lm.settings.category)]"), ("", "$INFO[Control.GetLabel(2)]"))
+    below = ((f"!String.IsEmpty({INSIDE})", 5), ("", 3))
+    return "".join(f'\t<variable name="{name}">\n' + "".join(f'\t\t<value condition="{when}">{value}</value>\n' if when else f"\t\t<value>{value}</value>\n" for when, value in values) + "\t</variable>\n"
+                   for name, values in (("LM_KodiSettingsTitle", names), ("LM_KodiSettingsBelow", below)))
 
 
 def leave_when():
@@ -1363,7 +1416,7 @@ def kodi_leave_button():
 
 
 def kodi_opening(start):
-    """A column or a title gets brighter while the window opens."""
+    """A column gets brighter while the window opens."""
     return f'<animation effect="fade" start="{start}" end="100" {GLIDE} reversible="false" condition="{leave_when()}">WindowOpen</animation>\n'
 
 
@@ -1405,11 +1458,9 @@ def kodi_dimmed():
     return faded(50, f"![{KODI_INSIDE}]") + faded(0, LEAVING)
 
 
-def kodi_title(level):
-    """The strip and the title of a column: Kodi writes the name of the page into control 2, the name of the category comes from its row."""
-    text, ident = ("$INFO[Window(home).Property(lm.settings.category)]", "") if level else ("", 2)
-    shown_when = fading(KODI_INSIDE) if level else ""
-    return group_xml(shown_when, image(0, 0, WIDTH, TOP, "lexmedia/white.png", "lm_background"), label(0,3, WIDTH, 48, "lm_section", "lm_text", text, ident=ident, extra="" if level else faded(0, LEAVING) + kodi_opening(0)))
+def kodi_strip():
+    """The strip over the settings of a category. While they are the right column the title of their first group stands there."""
+    return group_xml(fading(KODI_INSIDE), strip_xml())
 
 
 def advanced_copy():
@@ -1426,7 +1477,7 @@ def advanced_copy():
                              + label(TITLE_ICON,0, WIDTH - 120, ROW, "lm_body", ink, text_label(row["title"]), extra=f"<visible>{when}</visible>\n")
                              for ink, muted, when in (("lm_text", "lm_textMuted", f"!{here}"), ("$VAR[LM_FocusInk]", "$VAR[LM_SetMuted]", here))[:1 + bool(window)])
                    + "</control>\n")
-    return group_xml(f"<left>{units(-STEP)}</left>\n<visible>!String.IsEmpty({THROUGH})</visible>\n", label(0, 3, WIDTH, 48, "lm_section", "lm_text", text_label(page_title("advanced"))),
+    return group_xml(f"<left>{units(-STEP)}</left>\n<visible>!String.IsEmpty({THROUGH})</visible>\n",
                      f'<control type="grouplist">\n<top>{units(TOP)}</top>\n<width>{units(WIDTH)}</width>\n<height>{units(720 - TOP)}</height>\n<orientation>vertical</orientation>\n<itemgap>0</itemgap>\n'
                      + "".join(out) + "</control>\n")
 
@@ -1452,12 +1503,12 @@ def page_window(page):
         sync += (f'<onload condition="{entering}">SetProperty(lm.settings.1,{page},home)</onload>\n<onload>SetProperty(lm.settings.page,{window_id},home)</onload>\n'
                  f'<onload condition="!String.IsEmpty(Window(home).Property(lm.settings.reopen))">SetFocus({above(page)})</onload>\n')
     sync += "<onload>ClearProperty(lm.settings.reopen,home)</onload>\n"
-    # Kodi gives the focus back to where it was when the window closed: in the side menu, or on nothing with the pointer.
-    beside = f"Control.HasFocus({CATCHER}) | ControlGroup(9000).HasFocus"
+    # Kodi gives the focus back to where it was when the window closed: in the side menu, in the header, or on nothing with the pointer.
+    beside = f"Control.HasFocus({CATCHER}) | {in_the_header()} | ControlGroup(9000).HasFocus"
     remembered = f'<onload condition="{beside}">SetFocus({LIST if page == "hub" else first})</onload>\n'
     sync = "<onload>ClearProperty(lm.settings.way,home)</onload>\n" + remembered + sync
     return (f'<?xml version="1.0" encoding="UTF-8"?>\n{head}<defaultcontrol>{first}</defaultcontrol>\n<backgroundcolor>lm_background</backgroundcolor>\n{sync}'
-            f'<onunload>ClearProperty(lm.menu,home)</onunload>\n<onunload>ClearProperty(lm.settings.lifted,home)</onunload>\n<onunload>ClearProperty(lm.settings.way,home)</onunload>\n<controls>\n{catcher_xml()}{way_up_xml()}<control type="group" id="{LIST}">\n<defaultcontrol always="true">{WAY_IN}</defaultcontrol>\n{way_in_xml()}<include>LM_SettingsSurface</include>\n</control>\n{menu_strip()}'
+            f'<onunload>ClearProperty(lm.menu,home)</onunload>\n<onunload>ClearProperty(lm.settings.lifted,home)</onunload>\n<onunload>ClearProperty(lm.settings.way,home)</onunload>\n<controls>\n{catcher_xml()}{way_up_xml()}<control type="group" id="{LIST}">\n<defaultcontrol always="true">{WAY_IN}</defaultcontrol>\n{way_in_xml()}<include>LM_SettingsSurface</include>\n</control>\n{menu_strip()}{headers_xml()}'
             f'<include content="LM_SideMenu"><param name="content">{LIST}</param></include>\n</controls>\n</window>\n')
 
 
@@ -1556,6 +1607,9 @@ def files():
 
 NAMES = {"surface_xml": surface_xml, "level_expressions": level_expressions, "place_expressions": place_expressions, "setting_variables": value_variables,
          "page_window": page_window, "menu_strip": menu_strip, "has_desktop": has_desktop}
+HEADS = {"settings": settings_head(text_label(page_title("hub")), str(WAY_IN), arrow=False, right=str(LIST), up=str(LIST)),
+         "settings_page": settings_head("$VAR[LM_SettingsTitle]", str(WAY_IN)),
+         "kodi_settings": settings_head("$VAR[LM_KodiSettingsTitle]", KODI_BELOW, KODI_UP)}
 
 
 def main():
