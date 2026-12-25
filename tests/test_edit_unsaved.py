@@ -21,13 +21,19 @@ def editor(monkeypatch):
     with patch.dict(sys.modules, {name: Mock() for name in ("xbmc", "xbmcgui", "xbmcvfs")}):
         from lexmedia import area_edit as edit
 
-        props, state = Properties(), SimpleNamespace(answer=False, asked=[], done=[], typed="")
+        props, state = Properties(), SimpleNamespace(answer=False, asked=[], done=[], typed="", focus="8007", meanwhile=lambda: None,
+                                                    gone=set())
 
         def yesno(*said, **more):
             state.asked.append(said)
+            state.meanwhile()
             return state.answer
 
-        monkeypatch.setattr(edit, "xbmc", Mock(executebuiltin=state.done.append, getLocalizedString=lambda number: number,
+        def sees(condition):
+            return not state.gone & set(condition.split(" + "))
+
+        monkeypatch.setattr(edit, "xbmc", Mock(executebuiltin=state.done.append, getLocalizedString=lambda number: number, getCondVisibility=sees,
+                                               getInfoLabel=lambda name: {"System.CurrentControlID": state.focus}[name],
                                                Keyboard=lambda *_: SimpleNamespace(doModal=lambda: None, isConfirmed=lambda: True, getText=lambda: state.typed)))
         monkeypatch.setattr(edit, "xbmcgui", Mock(Dialog=lambda: SimpleNamespace(yesno=yesno)))
         monkeypatch.setattr(edit.kodi, "home", lambda: props)
@@ -200,6 +206,46 @@ def test_after_a_yes_the_entry_does_what_it_was_chosen_for(editor):
     editor.answer = True
     editor.edit.COMMANDS["edit_leave"]("select")
     assert editor.done[-1] == "Action(Select)" and not editor.props.get("lm.ed.dirty")
+
+
+@pytest.mark.parametrize("where", ["", "home", "select"])
+def test_after_a_yes_the_rows_show_what_the_editor_holds(editor, where):
+    """What the button opens may lead back into the editor, which does not read the title again."""
+    editor.type("title", "Other")
+    editor.edit.edit_leave(where)
+    assert editor.props["lm.ed.1420.value"] == "Other"
+    editor.answer = True
+    editor.edit.edit_leave(where)
+    assert editor.props["lm.ed.1420.value"] == editor.edit.EDIT["values"]["title"] == "Film"
+
+
+def answer_yes(editor, pressed, **meanwhile):
+    editor.type("title", "Other")
+    editor.focus, editor.answer = pressed, True
+    editor.meanwhile = lambda: vars(editor).update(meanwhile)
+    editor.edit.edit_leave("select")
+    assert not editor.props.get("lm.ed.dirty")
+    return editor.done
+
+
+@pytest.mark.parametrize("pressed", ["8000", "8007", "8008", "9002"])
+def test_what_was_pressed_is_not_pressed_on_a_row_that_got_the_focus(editor, pressed):
+    """The last song ends while the question is open: the bar goes, and OK would open the keyboard of the row."""
+    assert answer_yes(editor, pressed, focus="1420") == ["Action(Back)"]
+
+
+@pytest.mark.parametrize("pressed, group", [("8000", "8100"), ("8007", "8100"), ("8008", "8100"), ("9002", "9102")])
+def test_what_has_gone_with_the_music_is_not_pressed_though_it_still_has_the_focus(editor, skin_built, pressed, group):
+    from test_kodi_skin_next_episode import window
+
+    holder = window(skin_built, "Custom_1144_LexMediaEdit.xml").find(f".//control[@id='{group}']")
+    assert holder.findtext("visible") == "$EXP[lm_bar]" and holder.find(f".//control[@id='{pressed}']") is not None
+    assert answer_yes(editor, pressed, gone={f"Control.IsVisible({group})"}) == ["Action(Back)"]
+
+
+@pytest.mark.parametrize("pressed, done", [("8007", "Action(Back)"), ("8000", "Action(Select)"), ("8008", "Action(Select)")])
+def test_lyrics_are_not_pressed_when_the_next_song_has_none(editor, pressed, done):
+    assert answer_yes(editor, pressed, gone={"!String.IsEmpty(MusicPlayer.Lyrics)"}) == [done]
 
 
 def test_a_long_back_asks_too():

@@ -21,6 +21,8 @@ RECENT_FILE = "special://profile/addon_data/script.lexmedia/recent_tags.json"
 TAGS = {"mode": "", "field": "", "kind": "", "id": 0, "tags": [], "original": [], "suggestions": []}
 KIND_METHOD = {"movie": "GetMovieDetails", "episode": "GetEpisodeDetails", "tvshow": "GetTVShowDetails", "season": "GetSeasonDetails"}
 LEFT_WAIT_STEPS = 80
+FOCUS_STEPS = 10
+BAR, BAR_BUTTONS, LYRICS = 8100, range(8000, 8009), 8007
 ART = {"field": "", "type": "", "urls": []}
 EDIT = {"kind": "", "id": 0, "original": {}, "values": {}, "buttons": {}, "art": {}, "written": False}
 LOCK = threading.Lock()
@@ -146,17 +148,36 @@ def edit_save(_=""):
         area_library.playlist_notice(title, text["metadataUpdateFailed"])
 
 
+def focused():
+    return area_library.number(xbmc.getInfoLabel("System.CurrentControlID"))
+
+
+def still_leads(control):
+    """The music may have ended or gone on to a song without lyrics while the question was open. Kodi leaves the focus on a control whose group has gone."""
+    group = BAR if control in BAR_BUTTONS else control + 100
+    lyrics = " + !String.IsEmpty(MusicPlayer.Lyrics)" if control == LYRICS else ""
+    return (kodi.wait_for(lambda: focused() == control, FOCUS_STEPS)
+            and xbmc.getCondVisibility(f"Control.IsVisible({control}) + Control.IsVisible({group}){lyrics}"))
+
+
 def edit_leave(where=""):
-    """Back, Home or an entry of the side menu or a button of the bar, which is clicked again, out of the editor. Changes that are not saved go only after a yes."""
+    """Back, Home or an entry of the side menu or a button of the bar, which is clicked again if it can be, out of the editor. Changes that are not saved
+    go only after a yes."""
     if kodi.home().getProperty("lm.ed.saving") or not LOCK.acquire(blocking=False):
         return
     try:
-        if dirty() and not xbmcgui.Dialog().yesno(say()["screenTitle"], xbmc.getLocalizedString(NOT_SAVED_TEXT)):
-            xbmc.executebuiltin(f"SetFocus({ROWS})")
-            return
-        EDIT["values"] = dict(EDIT["original"])
+        pressed = focused()
+        if dirty():
+            if not xbmcgui.Dialog().yesno(say()["screenTitle"], xbmc.getLocalizedString(NOT_SAVED_TEXT)):
+                xbmc.executebuiltin(f"SetFocus({ROWS})")
+                return
+            EDIT["values"] = dict(EDIT["original"])
+            write_tiles()
         put("dirty", "")
-        xbmc.executebuiltin({"home": "ActivateWindow(Home)", "select": "Action(Select)"}.get(where, "Action(Back)"))
+        if where == "home":
+            xbmc.executebuiltin("ActivateWindow(Home)")
+        else:
+            xbmc.executebuiltin("Action(Select)" if where == "select" and still_leads(pressed) else "Action(Back)")
     finally:
         LOCK.release()
 
