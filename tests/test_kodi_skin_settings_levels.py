@@ -346,10 +346,12 @@ def test_the_way_in_leads_to_the_row_that_had_the_focus(drawn):
 
 
 def test_the_profile_is_left_the_way_the_power_menu_does_it(drawn, skin_built):
-    """The login screen alone does not load the profile again that is already there: Kodi stops its services and stays on that screen."""
+    """The login screen alone does not load the profile again that is already there: Kodi stops its services and stays on that screen. And
+    System.LogOff of the window itself crashes Kodi 21.3 while a station plays."""
     menu = ET.parse(skin_built / "xml/DialogButtonMenu.xml").getroot()
-    assert actions(control(drawn, pages.PROFILE), "onclick") == ["System.LogOff"]
-    assert "System.LogOff" in [node.text for node in menu.iter("onclick")]
+    assert actions(control(drawn, pages.PROFILE), "onclick") == ["LexMedia(switch_profile)"]
+    assert "NotifyAll(script.lexmedia,switch_profile)" in [node.text for node in menu.iter("onclick")]
+    assert [path.name for path in (skin_built / "xml").glob("*.xml") if "System.LogOff" in path.read_text(encoding="utf-8")] == []
 
 
 def test_a_row_that_the_pointer_only_passes_in_the_right_column_is_not_remembered(drawn):
