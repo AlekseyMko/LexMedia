@@ -4,7 +4,7 @@ from lexmedia import letters
 
 from .. import shapes
 from ..layout import CAPTIONS, CONTENT, FOCUS_ROOM, GUTTER, MINI_HEIGHT, SCREEN, growth, size
-from .shared import LIBRARY_ICONS, Button, Chip, Head, always, order_of
+from .shared import ARROW, LIBRARY_ICONS, Back, Button, Chip, Head, always, order_of
 
 COLUMNS = {1: 6, 2: 4, 3: 4, 4: 4, 5: 3}
 RAIL = 40
@@ -60,6 +60,16 @@ def grid_slide(density, rail, top=68, lettered=False):
     return min(0, SCREEN[1] - top - filter_height - 2 * grid_step(density, rail, lettered) + 16 - gap)
 
 
+ROWS_OUT = range(5, 10)  # the rows of a grid shown as a list that the page of a person or a collection slides up for
+
+
+def grid_slid(kind, grid):
+    """Whether the page of a person or a collection is up under the header: the conditions of its slides."""
+    rows = " | ".join(f"Container({grid}).Row({row})" for row in ROWS_OUT)
+    return (f"[String.IsEqual(Window(home).Property(lm.p.kind),{kind}) + [[Container({grid}).Row(0) + Container({grid}).HasPrevious]"
+            f" | [![$EXP[lm_page_list]] + Container({grid}).Row(1)] | [[$EXP[lm_page_list]] + [{rows}]]]]")
+
+
 def face(density):
     """The circle of a portrait: 80 % of the poster of the density."""
     return card(density, False)[0] * 0.8
@@ -101,13 +111,32 @@ def page_ways():
              "similar": ((870, "$EXP[lm_has_similar]"),), "facts": facts}
     above = below | {"episodes": ((860, "$EXP[lm_has_episodes]"), (820, "$EXP[lm_has_seasons]"))}
     order, own = ("episodes", "cast", "set", "similar", "facts"), {"episodes": 860, "cast": 880, "set": 875, "similar": 870}
-    ways = [("Above_title", 9980, ((801, "!String.IsEmpty(Window(home).Property(lm.p.plot.cut))"),)),
+    ways = [("Above_title", ARROW,((801, "!String.IsEmpty(Window(home).Property(lm.p.plot.cut))"),)),
             ("Below_title", 802, sum((below[part] for part in order), ()) + ((8000, "Player.HasAudio"),))]
     for at, part in enumerate(order[:-1]):
         ways.append((f"Below_{part}", own[part], sum((below[other] for other in order[at + 1:]), ()) + ((8000, "Player.HasAudio"),)))
     for at, part in enumerate(order[1:], 1):
         ways.append((f"Above_{part}", 802, sum((above[other] for other in reversed(order[:at])), ())))
     return tuple(ways)
+
+
+HERO_TOP = 60
+UNDER_HEADER = 68  # where the content of a page begins that has been scrolled up to the header, below its fade
+
+
+def hero_slides(top):
+    """((dp, more of the condition), ...): how far below `top` the hero of a title ends, with the 24 dp under it. What it holds differs from title to title, and Kodi
+    adds up the slides whose conditions hold. The hero goes up by them and the rows below it stand down by them."""
+    def filled(*fields):
+        return " | ".join(f"!String.IsEmpty(Window(home).Property(lm.p.{field}))" for field in fields)
+
+    facts, actions, room = 36, 68, 24
+    return ((HERO_TOP - top + facts + actions + room, ""),
+            (30, f" + {filled('part')}"),
+            (36, f" + [{filled('score', 'critics')}]"),
+            *((12 + 20 * lines, f" + String.IsEqual(Window(home).Property(lm.p.plot.count),{lines})") for lines in (1, 2, 3)),
+            (30, f" + {filled('plot.cut')}"),
+            (12 + 20, f" + {filled('picture')}"))
 
 
 PICKER = "SetProperty(lm.sheet,library,home)"
@@ -136,7 +165,13 @@ HEADS = {
                   sets=always(Chip(521, "icon", "$LOCALIZE[31411]", "LexMedia(music_sheet,library)", "lexmedia/icons/Radio.png"),
                               Chip(522, "icon", "$VAR[LM_RadioSortName]", "LexMedia(music_sheet,radio_sort)", "$VAR[LM_RadioSortIcon]")),
                   buttons=(Button(523, "Dashboard", "LexMedia(radio_view,50)", rest="$VAR[LM_RadioTint_523]"),
-                           Button(520, "SetListAll", "LexMedia(radio_view,51)", rest="$VAR[LM_RadioTint_520]")))}
+                           Button(520, "SetListAll", "LexMedia(radio_view,51)", rest="$VAR[LM_RadioTint_520]"))),
+    "page": Head(name="$INFO[Window(home).Property(lm.p.name)]", below="SetFocus($VAR[LM_Below_back])",
+                 back=Back(focus=(("$EXP[lm_page_title]", "SetProperty(lm.row,title,home)"), ("!$EXP[lm_page_title]", "SetProperty(lm.row,header,home)"))),
+                 tap=(("$EXP[lm_below_hero]", "SetFocus(802)"),)),
+    "editor": Head(name="$LOCALIZE[31287]", below="SetFocus($VAR[LM_Below_editor])", remember_bar="true",
+                   buttons=(Button(1401, "Check", "LexMedia(edit_save)", busy="!String.IsEmpty(Window(home).Property(lm.ed.saving))",
+                                   enabled="!String.IsEmpty(Window(home).Property(lm.ed.dirty)) + String.IsEmpty(Window(home).Property(lm.ed.saving))"),))}
 
 
 SHEET_LIBRARIES = {701: (31951, "$EXP[lm_lib_cartoons]", "LexMedia(opened,cartoons)", "noop", "hide_cartoons"),
@@ -153,7 +188,7 @@ def library_sheet_rows(digits):
     return [(row, *SHEET_LIBRARIES[row], ids[at - 1] if at else "noop", ids[at + 1] if at + 1 < len(ids) else "noop") for at, row in enumerate(ids)]
 
 
-NAMES = {"library_sheet_rows": library_sheet_rows, "PAGE_WAYS": page_ways(), "BY_TITLE": any_library("[String.IsEmpty(Skin.String(sort_%s)) | String.IsEqual(Skin.String(sort_%s),sorttitle)]"),
+NAMES = {"HERO_TOP": HERO_TOP, "UNDER_HEADER": UNDER_HEADER, "hero_slides": hero_slides, "GRID_SLID": f"[{grid_slid('person', 910)} | {grid_slid('set', 920)}]","ROWS_OUT": ROWS_OUT, "library_sheet_rows": library_sheet_rows,"PAGE_WAYS": page_ways(), "HERO_TOP": HERO_TOP, "UNDER_HEADER": UNDER_HEADER, "hero_slides": hero_slides,"BY_TITLE": any_library("[String.IsEmpty(Skin.String(sort_%s)) | String.IsEqual(Skin.String(sort_%s),sorttitle)]"),
          "LIBRARY_LIST": any_library("[String.IsEqual(Skin.String(view_%s),list) | [String.IsEmpty(Skin.String(view_%s)) + Skin.HasSetting(library_list)]]"),
          "FILLED_LISTS": FILLED_LISTS,
          "SORTED": any_library("!String.IsEmpty(Skin.String(sort_%s))"),

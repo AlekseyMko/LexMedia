@@ -319,7 +319,9 @@ def test_the_room_before_a_plain_chip_is_wider(built, page):
 def test_every_area_says_which_headers_it_has():
     from builder import areas, assemble
     assert all(isinstance(areas.module(area).HEADS, dict) for area in areas.AREAS)
-    assert tuple(assemble.names()["HEADS"]) == ("home", *PAGES)
+    heads = assemble.names()["HEADS"]
+    assert tuple(page for page, head in heads.items() if head.sets) == ("home", *PAGES)
+    assert tuple(page for page, head in heads.items() if head.name) == ("page", "editor")
 
 
 def test_the_right_edge_follows_the_width_of_the_content():
