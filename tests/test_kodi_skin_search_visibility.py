@@ -151,7 +151,7 @@ def test_search_episode_keeps_the_id_and_uses_details_preference(area, monkeypat
     area.props.update({"r.0.kind": row[6], "r.0.ident": str(row[7])})
     assert row[6:8] == ("episode", 4)
     opened = []
-    monkeypatch.setattr(module, "open_page", lambda kind, ident: opened.append((kind, int(ident))))
+    monkeypatch.setattr(module, "open_page", lambda kind, ident, name: opened.append((kind, int(ident))))
     monkeypatch.setattr(module, "play_title", lambda kind, ident, resume: opened.append((kind, ident, resume)))
     monkeypatch.setattr(module, "skin_string", lambda name: "details" if name == "episode_details" else "")
     module.result("0")

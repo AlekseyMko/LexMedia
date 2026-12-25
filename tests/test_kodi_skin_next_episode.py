@@ -1383,7 +1383,7 @@ def test_the_show_opens_on_the_next_episode_under_the_cover(kodi, monkeypatch):
     opened = []
     monkeypatch.setattr(kodi.module("area_library"), "open_page", lambda *where, **on: opened.append((*where, on, bool(shown(kodi, "ready")), "1133" in kodi.windows)))
     kodi.module("next_episode").open_show()
-    assert opened == [("tvshow", "7", {"season": 1, "episode": 2}, True, False)] and not shown(kodi, "ready")
+    assert opened == [("tvshow", "7", {"season": 1, "episode": 2, "name": "Paper Cities"}, True, False)] and not shown(kodi, "ready")
     assert kodi.covers == [("opens", True), ("closes", True)]
 
 

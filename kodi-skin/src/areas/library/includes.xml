@@ -157,6 +157,11 @@
 		<value condition="String.IsEqual(ListItem.DBTYPE,episode)">play</value>
 		<value>open</value>
 	</variable>
+	<variable name="LM_PageName">
+		<value condition="String.IsEqual(ListItem.DBTYPE,episode) | String.IsEqual(ListItem.DBTYPE,season)">$INFO[ListItem.TVShowTitle]</value>
+		<value condition="!String.IsEmpty(ListItem.Title)">$INFO[ListItem.Title]</value>
+		<value>$INFO[ListItem.Label]</value>
+	</variable>
 	<variable name="LM_LibraryPoster">
 		<value condition="String.IsEqual(ListItem.DBTYPE,episode) + String.IsEqual(Skin.String(episode_poster),season) + !String.IsEmpty(ListItem.Art(season.poster))">$INFO[ListItem.Art(season.poster)]</value>
 		<value condition="String.IsEqual(ListItem.DBTYPE,episode) + !String.IsEmpty(ListItem.Art(tvshow.poster))">$INFO[ListItem.Art(tvshow.poster)]</value>
@@ -1331,7 +1336,7 @@
 					<param name="order"></param>
 					<param name="path">$INFO[Window(home).Property(lm.p.similar)]</param>
 					<param name="titles">true</param>
-					<param name="call">LexMedia(ok,$INFO[ListItem.DBTYPE],$INFO[ListItem.DBID])</param>
+					<param name="call">LexMedia(ok,$INFO[ListItem.DBTYPE],$INFO[ListItem.DBID],open,$VAR[LM_PageName])</param>
 				</include>
 			</control>
 		</control>
@@ -1358,7 +1363,7 @@
 					<param name="order"></param>
 					<param name="path">$INFO[Window(home).Property(lm.p.set)]</param>
 					<param name="titles">true</param>
-					<param name="call">LexMedia(ok,$INFO[ListItem.DBTYPE],$INFO[ListItem.DBID])</param>
+					<param name="call">LexMedia(ok,$INFO[ListItem.DBTYPE],$INFO[ListItem.DBID],open,$VAR[LM_PageName])</param>
 				</include>
 			</control>
 		</control>

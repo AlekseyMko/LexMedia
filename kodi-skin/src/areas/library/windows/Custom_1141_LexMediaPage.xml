@@ -489,7 +489,7 @@
 						</include>
 						</repeat>
 						<include content="LM_Ok">
-							<param name="call">LexMedia(ok,$INFO[ListItem.DBTYPE],$INFO[ListItem.DBID])</param>
+							<param name="call">LexMedia(ok,$INFO[ListItem.DBTYPE],$INFO[ListItem.DBID],open,$VAR[LM_PageName])</param>
 						</include>
 						<content sortby="year" sortorder="[["descending" if kind == "person" else "ascending"]]">$VAR[LM_Titles]</content>
 						<repeat f="(1,) if kind == 'person' else ()">

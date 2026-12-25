@@ -90,7 +90,8 @@
 					</include>
 					</repeat>
 					<include content="LM_Ok">
-						<param name="call">LexMedia(ok,$INFO[ListItem.DBTYPE],$INFO[ListItem.DBID],$VAR[LM_LibraryCardAction])</param>					</include>
+						<param name="call">LexMedia(ok,$INFO[ListItem.DBTYPE],$INFO[ListItem.DBID],$VAR[LM_LibraryCardAction],$VAR[LM_PageName])</param>
+					</include>
 					<content sortby="$VAR[LM_SortBy]" sortorder="$VAR[LM_SortOrder]">$VAR[LM_LibraryPath]$INFO[Window(home).Property(lm.asked.50),&amp;asked=,]</content>
 				</control>
 			</control>
@@ -301,7 +302,7 @@
 					<param name="order">descending</param>
 					<param name="path">videodb://[[node]]/titles/?xsp={"rules":{"and":[[both]]},"type":"[[kind]]"}</param>
 					<param name="titles">true</param>
-					<param name="call">LexMedia(ok,$INFO[ListItem.DBTYPE],$INFO[ListItem.DBID])</param>
+					<param name="call">LexMedia(ok,$INFO[ListItem.DBTYPE],$INFO[ListItem.DBID],open,$VAR[LM_PageName])</param>
 				</include>
 				</repeat>
 				</repeat>
