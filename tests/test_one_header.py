@@ -385,7 +385,7 @@ def test_home_has_the_same_right_part_as_the_other_pages(built):
 
 def test_the_header_of_home_stands_over_the_rows_and_outside_them(skin_built):
     home = home_window(skin_built)
-    assert home.findtext("defaultcontrol") == "110"
+    assert home.findtext("defaultcontrol") == "5000", "Up and Down without a focus, as the wheel over a gap, begin at the rows that are on the screen"
     wrapper = home.find(".//control[@id='5200']")
     assert wrapper.findtext("defaultcontrol") == "5000"
     rows, shade, header = [child for child in wrapper if child.tag in ("control", "include")]
@@ -515,4 +515,23 @@ def test_the_other_headers_have_nothing_of_home(built, page):
     head, left, right = parts(built, page)
     assert not [use for use in head.iter("include") if use.get("condition")]
     for use in [*left.findall("include"), *right.findall("include[@content='LM_RoundButton']")]:
-        assert not {param.get("name") for param in use.findall("param")} & {"focus", "spinner", "arrow", "end", "end_border"}
+        assert not {param.get("name") for param in use.findall("param")} & {"focus", "leave", "spinner", "arrow", "end", "end_border"}
+
+
+def test_down_from_every_control_of_the_header_of_home_says_the_way_first(built):
+    head, left, right = home_parts(built)
+    way = "SetProperty(lm.home.way,down,home)"
+    assert [action.text for action in head.find("control[@id='5291']").findall("ondown")] == [way, "SetFocus($VAR[LM_HomeBelow_110])"]
+    for use in [*left.findall("include"), *right.findall("include[@content='LM_RoundButton']")]:
+        assert effective(built, use)["leave"] == way
+
+
+def test_every_way_of_home_is_used(skin_built):
+    drawn = "".join(file.read_text() for file in (skin_built / "xml").glob("*.xml"))
+    names = {node.get("name") for node in ET.parse(skin_built / "xml/Includes_LexMedia_Home.xml").getroot().findall("variable")}
+    assert not {name for name in names if f"$VAR[{name}]" not in drawn}
+
+
+def test_with_every_library_hidden_and_nothing_below_down_stays_in_the_header(skin_built):
+    from test_home_focus_after_menu import ALL_HIDDEN, CONTINUE_EMPTY, NO_ALBUMS, value
+    assert value(skin_built, "Home", "LM_HomeBelow_110", CONTINUE_EMPTY, NO_ALBUMS, *ALL_HIDDEN) == "116"

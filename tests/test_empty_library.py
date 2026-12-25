@@ -3,11 +3,11 @@ import re
 import xml.etree.ElementTree as ET
 
 import pytest
-from test_home_focus_after_menu import ALBUMS_KNOWN, CONTINUE_EMPTY, HOME, NEVER_LEFT, NO_ALBUMS, NOT_LISTED, RADIO, WAITS_FOR_NOTHING, filled, holds, lands, left_on, loading, value
+from test_home_focus_after_menu import ALBUMS_KNOWN, ALL_HIDDEN, CONTINUE_EMPTY, HOME, NEVER_LEFT, NO_ALBUMS, NOT_LISTED, RADIO, WAITS_FOR_NOTHING, filled, holds, lands, left_on, loading, value
 from test_ready_signal import built_timers, pending_condition, source_timers
 
 EMPTY = (CONTINUE_EMPTY, NO_ALBUMS, ALBUMS_KNOWN)
-FIRST_CHIP = ("Control.HasFocus(111)", "String.IsEmpty(Skin.String(library_order))")
+WAITS, NOWHERE, BUTTON_SEEN = "Control.HasFocus(5291)", "String.IsEmpty(System.CurrentControlID)", "Control.IsVisible(140)"
 FRESH = ("String.IsEmpty(Window(home).Property(lm.row))", "String.IsEmpty(Window(home).Property(lm.home.moved))")
 LIBRARY = "Window.IsActive(1140)"
 BROWSE, FILMS = "String.IsEmpty(Skin.String(library_tab))", "String.IsEmpty(Skin.String(library))"
@@ -70,27 +70,74 @@ def test_empty_home_has_a_button_that_opens_files(skin_built):
 def test_the_button_is_on_the_way_down_from_the_chips_and_back_up(skin_built):
     assert value(skin_built, "Home", "LM_HomeBelow_110", *EMPTY) == "141"
     assert value(skin_built, "Home", "LM_HomeBelow_110", *EMPTY, filled(103)) == "103"
-    assert pill(ET.parse(skin_built / "xml/Home.xml").getroot(), "141")["up"] == "110"
+    up = pill(ET.parse(skin_built / "xml/Home.xml").getroot(), "141")["up"]
+    assert goes_to(skin_built, "Home", up, *EMPTY) == "110"
+    assert goes_to(skin_built, "Home", up, *EMPTY, *ALL_HIDDEN) == "116"
 
 
+ORDERS = [(), *((f"String.IsEqual(Skin.String(library_order),{digits})", f"String.StartsWith(Skin.String(library_order),{digits[0]})") for digits in ("1342", "2134", "3142", "4213"))]
+CARTOONS_HIDDEN = "Skin.HasSetting(hide_cartoons)"
+
+
+@pytest.mark.parametrize("order", ORDERS, ids=lambda order: order[0][-5:-1] if order else "no order")
 @pytest.mark.parametrize("true, place", [
-    pytest.param([*EMPTY], "141", id="nothing is there"),
+    pytest.param([*EMPTY, BUTTON_SEEN], "141", id="nothing is there"),
+    pytest.param([*EMPTY], None, id="the button is not drawn yet, and Kodi gives no focus to what is not seen"),
     pytest.param([CONTINUE_EMPTY, NO_ALBUMS], None, id="the albums are not looked at yet"),
-    pytest.param([*EMPTY, NOT_LISTED], None, id="the films to continue are not looked at yet"),
+    pytest.param([*EMPTY, NOT_LISTED, BUTTON_SEEN], None, id="the films to continue are not looked at yet"),
+    pytest.param([NO_ALBUMS, filled(103)], None, id="there is a film to continue, and its row does not hold it yet"),
     pytest.param([*EMPTY, loading(103)], None, id="the films still come"),
-    pytest.param([*EMPTY, filled(103)], None, id="there are films"),
+    pytest.param([*EMPTY, filled(103)], "110", id="there are films"),
+    pytest.param([CONTINUE_EMPTY, NO_ALBUMS, filled(103)], "110", id="there are films, whatever the albums say"),
+    pytest.param([CONTINUE_EMPTY, ALBUMS_KNOWN, filled(104)], "110", id="there are albums"),
     pytest.param([filled(101)], "101,0,absolute", id="a film to continue"),
+    pytest.param([filled(101), CARTOONS_HIDDEN], "101,0,absolute", id="the first library is hidden, a film to continue"),
+    pytest.param([*EMPTY, filled(103), CARTOONS_HIDDEN], "110", id="the first library is hidden, nothing to continue"),
+    pytest.param([*EMPTY, BUTTON_SEEN, CARTOONS_HIDDEN], "141", id="the first library is hidden, nothing is there"),
+    pytest.param([filled(101), *ALL_HIDDEN], "101,0,absolute", id="all are hidden, a film to continue"),
+    pytest.param([CONTINUE_EMPTY, ALBUMS_KNOWN, filled(103), BUTTON_SEEN, *ALL_HIDDEN], "141", id="all are hidden, nothing to continue"),
 ])
-def test_the_first_focus_of_an_empty_home_is_the_button(skin_built, true, place):
+def test_the_first_focus_waits_in_the_header_until_its_place_is_known(skin_built, true, place, order):
     timer = built_timers(skin_built)["lm_first_focus"]
-    if not holds(timer.findtext("start"), HOME, *FRESH, *FIRST_CHIP, *true):
-        assert place is None
-        return
-    assert goes_to(skin_built, "Home", timer.findtext("onstart"), *true) == place
+    known = [HOME, *FRESH, WAITS, *order, *true]
+    assert holds(pending_condition(source_timers()["lm_first_focus"]), *known), "a key would not land where the screen shows"
+    assert holds(timer.findtext("start"), *known) == (place is not None)
+    if place:
+        assert goes_to(skin_built, "Home", timer.findtext("onstart"), *known) == place
+
+
+@pytest.mark.parametrize("elsewhere", ["Control.HasFocus(111)", "Control.HasFocus(112)", "Control.HasFocus(116)", "Control.HasFocus(9001)", "Control.HasFocus(8000)"])
+def test_a_viewer_who_has_left_the_first_place_is_not_taken_from_where_he_is(skin_built, elsewhere):
+    timer = source_timers()["lm_first_focus"]
+    known = [HOME, *FRESH, elsewhere, filled(101)]
+    assert not holds(timer.findtext("start"), *known) and not holds(pending_condition(timer), *known)
+
+
+def test_the_first_place_shows_nothing_so_the_side_menu_gives_it_back_unspent(skin_built):
+    """Right from the side menu leads to the control that had the focus: the first focus is still to come there."""
+    moved = built_timers(skin_built)["lm_home_moved"].findtext("start")
+    assert not holds(moved, HOME, *FRESH, "ControlGroup(9000).HasFocus", "Control.HasFocus(9001)")
+    assert not holds(moved, HOME, *FRESH, CHIPS, WAITS)
+    assert holds(moved, HOME, *FRESH, CHIPS, "Control.HasFocus(111)") and holds(moved, HOME, *FRESH, CHIPS, "Control.HasFocus(116)")
+
+
+def opens(skin_built, *true):
+    """What the window does as it opens."""
+    home = ET.parse(skin_built / "xml/Home.xml").getroot()
+    return [way.text for way in home.findall("onload") if holds(way.get("condition") or "true", "true", *true)]
+
+
+def test_the_focus_waits_in_the_header_only_when_home_opens_for_the_first_time(skin_built):
+    """Kodi gives the focus to the default control before that: a row that still loads can take it, and says that it had it."""
+    first = opens(skin_built, "String.IsEmpty(Window(home).Property(lm.home.opened))")
+    assert {"SetFocus(5291)", "ClearProperty(lm.row,home)", "ClearProperty(lm.home.row,home)", "SetProperty(lm.home.opened,1,home)"} <= set(first)
+    assert first.index("SetFocus(5291)") < first.index("ClearProperty(lm.row,home)")
+    again = opens(skin_built, *FRESH)
+    assert not [action for action in again if action.startswith("SetFocus")] and "ClearProperty(lm.home.row,home)" not in again
 
 
 def test_the_first_focus_does_not_come_back_from_a_chip(skin_built):
-    moved = [HOME, *FIRST_CHIP, *EMPTY, FRESH[1]]
+    moved = [HOME, WAITS, *EMPTY, BUTTON_SEEN, FRESH[1]]
     timer = source_timers()["lm_first_focus"]
     assert not holds(timer.findtext("start"), *moved) and not holds(pending_condition(timer), *moved)
     button = pill(ET.parse(skin_built / "xml/Home.xml").getroot(), "141")
@@ -195,9 +242,9 @@ def test_kodi_takes_the_focus_from_a_row_that_goes_and_the_skin_remembers_it(ski
     timers = built_timers(skin_built)
     there = {101: (NO_ALBUMS,), 104: (CONTINUE_EMPTY,), 105: (*EMPTY, filled(105), RADIO)}.get(row, (*EMPTY, filled(row)))
     assert holds(timers["lm_home_row"].findtext("start"), HOME, f"Control.HasFocus({row})")
-    assert taken_from(timers, "lm_home_row", "lm_home_lost", CHIPS, HOME, on_row(row), *EMPTY)
-    assert not taken_from(timers, "lm_home_row", "lm_home_lost", CHIPS, HOME, on_row(row), *there), "the viewer went to the chips"
-    assert not taken_from(timers, "lm_home_row", "lm_home_lost", CHIPS, HOME, on_row(row), *EMPTY, NOT_LISTED), "Home has just opened"
+    assert taken_from(timers, "lm_home_row", "lm_home_lost", NOWHERE, HOME, on_row(row), *EMPTY)
+    assert not taken_from(timers, "lm_home_row", "lm_home_lost", NOWHERE, HOME, on_row(row), *there), "the viewer went to the chips"
+    assert not taken_from(timers, "lm_home_row", "lm_home_lost", NOWHERE, HOME, on_row(row), *EMPTY, NOT_LISTED), "Home has just opened"
 
 
 @pytest.mark.parametrize("true, place", [
@@ -209,11 +256,13 @@ def test_kodi_takes_the_focus_from_a_row_that_goes_and_the_skin_remembers_it(ski
 ])
 def test_the_focus_of_home_goes_from_a_row_that_has_gone_to_what_is_left(skin_built, true, place):
     timer = built_timers(skin_built)["lm_home_focus"]
-    known = [HOME, CHIPS, *true]
-    assert not holds(timer.findtext("start"), *known), "the viewer went to the chips"
+    known = [HOME, NOWHERE, *true]
+    assert not holds(timer.findtext("start"), *known), "the pointer stands between two cards"
+    assert not holds(timer.findtext("start"), HOME, CHIPS, LOST_ROW, *true), "the viewer went to the chips"
     known.append(LOST_ROW)
     moves = holds(timer.findtext("start"), *known)
     assert moves == (place is not None) and holds(timer.findtext("stop"), *known) != moves
+    assert holds(pending_condition(source_timers()["lm_home_focus"]), *known)
     if moves:
         assert goes_to(skin_built, "Home", timer.findtext("onstart"), *known) == place
 

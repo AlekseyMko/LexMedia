@@ -315,13 +315,13 @@ def test_licences_travel_with_the_skin(built):
     assert (built / "licenses/noto-sans-ofl-1.1.txt").read_text().startswith("Copyright 2015 Google LLC")
 
 
-def test_home_default_focus_does_not_depend_on_a_row_with_content(built):
+def test_home_first_focus_does_not_depend_on_a_row_with_content(built):
     tree = ET.parse(built / "xml/Home.xml").getroot()
-    default = tree.find("defaultcontrol").text
+    waits, = [way.text[9:-1] for way in tree.findall("onload") if way.text.startswith("SetFocus(")]
     header = ET.parse(built / "xml/Includes_LexMedia_Shared.xml").find("include[@name='LM_Header_home']")
     assert "LM_Header_home" in [node.text for node in tree.iter("include")]
-    control = header.find(f"control[@id='{default}']")
-    assert control.get("type") == "grouplist" and control.find("visible") is None
+    control = header.find(f"control[@id='{waits}']")
+    assert control.get("type") == "button" and control.find("visible") is None and control.find("enable") is None
 
 
 def along_the_bar(built, key, at, *true):

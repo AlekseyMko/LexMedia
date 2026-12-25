@@ -18,7 +18,8 @@ def shelf_height(card_height):
 
 CHIPS = {name: 111 + place for place, name in enumerate(MENU_LIBRARIES)}
 CHIP_ROW, REFRESH, MORE = 110, 116, 117
-ANY_CHIP = "[" + " | ".join(f"!Skin.HasSetting(hide_{name})" for name in CHIPS) + "]"
+ANY_CHIP = " | ".join(f"!Skin.HasSetting(hide_{name})" for name in CHIPS)
+HEADER = "$VAR[LM_HomeHeader]"  # what of the header can take the focus
 ROW_FLAGS = {102: "hide_cartoons", 103: "hide_movies", 104: "hide_music", 105: "hide_radio", 106: "hide_series"}
 FILES = 141
 ROWS = (101, 102, 103, 104, 105, 106)
@@ -39,18 +40,21 @@ def part_is_there(part):
     return f"[Integer.IsGreater(Container({part}).NumItems,0) | Container({part}).IsUpdating] + {row_shown(part)}"
 
 
+def target(part):
+    """What takes the focus when it goes to this part."""
+    return HEADER if part == CHIP_ROW else part
+
+
 def home_ways():
     """Where Up and Down lead between the parts of home. A part may be missing, and Kodi does not pass over a hidden control, so each way names the
     first part that is there. ((name of the variable, the part itself, ((control, when it is there), ...)), ...)"""
     ways = []
     for at, part in enumerate(PARTS):
-        below = tuple((other, part_is_there(other)) for other in PARTS[at + 1:]) + ((8000, "Player.HasAudio"),)
-        ways.append((f"HomeBelow_{part}", part, below))
-        above = []
-        for other in reversed(PARTS[:at]):
-            # with every library hidden the row of chips has nothing to take the focus, and only the round buttons are left
-            above += [(CHIP_ROW, ANY_CHIP), (REFRESH, "true")] if other == CHIP_ROW else [(other, part_is_there(other))]
-        ways.append((f"HomeAbove_{part}", part, tuple(above)))
+        if part != FILES:
+            below = tuple((other, part_is_there(other)) for other in PARTS[at + 1:]) + ((8000, "Player.HasAudio"),)
+            ways.append((f"HomeBelow_{part}", target(part), below))
+        if part != CHIP_ROW:
+            ways.append((f"HomeAbove_{part}", HEADER, tuple((other, part_is_there(other)) for other in reversed(PARTS[1:at]))))
     return tuple(ways)
 
 
@@ -77,10 +81,11 @@ def row_shown(part):
     return f"{enabled} + PVR.HasRadioChannels" if part == 105 else enabled
 
 
-NAMES = {"shelf_height": shelf_height, "home_ways": home_ways, "HOME_WAYS": home_ways(), "row_shown": row_shown, "part_is_there": part_is_there, "PARTS": PARTS, "ALBUMS_READY": ALBUMS_READY,
+NAMES = {"shelf_height": shelf_height, "home_ways": home_ways, "HOME_WAYS": home_ways(), "ANY_CHIP": ANY_CHIP, "CHIP_ROW": CHIP_ROW, "REFRESH": REFRESH, "target": target, "row_shown": row_shown, "part_is_there": part_is_there, "PARTS": PARTS, "ALBUMS_READY": ALBUMS_READY,
          "FILES": FILES, "BACKDROP_VERSION": backdrops.VERSION,
          "HOME_ROW_GONE": " | ".join(f"[String.IsEqual(Window(home).Property(lm.home.row),{row}) + ![{part_is_there(row)}]]" for row in (*ROW_FLAGS, FILES)),
          "HOME_ROW_LOST": " | ".join(f"[String.IsEqual(Window(home).Property(lm.row),{row}) + ![{part_is_there(row)}]]" for row in ROWS),
+         "HOME_ROWS_FILLED": " | ".join(f"[Integer.IsGreater(Container({row}).NumItems,0) + {row_shown(row)}]" for row in ROW_FLAGS),
          "HOME_ROWS_LEFT": " | ".join(f"[{part_is_there(row)}]" for row in ROWS),
          "HOME_FOOTER": HOME_FOOTER, "HOME_PLAYER_OFFSET": HOME_PLAYER_OFFSET}
 

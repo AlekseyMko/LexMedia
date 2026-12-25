@@ -26,36 +26,36 @@
 	</timer>
 	<timer>
 		<name>lm_home_row</name>
-		<description>Runs while a row has the focus. When the row goes, Kodi moves the focus in the same picture. In the header it looks as if the viewer had gone there, so what comes next has to be told that he did not</description>
+		<description>Runs while a row has the focus. When the row goes, Kodi gives the focus to another row in the same picture, and to nothing when there is none</description>
 		<start>Window.IsActive(home) + !System.HasActiveModalDialog + [Control.HasFocus(101) | Control.HasFocus(102) | Control.HasFocus(103) | Control.HasFocus(104) | Control.HasFocus(105) | Control.HasFocus(106)]</start>
 		<stop>!Window.IsActive(home) | [!System.HasActiveModalDialog + ![Control.HasFocus(101) | Control.HasFocus(102) | Control.HasFocus(103) | Control.HasFocus(104) | Control.HasFocus(105) | Control.HasFocus(106)]]</stop>
 		<onstop condition="Window.IsActive(home) + $EXP[lm_home_row_lost]">Skin.TimerStart(lm_home_lost)</onstop>
 	</timer>
 	<timer>
 		<name>lm_home_lost</name>
-		<description>Runs while the focus is in the header because its row has gone, see lm_home_focus</description>
-		<stop>!Window.IsActive(home) | [!System.HasActiveModalDialog + !ControlGroup(5110).HasFocus]</stop>
+		<description>Runs while nothing has the focus because its row has gone, see lm_home_focus</description>
+		<stop>!Window.IsActive(home) | [!System.HasActiveModalDialog + !String.IsEmpty(System.CurrentControlID)]</stop>
 	</timer>
 	<timer>
 		<name>lm_home_focus</name>
 		<description>Focus never stays on a row, a bar or a button that has gone</description>
 		<start>Window.IsActive(home) + [[!Player.HasAudio + [Control.HasFocus(8000) | Control.HasFocus(8001) | Control.HasFocus(8002) | Control.HasFocus(8003)]] | [Control.HasFocus(101) + String.IsEmpty(Window(home).Property(lm.continue)) + !Integer.IsGreater(Container(101).NumItems,0) + !Container(101).IsUpdating] | [$EXP[lm_home_files_gone]] | [$EXP[lm_home_after_loss]]]</start>
 		<stop>!Window.IsActive(home) | ![[!Player.HasAudio + [Control.HasFocus(8000) | Control.HasFocus(8001) | Control.HasFocus(8002) | Control.HasFocus(8003)]] | [Control.HasFocus(101) + String.IsEmpty(Window(home).Property(lm.continue)) + !Integer.IsGreater(Container(101).NumItems,0) + !Container(101).IsUpdating] | [$EXP[lm_home_files_gone]] | [$EXP[lm_home_after_loss]]]</stop>
-		<pending>start | [Skin.TimerIsRunning(lm_home_lost) + ControlGroup(5110).HasFocus]</pending>
+		<pending>start | [Skin.TimerIsRunning(lm_home_lost) + String.IsEmpty(System.CurrentControlID)]</pending>
 		<onstart>SetFocus($VAR[LM_HomeNearest])</onstart>
 	</timer>
 	<timer>
 		<name>lm_first_focus</name>
-		<description>The first focus after a start goes to the first film to continue, which arrives later than the window, or to the button of a Home with nothing to show</description>
-		<start>Window.IsActive(home) + String.IsEmpty(Window(home).Property(lm.row)) + String.IsEmpty(Window(home).Property(lm.home.moved)) + [Integer.IsGreater(Container(101).NumItems,0) | [!String.IsEmpty(Window(home).Property(lm.continue.listed)) + $EXP[lm_home_empty]]] +[[Control.HasFocus(111) + [String.IsEmpty(Skin.String(library_order)) | String.StartsWith(Skin.String(library_order),1)]] | [Control.HasFocus(115) + String.StartsWith(Skin.String(library_order),2)] | [Control.HasFocus(113) + String.StartsWith(Skin.String(library_order),3)] | [Control.HasFocus(114) + String.StartsWith(Skin.String(library_order),4)] | Control.HasFocus(101)]</start>
-		<pending>Window.IsActive(home) + String.IsEmpty(Window(home).Property(lm.row)) + String.IsEmpty(Window(home).Property(lm.home.moved)) + [[String.IsEmpty(Window(home).Property(lm.continue.listed)) | Integer.IsGreater(Container(101).NumItems,0)] | $EXP[lm_home_empty]] +[[Control.HasFocus(111) + [String.IsEmpty(Skin.String(library_order)) | String.StartsWith(Skin.String(library_order),1)]] | [Control.HasFocus(115) + String.StartsWith(Skin.String(library_order),2)] | [Control.HasFocus(113) + String.StartsWith(Skin.String(library_order),3)] | [Control.HasFocus(114) + String.StartsWith(Skin.String(library_order),4)] | Control.HasFocus(101)]</pending>
+		<description>The first focus after a start waits on button 5291 of the header, which shows nothing. It goes to the first film to continue, which arrives later than the window, to the button of a Home with nothing to show, or to the header</description>
+		<start>Window.IsActive(home) + String.IsEmpty(Window(home).Property(lm.row)) + String.IsEmpty(Window(home).Property(lm.home.moved)) + Control.HasFocus(5291) + [$EXP[lm_home_first_known]]</start>
+		<pending>Window.IsActive(home) + String.IsEmpty(Window(home).Property(lm.row)) + String.IsEmpty(Window(home).Property(lm.home.moved)) + Control.HasFocus(5291)</pending>
 		<stop>!String.IsEmpty(Window(home).Property(lm.row))</stop>
 		<onstart>SetFocus($VAR[LM_HomeFirst])</onstart>
 	</timer>
 	<timer>
 		<name>lm_home_moved</name>
-		<description>Once the focus has been moved anywhere but the first place, the first focus no longer takes it back</description>
-		<start>Window.IsActive(home) + !System.HasActiveModalDialog + String.IsEmpty(Window(home).Property(lm.home.moved)) + String.IsEmpty(Window(home).Property(lm.row)) + [ControlGroup(9000).HasFocus | ControlGroup(5000).HasFocus | ControlGroup(5110).HasFocus] + !Control.HasFocus(101) + ![[Control.HasFocus(111) + [String.IsEmpty(Skin.String(library_order)) | String.StartsWith(Skin.String(library_order),1)]] | [Control.HasFocus(115) + String.StartsWith(Skin.String(library_order),2)] | [Control.HasFocus(113) + String.StartsWith(Skin.String(library_order),3)] | [Control.HasFocus(114) + String.StartsWith(Skin.String(library_order),4)]]</start>
+		<description>Once the focus has been moved anywhere on the page but the first place, the first focus no longer takes it back. Right from the side menu leads back to the first place, where it still has to come</description>
+		<start>Window.IsActive(home) + !System.HasActiveModalDialog + String.IsEmpty(Window(home).Property(lm.home.moved)) + String.IsEmpty(Window(home).Property(lm.row)) + [ControlGroup(5000).HasFocus | ControlGroup(5110).HasFocus] + !Control.HasFocus(101) + !Control.HasFocus(5291)</start>
 		<stop>!String.IsEmpty(Window(home).Property(lm.home.moved))</stop>
 		<onstart>SetProperty(lm.home.moved,1,home)</onstart>
 	</timer>
