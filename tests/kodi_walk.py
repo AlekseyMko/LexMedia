@@ -94,7 +94,7 @@ class Walk:
         return all(self.holds(node.findtext("visible")) for node in (one, *self.above(one)) if node.tag == "control")
 
     def can_focus(self, one):
-        kinds = (*FOCUSABLE, "togglebutton", "scrollbar")
+        kinds = (*FOCUSABLE, "togglebutton", "scrollbar", "edit")
         return one is not None and one.get("type") in kinds and self.shown(one) and self.holds(one.findtext("enable"))
 
     def siblings(self, one, step):

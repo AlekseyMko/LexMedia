@@ -782,9 +782,10 @@
 	</variable>
 	</repeat>
 	<variable name="LM_Below_search">
-		<value condition="String.IsEmpty(Window(home).Property(lm.q.many)) + !String.IsEmpty(Window(home).Property(lm.r.0.name))">1000</value>
-		<value condition="Player.HasAudio + String.IsEmpty(Window(home).Property(lm.r.0.name)) + String.IsEmpty(Window(home).Property(lm.q.many))">8000</value>
-		<value>320</value>
+		<value condition="!String.IsEmpty(Control.GetLabel(2).index(1)) + !String.IsEmpty(Window(home).Property(lm.q.many))">320</value>
+		<value condition="!String.IsEmpty(Control.GetLabel(2).index(1)) + !String.IsEmpty(Window(home).Property(lm.r.0.name))">1000</value>
+		<value condition="Player.HasAudio">8000</value>
+		<value>2</value>
 	</variable>
 	<variable name="LM_Above_setplay">
 		<value condition="!String.IsEqual(Window(home).Property(lm.p.kind),set)">9980</value>

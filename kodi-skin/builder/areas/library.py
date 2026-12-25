@@ -172,7 +172,8 @@ HEADS = {
     "editor": Head(name="$LOCALIZE[31287]", below="SetFocus($VAR[LM_Below_editor])", remember_bar="true",
                    buttons=(Button(1401, "Check", "LexMedia(edit_save)", busy="!String.IsEmpty(Window(home).Property(lm.ed.saving))",
                                    enabled="!String.IsEmpty(Window(home).Property(lm.ed.dirty)) + String.IsEmpty(Window(home).Property(lm.ed.saving))"),)),
-    "playlist": Head(name="$INFO[Window(home).Property(lm.pl.name)]", below="SetFocus($VAR[LM_PlaylistButton])")}
+    "playlist": Head(name="$INFO[Window(home).Property(lm.pl.name)]", below="SetFocus($VAR[LM_PlaylistButton])"),
+    "search": Head(below="SetFocus($VAR[LM_Below_search])", left="2", up="2", right="noop", leave="SetProperty(lm.before.bar,2,home)", waits=(("true", "ClearProperty(lm.menu,home)"),))}
 
 
 SHEET_LIBRARIES = {701: (31951, "$EXP[lm_lib_cartoons]", "LexMedia(opened,cartoons)", "noop", "hide_cartoons"),
@@ -265,8 +266,8 @@ def shape_textures(px):
     put["mask_pl_square"] = shapes.rounded(px(90), px(90), px(8))
     put["pill28"] = shapes.rounded(px(28), px(28), px(8))
     put["pill24"] = shapes.rounded(px(28), px(24), px(12))
-    put["outline"] = shapes.ring(px(60), px(56), px(28), px(1))
-    put["outline_focus"] = shapes.ring(px(60), px(56), px(28), px(2))
+    put["outline"] = shapes.ring(px(44), px(40), px(20), px(1))
+    put["outline_focus"] = shapes.ring(px(44), px(40), px(20), px(2))
     whole = shapes.rounded(px(96), px(40), px(20))
     inner = px(2)
     ringed = whole.copy()

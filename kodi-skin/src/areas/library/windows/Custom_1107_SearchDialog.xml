@@ -16,9 +16,9 @@
 			<control type="grouplist" id="5100">
 				<include content="LM_PlayerScroll"><param name="when">Integer.IsGreater(Container(5100).Position,3)</param></include>
 				<left>{{88}}</left>
-				<top>{{120}}</top>
+				<top>{{104}}</top>
 				<width>{{1192}}</width>
-				<height>{{600}}</height>
+				<height>{{720 - 104}}</height>
 				<orientation>vertical</orientation>
 				<itemgap>0</itemgap>
 				<scrolltime tween="cubic" easing="out">200</scrolltime>
@@ -204,16 +204,21 @@
 			<control type="image">
 				<left>{{72}}</left>
 				<width>{{1208}}</width>
-				<height>{{120}}</height>
+				<height>{{104}}</height>
 				<texture colordiffuse="lm_background">lexmedia/white.png</texture>
 			</control>
+			<include>LM_Header_search</include>
+			<set name="end" value="HEADER.left_end(0, text(HEADER.widest_status, 14) * 1.015)"/>
+			<set name="wide" value="end - HEADER.left"/>
+			<set name="close" value="end - HEADER.height"/>
+			<set name="icon_top" value="HEADER.top + (HEADER.height - 24) / 2"/>
 			<repeat c,outline,colour="('','outline_focus','lm_text'),('!','outline','lm_fieldBorder')">
 			<control type="image">
-				<left>{{88}}</left>
-				<top>{{8}}</top>
-				<width>{{1100}}</width>
-				<height>{{56}}</height>
-				<texture border="{{28}},0,{{28}},0" colordiffuse="[[colour]]">lexmedia/xml/[[outline]].png</texture>
+				<left>{{HEADER.left}}</left>
+				<top>{{HEADER.top}}</top>
+				<width>{{wide}}</width>
+				<height>{{HEADER.height}}</height>
+				<texture border="{{HEADER.height / 2}},0,{{HEADER.height / 2}},0" colordiffuse="[[colour]]">lexmedia/xml/[[outline]].png</texture>
 				<visible>[[c]]Control.HasFocus(2)</visible>
 			</control>
 			</repeat>
@@ -222,11 +227,11 @@
 			<control type="edit" id="2">
 				<description>Its outline is above, because its text moves: Kodi puts the cursor into the text as the character |. In the empty field it stands before the placeholder; a typed text then starts where the placeholder did.</description>
 				<animation effect="slide" end="{{cursor}},0" time="0" condition="!String.IsEmpty(Control.GetLabel(2).index(1))">Conditional</animation>
-				<left>{{88}}</left>
-				<top>{{8}}</top>
-				<width>{{1136 - 88 + offset - cursor}}</width>
-				<height>{{56}}</height>
-				<hitrect x="{{88}}" y="{{8}}" w="{{1100}}" h="{{56}}"/>
+				<left>{{HEADER.left}}</left>
+				<top>{{HEADER.top}}</top>
+				<width>{{close - HEADER.left + offset - cursor}}</width>
+				<height>{{HEADER.height}}</height>
+				<hitrect x="{{HEADER.left}}" y="{{HEADER.top}}" w="{{wide}}" h="{{HEADER.height}}"/>
 				<font>lm_body</font>
 				<textcolor>lm_text</textcolor>
 				<focusedcolor>lm_text</focusedcolor>
@@ -246,10 +251,10 @@
 			</control>
 			<control type="label">
 				<description>The placeholder, right after the cursor</description>
-				<left>{{88 + offset + cursor}}</left>
-				<top>{{8}}</top>
-				<width>{{900}}</width>
-				<height>{{56}}</height>
+				<left>{{HEADER.left + offset + cursor}}</left>
+				<top>{{HEADER.top}}</top>
+				<width>{{close - 32 - HEADER.left - offset - cursor}}</width>
+				<height>{{HEADER.height}}</height>
 				<aligny>center</aligny>
 				<font>lm_body</font>
 				<textcolor>lm_textMuted</textcolor>
@@ -257,15 +262,15 @@
 				<visible>String.IsEmpty(Control.GetLabel(2).index(1))</visible>
 			</control>
 			<control type="image">
-				<left>{{100}}</left>
-				<top>{{24}}</top>
+				<left>{{HEADER.left + 12}}</left>
+				<top>{{icon_top}}</top>
 				<width>{{24}}</width>
 				<height>{{24}}</height>
 				<texture colordiffuse="lm_textMuted">lexmedia/icons/Search.png</texture>
 			</control>
 			<control type="group">
-				<left>{{1104}}</left>
-				<top>{{24}}</top>
+				<left>{{close - 32}}</left>
+				<top>{{icon_top}}</top>
 				<visible>!String.IsEmpty(Control.GetLabel(2).index(1)) + [!String.IsEqual(Control.GetLabel(2).index(1),Window(home).Property(lm.q.done)) | [String.IsEqual(Window(home).Property(lm.q.found),none) + !String.IsEmpty(Window(home).Property(lm.q.building))]]</visible>
 				<control type="image">
 					<width>{{24}}</width>
@@ -276,11 +281,8 @@
 			</control>
 			<include content="LM_RoundButton">
 				<param name="id">3</param>
-				<param name="left">{{1136}}</param>
-				<param name="top">{{12}}</param>
-				<param name="size">{{48}}</param>
-				<param name="icon_size">{{24}}</param>
-				<param name="inset">{{12}}</param>
+				<param name="left">{{close}}</param>
+				<param name="top">{{HEADER.top}}</param>
 				<param name="rest">00FFFFFF</param>
 				<param name="place">clear</param>
 				<param name="where">lm.row</param>
@@ -295,7 +297,7 @@
 			</include>
 			<control type="grouplist" id="320">
 				<left>{{88}}</left>
-				<top>{{72}}</top>
+				<top>{{HEADER.under}}</top>
 				<width>{{1192}}</width>
 				<height>{{40}}</height>
 				<orientation>horizontal</orientation>
