@@ -132,15 +132,15 @@ def test_the_number_pad_starts_empty_with_the_old_number_in_grey(monkeypatch, ty
     assert ask(monkeypatch, typed) == (grey, written, told)
 
 
-@pytest.mark.parametrize("given, shown", [({}, "0"), ({"value": 80}, "80"), ({"value": 0}, "0")])
-def test_the_background_is_off_while_kodi_hides_its_opacity(monkeypatch, given, shown):
+@pytest.mark.parametrize("given, kind, shown", [({}, 0, "0"), ({"value": 80}, 2, "80"), ({"value": 0}, 2, "0")])
+def test_the_background_is_off_while_kodi_hides_its_opacity(monkeypatch, given, kind, shown):
     with patch.dict(sys.modules, {name: Mock() for name in ("xbmc", "xbmcaddon", "xbmcgui", "xbmcvfs")}):
         sys.modules["xbmcgui"].WindowXMLDialog = object
         from lexmedia import area_settings
 
         written = {}
         monkeypatch.setattr(area_settings, "entries", lambda: {name: ENTRIES[name] for name in ("subtitle_background_opacity", "subtitle_font_size")})
-        monkeypatch.setattr(area_settings.kodi, "call", lambda method, params: given if params["setting"] == "subtitles.bgopacity" else {})
+        monkeypatch.setattr(area_settings.kodi, "call", lambda method, params: {"subtitles.bgopacity": given, "subtitles.backgroundtype": {"value": kind}}.get(params["setting"], {}))
         monkeypatch.setattr(area_settings.kodi, "home", Mock())
         monkeypatch.setattr(area_settings, "mirror", written.__setitem__)
         for name in ("sync_theme", "custom_sync", "library_folders", "kodi_pages", "xbmc"):
@@ -179,7 +179,7 @@ OWN = [OFFERED[2], OFFERED[0]]
 
 
 class Settings:
-    """Kodi's settings: it neither changes nor tells one that it hides."""
+    """Kodi's settings: it neither changes nor tells one that it hides, and it hides the background's opacity and colour while there is none or a shadow."""
 
     def __init__(self, monkeypatch, area_settings, held, hidden=(), frozen=(), strings=()):
         self.held, self.hidden, self.frozen, self.strings = held, set(hidden), set(frozen), dict(strings)
@@ -193,7 +193,8 @@ class Settings:
         if method == "Settings.GetSettings":
             return {"settings": [{"id": "videoscreen.whitelist", "definition": {"options": [{"value": value} for value in OFFERED]}}]}
         setting = params["setting"]
-        if setting in self.hidden or setting not in self.held:
+        by_type = setting in ("subtitles.bgopacity", "subtitles.bgcolorpick") and self.held.get("subtitles.backgroundtype") in (0, 1)
+        if by_type or setting in self.hidden or setting not in self.held:
             return {}
         if method == "Settings.SetSettingValue":
             if setting in self.frozen:
@@ -252,13 +253,13 @@ def test_a_switch_that_kodi_takes_goes_on_and_off(monkeypatch, area_settings, na
     assert kodi.held == {setting: off} and kodi.strings[f"k_{name}"] == ""
 
 
-@pytest.mark.parametrize("chosen", [1, 2, 3])
+@pytest.mark.parametrize("chosen", [2, 3])
 def test_the_background_keeps_the_type_that_kodi_has(monkeypatch, area_settings, chosen):
     held = {"subtitles.bgopacity": 80, "subtitles.backgroundtype": chosen}
     Settings(monkeypatch, area_settings, held)
-    for given, kind in (("60", chosen), ("0", 0), ("0", 0), ("40", chosen)):
+    for given, opacity, kind in (("60", 60, chosen), ("0", 60, 0), ("0", 60, 0), ("40", 40, chosen)):  # Kodi takes no opacity without a background
         area_settings.apply(entry("subtitle_background_opacity"), given)
-        assert held == {"subtitles.bgopacity": int(given), "subtitles.backgroundtype": kind}
+        assert held == {"subtitles.bgopacity": opacity, "subtitles.backgroundtype": kind}
 
 
 def test_a_background_that_was_never_there_becomes_a_box(monkeypatch, area_settings):
@@ -266,6 +267,13 @@ def test_a_background_that_was_never_there_becomes_a_box(monkeypatch, area_setti
     Settings(monkeypatch, area_settings, held)
     area_settings.apply(entry("subtitle_background_opacity"), "60")
     assert held == {"subtitles.bgopacity": 60, "subtitles.backgroundtype": 2}
+
+
+def test_a_shadow_stays_and_has_neither_opacity_nor_colour(started):
+    held = {**{one["setting"]: 0 for one in ENTRIES.values() if one["how"] == "kodi"}, "subtitles.backgroundtype": 1}
+    kodi, properties = started(held)
+    assert absent(properties) == {"subtitle_background_opacity", "subtitle_background_color"}
+    assert "k_subtitle_background_opacity" not in kodi.strings and kodi.held["subtitles.backgroundtype"] == 1
 
 
 def test_the_start_corrects_a_switch_that_shows_the_wrong_state(monkeypatch, area_settings):
@@ -297,7 +305,7 @@ def absent(properties):
 
 
 def test_a_row_whose_setting_kodi_lacks_or_hides_is_marked(started):
-    held = {one["setting"]: "0" for one in ENTRIES.values() if one["how"] == "kodi"}
+    held = {**{one["setting"]: "0" for one in ENTRIES.values() if one["how"] == "kodi"}, "subtitles.backgroundtype": "0"}
     del held["videoplayer.usevaapi"]
     _, properties = started(held, hidden=["audiooutput.passthrough", "subtitles.bgopacity"])
     assert absent(properties) == {"hardware_decoding", "audio_passthrough"}
@@ -311,6 +319,20 @@ def test_a_row_comes_back_with_the_setting_that_it_depends_on(monkeypatch, area_
     held["subtitles.bgcolorpick"] = "FF000000"
     area_settings.apply(entry("subtitle_background_opacity"), "60")
     assert absent(properties) == set() and kodi.strings["k_subtitle_background_color"] == "FF000000"
+
+
+@pytest.mark.parametrize("name, given, read", [
+    ("audio_passthrough", "1", {"audiooutput.passthrough"}), ("subtitle_bold", "1", {"subtitles.style"}),
+    ("subtitle_background_opacity", "60", {"subtitles.bgopacity", "subtitles.bgcolorpick", "subtitles.backgroundtype"})])
+def test_one_click_reads_only_the_rows_that_it_can_change(monkeypatch, area_settings, name, given, read):
+    held = {**{one["setting"]: 0 for one in ENTRIES.values() if one["how"] == "kodi"}, "subtitles.backgroundtype": 0, "audiooutput.passthrough": False}
+    kodi = Settings(monkeypatch, area_settings, held)
+    asked = []
+    monkeypatch.setattr(area_settings.kodi, "home", Mock())
+    monkeypatch.setattr(area_settings.kodi, "call", lambda method, params: asked.append((method, params["setting"])) or kodi.call(method, params))
+    area_settings.apply(entry(name), given)
+    reads = [setting for method, setting in asked if method == "Settings.GetSettingValue"]
+    assert set(reads) == read and len(reads) <= 3 * len(read)
 
 
 @pytest.mark.parametrize("name, before, off, after, offered", [

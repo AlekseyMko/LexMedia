@@ -46,16 +46,21 @@ def read_kodi(setting, hidden=""):
     return hidden if value is None else str(value)
 
 
-def show_rows():
-    """Every row of Kodi: what it holds, and which rows have no setting to show. One write may hide or bring back the setting of another row."""
+def show_rows(settings=None):
+    """The rows of these settings of Kodi, of all without them: what each holds, and which have no setting to show."""
     cache, put = {}, kodi.home().setProperty
-    for entry in entries().values():
-        if entry["how"] != "kodi":
-            continue
-        setting = entry["setting"]
+
+    def read(setting):
         if setting not in cache:
             cache[setting] = read_kodi(setting, hidden=None)
-        held = settingmap.hidden_value(entry) if cache[setting] is None else cache[setting]
+        return cache[setting]
+
+    for entry in entries().values():
+        if entry["how"] != "kodi" or (settings is not None and entry["setting"] not in settings):
+            continue
+        held = read(entry["setting"])
+        if held is None and entry.get("conv") == "background":
+            held = settingmap.hidden_value(entry, read(settingmap.BACKGROUND))
         put(f"lm.absent.{entry['id']}", "1" if held is None else "")
         if held is not None:
             mirror_setting(entry, settingmap.to_original(entry, held))
@@ -169,7 +174,7 @@ def apply(entry, given):
             mirror(name, settingmap.own_choice(setting, current))
     for setting, text in settingmap.writes(entry, given, current).items():
         write_kodi(setting, text)
-    show_rows()
+    show_rows({entry["setting"], *(settingmap.UNDER_BACKGROUND if entry.get("conv") == "background" else ())})
 
 
 def whitelist_modes(setting):

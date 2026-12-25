@@ -184,7 +184,7 @@ def panel_rows(kind):
         stream = kodi.call("Player.GetProperties", {"playerid": xbmc_player(), "properties": ["currentaudiostream"]}).get("currentaudiostream", {})
         return panel.settings_rows(tempo(), say, xbmc.getCondVisibility("Player.TempoEnabled"),
                                    xbmc.getCondVisibility("Skin.HasSetting(playback_info)"),
-                                   area_settings.read_kodi("videoplayer.autoplaynextitem") != "",
+                                   prompt.plays_on(),
                                    prompt.in_playlist(),
                                    sleep_detail, panel.sound_line(stream, say))
     if kind == "speed":

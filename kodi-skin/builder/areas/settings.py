@@ -266,7 +266,7 @@ def rows_for(page):
         if row.get("kind") == "colour":
             row["dot"] = f"$INFO[Skin.String(k_{row['id']})]"
         row["section"] = order_of(row)[0]
-        if row.get("how") == "kodi" and settingmap.hidden_value(row) is None:
+        if row.get("how") == "kodi":
             present = f"String.IsEmpty(Window(home).Property(lm.absent.{row['id']}))"
             row["visible"] = f"[{row['visible']}] + {present}" if row.get("visible") else present
     rows.sort(key=lambda row: (order_of(row), row.get("index", 999)))
@@ -282,7 +282,8 @@ def theme_rows():
         built_in = theme["group"] == "built in"
         out.append({"id": f"theme_{value}", "title": theme["label"], "shape": "pick", "section": 1 if built_in else 2, "heading": own("built_in") if built_in else own("presets"),
                     "theme": value, "state": f"String.IsEqual(Skin.String(k_theme),{value})", "click": [leave_mark("theme"), f"LexMedia(theme,{value})"]})
-    out.append({"id": "theme_custom", "title": own("custom"), "shape": "pick", "section": 3, "theme": "custom", "visible": "Skin.HasSetting(custom_made)",
+    out.append({"id": "theme_custom", "title": own("custom"), "shape": "pick", "section": 3, "theme": "custom",
+                "visible": "Skin.HasSetting(custom_made) | String.IsEqual(Skin.String(k_theme),custom)",
                 "state": "String.IsEqual(Skin.String(k_theme),custom)", "click": [leave_mark("theme"), "LexMedia(theme,custom)"]})
     return out
 

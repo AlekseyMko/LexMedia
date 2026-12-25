@@ -168,7 +168,7 @@ def notches(group):
 def test_a_row_of_kodi_hides_where_kodi_has_no_such_setting():
     rows = {row["id"]: row for page in pages.PAGES for row in pages.page_rows(page) if row.get("how") == "kodi"}
     stays = {name for name, row in rows.items() if present(name) not in row.get("visible", "")}
-    assert stays == {"subtitle_background_opacity"}
+    assert stays == set()
     assert rows["display_switch_delay"]["visible"] == f"[{ENTRIES['display_switch_delay']['visible']}] + {present('display_switch_delay')}"
 
 
@@ -216,14 +216,34 @@ def test_the_language_row_offers_every_language_kodi_has_a_pack_for_named_in_its
     assert entry("language")["values"] == {key: f"resource.language.{folder}" for key, _, folder in PICKER}
 
 
+@pytest.mark.parametrize("made", [False, True])
+@pytest.mark.parametrize("theme", [""] + [theme["value"] for theme in pages.reference()["themes"]])
+def test_the_row_of_the_theme_page_that_gets_the_focus_is_shown(theme, made):
+    def holds(condition):
+        terms = {"Skin.HasSetting(custom_made)": made}
+        for value in [""] + [one["value"] for one in pages.reference()["themes"]]:
+            terms[f"String.IsEqual(Skin.String(k_theme),{value})"] = theme == value
+        for term, truth in terms.items():
+            condition = condition.replace(term, str(truth))
+        for sign, word in (("!", " not "), ("[", "("), ("]", ")"), ("|", " or "), ("+", " and ")):
+            condition = condition.replace(sign, word)
+        return eval(condition.strip(), {"__builtins__": {}})
+
+    rows = {str(row["control"]): row for row in pages.page_rows("theme")}
+    opened = re.findall(r'<onclick(?: condition="([^"]*)")?>SetFocus\((\d+)\)</onclick>', pages.into("onclick", "theme"))
+    focused = [rows[control] for condition, control in opened if not condition or holds(condition)]
+    assert focused and holds(focused[0].get("visible", "True"))
+
+
 def test_own_colours_can_be_chosen_again_once_there_are_some(skin_built):
     import xml.etree.ElementTree as ET
     row, = (row for row in pages.page_rows("theme") if row.get("theme") == "custom")
-    assert row["visible"] == "Skin.HasSetting(custom_made)" and row["title"] == pages.own("custom")
+    shown = "Skin.HasSetting(custom_made) | String.IsEqual(Skin.String(k_theme),custom)"
+    assert row["visible"] == shown and row["title"] == pages.own("custom")
     window = skin_built / "xml/Includes_LexMedia_Settings.xml"
     group = group_of(window, row["control"])
     button = group.find("control[@type='radiobutton']")
-    assert group.findtext("visible") == button.findtext("visible") == "Skin.HasSetting(custom_made)"
+    assert group.findtext("visible") == button.findtext("visible") == shown
     assert button.findtext("selected") == "String.IsEqual(Skin.String(k_theme),custom)"
     assert "NotifyAll(script.lexmedia,theme|custom)" in [node.text for node in button.findall("onclick")]
     colours = [image.find("texture").get("colordiffuse") for image in group.findall("control[@type='image']") if image.findtext("texture") == "lexmedia/circle.png"]

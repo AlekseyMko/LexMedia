@@ -5,6 +5,7 @@ from .translations import HELPER
 
 SEEK = "videoplayer.seeksteps"
 BACKGROUND = "subtitles.backgroundtype"
+UNDER_BACKGROUND = ("subtitles.bgopacity", "subtitles.bgcolorpick")  # Kodi shows them by the type of the background
 PATTERNS = ("intro_pattern", "credits_pattern")
 BOOLS = ("true", "True", "1")
 OPTIONS = "options:"
@@ -111,9 +112,10 @@ def number_to_original(entry, kodi):
     return str(int(clamp(round(value), entry)))
 
 
-def hidden_value(entry):
-    """What Kodi's setting counts as while Kodi hides it and gives no value: it hides the opacity of the subtitles' background while there is no background."""
-    return "0" if entry.get("conv") == "background" else None
+def hidden_value(entry, background):
+    """What Kodi's setting counts as while Kodi hides it and gives no value: the opacity of the subtitles' background while there is no background.
+    Kodi hides it for a shadow too, and then the row has nothing to show."""
+    return "0" if entry.get("conv") == "background" and background == "0" else None
 
 
 def number_to_kodi(entry, given):
