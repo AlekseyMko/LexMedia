@@ -39,7 +39,8 @@ def variables(built):
 
 
 class Walk:
-    """facts: what holds beside the properties of Home, the settings of the skin and the focus. done: what the helper or Kodi is asked for."""
+    """facts: what holds beside the properties of Home, the settings of the skin and the focus. done: what the helper or Kodi is asked for.
+    chosen: the category of a page of Kodi's settings that had the focus last. Kodi marks it as focused in every picture while the focus is elsewhere."""
 
     def __init__(self, built, file, properties=(), facts=(), rows=()):
         self.root = deepcopy(drawn(built, file)) if rows else drawn(built, file)
@@ -50,7 +51,7 @@ class Walk:
         for one in self.root.iter("control"):
             self.numbered.setdefault(one.get("id"), []).append(one)
         self.parents = {child: parent for parent in self.root.iter() for child in parent}
-        self.last = {}
+        self.last, self.chosen = {}, ""
         self.variables = variables(built)
 
     def variable(self, name):
@@ -79,8 +80,10 @@ class Walk:
             return self.properties.get(found[1], "") == found[2]
         if found := re.fullmatch(r"Control\.HasFocus\((-?\d+)\)", fact):
             return self.at == found[1]
+        if found := re.fullmatch(r"ControlGroup\((\d+)\)\.HasFocus\((-?\d+)\)", fact):
+            return self.last.get(found[1]) == found[2]
         if found := re.fullmatch(r"ControlGroup\((\d+)\)\.HasFocus", fact):
-            return fact in self.facts or found[1] in self.groups(self.at)
+            return fact in self.facts or found[1] in self.groups(self.at) or found[1] in self.groups(self.chosen)
         if found := re.fullmatch(r"Control\.IsVisible\((\d+)\)", fact):
             return self.one(found[1]) is not None and self.shown(self.one(found[1]))
         return fact in self.facts
@@ -117,8 +120,14 @@ class Walk:
             return self.siblings(one, OPPOSITE[tag]) or self.ways(inside, tag)
         return own or self.ways(inside, tag)
 
+    def due(self, actions):
+        return [text for when, text in actions if self.holds(when)]
+
     def run(self, actions):
-        for text in [text for when, text in actions if self.holds(when)]:
+        self.do(self.due(actions))
+
+    def do(self, texts):
+        for text in texts:
             action = self.value(text)
             name, _, inside = action.partition("(")
             inside = inside[:-1]
@@ -138,14 +147,23 @@ class Walk:
             else:
                 self.done.append(action)
 
-    def point(self, number):
-        """The pointer over a control, or a key that has led to it."""
+    def point(self, number=None):
+        """The pointer over a control, or a key that has led to it. Without a number the pointer over nothing: every group forgets the control it had last, and
+        the focus goes to what lies behind the whole screen. Where nothing does, the category that Kodi marks counts as the one with the focus."""
+        if number is None:
+            self.last.clear()
+            behind = (one.get("id") for one in self.root.iter("control") if (one.findtext("width"), one.findtext("height")) == ("1920", "1080") and self.can_focus(one))
+            number = next(behind, None)
+            if number is None:
+                self.at = self.chosen
+                return self
         self.focus(number)
         assert self.at == str(number), f"{number} cannot have the focus"
         return self
 
     def focus(self, number):
-        """Kodi leaves the focus where it is when a control cannot have it."""
+        """Kodi leaves the focus where it is when a control cannot have it. What a control does as it gets the focus is decided while the one before still counts,
+        and done once the focus has moved."""
         one = self.one(number)
         if one is None or not self.shown(one):
             return
@@ -157,10 +175,18 @@ class Walk:
             if found is not None:
                 self.focus(found.get("id"))
         elif self.can_focus(one):
+            texts = self.due(self.on_focus(one))
             self.at = str(number)
             for group in self.groups(self.at):
                 self.last[group] = self.at
-            self.run([(way.get("condition"), way.text) for way in one.findall("onfocus")])
+            if -200 <= int(number) < -180:
+                self.chosen = self.at
+            self.do(texts)
+            if self.chosen:
+                self.run(self.on_focus(self.one(self.chosen)))
+
+    def on_focus(self, one):
+        return [(way.get("condition"), way.text) for way in one.findall("onfocus")]
 
     def key(self, tag):
         """A key of the remote. Back closes the window when no control has a way for it."""

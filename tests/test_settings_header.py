@@ -202,13 +202,20 @@ def test_the_pointer_in_the_header_loses_nothing(settings, before):
         assert walk.key(tag).at == row, "as over the empty part of the page"
 
 
-def test_the_player_bar_and_the_menu_give_the_focus_back_to_the_row(settings):
-    walk = settings("appearance", 3, facts=("Player.HasAudio", "Player.HasMedia"))
+@pytest.mark.parametrize("page", ["hub", "appearance"])
+@pytest.mark.parametrize("before", [CATCHER, None])
+def test_the_player_bar_and_the_menu_give_the_focus_back_to_the_row(settings, page, before):
+    walk = settings(page, 3, facts=("Player.HasAudio", "Player.HasMedia"))
     row = walk.at
-    walk.point(ARROW)
-    walk.point(CATCHER)
-    walk.focus("5000")
-    assert walk.at == row
+    if page == "hub":
+        walk.point(before)
+        walk.focus("9000")
+        assert walk.at.startswith("90") and walk.properties["lm.menu"] == "open"
+        assert walk.key("onright").at == row, "from the side menu that a key has opened"
+    for number, tag, where in (("9002", "onright" if page == "hub" else "ondown", "an entry of the side menu"), ("8000", "onup", "the player bar"), ("8004", "onup", "a button of the bar")):
+        walk.point(before)
+        walk.point(number)
+        assert walk.key(tag).at == row, where
 
 
 def test_a_window_of_the_settings_never_opens_on_the_header():
@@ -223,17 +230,17 @@ def test_a_window_of_the_settings_never_opens_on_the_header():
 
 @pytest.fixture
 def kodi(skin_built):
-    """The settings of the player with two categories, and in the open one a heading and two settings, as Kodi makes them from its patterns."""
-    def opened(through="1", facts=()):
+    """The settings of the player with three categories, the focus on one, and in the open one a heading and three settings, as Kodi makes them from its patterns."""
+    def opened(through="1", facts=(), category=-200):
         row = lambda number, kind="button": ET.fromstring(f'<control type="{kind}" id="{number}"/>')
         pattern = Walk(skin_built, KODI).one(10)
-        ways = [one for one in pattern if one.tag in ("onleft", "onback", "onclick")]
-        categories = [row(-200), row(-199)]
+        ways = [one for one in pattern if one.tag in ("onfocus", "onleft", "onback", "onclick")]
+        categories = [row(-200), row(-199), row(-198)]
         for one in categories:
             one.extend(ways)
         properties = {"lm.settings.through": through} if through else {}
-        walk = Walk(skin_built, KODI, properties, ("Window.IsActive(playersettings)", *facts), {3: categories, 5: [row(-180, "label"), row(-179), row(-178)]})
-        walk.focus(-200)
+        walk = Walk(skin_built, KODI, properties, ("Window.IsActive(playersettings)", *facts), {3: categories, 5: [row(-180, "label"), row(-179), row(-178), row(-177)]})
+        walk.focus(category)
         return walk
     return opened
 
@@ -269,25 +276,133 @@ def test_the_name_is_that_of_the_page_then_of_the_category_and_of_advanced_on_th
     assert said() == page
     inside(walk)
     assert said() == category
-    for number in (ARROW, CATCHER):
+    assert walk.holds("ControlGroup(3).HasFocus"), "Kodi counts the chosen category as focused as well"
+    for number in (ARROW, CATCHER, None):
         walk.point(number)
         assert said() == category
-        walk.facts.add("ControlGroup(3).HasFocus")  # Kodi counts the chosen category as focused as well
-        assert said() == category
-        walk.facts.discard("ControlGroup(3).HasFocus")
     walk.properties["lm.settings.leaving"] = "1"
     assert said() == pages.text_label(pages.page_title("advanced"))
 
 
+@pytest.mark.parametrize("over_nothing", [False, True])
+@pytest.mark.parametrize("category", ["-200", "-199"])
 @pytest.mark.parametrize("way", ["click", "onleft", "onback"])
-def test_the_arrow_goes_from_the_settings_to_the_categories_and_then_out_with_the_glide(kodi, way):
+def test_the_arrow_goes_from_the_settings_to_the_categories_and_then_out_with_the_glide(kodi, way, category, over_nothing):
+    walk = inside(kodi(category=category))
+
+    def go():
+        if over_nothing:
+            walk.point()
+        walk.point(ARROW)
+        walk.click() if way == "click" else walk.key(way)
+    go()
+    assert walk.at == walk.chosen == category and "lm.settings.inside" not in walk.properties and not walk.done
+    go()
+    assert walk.at == str(pages.LEAVE) and walk.properties["lm.settings.leaving"] == "1" and walk.chosen == category
+    assert walk.done == ["NotifyAll(script.lexmedia,leave_kodi)"] and walk.properties["lm.kodi.at.playersettings"] == category
+
+
+def test_the_arrow_leaves_from_the_category_that_the_pointer_has_chosen(kodi):
+    walk = kodi()
+    walk.point("-199")
+    walk.point()
+    walk.click(ARROW)
+    assert walk.chosen == "-199" == walk.properties["lm.kodi.at.playersettings"], "Kodi builds the settings of a category anew as soon as it has the focus"
+
+
+def test_the_pointer_over_nothing_leaves_the_columns_where_they_are(kodi):
+    walk = inside(kodi(category="-199"))
+    shifts = [one.get("condition") for one in walk.root.iter("animation") if one.get("effect") == "slide" and one.get("end") == f"{-594 * 1.5:g},0"]
+    moved = lambda: [walk.holds(condition) for condition in shifts]
+    before = moved()
+    assert any(before)
+    walk.point("-178")
+    for _ in range(2):
+        walk.point()
+        assert moved() == before and walk.properties["lm.settings.inside"] == "1"
+        walk.point(ARROW)
+        assert moved() == before
+    walk.click()
+    assert not any(moved()) and walk.at == "-199", "one click goes back"
+
+
+@pytest.mark.parametrize("tag", ["ondown", "onup", "onright", "click"])
+def test_the_pointer_over_nothing_loses_neither_the_category_nor_the_setting(kodi, tag):
+    walk = kodi()
+    walk.point("-199")
+    walk.point()
+    walk.click() if tag == "click" else walk.key(tag)
+    assert walk.at == "-199"
+    walk = inside(walk)
+    walk.point("-178")
+    walk.point()
+    walk.click() if tag == "click" else walk.key(tag)
+    assert walk.at == "-178" and walk.properties["lm.settings.inside"] == "1"
+
+
+@pytest.mark.parametrize("tag", ["onleft", "onback"])
+def test_left_and_back_over_nothing_go_one_step_up(kodi, tag):
+    walk = inside(kodi(category="-199"))
+    walk.point()
+    assert walk.key(tag).at == "-199" and "lm.settings.inside" not in walk.properties
+    walk.point()
+    assert walk.key(tag).at == str(pages.LEAVE)
+
+
+def test_down_from_the_arrow_leads_to_the_setting_that_had_the_focus(kodi):
+    walk = inside(kodi(category="-199"))
+    walk.point("-178")
+    walk.point()
+    walk.point(ARROW)
+    assert walk.key("ondown").at == "-178"
+    walk.point("-177")
+    walk.point(ARROW)
+    assert walk.key("ondown").at == "-177", "straight from a setting to the arrow, after another one had lain beside nothing"
+    walk.point("-179")
+    walk.key("onup")
+    assert walk.at == str(ARROW) and walk.key("ondown").at == "-179"
+
+
+def test_a_category_does_not_begin_at_the_setting_of_another_one(kodi):
+    for way in ("click", "onright"):
+        walk = inside(kodi())
+        walk.point("-178")
+        walk.point()
+        walk.click(ARROW)
+        walk.point("-199")
+        walk.click() if way == "click" else walk.key(way)
+        walk.point(ARROW)
+        walk.last.clear()
+        assert walk.key("ondown").at == "-179", way
+
+
+def test_the_arrow_finds_the_category_of_a_page_that_opened_inside_it(kodi):
+    """The helper opens the page of the languages at a setting, without a click on its category."""
+    walk = kodi(category="-199")
+    walk.properties["lm.settings.inside"] = "1"
+    walk.focus("-179")
+    walk.properties.pop("lm.kodi.category", None)
+    walk.click(ARROW)
+    assert walk.at == "-199"
+
+
+def test_another_level_of_the_settings_forgets_the_category(kodi):
+    """Kodi makes the categories anew then, with other numbers."""
+    walk = kodi(category="-198")
+    walk.point("20")
+    assert walk.properties["lm.kodi.category"] == "-198"
+    walk.click()
+    assert not walk.properties.get("lm.kodi.category")
+    assert {f"ClearProperty(lm.kodi.{name},home)" for name in ("category", "setting")} <= {one.text for one in walk.root.findall("onunload")}, "nor does the next page begin with it"
+
+
+def test_what_takes_the_pointer_behind_a_page_of_kodi_is_not_that_of_our_own_pages(kodi):
+    """Control.IsVisible(5001) says that a page of ours is open."""
     walk = inside(kodi())
-    go = lambda: walk.click(ARROW) if way == "click" else (walk.point(ARROW), walk.key(way))
-    go()
-    assert walk.at == "-200" and "lm.settings.inside" not in walk.properties and not walk.done
-    go()
-    assert walk.at == str(pages.LEAVE) and walk.properties["lm.settings.leaving"] == "1"
-    assert walk.done == ["NotifyAll(script.lexmedia,leave_kodi)"] and walk.properties["lm.kodi.at.playersettings"] == "-200"
+    walk.point()
+    assert walk.at == str(pages.KODI_CATCHER) and walk.one(5001) is None and not walk.holds("$EXP[lm_menu_blocked]")
+    first = walk.root.find("controls").find("control")
+    assert first.get("id") == walk.at, "it lies behind everything"
 
 
 @pytest.mark.parametrize("way", ["click", "onleft", "onback"])
@@ -321,7 +436,7 @@ def test_up_from_a_category_forgets_settings_that_are_no_longer_open(kodi):
 def test_kodis_settings_do_not_open_on_the_header(skin_built):
     walk = Walk(skin_built, KODI, {"lm.settings.inside": "1"})
     opening = [(one.get("condition"), one.text) for one in walk.root.findall("onload")]
-    for walk.at in (CATCHER, str(ARROW)):
+    for walk.at in (CATCHER, str(ARROW), "9602"):
         assert [text for when, text in opening if walk.holds(when)] == ["SetFocus($VAR[LM_KodiSettingsBelow])"]
     walk.at = "20"
     assert [text for when, text in opening if walk.holds(when)] == [], "the helper opens the window inside a category, and Kodi gives the setting the focus after this"
@@ -429,4 +544,4 @@ def test_no_key_leaves_the_focus_on_a_button_nobody_can_see(skin_built, file):
                 {3: [ET.fromstring('<control type="button" id="-200"/>')]} if file == KODI else {})
     walk.point(CATCHER)
     walk.key("ondown")
-    assert walk.at and walk.at not in (CATCHER, "5001", "5002", "5003", "9601")
+    assert walk.at and walk.at not in (CATCHER, "5001", "5002", "5003", "9601", "9602")
