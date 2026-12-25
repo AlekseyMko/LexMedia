@@ -155,7 +155,8 @@ def test_the_guide_is_a_grid_of_the_skin_with_the_head_of_live_tv(skin_built):
     for layout in ("rulerlayout", "channellayout", "focusedchannellayout", "itemlayout", "focusedlayout"):
         assert grid.find(layout) is not None, layout
     assert {node.get("id") for node in grid.find("itemlayout")} == {"1", "2"}
-    head = includes.find("include[@name='LM_TvHead_guide']")
+    shared = ET.parse(skin_built / "xml" / "Includes_LexMedia_Shared.xml").getroot()
+    head = shared.find("include[@name='LM_Header_guide']")
     clicks = [node.text for node in head.iter("param") if node.get("name") == "click"]
     assert "NotifyAll(script.lexmedia,live_tv_sheet)" in clicks and "SendClick(28)" in clicks
     assert "ActivateWindow(PVRGuideControls)" in clicks

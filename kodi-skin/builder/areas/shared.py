@@ -1,5 +1,6 @@
 """Cards, pills, circles and the faces of the type. A change here shows on every screen: keep the comparison of phase 1 green."""
 import json
+from dataclasses import dataclass
 from itertools import permutations
 
 import numpy as np
@@ -23,6 +24,48 @@ def sheet_rows(name, count, command=None):
                     + f"<visible>!String.IsEmpty(Window(home).Property(lm.{name}.{row}.label))</visible>"
                     + f"<onclick>{f'LexMedia({command},{row})' if command else 'noop'}</onclick></item>\n" for row in range(count))
     return f"<content>\n{items}</content>"
+
+
+@dataclass(frozen=True)
+class HeaderPlace:
+    """Where the header of the pages with chips stands, in dp."""
+    left: int = 88
+    top: int = 8
+    height: int = 40
+    right: int = 1232  # where the pill with the weather and the time ends on every page
+    gap: int = 8  # between the round things of the right part
+    space: int = 16  # between the chips and the right part
+    fade: int = 48  # the end of the chips that fades where they go on
+    pad: int = 16  # inside the pill, at both ends
+    icon: int = 18
+    icon_gap: int = 8
+    overlap: int = 20  # of the two pieces of the pill
+    cap: int = 32  # the clear start of chip_end.png, which the piece before fills
+    widest_status: str = "-88°C   88:88 PM"
+
+    @property
+    def weather_room(self):
+        return self.icon + self.icon_gap
+
+    def right_part(self, buttons, text):
+        """The room of the right part with its pill at its widest, around a text of this width."""
+        return buttons * (self.height + self.gap) + 2 * self.pad + self.weather_room + text
+
+
+@dataclass(frozen=True)
+class Head:
+    """The header of one page. chips: (id, style, icon, label, shown, tint, gap, click, then); buttons: (id, icon, click, prev, next, then, rest);
+    down: (condition, target) of the ways down from the row of chips."""
+    group: int
+    default: int
+    own: str
+    below: str
+    button_down: str
+    right_to: object
+    down: tuple
+    chips: tuple
+    buttons: tuple = ()
+    remember_bar: str = "false"
 
 
 ORDER_NAMES = {"1": "movies", "2": "series", "3": "music", "4": "radio"}
@@ -74,7 +117,8 @@ def owner_of(key):
 
 
 NAMES = layout.names() | {"owner_of": owner_of,"sheet_rows": sheet_rows, "ORDERS": orders(), "order_when": order_when, "order_of": order_of,
-                          "menu_libraries": menu_libraries, "menu_ways": menu_ways}
+                          "menu_libraries": menu_libraries, "menu_ways": menu_ways,
+                          "HEADER": HeaderPlace()}
 PLAYED = 50  # steps of the bar on a card whose list is filled by the script: such an item has a property, no number for a progress bar
 
 

@@ -1,0 +1,648 @@
+{
+ "channels": {
+  "default": "541",
+  "parts": [
+   [
+    "LM_PlainChip",
+    {
+     "after": "5412",
+     "below": "SetFocus(56)",
+     "click": "NotifyAll(script.lexmedia,live_tv_sheet)",
+     "id": "541",
+     "label": "$VAR[LM_TvTabName]",
+     "own": "true",
+     "then": "noop",
+     "tint": "$VAR[LM_Profile_surfaceHigh]"
+    }
+   ],
+   [
+    "LM_HeaderChip",
+    {
+     "after": "5432",
+     "before": "5431",
+     "below": "SetFocus(56)",
+     "click": "SendClick(28)",
+     "icon": "lexmedia/icons/Category.png",
+     "id": "543",
+     "label": "$VAR[LM_TvGroupName]",
+     "own": "true",
+     "step": "71.5",
+     "then": "noop",
+     "tint": "$VAR[LM_Profile_surfaceHigh]",
+     "visible": "true"
+    }
+   ]
+  ],
+  "row": "549",
+  "ways": [
+   [
+    "onup",
+    null,
+    "noop"
+   ],
+   [
+    "ondown",
+    "Integer.IsGreater(Container(56).NumItems,0)",
+    "56"
+   ],
+   [
+    "ondown",
+    null,
+    "noop"
+   ],
+   [
+    "onleft",
+    null,
+    "SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)"
+   ],
+   [
+    "onleft",
+    null,
+    "9000"
+   ],
+   [
+    "onright",
+    null,
+    "noop"
+   ]
+  ]
+ },
+ "guide": {
+  "default": "541",
+  "parts": [
+   [
+    "LM_PlainChip",
+    {
+     "after": "5412",
+     "below": "SetFocus(50)",
+     "click": "NotifyAll(script.lexmedia,live_tv_sheet)",
+     "id": "541",
+     "label": "$VAR[LM_TvTabName]",
+     "own": "true",
+     "then": "noop",
+     "tint": "$VAR[LM_Profile_surfaceHigh]"
+    }
+   ],
+   [
+    "LM_HeaderChip",
+    {
+     "after": "5432",
+     "before": "5431",
+     "below": "SetFocus(50)",
+     "click": "SendClick(28)",
+     "icon": "lexmedia/icons/Category.png",
+     "id": "543",
+     "label": "$VAR[LM_TvGroupName]",
+     "own": "true",
+     "step": "71.5",
+     "then": "noop",
+     "tint": "$VAR[LM_Profile_surfaceHigh]",
+     "visible": "true"
+    }
+   ],
+   [
+    "LM_RoundButton",
+    {
+     "click": "ActivateWindow(PVRGuideControls)",
+     "down": "50",
+     "group": "0",
+     "grown": "100",
+     "icon": "lexmedia/icons/SetSchedule.png",
+     "icon_size": "27",
+     "id": "544",
+     "inset": "16.5",
+     "next": "noop",
+     "place": "header",
+     "prev": "549",
+     "remember_bar": "false",
+     "rest": "$VAR[LM_Profile_surfaceHigh]",
+     "rest_ink": "$VAR[LM_Profile_text]",
+     "sink": "0",
+     "size": "60",
+     "then": "noop",
+     "up": "noop",
+     "visible": "true",
+     "where": "lm.at",
+     "width": "$PARAM[size]"
+    }
+   ]
+  ],
+  "row": "549",
+  "ways": [
+   [
+    "onup",
+    null,
+    "noop"
+   ],
+   [
+    "ondown",
+    "Integer.IsGreater(Container(50).NumItems,0)",
+    "50"
+   ],
+   [
+    "ondown",
+    null,
+    "noop"
+   ],
+   [
+    "onleft",
+    null,
+    "SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)"
+   ],
+   [
+    "onleft",
+    null,
+    "9000"
+   ],
+   [
+    "onright",
+    null,
+    "544"
+   ]
+  ]
+ },
+ "music": {
+  "default": "512",
+  "parts": [
+   [
+    "LM_HeaderChip",
+    {
+     "after": "5112",
+     "before": "5111",
+     "below": "SetFocus($VAR[LM_MusicBelow])",
+     "click": "NotifyAll(script.lexmedia,music_sheet|library)",
+     "icon": "lexmedia/icons/MusicNote.png",
+     "id": "511",
+     "label": "$LOCALIZE[31412]",
+     "own": "true",
+     "step": "48",
+     "then": "noop",
+     "tint": "$VAR[LM_Profile_surfaceHigh]",
+     "visible": "true"
+    }
+   ],
+   [
+    "LM_PlainChip",
+    {
+     "after": "5122",
+     "below": "SetFocus($VAR[LM_MusicBelow])",
+     "click": "NotifyAll(script.lexmedia,music_sheet|tab)",
+     "id": "512",
+     "label": "$VAR[LM_MusicTabName]",
+     "own": "true",
+     "then": "noop",
+     "tint": "$VAR[LM_Profile_surfaceHigh]"
+    }
+   ],
+   [
+    "LM_HeaderChip",
+    {
+     "after": "5132",
+     "before": "5131",
+     "below": "SetFocus($VAR[LM_MusicBelow])",
+     "click": "NotifyAll(script.lexmedia,music_sheet|sort)",
+     "icon": "$VAR[LM_SortIcon]",
+     "id": "513",
+     "label": "$LOCALIZE[31401]",
+     "own": "true",
+     "step": "71.5",
+     "then": "noop",
+     "tint": "$VAR[LM_Profile_surfaceHigh]",
+     "visible": "!String.StartsWith(Skin.String(music_sort),date) + ![$EXP[lm_music_plist]]"
+    }
+   ],
+   [
+    "LM_HeaderChip",
+    {
+     "after": "5102",
+     "before": "5101",
+     "below": "SetFocus($VAR[LM_MusicBelow])",
+     "click": "NotifyAll(script.lexmedia,music_sheet|sort)",
+     "icon": "$VAR[LM_SortIcon]",
+     "id": "510",
+     "label": "$LOCALIZE[31402]",
+     "own": "true",
+     "step": "71.5",
+     "then": "noop",
+     "tint": "$VAR[LM_Profile_surfaceHigh]",
+     "visible": "String.StartsWith(Skin.String(music_sort),date) + ![$EXP[lm_music_plist]]"
+    }
+   ],
+   [
+    "LM_RoundButton",
+    {
+     "click": "NotifyAll(script.lexmedia,music_all)",
+     "down": "SetFocus($VAR[LM_MusicBelow])",
+     "group": "0",
+     "grown": "100",
+     "icon": "lexmedia/icons/Shuffle.png",
+     "icon_size": "27",
+     "id": "514",
+     "inset": "16.5",
+     "next": "515",
+     "place": "header",
+     "prev": "519",
+     "remember_bar": "false",
+     "rest": "$VAR[LM_Profile_surfaceHigh]",
+     "rest_ink": "$VAR[LM_Profile_text]",
+     "sink": "0",
+     "size": "60",
+     "then": "noop",
+     "up": "noop",
+     "visible": "true",
+     "where": "lm.at",
+     "width": "$PARAM[size]"
+    }
+   ],
+   [
+    "LM_RoundButton",
+    {
+     "click": "NotifyAll(script.lexmedia,music_sheet|more)",
+     "down": "SetFocus($VAR[LM_MusicBelow])",
+     "group": "0",
+     "grown": "100",
+     "icon": "lexmedia/icons/MoreVert.png",
+     "icon_size": "27",
+     "id": "515",
+     "inset": "16.5",
+     "next": "noop",
+     "place": "header",
+     "prev": "514",
+     "remember_bar": "false",
+     "rest": "$VAR[LM_Profile_surfaceHigh]",
+     "rest_ink": "$VAR[LM_Profile_text]",
+     "sink": "0",
+     "size": "60",
+     "then": "noop",
+     "up": "noop",
+     "visible": "true",
+     "where": "lm.at",
+     "width": "$PARAM[size]"
+    }
+   ]
+  ],
+  "row": "519",
+  "ways": [
+   [
+    "onup",
+    null,
+    "noop"
+   ],
+   [
+    "ondown",
+    "$EXP[lm_music_plist] + Integer.IsGreater(Window(home).Property(lm.plist.count),0)",
+    "76"
+   ],
+   [
+    "ondown",
+    "$EXP[lm_music_plist]",
+    "noop"
+   ],
+   [
+    "ondown",
+    "$EXP[lm_tag_tracks]",
+    "51"
+   ],
+   [
+    "ondown",
+    "true",
+    "50"
+   ],
+   [
+    "onleft",
+    null,
+    "SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)"
+   ],
+   [
+    "onleft",
+    null,
+    "9000"
+   ],
+   [
+    "onright",
+    null,
+    "514"
+   ]
+  ]
+ },
+ "radio": {
+  "default": "521",
+  "parts": [
+   [
+    "LM_HeaderChip",
+    {
+     "after": "5212",
+     "before": "5211",
+     "below": "SetFocus($VAR[LM_RadioBelow])",
+     "click": "NotifyAll(script.lexmedia,music_sheet|library)",
+     "icon": "lexmedia/icons/Radio.png",
+     "id": "521",
+     "label": "$LOCALIZE[31411]",
+     "own": "true",
+     "step": "71.5",
+     "then": "noop",
+     "tint": "$VAR[LM_Profile_surfaceHigh]",
+     "visible": "true"
+    }
+   ],
+   [
+    "LM_HeaderChip",
+    {
+     "after": "5222",
+     "before": "5221",
+     "below": "SetFocus($VAR[LM_RadioBelow])",
+     "click": "NotifyAll(script.lexmedia,music_sheet|radio_sort)",
+     "icon": "$VAR[LM_RadioSortIcon]",
+     "id": "522",
+     "label": "$VAR[LM_RadioSortName]",
+     "own": "true",
+     "step": "71.5",
+     "then": "noop",
+     "tint": "$VAR[LM_Profile_surfaceHigh]",
+     "visible": "true"
+    }
+   ],
+   [
+    "LM_RoundButton",
+    {
+     "click": "NotifyAll(script.lexmedia,radio_view|50)",
+     "down": "SetFocus($VAR[LM_RadioBelow])",
+     "group": "0",
+     "grown": "100",
+     "icon": "lexmedia/icons/Dashboard.png",
+     "icon_size": "27",
+     "id": "523",
+     "inset": "16.5",
+     "next": "520",
+     "place": "header",
+     "prev": "529",
+     "remember_bar": "false",
+     "rest": "$VAR[LM_RadioTint_523]",
+     "rest_ink": "$VAR[LM_Profile_text]",
+     "sink": "0",
+     "size": "60",
+     "then": "noop",
+     "up": "noop",
+     "visible": "true",
+     "where": "lm.at",
+     "width": "$PARAM[size]"
+    }
+   ],
+   [
+    "LM_RoundButton",
+    {
+     "click": "NotifyAll(script.lexmedia,radio_view|51)",
+     "down": "SetFocus($VAR[LM_RadioBelow])",
+     "group": "0",
+     "grown": "100",
+     "icon": "lexmedia/icons/SetListAll.png",
+     "icon_size": "27",
+     "id": "520",
+     "inset": "16.5",
+     "next": "noop",
+     "place": "header",
+     "prev": "523",
+     "remember_bar": "false",
+     "rest": "$VAR[LM_RadioTint_520]",
+     "rest_ink": "$VAR[LM_Profile_text]",
+     "sink": "0",
+     "size": "60",
+     "then": "noop",
+     "up": "noop",
+     "visible": "true",
+     "where": "lm.at",
+     "width": "$PARAM[size]"
+    }
+   ]
+  ],
+  "row": "529",
+  "ways": [
+   [
+    "onup",
+    null,
+    "noop"
+   ],
+   [
+    "ondown",
+    "Control.IsVisible(51)",
+    "51"
+   ],
+   [
+    "ondown",
+    "!Control.IsVisible(51)",
+    "50"
+   ],
+   [
+    "onleft",
+    null,
+    "SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)"
+   ],
+   [
+    "onleft",
+    null,
+    "9000"
+   ],
+   [
+    "onright",
+    null,
+    "523"
+   ]
+  ]
+ },
+ "video": {
+  "default": "302",
+  "parts": [
+   [
+    "LM_HeaderChip",
+    {
+     "after": "3012",
+     "before": "3011",
+     "below": "50",
+     "click": "SetProperty(lm.sheet,library,home)",
+     "icon": "$VAR[LM_LibraryIcon]",
+     "id": "301",
+     "label": "$VAR[LM_LibraryName]",
+     "own": "false",
+     "step": "48",
+     "then": "ActivateWindow(1142)",
+     "tint": "$VAR[LM_Profile_surfaceHigh]",
+     "visible": "true"
+    }
+   ],
+   [
+    "LM_PlainChip",
+    {
+     "after": "3022",
+     "below": "50",
+     "click": "SetProperty(lm.sheet,tab,home)",
+     "id": "302",
+     "label": "$VAR[LM_TabName]",
+     "own": "false",
+     "then": "ActivateWindow(1142)",
+     "tint": "$VAR[LM_Profile_surfaceHigh]"
+    }
+   ],
+   [
+    "LM_HeaderChip",
+    {
+     "after": "3032",
+     "before": "3031",
+     "below": "50",
+     "click": "NotifyAll(script.lexmedia,filters)",
+     "icon": "lexmedia/icons/FilterAlt.png",
+     "id": "303",
+     "label": "$VAR[LM_FilterName]",
+     "own": "false",
+     "step": "71.5",
+     "then": "noop",
+     "tint": "$VAR[LM_FilterTint]",
+     "visible": "$EXP[lm_tab_browse] + !$EXP[lm_folders] + $EXP[lm_not_grouped]"
+    }
+   ],
+   [
+    "LM_HeaderChip",
+    {
+     "after": "3042",
+     "before": "3041",
+     "below": "50",
+     "click": "SetProperty(lm.sheet,sort,home)",
+     "icon": "$VAR[LM_SortIcon]",
+     "id": "304",
+     "label": "$VAR[LM_SortName]",
+     "own": "false",
+     "step": "71.5",
+     "then": "ActivateWindow(1142)",
+     "tint": "$VAR[LM_Profile_surfaceHigh]",
+     "visible": "$EXP[lm_tab_browse] + !$EXP[lm_folders] + $EXP[lm_not_grouped]"
+    }
+   ],
+   [
+    "LM_HeaderChip",
+    {
+     "after": "3052",
+     "before": "3051",
+     "below": "50",
+     "click": "SetProperty(lm.sheet,grouping,home)",
+     "icon": "lexmedia/icons/Category.png",
+     "id": "305",
+     "label": "$VAR[LM_GroupingName]",
+     "own": "false",
+     "step": "71.5",
+     "then": "ActivateWindow(1142)",
+     "tint": "$VAR[LM_Profile_surfaceHigh]",
+     "visible": "$EXP[lm_tab_browse]"
+    }
+   ],
+   [
+    "LM_RoundButton",
+    {
+     "click": "NotifyAll(script.lexmedia,shuffle|library)",
+     "down": "SetFocus($VAR[LM_BelowHeader])",
+     "group": "0",
+     "grown": "100",
+     "icon": "lexmedia/icons/Shuffle.png",
+     "icon_size": "27",
+     "id": "306",
+     "inset": "16.5",
+     "next": "307",
+     "place": "header",
+     "prev": "310",
+     "remember_bar": "true",
+     "rest": "$VAR[LM_Profile_surfaceHigh]",
+     "rest_ink": "$VAR[LM_Profile_text]",
+     "sink": "0",
+     "size": "60",
+     "then": "noop",
+     "up": "noop",
+     "visible": "true",
+     "where": "lm.at",
+     "width": "$PARAM[size]"
+    }
+   ],
+   [
+    "LM_RoundButton",
+    {
+     "click": "SetProperty(lm.sheet,more,home)",
+     "down": "SetFocus($VAR[LM_BelowHeader])",
+     "group": "0",
+     "grown": "100",
+     "icon": "lexmedia/icons/MoreVert.png",
+     "icon_size": "27",
+     "id": "307",
+     "inset": "16.5",
+     "next": "noop",
+     "place": "header",
+     "prev": "306",
+     "remember_bar": "true",
+     "rest": "$VAR[LM_Profile_surfaceHigh]",
+     "rest_ink": "$VAR[LM_Profile_text]",
+     "sink": "0",
+     "size": "60",
+     "then": "ActivateWindow(1142)",
+     "up": "noop",
+     "visible": "true",
+     "where": "lm.at",
+     "width": "$PARAM[size]"
+    }
+   ]
+  ],
+  "row": "310",
+  "ways": [
+   [
+    "onup",
+    null,
+    "noop"
+   ],
+   [
+    "ondown",
+    "$EXP[lm_all_hidden]",
+    "991"
+   ],
+   [
+    "ondown",
+    "$EXP[lm_tab_playlists] + Integer.IsGreater(Window(home).Property(lm.plist.count),0)",
+    "75"
+   ],
+   [
+    "ondown",
+    "$EXP[lm_tab_playlists]",
+    "noop"
+   ],
+   [
+    "ondown",
+    "$EXP[lm_folders] + Integer.IsGreater(Container(55).NumItems,0)",
+    "55"
+   ],
+   [
+    "ondown",
+    "$EXP[lm_folders]",
+    "noop"
+   ],
+   [
+    "ondown",
+    "$EXP[lm_library_empty]",
+    "992"
+   ],
+   [
+    "ondown",
+    "true",
+    "50"
+   ],
+   [
+    "onleft",
+    null,
+    "SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)"
+   ],
+   [
+    "onleft",
+    null,
+    "9000"
+   ],
+   [
+    "onright",
+    null,
+    "306"
+   ]
+  ]
+ }
+}

@@ -1082,4 +1082,165 @@
 			</control>
 		</definition>
 	</include>
+	<expression name="lm_header_weather">Weather.IsFetched + !String.IsEmpty(Weather.Plugin) + !Skin.HasSetting(no_weather)</expression>
+	<expression name="lm_header_clock">!Skin.HasSetting(no_clock)</expression>
+	<variable name="LM_HeaderStatusText">
+		<value condition="$EXP[lm_header_weather] + $EXP[lm_header_clock]">$INFO[Window(Weather).Property(Current.Temperature)]$INFO[System.TemperatureUnits]   $INFO[System.Time]</value>
+		<value condition="$EXP[lm_header_weather]">$INFO[Window(Weather).Property(Current.Temperature)]$INFO[System.TemperatureUnits]</value>
+		<value>$INFO[System.Time]</value>
+	</variable>
+	<include name="LM_HeaderStatus">
+		<description>The pill with the weather and the time, as wide as they are: its start, with the icon of the weather, then a disabled button that is only there for its width, so that the remote, the mouse and a finger all pass it by.</description>
+		<control type="grouplist">
+			<width>{{300}}</width>
+			<height>{{HEADER.height}}</height>
+			<orientation>horizontal</orientation>
+			<itemgap>{{-HEADER.overlap}}</itemgap>
+			<visible>$EXP[lm_header_weather] | $EXP[lm_header_clock]</visible>
+			<repeat c,room="('',HEADER.weather_room),('!',0)">
+			<control type="group">
+				<width>{{room + HEADER.overlap}}</width>
+				<height>{{HEADER.height}}</height>
+				<visible>[[c]]$EXP[lm_header_weather]</visible>
+				<control type="image">
+					<width>{{room + HEADER.cap}}</width>
+					<height>{{HEADER.height}}</height>
+					<texture border="{{20}},0,0,0" colordiffuse="lm_surfaceHigh">lexmedia/xml/chip_start.png</texture>
+				</control>
+				<repeat i="(1,) if room else ()">
+				<control type="image">
+					<left>{{HEADER.pad}}</left>
+					<top>{{(HEADER.height - HEADER.icon) / 2}}</top>
+					<width>{{HEADER.icon}}</width>
+					<height>{{HEADER.icon}}</height>
+					<aspectratio>keep</aspectratio>
+					<texture>$INFO[Weather.FanartCode,weather/small/,.png]</texture>
+				</control>
+				</repeat>
+			</control>
+			</repeat>
+			<control type="button" id="5290">
+				<width min="{{HEADER.cap + 20}}" max="{{260}}">auto</width>
+				<height>{{HEADER.height}}</height>
+				<font>lm_title</font>
+				<textcolor>lm_text</textcolor>
+				<disabledcolor>lm_text</disabledcolor>
+				<textoffsetx>{{HEADER.pad}}</textoffsetx>
+				<aligny>center</aligny>
+				<texturefocus border="{{HEADER.cap}},0,{{20}},0" colordiffuse="lm_surfaceHigh">lexmedia/xml/chip_end.png</texturefocus>
+				<texturenofocus border="{{HEADER.cap}},0,{{20}},0" colordiffuse="lm_surfaceHigh">lexmedia/xml/chip_end.png</texturenofocus>
+				<label>$VAR[LM_HeaderStatusText]</label>
+				<enable>false</enable>
+				<include content="LM_PageBack"/>
+			</control>
+		</control>
+	</include>
+	<repeat page="[*(LIBRARY_HEADS | TV_HEADS)]">
+	<set name="head" value="(LIBRARY_HEADS | TV_HEADS)[page]"/>
+	<set name="end" value="int(HEADER.right - HEADER.space - HEADER.right_part(len(head.buttons), text(HEADER.widest_status, 14) * 1.015))"/>
+	<include name="LM_Header_[[page]]">
+		<description>The header of a page with chips: its chips at the left, which scroll and fade where they go on; at the right the round buttons of the page and the pill with the weather and the time, which stays at the edge while the buttons make room for it.</description>
+		<control type="grouplist" id="[[head.group]]">
+			<left>{{HEADER.left}}</left>
+			<top>{{HEADER.top}}</top>
+			<width>{{end - HEADER.left}}</width>
+			<height>{{HEADER.height}}</height>
+			<orientation>horizontal</orientation>
+			<itemgap>{{-20}}</itemgap>
+			<defaultcontrol>[[head.default]]</defaultcontrol>
+			<onup>noop</onup>
+			<repeat when,to="head.down">
+			<repeat s="(1,) if when else ()">
+			<ondown condition="[[when]]">[[to]]</ondown>
+			</repeat>
+			<repeat s="() if when else (1,)">
+			<ondown>[[to]]</ondown>
+			</repeat>
+			</repeat>
+			<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
+			<onleft>9000</onleft>
+			<onright>[[head.right_to]]</onright>
+			<repeat id,style,icon,label,shown,tint,gap,click,then="head.chips">
+			<repeat s="(1,) if style == 'plain' else ()">
+			<include content="LM_PlainChip">
+				<param name="id">[[id]]</param>
+				<param name="after">[[id]]2</param>
+				<param name="label">[[label]]</param>
+				<param name="tint">[[tint]]</param>
+				<param name="own">[[head.own]]</param>
+				<param name="below">[[head.below]]</param>
+				<param name="click">[[click]]</param>
+				<param name="then">[[then]]</param>
+				<repeat f="(1,) if id == head.chips[0][0] else ()">
+				<param name="face">lexmedia/xml/pill40.png</param>
+				<param name="face_on">lexmedia/xml/chip_focus.png</param>
+				<param name="face_border">{{20}}</param>
+				<param name="ink_at">{{18}}</param>
+				</repeat>
+			</include>
+			</repeat>
+			<repeat s="(1,) if style == 'icon' else ()">
+			<include content="LM_HeaderChip">
+				<param name="id">[[id]]</param>
+				<param name="before">[[id]]1</param>
+				<param name="after">[[id]]2</param>
+				<param name="icon">[[icon]]</param>
+				<param name="label">[[label]]</param>
+				<param name="visible">[[shown]]</param>
+				<param name="tint">[[tint]]</param>
+				<param name="own">[[head.own]]</param>
+				<param name="below">[[head.below]]</param>
+				<param name="click">[[click]]</param>
+				<param name="then">[[then]]</param>
+				<repeat t="(1,) if gap else ()">
+				<param name="step">{{gap}}</param>
+				</repeat>
+			</include>
+			</repeat>
+			</repeat>
+		</control>
+		<control type="image">
+			<left>{{HEADER.left}}</left>
+			<top>{{HEADER.top}}</top>
+			<width>{{HEADER.fade}}</width>
+			<height>{{HEADER.height}}</height>
+			<texture colordiffuse="lm_background">lexmedia/fade_right.png</texture>
+			<visible>Container([[head.group]]).HasPrevious</visible>
+		</control>
+		<control type="image">
+			<left>{{end - HEADER.fade}}</left>
+			<top>{{HEADER.top}}</top>
+			<width>{{HEADER.fade}}</width>
+			<height>{{HEADER.height}}</height>
+			<texture flipx="true" colordiffuse="lm_background">lexmedia/fade_right.png</texture>
+			<visible>Container([[head.group]]).HasNext</visible>
+		</control>
+		<control type="grouplist">
+			<left>{{end}}</left>
+			<top>{{HEADER.top}}</top>
+			<width>{{HEADER.right - end}}</width>
+			<height>{{HEADER.height}}</height>
+			<orientation>horizontal</orientation>
+			<align>right</align>
+			<itemgap>{{HEADER.gap}}</itemgap>
+			<repeat id,icon,click,prev,next,then,rest="head.buttons">
+			<include content="LM_RoundButton">
+				<param name="id">[[id]]</param>
+				<param name="left">0</param>
+				<param name="top">0</param>
+				<param name="icon">lexmedia/icons/[[icon]].png</param>
+				<param name="rest">[[rest]]</param>
+				<param name="prev">[[prev]]</param>
+				<param name="next">[[next]]</param>
+				<param name="up">noop</param>
+				<param name="down">[[head.button_down]]</param>
+				<param name="remember_bar">[[head.remember_bar]]</param>
+				<param name="click">[[click]]</param>
+				<param name="then">[[then]]</param>
+			</include>
+			</repeat>
+			<include>LM_HeaderStatus</include>
+		</control>
+	</include>
+	</repeat>
 </includes>

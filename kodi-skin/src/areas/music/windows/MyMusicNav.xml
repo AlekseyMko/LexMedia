@@ -305,7 +305,7 @@
 					<onup>512</onup>
 					<ondown>51</ondown>
 				</control>
-				<include>LM_LibraryHead_music</include>
+				<include>LM_Header_music</include>
 			</control>
 		</control>
 		<include content="LM_SideMenu">

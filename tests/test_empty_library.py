@@ -146,7 +146,8 @@ def test_down_from_the_head_of_a_library_reaches_files(skin_built, true, place):
                 if holds(way.get("condition").replace(own[0], "true").replace(own[1], "false"), "true", *known)]
         assert [goes_to(skin_built, "Library", way.text, *known) for way in ways] == [place]
     assert value(skin_built, "Library", "LM_BelowHeader", *known) == place
-    head = next(group for group in includes.iter("control") if group.get("id") == "310")
+    shared = ET.parse(skin_built / "xml/Includes_LexMedia_Shared.xml").getroot()
+    head = next(group for group in shared.iter("control") if group.get("id") == "310")
     first = next(way.text for way in head.findall("ondown") if holds(way.get("condition"), "true", *known))
     assert first == place.split(",")[0]
     assert pill(library(skin_built), "992")["up"] == "302"

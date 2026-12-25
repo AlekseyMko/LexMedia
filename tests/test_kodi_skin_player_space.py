@@ -42,7 +42,7 @@ def test_root_tracks_toolbar_stays_above_the_scrolling_list(skin_built):
     folder = skin_built / "xml"
     music = ET.parse(folder / "MyMusicNav.xml")
     includes = ET.parse(folder / "Includes_LexMedia_Music.xml")
-    chips = next(group for group in music.iter("control") if any(node.text == "LM_LibraryHead_music" for node in group.findall("include")))
+    chips = next(group for group in music.iter("control") if any(node.text == "LM_Header_music" for node in group.findall("include")))
     list_group = next(group for group in music.iter("control") if group.find("control[@id='51']") is not None)
     collapse = includes.find("include[@name='LM_MusicPageSlide']/definition/animation")
     assert collapse.get("condition") == "$EXP[lm_page_down] + [$PARAM[when]]"

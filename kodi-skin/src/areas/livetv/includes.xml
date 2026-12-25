@@ -37,66 +37,6 @@
 	</variable>
 	</repeat>
 
-	<repeat page,below="('channels',TV_LIST),('guide',TV_GRID)">
-	<include name="LM_TvHead_[[page]]">
-		<description>The head of the Live TV pages: the chip of the page, which opens the sheet of Channels and Guide, the chip of the channel group, which opens Kodi's choice of groups, then the round buttons of the page at the right.</description>
-		<control type="grouplist" id="549">
-			<left>{{88}}</left>
-			<top>{{8}}</top>
-			<width>{{1040}}</width>
-			<height>{{40}}</height>
-			<orientation>horizontal</orientation>
-			<itemgap>{{-20}}</itemgap>
-			<defaultcontrol>541</defaultcontrol>
-			<onup>noop</onup>
-			<ondown condition="Integer.IsGreater(Container([[below]]).NumItems,0)">[[below]]</ondown>
-			<ondown>noop</ondown>
-			<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
-			<onleft>9000</onleft>
-			<onright>[[TV_GUIDE_BUTTONS[0][0] if page == 'guide' else 'noop']]</onright>
-			<repeat id,style,icon,label,click="TV_HEAD_CHIPS">
-			<repeat s="(1,) if style == 'plain' else ()">
-			<include content="LM_PlainChip">
-				<param name="id">[[id]]</param>
-				<param name="after">[[id]]2</param>
-				<param name="label">[[label]]</param>
-				<param name="own">true</param>
-				<param name="below">SetFocus([[below]])</param>
-				<param name="click">[[click]]</param>
-				<param name="then">noop</param>
-			</include>
-			</repeat>
-			<repeat s="(1,) if style == 'icon' else ()">
-			<include content="LM_HeaderChip">
-				<param name="id">[[id]]</param>
-				<param name="before">[[id]]1</param>
-				<param name="after">[[id]]2</param>
-				<param name="icon">[[icon]]</param>
-				<param name="label">[[label]]</param>
-				<param name="own">true</param>
-				<param name="below">SetFocus([[below]])</param>
-				<param name="click">[[click]]</param>
-				<param name="then">noop</param>
-			</include>
-			</repeat>
-			</repeat>
-		</control>
-		<repeat id,left,icon,click="TV_GUIDE_BUTTONS if page == 'guide' else ()">
-		<include content="LM_RoundButton">
-			<param name="id">[[id]]</param>
-			<param name="left">{{left}}</param>
-			<param name="top">{{8}}</param>
-			<param name="icon">lexmedia/icons/[[icon]].png</param>
-			<param name="prev">549</param>
-			<param name="next">noop</param>
-			<param name="up">noop</param>
-			<param name="down">[[below]]</param>
-			<param name="click">[[click]]</param>
-		</include>
-		</repeat>
-	</include>
-	</repeat>
-
 	<include name="LM_TvChannels">
 		<description>The TV channels in the window that Kodi shares with the radio: the list at the left, the selected channel with what is on at the right.</description>
 		<control type="group">
@@ -321,7 +261,7 @@
 					<label>$LOCALIZE[31183]</label>
 				</control>
 			</control>
-			<include>LM_TvHead_channels</include>
+			<include>LM_Header_channels</include>
 		</control>
 	</include>
 
@@ -468,7 +408,7 @@
 				<label>$LOCALIZE[31183]</label>
 			</control>
 		</control>
-		<include>LM_TvHead_guide</include>
+		<include>LM_Header_guide</include>
 	</include>
 	<variable name="LM_TvBlockFill">
 		<value condition="Control.HasFocus([[TV_GRID]])">$VAR[LM_FocusFill]</value>

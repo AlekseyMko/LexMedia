@@ -303,10 +303,14 @@
 		</definition>
 	</include>
 	<include name="LM_PlainChip">
-		<description>The chip of the tabs, which has no icon: the first 16 dp of the button are clear, so it starts 16 dp earlier.</description>
+		<description>The chip of the tabs, which has no icon: the first 16 dp of the button are clear, so it starts 16 dp earlier. At the start of a row it is given a whole pill instead.</description>
 		<param name="tint">lm_surfaceHigh</param>
 		<param name="own">false</param>
 		<param name="below">noop</param>
+		<param name="face">lexmedia/xml/chip_plain.png</param>
+		<param name="face_on">lexmedia/xml/chip_on_plain.png</param>
+		<param name="face_border">{{36}},0,{{20}},0</param>
+		<param name="ink_at">{{34}}</param>
 		<definition>
 			<control type="button" id="$PARAM[id]">
 				<width min="{{40}}" max="{{420}}">auto</width>
@@ -314,10 +318,10 @@
 				<font>lm_title</font>
 				<textcolor>lm_text</textcolor>
 				<focusedcolor>$VAR[LM_FocusInk]</focusedcolor>
-				<textoffsetx>{{34}}</textoffsetx>
+				<textoffsetx>$PARAM[ink_at]</textoffsetx>
 				<aligny>center</aligny>
-				<texturefocus border="{{36}},0,{{20}},0" colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/chip_on_plain.png</texturefocus>
-				<texturenofocus border="{{36}},0,{{20}},0" colordiffuse="$PARAM[tint]">lexmedia/xml/chip_plain.png</texturenofocus>
+				<texturefocus border="$PARAM[face_border]" colordiffuse="$VAR[LM_FocusFill]">$PARAM[face_on]</texturefocus>
+				<texturenofocus border="$PARAM[face_border]" colordiffuse="$PARAM[tint]">$PARAM[face]</texturenofocus>
 				<label>$PARAM[label]</label>
 				<include content="LM_PageBack"/>
 				<onup>noop</onup>
@@ -377,76 +381,6 @@
 		<value condition="Control.IsVisible([[view]])">lm_accentRest</value>
 		<value>lm_surfaceHigh</value>
 	</variable>
-	</repeat>
-	<repeat kind="HEAD_KINDS">
-	<include name="LM_LibraryHead_[[kind]]">
-		<description>The head of every library page: the picker chip, the chips of the library's type, then the buttons of its type at the right.</description>
-		<set name="group" value="HEAD_GROUPS[kind][0]"/>
-		<control type="grouplist" id="[[group]]">
-			<left>{{88}}</left>
-			<top>{{8}}</top>
-			<width>{{1040}}</width>
-			<height>{{40}}</height>
-			<orientation>horizontal</orientation>
-			<itemgap>{{-20}}</itemgap>
-			<defaultcontrol>[[HEAD_GROUPS[kind][1] ]]</defaultcontrol>
-			<onup>noop</onup>
-			<repeat when,to="HEAD_DOWN[kind]">
-			<ondown condition="[[when]]">[[to]]</ondown>
-			</repeat>
-			<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
-			<onleft>9000</onleft>
-			<onright>[[HEAD_BUTTONS[kind][0][0] ]]</onright>
-			<repeat id,style,icon,label,shown,tint,gap,click,then="HEAD_CHIPS[kind]">
-			<repeat s="(1,) if style == 'plain' else ()">
-			<include content="LM_PlainChip">
-				<param name="id">[[id]]</param>
-				<param name="after">[[id]]2</param>
-				<param name="label">[[label]]</param>
-				<param name="tint">[[tint]]</param>
-				<param name="own">[[HEAD_GROUPS[kind][2] ]]</param>
-				<param name="below">[[HEAD_BELOW[kind] ]]</param>
-				<param name="click">[[click]]</param>
-				<param name="then">[[then]]</param>
-			</include>
-			</repeat>
-			<repeat s="(1,) if style == 'icon' else ()">
-			<include content="LM_HeaderChip">
-				<param name="id">[[id]]</param>
-				<param name="before">[[id]]1</param>
-				<param name="after">[[id]]2</param>
-				<param name="icon">[[icon]]</param>
-				<param name="label">[[label]]</param>
-				<param name="visible">[[shown]]</param>
-				<param name="tint">[[tint]]</param>
-				<param name="own">[[HEAD_GROUPS[kind][2] ]]</param>
-				<param name="below">[[HEAD_BELOW[kind] ]]</param>
-				<param name="click">[[click]]</param>
-				<param name="then">[[then]]</param>
-				<repeat t="(1,) if gap else ()">
-				<param name="step">{{gap}}</param>
-				</repeat>
-			</include>
-			</repeat>
-			</repeat>
-		</control>
-		<repeat id,left,icon,click,prev,next,down,then,rest="HEAD_BUTTONS[kind]">
-		<include content="LM_RoundButton">
-			<param name="id">[[id]]</param>
-			<param name="left">{{left}}</param>
-			<param name="top">{{8}}</param>
-			<param name="icon">lexmedia/icons/[[icon]].png</param>
-			<param name="rest">[[rest]]</param>
-			<param name="prev">[[prev]]</param>
-			<param name="next">[[next]]</param>
-			<param name="up">noop</param>
-			<param name="down">[[down]]</param>
-			<param name="remember_bar">[["true" if kind == "video" else "false"]]</param>
-			<param name="click">[[click]]</param>
-			<param name="then">[[then]]</param>
-		</include>
-		</repeat>
-	</include>
 	</repeat>
 	<variable name="LM_PlaceholderCard">
 		<value condition="!String.IsEmpty(ListItem.Property(plist))">lexmedia/icons/PlaylistPlay.png</value>

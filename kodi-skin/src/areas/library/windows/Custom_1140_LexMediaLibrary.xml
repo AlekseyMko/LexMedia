@@ -483,7 +483,7 @@
 					<param name="visible">true</param>
 				</include>
 			</control>
-			<include>LM_LibraryHead_video</include>
+			<include>LM_Header_video</include>
 		</control>
 		<include content="LM_BackStep">
 			<param name="menu">ActivateWindow(Home)</param>
