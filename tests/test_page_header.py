@@ -164,10 +164,11 @@ def test_the_header_is_drawn_over_the_page_and_takes_the_pointer_first(page, edi
         assert order.index("5291") < order.index("9980")
 
 
-@pytest.mark.parametrize("file", [PAGE, EDITOR, "Custom_1143_LexMediaPlaylist.xml", "MyMusicNav.xml"])
-def test_there_is_one_way_back_in_a_window(skin_built, file):
+@pytest.mark.parametrize("file, arrows", [(PAGE, 1), (EDITOR, 1), ("Custom_1143_LexMediaPlaylist.xml", 1), ("MyPlaylist.xml", 1), ("MyVideoNav.xml", 1), ("MyMusicNav.xml", 2)])
+def test_there_is_one_way_back_in_a_window(skin_built, file, arrows):
+    """The music window shows Files too, whose arrow goes another way: test_root_headers.py holds that the two are never there together."""
     root = window(skin_built, file)
-    assert [one.get("id") for one in root.iter("control")].count("9980") == 1
+    assert [one.get("id") for one in root.iter("control")].count("9980") == arrows
 
 
 def test_everything_that_names_the_arrow_finds_it(skin_built, page):

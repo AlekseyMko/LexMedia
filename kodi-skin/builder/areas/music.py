@@ -7,7 +7,9 @@ from .shared import Back, Button, CoverPlace, Head
 FONTS = {"lm_music_bar": ("bodyLarge", 1.06, {"drawn": "Bold"}), "lm_music_title": ("headlineMedium", 1), "lm_music_row": ("labelLarge", 1.013, {"drawn": "Bold"}), "lm_music_lyrics": ("titleLarge", 1, {"drawn": "Regular", "size": 54})}
 HEADS = {"music_page": Head(name="$VAR[LM_MusicPageName]", below="SetFocus($VAR[LM_MusicPageBelow])", back=Back(click="LexMedia(music_back)"),
                            buttons=(Button(618, "PlayArrow", "LexMedia(music_play,ordered)", shown="$EXP[lm_folder_grid]"),
-                                    Button(619, "Shuffle", "LexMedia(music_play,shuffled)", shown="$EXP[lm_folder_grid]")))}
+                                    Button(619, "Shuffle", "LexMedia(music_play,shuffled)", shown="$EXP[lm_folder_grid]"))),
+         "playing": Head(name="$LOCALIZE[31944]", below="SetFocus($VAR[LM_NowBelow])", back=Back(click="Action(Back)", left="noop"), status=False,
+                         buttons=(Button(709, "MoreVert", "LexMedia(music_sheet,now)", enabled="!$EXP[lm_idle]"),))}
 BAR, BAR_GAP, BARS = 5.13, 1.3, 18
 COVER = CoverPlace()
 HEAD = COVER.list_top

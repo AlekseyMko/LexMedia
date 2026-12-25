@@ -20,6 +20,11 @@
 	<expression name="lm_bar">Player.HasAudio | [$EXP[lm_idle] + $EXP[lm_listening_here]]</expression>
 	<expression name="lm_bar_radio">PVR.IsPlayingRadio | $EXP[lm_idle_radio]</expression>
 	<expression name="lm_still">Player.Paused | $EXP[lm_idle]</expression>
+	<expression name="lm_now_seeks">Player.HasAudio + !PVR.IsPlayingRadio + Integer.IsGreater(Player.Duration(secs),0)</expression>
+	<variable name="LM_NowBelow">
+		<value condition="$EXP[lm_now_seeks]">701</value>
+		<value>704</value>
+	</variable>
 	<expression name="lm_queue_behind">Integer.IsGreater(Playlist.Length(music),0)</expression>
 	<expression name="lm_queue_waits">[PVR.IsPlayingRadio | $EXP[lm_idle]] + !String.IsEmpty(Window(home).Property(lm.queue.place))</expression>
 	<expression name="lm_no_lyrics">String.IsEmpty(MusicPlayer.Lyrics) + String.IsEmpty(Window(home).Property(lm.lyrics))</expression>
@@ -188,7 +193,7 @@
 		<value>lm_textMuted</value>
 	</variable>
 	</repeat>
-	<repeat id="(510,511,512,513,514,515,520,604,703,704,705,709,712,811,812,912) + language_ids(605,608,610)">
+	<repeat id="(510,511,512,513,514,515,520,604,703,704,705,811,812,912) + language_ids(605,608,610)">
 	<variable name="LM_MusicInk_[[id]]">
 		<value condition="Control.HasFocus([[id]])">$VAR[LM_FocusInk]</value>
 		<value>lm_text</value>

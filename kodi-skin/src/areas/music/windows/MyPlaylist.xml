@@ -188,6 +188,7 @@
 						<texturefocus/>
 						<texturenofocus/>
 						<label/>
+						<onup condition="$EXP[lm_idle]">9980</onup>
 						<onup>709</onup>
 						<ondown>704</ondown>
 						<onleft>Seek(-10)</onleft>
@@ -254,7 +255,7 @@
 					</control>
 				</control>
 
-				<repeat id,x,y,size,glyph,icon,click,up,down,prev,next,shown,enabled,on="(709,1176,187.3,48,24,'lexmedia/icons/MoreVert.png','LexMedia(music_sheet,now)',712,701,704,'noop','true','!$EXP[lm_idle]','false'),(702,759.3,420.7,46,22,'lexmedia/icons/Shuffle.png','LexMedia(music_shuffle)',701,707,'noop',703,'!$EXP[lm_bar_radio]','true','Playlist.IsRandom(music)'),(703,813.3,415.3,56,28,'lexmedia/icons/SkipPrevious.png','PlayerControl(Previous)',701,707,702,704,'true','PVR.IsPlayingRadio | ![$EXP[lm_queue_first] | $EXP[lm_idle_radio]]','false'),(705,957.3,415.3,56,28,'lexmedia/icons/SkipNext.png','PlayerControl(Next)',701,708,704,706,'true','PVR.IsPlayingRadio | ![$EXP[lm_queue_last] | $EXP[lm_idle_radio]]','false'),(706,1021.3,420.7,46,22,'$VAR[LM_RepeatIcon]','PlayerControl(Repeat)',701,708,705,709,'!$EXP[lm_bar_radio]','true','Playlist.IsRepeat(music) | Playlist.IsRepeatOne(music)'),(707,859.3,487.3,46,22,'lexmedia/icons/Lyrics.png','','704','queue','noop',708,'!$EXP[lm_bar_radio]','true','!String.IsEmpty(Window(home).Property(lm.lyrics))'),(708,921.3,487.3,46,22,'lexmedia/icons/QueueMusic.png','',704,'queue',707,'noop','true','true','false')">
+				<repeat id,x,y,size,glyph,icon,click,up,down,prev,next,shown,enabled,on="(702,759.3,420.7,46,22,'lexmedia/icons/Shuffle.png','LexMedia(music_shuffle)',701,707,'noop',703,'!$EXP[lm_bar_radio]','true','Playlist.IsRandom(music)'),(703,813.3,415.3,56,28,'lexmedia/icons/SkipPrevious.png','PlayerControl(Previous)',701,707,702,704,'true','PVR.IsPlayingRadio | ![$EXP[lm_queue_first] | $EXP[lm_idle_radio]]','false'),(705,957.3,415.3,56,28,'lexmedia/icons/SkipNext.png','PlayerControl(Next)',701,708,704,706,'true','PVR.IsPlayingRadio | ![$EXP[lm_queue_last] | $EXP[lm_idle_radio]]','false'),(706,1021.3,420.7,46,22,'$VAR[LM_RepeatIcon]','PlayerControl(Repeat)',701,708,705,'noop','!$EXP[lm_bar_radio]','true','Playlist.IsRepeat(music) | Playlist.IsRepeatOne(music)'),(707,859.3,487.3,46,22,'lexmedia/icons/Lyrics.png','','704','queue','noop',708,'!$EXP[lm_bar_radio]','true','!String.IsEmpty(Window(home).Property(lm.lyrics))'),(708,921.3,487.3,46,22,'lexmedia/icons/QueueMusic.png','',704,'queue',707,'noop','true','true','false')">
 				<control type="group">
 					<left>{{x}}</left>
 					<top>{{y}}</top>
@@ -299,7 +300,7 @@
 						<repeat r="(1,) if id == 707 else ()">
 						<onback condition="!String.IsEmpty(Window(home).Property(lm.lyrics))">704</onback>
 						</repeat>
-						<repeat act,when="((click,'true'),) if id in (702, 709) else ((click,'Player.HasAudio'),({703: 'LexMedia(music_resume,-1)', 705: 'LexMedia(music_resume,1)', 706: 'LexMedia(music_repeat)'}[id],'$EXP[lm_idle]')) if click else (('SetProperty(lm.lyrics,1,home)','String.IsEmpty(Window(home).Property(lm.lyrics)) + !String.IsEmpty(MusicPlayer.Lyrics)'),('SetFocus(7061)','String.IsEmpty(Window(home).Property(lm.lyrics)) + !String.IsEmpty(MusicPlayer.Lyrics)'),('ClearProperty(lm.lyrics,home)','!String.IsEmpty(Window(home).Property(lm.lyrics))')) if id == 707 else (('SetFocus(50)','!$EXP[lm_queue_waits] + Integer.IsGreater(Container(50).NumItems,0)'),('SetFocus(50,$INFO[Window(home).Property(lm.queue.at)],absolute)','$EXP[lm_queue_waits] + Integer.IsGreater(Container(50).NumItems,0)'),('SetFocus(911)','!Integer.IsGreater(Container(50).NumItems,0)'))">
+						<repeat act,when="((click,'true'),) if id == 702 else ((click,'Player.HasAudio'),({703: 'LexMedia(music_resume,-1)', 705: 'LexMedia(music_resume,1)', 706: 'LexMedia(music_repeat)'}[id],'$EXP[lm_idle]')) if click else (('SetProperty(lm.lyrics,1,home)','String.IsEmpty(Window(home).Property(lm.lyrics)) + !String.IsEmpty(MusicPlayer.Lyrics)'),('SetFocus(7061)','String.IsEmpty(Window(home).Property(lm.lyrics)) + !String.IsEmpty(MusicPlayer.Lyrics)'),('ClearProperty(lm.lyrics,home)','!String.IsEmpty(Window(home).Property(lm.lyrics))')) if id == 707 else (('SetFocus(50)','!$EXP[lm_queue_waits] + Integer.IsGreater(Container(50).NumItems,0)'),('SetFocus(50,$INFO[Window(home).Property(lm.queue.at)],absolute)','$EXP[lm_queue_waits] + Integer.IsGreater(Container(50).NumItems,0)'),('SetFocus(911)','!Integer.IsGreater(Container(50).NumItems,0)'))">
 						<onclick condition="[[when]]">[[act]]</onclick>
 						</repeat>
 					</control>
@@ -333,8 +334,7 @@
 						<texturefocus colordiffuse="$VAR[LM_FocusFill]">lexmedia/circle.png</texturefocus>
 						<texturenofocus/>
 						<label/>
-						<onup condition="$EXP[lm_idle]">712</onup>
-						<onup condition="PVR.IsPlayingRadio">709</onup>
+						<onup condition="$EXP[lm_idle]">9980</onup>
 						<onup>701</onup>
 						<ondown>708</ondown>
 						<onleft>703</onleft>
@@ -363,34 +363,7 @@
 					</control>
 				</control>
 
-				<control type="group">
-					<left>{{12}}</left>
-					<top>{{8}}</top>
-					<width>{{48}}</width>
-					<height>{{48}}</height>
-					<animation effect="zoom" start="100" end="105" time="120" tween="cubic" easing="out" center="auto" condition="Control.HasFocus(712) + ![$EXP[lm_pointer]]">Conditional</animation>
-					<control type="button" id="712">
-						<width>{{48}}</width>
-						<height>{{48}}</height>
-						<texturefocus colordiffuse="$VAR[LM_FocusFill]">lexmedia/circle.png</texturefocus>
-						<texturenofocus/>
-						<label/>
-						<onup>noop</onup>
-						<ondown condition="$EXP[lm_idle]">704</ondown>
-						<ondown>709</ondown>
-						<onleft>noop</onleft>
-						<onright condition="$EXP[lm_idle]">704</onright>
-						<onright>709</onright>
-						<onclick>Action(Back)</onclick>
-					</control>
-					<control type="image">
-						<left>{{11}}</left>
-						<top>{{11}}</top>
-						<width>{{26}}</width>
-						<height>{{26}}</height>
-						<texture colordiffuse="$VAR[LM_MusicInk_712]">lexmedia/icons/KeyboardArrowDown.png</texture>
-					</control>
-				</control>
+				<include>LM_Header_playing</include>
 
 				<control type="group" id="7100">
 					<top>{{720}}</top>
@@ -675,6 +648,7 @@
 					</control>
 				</control>
 			</control>
+			<include>LM_HeaderStatusAlone</include>
 		</control>
 	</controls>
 </window>
