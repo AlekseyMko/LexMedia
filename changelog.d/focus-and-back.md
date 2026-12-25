@@ -1,0 +1,3 @@
+- Edit details also asks about unsaved changes when you leave it through the bar of what plays.
+- Back on a phone remote, a gamepad or a TV remote over HDMI takes the same steps in the library as Back on other remotes: to the top of a long grid, then to the menu, instead of closing the page at once.
+- Right in the open side menu of the file manager leads back to the files.

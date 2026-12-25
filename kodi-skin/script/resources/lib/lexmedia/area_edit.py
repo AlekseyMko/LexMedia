@@ -147,7 +147,7 @@ def edit_save(_=""):
 
 
 def edit_leave(where=""):
-    """Back, Home or an entry of the side menu, which is clicked again, out of the editor. Changes that are not saved go only after a yes."""
+    """Back, Home or an entry of the side menu or a button of the bar, which is clicked again, out of the editor. Changes that are not saved go only after a yes."""
     if kodi.home().getProperty("lm.ed.saving") or not LOCK.acquire(blocking=False):
         return
     try:

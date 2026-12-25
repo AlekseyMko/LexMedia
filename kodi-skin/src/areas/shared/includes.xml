@@ -60,8 +60,9 @@
 		</definition>
 	</include>
 	<include name="LM_PageBack">
-		<description>Back that comes as an action (Kodi's own keys, a gamepad, a phone) goes the way of the Back key on the page of a title, one page down the pile, and in the editor, which asks about changes. Kodi asks only the control with the focus, so every one there has this. Some are in other windows too, where Back stays as it is.</description>
+		<description>Back that comes as an action (Kodi's own keys, a gamepad, a phone) goes the way of the Back key in the library, step by step, on the page of a title, one page down the pile, and in the editor, which asks about changes. Kodi asks only the control with the focus, so every one there has this. Some are in other windows too, where Back stays as it is.</description>
 		<definition>
+			<onback condition="Window.IsActive(1140)">9990</onback>
 			<onback condition="Window.IsActive(1141)">9990</onback>
 			<onback condition="Window.IsActive(1144)">9990</onback>
 		</definition>
@@ -393,7 +394,7 @@
 					<onleft>SetProperty(lm.menu,open,home)</onleft>
 					<onright>SetProperty(lm.menu.last,$PARAM[id],home)</onright>
 					<onright>SetProperty(lm.menu.last.in,$INFO[Window.Property(xmlfile)],home)</onright>
-					<onright>5000</onright>
+					<onright>$PARAM[content]</onright>
 				</control>
 				<control type="image">
 					<left>{{12}}</left>
@@ -459,11 +460,13 @@
 	<repeat digits="ORDERS">
 	<include name="LM_MenuLibs_[[digits]]">
 		<description>Library shortcuts replace Libraries and follow the library order. Without shortcuts, Libraries includes Radio. Live TV and Favourites follow the libraries before Search. Up and Down skip hidden entries.</description>
+		<param name="content">5000</param>
 		<param name="home">ActivateWindow(Home)</param>
 		<param name="libraries">ActivateWindow(1140)</param>
 		<param name="search">ActivateWindow(1107)</param>
 		<definition>
 			<include content="LM_MenuItem">
+				<param name="content">$PARAM[content]</param>
 				<param name="group">9101</param>
 				<param name="id">9001</param>
 				<param name="current">$EXP[lm_section_9001]</param>
@@ -495,6 +498,7 @@
 				<param name="top2">ClearProperty(lm.home.pick,home)</param>
 			</include>
 			<include content="LM_MenuItem">
+				<param name="content">$PARAM[content]</param>
 				<param name="group">9102</param>
 				<param name="id">9002</param>
 				<param name="visible">$EXP[lm_bar]</param>
@@ -517,6 +521,7 @@
 				<param name="click">noop</param>
 			</include>
 			<include content="LM_MenuItem">
+				<param name="content">$PARAM[content]</param>
 				<param name="group">9103</param>
 				<param name="id">9003</param>
 				<param name="visible">Skin.HasSetting(no_menu_libraries)</param>
@@ -538,6 +543,7 @@
 			</include>
 			<repeat at,entry="[*enumerate(menu_libraries(digits))]">
 			<include content="LM_MenuItem">
+				<param name="content">$PARAM[content]</param>
 				<param name="group">[[entry[1] + 100]]</param>
 				<param name="id">[[entry[1] ]]</param>
 				<param name="visible">$EXP[lm_menulib_[[entry[0] ]]]</param>
@@ -595,6 +601,7 @@
 			</include>
 			</repeat>
 			<include content="LM_MenuItem">
+				<param name="content">$PARAM[content]</param>
 				<param name="group">9104</param>
 				<param name="id">9004</param>
 				<param name="visible">$EXP[lm_menu_live_tv]</param>
@@ -619,6 +626,7 @@
 				<param name="u7to">9001</param>
 			</include>
 			<include content="LM_MenuItem">
+				<param name="content">$PARAM[content]</param>
 				<param name="group">9107</param>
 				<param name="id">9007</param>
 				<param name="visible">$EXP[lm_menu_favourites]</param>
@@ -642,6 +650,7 @@
 				<param name="u7to">9001</param>
 			</include>
 			<include content="LM_MenuItem">
+				<param name="content">$PARAM[content]</param>
 				<param name="group">9105</param>
 				<param name="id">9005</param>
 				<param name="current">$EXP[lm_section_9005]</param>
@@ -671,6 +680,7 @@
 				<param name="u8to">9001</param>
 			</include>
 			<include content="LM_MenuItem">
+				<param name="content">$PARAM[content]</param>
 				<param name="group">9108</param>
 				<param name="id">9008</param>
 				<param name="current">$EXP[lm_section_9008]</param>
@@ -681,6 +691,7 @@
 				<param name="click">LexMedia(files)</param>
 			</include>
 			<include content="LM_MenuItem">
+				<param name="content">$PARAM[content]</param>
 				<param name="group">9106</param>
 				<param name="id">9006</param>
 				<param name="current">$EXP[lm_section_9006]</param>
@@ -878,6 +889,7 @@
 					<ondown>9010</ondown>
 					<repeat digits="ORDERS">
 					<include content="LM_MenuLibs_[[digits]]" condition="[[order_when(digits)]]">
+						<param name="content">$PARAM[content]</param>
 						<param name="home">$PARAM[home]</param>
 						<param name="libraries">$PARAM[libraries]</param>
 						<param name="search">$PARAM[search]</param>

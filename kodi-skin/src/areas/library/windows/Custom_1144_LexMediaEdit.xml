@@ -268,8 +268,6 @@
 			<onfocus condition="String.IsEmpty(Window(home).Property(lm.ed.saving)) + String.IsEmpty(Window(home).Property(lm.ed.dirty)) + String.IsEqual(Window(home).Property(lm.menu),open)">ActivateWindow(Home)</onfocus>
 			<onfocus condition="String.IsEmpty(Window(home).Property(lm.ed.saving)) + String.IsEmpty(Window(home).Property(lm.ed.dirty)) + !String.IsEqual(Window(home).Property(lm.menu),open)">Action(Back)</onfocus>
 		</control>
-		<include content="LM_SideMenu">
-			<param name="content">1400</param>
-		</include>
+		<include content="LM_SideMenu"/>
 	</controls>
 </window>

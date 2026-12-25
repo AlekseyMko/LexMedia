@@ -171,6 +171,27 @@ def test_every_entry_of_the_side_menu_asks_before_it_does_anything(window, left)
         assert question[0] not in without_a_change and len(without_a_change) > 3 and without_a_change == [way for way in does(*left) if way != question[0]], number
 
 
+SONG = ("Player.HasMedia", "Player.HasAudio", "Integer.IsGreater(Playlist.Length(music),0)")
+NO_LYRICS = "String.IsEmpty(MusicPlayer.Lyrics)"
+
+
+@pytest.mark.parametrize("plays, leaving", [
+    pytest.param(SONG, {"8000", "8007", "8008"}, id="song with lyrics"), pytest.param((*SONG, NO_LYRICS), {"8000", "8008"}, id="song without lyrics"),
+    pytest.param((*SONG, NO_LYRICS, "PVR.IsPlayingRadio"), {"8000", "8008"}, id="station")])
+def test_the_buttons_of_the_bar_that_lead_out_ask_before_they_do_anything(skin_built, plays, leaving):
+    from test_kodi_skin_next_episode import window
+    from test_listening_bar_skin import clicks
+
+    bar = window(skin_built, "Custom_1144_LexMediaEdit.xml").find(".//control[@id='8100']")
+    buttons = {one.get("id"): one for one in bar.iter("control") if one.get("type") == "button"}
+    assert set(buttons) == {str(number) for number in range(8000, 8009)}
+    usual = {number: clicks(button, EDITOR, CLEAN, *plays) for number, button in buttons.items()}
+    assert {number for number, does in usual.items() if any(way.startswith("ActivateWindow") for way in does)} == leaving
+    for number, button in buttons.items():
+        assert clicks(button, *plays) == usual[number], "in other windows nothing is asked"
+        assert clicks(button, EDITOR, *plays) == (["NotifyAll(script.lexmedia,edit_leave|select)"] if number in leaving else usual[number]), number
+
+
 def test_after_a_yes_the_entry_does_what_it_was_chosen_for(editor):
     editor.type("title", "Other")
     editor.edit.COMMANDS["edit_leave"]("select")

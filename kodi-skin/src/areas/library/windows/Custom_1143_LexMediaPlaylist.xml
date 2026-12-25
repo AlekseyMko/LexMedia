@@ -344,8 +344,6 @@
 			<onfocus condition="!$EXP[lm_pl_editing] + !String.IsEqual(Window(home).Property(lm.menu),open)">Action(Back)</onfocus>
 			</control>
 		</control>
-		<include content="LM_SideMenu">
-			<param name="content">1300</param>
-		</include>
+		<include content="LM_SideMenu"/>
 	</controls>
 </window>
