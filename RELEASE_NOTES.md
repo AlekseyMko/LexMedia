@@ -1,32 +1,28 @@
-LexMedia 0.3.0 brings its own keys for the remote, opens large libraries quickly and lets an episode play to its last picture. Settings are easier to walk through, and many details in the player, music and search are fixed.
+LexMedia 0.3.0 brings its own keys for the remote, opens large libraries quickly and lets an episode play to its last picture.
 
 ## Thank you, @Xitee1
 
-[@Xitee1](https://github.com/Xitee1) again tested on a real TV box and wrote part of this release: search in Kodi's music library, the visualization and track information in the music view, and many fixes to focus, labels and dialogs. Most of the other fixes began with their reports too. Thank you!
+[@Xitee1](https://github.com/Xitee1) again tested on a real TV box and wrote part of this release: search in Kodi's music library, the visualization and track information in the music view, and many fixes to focus, labels and dialogs. Many of the other fixes began with their reports. Thank you!
 
 ## What's new
 
-- **Keys for your remote.** LexMedia brings its own keys and asks once whether you want them or Kodi's. With them OK pauses a video, and Up and Down open the player menu. There is no `lexmedia.xml` to copy any more. You can switch at any time under Settings > Controls > Player buttons.
-- **Back ends a video.** Whichever keys you use, Back now stops the video, and it goes on from there next time. Before, it kept playing unseen.
-- **Next episode.** An episode plays to its last picture. Then the next one follows, or a page offers it, depending on "Continue to next episode".
-- **Large music libraries.** Artists, Albums, Tracks and Genres open in one to three seconds instead of about 15, in a test with 28,000 songs and a processor slowed down to the speed of a TV box. LexMedia also needs much less memory with such a library.
-- **Long playlists.** Play and Shuffle take the whole playlist, not only its first 500 items, and it starts much sooner.
+- **Keys for your remote.** LexMedia comes with its own keys and asks once whether you want them or Kodi's. With them OK pauses a video, and Up and Down open the player menu. You can switch at any time under Settings > Controls > Player buttons.
+- **Back stops a video.** It goes on from the same place next time. Before, the video kept playing unseen. Live TV still plays on while you are in its channels or guide.
+- **Next episode.** An episode plays to its last picture. Then the next one starts, or a page offers it, depending on **Continue to next episode**.
+- **Large libraries.** Artists, Albums, Tracks and Genres open in one to three seconds instead of about 15, in a test with 28,000 songs and a processor slowed down to the speed of a TV box. Long playlists play whole and start much sooner.
 - **New libraries.** The first films and shows appear as soon as the scan ends. Before, you had to start Kodi again.
-- **Search.** Finds artists, albums and tracks in Kodi's music library, ignores accents, case and punctuation, and takes title and artist in any order. Results show what you have watched.
+- **Search.** Finds artists too, ignores accents, case and punctuation, and takes title and artist in any order. Results show what you have watched.
 - **What you heard last.** The player bar stays in Music and Radio with the last song or station, also after a film and after a restart. Play goes on where you stopped.
 - **Settings.** Two levels side by side: Right goes deeper, Left goes back to the row you came from.
-- **Interface in 4K.** The buttons of the player menu no longer lie over each other when the screen switches to the resolution of the film.
-- **Profiles.** With "Ask for a profile" on, Kodi asks once after its start. Before, nobody got past the question.
-- **Light themes.** Text and icons that could not be read are fixed throughout.
+- **Fixed.** The player menu is right with the interface in 4K, the question for a profile comes only once, and texts and icons in light themes can be read.
 
 See the [full list of changes](https://github.com/AlekseyMko/LexMedia/blob/main/CHANGELOG.md).
 
 ## Updating from 0.2.0
 
-- Kodi installs the new version by itself if you use the LexMedia Repository. Both add-ons are updated.
+- Kodi installs the new version by itself if you use the LexMedia Repository.
 - If Kodi does not close after this update, end it and start it again. The old helper can cause this one last time.
-- LexMedia asks once on the home screen whose controls you want. Until you choose LexMedia, Kodi's keys stay.
-- If you had copied `lexmedia.xml`, there is no question, and LexMedia removes the file because it is no longer needed. A file you have changed yourself stays and wins over the new keys. Delete it and restart Kodi to get them.
+- There is no `lexmedia.xml` to copy any more. If you had copied it, LexMedia keeps its keys on without asking and removes the file. A file you have changed yourself stays and wins over the new keys. Delete it and restart Kodi to get them.
 - Music now also shows library tracks from outside your music sources, for example from a media server, and scanned radio recordings. To leave a source out, use Settings > Manage libraries > Choose folders.
 - The setting "Scan local music folders" is gone. Search finds only music that is in Kodi's library.
 

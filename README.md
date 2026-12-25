@@ -20,8 +20,9 @@ The layout takes inspiration from Plezy. The library, the player and the add-ons
 
 - **Home.** Open your libraries straight from Home or the side menu. The mini player lets you pause or skip music without leaving Home.
 - **Movies and TV.** Choose Grid or List separately for movies and TV shows. Continue Watching shows each series once, with the next episode you haven't seen. Open an episode's menu to mark just that episode as watched.
-- **Playback.** Skipping shows a small label at the edge of the screen instead of a panel over the film. Choose what OK, Up and Down do: open the menu, pause, change the volume or jump between chapters.
-- **Music.** Browse by artist, album, genre, track or folder. Play or shuffle a local folder, including its subfolders.
+- **Playback.** Skipping shows a small label at the edge of the screen instead of a panel over the film. LexMedia comes with its own keys for the remote, and you choose what OK, Up and Down do. An episode plays to its last picture, then the next one starts or a page offers it.
+- **Music.** Browse by artist, album, genre, track or folder. Large libraries open page by page. Play or shuffle a local folder, including its subfolders. The player bar keeps what you heard last, also after a restart.
+- **Search.** Find films, shows, people, music and radio stations. Accents and the order of the words don't matter.
 - **Radio and Live TV (beta).** Listen to stations and watch channels from a Kodi PVR add-on. Live TV has a channel list and a guide. Station and programme details depend on your provider.
 - **Files.** Play from a connected drive or add a source to your library.
 - **Appearance.** Pick a theme and card size, reorder or hide libraries, choose their folders, and add Kodi's favourites to the side menu. The interface comes in 24 languages.
