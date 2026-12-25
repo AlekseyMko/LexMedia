@@ -670,6 +670,13 @@ def test_what_ends_playing_on_takes_the_next_episode_out_again(kodi, monkeypatch
     assert kodi.queue == [11]
 
 
+@pytest.mark.parametrize("plays_on, chosen", [([0, 3], False), ([0, 2, 3], True)])
+def test_the_switch_of_the_sheet_is_on_only_while_episodes_play_on(kodi, plays_on, chosen):
+    kodi.plays_on = plays_on
+    rows = kodi.module("area_player").panel_rows("settings")
+    assert [row["chosen"] for row in rows if row["choice"] == "toggle:autoplay"] == [chosen]
+
+
 def test_the_sheet_offers_no_list_for_the_next_episode_that_waits(kodi):
     kodi.plays_on = [1, 2]
     player = kodi.module("area_player")

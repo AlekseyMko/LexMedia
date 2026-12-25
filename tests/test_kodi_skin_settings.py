@@ -149,6 +149,58 @@ def test_the_arrows_pass_the_settings_of_a_system_that_is_not_there(skin_built):
     assert ways == {"systemsettings": [core, libre, (None, rows["gamesettings"])], "gamesettings": [libre, core, (None, rows["systemsettings"])]}
 
 
+def present(name):
+    return f"String.IsEmpty(Window(home).Property(lm.absent.{name}))"
+
+
+def group_of(window, control):
+    import xml.etree.ElementTree as ET
+    root = ET.parse(window).getroot()
+    button, = (node for node in root.iter("control") if node.get("id") == str(control))
+    return next(node for node in root.iter("control") if button in list(node))
+
+
+def notches(group):
+    return {image.findtext("texture").rsplit("_", 1)[1].removesuffix(".png"): image.findtext("visible")
+            for image in group.findall("control[@type='image']") if "st_notch" in (image.findtext("texture") or "")}
+
+
+def test_a_row_of_kodi_hides_where_kodi_has_no_such_setting():
+    rows = {row["id"]: row for page in pages.PAGES for row in pages.page_rows(page) if row.get("how") == "kodi"}
+    stays = {name for name, row in rows.items() if present(name) not in row.get("visible", "")}
+    assert stays == set()
+    assert rows["display_switch_delay"]["visible"] == f"[{ENTRIES['display_switch_delay']['visible']}] + {present('display_switch_delay')}"
+
+
+def test_a_group_keeps_its_corners_and_its_title_goes_with_its_last_row(skin_built):
+    import xml.etree.ElementTree as ET
+    window = skin_built / "xml/Includes_LexMedia_Settings.xml"
+    rows = {row["id"]: row for row in pages.page_rows("video_playback")}
+    refresh, resolution, delay = (rows[name]["visible"] for name in ("match_refresh_rate", "match_content_resolution", "display_switch_delay"))
+    assert notches(group_of(window, rows["match_refresh_rate"]["control"])) == {"bottom": f"![{resolution}] + ![{delay}]"}
+    assert notches(group_of(window, rows["match_content_resolution"]["control"])) == {"top": f"![{refresh}]", "bottom": f"![{delay}]"}
+    assert notches(group_of(window, rows["display_switch_delay"]["control"])) == {"top": f"![{refresh}] + ![{resolution}]"}
+    root = ET.parse(window).getroot()
+    heading = pages.text_label(rows["match_refresh_rate"]["sectionTitle"])
+    any_row = f"[{refresh}] | [{resolution}] | [{delay}]"
+    titles = [group for group in root.iter("control") if any(label.findtext("label") == heading and label.findtext("font") == "lm_set_head" for label in group.findall("control"))]
+    assert any_row in [group.findtext("visible") for group in titles]
+
+
+def test_the_title_beside_the_page_goes_with_the_first_group(skin_built):
+    import xml.etree.ElementTree as ET
+    root = ET.parse(skin_built / "xml/Includes_LexMedia_Settings.xml").getroot()
+    first = next(row for row in pages.page_rows("video_playback"))
+    heading = pages.text_label(first["sectionTitle"])
+    beside = [label.findtext("visible") for label in root.iter("control") if label.findtext("label") == heading and "HasPrevious" in (label.findtext("visible") or "")]
+    assert beside and all(f"[[{first['visible']}]]" in condition for condition in beside)
+
+
+def test_a_page_whose_first_row_may_be_gone_gives_the_focus_to_its_list():
+    window = pages.page_window("video_playback")
+    assert f"<defaultcontrol>{pages.list_of('video_playback')}</defaultcontrol>" in window
+
+
 PICKER = [("en", "English", "en_gb"), ("az", "Azərbaycanca", "az_az"), ("bg", "Български", "bg_bg"), ("cs", "Čeština", "cs_cz"), ("da", "Dansk", "da_dk"),
           ("de", "Deutsch", "de_de"), ("es", "Español", "es_es"), ("fr", "Français", "fr_fr"), ("hu", "Magyar", "hu_hu"), ("it", "Italiano", "it_it"),
           ("ja", "日本語", "ja_jp"), ("ko", "한국어", "ko_kr"), ("nb", "Norsk bokmål", "nb_no"), ("nl", "Nederlands", "nl_nl"), ("pl", "Polski", "pl_pl"),
@@ -162,3 +214,40 @@ def test_the_language_row_offers_every_language_kodi_has_a_pack_for_named_in_its
     assert [(option["value"], option["en"]) for option in options] == [(key, name) for key, name, _ in PICKER]
     assert all({option[code] for code in languages.CODES} == {option["en"]} for option in options)
     assert entry("language")["values"] == {key: f"resource.language.{folder}" for key, _, folder in PICKER}
+
+
+@pytest.mark.parametrize("made", [False, True])
+@pytest.mark.parametrize("theme", [""] + [theme["value"] for theme in pages.reference()["themes"]])
+def test_the_row_of_the_theme_page_that_gets_the_focus_is_shown(theme, made):
+    def holds(condition):
+        terms = {"Skin.HasSetting(custom_made)": made}
+        for value in [""] + [one["value"] for one in pages.reference()["themes"]]:
+            terms[f"String.IsEqual(Skin.String(k_theme),{value})"] = theme == value
+        for term, truth in terms.items():
+            condition = condition.replace(term, str(truth))
+        for sign, word in (("!", " not "), ("[", "("), ("]", ")"), ("|", " or "), ("+", " and ")):
+            condition = condition.replace(sign, word)
+        return eval(condition.strip(), {"__builtins__": {}})
+
+    rows = {str(row["control"]): row for row in pages.page_rows("theme")}
+    opened = re.findall(r'<onclick(?: condition="([^"]*)")?>SetFocus\((\d+)\)</onclick>', pages.into("onclick", "theme"))
+    focused = [rows[control] for condition, control in opened if not condition or holds(condition)]
+    assert focused and holds(focused[0].get("visible", "True"))
+
+
+def test_own_colours_can_be_chosen_again_once_there_are_some(skin_built):
+    import xml.etree.ElementTree as ET
+    row, = (row for row in pages.page_rows("theme") if row.get("theme") == "custom")
+    shown = "Skin.HasSetting(custom_made) | String.IsEqual(Skin.String(k_theme),custom)"
+    assert row["visible"] == shown and row["title"] == pages.own("custom")
+    window = skin_built / "xml/Includes_LexMedia_Settings.xml"
+    group = group_of(window, row["control"])
+    button = group.find("control[@type='radiobutton']")
+    assert group.findtext("visible") == button.findtext("visible") == shown
+    assert button.findtext("selected") == "String.IsEqual(Skin.String(k_theme),custom)"
+    assert "NotifyAll(script.lexmedia,theme|custom)" in [node.text for node in button.findall("onclick")]
+    colours = [image.find("texture").get("colordiffuse") for image in group.findall("control[@type='image']") if image.findtext("texture") == "lexmedia/circle.png"]
+    assert colours == ["$INFO[Skin.String(custom_background)]", "$INFO[Skin.String(custom_accent)]"]
+    root = ET.parse(window).getroot()
+    drawn = {node.get("colordiffuse") for node in root.iter("texture")}
+    assert {f"$INFO[Skin.String(custom_{role})]" for role in ("background", "surface", "accent", "textMuted")} <= drawn

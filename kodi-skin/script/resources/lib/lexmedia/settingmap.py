@@ -4,6 +4,8 @@ import re
 from .translations import HELPER
 
 SEEK = "videoplayer.seeksteps"
+BACKGROUND = "subtitles.backgroundtype"
+UNDER_BACKGROUND = ("subtitles.bgopacity", "subtitles.bgcolorpick")  # Kodi shows them by the type of the background
 PATTERNS = ("intro_pattern", "credits_pattern")
 BOOLS = ("true", "True", "1")
 OPTIONS = "options:"
@@ -110,14 +112,10 @@ def number_to_original(entry, kodi):
     return str(int(clamp(round(value), entry)))
 
 
-def hidden_value(entry):
-    """What Kodi's setting counts as while Kodi hides it and gives no value: it hides the opacity of the subtitles' background while there is no background."""
-    return "0" if entry.get("conv") == "background" else None
-
-
-def is_switch(entry):
-    """On and off in Kodi too, not one value of several."""
-    return entry["kind"] == "bool" and not {"off", "bit", "conv"} & set(entry)
+def hidden_value(entry, background):
+    """What Kodi's setting counts as while Kodi hides it and gives no value: the opacity of the subtitles' background while there is no background.
+    Kodi hides it for a shadow too, and then the row has nothing to show."""
+    return "0" if entry.get("conv") == "background" and background == "0" else None
 
 
 def number_to_kodi(entry, given):
@@ -140,6 +138,10 @@ def to_original(entry, kodi):
     if "bit" in entry:
         return "1" if int(kodi or 0) & entry["bit"] else ""
     if kind == "bool":
+        if entry.get("conv") == "list":
+            return "1" if entry["shows"] in kodi.split(",") else ""
+        if entry.get("conv") == "paired":
+            return "1" if kodi in entry["on"].values() else ""
         if entry.get("conv") == "whitelist":
             return "1" if kodi else ""
         if "off" in entry:
@@ -152,15 +154,42 @@ def to_original(entry, kodi):
     return kodi
 
 
-def own_choice(entry, current):
+def kept_setting(entry):
+    return BACKGROUND if entry.get("conv") == "background" else entry["setting"]
+
+
+def turns_on(entry, given):
+    return int(given) > 0 if entry["kind"] == "number" else bool(given)
+
+
+def is_on(entry, current):
+    if entry.get("conv") == "background":
+        return current[BACKGROUND] not in ("", "0")
+    return bool(to_original(entry, current[entry["setting"]]))
+
+
+def own_choice(setting, current):
     """What Kodi has, nothing when it is the whole list: another television may offer another one."""
-    held = current[entry["setting"]]
-    return "" if set(held.split(",")) == set(current.get(OPTIONS + entry["setting"], "").split(",")) else held
+    held = current[setting]
+    return "" if set(held.split(",")) == set(current.get(OPTIONS + setting, "").split(",")) else held
+
+
+def background_type(given, current):
+    if int(given) <= 0:
+        return "0"
+    now = current.get(BACKGROUND, "")
+    return now if now not in ("", "0") else current.get(KEPT + BACKGROUND, "") or "2"
 
 
 def bool_write(entry, given, current):
     on = bool(given)
     kept = current.get(KEPT + entry["setting"], "")
+    if entry.get("conv") == "list":
+        ours, held = set(entry["on"].split(",")), set(filter(None, current.get(entry["setting"], "").split(",")))
+        return {entry["setting"]: ",".join(sorted(held | ours if on else held - ours, key=int))}
+    if entry.get("conv") == "paired":
+        now = current.get(entry["setting"], "")
+        return {entry["setting"]: entry["on" if on else "off"].get(now, now)}
     if entry.get("conv") == "whitelist":
         offered = current.get(OPTIONS + entry["setting"], "").split(",")
         return {entry["setting"]: ",".join([mode for mode in kept.split(",") if mode in offered] or offered) if on else ""}
@@ -184,7 +213,7 @@ def writes(entry, given, current):
     if kind == "number":
         out = {}
         if entry.get("conv") == "background":
-            out["subtitles.backgroundtype"] = "2" if int(given) > 0 else "0"
+            out[BACKGROUND] = background_type(given, current)
         out[entry["setting"]] = number_to_kodi(entry, given)
         return out
     return {entry["setting"]: given}

@@ -35,13 +35,14 @@
    "name": "playback_info_stays"
   },
   "auto_play_next_episode": {
+   "conv": "list",
    "default": true,
    "how": "kodi",
    "id": "auto_play_next_episode",
    "kind": "bool",
-   "off": "",
    "on": "1,2",
-   "setting": "videoplayer.autoplaynextitem"
+   "setting": "videoplayer.autoplaynextitem",
+   "shows": "2"
   },
   "auto_skip_delay": {
    "default": 5,
@@ -403,6 +404,7 @@
    "default": 0,
    "how": "kodi",
    "id": "subtitle_background_opacity",
+   "keeps": true,
    "kind": "number",
    "max": 100,
    "min": 0,
@@ -470,12 +472,20 @@
    "setting": "subtitles.colorpick"
   },
   "subtitle_use_margins": {
+   "conv": "paired",
    "default": true,
    "how": "kodi",
    "id": "subtitle_use_margins",
    "kind": "bool",
-   "off": "1",
-   "on": "2",
+   "off": {
+    "2": "1",
+    "4": "3"
+   },
+   "on": {
+    "0": "2",
+    "1": "2",
+    "3": "4"
+   },
    "setting": "subtitles.align"
   },
   "tv_full_card_layout": {

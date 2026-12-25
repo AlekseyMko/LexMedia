@@ -48,7 +48,7 @@ def test_language_setting_routes_uninstalled_pack_to_native_settings(monkeypatch
         if installed:
             calls.executebuiltin.assert_not_called()
             area_settings.write_kodi.assert_called_once_with("locale.language", "resource.language.fr_fr")
-            area_settings.mirror.assert_called_once_with("k_language", "fr")
+            area_settings.mirror.assert_any_call("k_language", "fr")
         else:
             assert [call.args[0] for call in calls.executebuiltin.call_args_list] == [
                 "ClearProperty(lm.settings.through,home)", 'SetProperty(lm.settings.category,"Regional",home)', "SetProperty(lm.settings.inside,1,home)",

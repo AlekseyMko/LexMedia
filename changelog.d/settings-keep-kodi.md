@@ -1,0 +1,6 @@
+- Turning Auto play next episode on or off keeps what you chose in Kodi for films, music videos and other items.
+- Changing the opacity of the subtitle background keeps the background type you chose in Kodi, also after turning it off and on again.
+- Subtitle margins switch between the picture and the black bars without moving subtitles from the top to the bottom.
+- Settings that your device does not have, or that Kodi hides, are no longer shown as rows that do nothing.
+- The power menu no longer offers Minimize on LibreELEC and CoreELEC.
+- Your own colours can be chosen again on the theme page after you picked another theme.

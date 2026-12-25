@@ -70,7 +70,7 @@ The status `works` marks an implemented setting. A `table` entry stores a settin
 | `seek_time_large` | interface | video_playback | Long jump | Kodi setting `videoplayer.seeksteps` | works | the larger step Kodi takes on a long press and in the seek list |
 | `rewind_on_resume` | player | video_playback | Step back on resume | skin setting `resume_rewind` (number) | works | a film that starts after its first 10 seconds jumps back by this many seconds, not at all when it is Off (0) |
 | `sleep_timer_duration` | player | video_playback | Sleep timer length | skin setting `sleep_minutes` (number) | works | the row Sleep Timer in the player's settings sheet stands on this value |
-| `auto_play_next_episode` | player | video_playback | Continue to next episode | Kodi setting `videoplayer.autoplaynextitem` | works |  |
+| `auto_play_next_episode` | player | video_playback | Continue to next episode | Kodi setting `videoplayer.autoplaynextitem` | works | on adds TV shows and episodes to Kodi's list and off takes them out; on is shown while episodes are in it |
 | `shuffle_starts_from_beginning` | player | video_playback | Restart shuffled items | skin setting `shuffle_from_start` (set = on) | works | a shuffled list opened by the skin plays each film from its start, not from its resume point |
 | `play_next_countdown` | interface | video_playback | Delay before next episode | skin setting `next_countdown` (number) | nearest | with Auto-Play Next Episode on, a button counts down the last seconds of an episode, as many as are set, none when it is Off (0), and Kodi goes on to the next one after the last picture; the chapter of the credits offers the next episode too, and starts it after the same seconds when End credits is set to skip them; with it off, only the chapter of the credits offers it, without a countdown, and a page with the next episode follows the end unless Next episode screen is off |
 | `skip_intro_mode` | interface | video_playback | Opening sequence | skin setting `skip_intro` (OFF=off, BUTTON=unset, AUTO=auto) | nearest | a Skip button with the focus when a chapter with the name of an intro begins; Kodi has no marker data |
@@ -94,12 +94,12 @@ The status `works` marks an implemented setting. A `table` entry stores a settin
 | `subtitle_font_size` | player | subtitle_styling | Type size | Kodi setting `subtitles.fontsize` | works | Kodi's own range |
 | `subtitle_text_color` | player | subtitle_styling | Letter color | Kodi setting `subtitles.colorpick` | works |  |
 | `subtitle_position` | player | subtitle_styling | Vertical placement | Kodi setting `subtitles.marginvertical` | nearest | 100 is the bottom; the margin is half of the distance |
-| `subtitle_use_margins` | player | subtitle_styling | Use screen margins | Kodi setting `subtitles.align` | works | on puts the text in the black bars below the film, off inside the picture |
+| `subtitle_use_margins` | player | subtitle_styling | Use screen margins | Kodi setting `subtitles.align` | works | on puts the text in the black bars, off inside the picture, at the top or the bottom as Kodi has it; a text placed by hand goes to the bottom bar |
 | `subtitle_bold` | player | subtitle_styling | Bold type | Kodi setting `subtitles.style` | works |  |
 | `subtitle_italic` | player | subtitle_styling | Italic type | Kodi setting `subtitles.style` | works |  |
 | `subtitle_border_size` | player | subtitle_styling | Outline width | Kodi setting `subtitles.bordersize` | nearest | 0 to 5 scales to Kodi's 0 to 100 percent |
 | `subtitle_border_color` | player | subtitle_styling | Outline color | Kodi setting `subtitles.bordercolorpick` | works |  |
-| `subtitle_background_opacity` | player | subtitle_styling | Background opacity | Kodi setting `subtitles.bgopacity` | works | above 0 turns the box background on |
+| `subtitle_background_opacity` | player | subtitle_styling | Background opacity | Kodi setting `subtitles.bgopacity` | works | above 0 turns the background on, a box unless Kodi had another type before |
 | `subtitle_background_color` | player | subtitle_styling | Background color | Kodi setting `subtitles.bgcolorpick` | works |  |
 | `PREFERRED_AUDIO_LANGUAGE` | server | account_preferences | Preferred spoken language | dropped | dropped | server account setting; Kodi's is in Advanced, Player, Language |
 | `AUTO_SELECT_AUDIO` | server | account_preferences | Choose audio automatically | dropped | dropped | server account setting |
