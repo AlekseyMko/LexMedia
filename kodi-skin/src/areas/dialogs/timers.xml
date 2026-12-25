@@ -3,6 +3,7 @@
 		<name>lm_install_guard</name>
 		<description>The dialog of an add-on stays in the memory with the label its button had last. When LexMedia opens there again, Kodi gives the focus to the hidden Install and has none then</description>
 		<start>Window.IsActive(addoninformation) + Control.IsVisible(5006) + !ControlGroup(9000).HasFocus + !Control.HasFocus(5000) + !Control.HasFocus(50)</start>
+		<pending>start</pending>
 		<stop>!Window.IsActive(addoninformation) | ControlGroup(9000).HasFocus | Control.HasFocus(5000) | Control.HasFocus(50)</stop>
 		<onstart>SetFocus(5006)</onstart>
 	</timer>
