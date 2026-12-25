@@ -151,6 +151,15 @@
 			</include>
 			<include content="LM_Pill">
 				<param name="id">6</param>
+				<param name="visible">![String.IsEqual(ListItem.Property(Addon.ID),skin.lexmedia) + String.IsEqual(Control.GetLabel(6),$LOCALIZE[24038])]</param>
+				<param name="up">5000</param>
+				<param name="down">50</param>
+			</include>
+			<include content="LM_Pill">
+				<param name="id">5006</param>
+				<param name="label">$LOCALIZE[24038]</param>
+				<param name="visible">String.IsEqual(ListItem.Property(Addon.ID),skin.lexmedia) + String.IsEqual(Control.GetLabel(6),$LOCALIZE[24038])</param>
+				<param name="onclick">Notification($LOCALIZE[24038],$LOCALIZE[31791],6000)</param>
 				<param name="up">5000</param>
 				<param name="down">50</param>
 			</include>

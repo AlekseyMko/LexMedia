@@ -265,14 +265,16 @@
 				<height>{{24}}</height>
 				<texture colordiffuse="lm_textMuted">lexmedia/icons/Search.png</texture>
 			</control>
-			<control type="image">
+			<control type="group">
 				<left>{{1104}}</left>
 				<top>{{24}}</top>
-				<width>{{24}}</width>
-				<height>{{24}}</height>
-				<texture colordiffuse="lm_text">lexmedia/spinner.png</texture>
-				<animation effect="rotate" start="0" end="-360" center="auto" time="1300" loop="true" condition="true">Conditional</animation>
 				<visible>!String.IsEmpty(Control.GetLabel(2).index(1)) + [!String.IsEqual(Control.GetLabel(2).index(1),Window(home).Property(lm.q.done)) | [String.IsEqual(Window(home).Property(lm.q.found),none) + !String.IsEmpty(Window(home).Property(lm.q.building))]]</visible>
+				<control type="image">
+					<width>{{24}}</width>
+					<height>{{24}}</height>
+					<texture colordiffuse="lm_text">lexmedia/spinner.png</texture>
+					<animation effect="rotate" start="0" end="-360" center="auto" time="1300" loop="true" condition="true">Conditional</animation>
+				</control>
 			</control>
 			<include content="LM_RoundButton">
 				<param name="id">3</param>

@@ -432,15 +432,17 @@
 					<param name="up">302</param>
 				</include>
 			</control>
-			<control type="image">
+			<control type="group">
 				<left>{{628}}</left>
 				<top>{{356}}</top>
-				<width>{{64}}</width>
-				<height>{{64}}</height>
-				<texture colordiffuse="lm_text">lexmedia/spinner.png</texture>
-				<animation effect="rotate" start="0" end="-360" center="auto" time="1300" loop="true" condition="true">Conditional</animation>
 				<visible>!$EXP[lm_folders] + Container(50).IsUpdating + !Integer.IsGreater(Container(50).NumItems,0) + [$EXP[lm_tab_browse] | $EXP[lm_tab_collections]]</visible>
 				<animation effect="fade" start="0" end="100" time="120" delay="400">Visible</animation>
+				<control type="image">
+					<width>{{64}}</width>
+					<height>{{64}}</height>
+					<texture colordiffuse="lm_text">lexmedia/spinner.png</texture>
+					<animation effect="rotate" start="0" end="-360" center="auto" time="1300" loop="true" condition="true">Conditional</animation>
+				</control>
 			</control>
 			<control type="group" id="5902">
 				<visible>$EXP[lm_all_hidden]</visible>

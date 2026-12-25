@@ -43,6 +43,27 @@ def test_versions_guards_only_the_running_skin(skin):
         assert pills[control].find("param[@name='visible']") is None
 
 
+def test_install_guards_only_the_running_skin(skin):
+    """The entry of the running skin in the list of another repository: Kodi 21.3 crashed there in 5 of 7 tries. The same button uninstalls and updates."""
+    root = ET.parse(skin / "xml" / "DialogAddonInfo.xml")
+    pills = {p.findtext("param[@name='id']"): p for p in root.findall(".//include[@content='LM_Pill']")}
+    installs = "String.IsEqual(ListItem.Property(Addon.ID),skin.lexmedia) + String.IsEqual(Control.GetLabel(6),$LOCALIZE[24038])"
+    assert pills["6"].findtext("param[@name='visible']") == f"![{installs}]"
+    guarded = pills["5006"]
+    assert guarded.findtext("param[@name='visible']") == installs
+    assert guarded.findtext("param[@name='label']") == "$LOCALIZE[24038]"
+    assert guarded.findtext("param[@name='onclick']") == "Notification($LOCALIZE[24038],$LOCALIZE[31791],6000)"
+
+
+def test_the_guarded_install_gets_the_focus_that_kodi_gives_to_the_hidden_one(skin):
+    """The dialog stays in the memory with the label of the last time, so 6 is hidden from the start when it opens again, and Kodi drops the focus."""
+    timer = next(node for node in ET.parse(skin / "xml/Timers.xml").iter("timer") if node.findtext("name") == "lm_install_guard")
+    lost = "!ControlGroup(9000).HasFocus + !Control.HasFocus(5000) + !Control.HasFocus(50)"
+    pointer = ET.parse(skin / "xml/Includes_LexMedia_Shared.xml").findtext("expression[@name='lm_pointer']")
+    assert timer.findtext("start") == f"Window.IsActive(addoninformation) + Control.IsVisible(5006) + ![{pointer}] + {lost}", "a pointer beside the buttons leaves none with the focus"
+    assert [node.text for node in timer.findall("onstart")] == ["SetFocus(5006)"]
+
+
 @pytest.mark.parametrize("window", sorted(KEPT_IDS))
 def test_a_window_keeps_the_controls_kodi_expects(skin, window):
     text = (skin / "xml" / f"{window}.xml").read_text()

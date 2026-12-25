@@ -544,14 +544,16 @@
 					</repeat>
 				</control>
 				</repeat>
-				<control type="image" id="856">
+				<control type="group" id="856">
 					<left>{{332 + 38}}</left>
 					<top>{{664}}</top>
-					<width>{{24}}</width>
-					<height>{{24}}</height>
-					<texture colordiffuse="lm_text">lexmedia/spinner.png</texture>
-					<animation effect="rotate" start="0" end="-360" center="auto" time="1300" loop="true" condition="true">Conditional</animation>
 					<visible>!String.IsEmpty(Window(home).Property(lm.tags.saving))</visible>
+					<control type="image">
+						<width>{{24}}</width>
+						<height>{{24}}</height>
+						<texture colordiffuse="lm_text">lexmedia/spinner.png</texture>
+						<animation effect="rotate" start="0" end="-360" center="auto" time="1300" loop="true" condition="true">Conditional</animation>
+					</control>
 				</control>
 			</control>
 			<control type="group" id="8600">
@@ -676,14 +678,16 @@
 					</control>
 				</control>
 				</repeat>
-				<control type="image" id="907">
+				<control type="group" id="907">
 					<left>{{176}}</left>
 					<top>{{516}}</top>
-					<width>{{24}}</width>
-					<height>{{24}}</height>
-					<texture colordiffuse="lm_text">lexmedia/spinner.png</texture>
-					<animation effect="rotate" start="0" end="-360" center="auto" time="1300" loop="true" condition="true">Conditional</animation>
 					<visible>!String.IsEmpty(Window(home).Property(lm.art.applying))</visible>
+					<control type="image">
+						<width>{{24}}</width>
+						<height>{{24}}</height>
+						<texture colordiffuse="lm_text">lexmedia/spinner.png</texture>
+						<animation effect="rotate" start="0" end="-360" center="auto" time="1300" loop="true" condition="true">Conditional</animation>
+					</control>
 				</control>
 			</control>
 			<control type="group" id="7600">

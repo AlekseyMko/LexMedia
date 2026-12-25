@@ -350,14 +350,16 @@
 						<texture colordiffuse="$VAR[LM_MusicInk_704]">$VAR[LM_PlayIcon]</texture>
 						<visible>!Player.Caching</visible>
 					</control>
-					<control type="image">
+					<control type="group">
 						<left>{{18}}</left>
 						<top>{{18}}</top>
-						<width>{{36}}</width>
-						<height>{{36}}</height>
-						<texture colordiffuse="$VAR[LM_MusicInk_704]">lexmedia/spinner.png</texture>
-						<animation effect="rotate" start="0" end="360" center="auto" time="1000" loop="true" condition="true">Conditional</animation>
 						<visible>Player.Caching</visible>
+						<control type="image">
+							<width>{{36}}</width>
+							<height>{{36}}</height>
+							<texture colordiffuse="$VAR[LM_MusicInk_704]">lexmedia/spinner.png</texture>
+							<animation effect="rotate" start="0" end="360" center="auto" time="1000" loop="true" condition="true">Conditional</animation>
+						</control>
 					</control>
 				</control>
 

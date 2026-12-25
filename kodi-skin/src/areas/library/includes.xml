@@ -1589,15 +1589,17 @@
 				<param name="click">LexMedia(episode_menu,[[slot]],$INFO[Container(860).ListItemPosition([[slot]]).DBID])</param>
 			</include>
 			</repeat>
-			<control type="image">
+			<control type="group">
 				<left>{{624}}</left>
 				<top>{{192 + h/2 - 16}}</top>
-				<width>{{32}}</width>
-				<height>{{32}}</height>
-				<texture colordiffuse="lm_text">lexmedia/spinner.png</texture>
-				<animation effect="rotate" start="0" end="-360" center="auto" time="1300" loop="true" condition="true">Conditional</animation>
 				<animation effect="fade" start="0" end="100" time="120" delay="400">Visible</animation>
 				<visible>Container(860).IsUpdating + !Integer.IsGreater(Container(860).NumItems,0)</visible>
+				<control type="image">
+					<width>{{32}}</width>
+					<height>{{32}}</height>
+					<texture colordiffuse="lm_text">lexmedia/spinner.png</texture>
+					<animation effect="rotate" start="0" end="-360" center="auto" time="1300" loop="true" condition="true">Conditional</animation>
+				</control>
 			</control>
 			<control type="label" id="5901">
 				<left>{{88}}</left>
@@ -1849,14 +1851,16 @@
 					<texture colordiffuse="[[ink]]">lexmedia/icons/ArrowDropDown.png</texture>
 					<visible>!String.IsEmpty(ListItem.Property(open)) + String.IsEmpty(ListItem.Property(loading))</visible>
 				</control>
-				<control type="image">
+				<control type="group">
 					<left>{{28}}</left>
 					<top>{{32}}</top>
-					<width>{{24}}</width>
-					<height>{{24}}</height>
-					<texture colordiffuse="[[ink]]">lexmedia/spinner.png</texture>
-					<animation effect="rotate" start="0" end="-360" center="auto" time="1300" loop="true" condition="true">Conditional</animation>
 					<visible>!String.IsEmpty(ListItem.Property(loading))</visible>
+					<control type="image">
+						<width>{{24}}</width>
+						<height>{{24}}</height>
+						<texture colordiffuse="[[ink]]">lexmedia/spinner.png</texture>
+						<animation effect="rotate" start="0" end="-360" center="auto" time="1300" loop="true" condition="true">Conditional</animation>
+					</control>
 				</control>
 				<control type="image">
 					<left>{{60}}</left>

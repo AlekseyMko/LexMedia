@@ -1,0 +1,2 @@
+- LexMedia no longer keeps the processor busy after a library scan, a search or a visit to a library.
+- **Install** on LexMedia itself, in the list of another repository, now asks to switch to Estuary first. It could crash Kodi.
