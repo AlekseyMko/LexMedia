@@ -303,14 +303,10 @@
 		</definition>
 	</include>
 	<include name="LM_PlainChip">
-		<description>The chip of the tabs, which has no icon: the first 16 dp of the button are clear, so it starts 16 dp earlier. At the start of a row it is given a whole pill instead.</description>
+		<description>The chip of the tabs, which has no icon: the first 16 dp of the button are clear, so it starts 16 dp earlier. A row that begins with it starts 16 dp earlier too.</description>
 		<param name="tint">lm_surfaceHigh</param>
 		<param name="own">false</param>
 		<param name="below">noop</param>
-		<param name="face">lexmedia/xml/chip_plain.png</param>
-		<param name="face_on">lexmedia/xml/chip_on_plain.png</param>
-		<param name="face_border">{{36}},0,{{20}},0</param>
-		<param name="ink_at">{{34}}</param>
 		<definition>
 			<control type="button" id="$PARAM[id]">
 				<width min="{{40}}" max="{{420}}">auto</width>
@@ -318,10 +314,10 @@
 				<font>lm_title</font>
 				<textcolor>lm_text</textcolor>
 				<focusedcolor>$VAR[LM_FocusInk]</focusedcolor>
-				<textoffsetx>$PARAM[ink_at]</textoffsetx>
+				<textoffsetx>{{34}}</textoffsetx>
 				<aligny>center</aligny>
-				<texturefocus border="$PARAM[face_border]" colordiffuse="$VAR[LM_FocusFill]">$PARAM[face_on]</texturefocus>
-				<texturenofocus border="$PARAM[face_border]" colordiffuse="$PARAM[tint]">$PARAM[face]</texturenofocus>
+				<texturefocus border="{{36}},0,{{20}},0" colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/chip_on_plain.png</texturefocus>
+				<texturenofocus border="{{36}},0,{{20}},0" colordiffuse="$PARAM[tint]">lexmedia/xml/chip_plain.png</texturenofocus>
 				<label>$PARAM[label]</label>
 				<include content="LM_PageBack"/>
 				<onup>noop</onup>

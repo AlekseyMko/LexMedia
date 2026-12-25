@@ -35,6 +35,7 @@ class HeaderPlace:
     right: int = 1232  # where the pill with the weather and the time ends on every page
     gap: int = 8  # between the round things of the right part
     space: int = 16  # between the chips and the right part
+    plain_clear: int = 16  # the clear start of the plain chip
     fade: int = 48  # the end of the chips that fades where they go on
     pad: int = 16  # inside the pill, at both ends
     icon: int = 18

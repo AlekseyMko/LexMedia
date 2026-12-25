@@ -1138,12 +1138,13 @@
 	<repeat page="[*(LIBRARY_HEADS | TV_HEADS)]">
 	<set name="head" value="(LIBRARY_HEADS | TV_HEADS)[page]"/>
 	<set name="end" value="int(HEADER.right - HEADER.space - HEADER.right_part(len(head.buttons), text(HEADER.widest_status, 14) * 1.015))"/>
+	<set name="start" value="HEADER.left - (HEADER.plain_clear if head.chips[0][1] == 'plain' else 0)"/>
 	<include name="LM_Header_[[page]]">
 		<description>The header of a page with chips: its chips at the left, which scroll and fade where they go on; at the right the round buttons of the page and the pill with the weather and the time, which stays at the edge while the buttons make room for it.</description>
 		<control type="grouplist" id="[[head.group]]">
-			<left>{{HEADER.left}}</left>
+			<left>{{start}}</left>
 			<top>{{HEADER.top}}</top>
-			<width>{{end - HEADER.left}}</width>
+			<width>{{end - start}}</width>
 			<height>{{HEADER.height}}</height>
 			<orientation>horizontal</orientation>
 			<itemgap>{{-20}}</itemgap>
@@ -1171,12 +1172,6 @@
 				<param name="below">[[head.below]]</param>
 				<param name="click">[[click]]</param>
 				<param name="then">[[then]]</param>
-				<repeat f="(1,) if id == head.chips[0][0] else ()">
-				<param name="face">lexmedia/xml/pill40.png</param>
-				<param name="face_on">lexmedia/xml/chip_focus.png</param>
-				<param name="face_border">{{20}}</param>
-				<param name="ink_at">{{18}}</param>
-				</repeat>
 			</include>
 			</repeat>
 			<repeat s="(1,) if style == 'icon' else ()">
@@ -1200,7 +1195,7 @@
 			</repeat>
 		</control>
 		<control type="image">
-			<left>{{HEADER.left}}</left>
+			<left>{{start}}</left>
 			<top>{{HEADER.top}}</top>
 			<width>{{HEADER.fade}}</width>
 			<height>{{HEADER.height}}</height>
