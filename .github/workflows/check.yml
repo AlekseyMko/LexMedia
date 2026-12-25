@@ -18,6 +18,7 @@ jobs:
         with:
           path: kodi-skin/build/.cache/fonts
           key: lexmedia-fonts-${{ hashFiles('kodi-skin/builder/fonts*', 'uv.lock') }}
+          restore-keys: lexmedia-fonts-
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.12"

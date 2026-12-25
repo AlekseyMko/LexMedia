@@ -10,6 +10,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+import fontTools
 from fontTools import subset
 from fontTools.merge import Merger
 from fontTools.pens.cu2quPen import Cu2QuPen
@@ -194,8 +195,9 @@ def build(face, target):
 
 
 def recipe():
-    """Everything the file depends on: the pinned sources, the Noto Sans beside them and this code."""
+    """Everything the file depends on: the pinned sources, the Noto Sans beside them, this code and fontTools."""
     digest = hashlib.sha256((Path(__file__).with_name("fontsources.json")).read_bytes() + Path(__file__).read_bytes())
+    digest.update(fontTools.version.encode())
     for face in FACES:
         digest.update((ROOT / f"src/fonts/NotoSans-{face}.ttf").read_bytes())
     return digest.hexdigest()

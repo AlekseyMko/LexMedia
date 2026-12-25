@@ -5,27 +5,38 @@ on:
     types: [completed]
     branches: [main]
   release:
-    types: [published, released]
+    types: [released]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  # a run that skips itself must not take the place of a waiting release
+  # a run that publishes nothing must not take the place of one that waits
   group: >-
-    lexmedia-pages${{ (github.event_name == 'workflow_run'
-    && (github.event.workflow_run.conclusion != 'success' || github.event.workflow_run.event != 'push')
-    || github.event.release.prerelease) && github.run_id || '' }}
+    lexmedia-pages${{ (github.ref != 'refs/heads/main' || github.event_name == 'workflow_run'
+    && (github.event.workflow_run.conclusion != 'success' || github.event.workflow_run.event != 'push'))
+    && github.run_id || '' }}
   cancel-in-progress: false
 
 jobs:
+  release:
+    # Pages reports success for a deployment from a release but keeps the one main made of the same commit: actions/deploy-pages#383
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - run: gh workflow run pages.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+
   build:
     if: >-
       github.event_name == 'workflow_run'
       && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
       || github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-      || github.event_name == 'release' && !github.event.release.prerelease
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -48,6 +59,7 @@ jobs:
         with:
           path: kodi-skin/build/.cache/fonts
           key: lexmedia-fonts-${{ hashFiles('kodi-skin/builder/fonts*', 'uv.lock') }}
+          restore-keys: lexmedia-fonts-
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.12"
