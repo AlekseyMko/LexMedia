@@ -17,6 +17,7 @@
 	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),grouping)">SetFocus(741)</onload>
 	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),more)">SetFocus(751)</onload>
 	<onload condition="$EXP[lm_sheet_reads]">SetFocus(760)</onload>
+	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),home)">SetFocus(791)</onload>
 	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),rate)">SetFocus(771)</onload>
 	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),addto)">SetFocus(776)</onload>
 	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),pick)">SetFocus(781)</onload>
@@ -226,6 +227,22 @@
 					<param name="up">751</param>
 					<param name="down">752</param>
 					<param name="label">$LOCALIZE[31280]</param>
+					<param name="click">LexMedia(manage_libraries)</param>
+				</include>
+			</control>
+			<control type="grouplist" id="790">
+				<top>{{32}}</top>
+				<width>{{432}}</width>
+				<height>{{640}}</height>
+				<orientation>vertical</orientation>
+				<itemgap>0</itemgap>
+				<visible>String.IsEqual(Window(home).Property(lm.sheet),home)</visible>
+				<include content="LM_SheetRow">
+					<param name="id">791</param>
+					<param name="up">noop</param>
+					<param name="down">noop</param>
+					<param name="label">$LOCALIZE[31280]</param>
+					<param name="icon">Edit</param>
 					<param name="click">LexMedia(manage_libraries)</param>
 				</include>
 			</control>
