@@ -38,11 +38,12 @@ class HeaderPlace:
     plain_clear: int = 16  # the clear start of the plain chip
     fade: int = 48  # the end of the chips that fades where they go on
     pad: int = 16  # inside the pill, at both ends
-    icon: int = 18
-    icon_gap: int = 8
+    icon: int = 40  # the box of the weather icon, whose picture is drawn in its middle half
+    icon_left: int = 6  # from the start of the pill
+    text_at: int = 44  # where the text of the pill with weather begins
     overlap: int = 20  # of the two pieces of the pill
     cap: int = 32  # the clear start of chip_end.png, which the piece before fills
-    widest_status: str = "-88°C   88:88 PM"
+    widest_status: str = "188°   88:88 PM"
 
     @property
     def catch_left(self):
@@ -51,7 +52,7 @@ class HeaderPlace:
 
     @property
     def weather_room(self):
-        return self.icon + self.icon_gap
+        return self.text_at - self.pad
 
     def right_part(self, buttons, text):
         """The room of the right part with its pill at its widest, around a text of this width."""

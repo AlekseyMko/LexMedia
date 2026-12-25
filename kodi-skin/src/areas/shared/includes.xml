@@ -1082,11 +1082,12 @@
 			</control>
 		</definition>
 	</include>
-	<expression name="lm_header_weather">Weather.IsFetched + !String.IsEmpty(Weather.Plugin) + !Skin.HasSetting(no_weather)</expression>
+	<!-- Asking Weather.IsFetched starts the weather add-on; Kodi reads this from the left up to the first false, so the switch comes first. -->
+	<expression name="lm_header_weather">!Skin.HasSetting(no_weather) + !String.IsEmpty(Weather.Plugin) + Weather.IsFetched + !String.IsEmpty(Window(Weather).Property(Current.FanartCode)) + !String.IsEqual(Window(Weather).Property(Current.FanartCode),na)</expression>
 	<expression name="lm_header_clock">!Skin.HasSetting(no_clock)</expression>
 	<variable name="LM_HeaderStatusText">
-		<value condition="$EXP[lm_header_weather] + $EXP[lm_header_clock]">$INFO[Window(Weather).Property(Current.Temperature)]$INFO[System.TemperatureUnits]   $INFO[System.Time]</value>
-		<value condition="$EXP[lm_header_weather]">$INFO[Window(Weather).Property(Current.Temperature)]$INFO[System.TemperatureUnits]</value>
+		<value condition="$EXP[lm_header_weather] + $EXP[lm_header_clock]">$INFO[Window(Weather).Property(Current.Temperature)]°   $INFO[System.Time]</value>
+		<value condition="$EXP[lm_header_weather]">$INFO[Window(Weather).Property(Current.Temperature)]°</value>
 		<value>$INFO[System.Time]</value>
 	</variable>
 	<include name="LM_HeaderStatus">
@@ -1109,12 +1110,12 @@
 				</control>
 				<repeat i="(1,) if room else ()">
 				<control type="image">
-					<left>{{HEADER.pad}}</left>
+					<left>{{HEADER.icon_left}}</left>
 					<top>{{(HEADER.height - HEADER.icon) / 2}}</top>
 					<width>{{HEADER.icon}}</width>
 					<height>{{HEADER.icon}}</height>
 					<aspectratio>keep</aspectratio>
-					<texture>$INFO[Weather.FanartCode,weather/small/,.png]</texture>
+					<texture colordiffuse="lm_text">$INFO[Window(Weather).Property(Current.FanartCode),weather/small/,.png]</texture>
 				</control>
 				</repeat>
 			</control>

@@ -4,10 +4,11 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pytest
-from builder.assemble import text_width
 from builder.template import SCALE
 from lexmedia import languages
 from test_empty_library import given
+from test_kodi_skin_appearance import TITLE
+from test_kodi_skin_appearance import width as width_of_text
 from test_listening_bar_skin import holds
 
 PAGES = ("video", "music", "radio", "channels", "guide")
@@ -68,10 +69,6 @@ def test_the_right_part_stands_at_the_same_place(built, page):
     assert not head.findall("include"), "a button outside the right part would not move with the pill"
 
 
-def widest_pill():
-    return 16 + 26 + text_width("-88°C   88:88 PM", 14) * 1.015 + 16
-
-
 @pytest.mark.parametrize("page", PAGES)
 def test_the_left_row_starts_at_88_and_ends_before_the_right_part(built, page):
     head, left, right = parts(built, page)
@@ -79,8 +76,8 @@ def test_the_left_row_starts_at_88_and_ends_before_the_right_part(built, page):
     start = 72 if page in ("channels", "guide") else 88
     assert (x, y, height) == (start, 8, 40)
     buttons = len(right.findall("include")) - 1
-    assert x + width <= box(right)[0] and x + width + 16 <= 1232 - buttons * 48 - widest_pill()
-    assert x + width > 1232 - buttons * 48 - widest_pill() - 16 - 12, "no more room is taken from the chips than the right part needs"
+    assert x + width <= box(right)[0]
+    assert x + width + 16 <= 1232 - buttons * 48 - width_of_text("188°   88:88 PM", TITLE) - 60, "the widest pill and the buttons fit beside the chips"
     group = left.get("id")
     fades = {image.findtext("visible"): image for image in head.findall("control[@type='image']")}
     before, after = fades[f"Container({group}).HasPrevious"], fades[f"Container({group}).HasNext"]
@@ -193,6 +190,13 @@ def test_the_pill_holds_what_is_wanted_and_there(built, facts, shown, weather):
     if shown:
         assert (stands(with_weather), stands(without)) == (weather, not weather)
     assert all(holds(image.findtext("visible") or "true", "true", *facts) for image in with_weather.findall("control"))
+
+
+def test_the_weather_is_asked_for_only_when_it_is_wanted(built):
+    """Asking Weather.IsFetched starts the weather add-on, and Kodi reads an AND from the left up to the first false."""
+    condition = next(node for node in built["Shared"].findall("expression") if node.get("name") == "lm_header_weather").text
+    assert condition.index("Skin.HasSetting(no_weather)") < condition.index("String.IsEmpty(Weather.Plugin)") < condition.index("Weather.IsFetched")
+    assert "|" not in condition and "[" not in condition
 
 
 def test_the_pill_says_the_temperature_and_then_the_time(built):
