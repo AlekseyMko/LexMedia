@@ -16,7 +16,7 @@ Keep the notices for flags, photos, fonts and other assets in the Estuary tree. 
 
 ## Gallery
 
-The screenshots on the website, in the README and in Kodi's add-on browser show the following works under their own licenses. Kodi scales and crops artwork to fit its cards. The demo uses silent audio and film metadata. No films or recordings are included. The rewind screenshot shows one frame of Big Buck Bunny, (c) 2008 Blender Foundation, [www.bigbuckbunny.org](https://www.bigbuckbunny.org), under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+The screenshots on the website, in the README and in Kodi's add-on browser show the following works under their own licenses. Kodi scales and crops artwork to fit its cards. The demo uses silent audio and film metadata. No films or recordings are included. The rewind and player screenshots show one frame each of Big Buck Bunny, (c) 2008 Blender Foundation, [www.bigbuckbunny.org](https://www.bigbuckbunny.org), under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
 
 | Film | Poster credit and source | License |
 | --- | --- | --- |
@@ -33,7 +33,7 @@ The screenshots on the website, in the README and in Kodi's add-on browser show 
 | The Daily Dweebs (2017) | [Blender Studio](https://studio.blender.org/projects/api/assets/1050/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Caminandes: Gran Dillama (2013) | [Blender Studio](https://studio.blender.org/projects/api/assets/2351/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 
-The albums, artists and stations were made up for the demo, except for Debussy's La Mer. The covers were designed for LexMedia using these pictures:
+The albums, artists and stations were made up for the demo, except for Debussy's La Mer. So were the names of the chapters. The covers were designed for LexMedia using these pictures:
 
 | Album | Picture | License |
 | --- | --- | --- |
