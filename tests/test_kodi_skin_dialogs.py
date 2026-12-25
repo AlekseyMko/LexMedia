@@ -55,6 +55,14 @@ def test_install_guards_only_the_running_skin(skin):
     assert guarded.findtext("param[@name='onclick']") == "Notification($LOCALIZE[24038],$LOCALIZE[31791],6000)"
 
 
+def test_the_guarded_install_gets_the_focus_that_kodi_gives_to_the_hidden_one(skin):
+    """The dialog stays in the memory with the label of the last time, so 6 is hidden from the start when it opens again, and Kodi drops the focus."""
+    timer = next(node for node in ET.parse(skin / "xml/Timers.xml").iter("timer") if node.findtext("name") == "lm_install_guard")
+    lost = "!ControlGroup(9000).HasFocus + !Control.HasFocus(5000) + !Control.HasFocus(50)"
+    assert timer.findtext("start") == f"Window.IsActive(addoninformation) + Control.IsVisible(5006) + {lost}"
+    assert [node.text for node in timer.findall("onstart")] == ["SetFocus(5006)"]
+
+
 @pytest.mark.parametrize("window", sorted(KEPT_IDS))
 def test_a_window_keeps_the_controls_kodi_expects(skin, window):
     text = (skin / "xml" / f"{window}.xml").read_text()
