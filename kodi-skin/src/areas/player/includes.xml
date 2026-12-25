@@ -69,6 +69,7 @@
 					<onclick condition="$PARAM[enabled]">$PARAM[click]</onclick>
 					<onleft>$PARAM[prev]</onleft>
 					<onright>$PARAM[next]</onright>
+					<include content="LM_PageBack"/>
 					<onup>700</onup>
 					<ondown condition="Integer.IsGreater(Player.ChapterCount,0)">ActivateWindow(videobookmarks)</ondown>
 					<ondown condition="!Integer.IsGreater(Player.ChapterCount,0)">noop</ondown>
@@ -109,6 +110,7 @@
 					<texturefocus border="{{44}},0,{{24}},0">lexmedia/xml/prompt_[[picture]].png</texturefocus>
 					<texturenofocus border="{{44}},0,{{24}},0">lexmedia/xml/prompt_[[picture]].png</texturenofocus>
 					<label>$INFO[Window(home).Property(lm.prompt.text)]</label>
+					<include content="LM_PageBack"/>
 					<onclick>LexMedia(prompt)</onclick>
 				</control>
 			</control>

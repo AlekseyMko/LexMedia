@@ -13,6 +13,8 @@
 			<ondown>1201</ondown>
 			<onleft>1201</onleft>
 			<onright>1201</onright>
+			<onback>LexMedia(next_show)</onback>
+			<onback>1201</onback>
 			<onfocus>LexMedia(next_show)</onfocus>
 		</control>
 		<control type="image">

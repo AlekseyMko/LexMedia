@@ -276,6 +276,7 @@
 				<texturenofocus border="{{32}},0,{{20}},0" colordiffuse="$PARAM[tint]">lexmedia/xml/chip_end.png</texturenofocus>
 				<label>$PARAM[label]</label>
 				<visible>$PARAM[visible]</visible>
+				<include content="LM_PageBack"/>
 				<onup>noop</onup>
 				<onleft>noop</onleft>
 				<onright>noop</onright>
@@ -318,6 +319,7 @@
 				<texturefocus border="{{36}},0,{{20}},0" colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/chip_on_plain.png</texturefocus>
 				<texturenofocus border="{{36}},0,{{20}},0" colordiffuse="$PARAM[tint]">lexmedia/xml/chip_plain.png</texturenofocus>
 				<label>$PARAM[label]</label>
+				<include content="LM_PageBack"/>
 				<onup>noop</onup>
 				<onleft>noop</onleft>
 				<onright>noop</onright>
@@ -621,6 +623,7 @@
 			<texturefocus border="{{32}},0,{{36}},0" colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/chip_on_clear.png</texturefocus>
 			<texturenofocus border="{{32}},0,{{36}},0" colordiffuse="lm_accentRest">lexmedia/xml/chip_clear.png</texturenofocus>
 			<label>$LOCALIZE[31209] $INFO[Container(60).ListItem.Label] · $LOCALIZE[31208]</label>
+			<include content="LM_PageBack"/>
 			<onup>302</onup>
 			<ondown>SetFocus(50,0,absolute)</ondown>
 			<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
@@ -634,9 +637,10 @@
 		</control>
 	</include>
 	<include name="LM_BackStep">
-		<description>Back comes here by the keymap (SetFocus 9990), because a keymap knows no conditions. menu: what it does inside the side menu.</description>
+		<description>Back comes here by the keymap (SetFocus 9990), because a keymap knows no conditions, or by LM_PageBack. menu: what it does inside the side menu.</description>
 		<param name="leave">SetFocus(9000)</param>
 		<definition>
+			<include content="LM_BackAgain"/>
 			<control type="button" id="9990">
 				<left>{{-1300}}</left>
 				<width>1</width>
@@ -644,6 +648,7 @@
 				<texturefocus/>
 				<texturenofocus/>
 				<label/>
+				<onback>9991</onback>
 				<onup>noop</onup>
 				<ondown>noop</ondown>
 				<onleft>noop</onleft>
@@ -2158,6 +2163,7 @@
 				<param name="visible">$PARAM[visible]</param>
 				<param name="enable">$PARAM[enable]</param>
 				<param name="click">$PARAM[click]</param>
+				<include content="LM_PageBack"/>
 				<onup>9980</onup>
 				<include content="LM_DownToMiniPlayer"><param name="when">Integer.IsEqual(Container(1350).NumItems,0)</param></include>
 				<ondown condition="Integer.IsEqual(Container(1350).NumItems,0)">noop</ondown>

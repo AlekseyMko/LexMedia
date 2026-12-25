@@ -60,9 +60,7 @@
 							<param name="when">[["String.IsEmpty(Window(home).Property(lm.r." + str(n+1) + ".name))" if n < RESULTS - 1 else "true"]]</param>
 						</include>
 						<ondown>[[1001 + n if n < RESULTS - 1 else "noop"]]</ondown>
-						<repeat r="(1,) if n else ()">
-						<onback condition="!Skin.HasSetting(no_quick_jumps)">SetFocus(2)</onback>
-						</repeat>
+						<include content="LM_PageBack"/>
 						<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
 						<onleft>9000</onleft>
 						<onright>noop</onright>
@@ -244,7 +242,7 @@
 				<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
 				<onleft>9000</onleft>
 				<onright>3</onright>
-				<onback>9990</onback>
+				<include content="LM_PageBack"/>
 			</control>
 			<control type="label">
 				<description>The placeholder, right after the cursor</description>
@@ -323,6 +321,7 @@
 					<texturenofocus border="{{20}},0,{{20}},0" colordiffuse="$VAR[LM_KindFill_[[id]]]">lexmedia/xml/pill40.png</texturenofocus>
 					<label>$LOCALIZE[[[name]]]</label>
 					<visible>[["String.Contains(Window(home).Property(lm.q.kinds)," + kind + ")" if kind else "true"]]</visible>
+					<include content="LM_PageBack"/>
 					<onup>2</onup>
 					<include content="LM_DownToMiniPlayer"><param name="when">String.IsEmpty(Window(home).Property(lm.r.0.name))</param></include>
 					<ondown>1000</ondown>
@@ -367,14 +366,16 @@
 			</control>
 			</repeat>
 		</control>
+		<include content="LM_BackAgain"/>
 		<control type="button" id="9990">
-			<description>Back comes here by the keymap: the text goes first, then the side menu, then home.</description>
+			<description>Back comes here: the text goes first, then the side menu, then home.</description>
 			<left>{{-1300}}</left>
 			<width>1</width>
 			<height>1</height>
 			<texturefocus/>
 			<texturenofocus/>
 			<label/>
+			<onback>9991</onback>
 			<onup>noop</onup>
 			<ondown>noop</ondown>
 			<onleft>noop</onleft>

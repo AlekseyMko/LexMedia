@@ -252,14 +252,16 @@
 				<visible>!String.IsEmpty(Window(home).Property(lm.ed.failed))</visible>
 			</control>
 		</control>
+		<include content="LM_BackAgain"/>
 		<control type="button" id="9990">
-			<description>Back comes here by the keymap: nothing while a save runs, else out of the editor, with changes only by way of the question.</description>
+			<description>Back comes here: nothing while a save runs, else out of the editor, with changes only by way of the question.</description>
 			<left>{{-1300}}</left>
 			<width>1</width>
 			<height>1</height>
 			<texturefocus/>
 			<texturenofocus/>
 			<label/>
+			<onback condition="!String.IsEmpty(Window(home).Property(lm.ed.dirty))">9991</onback>
 			<onup>noop</onup>
 			<ondown>noop</ondown>
 			<onleft>noop</onleft>
@@ -270,8 +272,6 @@
 			<onfocus condition="String.IsEmpty(Window(home).Property(lm.ed.saving)) + String.IsEmpty(Window(home).Property(lm.ed.dirty)) + String.IsEqual(Window(home).Property(lm.menu),open)">ActivateWindow(Home)</onfocus>
 			<onfocus condition="String.IsEmpty(Window(home).Property(lm.ed.saving)) + String.IsEmpty(Window(home).Property(lm.ed.dirty)) + !String.IsEqual(Window(home).Property(lm.menu),open)">Action(Back)</onfocus>
 		</control>
-		<include content="LM_SideMenu">
-			<param name="content">1400</param>
-		</include>
+		<include content="LM_SideMenu"/>
 	</controls>
 </window>

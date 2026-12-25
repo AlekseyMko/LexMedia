@@ -21,13 +21,19 @@ def editor(monkeypatch):
     with patch.dict(sys.modules, {name: Mock() for name in ("xbmc", "xbmcgui", "xbmcvfs")}):
         from lexmedia import area_edit as edit
 
-        props, state = Properties(), SimpleNamespace(answer=False, asked=[], done=[], typed="")
+        props, state = Properties(), SimpleNamespace(answer=False, asked=[], done=[], typed="", focus="8007", meanwhile=lambda: None,
+                                                    gone=set())
 
         def yesno(*said, **more):
             state.asked.append(said)
+            state.meanwhile()
             return state.answer
 
-        monkeypatch.setattr(edit, "xbmc", Mock(executebuiltin=state.done.append, getLocalizedString=lambda number: number,
+        def sees(condition):
+            return not state.gone & set(condition.split(" + "))
+
+        monkeypatch.setattr(edit, "xbmc", Mock(executebuiltin=state.done.append, getLocalizedString=lambda number: number, getCondVisibility=sees,
+                                               getInfoLabel=lambda name: {"System.CurrentControlID": state.focus}[name],
                                                Keyboard=lambda *_: SimpleNamespace(doModal=lambda: None, isConfirmed=lambda: True, getText=lambda: state.typed)))
         monkeypatch.setattr(edit, "xbmcgui", Mock(Dialog=lambda: SimpleNamespace(yesno=yesno)))
         monkeypatch.setattr(edit.kodi, "home", lambda: props)
@@ -132,10 +138,11 @@ def test_back_that_comes_as_an_action_goes_the_same_way(skin_built):
 
     page = window(skin_built, "Custom_1144_LexMediaEdit.xml")
     found = [(one.get("id"), [(way.get("condition"), way.text) for way in one.findall("onback")]) for one in page.iter("control")
-             if one.get("type") in FOCUSABLE and one.get("id") not in ("9990", "8160")]
+             if one.get("type") in FOCUSABLE and one.get("id") not in ("9990", "9991", "8160")]
     assert {"1401", "1420", "1427", "1430", "1442", "9980", "9001", "9009"} <= {number for number, _ in found}
     assert not {number for number, ways in found if not any(way == "9990" and condition in (None, "", "Window.IsActive(1144)") for condition, way in ways)}
-    assert page.find(".//control[@id='9990']").find("onback") is None
+    out = page.find(".//control[@id='9990']").findall("onback")
+    assert [(way.get("condition"), way.text) for way in out] == [(f"!String.IsEmpty({DIRTY})", "9991")], "nothing keeps it in once the changes are gone"
 
 
 EDITOR, CLEAN = "Window.IsActive(1144)", "String.IsEmpty(Window(home).Property(lm.ed.dirty))"
@@ -171,6 +178,27 @@ def test_every_entry_of_the_side_menu_asks_before_it_does_anything(window, left)
         assert question[0] not in without_a_change and len(without_a_change) > 3 and without_a_change == [way for way in does(*left) if way != question[0]], number
 
 
+SONG = ("Player.HasMedia", "Player.HasAudio", "Integer.IsGreater(Playlist.Length(music),0)")
+NO_LYRICS = "String.IsEmpty(MusicPlayer.Lyrics)"
+
+
+@pytest.mark.parametrize("plays, leaving", [
+    pytest.param(SONG, {"8000", "8007", "8008"}, id="song with lyrics"), pytest.param((*SONG, NO_LYRICS), {"8000", "8008"}, id="song without lyrics"),
+    pytest.param((*SONG, NO_LYRICS, "PVR.IsPlayingRadio"), {"8000", "8008"}, id="station")])
+def test_the_buttons_of_the_bar_that_lead_out_ask_before_they_do_anything(skin_built, plays, leaving):
+    from test_kodi_skin_next_episode import window
+    from test_listening_bar_skin import clicks
+
+    bar = window(skin_built, "Custom_1144_LexMediaEdit.xml").find(".//control[@id='8100']")
+    buttons = {one.get("id"): one for one in bar.iter("control") if one.get("type") == "button"}
+    assert set(buttons) == {str(number) for number in range(8000, 8009)}
+    usual = {number: clicks(button, EDITOR, CLEAN, *plays) for number, button in buttons.items()}
+    assert {number for number, does in usual.items() if any(way.startswith("ActivateWindow") for way in does)} == leaving
+    for number, button in buttons.items():
+        assert clicks(button, *plays) == usual[number], "in other windows nothing is asked"
+        assert clicks(button, EDITOR, *plays) == (["NotifyAll(script.lexmedia,edit_leave|select)"] if number in leaving else usual[number]), number
+
+
 def test_after_a_yes_the_entry_does_what_it_was_chosen_for(editor):
     editor.type("title", "Other")
     editor.edit.COMMANDS["edit_leave"]("select")
@@ -178,6 +206,46 @@ def test_after_a_yes_the_entry_does_what_it_was_chosen_for(editor):
     editor.answer = True
     editor.edit.COMMANDS["edit_leave"]("select")
     assert editor.done[-1] == "Action(Select)" and not editor.props.get("lm.ed.dirty")
+
+
+@pytest.mark.parametrize("where", ["", "home", "select"])
+def test_after_a_yes_the_rows_show_what_the_editor_holds(editor, where):
+    """What the button opens may lead back into the editor, which does not read the title again."""
+    editor.type("title", "Other")
+    editor.edit.edit_leave(where)
+    assert editor.props["lm.ed.1420.value"] == "Other"
+    editor.answer = True
+    editor.edit.edit_leave(where)
+    assert editor.props["lm.ed.1420.value"] == editor.edit.EDIT["values"]["title"] == "Film"
+
+
+def answer_yes(editor, pressed, **meanwhile):
+    editor.type("title", "Other")
+    editor.focus, editor.answer = pressed, True
+    editor.meanwhile = lambda: vars(editor).update(meanwhile)
+    editor.edit.edit_leave("select")
+    assert not editor.props.get("lm.ed.dirty")
+    return editor.done
+
+
+@pytest.mark.parametrize("pressed", ["8000", "8007", "8008", "9002"])
+def test_what_was_pressed_is_not_pressed_on_a_row_that_got_the_focus(editor, pressed):
+    """The last song ends while the question is open: the bar goes, and OK would open the keyboard of the row."""
+    assert answer_yes(editor, pressed, focus="1420") == ["Action(Back)"]
+
+
+@pytest.mark.parametrize("pressed, group", [("8000", "8100"), ("8007", "8100"), ("8008", "8100"), ("9002", "9102")])
+def test_what_has_gone_with_the_music_is_not_pressed_though_it_still_has_the_focus(editor, skin_built, pressed, group):
+    from test_kodi_skin_next_episode import window
+
+    holder = window(skin_built, "Custom_1144_LexMediaEdit.xml").find(f".//control[@id='{group}']")
+    assert holder.findtext("visible") == "$EXP[lm_bar]" and holder.find(f".//control[@id='{pressed}']") is not None
+    assert answer_yes(editor, pressed, gone={f"Control.IsVisible({group})"}) == ["Action(Back)"]
+
+
+@pytest.mark.parametrize("pressed, done", [("8007", "Action(Back)"), ("8000", "Action(Select)"), ("8008", "Action(Select)")])
+def test_lyrics_are_not_pressed_when_the_next_song_has_none(editor, pressed, done):
+    assert answer_yes(editor, pressed, gone={"!String.IsEmpty(MusicPlayer.Lyrics)"}) == [done]
 
 
 def test_a_long_back_asks_too():

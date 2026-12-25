@@ -1,0 +1,5 @@
+- Edit details also asks about unsaved changes when you leave it through the bar of what plays.
+- Back on a phone remote, a gamepad or a TV remote over HDMI takes the same steps in the library as Back on other remotes: to the top of a long grid, then to the menu, instead of closing the page at once.
+- The same goes for Home, where Back opens the menu when nothing plays, for the search, and for a playlist, where Back first ends the editing.
+- Back on such a remote also turns down the next episode when its button shows on the player panel.
+- Right in the open side menu of the file manager leads back to the files.

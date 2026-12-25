@@ -57,8 +57,7 @@
 					<onup condition="!$EXP[lm_tab_browse]">302</onup>
 					<include content="LM_DownToMiniPlayer"/>
 					<ondown>50</ondown>
-					<onback condition="!Skin.HasSetting(no_quick_jumps) + ![Container(50).Row(0)]">SetFocus(50,0,absolute)</onback>
-					<onback condition="!Skin.HasSetting(no_quick_jumps) + ![Container(50).Row(0)]">SetFocus(302)</onback>
+					<include content="LM_PageBack"/>
 					<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
 					<onleft>9000</onleft>
 					<onright>60</onright>
@@ -113,6 +112,7 @@
 				<onright condition="Integer.IsEqual(Container(55).Position,[[slot]]) + !String.IsEmpty(Container(55).ListItem.Property(folder))">[[5600+slot]]</onright>
 				</repeat>
 				<onright>noop</onright>
+				<include content="LM_PageBack"/>
 				<onfocus>ClearProperty(lm.menu,home)</onfocus>
 				<onfocus>SetProperty(lm.at,tree,home)</onfocus>
 				<scrolltime tween="cubic" easing="out">200</scrolltime>
@@ -193,6 +193,7 @@
 				<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
 				<onleft>9000</onleft>
 				<onright>noop</onright>
+				<include content="LM_PageBack"/>
 				<onfocus>ClearProperty(lm.menu,home)</onfocus>
 				<onfocus>SetProperty(lm.at,playlists,home)</onfocus>
 				<scrolltime tween="cubic" easing="out">450</scrolltime>
@@ -249,6 +250,7 @@
 				<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
 				<onleft>9000</onleft>
 				<onright>noop</onright>
+				<include content="LM_PageBack"/>
 				<onfocus>ClearProperty(lm.menu,home)</onfocus>
 				<onfocus>SetProperty(lm.at,genres,home)</onfocus>
 				<scrolltime tween="cubic" easing="out">200</scrolltime>
@@ -359,6 +361,7 @@
 				<ondown>noop</ondown>
 				<onleft>LexMedia(rail_out)</onleft>
 				<onright>noop</onright>
+				<include content="LM_PageBack"/>
 				<onfocus>ClearProperty(lm.menu,home)</onfocus>
 				<onfocus>SetProperty(lm.at,rail,home)</onfocus>
 				<repeat look="'item','focused'">

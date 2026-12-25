@@ -1180,8 +1180,8 @@
 					<label/>
 					<onup condition="!String.IsEmpty(Window(home).Property(lm.before.bar))">SetFocus($INFO[Window(home).Property(lm.before.bar)])</onup>
 					<onup condition="String.IsEmpty(Window(home).Property(lm.before.bar))">$PARAM[above]</onup>
-					<onback condition="$EXP[lm_from_bar]">9009</onback>
 					<include content="LM_PageBack"/>
+					<onback condition="$EXP[lm_from_bar]">9009</onback>
 					<ondown>noop</ondown>
 					<onfocus>ClearProperty(lm.menu,home)</onfocus>
 					<onfocus>SetProperty(lm.bar.in,1,home)</onfocus>
@@ -1191,7 +1191,8 @@
 					<onleft>9000</onleft>
 					<onright condition="$EXP[lm_bar_radio]">8005</onright>
 					<onright>8004</onright>
-					<onclick>ActivateWindow(MusicPlaylist)</onclick>
+					<onclick condition="$EXP[lm_leave_asks]">LexMedia(edit_leave,select)</onclick>
+					<onclick condition="![$EXP[lm_leave_asks]]">ActivateWindow(MusicPlaylist)</onclick>
 				</control>
 				<control type="image">
 					<left>{{12}}</left>
@@ -1285,8 +1286,8 @@
 							<label/>
 							<onup condition="!String.IsEmpty(Window(home).Property(lm.before.bar))">SetFocus($INFO[Window(home).Property(lm.before.bar)])</onup>
 							<onup condition="String.IsEmpty(Window(home).Property(lm.before.bar))">$PARAM[above]</onup>
-							<onback condition="$EXP[lm_from_bar]">9009</onback>
 							<include content="LM_PageBack"/>
+							<onback condition="$EXP[lm_from_bar]">9009</onback>
 							<ondown>noop</ondown>
 							<onfocus>SetProperty(lm.bar.in,1,home)</onfocus>
 							<onfocus condition="Control.IsVisible(5001)">SetProperty(lm.before.bar,$INFO[Window(home).Property(lm.settings.row)],home)</onfocus>
@@ -1304,11 +1305,14 @@
 							</repeat>
 							<onright>[[next]]</onright>
 							<repeat r="(1,) if id == 8007 else ()">
-							<onclick condition="!String.IsEmpty(MusicPlayer.Lyrics)">SetProperty(lm.lyrics.open,1,home)</onclick>
-							<onclick condition="!String.IsEmpty(MusicPlayer.Lyrics)">[[click]]</onclick>
+							<onclick condition="!String.IsEmpty(MusicPlayer.Lyrics) + [$EXP[lm_leave_asks]]">LexMedia(edit_leave,select)</onclick>
+							<onclick condition="!String.IsEmpty(MusicPlayer.Lyrics) + ![$EXP[lm_leave_asks]]">SetProperty(lm.lyrics.open,1,home)</onclick>
+							<onclick condition="!String.IsEmpty(MusicPlayer.Lyrics) + ![$EXP[lm_leave_asks]]">[[click]]</onclick>
 							</repeat>
 							<repeat r="(1,) if id == 8008 else ()">
-							<onclick>SetProperty(lm.np.queue,1,home)</onclick>
+							<onclick condition="$EXP[lm_leave_asks]">LexMedia(edit_leave,select)</onclick>
+							<onclick condition="![$EXP[lm_leave_asks]]">SetProperty(lm.np.queue,1,home)</onclick>
+							<onclick condition="![$EXP[lm_leave_asks]]">[[click]]</onclick>
 							</repeat>
 							<repeat end,step="(('lm_queue_first',-1),) if id == 8005 else (('lm_queue_last',1),) if id == 8002 else ()">
 							<onclick condition="Player.HasAudio + [PVR.IsPlayingRadio | ![$EXP[[[end]]]]]">[[click]]</onclick>
@@ -1320,7 +1324,7 @@
 							<repeat idle="{8001: ('music_resume',), 8006: ('music_repeat',)}.get(id, ())">
 							<onclick condition="$EXP[lm_idle]">LexMedia([[idle]])</onclick>
 							</repeat>
-							<repeat r="(1,) if id in (8004, 8008, 8003) else ()">
+							<repeat r="(1,) if id in (8004, 8003) else ()">
 							<onclick>[[click]]</onclick>
 							</repeat>
 							<repeat r="(1,) if id == 8003 else ()">
