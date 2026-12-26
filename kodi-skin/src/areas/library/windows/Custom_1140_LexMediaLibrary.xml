@@ -4,7 +4,7 @@
 	<backgroundcolor>lm_background</backgroundcolor>
 	<onload condition="Skin.HasSetting(hide_movies) + !$EXP[lm_lib_shows] + !Skin.HasSetting(hide_series)">Skin.SetString(library,shows)</onload>
 	<onload condition="Skin.HasSetting(hide_series) + $EXP[lm_lib_shows] + !Skin.HasSetting(hide_movies)">Skin.Reset(library)</onload>
-	<onload condition="String.IsEmpty(Window(home).Property(lm.return))">SetFocus(302)</onload>
+	<onload condition="String.IsEmpty(Window(home).Property(lm.return)) | [$EXP[lm_header_lit]]">SetFocus(302)</onload>
 	<onload condition="!String.IsEmpty(Window(home).Property(lm.return)) + !String.IsEmpty(Window(home).Property(lm.library.menu))">SetFocus(5000)</onload>
 	<onload>ClearProperty(lm.library.menu,home)</onload>
 	<onload condition="String.IsEmpty(Window(home).Property(lm.return))">ClearProperty(lm.lettered,home)</onload>

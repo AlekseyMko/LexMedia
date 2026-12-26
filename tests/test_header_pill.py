@@ -228,14 +228,21 @@ def test_without_the_pill_up_from_the_first_row_leads_nowhere(opened, page):
 @pytest.mark.parametrize("page", [*PAGES, *FIRST])
 def test_no_page_opens_on_the_pill(opened, page):
     """Kodi gives a window without a default of its own the control back that had the focus as it was left, before the actions of its opening."""
+    def opens(walk):
+        walk.run([(action.get("condition"), action.text) for action in walk.root.findall("onload")])
+        return walk
     walk = opened(page)
     default = walk.root.find("defaultcontrol")
     walk.focus(default.text)
-    assert walk.at != PILL
-    if page in ("files", "music files", "settings", "settings page", "kodi settings"):
-        walk = opened(page).point(PILL)
-        walk.run([(action.get("condition"), action.text) for action in walk.root.findall("onload")])
-        assert walk.at != PILL
+    assert opens(walk).at != PILL
+    if default.get("always") == "true":
+        return
+    for lit in (PILL, ICON):
+        for held in ({}, {"lm.return": "1"}, {"lm.home.opened": "1"}):
+            walk = opened(page, *WEATHER)
+            walk.properties.update(held)
+            walk.at = lit
+            assert opens(walk).at not in (PILL, ICON) and not walk.refused and (seen(walk) or walk.at == CATCHER), (lit, held)
 
 
 def test_the_pointer_in_the_pill_leaves_the_settings_of_kodi_open(opened):
@@ -317,6 +324,14 @@ def test_the_menu_over_the_open_queue_gives_the_focus_back(queue, control):
     walk.point()
     walk.click(PILL)
     assert walk.done == [MENU] and walk.at == control, "where it was, before the menu opens"
+    walk = queue().point(control)
+    walk.facts |= {*WEATHER}
+    walk.point()
+    icon, = (one for one in walk.numbered[ICON] if walk.shown(one))
+    walk.focus(ICON)
+    assert walk.at == PILL
+    walk.run([(way.get("condition"), way.text) for way in icon.findall("onclick")])
+    assert walk.done == [MENU] and walk.at == control, "nor does a click on the icon leave it on the pill"
 
 
 @pytest.mark.parametrize("control", ["50", "911"])

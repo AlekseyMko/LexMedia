@@ -4,6 +4,9 @@
 	<backgroundcolor>lm_background</backgroundcolor>
 	<views>50,51,52</views>
 	<onload condition="String.IsEqual(Window(home).Property(lm.music.files),1)">SetFocus(52)</onload>
+	<repeat to,root="(512, ''), (9980, '!')">
+	<onload condition="[$EXP[lm_header_lit]] + !String.IsEqual(Window(home).Property(lm.music.files),1) + [[root]][$EXP[lm_albums_root]]">SetFocus([[to]])</onload>
+	</repeat>
 	<onunload condition="!Window.Next(musicplaylist) + !Window.Next(visualisation) + !Window.Next(videos)">ClearProperty(lm.music.files,home)</onunload>
 	<onunload>ClearProperty(lm.now.opened,home)</onunload>
 	<onload condition="String.IsEmpty(Window(home).Property(lm.return)) + String.IsEmpty(Window(home).Property(lm.music.tab.chosen))">Skin.Reset(music_tab)</onload>

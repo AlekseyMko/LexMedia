@@ -407,6 +407,17 @@ def test_the_arrow_finds_the_category_of_a_page_that_opened_inside_it(kodi):
     assert walk.at == "-199"
 
 
+@pytest.mark.parametrize("tag", ["onleft", "onback"])
+def test_a_page_opened_on_a_setting_from_elsewhere_closes_in_two_steps(kodi, tag):
+    """The menu of the clock does that. Kodi gives the focus to the category first and then to the setting, and closes the window for the page before it."""
+    walk = kodi(category="-199", through="")
+    walk.properties["lm.settings.inside"] = "1"
+    walk.focus("-178")
+    assert walk.at == "-178" and walk.holds(pages.KODI_INSIDE)
+    assert walk.key(tag).at == "-199" and not walk.done
+    assert walk.key(tag).done == ["closed"]
+
+
 def test_another_level_of_the_settings_forgets_the_category(kodi):
     """Kodi makes the categories anew then, with other numbers."""
     walk = kodi(category="-198")
