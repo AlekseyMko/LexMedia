@@ -18,13 +18,15 @@ def filling(music_area, monkeypatch):  # noqa: F811
     Kodi 21.3, songs that go into a shuffled queue mix all songs after the next one, and songs that go in before the one that plays move its place
     by one."""
     area, player = music_area
-    state = SimpleNamespace(then=lambda: None, told=0, missing=set(), random=False)
+    state = SimpleNamespace(then=lambda: None, told=0, marks=[], missing=set(), random=False)
     luck = Random(1)
 
     def tell():
         while state.told:
             state.told -= 1
             area.queue_cleared()
+        while state.marks:
+            area.mark_heard(state.marks.pop(0))
 
     def mix(start):
         rest = player.files[start:]
@@ -34,6 +36,8 @@ def filling(music_area, monkeypatch):  # noqa: F811
     def call(method, params):
         if method == "Playlist.Clear" and player.files:
             state.told += 1
+        if method == "JSONRPC.NotifyAll":
+            state.marks.append(params["data"])
         if method in ("Playlist.Add", "Playlist.Insert"):
             place = params.get("position", len(player.files))
             player.files[place:place] = [item["file"] for item in params["item"] if item["file"] not in state.missing]
@@ -99,14 +103,13 @@ def test_songs_added_to_a_queue_that_still_fills_stand_at_its_end_in_their_order
     assert files[-1] == NEW[0]["file"], "the queue is full, so the next one goes in at once"
 
 
-def test_an_added_song_is_in_the_queue_and_kept_at_once(filling, monkeypatch):
+def test_an_added_song_is_in_the_queue_and_kept_at_once(filling):
     """So it is still there when the helper ends before the list is whole, such as for an update or another profile."""
-    area, ended = filling.area, []
-    monkeypatch.setattr(area.xbmc, "Monitor", lambda: SimpleNamespace(abortRequested=lambda: bool(ended)))
+    area = filling.area
 
     def add_and_end():
         area.enqueue(NEW, False)
-        ended.append(True)
+        area.end_filling()
 
     files = filling(add_and_end)
     assert files == [*LIST[:300], NEW[0]["file"]] and saved(area)[0] == files
@@ -368,9 +371,10 @@ def test_close_ends_the_filling(filling):
     assert filling(lambda: filling.area.close()) == []
 
 
-def test_the_end_of_kodi_ends_the_filling(filling, monkeypatch):
-    monkeypatch.setattr(filling.area.xbmc, "Monitor", lambda: SimpleNamespace(abortRequested=lambda: len(filling.player.files) > 300))
-    assert len(filling()) == 550
+def test_no_monitor_is_there_while_the_queue_fills(filling, monkeypatch):
+    """Kodi keeps every word for a monitor that does not wait, and all others hear slower for it."""
+    monkeypatch.setattr(filling.area.xbmc, "Monitor", None)
+    assert filling() == LIST
 
 
 @pytest.mark.parametrize("before", [[], OTHER])

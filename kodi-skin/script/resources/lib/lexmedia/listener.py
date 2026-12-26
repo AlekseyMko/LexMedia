@@ -53,8 +53,13 @@ class Listener(xbmc.Monitor):
     def onNotification(self, sender, method, data):
         if method in ("VideoLibrary.OnUpdate", "VideoLibrary.OnRemove"):
             area_library.invalidate_trees(items=method == "VideoLibrary.OnRemove")
-        if method == "Playlist.OnClear" and json.loads(data).get("playlistid") == area_music.QUEUE:
-            area_music.queue_cleared()
+        if method in ("Playlist.OnAdd", "Playlist.OnClear") and json.loads(data).get("playlistid") == area_music.QUEUE:
+            if method == "Playlist.OnAdd":
+                area_music.queue_grew()
+            else:
+                area_music.queue_cleared()
+        if sender == area_music.MARK:
+            area_music.mark_heard(json.loads(data))
         if xbmc.getSkinDir() == SKIN and method in ("Player.OnAVStart", "Player.OnSeek", "Player.OnPause"):
             self.start(["music_keep"])
         if method == "Player.OnAVStart":
@@ -167,6 +172,7 @@ def attend(keys, stopped):
             listener.worker = threading.Thread(target=listener.warm_art)
             listener.worker.start()
     kodi.home().clearProperty(LISTENING)
+    area_music.end_filling()
     keys.leave()
     if listener.worker:
         listener.worker.join(STOP_WITHIN_S)

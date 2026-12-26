@@ -28,6 +28,12 @@ def behind(files, late):
     return len(files)
 
 
+def outlived(ended, size, part):
+    """Whether a part of this many songs is surely in none of the queues that ended, by how many songs had come into each. The first of them held `size`
+    songs before the part. How many any other had of its own is not known, so it is sure only of one that got fewer than the part has."""
+    return all(came < size + part for came in ended[:1]) and all(came < part for came in ended[1:])
+
+
 def taken_back(songs, items):
     """The places of these items among the songs (file, number), each item once and the last places first: the same songs before them belong to what plays.
     None at all when an item is missing: then the items are not in this queue, and those found belong to what plays too."""
