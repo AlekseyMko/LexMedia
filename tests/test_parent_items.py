@@ -171,6 +171,25 @@ def test_an_end_between_any_two_steps_does_nothing_twice(helper, tmp_path, befor
         assert kodi.shown is (before if there is None else there), cut
 
 
+def test_a_power_cut_that_takes_the_new_skin_back_does_not_mix_the_values(helper, tmp_path):
+    kodi = Kodi(tmp_path)
+    keeper = helper(kodi)
+    looks(keeper, kodi)
+    kodi.choose(ESTUARY)
+    looks(keeper, kodi)
+    kodi.choose(LEXMEDIA)
+    keeper.settle(kodi.skin)
+    keeper.settle(kodi.skin)  # the file says that LexMedia has its value, and Kodi has not saved anything yet
+    kodi.power_cut()
+    assert (kodi.shown, kodi.skin) == (True, ESTUARY)
+    keeper = helper(kodi)
+    looks(keeper, kodi)
+    assert kodi.shown
+    kodi.choose(LEXMEDIA)
+    looks(keeper, kodi)
+    assert not kodi.shown
+
+
 def test_nothing_happens_while_kodi_asks_whether_to_keep_the_skin(helper, tmp_path):
     kodi = Kodi(tmp_path)
     keeper = helper(kodi)
