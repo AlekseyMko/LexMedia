@@ -38,7 +38,7 @@ PAGES = {
     "editor with changes": ("Custom_1144_LexMediaEdit.xml", {"lm.ed.dirty": "1"}, (), "1401", None),
     "playlist": ("Custom_1143_LexMediaPlaylist.xml", {}, (), ARROW, "1301"),
     "album": ("MyMusicNav.xml", {}, (MUSIC,), ARROW, "601"),
-    "folder": ("MyMusicNav.xml", {}, (MUSIC, "Container.HasFolders"), "619", "50"),
+    "folder": ("MyMusicNav.xml", {}, (MUSIC, "Container.HasFolders"), "616", "50"),
     "files": ("MyVideoNav.xml", {}, (VIDEOS,), ARROW, "50"),
     "music files": ("MyMusicNav.xml", FILES, (MUSIC,), ARROW, "52"),
     "search": ("Custom_1107_SearchDialog.xml", {}, (), "3", "2"),

@@ -934,7 +934,7 @@ def play(how=""):
         play_first()
         return
     path = label("Container.FolderPath")
-    if path.startswith(tag_music.SONGS):
+    if path.startswith((tag_music.SONGS, music.ALBUMS)):
         tagged_selection(shuffled=True)
         return
     files = listed()
@@ -947,7 +947,7 @@ def play(how=""):
 
 def play_first():
     """As if OK was pressed on the first track: Kodi then queues the rows with the tags it has already read, and the queue opens at once."""
-    if label("Container.FolderPath").startswith(tag_music.SONGS):
+    if label("Container.FolderPath").startswith((tag_music.SONGS, music.ALBUMS)):
         tagged_selection()
         return
     row = next((row for row in music_rows() if not xbmc.getCondVisibility(f"Container({ROWS}).ListItemAbsolute({row}).IsFolder")), None)
@@ -1224,7 +1224,10 @@ def open_menu(kind="row"):
         path = label("Container.FolderPath")
         if not path or kodi.home().getProperty("lm.page.station"):
             return
-        entry = {"kind": "page", "file": music.folder_of(path), "title": kodi.home().getProperty("lm.page.title")}
+        if path.startswith(music.ALBUMS):
+            entry = {"kind": "tagged", "file": path, "title": tag_music.options(path).get("title", "")}
+        else:
+            entry = {"kind": "folder" if folder_grid() else "page", "file": music.folder_of(path), "title": kodi.home().getProperty("lm.page.title")}
     elif xbmc.getCondVisibility(f"!String.IsEmpty(Container({GRID if button == str(GRID) else ROWS}).ListItem.Property(more))"):
         return
     elif button in {str(ROWS), *map(str, DOTS)}:
@@ -1592,7 +1595,10 @@ def song_file(number):
 def tagged_selection(number=None, shuffled=False):
     """A page shows part of the list; the queue takes all of it in the same order, from the song of this number on. Its path does not tell which
     song it is: Kodi keeps one for each part of a file with a cue sheet."""
-    options, part = tag_music.options(label("Container.FolderPath")), shows_part()
+    path = label("Container.FolderPath")
+    options, part = tag_music.options(path), shows_part()
+    if path.startswith(music.ALBUMS):
+        options, part = {**options, "group": "tracks"}, True
     numbers = library_numbers(options) if part else None
     if numbers:
         files = [song_file(numbers[0])]

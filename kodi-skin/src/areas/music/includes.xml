@@ -85,6 +85,7 @@
 		<value condition="$EXP[lm_albums_root]">$LOCALIZE[31418]</value>
 		<value>$LOCALIZE[31410]</value>
 	</variable>
+	<expression name="lm_page_of_tiles">[$EXP[lm_folder_grid]] | [$EXP[lm_albums] + ![$EXP[lm_albums_root]] + Container.HasFolders]</expression>
 	<expression name="lm_page_of_songs">![$EXP[lm_albums]] + ![$EXP[lm_music_files]] + ![$EXP[lm_folder_grid]]</expression>
 	<expression name="lm_songs_empty">[[nothing_in(51)]]</expression>
 	<expression name="lm_nothing_to_play">$EXP[lm_page_of_songs] + ![$EXP[lm_station_page]] + $EXP[lm_songs_empty]</expression>

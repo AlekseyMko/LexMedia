@@ -772,12 +772,17 @@
 		</definition>
 	</include>
 	<include name="LM_CoverButtons">
-		<description>The buttons beside the cover: Play with its word, Shuffle and the dots, by the numbers id, shuffle and dots; row is that of the list they stand in. top: where that list begins, COVER.clear above the buttons.</description>
+		<description>The buttons beside the cover: Play with its word, Shuffle and the dots, by the numbers id, shuffle and dots; row is that of the list they stand in. top and left: where that list begins, COVER.clear before the buttons. where: the property that says a header has the focus.</description>
 		<param name="dots_then">noop</param>
 		<param name="remember_bar">false</param>
+		<param name="left">{{COVER.beside - COVER.clear}}</param>
+		<param name="where">lm.at</param>
+		<param name="play_shown">true</param>
+		<param name="shuffle_shown">true</param>
+		<param name="dots_shown">true</param>
 		<definition>
 			<control type="grouplist" id="$PARAM[row]">
-				<left>{{COVER.beside - COVER.clear}}</left>
+				<left>$PARAM[left]</left>
 				<top>$PARAM[top]</top>
 				<width>{{COVER.beside_width + COVER.clear}}</width>
 				<height>{{COVER.button + 2 * COVER.clear}}</height>
@@ -796,6 +801,7 @@
 					<param name="up">$PARAM[up]</param>
 					<param name="down">$PARAM[down]</param>
 					<onfocus>ClearProperty(lm.menu,home)</onfocus>
+					<onfocus>SetProperty($PARAM[where],header,home)</onfocus>
 					<ondown condition="$PARAM[remember_bar]">SetProperty(lm.before.bar,$INFO[System.CurrentControlID],home)</ondown>
 					<onleft>9000</onleft>
 					<onright>$PARAM[shuffle]</onright>
@@ -820,6 +826,7 @@
 					<param name="up">$PARAM[up]</param>
 					<param name="down">$PARAM[down]</param>
 					<param name="remember_bar">$PARAM[remember_bar]</param>
+					<param name="where">$PARAM[where]</param>
 					<param name="click">$PARAM[[[name]]_click]</param>
 					<param name="then">[[then]]</param>
 				</include>

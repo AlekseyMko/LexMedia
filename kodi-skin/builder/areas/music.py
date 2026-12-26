@@ -8,8 +8,9 @@ FONTS = {"lm_music_bar": ("bodyLarge", 1.06, {"drawn": "Bold"}), "lm_music_title
 FROM_THE_SCREEN = "String.IsEmpty(Window(home).Property(lm.np.queue))"  # else the queue was opened from the player bar
 QUEUE_BACK = ((FROM_THE_SCREEN, 708), (f"!{FROM_THE_SCREEN}", "Action(PreviousMenu)"), (f"!{FROM_THE_SCREEN}", "SetFocus($VAR[LM_QueueFrom])"))  # ((condition, way), ...)
 HEADS = {"music_page": Head(name="$VAR[LM_MusicPageName]", below="SetFocus($VAR[LM_MusicPageBelow])", back=Back(click="LexMedia(music_back)"),
-                           buttons=(Button(618, "PlayArrow", "LexMedia(music_play,ordered)", shown="$EXP[lm_folder_grid]"),
-                                    Button(619, "Shuffle", "LexMedia(music_play,shuffled)", shown="$EXP[lm_folder_grid]"))),
+                           buttons=(Button(618, "PlayArrow", "LexMedia(music_play,ordered)", shown="$EXP[lm_page_of_tiles]"),
+                                    Button(619, "Shuffle", "LexMedia(music_play,shuffled)", shown="$EXP[lm_page_of_tiles]"),
+                                    Button(616, "MoreVert", "LexMedia(music_menu,page)", shown="$EXP[lm_page_of_tiles]"))),
          "playing": Head(name="$LOCALIZE[31944]", below="SetFocus($VAR[LM_NowBelow])", back=Back(click="Action(Back)", left="noop"), pill=False,
                          before_pill="SetFocus($VAR[LM_NowBeforePill])", pill_rests="SetFocus($VAR[LM_NowPillRests])", 
                          on_back=tuple((f"$EXP[lm_queue_open] + {when}", way) for when, way in QUEUE_BACK),
