@@ -56,8 +56,9 @@ class Walk:
         self.variables = variables(built)
 
     def variable(self, name):
-        """What a variable of the skin says now, as it is written there."""
-        return next((value.text for value in self.variables[name].findall("value") if self.holds(value.get("condition"))), "")
+        """What a variable of the skin says now, as it is written there; one that names another variable says what that one says."""
+        text = next((value.text for value in self.variables[name].findall("value") if self.holds(value.get("condition"))), "")
+        return re.sub(r"\$VAR\[(\w+)\]", lambda found: self.variable(found[1]), text)
 
     def one(self, number):
         """The control with this id; of several the one that is shown."""

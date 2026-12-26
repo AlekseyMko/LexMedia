@@ -729,8 +729,8 @@ def theme_labels():
 
 
 def appearance_variables():
-    names = "".join(f'\t\t<value condition="String.IsEqual(Skin.String(k_theme),{value})">{text_label(label)}</value>\n' for value, label in theme_labels().items())
-    return f'\t<variable name="LM_AppearanceTheme">\n{names}\t\t<value>{text_label(theme_labels()["oled"])}</value>\n\t</variable>\n'
+    names = [(f"String.IsEqual(Skin.String(k_theme),{value})", text_label(label)) for value, label in theme_labels().items()]
+    return variable_xml("LM_AppearanceTheme", [*names, ("", text_label(theme_labels()["oled"]))])
 
 
 def positions(rows):
@@ -1024,11 +1024,24 @@ def stands_at(level, name):
     return f"String.IsEqual({shown_at(level)},{name}){after_reload(page for page in reloading() if name in trail(page))}"
 
 
+def variable_xml(name, values):
+    """A variable of the skin: (condition, value) in the order Kodi asks them, an empty condition for the one that is left."""
+    rows = "".join(f'\t\t<value condition="{when}">{value}</value>\n' if when else f"\t\t<value>{value}</value>\n" for when, value in values)
+    return f'\t<variable name="{name}">\n{rows}\t</variable>\n'
+
+
 def title_variable():
-    """The name in the header: of the page on the level with the focus, so the deepest level comes first."""
-    below = sorted((page for page in tree() if page != "hub"), key=level_of, reverse=True)
-    values = "".join(f'\t\t<value condition="{on_level(level_of(page))} + [{stands_at(level_of(page), page)}]">{text_label(page_title(page))}</value>\n' for page in below)
-    return f'\t<variable name="LM_SettingsTitle">\n{values}\t</variable>\n'
+    """The name in the header: of the page on the level with the focus. A level whose property names no page leaves it to the one above. After a reload only the
+    skin setting knows the page."""
+    levels = range(DEEPEST, 0, -1)
+    named = [(f"String.IsEqual({AFTER_RELOAD},{page})", text_label(page_title(page))) for page in reloading()]
+    out = variable_xml("LM_SettingsTitle", [(f"String.IsEmpty({AT}) + !String.IsEmpty({AFTER_RELOAD})", "$VAR[LM_SettingsTitleReload]"),
+                                            *((on_level(level), f"$VAR[LM_SettingsTitle{level}]") for level in levels)])
+    out += variable_xml("LM_SettingsTitleReload", named)
+    for level in levels:
+        values = [(f"String.IsEqual({shown_at(level)},{page})", text_label(page_title(page))) for page in tree() if page != "hub" and level_of(page) == level]
+        out += variable_xml(f"LM_SettingsTitle{level}", values + ([("", f"$VAR[LM_SettingsTitle{level - 1}]")] if level > 1 else []))
+    return out
 
 
 def column_xml(name, level, share, *parts):
@@ -1425,8 +1438,7 @@ def kodi_variables():
     names = ((LEAVING, text_label(page_title("advanced"))), (KODI_INSIDE, "$INFO[Window(home).Property(lm.settings.category)]"), ("", "$INFO[Control.GetLabel(2)]"))
     below = ((f"!String.IsEmpty({INSIDE})", 5), (f"!String.IsEmpty({KODI_CATEGORY})", f"$INFO[{KODI_CATEGORY}]"), ("", 3))
     category = (*((has_focus(number), number) for number in KODI_CATEGORIES), ("", f"$INFO[{KODI_CATEGORY}]"))
-    return "".join(f'\t<variable name="{name}">\n' + "".join(f'\t\t<value condition="{when}">{value}</value>\n' if when else f"\t\t<value>{value}</value>\n" for when, value in values) + "\t</variable>\n"
-                   for name, values in (("LM_KodiSettingsTitle", names), ("LM_KodiSettingsBelow", below), ("LM_KodiCategory", category)))
+    return "".join(variable_xml(name, values) for name, values in (("LM_KodiSettingsTitle", names), ("LM_KodiSettingsBelow", below), ("LM_KodiCategory", category)))
 
 
 def leave_when():

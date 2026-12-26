@@ -91,6 +91,36 @@ def test_the_name_is_there_after_a_reload_before_a_row_has_the_focus(settings):
         assert walk.variable("LM_SettingsTitle") == pages.text_label(pages.page_title(page)) and headers(walk)[0][0], page
 
 
+def title_due(properties):
+    """The name of the deepest level that is reached and names a page; nothing on the first page."""
+    at, after = properties.get("lm.settings.at", ""), properties.get("Skin.String(settings_page)", "")
+    reloaded = after if not at and after in pages.reloading() else ""
+    for page in sorted(INNER, key=pages.level_of, reverse=True):
+        level = pages.level_of(page)
+        reached = at in [str(deeper) for deeper in range(level, 4)] or reloaded and pages.level_of(reloaded) >= level
+        if reached and (properties.get(f"lm.settings.{level}") == page or reloaded and page in pages.trail(reloaded)):
+            return pages.text_label(pages.page_title(page))
+    return ""
+
+
+def test_the_name_is_that_of_the_deepest_level_in_every_state(settings):
+    walk = settings("hub")
+    states = []
+    for page in pages.tree():
+        opened = {f"lm.settings.{level}": one for level, one in enumerate(pages.trail(page), 1)}
+        for beside in ["", *{pages.beside(row) for row in pages.page_rows(page)}]:
+            there = opened | ({f"lm.settings.{pages.level_of(page) + 1}": beside} if beside else {})
+            states += [there | ({"lm.settings.at": at} if at else {}) for at in ("", "0", "1", "2", "3")]
+    for page in pages.reloading():  # the reload has cleared Home; the window that opens again may have named its own page
+        after = {"Skin.String(settings_page)": page}
+        states += [after, after | {"lm.settings.1": pages.trail(page)[0]}]
+        states += [after | {"lm.settings.at": str(level)} | {f"lm.settings.{number}": one for number, one in enumerate(pages.trail(other), 1)}
+                   for other in pages.tree() for level in (pages.level_of(other),)]
+    for state in states:
+        walk.properties = state
+        assert walk.variable("LM_SettingsTitle") == title_due(state), state
+
+
 def test_the_columns_have_no_title_of_their_own(settings):
     walk = settings("appearance")
     columns = walk.one(5000)
