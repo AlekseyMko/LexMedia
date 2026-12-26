@@ -13,7 +13,7 @@ WATCHED = ("", "yes", "no")
 DATES = ("dateadded", "lastplayed")
 MATCHES = ("is", "isnot", "contains", "doesnotcontain", "startswith", "endswith")
 WINDOWS = ("7", "30", "90", "365")
-TABS = ("recommended", "", "collections", "playlists", "genres")
+TABS = ("recommended", "", "folders", "collections", "playlists", "genres")
 
 
 def tab_for(saved):
