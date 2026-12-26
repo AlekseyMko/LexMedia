@@ -169,7 +169,7 @@ AT_ORDER, IN_ORDER = "String.IsEqual(Window(home).Property(lm.settings.at),2)", 
 def test_the_side_menu_gets_a_new_order_when_it_is_reached_or_the_page_is_left(skin_built, facts, due):
     """The side menu of an open window is built for one order. The pointer reaches it without any key of the page."""
     timer, = (one for one in ET.parse(skin_built / "xml/Timers.xml").findall("timer") if one.findtext("name") == "lm_new_order")
-    assert holds(timer.findtext("start"), *facts) == due
+    assert IN_ORDER in timer.findtext("start") and holds(timer.findtext("start"), *facts) == due
     assert [one.text for one in timer.findall("onstart")] == ["SetProperty(lm.settings.order,$VAR[LM_LibraryOrder],home)", "NotifyAll(script.lexmedia,order_changed)"]
     assert holds(timer.findtext("stop"), SAME) and not holds(timer.findtext("stop"))
 

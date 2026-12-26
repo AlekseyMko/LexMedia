@@ -71,3 +71,9 @@ def test_one_click_or_tap_acts_on_the_row_it_hits(window, first, command, place,
     done = [way.text for way in button.findall("onclick") if way.get("condition") in (None, f"Integer.IsEqual(Container(50).Position,{selected})")]
     assert done == [*([f"Control.Move(50,{place - selected})"] if place != selected else []), "SetFocus(50)", f"NotifyAll(script.lexmedia,{command})"]
 
+
+def test_an_empty_queue_shows_no_row(window):
+    """Kodi puts an entry of its own into an empty list. The list only fades, because one that hides would lose the focus."""
+    rows = next(one for one in window.iter("control") if one.get("id") == "50")
+    message = next(one for one in window.iter("control") if one.findtext("label") == "$LOCALIZE[31413]")
+    assert [(one.get("effect"), one.get("end"), one.get("time"), one.get("condition")) for one in rows.findall("animation")] == [("fade", "0", "0", message.findtext("visible"))]

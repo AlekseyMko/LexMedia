@@ -477,6 +477,7 @@
 						<height>{{576}}</height>
 						<orientation>vertical</orientation>
 						<viewtype label="535">list</viewtype>
+						<animation effect="fade" start="100" end="0" time="0" condition="Integer.IsEqual(Container(50).NumItems,0)">Conditional</animation>
 						<onup>911</onup>
 						<ondown>noop</ondown>
 						<onleft>noop</onleft>
