@@ -36,7 +36,9 @@ IS_WORKER = "PYTEST_XDIST_WORKER" in os.environ
 def pytest_cmdline_main(config):
     """The whole suite runs side by side. Chosen files run in one process, which is faster for a few of them; -n says otherwise."""
     options = config.option
-    if IS_WORKER or options.usepdb or options.collectonly:  # a worker comes through here as well and must not start workers of its own
+    if IS_WORKER or hasattr(config, "workerinput"):  # a worker comes through here as well, and workers with workers of their own never end
+        return
+    if options.usepdb or options.collectonly:
         return
     if config.args_source is config.ArgsSource.TESTPATHS and getattr(options, "numprocesses", 0) is None:
         options.numprocesses, options.dist = min(PROCESSES, os.cpu_count() or 1), "worksteal"
