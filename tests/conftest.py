@@ -38,7 +38,7 @@ def pytest_cmdline_main(config):
     options = config.option
     if IS_WORKER or hasattr(config, "workerinput"):  # a worker comes through here as well, and workers with workers of their own never end
         return
-    if options.usepdb or options.collectonly:
+    if options.usepdb or options.trace or options.capture == "no" or options.collectonly:
         return
     if config.args_source is config.ArgsSource.TESTPATHS and getattr(options, "numprocesses", 0) is None:
         options.numprocesses, options.dist = min(PROCESSES, os.cpu_count() or 1), "worksteal"
