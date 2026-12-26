@@ -173,6 +173,7 @@ class Head:
     left, right, up: where these lead from the empty part of the header, when not to what stands there.
     group: the row of the chips; default: the chip that takes the focus, 0 for the first that is shown.
     pill: whether the pill is part of the header. Without it the header keeps its room, for a page that has LM_HeaderPill_<page> elsewhere.
+    beside_chips: how many of the buttons there are at most beside the full row of chips, 0 for all of them.
     before_pill: where Left leads from the pill, when not to the last button, the chips or the arrow.
     pill_focus: what is done as the pill gets the focus; pill_rests: what gives the focus to something else before the menu of the pill opens.
     sets:((condition, chips), ...) of which one holds, as `always` gives them for a page with one set."""
@@ -187,6 +188,7 @@ class Head:
     right: str = ""
     up: str = "noop"
     buttons: tuple = ()
+    beside_chips: int = 0
     remember_bar: str = "false"
     leave: str = "noop"
     leave_when: str = "true"

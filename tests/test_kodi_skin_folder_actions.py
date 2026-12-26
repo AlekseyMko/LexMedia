@@ -6,7 +6,7 @@ from unittest.mock import Mock, patch
 import pytest
 
 
-def test_grouping_view_only_applies_outside_folders(monkeypatch):
+def test_the_view_of_the_titles_is_in_the_sheet_of_the_grouping(monkeypatch):
     skin = Path(__file__).resolve().parents[1] / "kodi-skin"
     monkeypatch.syspath_prepend(str(skin))
     from builder import assemble, template
@@ -15,9 +15,10 @@ def test_grouping_view_only_applies_outside_folders(monkeypatch):
     window = ET.fromstring(template.fill(sheet.read_text(), assemble.names()))
     group = window.find(".//control[@id='740']")
     rows = {row.findtext("param[@name='id']"): row for row in group.findall("include")}
-    assert rows["7490"].findtext("param[@name='visible']") == "!$EXP[lm_folders]"
+    assert list(rows) == ["741", "745", "746", "7490", "743", "744"], "the folders are a tab"
+    assert rows["7490"].findtext("param[@name='visible']") is None
     for key, action in (("743", "LexMedia(library_view,grid)"), ("744", "LexMedia(library_view,list)")):
-        assert rows[key].findtext("param[@name='visible']") == "!$EXP[lm_folders]"
+        assert rows[key].findtext("param[@name='visible']") is None
         assert rows[key].findtext("param[@name='click']") == action
 
 

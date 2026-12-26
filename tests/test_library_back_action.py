@@ -20,7 +20,8 @@ def prop(name, value=None):
 
 
 NOT_IN_BAR = (HERE, prop("bar.in"))
-MENU = "SetFocus(9000)"
+MENU, UP = "SetFocus(9000)", ["SetFocus($VAR[LM_FolderWait])", "NotifyAll(script.lexmedia,folder_up)"]
+FOLDERS = "String.IsEqual(Skin.String(library_tab),folders)"
 STATES = {
     "menu open": ((*NOT_IN_BAR, prop("menu", "open"), prop("at", "grid")), ["ActivateWindow(Home)"]),
     "long grid": ((*NOT_IN_BAR, prop("at", "grid")), ["SetFocus(50,0,absolute)", "SetFocus(302)"]),
@@ -28,9 +29,15 @@ STATES = {
     "long grid without quick jumps": ((*NOT_IN_BAR, prop("at", "grid"), "Skin.HasSetting(no_quick_jumps)"), [MENU]),
     "chips": ((*NOT_IN_BAR, prop("at", "header")), [MENU]),
     "letters": ((*NOT_IN_BAR, prop("at", "rail")), ["NotifyAll(script.lexmedia,rail_out)"]),
-    "folders": ((*NOT_IN_BAR, prop("at", "tree")), ["SetFocus(55,0,absolute)", "SetFocus(305)"]),
+    "folders": ((*NOT_IN_BAR, prop("at", "tree")), ["SetFocus(55,0,absolute)", "SetFocus(302)"]),
     "first folder": ((*NOT_IN_BAR, prop("at", "tree"), "Integer.IsEqual(Container(55).CurrentItem,1)"), [MENU]),
-    "tab of genres": ((*NOT_IN_BAR, prop("at", "genres")), ["SetFocus(70,0,absolute)", "SetFocus(302)"]),
+    "inside a folder": ((*NOT_IN_BAR, FOLDERS, prop("at", "grid")), ["SetFocus(50,0,absolute)", "SetFocus(9980)"]),
+    "top of a folder": ((*NOT_IN_BAR, FOLDERS, prop("at", "grid"), "Container(50).Row(0)"), UP),
+    "a folder without quick jumps": ((*NOT_IN_BAR, FOLDERS, prop("at", "grid"), "Skin.HasSetting(no_quick_jumps)"), UP),
+    "header of a folder": ((*NOT_IN_BAR, FOLDERS, prop("at", "header")), UP),
+    "first level of the folders": ((*NOT_IN_BAR, FOLDERS, prop("at", "header"), prop("folder.at")), [MENU]),
+    "tree after a folder": ((*NOT_IN_BAR, FOLDERS, prop("at", "header"), "Skin.HasSetting(folder_tree)"), [MENU]),
+    "tab of genres":((*NOT_IN_BAR, prop("at", "genres")), ["SetFocus(70,0,absolute)", "SetFocus(302)"]),
     "tab of playlists": ((*NOT_IN_BAR, prop("at", "playlists")), [MENU]),
     "empty library": ((*NOT_IN_BAR, prop("at", "header"), "String.IsEmpty(Skin.String(library_tab))", prop("lettered")), [MENU]),
     "bar": ((HERE, "Player.HasAudio", prop("at", "grid")), ["SetFocus($INFO[Window(home).Property(lm.before.bar)])"]),
@@ -63,7 +70,7 @@ def back(controls, number, *true):
 
 
 def test_every_control_of_the_library_steps_back(controls):
-    assert {"50", "55", "60", "70", "75", "121", "126", "302", "303", "305", "308", "991", "992", "5600", "5616", "8000", "8008", "9001", "9009", "9010", "9025",
+    assert {"50", "55", "60", "70", "75", "121", "126", "302", "303", "305", "308", "311", "312", "313", "314", "315", "9980","991", "992", "5600", "5616", "8000", "8008", "9001", "9009", "9010", "9025",
             "9990"} <= set(controls)
     assert not [number for number in controls if "the page closes" in back(controls, number, *NOT_IN_BAR)]
 

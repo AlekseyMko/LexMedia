@@ -129,7 +129,7 @@ def test_every_address_of_the_lists_can_take_one_more_option(skin_built):
     root = ET.parse(skin_built / "xml/Includes_LexMedia_Library.xml").getroot()
     addresses = [value.text for name in ("LM_LibraryPath", "LM_MoviePath_movies", "LM_MoviePath_cartoons", "LM_MoviePath_shows")
                  for value in root.findall(f"variable[@name='{name}']/value")]
-    assert len(addresses) > 8 and all("/?" in address for address in addresses)
+    assert len(addresses) > 8 and all("/?" in address or address.startswith("plugin://script.lexmedia/folders?library=") for address in addresses)
     grid = next(one for one in ET.parse(skin_built / "xml/Custom_1140_LexMediaLibrary.xml").iter("control") if one.get("id") == "50")
     assert grid.findtext("content") == "$VAR[LM_LibraryPath]$INFO[Window(home).Property(lm.asked.50),&asked=,]"
 

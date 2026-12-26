@@ -16,7 +16,9 @@ def test_grouped_episode_appearance_and_activation():
     window = ET.fromstring(fill((area / "windows/Custom_1140_LexMediaLibrary.xml").read_text(), names()))
     panel = window.find(".//control[@id='50']")
     assert includes.findtext("variable[@name='LM_LibraryPoster']/value[@condition='String.IsEqual(ListItem.DBTYPE,episode)']") == "$VAR[LM_EpisodeArt]"
-    assert panel.findtext("include[@content='LM_Ok']/param") == "LexMedia(ok,$INFO[ListItem.DBTYPE],$INFO[ListItem.DBID],$VAR[LM_LibraryCardAction],$VAR[LM_PageName])"
+    folder, title = ({one.get("name"): one.text for one in use.findall("param")} for use in panel.findall("include[@content='LM_Ok']"))
+    assert (folder["when"], title["when"]) == ("$EXP[lm_folder_or_step]", "![$EXP[lm_folder_or_step]]") and folder["call"] == "LexMedia(folder_ok)"
+    assert title["call"] == "LexMedia(ok,$INFO[ListItem.DBTYPE],$INFO[ListItem.DBID],$VAR[LM_LibraryCardAction],$VAR[LM_PageName])"
     assert includes.findtext("variable[@name='LM_LibraryCardAction']/value[@condition='String.IsEqual(ListItem.DBTYPE,episode)']") == "play"
     assert includes.findtext("variable[@name='LM_LibraryCardAction']/value[last()]") == "open"
     for density in range(1, 6):

@@ -10,12 +10,13 @@ import threading
 import time
 import uuid
 from pathlib import Path
+from urllib.parse import quote, unquote, urlencode
 
 import xbmc
 import xbmcgui
 import xbmcvfs
 
-from . import area_home, category_paths, continue_watching, kodi, library, library_folders, menu, music, music_names, panel, playlists, queue, search, tag_music, titles, tree, wrap
+from . import area_home, category_paths, continue_watching, folders, kodi, library, library_folders, menu, music, music_names, panel, playlists, queue, search, tag_music, titles, tree, wrap
 from .category_paths import file_folder, file_name, first_file, normalized_path
 from .profile_files import replace_contents
 from .text import natural, quoted, without_prefix
@@ -109,6 +110,7 @@ def skin_set(name, value):
 
 
 def set_tab(name):
+    enter_folder()
     skin_set("library_tab", name)
     skin_set(f"tab_{current_library()}", name)
     put("tab.owner", current_library())
@@ -116,20 +118,44 @@ def set_tab(name):
 
 def tab(name=""):
     set_tab(library.tab_for(name))
-    if name == "playlists":
+    fill_tab()
+
+
+def fill_tab():
+    """The tabs whose rows the helper writes."""
+    shown = skin_string("library_tab")
+    if shown == "playlists":
         playlists_tab()
+    elif shown == "folders" and flag("folder_tree"):
+        show_tree("keep")
 
 
-def tab_sync(_=""):
+def grouping_to_tab():
+    """Folders were a grouping of Browse once, always as a tree."""
+    for name in library.LIBRARIES:
+        if skin_string(f"grouping_{name}") == "folders":
+            skin_set(f"grouping_{name}", "")
+            skin_set(f"tab_{name}", "folders")
+            if name == current_library():
+                skin_set("library_tab", "folders")
+            xbmc.executebuiltin("Skin.SetBool(folder_tree)", True)
+
+
+def bring_tab():
     """The tab on screen belongs to the library that was last shown; another library brings its own back."""
+    grouping_to_tab()
     name = current_library()
     if not place("tab.owner"):
         skin_set(f"tab_{name}", skin_string("library_tab"))
     elif place("tab.owner") != name:
+        enter_folder()
         skin_set("library_tab", library.tab_for(skin_string(f"tab_{name}")))
     put("tab.owner", name)
-    if skin_string("library_tab") == "playlists":
-        playlists_tab()
+
+
+def tab_sync(_=""):
+    bring_tab()
+    fill_tab()
 
 
 def opened(name=""):
@@ -137,15 +163,15 @@ def opened(name=""):
     if name in library.LIBRARIES:
         if name == current_library() and place("tab.owner") == name:
             return
+        enter_folder()
         xbmc.executebuiltin(f"Skin.SetString(library,{name})", True)
     elif place("tab.owner") == current_library():
         return
-    tab_sync()
+    bring_tab()
     put("lettered", "")
     xbmc.executebuiltin("SetFocus(60,0,absolute)", True)
     xbmc.executebuiltin("SetFocus(301)")
-    if skin_string(f"grouping_{current_library()}") == "folders":
-        show_tree("keep")
+    fill_tab()
 
 
 VIDEO_ROOT = "sources://video/"
@@ -156,6 +182,7 @@ TREE_FIELDS = ("name", "depth", "folder", "open", "loading", "thumb", "wide", "s
 TREE_PROPERTIES = ["title", "art", "playcount", "year", "runtime", "season", "episode", "showtitle"]
 TREES = {}
 TREE_REVISION = ITEMS_REVISION = SEARCH_REVISION = 0
+TILES_CHANGED = threading.Event()
 
 
 def invalidate_trees(items=True):
@@ -170,12 +197,20 @@ def invalidate_trees(items=True):
 
 
 def search_changed():
-    """The rows of the search are drawn anew, the same items with their new marks. Kodi tells of a changed watched mark, but too early
-    of the place where a film was left, and not of one taken away."""
+    """The rows of the search are drawn anew, the same items with their new marks, and so are the tiles of the folders. Kodi tells of a changed
+    watched mark, but too early of the place where a film was left, and not of one taken away."""
     global SEARCH_REVISION
     SEARCH_REVISION += 1
     SEARCH_DETAILS.clear()
     put("q.stale", "1")
+    TILES_CHANGED.set()
+
+
+def stamp_tiles():
+    """Asked once a second: every new address of the tiles starts a Python of its own, and one press can change many titles."""
+    if TILES_CHANGED.is_set():
+        TILES_CHANGED.clear()
+        put("folder.stamp", str(time.monotonic()))
 
 
 def tree_state(name):
@@ -308,10 +343,7 @@ def library_view(mode):
 
 def grouping(how="titles"):
     name = current_library()
-    if how == "folders":
-        xbmc.executebuiltin(f"Skin.SetString(grouping_{name},folders)")
-        show_tree()
-    elif how in ("seasons", "episodes") and name == "shows":
+    if how in ("seasons", "episodes") and name == "shows":
         xbmc.executebuiltin(f"Skin.SetString(grouping_{name},{how})")
     else:
         xbmc.executebuiltin(f"Skin.Reset(grouping_{name})")
@@ -360,8 +392,20 @@ def tree_play(position, action):
 
 def play_folder(path, shuffled):
     name = current_library()
-    files = [file for file in tree_state(name)["media_paths"] if source_contains(path, file)]
+    play_files(name, [file for file in tree_state(name)["media_paths"] if source_contains(path, file)], shuffled)
+
+
+def play_files(name, files, shuffled):
     start_playlist(files if shuffled else in_order(name, files), False, shuffled=shuffled)
+
+
+def ask_how_to_play(name, play):
+    say = menu.texts(kodi.spoken())
+    put("menu.title", name)
+    picked = xbmcgui.Dialog().contextmenu([say["play"], say["shuffle"]])
+    put("menu.title", "")
+    if picked >= 0:
+        play(picked == 1)
 
 
 def tree_menu():
@@ -371,15 +415,237 @@ def tree_menu():
         return
     row = rows[at]
     item = row["item"]
-    say = menu.texts(kodi.spoken())
     if row["folder"]:
-        picked = xbmcgui.Dialog().contextmenu([say["play"], say["shuffle"]])
-        if picked >= 0:
-            play_folder(row["path"], picked == 1)
+        ask_how_to_play(row["name"], lambda shuffled: play_folder(row["path"], shuffled))
     elif item.get("type") in ("movie", "episode") and item.get("id"):
         menu_command("", item["type"], str(item["id"]))
-    elif xbmcgui.Dialog().contextmenu([say["play"]]) == 0:
+    elif xbmcgui.Dialog().contextmenu([menu.texts(kodi.spoken())["play"]]) == 0:
         xbmc.executebuiltin(f'PlayMedia({quoted(row["path"])})')
+
+
+# the tiles of the folders: the plugin lists a level, the service changes the place
+
+FOLDERS = "plugin://script.lexmedia/folders"
+TILES = 120
+CLEAR = "lexmedia/clear.png"
+TILE_DETAILS = {"movie": ("VideoLibrary.GetMovieDetails", "movieid", "moviedetails", ["title", "year", "art", "playcount", "resume", "file"]),
+                "tvshow": ("VideoLibrary.GetTVShowDetails", "tvshowid", "tvshowdetails", ["title", "year", "art", "playcount", "episode", "watchedepisodes"])}
+ALL_TITLES = {"movie": ("VideoLibrary.GetMovies", "movies"), "tvshow": ("VideoLibrary.GetTVShows", "tvshows")}
+ONE_FOR_ALL = 20
+UNWATCHED, WATCHED = "4", "5"  # Kodi's numbers of the overlay of an item
+FOLDER_STEPS = 200
+FOLDER_LOCK = threading.Lock()
+
+
+def enter_folder(at="", name="", source="", page=1):
+    """The place among the folders; without an address the first level."""
+    put("folder.name", name)
+    put("folder.source", source)
+    put_page(page)
+    put("folder.at", quote(at, safe=""))
+
+
+def put_page(page):
+    put("folder.page", str(page) if page > 1 else "")
+
+
+def folder_asked(name, at, page, stamp):
+    return "|".join((name, at, page, stamp))
+
+
+def folder_wanted():
+    """The list that the skin asks for at this place."""
+    return folder_asked(current_library(), *(place(f"folder.{field}") for field in ("at", "page", "stamp")))
+
+
+def folder_shown():
+    """What the plugin has told of the last list it made."""
+    return json.loads(place("folder.shown") or "{}")
+
+
+def held_folders(name):
+    selections = library_folders.load()
+    if name == "shows":
+        shows = library.selected_show_ids(kodi.call, selections)
+        found = library.scoped_episodes(kodi.call, {"properties": ["file", "tvshowid", "showtitle"]}, shows, selections)
+        files = [("tvshow", item["tvshowid"], item["showtitle"], item["file"]) for item in found if item["file"]]
+    else:
+        files = [("movie", item["movieid"], item["title"], item["file"]) for item in library.items(kodi.call, name, ["file", "title"], selections) if item["file"]]
+    sources = kodi.call("Files.GetSources", {"media": "video"}).get("sources", [])
+    return folders.Folders(files, [(source["label"].rstrip("/\\") or source["label"], source["file"]) for source in sources])
+
+
+def folder_place(held, node):
+    """What enter_folder takes for a folder."""
+    return {} if node == held.first else {"at": held.address(node), "name": held.name(node), "source": held.address(node[:1])}
+
+
+def folder_above(held, node):
+    """The place above a folder, and the tile of the folder there."""
+    if node == held.first:
+        return {}
+    parent, at = held.above(node)
+    page = at // TILES + 1
+    return {"at": "", "name": "", "source": "", **folder_place(held, parent), "page": page, "tile": at % TILES + (page > 1)}
+
+
+def folder_tiles(options):
+    name, asked = options.get("library"), options.get("at", "")
+    if name not in library.LIBRARIES:
+        return []
+    held = held_folders(name)
+    wanted = held.node(asked, place("folder.source"))
+    node = held.nearest(wanted)
+    tiles, page, more = tag_music.paged(held.tiles(node), number(options.get("page")) or 1, TILES)
+    items = tile_items(name, held, tiles)
+    if folder_asked(name, quote(asked, safe=""), options.get("page", ""), options.get("stamp", "")) == folder_wanted():
+        if asked and (node != wanted or node == held.first):
+            enter_folder(**folder_place(held, node))
+        put("folder.shown", json.dumps({"for": folder_wanted(), "above": folder_above(held, node)}))
+    say = music.texts(kodi.spoken())
+    return [*([step_tile(say["back"], page - 1)] if page > 1 else []), *items, *([step_tile(say["load_more"], page + 1)] if more else [])]
+
+
+def tile_items(name, held, tiles):
+    kind = "tvshow" if name == "shows" else "movie"
+    titles = [tile.number for tile in tiles if tile.kind]
+    inside = {title.number for tile in tiles for title in tile.titles} - set(titles)
+    details = {**tile_details(kind, titles), **tile_pictures(kind, sorted(inside), held.count)}
+    return [title_tile(tile, details[tile.number]) if tile.kind else folder_tile(name, held, tile, details) for tile in tiles]
+
+
+def tile_details(kind, numbers, properties=None):
+    method, ident, answer, whole = TILE_DETAILS[kind]
+    found = kodi.call_each(method, [{ident: number, "properties": properties or whole} for number in numbers])
+    return {number: one.get(answer, {}) for number, one in zip(numbers, found)}
+
+
+def tile_pictures(kind, numbers, count):
+    """One question for the pictures of all titles takes Kodi as long as one for each of a twentieth of them."""
+    if len(numbers) * ONE_FOR_ALL <= count:
+        return tile_details(kind, numbers, ["art"])
+    ident, (method, answer) = TILE_DETAILS[kind][1], ALL_TITLES[kind]
+    found = {one[ident]: one for one in kodi.call(method, {"properties": ["art"]}).get(answer, [])}
+    return {number: found.get(number, {}) for number in numbers}
+
+
+def poster(details):
+    return details.get("art", {}).get("poster", "")
+
+
+def plain_tile(label, address, **properties):
+    """A tile that is no title. Kodi looks for the picture of an item without one, and believes that every address of a plugin has it."""
+    item = xbmcgui.ListItem(label, path=address)
+    item.setArt({"thumb": CLEAR, "icon": CLEAR})
+    item.setProperties(properties)
+    return address, item, True
+
+
+def step_tile(label, page):
+    return plain_tile(label, f"{FOLDERS}?turn={page}", turn=str(page))
+
+
+def folder_tile(name, held, tile, details):
+    at = held.address(tile.node)
+    pictures = folders.quarters(tile.titles, {title: poster(details[title.number]) for title in tile.titles})
+    quarters = {f"q{number}": picture for number, picture in enumerate(pictures, 1)}
+    return plain_tile(tile.name, f"{FOLDERS}?{urlencode({'library': name, 'at': at})}", folder="1", at=quote(at, safe=""), source=held.address(tile.node[:1]), **quarters)
+
+
+def title_tile(tile, details):
+    """The same as Kodi's own item of the title, so that the skin and Kodi's menu need no other way for it."""
+    show = tile.kind == "tvshow"
+    address = f"videodb://tvshows/titles/{tile.number}/" if show else f"videodb://movies/titles/{tile.number}"
+    item = xbmcgui.ListItem(tile.name, path=address)
+    tag = item.getVideoInfoTag()
+    tag.setMediaType(tile.kind)
+    tag.setDbId(tile.number)
+    tag.setTitle(tile.name)
+    tag.setYear(details.get("year", 0))
+    tag.setPlaycount(details.get("playcount", 0))
+    item.setInfo("video", {"overlay": WATCHED if details.get("playcount") else UNWATCHED})
+    item.setArt(details.get("art", {}))
+    if show:
+        episodes, seen = details.get("episode", 0), details.get("watchedepisodes", 0)
+        item.setProperties({"totalepisodes": str(episodes), "watchedepisodes": str(seen), "unwatchedepisodes": str(episodes - seen), "inprogressepisodes": "0"})
+    else:
+        tag.setFilenameAndPath(details.get("file", ""))
+        resume = details.get("resume", {})
+        if resume.get("position"):
+            tag.setResumePoint(resume["position"], resume["total"])
+    return address, item, show
+
+
+def folder_is_there():
+    """Waits for the list of this place. Kodi crashes when it is asked for the items of a list it is just filling, so the plugin tells when it is made."""
+    return kodi.wait_for(lambda: folder_shown().get("for") == folder_wanted() and not xbmc.getCondVisibility("Container(50).IsUpdating"), FOLDER_STEPS)
+
+
+def focus_tile(at):
+    wanted = folder_wanted()
+    if folder_is_there() and folder_wanted() == wanted and xbmc.getCondVisibility(f"Window.IsActive({LIBRARY}) + [Control.HasFocus(50) | ControlGroup(5310).HasFocus | ControlGroup(5320).HasFocus]"):
+        xbmc.executebuiltin(f"SetFocus(50,{at},absolute)")
+
+
+def tile_property(name):
+    return xbmc.getInfoLabel(f"Container(50).ListItem.Property({name})")
+
+
+def open_tile():
+    page, before, tile = number(tile_property("turn")), number(place("folder.page")) or 1, 0
+    if page:
+        put_page(page)
+        tile = int(page > 1) + (TILES if page < before else 0)
+    elif tile_property("folder"):
+        enter_folder(unquote(tile_property("at")), xbmc.getInfoLabel("Container(50).ListItem.Label"), tile_property("source"))
+    else:
+        return
+    focus_tile(tile)
+
+
+def folder_ok(_=""):
+    once(open_tile)
+
+
+def place_above():
+    held = held_folders(current_library())
+    return folder_above(held, held.nearest(held.node(unquote(place("folder.at")), place("folder.source"))))
+
+
+def folder_up(_=""):
+    with FOLDER_LOCK:
+        there = folder_is_there()
+        if not place("folder.at"):
+            return
+        above = dict(folder_shown()["above"]) if there else place_above()
+        tile = above.pop("tile", 0)
+        enter_folder(**above)
+    focus_tile(tile)
+
+
+def play_below(at, source, shuffled):
+    name = current_library()
+    held = held_folders(name)
+    play_files(name, held.files(held.nearest(held.node(at, source))), shuffled)
+
+
+def folder_play(how="ordered"):
+    play_below(unquote(place("folder.at")), place("folder.source"), how == "shuffled")
+
+
+def folder_view(how):
+    if how in ("tiles", "tree"):
+        xbmc.executebuiltin("Skin.SetBool(folder_tree)" if how == "tree" else "Skin.Reset(folder_tree)", True)
+        fill_tab()
+
+
+def tile_menu():
+    """The menu of a tile that is no title. Whether the tile is one."""
+    if tile_property("folder"):
+        at, source = unquote(tile_property("at")), tile_property("source")
+        ask_how_to_play(xbmc.getInfoLabel("Container(50).ListItem.Label"), lambda shuffled: play_below(at, source, shuffled))
+        return True
+    return bool(tile_property("turn"))
 
 
 def genre(title):
@@ -1206,6 +1472,8 @@ def menu_command(where="", kind="", ident=""):
         kind, ident = "season", chip_season()
     if not kind and where != "page" and control == "55":
         tree_menu()
+        return
+    if not kind and where != "page" and control == "50" and tile_menu():
         return
     if not kind and where != "page" and control == "75":
         playlist_card_menu()
@@ -2458,7 +2726,9 @@ def clear(_=""):
                 show_results("")
 
 
-PAGES = {}
+PAGES = {"folders": folder_tiles}
+
+
 def season_card(chip):
     """A season chip got the focus: the episode row stands on the card last left in that season, once its episodes are in."""
     chip = number(chip)
@@ -2475,6 +2745,7 @@ COMMANDS = {"context_ok": context_ok, "season_card": season_card, "season_step":
             "shuffle": shuffle, "open": open_page, "person": lambda name, role="": open_page("person", name, role), "back": back, "describe_again": describe_again,
             "play": play, "menu": menu_command, "episode_menu": episode_menu, "watched": watched, "lines": two_lines, "instead": instead, "info": info, "library": open_library, "switch_library": switch_library,
             "find": find, "music_names": build_names, "only": only, "result": result, "clear": clear, "tree": show_tree, "tree_ok": tree_ok, "tree_play": tree_play, "grouping": grouping, "library_view": library_view,
+            "folder_ok": folder_ok, "folder_up": folder_up, "folder_play": folder_play, "folder_view": folder_view,
             "playlists_tab": playlists_tab, "playlist_open": playlist_open, "playlist_play": playlist_play, "playlist_shuffle": playlist_shuffle,
             "playlist_edit": playlist_edit, "playlist_remove": playlist_remove, "playlist_move": playlist_move, "playlist_delete": playlist_delete,
             "tab": tab, "tab_sync": tab_sync, "filters_back": filters_back, "rail_out": rail_out, "menu_pick": menu_pick, "rate_step": rate_step, "rate_set": rate_set,
