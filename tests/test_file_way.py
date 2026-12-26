@@ -210,18 +210,17 @@ def test_a_folder_that_changes_while_kodi_answers_is_left_to_the_next_call(files
     assert not files.held.get("lm.files.path") and files.builtins == ["Skin.TimerStop(lm_file_way)"]
 
 
-def test_the_helper_knows_the_room_of_the_header(skin_out):
+def test_the_helper_knows_the_room_of_the_header(skin_out, files):
     from kodi_walk import Walk
     from test_page_header import number_of
-    from lexmedia import area_shared
     for file in ("MyVideoNav.xml", "MyMusicNav.xml"):
         walk = Walk(skin_out / "skin.lexmedia", file)
         rooms = {number_of(one, "width") for one in walk.root.iter("control") if one.findtext("font") == "lm_page_name" and one.findtext("label") == "$VAR[LM_FilesHeading]" and number_of(one, "left") > 88}
         assert len(rooms) == 1
-        assert 0 <= rooms.pop() - area_shared.WAY_WIDTH <= 16, "Kodi rounds the letters up to whole pixels, so a little room is left"
+        assert 0 <= rooms.pop() - files.area.WAY_WIDTH <= 16, "Kodi rounds the letters up to whole pixels, so a little room is left"
     from builder.areas.shared import FONTS
     from builder.tokens import tokens
     role, stretch = FONTS["lm_page_name"]
     _, (size, *_), _, _, drawn, *_ = next(one for one in tokens()["type"]["roles"] if one[0] == role)
-    assert (size, drawn, stretch) == (area_shared.WAY_SIZE, "Bold", 1)
+    assert (size, drawn, stretch) == (files.area.WAY_SIZE, "Bold", 1)
     assert "Bold" in json.loads((skin_out / "script.lexmedia/resources/lib/lexmedia/widths.json").read_text())
