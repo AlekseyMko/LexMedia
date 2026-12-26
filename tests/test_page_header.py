@@ -351,8 +351,8 @@ def test_a_page_says_what_its_arrow_does():
 
 
 def test_a_button_can_be_hidden_and_dimmed():
-    from builder.areas.shared import Button, Head
-    head = drawn(Head(name="Name", below="50", buttons=(Button(1, "Shuffle", "noop", shown="Here", enabled="Ready"), Button(2, "MoreVert", "noop"))))
+    from builder.areas.shared import Back, Button, Head
+    head = drawn(Head(name="Name", below="50", back=Back(), buttons=(Button(1, "Shuffle", "noop", shown="Here", enabled="Ready"), Button(2, "MoreVert", "noop"))))
     first, second = (given(use) for use in head.findall("control[@type='grouplist']/include[@content='LM_RoundButton']"))
     assert (first["visible"], first["enabled"], first["prev"], second["prev"]) == ("Here", "Ready", "9980", "1")
     assert not {"visible", "enabled"} & set(second)
@@ -360,7 +360,7 @@ def test_a_button_can_be_hidden_and_dimmed():
 
 @pytest.mark.parametrize("buttons", range(4))
 def test_the_name_is_cut_before_as_many_buttons_as_there_can_be(buttons):
-    from builder.areas.shared import Button, Head
-    head = drawn(Head(name="Name", below="50", buttons=tuple(Button(number, "Shuffle", "noop") for number in range(1, buttons + 1))))
+    from builder.areas.shared import Back, Button, Head
+    head = drawn(Head(name="Name", below="50", back=Back(), buttons=tuple(Button(number, "Shuffle", "noop") for number in range(1, buttons + 1))))
     label = head.find("control[@type='label']")
     assert float(label.findtext("width")) / SCALE == pytest.approx((912, 864, 816, 768)[buttons], abs=1)

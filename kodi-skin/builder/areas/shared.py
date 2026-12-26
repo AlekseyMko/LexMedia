@@ -173,7 +173,7 @@ class Head:
     default: int = 0
     sets: tuple = ()
     name: str = ""
-    back: Back | None = Back()
+    back: Back | None = None
     on_back: str = ""
     left: str = ""
     right: str = ""
@@ -187,9 +187,7 @@ class Head:
 
     @property
     def at_left(self):
-        if self.name:
-            return ARROW if self.back else "noop"
-        return self.group or "noop"
+        return ARROW if self.back else self.group or "noop"
 
     @property
     def from_empty(self):
@@ -226,7 +224,7 @@ def always(*chips):
 def first_page(name, content):
     """The header of a page the side menu opens: a name without the arrow. From its empty part every key leads to the content, a control."""
     way = f"SetFocus({content})"
-    return Head(name=name, back=None, below=way, left=way, right=way, up=way)
+    return Head(name=name, below=way, left=way, right=way, up=way)
 
 
 FILES_NAME, FILES_LIST = "$VAR[LM_FilesHeading]", "$VAR[LM_FilesBelow]"

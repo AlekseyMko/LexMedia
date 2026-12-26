@@ -169,10 +169,10 @@ HEADS = {
     "page": Head(name="$INFO[Window(home).Property(lm.p.name)]", below="SetFocus($VAR[LM_Below_back])",
                  back=Back(click="SetProperty(lm.row,$VAR[LM_PageTop],home)", then="SetFocus(9990)", focus="SetProperty(lm.row,$VAR[LM_ArrowRow],home)"),
                  tap=(("$EXP[lm_below_hero]", "SetFocus(802)"),)),
-    "editor": Head(name="$LOCALIZE[31287]", below="SetFocus($VAR[LM_Below_editor])", remember_bar="true",
+    "editor": Head(name="$LOCALIZE[31287]", back=Back(), below="SetFocus($VAR[LM_Below_editor])", remember_bar="true",
                    buttons=(Button(1401, "Check", "LexMedia(edit_save)", busy="!String.IsEmpty(Window(home).Property(lm.ed.saving))",
                                    enabled="!String.IsEmpty(Window(home).Property(lm.ed.dirty)) + String.IsEmpty(Window(home).Property(lm.ed.saving))"),)),
-    "playlist": Head(name="$INFO[Window(home).Property(lm.pl.name)]", below="SetFocus($VAR[LM_PlaylistButton])"),
+    "playlist": Head(name="$INFO[Window(home).Property(lm.pl.name)]", back=Back(), below="SetFocus($VAR[LM_PlaylistButton])"),
     "search": Head(below="SetFocus($VAR[LM_Below_search])", left="2", up="2", right="noop", leave="SetProperty(lm.before.bar,2,home)", waits=(("true", "ClearProperty(lm.menu,home)"),))}
 
 

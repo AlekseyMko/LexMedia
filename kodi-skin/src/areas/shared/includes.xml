@@ -1539,7 +1539,7 @@
 			<onright>[[right]]</onright>
 			</repeat>
 		</control>
-		<repeat back="(head.back,) if head.name and head.back else ()">
+		<repeat back="(head.back,) if head.back else ()">
 		<include content="LM_RoundButton">
 			<param name="id">[[head.at_left]]</param>
 			<param name="left">{{HEADER.left}}</param>
