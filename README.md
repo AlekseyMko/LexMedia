@@ -25,7 +25,7 @@ The layout takes inspiration from Plezy. The library, the player and the add-ons
 - **Search.** Find films, shows, people, music and radio stations. Accents and the order of the words don't matter.
 - **Radio and Live TV (beta).** Listen to stations and watch channels from a Kodi PVR add-on. Live TV has a channel list and a guide. Station and programme details depend on your provider.
 - **Files.** Play from a connected drive or add a source to your library.
-- **Appearance.** Pick a theme and card size, reorder or hide libraries, choose their folders, and add Kodi's favourites to the side menu. The interface comes in 24 languages.
+- **Appearance.** Pick a theme and card size, reorder or hide libraries, choose their folders, and add Kodi's favourites to the side menu. The time stands in the corner of every page and opens a menu for the clock and the weather. The interface comes in 24 languages.
 
 ## Before you install
 
@@ -76,7 +76,7 @@ If you also want to remove the update source, go to **My add-ons > Add-on reposi
 
 ### Set up your library
 
-Add your video and music sources in Kodi and scan them. The optional Cartoons section uses the Kodi movie tag `Cartoons`. Hide unused sections under Manage Libraries. For a grid without a `..` tile, disable Kodi's parent directory items. To play or shuffle a folder, make sure Kodi can read it.
+Add your video and music sources in Kodi and scan them. The optional Cartoons section uses the Kodi movie tag `Cartoons`. Hide unused sections under Manage Libraries. To play or shuffle a folder, make sure Kodi can read it.
 
 ## A closer look
 
