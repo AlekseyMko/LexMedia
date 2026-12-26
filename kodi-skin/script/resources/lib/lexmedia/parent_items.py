@@ -7,7 +7,7 @@ from threading import Lock
 import xbmc
 import xbmcvfs
 
-from .area_settings import ask_after_queue, read_kodi, skin_in_question, write_kodi
+from . import area_settings
 from .profile_files import file_contents, replace_contents
 
 SKIN = "skin.lexmedia"
@@ -35,10 +35,14 @@ def write_file(kept):
     replace_contents(Path(xbmcvfs.translatePath(FILE)), json.dumps(kept).encode("utf-8"))
 
 
+def is_shown():
+    return area_settings.read_kodi(SETTING) == "true"
+
+
 def put(shown):
     """An open list gets or loses the entry only when it is read anew."""
-    if shown != (read_kodi(SETTING) == "true"):
-        write_kodi(SETTING, "true" if shown else "false")
+    if shown != is_shown():
+        area_settings.write_kodi(SETTING, "true" if shown else "false")
         if xbmc.getCondVisibility("Window.IsMedia"):
             xbmc.executebuiltin("Container.Refresh")
     xbmc.executebuiltin("Skin.Reset(parent_items)")  # Kodi saves its settings with it, not after a change over JSON-RPC. There is no such setting, so no skin gets one
@@ -50,11 +54,11 @@ def take(side):
     if kept is None and side == ELSEWHERE or kept and kept["holds"] == side and kept["saved"]:
         return
     if not kept or kept["holds"] != side and kept["saved"]:
-        now = read_kodi(SETTING) == "true"
+        now = is_shown()
         kept = {**kept, kept["holds"]: now} if kept else {ELSEWHERE: now, HERE: now and kept is DAMAGED}
     write_file({**kept, "holds": side, "saved": False})
     put(kept[side])
-    ask_after_queue("parent_items_saved")
+    area_settings.ask_after_queue("parent_items_saved")
 
 
 def saved(_=""):
@@ -66,7 +70,7 @@ def saved(_=""):
 
 def toggle(_=""):
     with LOCK:
-        put(read_kodi(SETTING) != "true")
+        put(not is_shown())
 
 
 class Keeper:
@@ -79,7 +83,7 @@ class Keeper:
     def settle(self, skin):
         side = HERE if skin == SKIN else ELSEWHERE
         steady, self.seen = side == self.seen, side  # while Kodi changes the profile, its settings are those of neither for a moment
-        if side == self.settled or not steady or skin_in_question():
+        if side == self.settled or not steady or area_settings.skin_in_question():
             return
         try:
             with LOCK:
