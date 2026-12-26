@@ -35,9 +35,10 @@ def usual_cache():
     link = ROOT.parent / ".git"
     if link.is_file():
         folder = (link.parent / link.read_text(encoding="utf-8").removeprefix("gitdir:").strip()).resolve()
-        main = folder.parents[2] / ROOT.name
-        if folder.parent.name == "worktrees" and main.is_dir():
-            return main / "build/.cache"
+        if folder.parent.name == "worktrees":
+            main = folder.parents[2] / ROOT.name
+            if main.is_dir():
+                return main / "build/.cache"
     return ROOT / "build/.cache"
 
 
