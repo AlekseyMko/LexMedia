@@ -52,6 +52,7 @@ class Walk:
             self.numbered.setdefault(one.get("id"), []).append(one)
         self.parents = {child: parent for parent in self.root.iter() for child in parent}
         self.last, self.chosen = {}, ""
+        self.refused = []  # controls that were asked to take the focus and cannot: Kodi takes it from the one before first, and then nothing has it
         self.variables = variables(built)
 
     def variable(self, name):
@@ -82,6 +83,8 @@ class Walk:
             return self.at == found[1] and int(found[1]) > 0  # Kodi cuts the upper bits off the number, so a negative one never fits
         if found := re.fullmatch(r"String\.IsEqual\(System\.CurrentControlID,(-?\d+)\)", fact):
             return self.at == found[1]
+        if fact == "String.IsEmpty(System.CurrentControlID)":
+            return not self.at
         if found := re.fullmatch(r"ControlGroup\((\d+)\)\.HasFocus\((-?\d+)\)", fact):
             return self.last.get(found[1]) == found[2]
         if found := re.fullmatch(r"ControlGroup\((\d+)\)\.HasFocus", fact):
@@ -168,6 +171,7 @@ class Walk:
         and done once the focus has moved."""
         one = self.one(number)
         if one is None or not self.shown(one):
+            self.refused += [] if one is None else [str(number)]
             return
         if one.get("type") in ("group", "grouplist"):
             inside = [child for child in one.iter("control") if child is not one and self.can_focus(child)]
@@ -186,6 +190,8 @@ class Walk:
             self.do(texts)
             if self.chosen:
                 self.run(self.on_focus(self.one(self.chosen)))
+        else:
+            self.refused.append(str(number))
 
     def on_focus(self, one):
         return [(way.get("condition"), way.text) for way in one.findall("onfocus")]

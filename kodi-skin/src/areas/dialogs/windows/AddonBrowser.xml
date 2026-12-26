@@ -47,6 +47,8 @@
 				<height>{{504}}</height>
 				<orientation>vertical</orientation>
 				<viewtype label="535">list</viewtype>
+				<animation effect="fade" start="100" end="0" time="0" condition="[[nothing_in(50)]]">Conditional</animation>
+				<enable>![[nothing_in(50)]]</enable>
 				<onup>9500</onup>
 			<include content="LM_DownToMiniPlayer"/>
 			<ondown>noop</ondown>
@@ -125,6 +127,9 @@
 				<textcolor>lm_textMuted</textcolor>
 				<label>$INFO[Container(50).NumItems]</label>
 			</control>
+			<include content="LM_NothingHere">
+				<param name="visible">[[nothing_in(50)]]</param>
+			</include>
 		</control>
 		<include>LM_MenuStrip</include>
 		<control type="group">

@@ -34,8 +34,8 @@
 				<aligny>center</aligny>
 				<font>lm_title</font>
 				<textcolor>lm_textMuted</textcolor>
-				<label>$LOCALIZE[31418]</label>
-				<visible>$EXP[lm_albums] + ![$EXP[lm_music_plist]] + !Integer.IsGreater(Container(50).NumItems,0) + !Container(50).IsUpdating</visible>
+				<label>$VAR[LM_MusicNothing]</label>
+				<visible>$EXP[lm_albums] + ![$EXP[lm_music_plist]] + !Integer.IsGreater(Container(50).NumItems,0) + Container(50).HasParent</visible>
 			</control>
 			<control type="panel" id="76">
 				<viewtype label="536">icon</viewtype>
@@ -105,9 +105,11 @@
 					<height>{{720}}</height>
 					<orientation>vertical</orientation>
 					<viewtype label="535">list</viewtype>
+					<animation effect="fade" start="100" end="0" time="0" condition="$EXP[lm_songs_empty]">Conditional</animation>
+					<enable>!$EXP[lm_songs_empty]</enable>
 					<onup condition="$EXP[lm_station_page]">604</onup>
 					<onup>601</onup>
-					<ondown>SetProperty(lm.before.bar,51,home)</ondown>
+					<ondown>SetProperty(lm.before.bar,$INFO[System.CurrentControlID],home)</ondown>
 					<ondown>8000</ondown>
 					<onback condition="$EXP[lm_quick_folder]">SetFocus(51,0,absolute)</onback>
 					<onback condition="$EXP[lm_quick_folder] + $EXP[lm_station_page]">604</onback>

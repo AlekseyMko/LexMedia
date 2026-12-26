@@ -282,7 +282,13 @@ def owner_of(key):
     return {"series": "shows"}.get(key, key)
 
 
-NAMES = layout.names() | {"owner_of": owner_of,"sheet_rows": sheet_rows, "ORDERS": orders(), "order_when": order_when, "order_of": order_of,
+def nothing_in(container):
+    """Whether a list of a window of Kodi has nothing in it. Kodi puts the entry ".." into every empty one, whatever its setting says, while a list that is not
+    read yet has no entry at all. Such a list is drawn as nothing and disabled. Its own <visible> must not ask this: Kodi fills only a list that is visible."""
+    return f"[!System.GetBool(filelists.showparentdiritems) + Container({container}).HasParent + Integer.IsEqual(Container({container}).NumItems,0)]"
+
+
+NAMES = layout.names() | {"owner_of": owner_of, "nothing_in": nothing_in,"sheet_rows": sheet_rows, "ORDERS": orders(), "order_when": order_when, "order_of": order_of,
                           "menu_libraries": menu_libraries, "menu_ways": menu_ways,
                           "HEADER": HeaderPlace(), "COVER": CoverPlace(), "ARROW": ARROW}
 PLAYED = 50  # steps of the bar on a card whose list is filled by the script: such an item has a property, no number for a progress bar

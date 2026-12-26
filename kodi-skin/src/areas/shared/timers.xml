@@ -58,6 +58,24 @@
 		<onstart>SetFocus($VAR[LM_FilesBelow])</onstart>
 	</timer>
 	<timer>
+		<name>lm_empty_here</name>
+		<description>Runs from the moment a list is empty until there is something again on the page or on the one that comes after it. Up from the player bar must not look for the list, and the focus that waits on the arrow goes back to it</description>
+		<start>$EXP[lm_empty_here]</start>
+		<stop>![Window.IsActive(videos) | Window.IsActive(music) | Window.IsActive(addonbrowser)] | $EXP[lm_filled_here]</stop>
+		<onstart>SetProperty(lm.before.bar,$VAR[LM_EmptyAt],home)</onstart>
+		<onstop condition="Control.HasFocus(9980) + [$EXP[lm_filled_here]] + !Window.IsActive(music)">SetFocus(50)</onstop>
+		<onstop condition="Control.HasFocus(9980) + [$EXP[lm_filled_here]] + Window.IsActive(music) + $EXP[lm_music_files]">SetFocus(52)</onstop>
+		<onstop condition="Control.HasFocus(9980) + [$EXP[lm_filled_here]] + Window.IsActive(music) + ![$EXP[lm_music_files]] + ![$EXP[lm_albums_root]]">SetFocus($VAR[LM_MusicPageBelow])</onstop>
+	</timer>
+	<timer>
+		<name>lm_empty_focus</name>
+		<description>Kodi takes the focus from a list that is empty and gives it to nothing: it goes to the arrow</description>
+		<start>$EXP[lm_empty_lost]</start>
+		<pending>start</pending>
+		<stop>!$EXP[lm_empty_lost] |Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(lm_empty_focus),1)</stop>
+		<onstart>SetFocus($VAR[LM_EmptyAt])</onstart>
+	</timer>
+	<timer>
 		<name>lm_bar_out</name>
 		<description>The focus has left the bar: Back no longer returns to the place before it</description>
 		<start>!String.IsEmpty(Window(home).Property(lm.bar.in)) + !ControlGroup(8100).HasFocus</start>

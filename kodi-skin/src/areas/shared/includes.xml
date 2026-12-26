@@ -1046,7 +1046,44 @@
 		<value condition="[$EXP[lm_files_way_read]] + !String.IsEmpty(Window(home).Property(lm.files.way))">$INFO[Window(home).Property(lm.files.way)]</value>
 		<value>$LOCALIZE[744]$INFO[Container.FolderName, / ,]</value>
 	</variable>
+	<expression name="lm_empty_here">[Window.IsActive(addonbrowser) + [[nothing_in(50)]]] | [Window.IsActive(videos) + ![$EXP[lm_files_root]] + [[nothing_in(50)]]] | [Window.IsActive(music) + $EXP[lm_music_files] + ![$EXP[lm_files_root]] + [[nothing_in(52)]]] | [Window.IsActive(music) + ![$EXP[lm_music_files]] + [[[nothing_in(50)]] | [[nothing_in(51)]]]]</expression>
+	<expression name="lm_filled_here">[Integer.IsGreater(Container(50).NumItems,0) + [Window.IsActive(addonbrowser) | Window.IsActive(videos)]] | [Window.IsActive(music) + $EXP[lm_music_files] + Integer.IsGreater(Container(52).NumItems,0)] | [Window.IsActive(music) + ![$EXP[lm_music_files]] + [Integer.IsGreater(Container(50).NumItems,0) | Integer.IsGreater(Container(51).NumItems,0)]]</expression>
+	<expression name="lm_empty_lost">[$EXP[lm_empty_here]] + [String.IsEmpty(System.CurrentControlID) | Control.HasFocus(5291)] + !$EXP[lm_pointer] + !System.HasActiveModalDialog</expression>
+	<variable name="LM_EmptyAt">
+		<description>Where the focus waits on a page whose list is empty: on the arrow, in a tab of the music on its chip.</description>
+		<value condition="Window.IsActive(music) + $EXP[lm_albums_root]">512</value>
+		<value>[[ARROW]]</value>
+	</variable>
+	<include name="LM_NothingHere">
+		<description>What a page says in place of its empty list.</description>
+		<param name="icon">Folder</param>
+		<definition>
+			<control type="group">
+				<visible>$PARAM[visible]</visible>
+				<control type="image">
+					<left>{{636}}</left>
+					<top>{{320}}</top>
+					<width>{{48}}</width>
+					<height>{{48}}</height>
+					<texture colordiffuse="lm_textFaint">lexmedia/icons/$PARAM[icon].png</texture>
+				</control>
+				<control type="label">
+					<left>{{88}}</left>
+					<top>{{384}}</top>
+					<width>{{1144}}</width>
+					<height>{{24}}</height>
+					<align>center</align>
+					<aligny>center</aligny>
+					<font>lm_body</font>
+					<textcolor>lm_textMuted</textcolor>
+					<label>$LOCALIZE[31410]</label>
+				</control>
+			</control>
+		</definition>
+	</include>
 	<variable name="LM_FilesBelow">
+		<value condition="[$EXP[lm_empty_here]] + $EXP[lm_bar]">8000</value>
+		<value condition="$EXP[lm_empty_here]">$INFO[System.CurrentControlID]</value>
 		<value condition="Window.IsActive(music)">52</value>
 		<value>50</value>
 	</variable>
@@ -1071,6 +1108,8 @@
 				<orientation>vertical</orientation>
 				<viewtype label="535">list</viewtype>
 				<visible>$PARAM[visible]</visible>
+				<animation effect="fade" start="100" end="0" time="0" condition="[[nothing_in('$PARAM[id]')]]">Conditional</animation>
+				<enable>![[nothing_in('$PARAM[id]')]] | [$EXP[lm_files_root]]</enable>
 				<onup condition="![$EXP[lm_files_root]]">9980</onup>
 				<onup>noop</onup>
 				<include content="LM_DownToMiniPlayer"/>
@@ -1140,6 +1179,9 @@
 					<texture colordiffuse="lm_background">lexmedia/white.png</texture>
 				</control>
 			</control>
+			<include content="LM_NothingHere">
+				<param name="visible">[$PARAM[visible]] + [[nothing_in('$PARAM[id]')]]</param>
+			</include>
 			<control type="group">
 				<visible>[$PARAM[visible]] + [$EXP[lm_files_root]]</visible>
 				<include>LM_Header_files</include>

@@ -61,10 +61,18 @@
 	<variable name="LM_MusicBelow">
 		<value condition="$EXP[lm_music_plist] + Integer.IsGreater(Window(home).Property(lm.plist.count),0)">76</value>
 		<value condition="$EXP[lm_music_plist]">$INFO[System.CurrentControlID]</value>
+		<value condition="[$EXP[lm_empty_here]] + ControlGroup(5210).HasFocus">512</value>
+		<value condition="[$EXP[lm_empty_here]] + $EXP[lm_bar]">8000</value>
+		<value condition="$EXP[lm_empty_here]">$INFO[System.CurrentControlID]</value>
 		<value condition="$EXP[lm_tag_tracks]">51</value>
 		<value>50</value>
 	</variable>
+	<variable name="LM_MusicNothing">
+		<value condition="$EXP[lm_albums_root]">$LOCALIZE[31418]</value>
+		<value>$LOCALIZE[31410]</value>
+	</variable>
 	<expression name="lm_page_of_songs">![$EXP[lm_albums]] + ![$EXP[lm_music_files]] + ![$EXP[lm_folder_grid]]</expression>
+	<expression name="lm_songs_empty">[[nothing_in(51)]]</expression>
 	<variable name="LM_MusicPageName">
 		<description>What Kodi has together with the list, so that the name is there at once. For a list of the helper Container.FolderName is the name of the add-on. For a folder Kodi reads it like an address, without its plus signs, until the helper has read the page.</description>
 		<value condition="String.StartsWith(Container.FolderPath,plugin://script.lexmedia/)">$INFO[Container.PluginCategory]</value>
@@ -77,6 +85,8 @@
 	<variable name="LM_MusicPageBelow">
 		<value condition="$EXP[lm_station_page]">604</value>
 		<value condition="$EXP[lm_page_of_songs]">601</value>
+		<value condition="[$EXP[lm_empty_here]] + $EXP[lm_bar]">8000</value>
+		<value condition="$EXP[lm_empty_here]">$INFO[System.CurrentControlID]</value>
 		<value>50</value>
 	</variable>
 	<variable name="LM_AboveCover">
@@ -880,8 +890,8 @@
 			<aligny>center</aligny>
 			<font>lm_title</font>
 			<textcolor>lm_textMuted</textcolor>
-			<label>$LOCALIZE[31410]</label>
-			<visible>String.StartsWith(Container.FolderPath,plugin://script.lexmedia/station)</visible>
+			<label>$VAR[LM_MusicNothing]</label>
+			<visible>String.StartsWith(Container.FolderPath,plugin://script.lexmedia/station) | $EXP[lm_songs_empty]</visible>
 		</control>
 	</include>
 
@@ -890,6 +900,8 @@
 		<control type="panel" id="50">
 			<viewtype label="536">icon</viewtype>
 			<visible>[$EXP[lm_albums] | $EXP[lm_folder_grid]] + ![$EXP[lm_music_plist]]</visible>
+			<animation effect="fade" start="100" end="0" time="0" condition="[[nothing_in(50)]]">Conditional</animation>
+			<enable>![[nothing_in(50)]]</enable>
 			<onup condition="$EXP[lm_albums_root]">512</onup>
 			<onup>9980</onup>
 			<ondown>SetProperty(lm.before.bar,50,home)</ondown>
