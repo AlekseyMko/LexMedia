@@ -1515,10 +1515,6 @@ def remove_row(row):
 
 
 def queue_remove(button="50"):
-    area_library.once(lambda: remove_focused(button))
-
-
-def remove_focused(button):
     length = int(label("Playlist.Length(music)") or 0)
     row = int(label(f"Container({QUEUE_LIST}).CurrentItem") or 0) - 1
     if not 0 <= row < length:

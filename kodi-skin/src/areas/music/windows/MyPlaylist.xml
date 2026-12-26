@@ -642,8 +642,8 @@
 						<repeat p="(lambda k: [x for x in (0, 1, 2, 3, 4, 5, 6, 7) if x != k])(k)">
 						<onclick condition="Integer.IsEqual(Container(50).Position,[[p]])">Control.Move(50,[[k - p]])</onclick>
 						</repeat>
-						<onclick condition="Integer.IsEqual(Container(50).Position,[[k]])">SetFocus(50)</onclick>
-						<onclick condition="Integer.IsEqual(Container(50).Position,[[k]])">LexMedia([[command]])</onclick>
+						<onclick>SetFocus(50)</onclick>
+						<onclick>LexMedia([[command]])</onclick>
 						<visible>[[(lambda k: " | ".join(f"[Integer.IsEqual(Container(50).Position,{p}) + !String.IsEmpty(Container(50).ListItemNoWrap({k - p}).Label)]" for p in (0, 1, 2, 3, 4, 5, 6, 7)))(k)]]</visible>
 					</control>
 					</repeat>

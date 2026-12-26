@@ -61,3 +61,13 @@ def test_the_pointer_has_a_cross_over_each_place_of_the_list(window, scale, plac
     assert [cross.findtext(tag) for tag in ("top", "width", "height", "visible")] == [up.findtext(tag) for tag in ("top", "width", "height", "visible")]
     clicks = lambda one: [(way.get("condition"), way.text.replace("queue_move|-1", "queue_remove")) for way in one.findall("onclick")]
     assert clicks(cross) == clicks(up)
+
+
+@pytest.mark.parametrize("first, command", [(5430, "queue_remove"), (5410, "queue_move|-1"), (5420, "queue_move|1")])
+@pytest.mark.parametrize("place, selected", [(3, 3), (3, 1), (0, 7)])
+def test_one_click_or_tap_acts_on_the_row_it_hits(window, first, command, place, selected):
+    """Kodi picks the actions whose conditions hold before it does the first of them."""
+    button = next(one for one in window.iter("control") if one.get("id") == str(first + place))
+    done = [way.text for way in button.findall("onclick") if way.get("condition") in (None, f"Integer.IsEqual(Container(50).Position,{selected})")]
+    assert done == [*([f"Control.Move(50,{place - selected})"] if place != selected else []), "SetFocus(50)", f"NotifyAll(script.lexmedia,{command})"]
+

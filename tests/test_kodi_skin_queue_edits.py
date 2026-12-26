@@ -940,11 +940,10 @@ def test_the_cross_of_the_only_song_leaves_the_focus_somewhere(crossed, radio, l
     assert not player.files and player.focus == focus
 
 
-def test_a_held_cross_removes_one_song(crossed):
+def test_ok_on_the_cross_is_no_repeat_of_itself(crossed):
+    """OK has come through once() on its way to the button, by queue_select. A second one would take the same press for its repeat."""
     area, player = crossed
-    pressed = []
-    area.area_library.once = lambda act: None if pressed else pressed.append(act())
-    area.COMMANDS["queue_remove"]("813")
+    area.area_library.once = lambda act: None
     area.COMMANDS["queue_remove"]("813")
     assert len(player.files) == 119
 
