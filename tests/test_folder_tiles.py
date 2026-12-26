@@ -5,6 +5,8 @@ from collections import Counter
 from types import SimpleNamespace
 from urllib.parse import parse_qsl, quote
 
+from urllib.parse import quote
+
 import pytest
 
 FILMS, OLD = "/films/", "/films/Old ones/"
@@ -284,10 +286,12 @@ def test_a_way_up_before_the_list_is_there_waits_for_it(two_levels):
 
 def test_a_list_that_never_comes_does_not_hold_the_arrow(two_levels):
     two_levels.press("Old ones")
+    two_levels.press("Best")
     two_levels.props["folder.stamp"] = "new"
     two_levels.stuck = True
-    two_levels.does("folder_up")
-    assert two_levels.place() == ("", "", "", "")
+    for name in ("Old ones", ""):
+        two_levels.does("folder_up")
+        assert two_levels.place()[1] == name, "one folder up, not all the way"
 
 
 @pytest.mark.parametrize("gone, wanted, left", [([3, 4], (quote(OLD, safe=""), "Old ones", FILMS, ""), ["Film 1", "Film 2"]), ([1, 2, 3, 4], ("", "", "", ""), ["Film 5"])])
@@ -297,6 +301,7 @@ def test_a_folder_that_is_gone_gives_the_nearest_one_above_it(two_levels, gone, 
     two_levels.films = [one for one in two_levels.films if one["movieid"] not in gone]
     assert two_levels.names() == ["Film 3", "Film 4"], "nothing has told of it yet"
     two_levels.module.invalidate_trees()
+    two_levels.module.stamp_tiles()
     assert two_levels.names() == left and two_levels.place() == wanted
 
 
@@ -304,6 +309,7 @@ def test_a_folder_that_has_become_the_first_level_gets_the_header_of_the_tab(two
     two_levels.press("Old ones")
     two_levels.films = two_levels.films[:4]
     two_levels.module.invalidate_trees()
+    two_levels.module.stamp_tiles()
     assert two_levels.names() == ["Best", "Film 1", "Film 2"] and two_levels.place() == ("", "", "", "")
 
 
@@ -314,6 +320,16 @@ def test_a_folder_that_is_also_a_source_leads_back_the_way_it_was_opened(opened,
         kodi.press(name)
     assert kodi.names() == ["Film 1", "Film 2"] and [kodi.does("folder_up") for _ in back] == back
     assert kodi.names() == ["All", "Best"]
+
+
+def test_the_password_of_a_source_of_several_folders_stays_out_too(opened):
+    one, two = "smb://me:secret@nas/films/", "smb://me:secret@nas/more/"
+    both = "multipath://" + "".join(f"{quote(part, safe='')}/" for part in (one, two))
+    kodi = opened(*(film(n, f"{one}Old/{n}.mkv") for n in (1, 2)), *(film(n, f"{two}{n}.mkv") for n in (3, 4)), film(9, "/films/a.mkv"), film(10, "/films/b.mkv"), sources=[(both, "NAS"), ("/films/", "Disk")])
+    assert kodi.press("NAS") == "Old" and kodi.press("Old") == "Film 1"
+    assert kodi.does("folder_up") == "Old" and kodi.does("folder_up") == "NAS"
+    kodi.press("NAS")
+    assert "secret" not in str([kodi.props, [row.properties for row in kodi.rows], [row.path for row in kodi.rows]])
 
 
 def test_the_password_of_a_source_stays_out_of_what_the_skin_reads(opened):
@@ -462,3 +478,15 @@ def test_the_way_up_is_told_together_with_the_list_it_belongs_to(two_levels):
     two_levels.press("Old ones")
     told = json.loads(two_levels.props["folder.shown"])
     assert told["above"] == {"at": "", "name": "", "source": "", "page": 1, "tile": 0}
+
+
+def test_many_changes_at_once_make_the_tiles_anew_once(two_levels):
+    """Every change of the address starts a Python of its own. A show of 60 episodes that is marked as watched tells of each of them."""
+    before = two_levels.props.get("folder.stamp")
+    for _ in range(60):
+        two_levels.module.invalidate_trees(items=False)
+    assert two_levels.props.get("folder.stamp") == before
+    two_levels.module.stamp_tiles()
+    stamp = two_levels.props["folder.stamp"]
+    two_levels.module.stamp_tiles()
+    assert stamp and stamp != before and two_levels.props["folder.stamp"] == stamp

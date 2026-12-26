@@ -469,9 +469,11 @@ def test_the_menu_beside_a_folder_leads_to_what_is_seen(opened):
 
 
 def test_the_tree_is_read_as_the_library_opens(opened):
-    for facts, asked in (((TREE,), True), ((), False)):
+    """By tab_sync alone: two threads would read the whole library, and the later one would close what was opened meanwhile."""
+    for facts in ((TREE,), ()):
         walk = opened(TAB, *facts)
-        assert ("NotifyAll(script.lexmedia,tree|keep)" in walk.due(actions(walk.root, "onload"))) == asked
+        asked = walk.due(actions(walk.root, "onload"))
+        assert "NotifyAll(script.lexmedia,tab_sync)" in asked and "NotifyAll(script.lexmedia,tree|keep)" not in asked
 
 
 # nothing there

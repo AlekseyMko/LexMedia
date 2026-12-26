@@ -182,6 +182,7 @@ TREE_FIELDS = ("name", "depth", "folder", "open", "loading", "thumb", "wide", "s
 TREE_PROPERTIES = ["title", "art", "playcount", "year", "runtime", "season", "episode", "showtitle"]
 TREES = {}
 TREE_REVISION = ITEMS_REVISION = SEARCH_REVISION = 0
+TILES_CHANGED = threading.Event()
 
 
 def invalidate_trees(items=True):
@@ -202,7 +203,14 @@ def search_changed():
     SEARCH_REVISION += 1
     SEARCH_DETAILS.clear()
     put("q.stale", "1")
-    put("folder.stamp", str(time.monotonic()))
+    TILES_CHANGED.set()
+
+
+def stamp_tiles():
+    """Asked once a second: every new address of the tiles starts a Python of its own, and one press can change many titles."""
+    if TILES_CHANGED.is_set():
+        TILES_CHANGED.clear()
+        put("folder.stamp", str(time.monotonic()))
 
 
 def tree_state(name):
@@ -588,12 +596,17 @@ def folder_ok(_=""):
     once(open_tile)
 
 
+def place_above():
+    held = held_folders(current_library())
+    return folder_above(held, held.nearest(held.node(unquote(place("folder.at")), place("folder.source"))))
+
+
 def folder_up(_=""):
     with FOLDER_LOCK:
         there = folder_is_there()
         if not place("folder.at"):
             return
-        above = dict(folder_shown()["above"]) if there else {}
+        above = dict(folder_shown()["above"]) if there else place_above()
         tile = above.pop("tile", 0)
         enter_folder(**above)
     focus_tile(tile)

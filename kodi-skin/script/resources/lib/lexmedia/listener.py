@@ -155,6 +155,7 @@ def attend(keys, stopped):
             if away:
                 next_episode.forget()
             away = False
+            area_library.stamp_tiles()
             if returning and not area_settings.skin_in_question():
                 returning = area_settings.theme_pending().exists()
                 if returning:

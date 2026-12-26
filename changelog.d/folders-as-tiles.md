@@ -1,2 +1,2 @@
-- **Folders** is now a tab of Movies, Cartoons and Series. It shows the folders as tiles with four of the posters inside, and a folder opens as a page of its own with Play and Shuffle. A folder with only one film or show is shown as that film or show.
+- **Folders** is now a tab of Movies, Cartoons and TV shows. It shows the folders as tiles with four of the posters inside, and a folder opens as a page of its own with Play and Shuffle. A folder with only one film or show is shown as that film or show.
 - The tree of folders is still there: two buttons on the tab choose between tiles and the tree. If you had chosen Folders under the grouping, you find the tab with the tree.

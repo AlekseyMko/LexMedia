@@ -4,7 +4,7 @@ A folder is a node: () holds all sources, (2,) is the third source, (2, "old") t
 import heapq
 import re
 from typing import NamedTuple
-from urllib.parse import unquote
+from urllib.parse import quote, unquote
 
 from . import category_paths, file_way, music
 from .text import natural
@@ -31,7 +31,8 @@ class Tile(NamedTuple):
 
 class Source(NamedTuple):
     name: str
-    address: str
+    address: str  # without a user
+    given: str
     roots: list
 
 
@@ -81,7 +82,8 @@ class Folders:
         self.sources, self.placed = [], []
         for name, address in sources:
             roots = category_paths.roots(map(address_of, category_paths.roots([address])))
-            self.sources.append(Source(name, address, [(root, folders_of(root)[1]) for root in roots]))
+            clean = roots[0] if len(roots) == 1 else "multipath://" + "".join(f"{quote(root, safe='')}/" for root in roots)
+            self.sources.append(Source(name, clean, address, [(root, folders_of(root)[1]) for root in roots]))
         known = {}
         for kind, number, name, file in files:
             folder = category_paths.file_folder(file)
@@ -141,7 +143,7 @@ class Folders:
     def address(self, node):
         source = self.sources[node[0]]
         if len(node) == 1:
-            return source.roots[0][0] if len(source.roots) == 1 else source.address
+            return source.address
         inside = self.below(node)[0]
         between = category_paths.separator(inside.root)
         return inside.root + between.join(inside.names[:len(node) - 1]) + between
@@ -151,7 +153,7 @@ class Folders:
         if not address:
             return ()
         keys = folders_of(address)[1]
-        found = [(at,) for at, one in enumerate(self.sources) if one.address == address] + [(at, *keys[inside:]) for at, _, inside in self.holders(keys)]
+        found = [(at,) for at, one in enumerate(self.sources) if address in (one.address, one.given)] + [(at, *keys[inside:]) for at, _, inside in self.holders(keys)]
         return min(found, key=lambda node: self.address(node[:1]) != source, default=())
 
     def nearest(self, node):
