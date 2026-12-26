@@ -208,7 +208,7 @@
 				<texture colordiffuse="lm_background">lexmedia/white.png</texture>
 			</control>
 			<include>LM_Header_search</include>
-			<set name="end" value="HEADER.left_end(0, text(HEADER.widest_status, 14) * 1.015)"/>
+			<set name="end" value="HEADER.left_end(0, text)"/>
 			<set name="wide" value="end - HEADER.left"/>
 			<set name="close" value="end - HEADER.height"/>
 			<set name="icon_top" value="HEADER.top + (HEADER.height - 24) / 2"/>

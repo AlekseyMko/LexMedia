@@ -82,8 +82,9 @@ class HeaderPlace:
         return buttons * (self.height + self.gap) + 2 * self.pad + self.weather_room + text
 
     def left_end(self, buttons, text):
-        """Where the left part ends before that right part."""
-        return int(self.right - self.space - self.right_part(buttons, text))
+        """Where the left part ends before that right part with its widest status. text: what says how wide a text of a size is."""
+        widest = text(self.widest_status, 14) * 1.015  # in lm_title
+        return int(self.right - self.space - self.right_part(buttons, widest))
 
 
 @dataclass(frozen=True)
@@ -147,6 +148,7 @@ class Button:
 
 
 ARROW, EMPTY_PART = 9980, 5291  # the arrow back and what takes the pointer beside the controls of a header, the same on every page
+SWITCH = (52, 32)  # the size of a switch
 
 
 @dataclass(frozen=True)

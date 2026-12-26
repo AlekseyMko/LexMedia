@@ -1496,7 +1496,7 @@
 	</include>
 	<repeat page="[*HEADS]">
 	<set name="head" value="HEADS[page]"/>
-	<set name="end" value="HEADER.left_end(len(head.buttons), text(HEADER.widest_status, 14) * 1.015)"/>
+	<set name="end" value="HEADER.left_end(len(head.buttons), text)"/>
 	<set name="start" value="HEADER.left - (HEADER.plain_clear if head.starts_plain else 0)"/>
 	<set name="way_back" value="'LM_HeaderBack_' + page if head.on_back else 'LM_PageBack'"/>
 	<repeat to="(head.on_back,) if head.on_back else ()">

@@ -11,12 +11,11 @@ from .. import layout, shapes
 from ..template import fill
 from ..tokens import ROOT
 from . import settings
-from .shared import Back, Head
+from .shared import SWITCH, Back, Head
 
 SOURCE = ROOT / "src/areas/dialogs/pieces"
 ICONS = ROOT / "reference/assets/icons/ui/svg"
 USED = ("add", "lock", "person", "remove", "tune")
-SWITCH = (52, 32)
 BOX = 24
 TRACK = (160, 20)
 CHECK = "M9,16.17L4.83,12l-1.42,1.41L9,19 21,7l-1.41,-1.41z"

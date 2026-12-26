@@ -13,7 +13,7 @@
 				<param name="icon">lexmedia/icons/PlaylistPlay.png</param>
 			</include>
 			<include content="LM_CoverLine">
-				<param name="top">{{98}}</param>
+				<param name="top">{{COVER.tops(20)[0]}}</param>
 				<param name="label">$INFO[Window(home).Property(lm.pl.facts)]</param>
 			</include>
 			<include content="LM_CoverButtons">

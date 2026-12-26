@@ -19,7 +19,7 @@ from ..layout import POWER_TOP
 from ..fontmetrics import load
 from ..template import units
 from ..tokens import ROOT, tokens
-from .shared import ARROW, EMPTY_PART, LIBRARY_ICONS, ORDER_DEFAULT, ORDER_NAMES, Back, Head, orders, order_when
+from .shared import ARROW, EMPTY_PART, LIBRARY_ICONS, ORDER_DEFAULT, ORDER_NAMES, SWITCH, Back, Head, orders, order_when
 
 SKIN = ROOT
 AREA = ROOT / "src/areas/settings"
@@ -48,6 +48,7 @@ FONTS = {"lm_set_head": ("labelLarge", 1, {"drawn": "Bold"}), "lm_set_title": ("
 ROW, GAP, HEAD_SPACE, HEAD_LINE, HEAD_GAP = 56, 2, 14, 20, 8
 SECTION_GAP = 24  # before a group without a title
 LEFT, WIDTH, TOP = 88, 570, 58  # of a column; every one is 44.5 % as wide as the screen
+SWITCH_LEFT = WIDTH - 16 - SWITCH[0]  # where the switch of a row stands
 STEP = WIDTH + 24  # how far the pages move when a level opens
 PROFILE, PROFILE_HEIGHT, PANE = 100, 68, 5100
 OUTER, INNER = 20, 5  # corner radius at the edge of a group and between its rows
@@ -1082,7 +1083,7 @@ def signs_xml(row):
     """What stands at the right end of a row, from the edge to the left: a sign, a colour, the value. (controls, where they begin)"""
     control, kind, enabled = row["control"], row["shape"], row.get("enabled", "")
     icons = {"page": "SetChevronRight", "choice": "SetChevronRight", "number": "SetChevronRight", "slider": "SetChevronRight", "colour": "SetChevronRight", "move": "SetSwapVert"}
-    out, edge = "", {"switch": WIDTH - 68, "pick": WIDTH - 38}.get(kind, WIDTH - 16)
+    out, edge = "", {"switch": SWITCH_LEFT, "pick": WIDTH - 38}.get(kind, WIDTH - 16)
     if kind in icons:
         left = edge = WIDTH - 38 if kind == "move" else WIDTH - 40
         out += twice(control, lambda ink, when: image(left, (ROW - 22) / 2, 22, 22, f"lexmedia/icons/{icons[kind]}.png", ink, when), enabled)
@@ -1154,7 +1155,7 @@ def theme_xml(theme):
 def radio_xml(row):
     """The sign of a row that is on or off: a switch, or the check of the value that applies."""
     if row["shape"] == "switch":
-        left, width, height, pictures = WIDTH - 68, 52, 32, {state: tex(f"dialogs/switch_{state}") for state in ("on", "off")}
+        left, (width, height), pictures = SWITCH_LEFT, SWITCH, {state: tex(f"dialogs/switch_{state}") for state in ("on", "off")}
     else:
         left, width, height, pictures = WIDTH - 38, 22, 22, {"on": "lexmedia/icons/SetCheck.png", "off": ""}
     out = "".join(f'<textureradio{state}{focus} colordiffuse="{ink}">{picture}</textureradio{state}{focus}>\n' if picture else f"<textureradio{state}{focus}/>\n" for state, picture in pictures.items()
@@ -1517,7 +1518,7 @@ def advanced_copy():
     def sign(row, ink, when):
         if row["shape"] != "switch":
             return image(WIDTH - 40, (ROW - 22) / 2, 22, 22, "lexmedia/icons/SetChevronRight.png", ink, when)
-        return "".join(image(WIDTH - 68, (ROW - 32) / 2, 52, 32, tex(f"dialogs/switch_{state}"), "lm_text", shown) for state, shown in (("on", row["state"]), ("off", f"!{bracket(row['state'])}")))
+        return "".join(image(SWITCH_LEFT, (ROW - SWITCH[1]) / 2, *SWITCH, tex(f"dialogs/switch_{state}"), "lm_text", shown) for state, shown in (("on", row["state"]), ("off", f"!{bracket(row['state'])}")))
 
     for number, (row, position) in enumerate(zip(rows, positions(rows))):
         window = kodi_window(row)
