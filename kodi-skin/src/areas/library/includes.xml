@@ -406,7 +406,8 @@
 		</definition>
 	</include>
 	<include name="LM_SheetRow">
-		<description>A row of a side panel: 432 by 48 dp, 4 dp between them. close: what is done first, noop for a row that leaves the sheet open. The caller may nest what stands at the right end.</description>
+		<description>A row of a side panel: 432 by 48 dp, 4 dp between them. close: what is done first, noop for a row that leaves the sheet open. asks: when the editor below has to ask about its changes before the row does anything. The caller may nest what stands at the right end.</description>
+		<param name="asks">false</param>
 		<param name="close">Dialog.Close(1142)</param>
 		<param name="icon">-</param>
 		<param name="checked">false</param>
@@ -436,9 +437,10 @@
 					<ondown>$PARAM[down]</ondown>
 					<onleft>noop</onleft>
 					<onright>noop</onright>
-					<onclick>$PARAM[close]</onclick>
-					<onclick>$PARAM[click]</onclick>
-					<onclick>$PARAM[then]</onclick>
+					<onclick condition="$PARAM[asks]">LexMedia(edit_leave,sheet)</onclick>
+					<onclick condition="![$PARAM[asks]]">$PARAM[close]</onclick>
+					<onclick condition="![$PARAM[asks]]">$PARAM[click]</onclick>
+					<onclick condition="![$PARAM[asks]]">$PARAM[then]</onclick>
 				</control>
 				<nested/>
 				<repeat c,colour="('!','lm_text'),('','$VAR[LM_FocusInk]')">

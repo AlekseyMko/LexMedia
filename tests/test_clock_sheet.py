@@ -12,9 +12,9 @@ from test_labels_fit import width
 from test_page_header import number_of
 
 SHEET = "Custom_1142_LexMediaSheet.xml"
-CLOCK, HOURS, ZONE, WEATHER, UNIT, CITY, ADD = "871", "872", "873", "874", "875", "876", "877"
-ROWS = (CLOCK, HOURS, ZONE, WEATHER, UNIT, CITY, ADD)
-FULL = {"lm.clock.hours": "24", "lm.clock.zone": "Europe/Sofia", "lm.clock.weather": "1", "lm.clock.city": "1"}
+CLOCK, HOURS, ZONE, WEATHER, UNIT, CITY, ADD, ADD_FIRST = "871", "872", "873", "874", "875", "876", "877", "878"
+ROWS = (CLOCK, HOURS, ZONE, WEATHER, UNIT, CITY, ADD, ADD_FIRST)
+FULL = {"lm.clock.hours": "24", "lm.clock.zone": "Europe/Sofia", "lm.clock.weather": "1", "lm.clock.city": "1", "lm.clock.addons": "1"}
 HELPER = "NotifyAll(script.lexmedia,{})"
 CLOSED = "Dialog.Close(1142)"
 CELSIUS = "String.IsEqual(System.TemperatureUnits,$LOCALIZE[20029])"
@@ -63,7 +63,7 @@ def test_two_headings_in_words_that_the_settings_have(sheet):
     lines = [one for one in walk.one(870).iter("control") if one.findtext("texture") == "lexmedia/white.png" and walk.shown(one)]
     assert len(lines) == 1, "none above the first"
     order = [one.get("id") or one.findtext("font") for one in walk.one(870).iter("control") if one.get("id") in ROWS or one.findtext("font") == "lm_strong"]
-    assert order == ["lm_strong", CLOCK, HOURS, ZONE, "lm_strong", WEATHER, UNIT, CITY, ADD]
+    assert order == ["lm_strong", CLOCK, HOURS, ZONE, "lm_strong", WEATHER, UNIT, CITY, ADD, ADD_FIRST]
 
 
 def test_every_heading_of_the_sheets_is_drawn_by_one_include(skin_built):
@@ -73,7 +73,8 @@ def test_every_heading_of_the_sheets_is_drawn_by_one_include(skin_built):
 
 @pytest.mark.parametrize("changed, there", [
     ({}, [CLOCK, HOURS, ZONE, WEATHER, UNIT, CITY]), ({"zone": ""}, [CLOCK, HOURS, WEATHER, UNIT, CITY]), ({"city": ""}, [CLOCK, HOURS, ZONE, WEATHER, UNIT]),
-    ({"weather": "", "city": ""}, [CLOCK, HOURS, ZONE, ADD]), ({"weather": "", "city": "", "zone": ""}, [CLOCK, HOURS, ADD])])
+    ({"weather": "", "city": ""}, [CLOCK, HOURS, ZONE, ADD]), ({"weather": "", "city": "", "zone": ""}, [CLOCK, HOURS, ADD]),
+    ({"weather": "", "city": "", "addons": ""}, [CLOCK, HOURS, ZONE, ADD_FIRST])])
 def test_the_rows_that_are_there_and_the_ways_between_them(sheet, changed, there):
     walk = sheet(**changed)
     assert rows(walk) == there
@@ -120,8 +121,35 @@ def test_the_temperature_unit_is_what_kodi_shows(sheet):
 
 
 def test_the_settings_of_the_weather_and_the_way_to_one(sheet):
+    """Kodi itself lets choose an add-on, installs it and takes it. It opens nothing while none is installed: then its own page does. The weather is switched on with
+    it, and that is last because Kodi writes its settings to the disk then."""
     assert sheet().click(CITY).done == [CLOSED, HELPER.format("weather_settings")]
-    assert sheet(weather="", city="").click(ADD).done == [CLOSED, HELPER.format("weather_add")]
+    assert sheet(weather="", city="").click(ADD).done == [CLOSED, "Addon.Default.Set(xbmc.python.weather)", "Skin.Reset(no_weather)"]
+    assert sheet(weather="", city="", addons="").click(ADD_FIRST).done == [CLOSED, HELPER.format("weather_add"), "Skin.Reset(no_weather)"]
+    assert sheet().one(ADD).findtext("label") == sheet().one(ADD_FIRST).findtext("label") == "$LOCALIZE[31197]"
+
+
+def test_a_row_that_leads_out_of_the_editor_asks_first(sheet):
+    """The others open a dialog above it at most."""
+    changed = {"lm.ed.dirty": "1"}
+    question = [HELPER.format("edit_leave|sheet")]
+    for given in ({}, {"weather": "", "city": ""}, {"weather": "", "city": "", "addons": ""}):
+        for number in rows(sheet(**given)):
+            usual, walk = sheet(**given).click(number).done, sheet("Window.IsActive(1144)", **given)
+            walk.properties.update(changed)
+            assert walk.click(number).done == (question if number in (ZONE, ADD_FIRST) else usual), number
+            walk = sheet(**given)
+            walk.properties.update(changed)
+            assert walk.click(number).done == usual, "an editor that is not open asks nothing"
+
+
+def test_kodis_choice_of_an_add_on_leads_to_more_of_them(skin_built):
+    """Add-ons with their descriptions, then Get more. The pointer and a finger reach the button by itself."""
+    walk = Walk(skin_built, "DialogSelect.xml", facts=("Control.IsVisible(6)",))
+    more = walk.one(5)
+    walk.at = "6"
+    assert more.findtext("visible") == "true" and not walk.can_focus(walk.one(9010))
+    assert walk.key("ondown").at in ("5", "8") and walk.point("5").key("onup").at == "6"
 
 
 def test_a_value_is_drawn_once_in_the_ink_of_its_row(sheet):

@@ -86,12 +86,29 @@ def save_kodi():
     xbmc.executebuiltin("Skin.Reset(parent_items)")
 
 
-def open_regional(setting):
-    """Kodi's page Interface > Regional with the focus on this setting. Inside: the focus is among the settings of the category at once."""
-    category = quoted(xbmc.getLocalizedString(14222))
-    for step in ("ClearProperty(lm.settings.through,home)", f"SetProperty(lm.settings.category,{category},home)", "SetProperty(lm.settings.inside,1,home)",
-                 f"ActivateWindow(InterfaceSettings,{setting})"):
+def open_kodi_page(window, category, setting):
+    """A page of Kodi's settings with the focus on this setting. category: the number of the name of its category. Inside: the focus is among the settings of the category
+    at once. Kodi gives it to the category instead when the page has no row for the setting now, or a disabled one."""
+    for step in ("ClearProperty(lm.settings.through,home)", f"SetProperty(lm.settings.category,{quoted(xbmc.getLocalizedString(category))},home)",
+                 "SetProperty(lm.settings.inside,1,home)", f"ActivateWindow({window},{setting})"):
         xbmc.executebuiltin(step)
+
+
+def open_regional(setting):
+    open_kodi_page("InterfaceSettings", 14222, setting)
+
+
+def settings_level():
+    """The number of the level of Kodi's settings that is chosen now."""
+    try:
+        return settingmap.level_of(Path(xbmcvfs.translatePath("special://profile/guisettings.xml")).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return settingmap.level_of("")
+
+
+def kodi_page(section, category):
+    """The settings that a category of Kodi's own pages shows now."""
+    return kodi.call("Settings.GetSettings", {"level": settingmap.LEVELS[settings_level()], "filter": {"section": section, "category": category}}).get("settings", [])
 
 
 def mirror(name, value):
@@ -144,11 +161,7 @@ def sync(_=""):
 def kodi_pages(*_):
     """The categories of Kodi's own pages for the preview beside the page Advanced, as the level of the settings that is chosen now has them."""
     with PAGES_LOCK:
-        try:
-            level = settingmap.level_of(Path(xbmcvfs.translatePath("special://profile/guisettings.xml")).read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            level = settingmap.level_of("")
-        put = kodi.home().setProperty
+        level, put = settings_level(), kodi.home().setProperty
         for window, section in settingmap.KODI_PAGES.items():
             found = kodi.call("Settings.GetCategories", {"section": section, "level": settingmap.LEVELS[level]}).get("categories", [])
             names = [one["label"] for one in found if one.get("label")]

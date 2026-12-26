@@ -228,15 +228,17 @@
 					<param name="label">[[own_label(part[0])]]</param>
 					<param name="line">[["true" if number else "false"]]</param>
 				</include>
-				<repeat id,label,shown,on,value,click,close="part[1]">
+				<repeat id,label,shown,click,on,value,close,then,asks="part[1]">
 				<include content="LM_SheetRow">
 					<param name="id">[[id]]</param>
 					<param name="visible">[[shown]]</param>
 					<param name="up">[["noop" if id == 871 else id - 1]]</param>
-					<param name="down">[["noop" if id == 877 else id + 1]]</param>
+					<param name="down">[["noop" if id == 878 else id + 1]]</param>
 					<param name="label">[[label]]</param>
 					<param name="close">[[close]]</param>
 					<param name="click">[[click]]</param>
+					<param name="then">[[then]]</param>
+					<param name="asks">[[asks]]</param>
 					<repeat c,ink,muted="('!','lm_text','lm_textMuted'),('','$VAR[LM_FocusInk]','$VAR[LM_RowMuted]')">
 					<repeat o="(on,) if on else ()">
 					[[piece("switch_image", x=432 - 12 - SWITCH[0], y=24 - SWITCH[1] / 2, on=o, ink=ink, seen=f" + {c}Control.HasFocus({id})")]]

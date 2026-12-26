@@ -1,4 +1,6 @@
 """The library, the film and show pages, the person, the item menu and the search."""
+from typing import NamedTuple
+
 import numpy as np
 from lexmedia import letters
 
@@ -193,17 +195,35 @@ def library_sheet_rows(digits):
 
 CLOSE_SHEET = "Dialog.Close(1142)"
 ZONE, CITY = "Window(home).Property(lm.clock.zone)", "Window(home).Property(lm.clock.city)"
-NO_WEATHER = "String.IsEmpty(Window(home).Property(lm.clock.weather))"  # no add-on for it is in use
-# The menu of the pill in the header: (the caption of the settings above the rows, the rows). A row is (id, label, when it is there, when its switch is on, its value,
-# click, what is done before). Without CLOSE_SHEET before it the sheet stays open and shows the new state.
+NO_WEATHER, NO_WEATHER_ADDONS = "String.IsEmpty(Window(home).Property(lm.clock.weather))", "String.IsEmpty(Window(home).Property(lm.clock.addons))"  # none in use, none installed
+
+
+class ClockRow(NamedTuple):
+    """A row of the menu of the pill in the header. on: when its switch is on. close: CLOSE_SHEET for a row that opens something else, or the sheet stays and shows
+    the new state. asks: for a row that leaves the window."""
+    id: int
+    label: str
+    shown: str
+    click: str
+    on: str = ""
+    value: str = ""
+    close: str = "noop"
+    then: str = "noop"
+    asks: str = "false"
+
+
+LEAVE_ASKS, WEATHER_ON = "$EXP[lm_leave_asks]", "Skin.Reset(no_weather)"
+# (the caption of the settings above the rows, the rows). Only Kodi itself may change the weather add-on in use: it ends when the helper does while the pill is drawn.
+# Its choice does not open while none is installed; the helper opens Kodi's page then. WEATHER_ON comes last because Kodi writes its settings to the disk with it.
 CLOCK_MENU = (
-    ("clock", ((871, "$LOCALIZE[31191]", "true", "!Skin.HasSetting(no_clock)", "", "Skin.ToggleSetting(no_clock)", "noop"),
-               (872, "$LOCALIZE[14107]", "true", "", "$VAR[LM_ClockHours]", "LexMedia(clock_hours)", "noop"),
-               (873, "$LOCALIZE[31192]", f"!String.IsEmpty({ZONE})", "", f"$INFO[{ZONE}]", "LexMedia(clock_zone)", CLOSE_SHEET))),
-    ("weather", ((874, "$LOCALIZE[31195]", f"!{NO_WEATHER}", "!Skin.HasSetting(no_weather)", "", "Skin.ToggleSetting(no_weather)", "noop"),
-                 (875, "$LOCALIZE[14105]", f"!{NO_WEATHER}", "", "$INFO[System.TemperatureUnits]", "LexMedia(clock_unit)", "noop"),
-                 (876, "$LOCALIZE[31196]", f"!String.IsEmpty({CITY})", "", "", "LexMedia(weather_settings)", CLOSE_SHEET),
-                 (877, "$LOCALIZE[31197]", NO_WEATHER, "", "", "LexMedia(weather_add)", CLOSE_SHEET))))
+    ("clock", (ClockRow(871, "$LOCALIZE[31191]", "true", "Skin.ToggleSetting(no_clock)", on="!Skin.HasSetting(no_clock)"),
+               ClockRow(872, "$LOCALIZE[14107]", "true", "LexMedia(clock_hours)", value="$VAR[LM_ClockHours]"),
+               ClockRow(873, "$LOCALIZE[31192]", f"!String.IsEmpty({ZONE})", "LexMedia(clock_zone)", value=f"$INFO[{ZONE}]", close=CLOSE_SHEET, asks=LEAVE_ASKS))),
+    ("weather", (ClockRow(874, "$LOCALIZE[31195]", f"!{NO_WEATHER}", "Skin.ToggleSetting(no_weather)", on="!Skin.HasSetting(no_weather)"),
+                 ClockRow(875, "$LOCALIZE[14105]", f"!{NO_WEATHER}", "LexMedia(clock_unit)", value="$INFO[System.TemperatureUnits]"),
+                 ClockRow(876, "$LOCALIZE[31196]", f"!String.IsEmpty({CITY})", "LexMedia(weather_settings)", close=CLOSE_SHEET),
+                 ClockRow(877, "$LOCALIZE[31197]", f"{NO_WEATHER} + !{NO_WEATHER_ADDONS}", "Addon.Default.Set(xbmc.python.weather)", close=CLOSE_SHEET, then=WEATHER_ON),
+                 ClockRow(878, "$LOCALIZE[31197]", f"{NO_WEATHER} + {NO_WEATHER_ADDONS}", "LexMedia(weather_add)", close=CLOSE_SHEET, then=WEATHER_ON, asks=LEAVE_ASKS))))
 
 
 NAMES = {"HERO_TOP": HERO_TOP, "CLOCK_MENU": CLOCK_MENU, "UNDER_HEADER": UNDER_HEADER, "hero_slides": hero_slides, "GRID_SLID": f"[{grid_slid('person', 910)} | {grid_slid('set', 920)}]", "ROWS_OUT": ROWS_OUT, "library_sheet_rows": library_sheet_rows, "PAGE_WAYS": page_ways(), "BY_TITLE": any_library("[String.IsEmpty(Skin.String(sort_%s)) | String.IsEqual(Skin.String(sort_%s),sorttitle)]"),
