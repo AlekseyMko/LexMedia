@@ -9,6 +9,8 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1] / "kodi-skin"
 sys.path[:0] = [str(ROOT), str(ROOT / "script/resources/lib")]
 
+from test_listening_bar_skin import holds  # noqa: E402
+
 from builder import assemble  # noqa: E402
 from builder.areas import home, settings, shared  # noqa: E402
 from builder.check import FOCUSABLE  # noqa: E402
@@ -150,21 +152,32 @@ def test_the_page_opens_on_an_arrow(order_page, way):
 
 
 @pytest.mark.parametrize("tag", ["onleft", "onback"])
-@pytest.mark.parametrize("before,after", [("", ""), ("", "3142"), ("1342", "1342"), ("1342", "3142")])
-def test_the_helper_hears_of_a_new_order_when_the_page_is_left(order_page, tag, before, after):
-    """The side menu of the open window is built for the order there was when the window opened."""
-    walk = order_page.opened((1, "down"), before)
-    walk.properties[ORDER] = after
-    walk.key("ondown").key("onup")
-    assert not walk.done
-    walk.key(tag)
-    assert walk.at == OPENER and walk.done == (["NotifyAll(script.lexmedia,order_changed)"] if before != after else [])
+def test_a_key_leaves_the_page_for_the_row_that_opened_it(order_page, tag):
+    walk = order_page.opened((1, "down"))
+    walk.key("ondown").key("onup").key(tag)
+    assert walk.at == OPENER and walk.properties["lm.settings.at"] == "1" and not walk.done
+
+
+BUILT, CHOSEN = "Window(home).Property(lm.settings.order)", "Skin.String(library_order)"
+SAME, IN_MENU, IN_PAGES = f"String.IsEqual({CHOSEN},{BUILT})", "ControlGroup(9000).HasFocus", "ControlGroup(5000).HasFocus"
+AT_ORDER, IN_ORDER = "String.IsEqual(Window(home).Property(lm.settings.at),2)", f"ControlGroup({settings.list_of('library_order')}).HasFocus"
+
+
+@pytest.mark.parametrize("facts, due", [
+    ((IN_PAGES, IN_ORDER, AT_ORDER), False), ((IN_PAGES, AT_ORDER), False), ((IN_PAGES,), True), ((IN_MENU, AT_ORDER), True), ((AT_ORDER,), False),
+    ((IN_MENU, SAME), False), ((IN_PAGES, SAME), False), ((IN_MENU, f"String.IsEmpty({BUILT})"), False), ((IN_MENU, f"String.IsEmpty({CHOSEN})"), False)])
+def test_the_side_menu_gets_a_new_order_when_it_is_reached_or_the_page_is_left(skin_built, facts, due):
+    """The side menu of an open window is built for one order. The pointer reaches it without any key of the page."""
+    timer, = (one for one in ET.parse(skin_built / "xml/Timers.xml").findall("timer") if one.findtext("name") == "lm_new_order")
+    assert holds(timer.findtext("start"), *facts) == due
+    assert [one.text for one in timer.findall("onstart")] == ["SetProperty(lm.settings.order,$VAR[LM_LibraryOrder],home)", "NotifyAll(script.lexmedia,order_changed)"]
+    assert holds(timer.findtext("stop"), SAME) and not holds(timer.findtext("stop"))
 
 
 def test_every_window_of_the_settings_notes_the_order_it_is_built_for():
     for page in settings.WINDOWS:
         window = ET.fromstring(settings.page_window(page).split("?>", 1)[1])
-        assert "SetProperty(lm.settings.order,$INFO[Skin.String(library_order)],home)" in [one.text for one in window.findall("onload") if one.get("condition") is None], page
+        assert "SetProperty(lm.settings.order,$VAR[LM_LibraryOrder],home)" in [one.text for one in window.findall("onload") if one.get("condition") is None], page
 
 
 def test_no_library_is_picked_up_any_more(skin_built):

@@ -436,7 +436,7 @@
 						</control>
 					</control>
 					<include content="LM_CoverButtons">
-						<param name="row">9010</param>
+						<param name="row">8380</param>
 						<param name="left">{{88 - COVER.clear}}</param>
 						<param name="top">{{328 - COVER.clear}}</param>
 						<param name="id">902</param>

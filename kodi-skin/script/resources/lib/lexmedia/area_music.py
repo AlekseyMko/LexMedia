@@ -894,8 +894,9 @@ def shows_part():
 
 def page_songs():
     """The songs of the page's menu: all of a tag list that shows only a page of them, else the rows as they stand."""
-    if shows_part():
-        return [{**song, "artist": ", ".join(song.get("artist", [])), "cover": song.get("thumbnail", "")} for song in every_track(tag_music.options(label("Container.FolderPath")))]
+    path = label("Container.FolderPath")
+    if shows_part() or path.startswith(music.ALBUMS):
+        return [{**song, "artist": ", ".join(song.get("artist", [])), "cover": song.get("thumbnail", "")} for song in every_track({**tag_music.options(path), "group": "tracks"})]
     return listed_songs()
 
 
@@ -1224,10 +1225,8 @@ def open_menu(kind="row"):
         path = label("Container.FolderPath")
         if not path or kodi.home().getProperty("lm.page.station"):
             return
-        if path.startswith(music.ALBUMS):
-            entry = {"kind": "tagged", "file": path, "title": tag_music.options(path).get("title", "")}
-        else:
-            entry = {"kind": "folder" if folder_grid() else "page", "file": music.folder_of(path), "title": kodi.home().getProperty("lm.page.title")}
+        title = tag_music.options(path).get("title", "") if path.startswith(music.ALBUMS) else kodi.home().getProperty("lm.page.title")
+        entry = {"kind": "folder" if folder_grid() else "page", "file": music.folder_of(path), "title": title}
     elif xbmc.getCondVisibility(f"!String.IsEmpty(Container({GRID if button == str(GRID) else ROWS}).ListItem.Property(more))"):
         return
     elif button in {str(ROWS), *map(str, DOTS)}:
@@ -1249,6 +1248,18 @@ def open_menu(kind="row"):
     kodi.show_sheet(SHEET, "sheet", rows, last=True)
 
 
+def songs_below(folder):
+    """The songs of a folder that Kodi's library does not know, folder by folder."""
+    found = []
+    for entry in native_music_files(music.slash(folder)):
+        file = entry["file"]
+        if entry.get("filetype") == "directory":
+            found += songs_below(file) if file.endswith(("/", "\\")) and not entry["label"].startswith(".") else []
+        elif music.is_audio(file):
+            found.append({"file": file, "title": entry["label"]})
+    return found
+
+
 def menu_songs():
     """The songs of the menu that was opened. They are read once something is chosen there, so the menu opens at once in a large library."""
     home = kodi.home()
@@ -1258,9 +1269,10 @@ def menu_songs():
     if kind == "folder":
         folder = home.getProperty("lm.menu.file")
         inside = {"field": "path", "operator": "startswith", "value": sorted(tag_music.folders_of([music.slash(folder) + "song"]))}
-        return [{**song, "artist": ", ".join(song.get("artist", [])), "cover": song.get("thumbnail", "")}
-                for song in tagged_songs({"group": "tracks"}, filter=inside) if (relative := tag_music.source_relative(song["file"], folder))
-                and not any(part.startswith(".") for part in relative)]
+        songs = [{**song, "artist": ", ".join(song.get("artist", [])), "cover": song.get("thumbnail", "")}
+                 for song in tagged_songs({"group": "tracks"}, filter=inside) if (relative := tag_music.source_relative(song["file"], folder))
+                 and not any(part.startswith(".") for part in relative)]
+        return songs or songs_below(folder)
     if kind == "tagged":
         options = tag_music.options(home.getProperty("lm.menu.file"))
         return [{**song, "artist": ", ".join(song.get("artist", [])), "cover": song.get("thumbnail", "")} for song in tag_music.sorted_tracks(tagged_songs(options), "", "albums" in options)]
@@ -1618,9 +1630,9 @@ def tagged_selection(number=None, shuffled=False):
     """A page shows part of the list; the queue takes all of it in the same order, from the song of this number on. Its path does not tell which
     song it is: Kodi keeps one for each part of a file with a cue sheet."""
     path = label("Container.FolderPath")
-    options, part = tag_music.options(path), shows_part()
+    options, part, source = tag_music.options(path), shows_part(), ""
     if path.startswith(music.ALBUMS):
-        options, part = {**options, "group": "tracks"}, True
+        options, part, source = {**options, "group": "tracks"}, True, options.get("title", "")
     numbers = library_numbers(options) if part else None
     if numbers:
         files = [song_file(numbers[0])]
@@ -1629,7 +1641,7 @@ def tagged_selection(number=None, shuffled=False):
         files, numbers = [path for path, _ in entries], [dbid for _, dbid in entries]
     if not numbers or number is not None and number not in numbers:
         return False
-    queue_up(files, first=0 if number is None else numbers.index(number), shuffled=shuffled, song_ids=numbers)
+    queue_up(files, first=0 if number is None else numbers.index(number), shuffled=shuffled, song_ids=numbers, source=source)
     return True
 
 

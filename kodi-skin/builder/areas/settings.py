@@ -19,7 +19,7 @@ from ..layout import POWER_TOP
 from ..fontmetrics import load
 from ..template import units
 from ..tokens import ROOT, tokens
-from .shared import ARROW, EMPTY_PART, LIBRARY_ICONS, ORDER_NAMES, PILL, PILL_ICON, SWITCH, Back, Head, orders, order_when
+from .shared import ARROW, EMPTY_PART, LIBRARY_ICONS, ORDER_DEFAULT, ORDER_NAMES, PILL, PILL_ICON, SWITCH, Back, Head, orders, order_when
 
 SKIN = ROOT
 AREA = ROOT / "src/areas/settings"
@@ -408,8 +408,6 @@ def colour_rows(page, opener):
 
 # --- the libraries. Their order is four digits in the skin setting library_order, Cartoons always follow Movies. So a row belongs to a place, and
 # expressions say which library stands there.
-BUILT_ORDER = "Window(home).Property(lm.settings.order)"  # the one that the side menu of the open window is built for
-NEW_ORDER = (f"!String.IsEqual(Skin.String(library_order),{BUILT_ORDER})", "LexMedia(order_changed)")  # the helper reloads the skin, because Kodi looks for the way Back leads only after the actions of the key
 
 
 def library_icon(key):
@@ -438,7 +436,8 @@ def at_place(kind, place):
 
 
 def place_variables():
-    out = ""
+    out = ('\t<variable name="LM_LibraryOrder">\n\t\t<value condition="!String.IsEmpty(Skin.String(library_order))">$INFO[Skin.String(library_order)]</value>\n'
+           f"\t\t<value>{ORDER_DEFAULT}</value>\n\t</variable>\n")
     for kind, count in (("library", 5), ("order", 4)):
         for place in range(1, count + 1):
             for name, said_so in (("Name", {key: text_label(title) for key, title in LIBRARIES}), ("Icon", {key: library_icon(key) for key, _ in LIBRARIES})):
@@ -990,9 +989,7 @@ def up_a_level(page):
 
 
 def ways_up(page):
-    if page == "hub":
-        return FROM, 9000
-    return (*([NEW_ORDER] if page == "library_order" else []), way_to(level_of(page) - 1), above(page))
+    return (FROM, 9000) if page == "hub" else (way_to(level_of(page) - 1), above(page))
 
 
 def clicks_of(row):
@@ -1582,9 +1579,9 @@ def page_window(page):
     # Kodi gives the focus back to where it was when the window closed: in the side menu, in the header, or on nothing with the pointer.
     beside = f"Control.HasFocus({CATCHER}) | {in_the_header()} | ControlGroup(9000).HasFocus"
     remembered = f'<onload condition="{beside}">SetFocus({LIST if page == "hub" else first})</onload>\n'
-    sync = "<onload>ClearProperty(lm.settings.way,home)</onload>\n<onload>SetProperty(lm.settings.order,$INFO[Skin.String(library_order)],home)</onload>\n" + remembered + sync
+    sync = "<onload>ClearProperty(lm.settings.way,home)</onload>\n<onload>SetProperty(lm.settings.order,$VAR[LM_LibraryOrder],home)</onload>\n" + remembered + sync
     return (f'<?xml version="1.0" encoding="UTF-8"?>\n{head}<defaultcontrol>{first}</defaultcontrol>\n<backgroundcolor>lm_background</backgroundcolor>\n{sync}'
-            f'<onunload>ClearProperty(lm.menu,home)</onunload>\n<onunload>ClearProperty(lm.settings.way,home)</onunload>\n<controls>\n{catcher_xml()}{way_up_xml()}<control type="group" id="{LIST}">\n<defaultcontrol always="true">{WAY_IN}</defaultcontrol>\n{way_in_xml()}<include>LM_SettingsSurface</include>\n</control>\n{menu_strip()}{headers_xml()}'
+            f'<onunload>ClearProperty(lm.menu,home)</onunload>\n<onunload>ClearProperty(lm.settings.way,home)</onunload>\n<onunload>ClearProperty(lm.settings.order,home)</onunload>\n<controls>\n{catcher_xml()}{way_up_xml()}<control type="group" id="{LIST}">\n<defaultcontrol always="true">{WAY_IN}</defaultcontrol>\n{way_in_xml()}<include>LM_SettingsSurface</include>\n</control>\n{menu_strip()}{headers_xml()}'
             f'<include content="LM_SideMenu"><param name="content">{LIST}</param></include>\n</controls>\n</window>\n')
 
 
@@ -1682,7 +1679,7 @@ def files():
 
 
 NAMES = {"surface_xml": surface_xml, "level_expressions": level_expressions, "place_expressions": place_expressions, "setting_variables": value_variables,
-         "page_window": page_window, "menu_strip": menu_strip, "has_desktop": has_desktop, "own_label": lambda name: text_label(own(name))}
+         "page_window": page_window, "ORDER_LIST": list_of("library_order"), "menu_strip": menu_strip, "has_desktop": has_desktop, "own_label": lambda name: text_label(own(name))}
 HEADS = {"settings": settings_head(text_label(page_title("hub")), str(WAY_IN), arrow=False, right=str(LIST), up=str(LIST)),
          "settings_page": settings_head("$VAR[LM_SettingsTitle]", str(WAY_IN)),
          "kodi_settings": settings_head("$VAR[LM_KodiSettingsTitle]", KODI_BELOW, KODI_UP)}

@@ -159,7 +159,7 @@ def test_the_arrow_leaves_the_order_of_the_libraries_as_left_does(settings, way)
     walk = settings("library_order", 2, **{"lm.settings.order": "1342", "Skin.String(library_order)": "3142"})
     walk.point(ARROW)
     walk.click() if way == "click" else walk.key(way)
-    assert walk.done == ["NotifyAll(script.lexmedia,order_changed)"] and walk.at == str(pages.above("library_order"))
+    assert walk.at == str(pages.above("library_order")) and walk.properties["lm.settings.at"] == "1"
 
 
 def test_the_arrow_goes_up_again_and_again_while_the_pointer_stays_on_it(settings):

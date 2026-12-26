@@ -99,7 +99,7 @@ def test_play_of_an_artist_takes_every_song_of_it(artist, how):
     area.play(how)
     (files, given), = artist.queued
     assert sorted(given["song_ids"]) == [5, 6, 7, 8] and len(files) == 4
-    assert given["shuffled"] == (how == "shuffled")
+    assert given["shuffled"] == (how == "shuffled") and given["source"] == "Artist 0001"
 
 
 @pytest.mark.parametrize("order", ["", "name,desc", "date,desc"])
@@ -111,8 +111,9 @@ def test_play_has_the_order_of_the_page_with_the_tracks_of_the_artist(artist, or
     assert given["song_ids"] == [int(row.number) for _, row, _ in rows]
 
 
-def test_the_dots_of_an_artist_are_the_menu_of_its_tile(artist, monkeypatch):
-    area, sheets = artist(), []
+@pytest.mark.parametrize("order", ["", "name,desc"])
+def test_the_dots_of_an_artist_have_its_songs_in_the_order_of_play(artist, monkeypatch, order):
+    area, sheets = artist(order=order), []
     monkeypatch.setattr(area.kodi, "show_sheet", lambda *given, **how: sheets.append(given[2]), raising=False)
     words = {"load_more": "", "back": "", "music": "Music", "play": "Play", "next": "Play next", "add": "Add to queue"}
     monkeypatch.setattr(area, "say", lambda: words)
@@ -120,8 +121,10 @@ def test_the_dots_of_an_artist_are_the_menu_of_its_tile(artist, monkeypatch):
     area.open_menu("page")
     assert [row["label"] for row in sheets[0]] == ["Play", "Play next", "Add to queue"]
     home = area.kodi.home()
-    assert home.getProperty("lm.menu.kind") == "tagged" and home.getProperty("lm.menu.title") == "Artist 0001" and home.getProperty("lm.menu.button") == "616"
-    assert sorted(song["songid"] for song in area.menu_songs()) == [5, 6, 7, 8]
+    assert home.getProperty("lm.menu.title") == "Artist 0001" and home.getProperty("lm.menu.button") == "616"
+    area.play_row()
+    (_, given), = artist.queued
+    assert [song["songid"] for song in area.menu_songs()] == given["song_ids"] and sorted(given["song_ids"]) == [5, 6, 7, 8]
 
 
 def test_the_dots_of_a_folder_with_folders_are_the_menu_of_the_folder(artist, monkeypatch):
@@ -134,3 +137,33 @@ def test_the_dots_of_a_folder_with_folders_are_the_menu_of_the_folder(artist, mo
     area.open_menu("page")
     home = area.kodi.home()
     assert [home.getProperty(f"lm.menu.{name}") for name in ("kind", "file", "title")] == ["folder", "/music/Box/", "Box"]
+
+
+def test_a_folder_that_kodi_has_not_scanned_goes_into_the_queue_too(artist, monkeypatch):
+    area = artist()
+    disk = {"/music/Box/": [("directory", "/music/Box/One/"), ("directory", "/music/Box/.trash/"), ("directory", "/music/Box/all.m3u"), ("file", "/music/Box/b.mp3"), ("file", "/music/Box/cover.jpg")],
+            "/music/Box/One/": [("file", "/music/Box/One/a.flac")]}
+
+    def call(method, params):
+        if method == "Files.GetDirectory":
+            return {"files": [{"filetype": kind, "file": file, "label": file.rstrip("/").rpartition("/")[2]} for kind, file in disk[params["directory"]]]}
+        return {}
+    monkeypatch.setattr(area.kodi, "call", call)
+    area.tell(menu_kind="folder", menu_file="/music/Box/")
+    assert area.menu_songs() == [{"file": "/music/Box/One/a.flac", "title": "a.flac"}, {"file": "/music/Box/b.mp3", "title": "b.mp3"}]
+
+
+def test_no_control_of_a_page_has_the_number_of_one_of_the_side_menu(skin_built):
+    """Kodi goes to the first one with the number that can have the focus, and a page stands before the menu."""
+    import xml.etree.ElementTree as ET
+    shared = {one.get("name"): one for one in ET.parse(skin_built / "xml/Includes_LexMedia_Shared.xml").getroot().findall("include")}
+
+    def numbers(node):
+        own = {one.get("id") for one in node.iter("control")} | {one.text for one in node.iter("param") if one.get("name") in ("id", "row")}
+        return own.union(*(numbers(shared[name]) for one in node.iter("include") if (name := one.get("content") or one.text) in shared and not name.startswith("LM_MenuLibs_") and shared[name] is not node))
+    menu_numbers = {number for number in numbers(shared["LM_SideMenu"]) if number and number.isdigit() and int(number) > 9000}
+    assert {"9010"} <= menu_numbers
+    for file in sorted((skin_built / "xml").glob("Custom_114*.xml")):
+        content = next(one for one in ET.parse(file).getroot().iter("control") if one.get("id") == "5000")
+        inside = {one.get("id") for one in content.iter("control")} | {one.text for one in content.iter("param") if one.get("name") in ("id", "row", "group")}
+        assert not inside & menu_numbers, file.name

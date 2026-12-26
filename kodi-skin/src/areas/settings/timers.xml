@@ -1,2 +1,10 @@
 <timers>
+	<timer>
+		<name>lm_new_order</name>
+		<description>The side menu of an open window is built for one order of the libraries. After a change the skin is loaded again as soon as the menu is reached, or the page for the order is left.</description>
+		<start>!String.IsEmpty(Window(home).Property(lm.settings.order)) + !String.IsEmpty(Skin.String(library_order)) + !String.IsEqual(Skin.String(library_order),Window(home).Property(lm.settings.order)) + [ControlGroup(9000).HasFocus | [ControlGroup(5000).HasFocus + !ControlGroup([[ORDER_LIST]]).HasFocus + !String.IsEqual(Window(home).Property(lm.settings.at),2)]]</start>
+		<stop>String.IsEmpty(Window(home).Property(lm.settings.order)) | String.IsEqual(Skin.String(library_order),Window(home).Property(lm.settings.order))</stop>
+		<onstart>SetProperty(lm.settings.order,$VAR[LM_LibraryOrder],home)</onstart>
+		<onstart>LexMedia(order_changed)</onstart>
+	</timer>
 </timers>
