@@ -239,28 +239,12 @@
 					<label>$VAR[LM_TvNext]</label>
 				</control>
 			</control>
-			<control type="group">
-				<visible>!Container([[TV_LIST]]).IsUpdating + !Integer.IsGreater(Container([[TV_LIST]]).NumItems,0)</visible>
+			<include content="LM_NothingHere">
+				<param name="visible">!Container([[TV_LIST]]).IsUpdating + !Integer.IsGreater(Container([[TV_LIST]]).NumItems,0)</param>
+				<param name="icon">LiveTv</param>
+				<param name="label">$LOCALIZE[31183]</param>
 				<animation effect="fade" start="0" end="100" time="120" delay="300">Visible</animation>
-				<control type="image">
-					<left>{{636}}</left>
-					<top>{{320}}</top>
-					<width>{{48}}</width>
-					<height>{{48}}</height>
-					<texture colordiffuse="lm_textFaint">lexmedia/icons/LiveTv.png</texture>
-				</control>
-				<control type="label">
-					<left>{{88}}</left>
-					<top>{{384}}</top>
-					<width>{{1144}}</width>
-					<height>{{24}}</height>
-					<align>center</align>
-					<aligny>center</aligny>
-					<font>lm_body</font>
-					<textcolor>lm_textMuted</textcolor>
-					<label>$LOCALIZE[31183]</label>
-				</control>
-			</control>
+			</include>
 			<include>LM_Header_channels</include>
 		</control>
 	</include>
@@ -386,28 +370,12 @@
 				<autoscroll delay="4000" repeat="5000" time="3000">true</autoscroll>
 			</control>
 		</control>
-		<control type="group">
-			<visible>!Container([[TV_GRID]]).IsUpdating + !Integer.IsGreater(Container([[TV_GRID]]).NumItems,0)</visible>
+		<include content="LM_NothingHere">
+			<param name="visible">!Container([[TV_GRID]]).IsUpdating + !Integer.IsGreater(Container([[TV_GRID]]).NumItems,0)</param>
+			<param name="icon">LiveTv</param>
+			<param name="label">$LOCALIZE[31183]</param>
 			<animation effect="fade" start="0" end="100" time="120" delay="300">Visible</animation>
-			<control type="image">
-				<left>{{636}}</left>
-				<top>{{320}}</top>
-				<width>{{48}}</width>
-				<height>{{48}}</height>
-				<texture colordiffuse="lm_textFaint">lexmedia/icons/LiveTv.png</texture>
-			</control>
-			<control type="label">
-				<left>{{88}}</left>
-				<top>{{384}}</top>
-				<width>{{1144}}</width>
-				<height>{{24}}</height>
-				<align>center</align>
-				<aligny>center</aligny>
-				<font>lm_body</font>
-				<textcolor>lm_textMuted</textcolor>
-				<label>$LOCALIZE[31183]</label>
-			</control>
-		</control>
+		</include>
 		<include>LM_Header_guide</include>
 	</include>
 	<variable name="LM_TvBlockFill">

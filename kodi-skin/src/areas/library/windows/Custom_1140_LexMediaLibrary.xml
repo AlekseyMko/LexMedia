@@ -158,27 +158,10 @@
 			</repeat>
 			</repeat>
 			</control>
-			<control type="group">
-				<visible>$EXP[lm_tree_empty]</visible>
-				<control type="image">
-					<left>{{636}}</left>
-					<top>{{320}}</top>
-					<width>{{48}}</width>
-					<height>{{48}}</height>
-					<texture colordiffuse="lm_textFaint">lexmedia/icons/Folder.png</texture>
-				</control>
-				<control type="label" id="5580">
-					<left>{{88}}</left>
-					<top>{{384}}</top>
-					<width>{{1144}}</width>
-					<height>{{24}}</height>
-					<align>center</align>
-					<aligny>center</aligny>
-					<font>lm_body</font>
-					<textcolor>lm_textMuted</textcolor>
-					<label>$LOCALIZE[31226]</label>
-				</control>
-			</control>
+			<include content="LM_NothingHere">
+				<param name="visible">$EXP[lm_tree_empty]</param>
+				<param name="label">$LOCALIZE[31226]</param>
+			</include>
 			<control type="panel" id="75">
 				<include content="LM_PlayerScroll"><param name="when">Container(75).Row(1)</param></include>
 				<left>{{72}}</left>
@@ -217,27 +200,11 @@
 					</repeat>
 				</content>
 			</control>
-			<control type="group">
-				<visible>$EXP[lm_tab_playlists] + String.IsEqual(Window(home).Property(lm.plist.count),0)</visible>
-				<control type="image">
-					<left>{{636}}</left>
-					<top>{{320}}</top>
-					<width>{{48}}</width>
-					<height>{{48}}</height>
-					<texture colordiffuse="lm_textFaint">lexmedia/icons/PlaylistPlay.png</texture>
-				</control>
-				<control type="label" id="7590">
-					<left>{{88}}</left>
-					<top>{{384}}</top>
-					<width>{{1144}}</width>
-					<height>{{24}}</height>
-					<align>center</align>
-					<aligny>center</aligny>
-					<font>lm_body</font>
-					<textcolor>lm_textMuted</textcolor>
-					<label>$LOCALIZE[31267]</label>
-				</control>
-			</control>
+			<include content="LM_NothingHere">
+				<param name="visible">$EXP[lm_tab_playlists] + String.IsEqual(Window(home).Property(lm.plist.count),0)</param>
+				<param name="icon">PlaylistPlay</param>
+				<param name="label">$LOCALIZE[31267]</param>
+			</include>
 			<control type="panel" id="70">
 				<left>{{72}}</left>
 				<top>{{52}}</top>

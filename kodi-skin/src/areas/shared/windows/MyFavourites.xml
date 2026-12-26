@@ -25,27 +25,11 @@
 				</include>
 				</repeat>
 			</control>
-			<control type="group">
-				<visible>!Integer.IsGreater(Container(50).NumItems,0) + !Container(50).IsUpdating</visible>
-				<control type="image">
-					<left>{{636}}</left>
-					<top>{{320}}</top>
-					<width>{{48}}</width>
-					<height>{{48}}</height>
-					<texture colordiffuse="lm_textFaint">lexmedia/icons/Star.png</texture>
-				</control>
-				<control type="label">
-					<left>{{88}}</left>
-					<top>{{384}}</top>
-					<width>{{1144}}</width>
-					<height>{{24}}</height>
-					<align>center</align>
-					<aligny>center</aligny>
-					<font>lm_body</font>
-					<textcolor>lm_textMuted</textcolor>
-					<label>$LOCALIZE[31945]</label>
-				</control>
-			</control>
+			<include content="LM_NothingHere">
+				<param name="visible">!Integer.IsGreater(Container(50).NumItems,0) + !Container(50).IsUpdating</param>
+				<param name="icon">Star</param>
+				<param name="label">$LOCALIZE[31945]</param>
+			</include>
 			<include>LM_Header_favourites</include>
 		</control>
 		<include content="LM_SideMenu">

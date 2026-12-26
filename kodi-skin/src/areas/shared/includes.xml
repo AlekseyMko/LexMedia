@@ -1059,9 +1059,11 @@
 	<include name="LM_NothingHere">
 		<description>What a page says in place of its empty list.</description>
 		<param name="icon">Folder</param>
+		<param name="label">$LOCALIZE[31410]</param>
 		<definition>
 			<control type="group">
 				<visible>$PARAM[visible]</visible>
+				<nested/>
 				<control type="image">
 					<left>{{636}}</left>
 					<top>{{320}}</top>
@@ -1078,7 +1080,7 @@
 					<aligny>center</aligny>
 					<font>lm_body</font>
 					<textcolor>lm_textMuted</textcolor>
-					<label>$LOCALIZE[31410]</label>
+					<label>$PARAM[label]</label>
 				</control>
 			</control>
 		</definition>

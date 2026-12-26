@@ -172,7 +172,8 @@ def test_empty_favourites_show_the_message_instead_of_the_parent_item(skin_built
     """With no favourites Kodi still lists a ".." item: the panel fades out while the message shows, and stays focusable."""
     window = ET.parse(skin_built / "xml" / "MyFavourites.xml").getroot()
     panel = window.find(".//control[@id='50']")
-    message = next(group for group in window.iter("control") if group.get("type") == "group" and any(label.findtext("label") == "$LOCALIZE[31945]" for label in group.findall("control")))
+    message = next(params for params in ({param.get("name"): param.text for param in item.findall("param")} for item in window.iter("include") if item.get("content") == "LM_NothingHere")
+                   if params["label"] == "$LOCALIZE[31945]")
     hidden = [node.get("condition") for node in panel.findall("animation") if node.text == "Conditional"]
-    assert hidden == [message.findtext("visible")]
+    assert hidden == [message["visible"]]
     assert panel.find("visible") is None
