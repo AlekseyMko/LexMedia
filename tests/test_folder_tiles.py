@@ -210,15 +210,23 @@ def test_a_show_is_one_title_with_the_number_of_its_episodes(opened):
     assert item.properties["unwatchedepisodes"] == "2" and item.tag.held["Playcount"] == 0 and item.info == {"overlay": "4"}
 
 
-def test_a_large_library_asks_once_for_its_files_and_for_pictures_only_of_one_page(opened):
+def test_a_large_library_asks_once_for_its_files_and_for_few_pictures_only_of_one_page(opened):
     kodi = opened(*(film(n, f"/films/Group {n % 300:03}/{n}.mkv") for n in range(4900)), *(film(n, f"/films/{n}.mkv") for n in range(4900, 5000)))
     assert len(kodi.names()) == 121
-    assert Counter(method for method, _ in kodi.asked) == {"VideoLibrary.GetMovies": 1, "Files.GetSources": 1}
-    assert set(kodi.asked[0][1]["properties"]) == {"file", "title"}, "a picture of each film takes a second"
-    assert kodi.each == {"VideoLibrary.GetMovieDetails": 120 * 4}
-    kodi.each.clear()
+    assert [(method, sorted(params.get("properties", []))) for method, params in kodi.asked] == [
+        ("VideoLibrary.GetMovies", ["file", "title"]), ("Files.GetSources", []), ("VideoLibrary.GetMovies", ["art"])]
+    assert not sum(kodi.each.values()), "480 questions of their own take a weak box twice as long as one for all"
+    kodi.asked.clear()
     kodi.props["folder.page"] = "3"
     assert len(kodi.names()) == 1 + 120 + 1 and kodi.each == {"VideoLibrary.GetMovieDetails": 60 * 4 + 60}
+    assert Counter(method for method, _ in kodi.asked) == {"VideoLibrary.GetMovies": 1, "Files.GetSources": 1}
+
+
+def test_a_film_that_leaves_the_library_meanwhile_has_no_picture(two_levels, monkeypatch):
+    ask = two_levels.call
+    monkeypatch.setattr(two_levels, "call", lambda method, params: {"movies": []} if params.get("properties") == ["art"] else ask(method, params))
+    monkeypatch.setattr(two_levels.module.kodi, "call", two_levels.call)
+    assert two_levels.names() == ["Old ones", "Film 5"] and two_levels.rows[0].properties["q1"] == "movie"
 
 
 def test_pages_have_the_steps_of_music(opened):
@@ -253,7 +261,7 @@ def test_the_way_up_asks_kodi_nothing_but_the_list(two_levels):
     two_levels.press("Old ones")
     two_levels.asked.clear()
     two_levels.does("folder_up")
-    assert [method for method, _ in two_levels.asked] == ["VideoLibrary.GetMovies", "Files.GetSources"]
+    assert [method for method, _ in two_levels.asked] == ["VideoLibrary.GetMovies", "Files.GetSources", "VideoLibrary.GetMovies"], "its files, the sources, its pictures"
 
 
 def test_the_way_up_leads_to_the_page_of_the_folder(opened):

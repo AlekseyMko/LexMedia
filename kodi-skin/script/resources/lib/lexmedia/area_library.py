@@ -430,6 +430,8 @@ TILES = 120
 CLEAR = "lexmedia/clear.png"
 TILE_DETAILS = {"movie": ("VideoLibrary.GetMovieDetails", "movieid", "moviedetails", ["title", "year", "art", "playcount", "resume", "file"]),
                 "tvshow": ("VideoLibrary.GetTVShowDetails", "tvshowid", "tvshowdetails", ["title", "year", "art", "playcount", "episode", "watchedepisodes"])}
+ALL_TITLES = {"movie": ("VideoLibrary.GetMovies", "movies"), "tvshow": ("VideoLibrary.GetTVShows", "tvshows")}
+ONE_FOR_ALL = 20
 UNWATCHED, WATCHED = "4", "5"  # Kodi's numbers of the overlay of an item
 FOLDER_STEPS = 200
 FOLDER_LOCK = threading.Lock()
@@ -508,7 +510,7 @@ def tile_items(name, held, tiles):
     kind = "tvshow" if name == "shows" else "movie"
     titles = [tile.number for tile in tiles if tile.kind]
     inside = {title.number for tile in tiles for title in tile.titles} - set(titles)
-    details = {**tile_details(kind, titles), **tile_details(kind, sorted(inside), ["art"])}
+    details = {**tile_details(kind, titles), **tile_pictures(kind, sorted(inside), held.count)}
     return [title_tile(tile, details[tile.number]) if tile.kind else folder_tile(name, held, tile, details) for tile in tiles]
 
 
@@ -516,6 +518,15 @@ def tile_details(kind, numbers, properties=None):
     method, ident, answer, whole = TILE_DETAILS[kind]
     found = kodi.call_each(method, [{ident: number, "properties": properties or whole} for number in numbers])
     return {number: one.get(answer, {}) for number, one in zip(numbers, found)}
+
+
+def tile_pictures(kind, numbers, count):
+    """One question for the pictures of all titles takes Kodi as long as one for each of a twentieth of them."""
+    if len(numbers) * ONE_FOR_ALL <= count:
+        return tile_details(kind, numbers, ["art"])
+    ident, (method, answer) = TILE_DETAILS[kind][1], ALL_TITLES[kind]
+    found = {one[ident]: one for one in kodi.call(method, {"properties": ["art"]}).get(answer, [])}
+    return {number: found.get(number, {}) for number in numbers}
 
 
 def poster(details):

@@ -91,6 +91,7 @@ class Folders:
                 names, keys = folders_of(address_of(folder))
                 known[folder] = [((at, *keys[inside:]), names[inside:], root) for at, root, inside in self.holders(keys)]
             self.placed += [Placed(path, names, root, Title(kind, number, name), file) for path, names, root in known[folder]]
+        self.count = len({one.title for one in self.placed})
         self.first = self.opened()
 
     def holders(self, keys):
