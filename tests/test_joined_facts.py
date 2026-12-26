@@ -2,10 +2,12 @@
 import itertools
 import re
 import xml.etree.ElementTree as ET
+from functools import lru_cache
 
 import pytest
 
 
+@lru_cache(maxsize=1)
 def variables(skin):
     found = {}
     for path in (skin / "xml").glob("Includes_LexMedia_*.xml"):

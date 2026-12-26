@@ -7,6 +7,7 @@ import struct
 import sys
 import threading
 import xml.etree.ElementTree as ET
+from functools import lru_cache
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 
@@ -1482,13 +1483,19 @@ def test_the_page_below_takes_no_focus_from_the_page_of_the_next_episode(kodi, m
 
 # what the skin does without the helper
 
+@lru_cache(maxsize=1)
+def includes_of(built):
+    """Only to read: every window is made of copies of them."""
+    return {node.get("name"): node for file in (built / "xml").glob("Includes*.xml") for node in ET.parse(file).getroot().findall("include") if node.get("name")}
+
+
 def window(built, name):
     """The window with its includes in place, as Kodi has it once it has read the skin. Kodi fills <nested/> among the controls of an include and right
     inside one of them, and leaves a deeper one alone."""
-    includes = {node.get("name"): node for file in (built / "xml").glob("Includes*.xml") for node in ET.parse(file).getroot().findall("include") if node.get("name")}
+    includes = includes_of(built)
 
     def filled(text, given):
-        return re.sub(r"\$PARAM\[(\w+)\]", lambda found: given.get(found[1], ""), text or "")
+        return re.sub(r"\$PARAM\[(\w+)\]", lambda found: given.get(found[1], ""), text) if text and "$PARAM[" in text else text or ""
 
     def brought(include, given):
         return includes.get(filled(include.get("content") or include.text, given).strip())

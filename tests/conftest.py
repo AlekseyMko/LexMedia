@@ -1,5 +1,8 @@
 import importlib
+import os
 import sys
+from functools import lru_cache
+from importlib.machinery import SourceFileLoader
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 
@@ -25,12 +28,69 @@ if sys.version_info < (3, 12):
     sys.meta_path.insert(0, NeedsTheBuildPython)
 
 
+PROCESSES = 6
+IS_WORKER = "PYTEST_XDIST_WORKER" in os.environ
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_cmdline_main(config):
+    """The whole suite runs side by side. Chosen files run in one process, which is faster for a few of them; -n says otherwise."""
+    options = config.option
+    if IS_WORKER or options.usepdb or options.collectonly:  # a worker comes through here as well and must not start workers of its own
+        return
+    if config.args_source is config.ArgsSource.TESTPATHS and getattr(options, "numprocesses", 0) is None:
+        options.numprocesses, options.dist = min(PROCESSES, os.cpu_count() or 1), "worksteal"
+
+
+@lru_cache(maxsize=None)
+def code_of(source, path):
+    return compile(source, path, "exec", dont_inherit=True)
+
+
+# most tests import the helper anew, and where Python writes no bytecode each import would compile it again
+SourceFileLoader.source_to_code = lambda self, data, path, **_: code_of(bytes(data), str(path))
+
+OF_KODI = ("lexmedia", "xbmc", "xbmcaddon", "xbmcgui", "xbmcplugin", "xbmcvfs")
+
+
+def of_kodi():
+    return {name: module for name, module in sys.modules.items() if name.partition(".")[0] in OF_KODI}
+
+
+def no_module_left_behind():
+    """A module of the helper keeps the stand-ins for Kodi it was imported with, in sys.modules and as a name of its package."""
+    held = of_kodi()
+    names = {name: dict(vars(module)) for name, module in held.items() if hasattr(module, "__path__")}
+    yield
+    for name in of_kodi().keys() - held.keys():
+        del sys.modules[name]
+    sys.modules.update(held)
+    for package, before in names.items():
+        inside = vars(held[package])
+        for name in [name for name in inside if f"{package}.{name}" == getattr(inside[name], "__name__", None)]:
+            del inside[name]
+        inside.update({name: value for name, value in before.items() if isinstance(value, ModuleType)})
+
+
+modules_of_one_file = pytest.fixture(no_module_left_behind, scope="module", autouse=True)
+modules_of_one_test = pytest.fixture(no_module_left_behind, autouse=True)
+
+
 @pytest.fixture(scope="session")
 def skin_out(tmp_path_factory):
+    """Only to read: all tests share it, those of the other processes too."""
     from builder import assemble
     out = tmp_path_factory.mktemp("skin")
-    assemble.build(out)
-    return out
+    if not IS_WORKER:
+        assemble.build(out)
+        return out
+    from filelock import FileLock
+    shared = tmp_path_factory.getbasetemp().parent / "skin"
+    with FileLock(f"{shared}.lock"):
+        if not shared.exists():
+            assemble.build(out)
+            out.rename(shared)
+    return shared
 
 
 @pytest.fixture(scope="session")
