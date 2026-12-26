@@ -168,6 +168,15 @@ def test_the_menu_of_home_goes_before_this_one_comes(kodi):
     assert seen == ["home"] and kodi.properties["lm.sheet"] == "clock" and kodi.builtins == ["ActivateWindow(1142)"]
 
 
+def test_a_second_quick_press_does_not_bring_back_a_menu_that_was_closed(kodi):
+    """The second call finds the menu of the first one open. It must not wait until the viewer closes it."""
+    kodi.true.add("Window.IsActive(1142)")
+    kodi.closing_sheet()
+    kodi.properties["lm.sheet"] = "clock"
+    kodi.run("clock_menu")
+    assert kodi.builtins == [] and not kodi.waited
+
+
 def test_a_system_without_a_time_zone_and_an_add_on_without_settings(kodi):
     del kodi.settings[ZONE]
     kodi.addons, kodi.plain, kodi.settings[WEATHER] = [MULTI], {"weather.multi"}, "weather.multi"
