@@ -224,9 +224,9 @@ def test_the_pill_shows_the_unit_that_was_chosen(skin_built, facts, said):
     assert text == said
 
 
-def test_the_menu_is_no_timer_and_opens_by_the_pill_alone(skin_built):
+def test_the_menu_is_no_timer_and_opens_by_the_pill_and_the_menu_of_home_alone(skin_built):
     timers = (skin_built / "xml/Timers.xml").read_text()
     assert "Weather." not in timers and "clock" not in timers
-    calls = [file.name for file in (skin_built / "xml").glob("*.xml") if MENU in file.read_text()]
-    assert calls == ["Includes_LexMedia_Shared.xml"] and PILL
+    calls = {file.name for file in (skin_built / "xml").glob("*.xml") if MENU in file.read_text()}
+    assert calls == {"Includes_LexMedia_Shared.xml", SHEET} and PILL
     assert ET.parse(skin_built / "xml" / SHEET).getroot().get("type") == "dialog"

@@ -477,16 +477,17 @@ def test_the_refresh_button_turns_while_the_library_is_scanned(built):
     assert all("![$PARAM[spinner]]" in image.findtext("visible") for image in icons) and len(icons) == 2
 
 
-def test_the_dots_of_home_open_a_sheet_with_the_one_row(skin_built, built):
+def test_the_dots_of_home_lead_to_the_libraries_and_to_the_clock_that_may_be_switched_off(skin_built, built):
+    """The menu of the clock goes with the pill when both of its switches are off, so there is a way to it that stays."""
     dots = effective(built, home_parts(built)[2].findall("include[@content='LM_RoundButton']")[1])
     assert (dots["click"], dots["then"]) == ("SetProperty(lm.sheet,home,home)", "ActivateWindow(1142)")
     sheet = ET.parse(skin_built / "xml/Custom_1142_LexMediaSheet.xml").getroot()
     assert [way.text for way in sheet.findall("onload") if way.get("condition") == "String.IsEqual(Window(home).Property(lm.sheet),home)"] == ["SetFocus(791)"]
     group = sheet.find(".//control[@id='790']")
     assert group.findtext("visible") == "String.IsEqual(Window(home).Property(lm.sheet),home)"
-    row, = group.findall("include")
-    values = {param.get("name"): param.text for param in row.findall("param")}
-    assert values == {"id": "791", "up": "noop", "down": "noop", "label": "$LOCALIZE[31280]", "click": "NotifyAll(script.lexmedia,manage_libraries)"}
+    rows = [{param.get("name"): param.text for param in row.findall("param")} for row in group.findall("include")]
+    assert rows == [{"id": "791", "up": "noop", "down": "792", "label": "$LOCALIZE[31280]", "click": "NotifyAll(script.lexmedia,manage_libraries)"},
+                    {"id": "792", "up": "791", "down": "noop", "label": "$LOCALIZE[31190]", "click": "NotifyAll(script.lexmedia,clock_menu)"}]
 
 
 ROWS_THAT_CAN_BE_FIRST = {101: (), 102: (), 103: (), 104: (), 105: (), 106: ()}
