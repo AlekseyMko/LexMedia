@@ -153,8 +153,20 @@ def test_right_does_nothing_on_a_switch_and_on_a_value(drawn):
                 assert actions(control(drawn, row["control"]), "onright") == ["noop"], row["id"]
 
 
-def test_right_opens_every_row_of_advanced_as_ok_does(drawn):
+def test_advanced_has_a_switch_for_the_entry_of_the_parent_folder(drawn):
+    """In a group of its own below the pages of Kodi, in Kodi's words, and showing what Kodi has, wherever that was set."""
     rows = pages.page_rows("advanced")
+    switch, = (row for row in rows if row["shape"] == "switch")
+    assert switch is rows[-1] and pages.positions(rows)[-2:] == ["last", "only"] and switch["section"] != rows[-2]["section"]
+    assert not {"title", "heading"} & switch.keys(), "no text of ours"
+    button = control(drawn, switch["control"])
+    assert (button.get("type"), button.findtext("label"), button.findtext("selected")) == ("radiobutton", "$LOCALIZE[13306]", "System.GetBool(filelists.showparentdiritems)")
+    assert pressed(button, "onclick", {PROPERTY.format("way"): "1"}) == ["LexMedia(parent_items)"] and actions(button, "onright") == ["noop"]
+    assert pages.kodi_window(switch) == pages.beside(switch) == ""
+
+
+def test_right_opens_every_page_of_advanced_as_ok_does(drawn):
+    rows = [row for row in pages.page_rows("advanced") if row["shape"] == "page"]
     assert "advanced_coreelec" in [row["id"] for row in rows]
     for row in rows:
         button = control(drawn, row["control"])
@@ -482,8 +494,25 @@ def test_kodis_settings_stand_where_our_own_pages_do(skin_built):
 def test_the_copy_of_advanced_has_the_rows_of_the_page(skin_built):
     window = ET.parse(skin_built / "xml/SettingsCategory.xml").getroot()
     copy = next(group for group in window.iter("control") if group.findtext("left") == f"{-pages.STEP * 1.5:g}")
-    shown = [row.find("control[@type='label']").findtext("label") for row in copy.find("control[@type='grouplist']").findall("control")]
-    assert shown == [pages.text_label(row["title"]) for row in pages.page_rows("advanced")]
+    drawn_rows = copy.find("control[@type='grouplist']").findall("control")
+    labels = [row.findtext("control[@type='label']/label") for row in drawn_rows]
+    rows = pages.page_rows("advanced")
+    assert [label for label in labels if label] == [pages.label_of(row) for row in rows]
+    height = lambda row: float(row.findtext("height")) / SCALE
+    tops = [sum(map(height, drawn_rows[:number])) for number, label in enumerate(labels) if label]
+    page = control(surface(), pages.list_of("advanced")).findall("control")
+    wanted = [sum(map(height, page[:number])) for number, one in enumerate(page) if one.find("control/label") is not None]
+    assert tops == pytest.approx(wanted), "each stands where it stands on the page"
+
+
+def test_the_switch_in_the_copy_of_advanced_shows_what_kodi_has(skin_built):
+    window = ET.parse(skin_built / "xml/SettingsCategory.xml").getroot()
+    copy = next(group for group in window.iter("control") if group.findtext("left") == f"{-pages.STEP * 1.5:g}")
+    switch = copy.find("control[@type='grouplist']").findall("control")[-1]
+    state = "System.GetBool(filelists.showparentdiritems)"
+    pictures = {one.findtext("texture"): one.findtext("visible") for one in switch.findall("control[@type='image']")}
+    assert {name: when for name, when in pictures.items() if "switch_" in name} == {"lexmedia/xml/dialogs/switch_on.png": state, "lexmedia/xml/dialogs/switch_off.png": f"![{state}]"}
+    assert "lexmedia/icons/SetChevronRight.png" not in pictures
 
 
 def test_left_and_back_let_a_page_of_kodi_glide_away_before_it_closes(skin_out):

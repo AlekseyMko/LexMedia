@@ -46,6 +46,7 @@ FALLBACK_ORDER = {"subtitle_font": [1, 99]}
 FONTS = {"lm_set_head": ("labelLarge", 1, {"drawn": "Bold"}), "lm_set_title": ("titleLarge", 1, {"drawn": "Bold"})}
 
 ROW, GAP, HEAD_SPACE, HEAD_LINE, HEAD_GAP = 56, 2, 14, 20, 8
+SECTION_GAP = 24  # before a group without a title
 LEFT, WIDTH, TOP = 88, 570, 58  # of a column; every one is 44.5 % as wide as the screen
 STEP = WIDTH + 24  # how far the pages move when a level opens
 PROFILE, PROFILE_HEIGHT, PANE = 100, 68, 5100
@@ -92,6 +93,10 @@ ADVANCED = (
     ("eventlog", CAPTIONS["ADVANCED"]["eventlog"], "description", "ActivateWindow(eventlog)", ""),
     ("skinsettings", CAPTIONS["ADVANCED"]["skinsettings"], "tune", "ActivateWindow(skinsettings)", ""),
 )
+
+
+# A setting of Kodi that LexMedia begins with off, in the words that Kodi has for it.
+PARENT_ITEMS = {"id": "parent_items", "label": "$LOCALIZE[13306]", "shape": "switch", "section": 2, "icon": "folder", "state": "System.GetBool(filelists.showparentdiritems)", "click": "LexMedia(parent_items)"}
 
 
 def has_desktop():
@@ -260,7 +265,7 @@ def rows_for(page):
                 for action, keys in SHORTCUTS] + [{"id": "keys_reset", "title": HELP["reset_all"], "shape": "action", "section": 2, "control": RESET, "click": "LexMedia(keys_reset)"}]
     if page == "advanced":
         return [{"id": f"advanced_{key}", "title": title, "shape": "page", "section": 1, "heading": own("kodi"),
-                 "click": click, "icon": icon} | ({"visible": visible} if visible else {}) for key, title, icon, click, visible in ADVANCED]
+                 "click": click, "icon": icon} | ({"visible": visible} if visible else {}) for key, title, icon, click, visible in ADVANCED] + [PARENT_ITEMS]
     rows = [item | {"shape": kind_of(item)} for item in entries().values() if item["page"] == page and shown(item)]
     rows += synthetic(page)
     for row in rows:
@@ -1214,7 +1219,7 @@ def stacked(page, rows):
         if number and rows[number - 1]["section"] != row["section"]:
             title = heading_of(row)
             when = any_shown([one for one in rows if one["section"] == row["section"]])
-            out.append(heading_xml(title, when) if title else space(row.get("gap", HEAD_SPACE + 10), {"visible": when}))
+            out.append(heading_xml(title, when) if title else space(row.get("gap", SECTION_GAP), {"visible": when}))
         out.append(row_xml(page, row, number, rows, place[number]) + space(GAP, row))
     if text_below(page):
         out.append(f'<control type="group">\n<width>{units(WIDTH)}</width>\n<height>{units(80)}</height>\n<control type="textbox">\n<left>{units(16)}</left>\n<top>{units(14)}</top>\n'
@@ -1496,14 +1501,22 @@ def advanced_copy():
     """The page Advanced to the left of the categories. It is seen only while the window opens and closes, with the row that leads here."""
     rows = page_rows("advanced")
     out = []
-    for row, position in zip(rows, positions(rows)):
+
+    def sign(row, ink, when):
+        if row["shape"] != "switch":
+            return image(WIDTH - 40, (ROW - 22) / 2, 22, 22, "lexmedia/icons/SetChevronRight.png", ink, when)
+        return "".join(image(WIDTH - 68, (ROW - 32) / 2, 52, 32, tex(f"dialogs/switch_{state}"), "lm_text", shown) for state, shown in (("on", row["state"]), ("off", f"!{bracket(row['state'])}")))
+
+    for number, (row, position) in enumerate(zip(rows, positions(rows))):
         window = kodi_window(row)
         here = f"Window.IsActive({window})" if window else "false"
         shape = tex("st_row_" + position)
+        if number and rows[number - 1]["section"] != row["section"]:
+            out.append(space(SECTION_GAP))
         out.append(f'<control type="group">\n<width>{units(WIDTH)}</width>\n<height>{units(ROW + GAP)}</height>\n' + (f"<visible>{escape(row['visible'])}</visible>\n" if row.get("visible") else "")
                    + image(0, 0, WIDTH, ROW, shape, "lm_surface", f"!{here}", border=20) + (image(0, 0, WIDTH, ROW, shape, "$VAR[LM_FocusFill]", here, border=20) if window else "")
-                   + "".join(image(16, (ROW - 22) / 2, 22, 22, picture_of(row), muted, when) + image(WIDTH - 40, (ROW - 22) / 2, 22, 22, "lexmedia/icons/SetChevronRight.png", muted, when)
-                             + label(TITLE_ICON,0, WIDTH - 120, ROW, "lm_body", ink, text_label(row["title"]), extra=f"<visible>{when}</visible>\n")
+                   + "".join(image(16, (ROW - 22) / 2, 22, 22, picture_of(row), muted, when) + sign(row, muted, when)
+                             + label(TITLE_ICON,0, WIDTH - 120, ROW, "lm_body", ink, label_of(row), extra=f"<visible>{when}</visible>\n")
                              for ink, muted, when in (("lm_text", "lm_textMuted", f"!{here}"), ("$VAR[LM_FocusInk]", "$VAR[LM_SetMuted]", here))[:1 + bool(window)])
                    + "</control>\n")
     return group_xml(f"<left>{units(-STEP)}</left>\n<visible>!String.IsEmpty({THROUGH})</visible>\n",
