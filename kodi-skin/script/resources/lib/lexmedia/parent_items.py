@@ -55,7 +55,7 @@ def put(shown):
         area_settings.write_kodi(SETTING, "true" if shown else "false")
         if xbmc.getCondVisibility("Window.IsMedia"):
             xbmc.executebuiltin("Container.Refresh")
-    xbmc.executebuiltin("Skin.Reset(parent_items)")  # Kodi saves its settings with it, not after a change over JSON-RPC. There is no such setting, so no skin gets one
+    area_settings.save_kodi()
 
 
 def take(side):
