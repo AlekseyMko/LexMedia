@@ -29,6 +29,7 @@ def from_everything(songs, files):
 
 
 def menu_of(area, monkeypatch, folder):
+    monkeypatch.setattr(area, "native_music_files", lambda _: [])  # what the disk has beside the library is asked last
     area.kodi.home().setProperty("lm.menu.kind", "folder")
     area.kodi.home().setProperty("lm.menu.file", folder)
     return area.menu_songs()

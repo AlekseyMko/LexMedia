@@ -155,12 +155,11 @@ def test_the_arrow_goes_to_the_row_that_opened_the_page(settings, way):
 
 
 @pytest.mark.parametrize("way", ["click", "onleft", "onback"])
-def test_the_arrow_puts_a_library_down_first(settings, way):
-    walk = settings("library_order", 2, **{"lm.settings.lifted": "1342"})
-    row = walk.at
+def test_the_arrow_leaves_the_order_of_the_libraries_as_left_does(settings, way):
+    walk = settings("library_order", 2, **{"lm.settings.order": "1342", "Skin.String(library_order)": "3142"})
     walk.point(ARROW)
     walk.click() if way == "click" else walk.key(way)
-    assert walk.done == ["NotifyAll(script.lexmedia,put_down)"] and walk.at == row
+    assert walk.at == str(pages.above("library_order")) and walk.properties["lm.settings.at"] == "1"
 
 
 def test_the_arrow_goes_up_again_and_again_while_the_pointer_stays_on_it(settings):
@@ -192,8 +191,6 @@ def test_up_from_the_first_row_leads_to_the_arrow_below_the_first_page(settings)
         elif first:
             assert walk.key("onup").at == str(ARROW), page
             assert walk.key("ondown").at == first
-    lifted = settings("library_order", **{"lm.settings.lifted": "1342"})
-    assert lifted.key("onup").at == str(pages.first_control("library_order")), "a library that is up has nowhere to go"
 
 
 def test_the_header_changes_neither_the_level_nor_the_row(settings):

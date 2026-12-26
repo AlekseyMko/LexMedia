@@ -38,7 +38,7 @@ PAGES = {
     "editor with changes": ("Custom_1144_LexMediaEdit.xml", {"lm.ed.dirty": "1"}, (), "1401", None),
     "playlist": ("Custom_1143_LexMediaPlaylist.xml", {}, (), ARROW, "1301"),
     "album": ("MyMusicNav.xml", {}, (MUSIC,), ARROW, "601"),
-    "folder": ("MyMusicNav.xml", {}, (MUSIC, "Container.HasFolders"), "619", "50"),
+    "folder": ("MyMusicNav.xml", {}, (MUSIC, "Container.HasFolders"), "616", "50"),
     "files": ("MyVideoNav.xml", {}, (VIDEOS,), ARROW, "50"),
     "music files": ("MyMusicNav.xml", FILES, (MUSIC,), ARROW, "52"),
     "search": ("Custom_1107_SearchDialog.xml", {}, (), "3", "2"),
@@ -317,7 +317,7 @@ def queue(skin_built):
     return walk
 
 
-@pytest.mark.parametrize("control", ["50", "911", "26", "912", "811"])
+@pytest.mark.parametrize("control", ["50", "911", "26", "912", "813", "811"])
 def test_the_menu_over_the_open_queue_gives_the_focus_back(queue, control):
     walk = queue().point(control)
     assert walk.properties["lm.queue.open"] == "1"
@@ -348,7 +348,7 @@ def test_every_key_from_the_pill_over_the_queue_leads_into_the_queue(queue, cont
 
 
 def test_no_key_leads_from_the_open_queue_to_the_pill(queue):
-    for start in ("50", "911", "26", "913", "21", "912", "811", "812"):
+    for start in ("50", "911", "26", "913", "21", "912", "813", "811", "812"):
         for key in ("onup", "ondown", "onleft", "onright"):
             walk = queue().point(start)
             assert walk.key(key).at != PILL, (start, key)

@@ -405,55 +405,51 @@
 						<texture background="true" diffuse="lexmedia/fine/mask_card_6.png">$INFO[Window(home).Property(lm.p.poster)]</texture>
 						<animation effect="slide" end="0,{{20}}" time="0" condition="true">Conditional</animation>
 					</control>
-					<control type="label">
-						<left>{{281.33}}</left>
-						<top>{{52}}</top>
-						<width>{{720}}</width>
-						<height>{{20}}</height>
-						<aligny>center</aligny>
-						<font>lm_plain</font>
-						<textcolor>lm_textMuted</textcolor>
-						<label>$INFO[Window(home).Property(lm.p.count)]</label>
-					</control>
-					<control type="textbox">
-						<left>{{281.33}}</left>
-						<top>{{80}}</top>
-						<width>{{730}}</width>
-						<height>{{61}}</height>
-						<font>lm_text</font>
-						<textcolor>lm_textMuted</textcolor>
-						<label>$INFO[Window(home).Property(lm.p.plot)]</label>
-					</control>
 					<control type="group">
 						<left>{{281.33}}</left>
-						<top>{{140}}</top>
-						<visible>!String.IsEmpty(Window(home).Property(lm.p.plot.cut))</visible>
-						<include content="LM_MoreButton">
-							<param name="id">901</param>
-							<param name="down">902</param>
-							<param name="up">9980</param>
-						</include>
+						<animation effect="slide" end="{{88 - 281.33}},0" time="0" condition="String.IsEmpty(Window(home).Property(lm.p.poster))">Conditional</animation>
+						<control type="label">
+							<top>{{52}}</top>
+							<width>{{720}}</width>
+							<height>{{20}}</height>
+							<aligny>center</aligny>
+							<font>lm_plain</font>
+							<textcolor>lm_textMuted</textcolor>
+							<label>$INFO[Window(home).Property(lm.p.count)]</label>
+						</control>
+						<control type="textbox">
+							<top>{{80}}</top>
+							<width>{{730}}</width>
+							<height>{{61}}</height>
+							<font>lm_text</font>
+							<textcolor>lm_textMuted</textcolor>
+							<label>$INFO[Window(home).Property(lm.p.plot)]</label>
+						</control>
+						<control type="group">
+							<top>{{140}}</top>
+							<visible>!String.IsEmpty(Window(home).Property(lm.p.plot.cut))</visible>
+							<include content="LM_MoreButton">
+								<param name="id">901</param>
+								<param name="down">902</param>
+								<param name="up">9980</param>
+							</include>
+						</control>
 					</control>
-					<repeat id,x,icon,next,click="(902,88,'PlayArrow',903,'LexMedia(play,page)'),(903,146,'Shuffle','noop','LexMedia(shuffle,page)')">
-					<include content="LM_RoundButton">
-						<param name="id">[[id]]</param>
-						<param name="left">{{x}}</param>
-						<param name="top">{{328}}</param>
-						<param name="size">{{48}}</param>
-						<param name="icon_size">{{24}}</param>
-						<param name="inset">{{12}}</param>
-						<param name="grown">105</param>
-						<param name="rest">lm_primaryRest</param>
-						<param name="place">header</param>
+					<include content="LM_CoverButtons">
+						<param name="row">8380</param>
+						<param name="left">{{88 - COVER.clear}}</param>
+						<param name="top">{{328 - COVER.clear}}</param>
+						<param name="id">902</param>
+						<param name="label">$LOCALIZE[31268]</param>
+						<param name="play_click">LexMedia(play,page)</param>
+						<param name="shuffle">903</param>
+						<param name="shuffle_click">LexMedia(shuffle,page)</param>
+						<param name="dots">904</param>
+						<param name="dots_click">LexMedia(menu,page)</param>
 						<param name="where">lm.row</param>
-						<param name="icon">lexmedia/icons/[[icon]].png</param>
-						<param name="prev">[[9000 if id == 902 else 902]]</param>
-						<param name="next">[[next]]</param>
 						<param name="up">SetFocus($VAR[LM_Above_setplay])</param>
 						<param name="down">920</param>
-						<param name="click">[[click]]</param>
 					</include>
-					</repeat>
 					</repeat>
 					<control type="panel" id="[[grid]]">
 					<include content="LM_PlayerScroll"><param name="when">Container([[grid]]).Row(1) | [$EXP[lm_page_list] + Integer.IsGreater(Container([[grid]]).Row,1)]</param></include>

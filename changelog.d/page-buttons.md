@@ -1,0 +1,2 @@
+- A collection has the buttons of a film: Play with its word, Shuffle and a menu that marks all its films as watched.
+- An artist has Play, Shuffle and a menu in the header, for all its tracks. A music folder that holds folders has the menu too, to play it next or add it to the queue.

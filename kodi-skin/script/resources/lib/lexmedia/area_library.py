@@ -1126,11 +1126,11 @@ def describe_set(page, say, faces, put):
         return
     films = item.get("movies", [])
     put("p.fanart", item.get("art", {}).get("fanart") or next((film["art"]["fanart"] for film in films if film.get("art", {}).get("fanart")), ""))
+    put("p.poster", item.get("art", {}).get("poster"))
     describe_text(item.get("title", ""), item.get("plot", ""), faces, put, SIDE_WIDTH)
     years = [film["year"] for film in films if film.get("year")]
     span = f"  ·  {min(years)}–{max(years)}" if years and min(years) != max(years) else ""
     put("p.count", titles.counted(len(films), kodi.spoken(), "item") + span)
-    put("p.poster", item.get("art", {}).get("poster"))
     put("p.titles", f"videodb://movies/sets/{page['id']}/")
 
 

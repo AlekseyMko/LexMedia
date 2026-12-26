@@ -22,9 +22,9 @@ def entries(item, kind, place="", allow_delete=True):
         out += ["play"] if not started and place != "page" else []
     if kind in ("tvshow", "season") and place == "page" and item.get("started"):
         out.append("beginning")
-    if kind == "set":
+    if kind == "set" and place != "page":
         out.append("play")
-    if place != "page":
+    if kind == "set" or place != "page":
         out.append("unwatched" if item.get("playcount") else "watched")
     if kind in ("movie", "episode", "tvshow", "season"):
         out.append("rate")
@@ -34,7 +34,7 @@ def entries(item, kind, place="", allow_delete=True):
         out.append("series")
     if place == "home":
         out.append("details")
-    if kind in ("tvshow", "season", "set"):
+    if kind in ("tvshow", "season") or kind == "set" and place != "page":
         out.append("shuffle")
     if kind == "movie" and item.get("trailer"):
         out.append("trailer")

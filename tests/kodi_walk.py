@@ -67,6 +67,11 @@ class Walk:
             return found[0]
         return next((one for looks in (self.can_focus, self.shown, lambda one: self.shown(self.parents[one])) for one in found if looks(one)), found[0])
 
+    def next_one(self, number):
+        """Where a way leads: to the control with this id that can have the focus. Without one Kodi goes on from the first of them, whether or not its header shows."""
+        found = self.numbered.get(str(number), [None])
+        return next((one for one in found if one is not None and self.can_focus(one)), found[0])
+
     def value(self, text):
         """The text with what Kodi fills in."""
         text = re.sub(r"\$VAR\[(\w+)\]", lambda found: self.variable(found[1]), text)
@@ -80,6 +85,8 @@ class Walk:
             return self.properties.get(found[1], "") == found[2]
         if found := re.fullmatch(r"String\.IsEmpty\((Skin\.String\(\w+\))\)", fact):
             return not self.properties.get(found[1])
+        if found := re.fullmatch(rf"String\.IsEqual\((Skin\.String\(\w+\)),{HOME}\)", fact):
+            return self.properties.get(found[1], "") == self.properties.get(found[2], "")
         if found := re.fullmatch(r"String\.IsEqual\((Skin\.String\(\w+\)),(.*)\)", fact):
             return self.properties.get(found[1], "") == found[2]
         if found := re.fullmatch(r"Control\.HasFocus\((-?\d+)\)", fact):
@@ -231,7 +238,7 @@ class Walk:
             if to is None or to in seen:
                 break
             seen.add(to)
-            one = self.one(to)
+            one = self.next_one(to)
             if one is not None and self.leads_to(one):
                 self.focus(to)
                 return self

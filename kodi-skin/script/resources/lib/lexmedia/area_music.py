@@ -894,8 +894,9 @@ def shows_part():
 
 def page_songs():
     """The songs of the page's menu: all of a tag list that shows only a page of them, else the rows as they stand."""
-    if shows_part():
-        return [{**song, "artist": ", ".join(song.get("artist", [])), "cover": song.get("thumbnail", "")} for song in every_track(tag_music.options(label("Container.FolderPath")))]
+    path = label("Container.FolderPath")
+    if shows_part() or path.startswith(music.ALBUMS):
+        return [{**song, "artist": ", ".join(song.get("artist", [])), "cover": song.get("thumbnail", "")} for song in every_track({**tag_music.options(path), "group": "tracks"})]
     return listed_songs()
 
 
@@ -934,7 +935,7 @@ def play(how=""):
         play_first()
         return
     path = label("Container.FolderPath")
-    if path.startswith(tag_music.SONGS):
+    if path.startswith((tag_music.SONGS, music.ALBUMS)):
         tagged_selection(shuffled=True)
         return
     files = listed()
@@ -947,7 +948,7 @@ def play(how=""):
 
 def play_first():
     """As if OK was pressed on the first track: Kodi then queues the rows with the tags it has already read, and the queue opens at once."""
-    if label("Container.FolderPath").startswith(tag_music.SONGS):
+    if label("Container.FolderPath").startswith((tag_music.SONGS, music.ALBUMS)):
         tagged_selection()
         return
     row = next((row for row in music_rows() if not xbmc.getCondVisibility(f"Container({ROWS}).ListItemAbsolute({row}).IsFolder")), None)
@@ -1207,7 +1208,7 @@ def open_menu(kind="row"):
         xbmc.executebuiltin("Action(ContextMenu)")
         return
     if kind == "queue":
-        if button not in {str(QUEUE_LIST), "811", "812"}:
+        if button not in {str(QUEUE_LIST), "813", "811", "812"}:
             return
         row = int(label(f"Container({QUEUE_LIST}).CurrentItem") or 1) - 1
         title = label(f"Container({QUEUE_LIST}).ListItem.Title") or label(f"Container({QUEUE_LIST}).ListItem.Label")
@@ -1224,7 +1225,8 @@ def open_menu(kind="row"):
         path = label("Container.FolderPath")
         if not path or kodi.home().getProperty("lm.page.station"):
             return
-        entry = {"kind": "page", "file": music.folder_of(path), "title": kodi.home().getProperty("lm.page.title")}
+        title = tag_music.options(path).get("title", "") if path.startswith(music.ALBUMS) else kodi.home().getProperty("lm.page.title")
+        entry = {"kind": "folder" if folder_grid() else "page", "file": music.folder_of(path), "title": title}
     elif xbmc.getCondVisibility(f"!String.IsEmpty(Container({GRID if button == str(GRID) else ROWS}).ListItem.Property(more))"):
         return
     elif button in {str(ROWS), *map(str, DOTS)}:
@@ -1246,6 +1248,18 @@ def open_menu(kind="row"):
     kodi.show_sheet(SHEET, "sheet", rows, last=True)
 
 
+def songs_below(folder):
+    """The songs of a folder that Kodi's library does not know, folder by folder."""
+    found = []
+    for entry in native_music_files(music.slash(folder)):
+        file = entry["file"]
+        if entry.get("filetype") == "directory":
+            found += songs_below(file) if file.endswith(("/", "\\")) and not entry["label"].startswith(".") else []
+        elif music.is_audio(file):
+            found.append({"file": file, "title": entry["label"]})
+    return found
+
+
 def menu_songs():
     """The songs of the menu that was opened. They are read once something is chosen there, so the menu opens at once in a large library."""
     home = kodi.home()
@@ -1255,9 +1269,10 @@ def menu_songs():
     if kind == "folder":
         folder = home.getProperty("lm.menu.file")
         inside = {"field": "path", "operator": "startswith", "value": sorted(tag_music.folders_of([music.slash(folder) + "song"]))}
-        return [{**song, "artist": ", ".join(song.get("artist", [])), "cover": song.get("thumbnail", "")}
-                for song in tagged_songs({"group": "tracks"}, filter=inside) if (relative := tag_music.source_relative(song["file"], folder))
-                and not any(part.startswith(".") for part in relative)]
+        songs = [{**song, "artist": ", ".join(song.get("artist", [])), "cover": song.get("thumbnail", "")}
+                 for song in tagged_songs({"group": "tracks"}, filter=inside) if (relative := tag_music.source_relative(song["file"], folder))
+                 and not any(part.startswith(".") for part in relative)]
+        return songs or songs_below(folder)
     if kind == "tagged":
         options = tag_music.options(home.getProperty("lm.menu.file"))
         return [{**song, "artist": ", ".join(song.get("artist", [])), "cover": song.get("thumbnail", "")} for song in tag_music.sorted_tracks(tagged_songs(options), "", "albums" in options)]
@@ -1511,6 +1526,28 @@ def remove_row(row):
     keep("queue")
 
 
+def queue_remove(button="50"):
+    length = int(label("Playlist.Length(music)") or 0)
+    row = int(label(f"Container({QUEUE_LIST}).CurrentItem") or 0) - 1
+    if not 0 <= row < length:
+        return
+    remove_row(row)
+    left = int(label("Playlist.Length(music)") or 0)
+    if left == length:
+        return
+    if not left:
+        stays = xbmc.getCondVisibility("PVR.IsPlayingRadio | !String.IsEmpty(Window(home).Property(lm.last))")
+        give_focus("911" if stays else "704")
+        return
+    if not wait_for(lambda: int(label(f"Container({QUEUE_LIST}).NumItems") or 0) == left):
+        return
+    step = min(row, left - 1) - (int(label(f"Container({QUEUE_LIST}).CurrentItem") or 1) - 1)
+    if step:
+        xbmc.executebuiltin(f"Control.Move({QUEUE_LIST},{step})", True)
+    if button != str(QUEUE_LIST):
+        give_focus(button)
+
+
 def move_row(delta, button="50"):
     length = int(label("Playlist.Length(music)") or 0)
     row = int(label(f"Container({QUEUE_LIST}).CurrentItem") or 0) - 1
@@ -1592,7 +1629,10 @@ def song_file(number):
 def tagged_selection(number=None, shuffled=False):
     """A page shows part of the list; the queue takes all of it in the same order, from the song of this number on. Its path does not tell which
     song it is: Kodi keeps one for each part of a file with a cue sheet."""
-    options, part = tag_music.options(label("Container.FolderPath")), shows_part()
+    path = label("Container.FolderPath")
+    options, part, source = tag_music.options(path), shows_part(), ""
+    if path.startswith(music.ALBUMS):
+        options, part, source = {**options, "group": "tracks"}, True, options.get("title", "")
     numbers = library_numbers(options) if part else None
     if numbers:
         files = [song_file(numbers[0])]
@@ -1601,7 +1641,7 @@ def tagged_selection(number=None, shuffled=False):
         files, numbers = [path for path, _ in entries], [dbid for _, dbid in entries]
     if not numbers or number is not None and number not in numbers:
         return False
-    queue_up(files, first=0 if number is None else numbers.index(number), shuffled=shuffled, song_ids=numbers)
+    queue_up(files, first=0 if number is None else numbers.index(number), shuffled=shuffled, song_ids=numbers, source=source)
     return True
 
 
@@ -2306,5 +2346,5 @@ COMMANDS = {"music_restore": restore, "radio": radio, "switch": switch, "radio_s
             "radio_view": radio_view, "radio_back": radio_back, "radio_preview": radio_preview,
             "music_tab_sync": music_tab_sync, "music_wait": music_wait, "sleep_end": sleep_end,
             "music_close": close, "music_resume": resume, "music_repeat": repeat, "music_station": keep_station,
-            "queue_clear": queue_clear, "queue_move": move_row, "music_park": park_last, "music_ok": ok, "music_back": music_back,
+            "queue_clear": queue_clear, "queue_move": move_row, "queue_remove": queue_remove, "music_park": park_last, "music_ok": ok, "music_back": music_back,
             "queue_select": queue_select, "music_resume_waiting": resume_waiting, "music_folder_play": play_folder}

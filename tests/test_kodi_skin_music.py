@@ -138,7 +138,7 @@ def test_the_playing_screen_takes_its_text_colours_from_the_theme(skin_built):
 def test_back_from_the_queue_leads_to_where_it_was_opened(skin_built):
     window = ET.parse(skin_built / "xml/MyPlaylist.xml").getroot()
     controls = {control.get("id"): control for control in window.iter("control")}
-    queue = ("911", "26", "21", "913", "50", "811", "812")
+    queue = ("911", "26", "21", "913", "50", "813", "811", "812")
     assert all([include.text for include in controls[number].findall("include")] == ["LM_QueueBack"] and controls[number].find("onback") is None for number in queue)
     back = next(include for path in (skin_built / "xml").glob("*.xml") for include in ET.parse(path).getroot().findall("include") if include.get("name") == "LM_QueueBack")
     unmarked = "String.IsEmpty(Window(home).Property(lm.np.queue))"
@@ -173,7 +173,7 @@ def test_the_queue_stays_open_when_the_pointer_leaves_it(skin_built):
     assert "ControlGroup(7100)" not in ET.tostring(window, encoding="unicode")
     mark, clear = "SetProperty(lm.queue.open,1,home)", "ClearProperty(lm.queue.open,home)"
     inside = [control for control in controls["7100"].iter("control") if control.get("type") in ("button", "list")]
-    assert {"911", "26", "913", "21", "50", "811", "812", "5410", "5427"} <= {control.get("id") for control in inside}
+    assert {"911", "26", "913", "21", "50", "813", "811", "812", "5410", "5427", "5437"} <= {control.get("id") for control in inside}
     assert all(mark in [node.text for node in control.findall("onfocus")] for control in inside)
     assert [number for number, control in controls.items() if number and clear in [node.text for node in control.findall("onfocus")]] == ["708"]
     assert {clear, "ClearProperty(lm.now.path,home)"} <= {node.text for node in window.findall("onunload")}
