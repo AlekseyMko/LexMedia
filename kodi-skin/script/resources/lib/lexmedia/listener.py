@@ -114,7 +114,7 @@ def serve(stopped=lambda: False):
 
 
 def attend(keys, stopped):
-    from . import area_settings, next_episode
+    from . import area_settings, next_episode, parent_items
 
     kodi.ask_one_at_a_time()
     next_episode.forget()
@@ -131,6 +131,7 @@ def attend(keys, stopped):
         listener.start(["refresh"])
         listener.start(["start"])
     keys.settle()
+    parent_entry = parent_items.Keeper()
     away, returning = False, True
     check = 0
     while not listener.waitForAbort(HEARS_EVERY_S):  # Kodi hands the calls over only between two waits, which are 100 ms long by themselves
@@ -139,7 +140,9 @@ def attend(keys, stopped):
             continue
         check = now + 1
         keys.settle()
-        if xbmc.getSkinDir() != SKIN:
+        skin = xbmc.getSkinDir()
+        parent_entry.settle(skin)
+        if skin != SKIN:
             if not away:
                 area_settings.expect_theme_reset()
             away = returning = True

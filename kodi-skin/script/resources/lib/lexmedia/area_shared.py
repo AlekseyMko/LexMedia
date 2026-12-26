@@ -4,7 +4,7 @@ import xbmc
 import xbmcgui
 import xbmcvfs
 
-from . import area_livetv, area_music, area_settings, file_way, keys, kodi, letters, library_folders, own_keys, wrap
+from . import area_livetv, area_music, area_settings, file_way, keys, kodi, letters, library_folders, own_keys, parent_items, wrap
 
 
 QUESTION_LOOKS, QUESTION_LOOK_S = 40, 0.5
@@ -112,4 +112,5 @@ def library_letters(_=""):
 
 
 PAGES = {}
-COMMANDS = {"keys": keys.handle, "start": start, "ask_profile": ask_profile, "switch_profile": switch_profile, "files": files, "file_way": write_file_way, "key_offer": own_keys.ask, "letters": library_letters}
+COMMANDS = {"keys": keys.handle, "start": start, "ask_profile": ask_profile, "switch_profile": switch_profile, "files": files, "file_way": write_file_way, "key_offer": own_keys.ask, "letters": library_letters,
+            "parent_items": parent_items.toggle, "parent_items_saved": parent_items.saved}
