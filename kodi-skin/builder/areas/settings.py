@@ -19,7 +19,7 @@ from ..layout import POWER_TOP
 from ..fontmetrics import load
 from ..template import units
 from ..tokens import ROOT, tokens
-from .shared import ARROW, EMPTY_PART, LIBRARY_ICONS, ORDER_DEFAULT, ORDER_NAMES, PILL, PILL_ICON, SWITCH, Back, Head, orders, order_when
+from .shared import ARROW, EMPTY_PART, LIBRARY_ICONS, ORDER_NAMES, PILL, PILL_ICON, SWITCH, Back, Head, orders, order_when
 
 SKIN = ROOT
 AREA = ROOT / "src/areas/settings"
@@ -49,6 +49,7 @@ ROW, GAP, HEAD_SPACE, HEAD_LINE, HEAD_GAP = 56, 2, 14, 20, 8
 SECTION_GAP = 24  # before a group without a title
 LEFT, WIDTH, TOP = 88, 570, 58  # of a column; every one is 44.5 % as wide as the screen
 SWITCH_LEFT = WIDTH - 16 - SWITCH[0]  # where the switch of a row stands
+ROUND, ROUND_GAP = 48, 12  # a round button beside a row, and the room before it
 STEP = WIDTH + 24  # how far the pages move when a level opens
 PROFILE, PROFILE_HEIGHT, PANE = 100, 68, 5100
 OUTER, INNER = 20, 5  # corner radius at the edge of a group and between its rows
@@ -407,7 +408,8 @@ def colour_rows(page, opener):
 
 # --- the libraries. Their order is four digits in the skin setting library_order, Cartoons always follow Movies. So a row belongs to a place, and
 # expressions say which library stands there.
-LIFTED = "Window(home).Property(lm.settings.lifted)"  # the order there was when a library was taken up
+BUILT_ORDER = "Window(home).Property(lm.settings.order)"  # the one that the side menu of the open window is built for
+NEW_ORDER = (f"!String.IsEqual(Skin.String(library_order),{BUILT_ORDER})", "LexMedia(order_changed)")  # the helper reloads the skin, because Kodi looks for the way Back leads only after the actions of the key
 
 
 def library_icon(key):
@@ -458,31 +460,31 @@ def library_rows():
                         ("menu_live_tv", "live_tv", "!Skin.HasSetting(no_menu_live_tv)", "no_menu_live_tv")))]
 
 
-PUT_DOWN = "LexMedia(put_down)"  # the helper does it, because Kodi looks for the way Back leads only after the actions of the key
+def moves_on(place, step):
+    """Whether the library at a place has another one above it (-1) or below it (1)."""
+    return 0 <= place + step < len(ORDER_NAMES)
+
+
+def order_arrow(place, step):
+    """The arrow that moves the library of a row up (-1) or down (1). Where that one is dimmed, the other arrow of the row."""
+    way = step if moves_on(place, step) else -step
+    return first_control("library_order") + 2 * place + (0 if way < 0 else 1)
+
+
+def swapped(place, other):
+    """What makes the libraries at two places change places, whatever the order is."""
+    out = []
+    for digits in orders():
+        after = list(digits)
+        after[place], after[other] = after[other], after[place]
+        out.append((order_when(digits), f"Skin.SetString(library_order,{''.join(after)})"))
+    return out
 
 
 def order_rows():
-    """OK takes a library up, Up and Down carry it, OK or Back puts it down. What moves is the order itself: the row beside gets the focus, and the
-    library stands there then."""
-    down, held = f"String.IsEmpty({LIFTED})", f"!String.IsEmpty({LIFTED})"
-    unset = f"{down} + String.IsEmpty(Skin.String(library_order))"
-
-    def carried(place, other):
-        def swapped(digits):
-            out = list(digits)
-            out[place], out[other] = out[other], out[place]
-            return "".join(out)
-        return [(f"{held} + {order_when(digits)}", f"Skin.SetString(library_order,{swapped(digits)})") for digits in orders()]
-    first = first_control("library_order")
-    rows = []
-    for place in range(4):
-        rows.append({"id": f"order_{place + 1}", "label": f"$VAR[LM_OrderName_{place + 1}]", "icon_picture": f"$VAR[LM_OrderIcon_{place + 1}]", "shape": "move", "section": 1, "help": "move",
-                     "click": [(unset, f"Skin.SetString(library_order,{ORDER_DEFAULT})"), (unset, f"SetProperty(lm.settings.lifted,{ORDER_DEFAULT},home)"),
-                               (f"{down} + !String.IsEmpty(Skin.String(library_order))", "SetProperty(lm.settings.lifted,$INFO[Skin.String(library_order)],home)"), (held, PUT_DOWN)],
-                     "ways": [("onup", carried(place, place - 1) + [first + place - 1] if place else [(down, ARROW), "noop"]),
-                              ("ondown", carried(place, place + 1) + [first + place + 1] if place < 3 else [(f"{down} + Player.HasAudio", "SetProperty(lm.before.bar,$INFO[System.CurrentControlID],home)"),
-                                                                                                         (f"{down} + Player.HasAudio", 8000), "noop"])]})
-    return rows
+    """What moves is the order itself: a row belongs to its place, and its control is the first of its arrows that takes the focus."""
+    return [{"id": f"order_{place + 1}", "control": order_arrow(place, -1), "label": f"$VAR[LM_OrderName_{place + 1}]", "icon_picture": f"$VAR[LM_OrderIcon_{place + 1}]",
+             "shape": "move", "section": 1} for place in range(len(ORDER_NAMES))]
 
 
 def text_key(text):
@@ -886,8 +888,8 @@ def trail(page):
 
 @cache
 def reloading():
-    """The pages on which a choice makes Kodi reload the skin."""
-    return [page for page in tree() if any((one[1] if isinstance(one, tuple) else one) in (leave_mark(page), PUT_DOWN) for row in page_rows(page) for one in clicks_of(row))]
+    """The pages on which a choice makes Kodi reload the skin, and the one that is there again when a new order of the libraries does."""
+    return [page for page in tree() if page == "manage_libraries" or any(one == leave_mark(page) for row in page_rows(page) for one in clicks_of(row))]
 
 
 def leave_mark(page):
@@ -988,14 +990,9 @@ def up_a_level(page):
 
 
 def ways_up(page):
-    return (FROM, 9000) if page == "hub" else (way_to(level_of(page) - 1), above(page))
-
-
-def out_of_order(page):
-    """Left and Back in the order of the libraries: a library that is up is only put down. The list gives the focus back to the row that had it, while a way to
-    the row itself would count as none, and Back would leave the settings."""
-    held = f"!String.IsEmpty({LIFTED})"
-    return [(held, PUT_DOWN), (held, list_of(page)), *((f"String.IsEmpty({LIFTED})", action) for action in ways_up(page))]
+    if page == "hub":
+        return FROM, 9000
+    return (*([NEW_ORDER] if page == "library_order" else []), way_to(level_of(page) - 1), above(page))
 
 
 def clicks_of(row):
@@ -1082,10 +1079,10 @@ def value_of(row):
 def signs_xml(row):
     """What stands at the right end of a row, from the edge to the left: a sign, a colour, the value. (controls, where they begin)"""
     control, kind, enabled = row["control"], row["shape"], row.get("enabled", "")
-    icons = {"page": "SetChevronRight", "choice": "SetChevronRight", "number": "SetChevronRight", "slider": "SetChevronRight", "colour": "SetChevronRight", "move": "SetSwapVert"}
+    icons = {"page": "SetChevronRight", "choice": "SetChevronRight", "number": "SetChevronRight", "slider": "SetChevronRight", "colour": "SetChevronRight"}
     out, edge = "", {"switch": SWITCH_LEFT, "pick": WIDTH - 38}.get(kind, WIDTH - 16)
     if kind in icons:
-        left = edge = WIDTH - 38 if kind == "move" else WIDTH - 40
+        left = edge = WIDTH - 40
         out += twice(control, lambda ink, when: image(left, (ROW - 22) / 2, 22, 22, f"lexmedia/icons/{icons[kind]}.png", ink, when), enabled)
     if edge < WIDTH - 16:
         edge -= 10
@@ -1175,11 +1172,7 @@ def row_xml(page, row, number, rows, position):
         opening = kodi_window(row) or row["id"].startswith("advanced_")  # CoreELEC and LibreELEC open an add-on, no window of Kodi
         moves = actions_xml("onclick", clicks) + actions_xml("onright", clicks if opening else ["noop"])
     moves = clicked(page, row) + moves + "".join(actions_xml(tag, [way_to(level_of(page))]) for tag in ("onup", "ondown") if level_of(page))
-    if row.get("ways"):
-        moves += "".join(actions_xml(tag, actions) for tag, actions in row["ways"])
-        moves += "".join(actions_xml(tag, out_of_order(page)) for tag in ("onleft", "onback"))
-    else:
-        moves += ways("onup", rows, number, -1, row.get("up", ARROW if level_of(page) else "noop")) + ways("ondown", rows, number, 1, "noop") + up_a_level(page)
+    moves += ways("onup", rows, number, -1, row.get("up", ARROW if level_of(page) else "noop")) + ways("ondown", rows, number, 1, "noop") + up_a_level(page)
     look = "radiobutton" if kind in ("switch", "pick") else "button"
     begins_group, ends_group = first_when(rows, number), last_when(rows, number)
     out = (f'<control type="group">\n<width>{units(WIDTH)}</width>\n<height>{units(ROW)}</height>\n{group_when(row)}'
@@ -1197,9 +1190,35 @@ def row_xml(page, row, number, rows, position):
         out += theme_xml(row["theme"])
     elif picture:
         out += twice(control, lambda ink, when: image(16, (ROW - 22) / 2, 22, 22, picture, ink, when), row.get("enabled", ""))
-    if kind == "move":
-        out += image(7, 7, WIDTH - 14, ROW - 14, tex("ring12"),"lm_background", f"!String.IsEmpty({LIFTED}) + Control.HasFocus({control})", border=14)
     return out + signs + "</control>\n"
+
+
+def order_row_xml(page, row, place, rows, position):
+    """A library in the order of all: its icon and name, and beside them the two arrows that move it, as in the queue of the music."""
+    wide = WIDTH - 2 * (ROUND + ROUND_GAP)
+    return (f'<control type="group">\n<width>{units(WIDTH)}</width>\n<height>{units(ROW)}</height>\n'
+            + image(0, 0, wide, ROW, tex("st_row_" + position), "lm_surface", border=20) + image(16, (ROW - 22) / 2, 22, 22, picture_of(row), "lm_textMuted")
+            + label(TITLE_ICON, 0, wide - TITLE_ICON - 16, ROW, "lm_body", "lm_text", label_of(row))
+            + order_arrow_xml(page, row, place, rows, -1, "ArrowUp", wide + ROUND_GAP) + order_arrow_xml(page, row, place, rows, 1, "ArrowDown", WIDTH - ROUND) + "</control>\n")
+
+
+def order_arrow_xml(page, row, place, rows, step, icon, left):
+    top, picture = (ROW - ROUND) / 2, f"lexmedia/icons/{icon}.png"
+
+    def sign(ink, when=""):
+        return image(left + 12, top + 12, 24, 24, picture, ink, when)
+    if not moves_on(place, step):
+        return image(left, top, ROUND, ROUND, "lexmedia/circle.png", "lm_surfaceHigh") + sign("lm_textFaint")
+    control, beside_it, target = order_arrow(place, step), order_arrow(place, -step), order_arrow(place + step, step)
+    here, leave, alone = way_to(level_of(page)), ways_up(page), beside_it == control
+    below = actions_xml("ondown", [order_arrow(place + 1, step)]) if place + 1 < len(rows) else ways("ondown", rows, place, 1, "noop")
+    moves = (clicked(page, row | {"control": target}) + actions_xml("onclick", [*swapped(place, place + step), f"SetFocus({target})"])
+             + actions_xml("onup", [here, order_arrow(place - 1, step) if place else ARROW]) + actions_xml("ondown", [here]) + below
+             + actions_xml("onleft", leave if alone or step < 0 else [here, beside_it]) + actions_xml("onright", ["noop"] if alone or step > 0 else [here, beside_it])
+             + actions_xml("onback", leave))
+    return (f'<control type="button" id="{control}">\n<left>{units(left)}</left>\n<top>{units(top)}</top>\n<width>{units(ROUND)}</width>\n<height>{units(ROUND)}</height>\n'
+            f'<texturefocus colordiffuse="$VAR[LM_FocusFill]">lexmedia/circle.png</texturefocus>\n<texturenofocus colordiffuse="lm_surfaceHigh">lexmedia/circle.png</texturenofocus>\n<label/>\n'
+            + moves + entered(page, beside(row), control) + "</control>\n" + sign("lm_text", f"!Control.HasFocus({control})") + sign("$VAR[LM_FocusInk]", f"Control.HasFocus({control})"))
 
 
 def state_of(row):
@@ -1234,7 +1253,8 @@ def stacked(page, rows):
             title = heading_of(row)
             when = any_shown([one for one in rows if one["section"] == row["section"]])
             out.append(heading_xml(title, when) if title else space(row.get("gap", SECTION_GAP), {"visible": when}))
-        out.append(row_xml(page, row, number, rows, place[number]) + space(GAP, row))
+        draw = order_row_xml if row["shape"] == "move" else row_xml
+        out.append(draw(page, row, number, rows, place[number]) + space(GAP, row))
     if text_below(page):
         out.append(f'<control type="group">\n<width>{units(WIDTH)}</width>\n<height>{units(80)}</height>\n<control type="textbox">\n<left>{units(16)}</left>\n<top>{units(14)}</top>\n'
                    f"<width>{units(WIDTH - 32)}</width>\n<height>{units(66)}</height>\n<font>lm_title</font>\n<textcolor>lm_textMuted</textcolor>\n<label>{text_label(text_below(page))}</label>\n</control>\n</control>\n")
@@ -1562,9 +1582,9 @@ def page_window(page):
     # Kodi gives the focus back to where it was when the window closed: in the side menu, in the header, or on nothing with the pointer.
     beside = f"Control.HasFocus({CATCHER}) | {in_the_header()} | ControlGroup(9000).HasFocus"
     remembered = f'<onload condition="{beside}">SetFocus({LIST if page == "hub" else first})</onload>\n'
-    sync = "<onload>ClearProperty(lm.settings.way,home)</onload>\n" + remembered + sync
+    sync = "<onload>ClearProperty(lm.settings.way,home)</onload>\n<onload>SetProperty(lm.settings.order,$INFO[Skin.String(library_order)],home)</onload>\n" + remembered + sync
     return (f'<?xml version="1.0" encoding="UTF-8"?>\n{head}<defaultcontrol>{first}</defaultcontrol>\n<backgroundcolor>lm_background</backgroundcolor>\n{sync}'
-            f'<onunload>ClearProperty(lm.menu,home)</onunload>\n<onunload>ClearProperty(lm.settings.lifted,home)</onunload>\n<onunload>ClearProperty(lm.settings.way,home)</onunload>\n<controls>\n{catcher_xml()}{way_up_xml()}<control type="group" id="{LIST}">\n<defaultcontrol always="true">{WAY_IN}</defaultcontrol>\n{way_in_xml()}<include>LM_SettingsSurface</include>\n</control>\n{menu_strip()}{headers_xml()}'
+            f'<onunload>ClearProperty(lm.menu,home)</onunload>\n<onunload>ClearProperty(lm.settings.way,home)</onunload>\n<controls>\n{catcher_xml()}{way_up_xml()}<control type="group" id="{LIST}">\n<defaultcontrol always="true">{WAY_IN}</defaultcontrol>\n{way_in_xml()}<include>LM_SettingsSurface</include>\n</control>\n{menu_strip()}{headers_xml()}'
             f'<include content="LM_SideMenu"><param name="content">{LIST}</param></include>\n</controls>\n</window>\n')
 
 

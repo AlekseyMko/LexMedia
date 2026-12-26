@@ -120,7 +120,7 @@ def test_ok_and_right_go_one_level_deeper_and_left_and_back_return_to_the_row(dr
         for number in rows:
             button = control(drawn, number)
             assert actions(button, "onleft") == actions(button, "onback") and actions(button, "onleft")[-2:] == [way(level - 1), str(opener)]
-            assert page == "library_order" or not [node for node in button.findall("onback") if node.get("condition")]  # there a library is put down first
+            assert page == "library_order" or not [node for node in button.findall("onback") if node.get("condition")]  # there a new order is told to the helper
         assert pages.level_of(parent) == level - 1
 
 
@@ -149,7 +149,7 @@ def test_the_first_page_gets_the_focus_from_another_window_of_the_settings():
 def test_right_does_nothing_on_a_switch_and_on_a_value(drawn):
     for page in pages.tree():
         for row in pages.page_rows(page):
-            if row["shape"] in ("switch", "pick", "key", "action", "move"):
+            if row["shape"] in ("switch", "pick", "key", "action"):
                 assert actions(control(drawn, row["control"]), "onright") == ["noop"], row["id"]
 
 
@@ -216,10 +216,10 @@ def test_the_rows_of_appearance():
 
 def test_a_choice_that_reloads_the_skin_comes_back_to_the_same_place(drawn):
     """A reload clears the properties of Home. Until the row has the focus again, the setting of the skin says where that was."""
-    assert set(pages.reloading()) == {"theme", "pick_language", "pick_view_mode", "library_order", "pick_custom_theme", *(f"pick_custom_{role}" for role in pages.palette.SIX)}
+    assert set(pages.reloading()) == {"theme", "pick_language", "pick_view_mode", "manage_libraries", "pick_custom_theme", *(f"pick_custom_{role}" for role in pages.palette.SIX)}
     for page in pages.reloading():
         row = pages.page_rows(page)[0]
-        if page != "library_order":  # there the helper leaves the mark
+        if page != "manage_libraries":  # there the helper leaves the mark, after a new order
             assert pressed(control(drawn, row["control"]), "onclick", {})[0] == f"Skin.SetString(settings_page,{page})"
         after = on_screen(drawn, {"Skin.String(settings_page)": page})
         assert after == {pages.list_of(page): 88}
@@ -442,15 +442,11 @@ def helper(monkeypatch):
         yield area_settings
 
 
-@pytest.mark.parametrize("before,after,reloads", [("1342", "3142", True), ("1342", "1342", False), ("", "1342", False)])
-def test_putting_a_library_down_reloads_the_skin_only_for_a_new_order(helper, monkeypatch, before, after, reloads):
-    home = Mock(getProperty=lambda _: before)
-    monkeypatch.setattr(helper.kodi, "home", lambda: home)
-    monkeypatch.setattr(helper, "skin_string", lambda _: after)
-    helper.put_down()
-    home.clearProperty.assert_called_once_with("lm.settings.lifted")
-    assert [call.args for call in helper.xbmc.executebuiltin.call_args_list] == ([("ReloadSkin()",)] if reloads else [])
-    assert [call.args for call in helper.mirror.call_args_list] == ([("settings_page", "library_order")] if reloads else [])
+def test_a_new_order_of_the_libraries_reloads_the_skin_and_comes_back_to_the_page_above(helper):
+    helper.COMMANDS["order_changed"]()
+    helper.mirror.assert_called_once_with("settings_page", "manage_libraries")
+    helper.xbmc.executebuiltin.assert_called_once_with("ReloadSkin()")
+    assert "put_down" not in helper.COMMANDS
 
 
 def test_a_typed_code_sets_a_colour_of_the_subtitles(helper, monkeypatch):

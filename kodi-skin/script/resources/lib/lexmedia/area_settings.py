@@ -17,7 +17,6 @@ CHOICES = translations.ROOT / "choices.json"
 COLOURS = "lookandfeel.skincolors"
 THEME_LOCK = Lock()
 NAMED = [""]  # the last theme that was named here
-ORDER_LOCK = Lock()
 PAGES_LOCK = Lock()
 AFTER_GLIDE_S = 0.5
 GLIDE_S = 0.25  # a little more than the page takes
@@ -579,17 +578,12 @@ def leave_kodi(key="", *_):
             xbmc.executebuiltin(f"Action({key})")
 
 
-def put_down(*_):
-    """Puts the library down that the page for their order holds. The side menu of the open window is built for one order, so a new one needs a reload."""
-    home = kodi.home()
-    with ORDER_LOCK:
-        before = home.getProperty("lm.settings.lifted")
-        home.clearProperty("lm.settings.lifted")
-    if before and before != skin_string("library_order"):
-        mirror("settings_page", "library_order")
-        xbmc.executebuiltin("ReloadSkin()")
+def order_changed(*_):
+    """The page for the order of the libraries was left with a new one. The side menu of the open window is built for one order, so it needs a reload."""
+    mirror("settings_page", "manage_libraries")
+    xbmc.executebuiltin("ReloadSkin()")
 
 
 PAGES = {}
 COMMANDS = {"restore_theme": restore_pending_theme, "theme_saved": theme_saved, "manage_libraries": manage_libraries, "keys_reset": keys_reset, "keys_changed": keys_changed, "rebind": rebind, "sync": sync, "toggle": toggle, "text": text, "number": number, "theme": theme,
-            "library_folders": choose_folders, "custom_colour": custom_colour, "custom_from": custom_from, "custom_sync": custom_sync, "custom_code": custom_code, "colour_code": colour_code, "set": set_value, "put_down": put_down, "kodi_pages": kodi_pages, "leave_kodi": leave_kodi}
+            "library_folders": choose_folders, "custom_colour": custom_colour, "custom_from": custom_from, "custom_sync": custom_sync, "custom_code": custom_code, "colour_code": colour_code, "set": set_value, "order_changed": order_changed, "kodi_pages": kodi_pages, "leave_kodi": leave_kodi}

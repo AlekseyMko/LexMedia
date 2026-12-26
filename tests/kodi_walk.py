@@ -80,6 +80,8 @@ class Walk:
             return self.properties.get(found[1], "") == found[2]
         if found := re.fullmatch(r"String\.IsEmpty\((Skin\.String\(\w+\))\)", fact):
             return not self.properties.get(found[1])
+        if found := re.fullmatch(rf"String\.IsEqual\((Skin\.String\(\w+\)),{HOME}\)", fact):
+            return self.properties.get(found[1], "") == self.properties.get(found[2], "")
         if found := re.fullmatch(r"String\.IsEqual\((Skin\.String\(\w+\)),(.*)\)", fact):
             return self.properties.get(found[1], "") == found[2]
         if found := re.fullmatch(r"Control\.HasFocus\((-?\d+)\)", fact):
