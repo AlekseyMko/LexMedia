@@ -40,8 +40,9 @@ def menu(_=""):
     addons = weather_addons()
     used = area_settings.read_kodi(WEATHER) in addons  # Kodi can keep the name of one that is no longer there
     tell(hours=shown_hours(), zone=area_settings.read_kodi(ZONE), weather="1" if used else "", city="1" if used and has_settings() else "", addons="1" if addons else "")
-    kodi.home().setProperty("lm.sheet", "clock")
-    xbmc.executebuiltin("ActivateWindow(1142)")
+    if area_settings.sheet_gone():  # the menu of Home leads here too
+        kodi.home().setProperty("lm.sheet", "clock")
+        xbmc.executebuiltin("ActivateWindow(1142)")
 
 
 def change_hours(_=""):
