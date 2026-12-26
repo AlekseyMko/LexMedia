@@ -63,8 +63,7 @@
 		<start>$EXP[lm_empty_here]</start>
 		<stop>![Window.IsActive(videos) | Window.IsActive(music) | Window.IsActive(addonbrowser)] | $EXP[lm_filled_here]</stop>
 		<onstart>SetProperty(lm.before.bar,$VAR[LM_EmptyAt],home)</onstart>
-		<onstop condition="Control.HasFocus(9980) + [$EXP[lm_filled_here]] + !Window.IsActive(music)">SetFocus(50)</onstop>
-		<onstop condition="Control.HasFocus(9980) + [$EXP[lm_filled_here]] + Window.IsActive(music) + $EXP[lm_music_files]">SetFocus(52)</onstop>
+		<onstop condition="Control.HasFocus(9980) + [$EXP[lm_filled_here]] + [!Window.IsActive(music) | $EXP[lm_music_files]]">SetFocus($VAR[LM_FilesBelow])</onstop>
 		<onstop condition="Control.HasFocus(9980) + [$EXP[lm_filled_here]] + Window.IsActive(music) + ![$EXP[lm_music_files]] + ![$EXP[lm_albums_root]]">SetFocus($VAR[LM_MusicPageBelow])</onstop>
 	</timer>
 	<timer>
