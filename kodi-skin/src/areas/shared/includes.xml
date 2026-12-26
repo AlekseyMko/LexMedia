@@ -1485,7 +1485,7 @@
 		</definition>
 	</include>
 	<include name="LM_HeaderPill">
-		<description>The pill with the weather and the time, a button that opens their menu: its start, with the icon of the weather, then the button, as wide as its text. Kodi gives Left and Right to the children of a list by their order, so the starts have ids and Left goes on through them to where the list leads. A control keeps the focus in a list that hides; this one hides only after its button, which then loses the focus.</description>
+		<description>The pill with the weather and the time, a button that opens their menu: its start, with the icon of the weather, then the button, as wide as its text. Kodi gives Left and Right to the children of a list by their order, so the starts have ids and Left goes on through them to where the list leads. Every header has its own: from a start Kodi goes on with the first of that id in the window, also when its header is hidden. A control keeps the focus in a list that hides; this one hides only after its button, which then loses the focus.</description>
 		<param name="remember_bar">false</param>
 		<param name="focus">noop</param>
 		<param name="leave">noop</param>
@@ -1503,7 +1503,7 @@
 				<visible>$EXP[lm_header_pill] | $EXP[lm_header_lit]</visible>
 				<onleft>$PARAM[prev]</onleft>
 				<onright>noop</onright>
-				<repeat id,shown,room="(5293,'$EXP[lm_header_weather]',HEADER.weather_room),(5294,'$EXP[lm_header_clock] + ![$EXP[lm_header_weather]]',0)">
+				<repeat id,shown,room="('$PARAM[start_weather]','$EXP[lm_header_weather]',HEADER.weather_room),('$PARAM[start_clock]','$EXP[lm_header_clock] + ![$EXP[lm_header_weather]]',0)">
 				<control type="group" id="[[id]]">
 					<width>{{room + HEADER.overlap}}</width>
 					<height>{{HEADER.height}}</height>
@@ -1595,6 +1595,8 @@
 	</repeat>
 	<include name="LM_HeaderPill_[[page]]">
 		<include content="LM_HeaderPill">
+			<param name="start_weather">[[52930 + 2 * [*HEADS].index(page)]]</param>
+			<param name="start_clock">[[52931 + 2 * [*HEADS].index(page)]]</param>
 			<param name="prev">[[head.left_of_pill]]</param>
 			<param name="down">[[head.below]]</param>
 			<param name="remember_bar">[[head.remember_bar]]</param>
