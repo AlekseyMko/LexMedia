@@ -162,20 +162,24 @@ def still_leads(control):
 
 def edit_leave(where=""):
     """Back, Home or an entry of the side menu or a button of the bar, which is clicked again if it can be, out of the editor. Changes that are not saved
-    go only after a yes."""
+    go only after a yes. A row of the side sheet is always clicked again: the sheet lies under the question and nothing takes the row away, but the pointer may
+    have moved to another one."""
     if kodi.home().getProperty("lm.ed.saving") or not LOCK.acquire(blocking=False):
         return
     try:
         pressed = focused()
         if dirty():
             if not xbmcgui.Dialog().yesno(say()["screenTitle"], xbmc.getLocalizedString(NOT_SAVED_TEXT)):
-                xbmc.executebuiltin(f"SetFocus({ROWS})")
+                xbmc.executebuiltin(f"SetFocus({pressed if where == 'sheet' else ROWS})")
                 return
             EDIT["values"] = dict(EDIT["original"])
             write_tiles()
         put("dirty", "")
         if where == "home":
             xbmc.executebuiltin("ActivateWindow(Home)")
+        elif where == "sheet":
+            xbmc.executebuiltin(f"SetFocus({pressed})")
+            xbmc.executebuiltin("Action(Select)")
         else:
             xbmc.executebuiltin("Action(Select)" if where == "select" and still_leads(pressed) else "Action(Back)")
     finally:

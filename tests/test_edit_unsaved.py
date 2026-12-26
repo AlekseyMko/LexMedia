@@ -219,6 +219,18 @@ def test_after_a_yes_the_rows_show_what_the_editor_holds(editor, where):
     assert editor.props["lm.ed.1420.value"] == editor.edit.EDIT["values"]["title"] == "Film"
 
 
+def test_a_row_of_the_side_sheet_does_what_it_was_chosen_for(editor):
+    """The sheet stays under the question and has none of the rows of the editor. The pointer that said yes may stand over another row of it."""
+    editor.type("title", "Other")
+    editor.focus = "873"
+    editor.edit.COMMANDS["edit_leave"]("sheet")
+    assert editor.done == ["SetFocus(873)"] and editor.props["lm.ed.dirty"] == "1"
+    editor.done.clear()
+    editor.answer, editor.meanwhile = True, lambda: vars(editor).update(focus="871")
+    editor.edit.COMMANDS["edit_leave"]("sheet")
+    assert editor.done == ["SetFocus(873)", "Action(Select)"] and not editor.props.get("lm.ed.dirty")
+
+
 def answer_yes(editor, pressed, **meanwhile):
     editor.type("title", "Other")
     editor.focus, editor.answer = pressed, True
