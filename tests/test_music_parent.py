@@ -4,6 +4,7 @@ import pytest
 
 from builder.assemble import ROOT, names
 from builder.template import fill
+from test_kodi_skin_next_episode import window
 
 
 def includes(area):
@@ -11,27 +12,29 @@ def includes(area):
     return ET.fromstring(fill(source, names()))
 
 
-def test_playlist_header_has_distinct_navigation_ids_including_spacers():
-    source = (ROOT / 'src/areas/library/windows/Custom_1143_LexMediaPlaylist.xml').read_text()
-    page = ET.fromstring(fill(source, names()))
-    chips = page.findall(".//control[@id='1300']/include[@content='LM_PlaylistChip']")
-    parts = [part for name in ('LM_IconChip', 'LM_PlaylistChip') for part in includes('library').findall(f"include[@name='{name}']/definition/control")]
-    ids = []
-    for chip in chips:
-        params = {f"$PARAM[{p.get('name')}]": p.text for p in chip.findall('param')}
-        ids.extend(params.get(part.get('id')) for part in parts)
-    assert all(ids) and len(ids) == len(set(ids)) == 15
+@pytest.mark.parametrize('file, rows', [('Custom_1143_LexMediaPlaylist.xml', {'1300': 6, '1306': 2}), ('MyMusicNav.xml', {'5301': 6})])
+def test_the_buttons_beside_a_cover_have_distinct_navigation_ids_including_their_parts(skin_built, file, rows):
+    """A row leads from one child to the next by its number, also to the part of Play with the icon and to the groups of the round buttons."""
+    page, found = window(skin_built, file), []
+    for row, size in rows.items():
+        children = page.find(f".//control[@id='{row}']").findall('control')
+        ids = [child.get('id') for child in children] + [button.get('id') for child in children for button in child.iter('control') if child is not button and button.get('type') == 'button']
+        assert len(ids) == size
+        found += ids
+    assert all(found) and '0' not in found and len(found) == len(set(found))
 
 
-@pytest.mark.parametrize('name', ['LM_HeaderChip', 'LM_PlainChip'])
-def test_music_and_radio_down_cannot_also_focus_a_video_view(name):
-    library = includes('library')
-    moves = library.findall(f"include[@name='{name}']/definition//ondown")
-    assert [move.text for move in moves if move.get('condition') == '$PARAM[own]'] == ['$PARAM[below]']
-    video = [move for move in moves if move.text != '$PARAM[below]']
-    assert 'SetFocus($VAR[LM_BelowHeader])' in [move.text for move in video]
-    assert '50,0,absolute' in [value.text for value in library.findall("variable[@name='LM_BelowHeader']/value")]
-    assert all('![$PARAM[own]]' in move.get('condition', '') for move in video)
+@pytest.mark.parametrize('page, below', [('video', 'LM_BelowHeader'), ('music', 'LM_MusicBelow'), ('radio', 'LM_RadioBelow')])
+def test_music_and_radio_down_cannot_also_focus_a_video_view(page, below):
+    shared = includes('shared')
+    chips = shared.findall(f"include[@name='LM_Header_{page}']/control[@type='grouplist'][@id]/include")
+    assert chips and {chip.findtext("param[@name='below']") for chip in chips} == {f'SetFocus($VAR[{below}])'}
+    for name in ('LM_HeaderChip', 'LM_PlainChip'):
+        given = {param.get('name'): param.text for param in shared.findall(f"include[@name='{name}']/param")}
+        moves = [move.text for move in shared.findall(f"include[@name='{name}']/definition//ondown") if move.get('condition') is None]
+        assert [move for move in moves if given.get(move[7:-1]) != 'noop' or move == '$PARAM[below]'] == ['$PARAM[below]']
+    assert not [chip for chip in chips if chip.find("param[@name='leave']") is not None]
+    assert '50,0,absolute' in [value.text for value in includes('library').findall("variable[@name='LM_BelowHeader']/value")]
 
 
 @pytest.mark.parametrize('density', range(1, 6))

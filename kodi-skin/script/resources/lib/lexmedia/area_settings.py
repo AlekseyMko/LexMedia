@@ -81,6 +81,36 @@ def write_kodi(setting, text):
     kodi.call("Settings.SetSettingValue", {"setting": setting, "value": value})
 
 
+def save_kodi():
+    """Kodi saves its settings with those of the skin, not after a change over JSON-RPC. There is no setting of this name, so no skin gets one."""
+    xbmc.executebuiltin("Skin.Reset(parent_items)")
+
+
+def open_kodi_page(window, category, setting):
+    """A page of Kodi's settings with the focus on this setting. category: the number of the name of its category. Inside: the focus is among the settings of the category
+    at once. Kodi gives it to the category instead when the page has no row for the setting now, or a disabled one."""
+    for step in ("ClearProperty(lm.settings.through,home)", f"SetProperty(lm.settings.category,{quoted(xbmc.getLocalizedString(category))},home)",
+                 "SetProperty(lm.settings.inside,1,home)", f"ActivateWindow({window},{setting})"):
+        xbmc.executebuiltin(step)
+
+
+def open_regional(setting):
+    open_kodi_page("InterfaceSettings", 14222, setting)
+
+
+def settings_level():
+    """The number of the level of Kodi's settings that is chosen now."""
+    try:
+        return settingmap.level_of(Path(xbmcvfs.translatePath("special://profile/guisettings.xml")).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return settingmap.level_of("")
+
+
+def kodi_page(section, category):
+    """The settings that a category of Kodi's own pages shows now."""
+    return kodi.call("Settings.GetSettings", {"level": settingmap.LEVELS[settings_level()], "filter": {"section": section, "category": category}}).get("settings", [])
+
+
 def mirror(name, value):
     if value != skin_string(name):  # Kodi writes its settings to the disk with every string of the skin
         put_string(name, value)
@@ -131,11 +161,7 @@ def sync(_=""):
 def kodi_pages(*_):
     """The categories of Kodi's own pages for the preview beside the page Advanced, as the level of the settings that is chosen now has them."""
     with PAGES_LOCK:
-        try:
-            level = settingmap.level_of(Path(xbmcvfs.translatePath("special://profile/guisettings.xml")).read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            level = settingmap.level_of("")
-        put = kodi.home().setProperty
+        level, put = settings_level(), kodi.home().setProperty
         for window, section in settingmap.KODI_PAGES.items():
             found = kodi.call("Settings.GetCategories", {"section": section, "level": settingmap.LEVELS[level]}).get("categories", [])
             names = [one["label"] for one in found if one.get("label")]
@@ -157,10 +183,7 @@ def apply(entry, given):
         return
     pack = settingmap.language_pack(entry, given)
     if pack and not xbmc.getCondVisibility(f"System.HasAddon({pack})"):
-        category = quoted(xbmc.getLocalizedString(14222))  # inside: the focus is among the settings of this category at once
-        for step in ("ClearProperty(lm.settings.through,home)", f"SetProperty(lm.settings.category,{category},home)", "SetProperty(lm.settings.inside,1,home)",
-                     "ActivateWindow(InterfaceSettings,locale.language)"):
-            xbmc.executebuiltin(step)
+        open_regional("locale.language")
         return
     current = {setting: read_kodi(setting) for setting in {entry["setting"]}}
     if entry.get("conv") == "whitelist":
@@ -507,8 +530,13 @@ def keys_reset(*_):
                 xbmc.executebuiltin(f"Skin.Reset(key_{name}_{languages.slug(other)})", True)
 
 
+def sheet_gone():
+    """A row of a side sheet that opens something else closes the sheet first."""
+    return kodi.wait_for(lambda: not xbmc.getCondVisibility("Window.IsVisible(1142) | Window.IsVisible(1152)"))
+
+
 def manage_libraries(_=""):
-    if kodi.wait_for(lambda: not xbmc.getCondVisibility("Window.IsVisible(1142) | Window.IsVisible(1152)")):
+    if sheet_gone():
         xbmc.executebuiltin("ActivateWindowAndFocus(1165,5104,0,101,0)")
 
 

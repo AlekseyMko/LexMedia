@@ -1,0 +1,13 @@
+- Movies, Shows, Music, Radio and Live TV share one header, with the time and, if Kodi has a weather add-on, the weather at its right end.
+- The time and the weather open a menu with the clock on or off, 12 or 24 hours, the time zone, the weather on or off, the temperature unit and the city, or a way to add the weather. Settings > Appearance can switch both off and on too.
+- Home has the same header: the libraries stay at the top while the rows scroll, with Refresh, a menu that opens Manage libraries, and the time and weather at the right.
+- The pages of films, shows, episodes, people and collections and the page for editing details have the same header: the back arrow, the name of the page at once and in place of the logo of a film, the weather and the time, all of which stay while the page scrolls.
+- Artists, albums, genres, folders and stations in music have this header too, with their name at once. A page with tracks shows a smaller cover with the facts and buttons beside it, and from the sixth track on the list goes up below the header, which stays.
+- The header of an artist has a back arrow, for the mouse and touch as well.
+- The page of a playlist looks like that of an album: a cover with the number of its items beside it, Play, Shuffle and a menu with Edit and Delete playlist.
+- In Tracks, Shuffle and the menu are only in the header. That menu now has Play next and Add to queue for all tracks.
+- Settings and every page below, Kodi's own settings, Profiles, System information, Event log, Skin settings, the add-on browser and the file manager have this header, with a back arrow on every page below the first.
+- The screen of what is playing has this header: the back arrow in place of the arrow down, Now playing, and the menu beside the time. The time and the weather stay when the queue comes up.
+- Files have a back arrow, and the header shows the way to the folder, such as Files / Video / Films / 2019, instead of the last folder alone.
+- The search field stands in the header beside the weather and the time, and there is more room for the results. Favourites and Live TV without channels have the header too.
+- While music plays, the captions of the row with the focus on Home no longer hide under the player bar.

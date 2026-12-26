@@ -83,6 +83,7 @@ def write(after):
     put("open", menu_texts(language)["series"])
     put("file", after["file"])
     put("show.ident", after["tvshowid"])
+    put("show.name", after["showtitle"])
     put("season", after["season"])
     put("episode", str(after["episode"]))
 
@@ -183,7 +184,7 @@ def stop(file):
 
 
 def open_show(_=""):
-    leave(lambda: area_library.open_page("tvshow", get("show.ident"), season=area_library.number(get("season")), episode=area_library.number(get("episode"))))
+    leave(lambda: area_library.open_page("tvshow", get("show.ident"), season=area_library.number(get("season")), episode=area_library.number(get("episode")), name=get("show.name")))
 
 
 def open_home(_=""):

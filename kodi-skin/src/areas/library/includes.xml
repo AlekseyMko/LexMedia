@@ -157,6 +157,11 @@
 		<value condition="String.IsEqual(ListItem.DBTYPE,episode)">play</value>
 		<value>open</value>
 	</variable>
+	<variable name="LM_PageName">
+		<value condition="String.IsEqual(ListItem.DBTYPE,episode) | String.IsEqual(ListItem.DBTYPE,season)">$INFO[ListItem.TVShowTitle]</value>
+		<value condition="!String.IsEmpty(ListItem.Title)">$INFO[ListItem.Title]</value>
+		<value>$INFO[ListItem.Label]</value>
+	</variable>
 	<variable name="LM_LibraryPoster">
 		<value condition="String.IsEqual(ListItem.DBTYPE,episode) + String.IsEqual(Skin.String(episode_poster),season) + !String.IsEmpty(ListItem.Art(season.poster))">$INFO[ListItem.Art(season.poster)]</value>
 		<value condition="String.IsEqual(ListItem.DBTYPE,episode) + !String.IsEmpty(ListItem.Art(tvshow.poster))">$INFO[ListItem.Art(tvshow.poster)]</value>
@@ -228,142 +233,6 @@
 			<onclick condition="[$PARAM[when]] + String.IsEmpty(Window(home).Property(lm.hold))">$PARAM[call]</onclick>
 		</definition>
 	</include>
-	<include name="LM_HeaderChip">
-		<description>One chip of the header: a button as wide as its text, the start with the icon drawn under it, the arrow over it. Children of a horizontal list with a gap of minus 20 dp.</description>
-		<param name="visible">true</param>
-		<param name="tint">lm_surfaceHigh</param>
-		<param name="step">{{47.67}}</param>
-		<param name="then">noop</param>
-		<param name="own">false</param>
-		<param name="below">noop</param>
-		<definition>
-			<control type="group" id="$PARAM[before]">
-				<width>{{20}}</width>
-				<height>{{40}}</height>
-				<visible>$PARAM[visible]</visible>
-				<control type="image">
-					<width>{{32}}</width>
-					<height>{{40}}</height>
-					<texture colordiffuse="$PARAM[tint]">lexmedia/xml/chip_start.png</texture>
-					<visible>!Control.HasFocus($PARAM[id])</visible>
-				</control>
-				<control type="image">
-					<width>{{32}}</width>
-					<height>{{40}}</height>
-					<texture colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/chip_on_start.png</texture>
-					<visible>Control.HasFocus($PARAM[id])</visible>
-				</control>
-				<repeat c,colour="('!','lm_text'),('','$VAR[LM_FocusInk]')">
-				<control type="image">
-					<left>{{9.67}}</left>
-					<top>{{11}}</top>
-					<width>{{18}}</width>
-					<height>{{18}}</height>
-					<texture colordiffuse="[[colour]]">$PARAM[icon]</texture>
-					<visible>[[c]]Control.HasFocus($PARAM[id])</visible>
-				</control>
-				</repeat>
-			</control>
-			<control type="button" id="$PARAM[id]">
-				<width min="{{40}}" max="{{420}}">auto</width>
-				<height>{{40}}</height>
-				<font>lm_title</font>
-				<textcolor>lm_text</textcolor>
-				<focusedcolor>$VAR[LM_FocusInk]</focusedcolor>
-				<textoffsetx>{{34}}</textoffsetx>
-				<aligny>center</aligny>
-				<texturefocus border="{{32}},0,{{20}},0" colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/chip_on_end.png</texturefocus>
-				<texturenofocus border="{{32}},0,{{20}},0" colordiffuse="$PARAM[tint]">lexmedia/xml/chip_end.png</texturenofocus>
-				<label>$PARAM[label]</label>
-				<visible>$PARAM[visible]</visible>
-				<include content="LM_PageBack"/>
-				<onup>noop</onup>
-				<onleft>noop</onleft>
-				<onright>noop</onright>
-				<ondown condition="$PARAM[own]">$PARAM[below]</ondown>
-				<ondown condition="![$PARAM[own]] + $EXP[lm_folders] + Integer.IsGreater(Container(55).NumItems,0)">SetFocus(55,0,absolute)</ondown>
-				<include content="LM_DownToMiniPlayer"><param name="when">![$PARAM[own]] + $EXP[lm_folders] + !Integer.IsGreater(Container(55).NumItems,0)</param></include>
-				<ondown condition="![$PARAM[own]] + $EXP[lm_folders]">noop</ondown>
-				<ondown condition="![$PARAM[own]] + $EXP[lm_tab_playlists] + Integer.IsGreater(Window(home).Property(lm.plist.count),0)">SetFocus(75,0,absolute)</ondown>
-				<include content="LM_DownToMiniPlayer"><param name="when">![$PARAM[own]] + $EXP[lm_tab_playlists] + !Integer.IsGreater(Window(home).Property(lm.plist.count),0)</param></include>
-				<ondown condition="![$PARAM[own]] + $EXP[lm_tab_playlists]">noop</ondown>
-				<ondown condition="![$PARAM[own]] + !$EXP[lm_tab_recommended] + !$EXP[lm_folders] + !$EXP[lm_tab_playlists]">SetFocus($VAR[LM_BelowHeader])</ondown>
-				<ondown condition="![$PARAM[own]] + $EXP[lm_tab_recommended]">5060</ondown>
-				<onfocus>ClearProperty(lm.menu,home)</onfocus>
-				<onfocus>SetProperty(lm.at,header,home)</onfocus>
-				<onclick>$PARAM[click]</onclick>
-				<onclick>$PARAM[then]</onclick>
-			</control>
-			<include content="LM_ChipArrow">
-				<param name="after">$PARAM[after]</param>
-				<param name="id">$PARAM[id]</param>
-				<param name="width">$PARAM[step]</param>
-				<param name="visible">$PARAM[visible]</param>
-			</include>
-		</definition>
-	</include>
-	<include name="LM_PlainChip">
-		<description>The chip of the tabs, which has no icon: the first 16 dp of the button are clear, so it starts 16 dp earlier.</description>
-		<param name="tint">lm_surfaceHigh</param>
-		<param name="own">false</param>
-		<param name="below">noop</param>
-		<definition>
-			<control type="button" id="$PARAM[id]">
-				<width min="{{40}}" max="{{420}}">auto</width>
-				<height>{{40}}</height>
-				<font>lm_title</font>
-				<textcolor>lm_text</textcolor>
-				<focusedcolor>$VAR[LM_FocusInk]</focusedcolor>
-				<textoffsetx>{{34}}</textoffsetx>
-				<aligny>center</aligny>
-				<texturefocus border="{{36}},0,{{20}},0" colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/chip_on_plain.png</texturefocus>
-				<texturenofocus border="{{36}},0,{{20}},0" colordiffuse="$PARAM[tint]">lexmedia/xml/chip_plain.png</texturenofocus>
-				<label>$PARAM[label]</label>
-				<include content="LM_PageBack"/>
-				<onup>noop</onup>
-				<onleft>noop</onleft>
-				<onright>noop</onright>
-				<ondown condition="$PARAM[own]">$PARAM[below]</ondown>
-				<ondown condition="![$PARAM[own]] + $EXP[lm_folders] + Integer.IsGreater(Container(55).NumItems,0)">SetFocus(55,0,absolute)</ondown>
-				<include content="LM_DownToMiniPlayer"><param name="when">![$PARAM[own]] + $EXP[lm_folders] + !Integer.IsGreater(Container(55).NumItems,0)</param></include>
-				<ondown condition="![$PARAM[own]] + $EXP[lm_folders]">noop</ondown>
-				<ondown condition="![$PARAM[own]] + $EXP[lm_tab_playlists] + Integer.IsGreater(Window(home).Property(lm.plist.count),0)">SetFocus(75,0,absolute)</ondown>
-				<include content="LM_DownToMiniPlayer"><param name="when">![$PARAM[own]] + $EXP[lm_tab_playlists] + !Integer.IsGreater(Window(home).Property(lm.plist.count),0)</param></include>
-				<ondown condition="![$PARAM[own]] + $EXP[lm_tab_playlists]">noop</ondown>
-				<ondown condition="![$PARAM[own]] + !$EXP[lm_tab_recommended] + !$EXP[lm_folders] + !$EXP[lm_tab_playlists]">SetFocus($VAR[LM_BelowHeader])</ondown>
-				<ondown condition="![$PARAM[own]] + $EXP[lm_tab_recommended]">5060</ondown>
-				<onfocus>ClearProperty(lm.menu,home)</onfocus>
-				<onfocus>SetProperty(lm.at,header,home)</onfocus>
-				<onclick>$PARAM[click]</onclick>
-				<onclick>$PARAM[then]</onclick>
-			</control>
-			<include content="LM_ChipArrow">
-				<param name="after">$PARAM[after]</param>
-				<param name="id">$PARAM[id]</param>
-				<param name="width">{{47.67}}</param>
-				<param name="visible">true</param>
-			</include>
-		</definition>
-	</include>
-	<include name="LM_ChipArrow">
-		<definition>
-			<control type="group" id="$PARAM[after]">
-				<width>$PARAM[width]</width>
-				<height>{{40}}</height>
-				<visible>$PARAM[visible]</visible>
-				<repeat c,colour="('!','lm_text'),('','$VAR[LM_FocusInk]')">
-				<control type="image">
-					<left>{{20-28}}</left>
-					<top>{{11}}</top>
-					<width>{{18}}</width>
-					<height>{{18}}</height>
-					<texture colordiffuse="[[colour]]">lexmedia/icons/ArrowDropDown.png</texture>
-					<visible>[[c]]Control.HasFocus($PARAM[id])</visible>
-				</control>
-				</repeat>
-			</control>
-		</definition>
-	</include>
 	<variable name="LM_FilterTint">
 		<value condition="$EXP[lm_filtered]">lm_accentRest</value>
 		<value>lm_surfaceHigh</value>
@@ -378,76 +247,6 @@
 		<value>lm_surfaceHigh</value>
 	</variable>
 	</repeat>
-	<repeat kind="HEAD_KINDS">
-	<include name="LM_LibraryHead_[[kind]]">
-		<description>The head of every library page: the picker chip, the chips of the library's type, then the buttons of its type at the right.</description>
-		<set name="group" value="HEAD_GROUPS[kind][0]"/>
-		<control type="grouplist" id="[[group]]">
-			<left>{{88}}</left>
-			<top>{{8}}</top>
-			<width>{{1040}}</width>
-			<height>{{40}}</height>
-			<orientation>horizontal</orientation>
-			<itemgap>{{-20}}</itemgap>
-			<defaultcontrol>[[HEAD_GROUPS[kind][1] ]]</defaultcontrol>
-			<onup>noop</onup>
-			<repeat when,to="HEAD_DOWN[kind]">
-			<ondown condition="[[when]]">[[to]]</ondown>
-			</repeat>
-			<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
-			<onleft>9000</onleft>
-			<onright>[[HEAD_BUTTONS[kind][0][0] ]]</onright>
-			<repeat id,style,icon,label,shown,tint,gap,click,then="HEAD_CHIPS[kind]">
-			<repeat s="(1,) if style == 'plain' else ()">
-			<include content="LM_PlainChip">
-				<param name="id">[[id]]</param>
-				<param name="after">[[id]]2</param>
-				<param name="label">[[label]]</param>
-				<param name="tint">[[tint]]</param>
-				<param name="own">[[HEAD_GROUPS[kind][2] ]]</param>
-				<param name="below">[[HEAD_BELOW[kind] ]]</param>
-				<param name="click">[[click]]</param>
-				<param name="then">[[then]]</param>
-			</include>
-			</repeat>
-			<repeat s="(1,) if style == 'icon' else ()">
-			<include content="LM_HeaderChip">
-				<param name="id">[[id]]</param>
-				<param name="before">[[id]]1</param>
-				<param name="after">[[id]]2</param>
-				<param name="icon">[[icon]]</param>
-				<param name="label">[[label]]</param>
-				<param name="visible">[[shown]]</param>
-				<param name="tint">[[tint]]</param>
-				<param name="own">[[HEAD_GROUPS[kind][2] ]]</param>
-				<param name="below">[[HEAD_BELOW[kind] ]]</param>
-				<param name="click">[[click]]</param>
-				<param name="then">[[then]]</param>
-				<repeat t="(1,) if gap else ()">
-				<param name="step">{{gap}}</param>
-				</repeat>
-			</include>
-			</repeat>
-			</repeat>
-		</control>
-		<repeat id,left,icon,click,prev,next,down,then,rest="HEAD_BUTTONS[kind]">
-		<include content="LM_RoundButton">
-			<param name="id">[[id]]</param>
-			<param name="left">{{left}}</param>
-			<param name="top">{{8}}</param>
-			<param name="icon">lexmedia/icons/[[icon]].png</param>
-			<param name="rest">[[rest]]</param>
-			<param name="prev">[[prev]]</param>
-			<param name="next">[[next]]</param>
-			<param name="up">noop</param>
-			<param name="down">[[down]]</param>
-			<param name="remember_bar">[["true" if kind == "video" else "false"]]</param>
-			<param name="click">[[click]]</param>
-			<param name="then">[[then]]</param>
-		</include>
-		</repeat>
-	</include>
-	</repeat>
 	<variable name="LM_PlaceholderCard">
 		<value condition="!String.IsEmpty(ListItem.Property(plist))">lexmedia/icons/PlaylistPlay.png</value>
 		<value>$VAR[LM_PlaceholderVideo]</value>
@@ -458,79 +257,19 @@
 		<value>[[id]]</value>
 	</variable>
 	</repeat>
+	<expression name="lm_header_to_bar">$EXP[lm_bar] + [ [$EXP[lm_tab_playlists] + !Integer.IsGreater(Window(home).Property(lm.plist.count),0)] | [!$EXP[lm_tab_playlists] + $EXP[lm_folders] + !Integer.IsGreater(Container(55).NumItems,0)] ]</expression>
 	<variable name="LM_BelowHeader">
 		<value condition="$EXP[lm_tab_playlists] + Integer.IsGreater(Window(home).Property(lm.plist.count),0)">75,0,absolute</value>
-		<value condition="Player.HasAudio + $EXP[lm_tab_playlists]">8000</value>
-		<value condition="$EXP[lm_tab_playlists]">302</value>
+		<value condition="$EXP[lm_bar] + $EXP[lm_tab_playlists]">8000</value>
+		<value condition="$EXP[lm_tab_playlists]">$INFO[System.CurrentControlID]</value>
 		<value condition="$EXP[lm_folders] + Integer.IsGreater(Container(55).NumItems,0)">55,0,absolute</value>
-		<value condition="Player.HasAudio + $EXP[lm_folders]">8000</value>
-		<value condition="$EXP[lm_folders]">305</value>
+		<value condition="$EXP[lm_bar] + $EXP[lm_folders]">8000</value>
+		<value condition="$EXP[lm_folders]">$INFO[System.CurrentControlID]</value>
 		<value condition="$EXP[lm_tab_recommended]">5060</value>
 		<value condition="$EXP[lm_tab_genres]">70,0,absolute</value>
 		<value condition="$EXP[lm_library_empty]">992</value>
 		<value>50,0,absolute</value>
 	</variable>
-	<include name="LM_RoundButton">
-		<description>A round button with an icon, for the right end of a header and for the actions of a page.</description>
-		<param name="size">{{40}}</param>
-		<param name="icon_size">{{18}}</param>
-		<param name="inset">{{11}}</param>
-		<param name="rest">lm_surfaceHigh</param>
-		<param name="rest_ink">lm_text</param>
-		<param name="visible">true</param>
-		<param name="grown">100</param>
-		<param name="width">$PARAM[size]</param>
-		<param name="group">0</param>
-		<param name="place">header</param>
-		<param name="where">lm.at</param>
-		<param name="sink">0</param>
-		<param name="then">noop</param>
-		<param name="down">noop</param>
-		<param name="remember_bar">false</param>
-		<definition>
-			<control type="group" id="$PARAM[group]">
-				<left>$PARAM[left]</left>
-				<top>$PARAM[top]</top>
-				<width>$PARAM[width]</width>
-				<height>$PARAM[size]</height>
-				<visible>$PARAM[visible]</visible>
-				<control type="group">
-				<top>$PARAM[sink]</top>
-				<width>$PARAM[size]</width>
-				<height>$PARAM[size]</height>
-				<animation effect="zoom" start="100" end="$PARAM[grown]" time="120" tween="cubic" easing="out" center="auto" condition="Control.HasFocus($PARAM[id]) + !$EXP[lm_pointer]">Conditional</animation>
-				<control type="button" id="$PARAM[id]">
-					<width>$PARAM[size]</width>
-					<height>$PARAM[size]</height>
-					<texturefocus colordiffuse="$VAR[LM_FocusFill]">lexmedia/circle.png</texturefocus>
-					<texturenofocus colordiffuse="$PARAM[rest]">lexmedia/circle.png</texturenofocus>
-					<label/>
-					<onleft>$PARAM[prev]</onleft>
-					<onright>$PARAM[next]</onright>
-					<include content="LM_PageBack"/>
-					<onup>$PARAM[up]</onup>
-					<ondown condition="$PARAM[remember_bar]">SetProperty(lm.before.bar,$INFO[System.CurrentControlID],home)</ondown>
-					<ondown>$PARAM[down]</ondown>
-					<onfocus>ClearProperty(lm.menu,home)</onfocus>
-					<onfocus>SetProperty($PARAM[where],$PARAM[place],home)</onfocus>
-					<onclick>$PARAM[click]</onclick>
-					<onclick>$PARAM[then]</onclick>
-				</control>
-				<repeat c,colour="('!','$PARAM[rest_ink]'),('','$VAR[LM_FocusInk]')">
-				<control type="image">
-					<left>$PARAM[inset]</left>
-					<top>$PARAM[inset]</top>
-					<width>$PARAM[icon_size]</width>
-					<height>$PARAM[icon_size]</height>
-					<texture colordiffuse="[[colour]]">$PARAM[icon]</texture>
-					<visible>[[c]]Control.HasFocus($PARAM[id])</visible>
-				</control>
-				</repeat>
-				</control>
-			</control>
-		</definition>
-	</include>
-
 	<include name="LM_Marks">
 		<description>Progress, the watched mark and the number of unwatched episodes on a picture.</description>
 		<definition>
@@ -667,7 +406,9 @@
 		</definition>
 	</include>
 	<include name="LM_SheetRow">
-		<description>A row of a side panel: 432 by 48 dp, 4 dp between them.</description>
+		<description>A row of a side panel: 432 by 48 dp, 4 dp between them. close: what is done first, noop for a row that leaves the sheet open. asks: when the editor below has to ask about its changes before the row does anything. The caller may nest what stands at the right end.</description>
+		<param name="asks">false</param>
+		<param name="close">Dialog.Close(1142)</param>
 		<param name="icon">-</param>
 		<param name="checked">false</param>
 		<param name="visible">true</param>
@@ -696,10 +437,12 @@
 					<ondown>$PARAM[down]</ondown>
 					<onleft>noop</onleft>
 					<onright>noop</onright>
-					<onclick>Dialog.Close(1142)</onclick>
-					<onclick>$PARAM[click]</onclick>
-					<onclick>$PARAM[then]</onclick>
+					<onclick condition="$PARAM[asks]">LexMedia(edit_leave,sheet)</onclick>
+					<onclick condition="![$PARAM[asks]]">$PARAM[close]</onclick>
+					<onclick condition="![$PARAM[asks]]">$PARAM[click]</onclick>
+					<onclick condition="![$PARAM[asks]]">$PARAM[then]</onclick>
 				</control>
+				<nested/>
 				<repeat c,colour="('!','lm_text'),('','$VAR[LM_FocusInk]')">
 				<control type="image">
 					<left>{{16}}</left>
@@ -721,6 +464,39 @@
 			</control>
 		</definition>
 	</include>
+	<include name="LM_SheetHeading">
+		<description>The name of a group of rows of a side panel, below a line unless it is the first.</description>
+		<param name="visible">true</param>
+		<param name="line">true</param>
+		<definition>
+			<control type="group" id="$PARAM[id]">
+				<visible>$PARAM[visible]</visible>
+				<width>{{432}}</width>
+				<height>{{159.33 - 104}}</height>
+				<control type="image">
+					<top>{{4}}</top>
+					<width>{{432}}</width>
+					<height>{{1}}</height>
+					<texture colordiffuse="lm_outline">lexmedia/white.png</texture>
+					<visible>$PARAM[line]</visible>
+				</control>
+				<control type="label">
+					<left>{{16}}</left>
+					<top>{{25}}</top>
+					<width>{{400}}</width>
+					<height>{{20}}</height>
+					<aligny>center</aligny>
+					<font>lm_strong</font>
+					<textcolor>lm_textMuted</textcolor>
+					<label>$PARAM[label]</label>
+				</control>
+			</control>
+		</definition>
+	</include>
+	<variable name="LM_ClockHours">
+		<value condition="String.IsEqual(Window(home).Property(lm.clock.hours),24)">$LOCALIZE[31193]</value>
+		<value>$LOCALIZE[31194]</value>
+	</variable>
 	<include name="LM_SheetFrame">
 		<description>The scrim, the click beside the panel and the panel itself.</description>
 		<definition>
@@ -990,6 +766,7 @@
 		<value>$INFO[Window(home).Property(lm.p.plot.whole)]</value>
 	</variable>
 	<variable name="LM_SheetTitle">
+		<value condition="String.IsEqual(Window(home).Property(lm.sheet),clock)">$LOCALIZE[31190]</value>
 		<value condition="String.IsEqual(Window(home).Property(lm.sheet),library)">$LOCALIZE[31200]</value>
 		<value condition="String.IsEqual(Window(home).Property(lm.sheet),tab)">$LOCALIZE[31219]</value>
 		<value condition="String.IsEqual(Window(home).Property(lm.sheet),sort)">$LOCALIZE[31203]</value>
@@ -1036,6 +813,9 @@
 		<value>$LOCALIZE[31284]</value>
 	</variable>
 	<repeat way,own,steps="PAGE_WAYS">
+	<repeat to_bar="(ends_in_bar(steps),) if steps and steps[-1][0] == 8000 else ()">
+	<expression name="lm_[[way]]_to_bar">[[to_bar]]</expression>
+	</repeat>
 	<variable name="LM_[[way]]">
 		<repeat id,when="steps">
 		<value condition="[[when]]">[[id]]</value>
@@ -1043,10 +823,12 @@
 		<value>[[own]]</value>
 	</variable>
 	</repeat>
+	<expression name="lm_search_to_bar">Player.HasAudio + [String.IsEmpty(Control.GetLabel(2).index(1)) | [String.IsEmpty(Window(home).Property(lm.q.many)) + String.IsEmpty(Window(home).Property(lm.r.0.name))] ]</expression>
 	<variable name="LM_Below_search">
-		<value condition="String.IsEmpty(Window(home).Property(lm.q.many)) + !String.IsEmpty(Window(home).Property(lm.r.0.name))">1000</value>
-		<value condition="Player.HasAudio + String.IsEmpty(Window(home).Property(lm.r.0.name)) + String.IsEmpty(Window(home).Property(lm.q.many))">8000</value>
-		<value>320</value>
+		<value condition="!String.IsEmpty(Control.GetLabel(2).index(1)) + !String.IsEmpty(Window(home).Property(lm.q.many))">320</value>
+		<value condition="!String.IsEmpty(Control.GetLabel(2).index(1)) + !String.IsEmpty(Window(home).Property(lm.r.0.name))">1000</value>
+		<value condition="Player.HasAudio">8000</value>
+		<value>2</value>
 	</variable>
 	<variable name="LM_Above_setplay">
 		<value condition="!String.IsEqual(Window(home).Property(lm.p.kind),set)">9980</value>
@@ -1063,7 +845,25 @@
 		<value condition="$EXP[lm_page_title]">802</value>
 		<value>9980</value>
 	</variable>
+	<expression name="lm_editor_to_bar">$EXP[lm_bar] + String.IsEmpty(Window(home).Property(lm.ed.1420.label))</expression>
+	<variable name="LM_Below_editor">
+		<value condition="!String.IsEmpty(Window(home).Property(lm.ed.1420.label))">1420</value>
+		<value condition="$EXP[lm_bar]">8000</value>
+		<value>$INFO[System.CurrentControlID]</value>
+	</variable>
+	<variable name="LM_PageTop">
+		<description>What lm.row is at the top of the page.</description>
+		<value condition="$EXP[lm_page_title]">title</value>
+		<value>header</value>
+	</variable>
+	<variable name="LM_ArrowRow">
+		<description>What lm.row becomes as the arrow gets the focus: the pointer only passes over it, and the page stays as it is.</description>
+		<value condition="$EXP[lm_pointer]">$INFO[Window(home).Property(lm.row)]</value>
+		<value>$VAR[LM_PageTop]</value>
+	</variable>
 	<expression name="lm_at_title">String.IsEqual(Window(home).Property(lm.row),title)</expression>
+	<expression name="lm_below_hero">[$EXP[lm_page_title]] + !$EXP[lm_page_failed] + !$EXP[lm_at_title]</expression>
+	<expression name="lm_grid_slid">[[GRID_SLID]]</expression>
 	<expression name="lm_at_episodes">String.IsEqual(Window(home).Property(lm.row),episodes)</expression>
 	<expression name="lm_at_similar">String.IsEqual(Window(home).Property(lm.row),870)</expression>
 	<expression name="lm_at_set">String.IsEqual(Window(home).Property(lm.row),875)</expression>
@@ -1435,7 +1235,7 @@
 				<repeat n="range(SEASONS)">
 				<onup condition="String.IsEqual(Window(home).Property(lm.season.at),[[n]])">[[821 + n]]</onup>
 				</repeat>
-				<ondown>SetProperty(lm.before.bar,$INFO[System.CurrentControlID],home)</ondown>
+				<ondown condition="$EXP[lm_Below_episodes_to_bar]">SetProperty(lm.before.bar,$INFO[System.CurrentControlID],home)</ondown>
 				<ondown>SetFocus($VAR[LM_Below_episodes])</ondown>
 				<include content="LM_PageBack"/>
 				<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
@@ -1583,6 +1383,7 @@
 					<param name="title">$LOCALIZE[31242]</param>
 					<param name="up">SetFocus($VAR[LM_Above_similar])</param>
 					<param name="down">SetFocus($VAR[LM_Below_similar])</param>
+					<param name="to_bar">$EXP[lm_Below_similar_to_bar]</param>
 					<param name="window">Videos</param>
 					<param name="provider">videos</param>
 					<param name="target"></param>
@@ -1591,7 +1392,7 @@
 					<param name="order"></param>
 					<param name="path">$INFO[Window(home).Property(lm.p.similar)]</param>
 					<param name="titles">true</param>
-					<param name="call">LexMedia(ok,$INFO[ListItem.DBTYPE],$INFO[ListItem.DBID])</param>
+					<param name="call">LexMedia(ok,$INFO[ListItem.DBTYPE],$INFO[ListItem.DBID],open,$VAR[LM_PageName])</param>
 				</include>
 			</control>
 		</control>
@@ -1610,6 +1411,7 @@
 					<param name="title">$INFO[Window(home).Property(lm.p.set.name)]</param>
 					<param name="up">SetFocus($VAR[LM_Above_set])</param>
 					<param name="down">SetFocus($VAR[LM_Below_set])</param>
+					<param name="to_bar">$EXP[lm_Below_set_to_bar]</param>
 					<param name="window">Videos</param>
 					<param name="provider">videos</param>
 					<param name="target"></param>
@@ -1618,7 +1420,7 @@
 					<param name="order"></param>
 					<param name="path">$INFO[Window(home).Property(lm.p.set)]</param>
 					<param name="titles">true</param>
-					<param name="call">LexMedia(ok,$INFO[ListItem.DBTYPE],$INFO[ListItem.DBID])</param>
+					<param name="call">LexMedia(ok,$INFO[ListItem.DBTYPE],$INFO[ListItem.DBID],open,$VAR[LM_PageName])</param>
 				</include>
 			</control>
 		</control>
@@ -1647,7 +1449,7 @@
 				<orientation>horizontal</orientation>
 				<include content="LM_PageBack"/>
 				<onup>SetFocus($VAR[LM_Above_cast])</onup>
-				<ondown>SetProperty(lm.before.bar,$INFO[System.CurrentControlID],home)</ondown>
+				<ondown condition="$EXP[lm_Below_cast_to_bar]">SetProperty(lm.before.bar,$INFO[System.CurrentControlID],home)</ondown>
 				<ondown>SetFocus($VAR[LM_Below_cast])</ondown>
 				<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
 				<onleft>9000</onleft>
@@ -1983,6 +1785,17 @@
 	</repeat>
 	<expression name="lm_pl_row_focus">Control.HasFocus(1350) | Control.HasFocus(1351) | Control.HasFocus(1352) | Control.HasFocus(1353)</expression>
 	<expression name="lm_pl_editing">!String.IsEmpty(Window(home).Property(lm.pl.edit))</expression>
+	<variable name="LM_PlaylistButton">
+		<value condition="$EXP[lm_pl_editing]">1305</value>
+		<value>1301</value>
+	</variable>
+	<expression name="lm_playlist_to_bar">Integer.IsEqual(Container(1350).NumItems,0) + $EXP[lm_bar]</expression>
+	<variable name="LM_PlaylistBelow">
+		<description>What is below the buttons of the page: an empty playlist has only the bar there.</description>
+		<value condition="$EXP[lm_playlist_to_bar]">8000</value>
+		<value condition="Integer.IsEqual(Container(1350).NumItems,0)">$INFO[System.CurrentControlID]</value>
+		<value>1350</value>
+	</variable>
 	<repeat id="(1351,1352,1353)">
 	<variable name="LM_PlCircle_[[id]]">
 		<value condition="Control.HasFocus([[id]])">$VAR[LM_FocusInk]</value>
@@ -2001,7 +1814,6 @@
 		<description>The chip of the header with its icon and no arrow, as wide as its text. The group before it holds the icon. Children of a horizontal list with a gap of minus 20 dp. The caller nests the ways of the button.</description>
 		<param name="tint">lm_surfaceHigh</param>
 		<param name="visible">true</param>
-		<param name="enable">true</param>
 		<param name="then">noop</param>
 		<definition>
 			<control type="group" id="$PARAM[before]">
@@ -2027,17 +1839,9 @@
 					<width>{{18}}</width>
 					<height>{{18}}</height>
 					<texture colordiffuse="[[colour]]">$PARAM[icon]</texture>
-					<visible>[[c]]Control.HasFocus($PARAM[id]) + [$PARAM[enable]]</visible>
+					<visible>[[c]]Control.HasFocus($PARAM[id])</visible>
 				</control>
 				</repeat>
-				<control type="image">
-					<left>{{9.67}}</left>
-					<top>{{11}}</top>
-					<width>{{18}}</width>
-					<height>{{18}}</height>
-					<texture colordiffuse="lm_textFaint">$PARAM[icon]</texture>
-					<visible>![$PARAM[enable]]</visible>
-				</control>
 			</control>
 			<control type="button" id="$PARAM[id]">
 				<width min="{{40}}" max="{{420}}">auto</width>
@@ -2045,13 +1849,11 @@
 				<font>lm_title</font>
 				<textcolor>lm_text</textcolor>
 				<focusedcolor>$VAR[LM_FocusInk]</focusedcolor>
-				<disabledcolor>lm_textFaint</disabledcolor>
 				<textoffsetx>{{34}}</textoffsetx>
 				<aligny>center</aligny>
 				<texturefocus border="{{32}},0,{{20}},0" colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/chip_on_end.png</texturefocus>
 				<texturenofocus border="{{32}},0,{{20}},0" colordiffuse="$PARAM[tint]">lexmedia/xml/chip_end.png</texturenofocus>
 				<label>$PARAM[label]</label>
-				<enable>$PARAM[enable]</enable>
 				<visible>$PARAM[visible]</visible>
 				<nested/>
 				<onup>noop</onup>
@@ -2124,34 +1926,6 @@
 				<param name="focus">$PARAM[focus]</param>
 				<param name="focus2">$PARAM[focus2]</param>
 			</include>
-		</definition>
-	</include>
-	<include name="LM_PlaylistChip">
-		<description>A button of the playlist page. The group after it holds the gap.</description>
-		<param name="tint">lm_surfaceHigh</param>
-		<param name="visible">true</param>
-		<param name="enable">true</param>
-		<definition>
-			<include content="LM_IconChip">
-				<param name="id">$PARAM[id]</param>
-				<param name="before">$PARAM[before]</param>
-				<param name="icon">$PARAM[icon]</param>
-				<param name="label">$PARAM[label]</param>
-				<param name="tint">$PARAM[tint]</param>
-				<param name="visible">$PARAM[visible]</param>
-				<param name="enable">$PARAM[enable]</param>
-				<param name="click">$PARAM[click]</param>
-				<include content="LM_PageBack"/>
-				<onup>9980</onup>
-				<include content="LM_DownToMiniPlayer"><param name="when">Integer.IsEqual(Container(1350).NumItems,0)</param></include>
-				<ondown condition="Integer.IsEqual(Container(1350).NumItems,0)">noop</ondown>
-				<ondown>1350</ondown>
-			</include>
-			<control type="group" id="$PARAM[after]">
-				<width>{{47.67}}</width>
-				<height>{{40}}</height>
-				<visible>$PARAM[visible]</visible>
-			</control>
 		</definition>
 	</include>
 	<repeat id="(1420, 1421, 1422, 1423, 1424, 1425, 1426, 1427, 1430, 1431, 1432, 1433, 1434, 1435, 1436, 1440, 1441, 1442)">

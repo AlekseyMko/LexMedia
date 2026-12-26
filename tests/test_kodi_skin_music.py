@@ -183,8 +183,9 @@ def test_the_queue_stays_open_when_the_pointer_leaves_it(skin_built):
 def test_the_open_queue_gets_its_focus_back_when_the_pointer_took_it(skin_built):
     """With nothing focused Back would leave the window past LM_QueueBack. A control that hands the focus on does it after Back, in the next window."""
     timer = next(timer for timer in ET.parse(skin_built / "xml/Timers.xml").findall("timer") if timer.findtext("name") == "lm_queue_focus")
-    lost = ("Window.IsActive(musicplaylist) + !String.IsEmpty(Window(home).Property(lm.queue.open))"
-            " + [Player.HasAudio | [!Player.HasMedia + !String.IsEmpty(Window(home).Property(lm.last))]] + !ControlGroup(7100).HasFocus + !System.HasActiveModalDialog")
+    lost = ("Window.IsActive(musicplaylist) + [!String.IsEmpty(Window(home).Property(lm.queue.open))]"
+            " + [Player.HasAudio | [!Player.HasMedia + !String.IsEmpty(Window(home).Property(lm.last))]] + !ControlGroup(7100).HasFocus"
+            " + ![[Control.HasFocus(5290) | Control.HasFocus(5292)]] + !System.HasActiveModalDialog")
     again = "Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(lm_queue_focus),1)"
     assert (timer.findtext("start"), timer.findtext("stop")) == (lost, f"![{lost}] | {again}"), "a pointer that keeps moving takes the focus again"
     songs = "Integer.IsGreater(Container(50).NumItems,0)"

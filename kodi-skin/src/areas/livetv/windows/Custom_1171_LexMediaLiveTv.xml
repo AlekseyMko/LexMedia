@@ -39,6 +39,7 @@
 			<include content="LM_StatePill">
 				<param name="id">1171</param>
 				<param name="top">{{376}}</param>
+				<param name="up">[[PILL]]</param>
 				<param name="down">1172</param>
 				<param name="last">false</param>
 				<param name="label">$LOCALIZE[31182]</param>
@@ -67,6 +68,7 @@
 				<textcolor>lm_textMuted</textcolor>
 				<label>$LOCALIZE[31185]</label>
 			</control>
+			<include>LM_Header_live_tv</include>
 		</control>
 		<include content="LM_SideMenu">
 			<param name="content">5000</param>

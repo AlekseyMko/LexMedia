@@ -9,16 +9,6 @@
 		<control type="group">
 
 			<include>LM_HideWhenCovered</include>
-			<control type="label">
-				<left>{{88}}</left>
-				<top>{{12}}</top>
-				<width>{{700}}</width>
-				<height>{{48}}</height>
-				<aligny>center</aligny>
-				<font>lm_section</font>
-				<textcolor>lm_text</textcolor>
-				<label>$LOCALIZE[7]</label>
-			</control>
 			<repeat lid,left,path,count,other="(20,96,101,12,21),(21,654,102,13,20)">
 			<control type="label" id="[[path]]">
 				<left>{{left}}</left>
@@ -37,7 +27,8 @@
 				<width>{{530}}</width>
 				<height>{{528}}</height>
 				<orientation>vertical</orientation>
-				<onup>noop</onup>
+				<onfocus>SetProperty(lm.manager.list,[[lid]],home)</onfocus>
+				<onup>[[ARROW]]</onup>
 				<include content="LM_DownToMiniPlayer"/>
 				<ondown>noop</ondown>
 				[[ '<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft><onleft>9000</onleft>' if lid == 20 else '<onleft>20</onleft>' ]]
@@ -59,6 +50,8 @@
 				<label>$INFO[Container([[lid]]).NumItems]</label>
 			</control>
 			</repeat>
+			[[crossing_xml(MANAGER_UP, [MANAGER_LIST, "Action(Back)"], 20)]]
+			<include>LM_Header_filemanager</include>
 		</control>
 		<include content="LM_SideMenu">
 			<param name="content">20</param>

@@ -13,36 +13,14 @@ from lexmedia import music  # noqa: E402
 
 
 def test_chips_follow_the_order_with_cartoons_before_movies():
-    chain = home.chip_chain("3142")
-    assert [chip[0] for chip in chain] == [113, 111, 112, 114, 115, 116, 117]
-    assert chain[0][5] == 9000 and chain[-1][6] == "noop" and chain[2][5] == 111 and chain[2][6] == 114
+    assert [chip.id for chip in dict(home.HEADS["home"].sets)[shared.order_when("3142")]] == [113, 111, 112, 114, 115]
 
 
-def test_home_manage_libraries_is_after_refresh_in_every_order(skin_built):
-    for digits in shared.orders():
-        chain = home.chip_chain(digits)
-        refresh, manage = chain[-2:]
-        assert refresh[:4] == (116, 31952, "Refresh", "LexMedia(refresh,all)")
-        assert manage[:4] == (117, 31280, "Edit", "LexMedia(manage_libraries)")
-        assert refresh[6] == 117 and manage[5:] == (116, "noop")
-
-        ways = {chip: (left, right) for chip, left, right in home.chip_ways(digits)}
-        assert ways[116][1] == ((117, "true"),)
-        assert ways[117][0][0] == (116, "true") and ways[117][1] == ()
-        assert all(condition == f"!Skin.HasSetting({home.CHIP_FLAGS[chip]})" for chip, condition in ways[116][0])
-
-    folder = skin_built / "xml"
-    row = ET.parse(folder / "Home.xml").find(".//control[@id='110']")
-    width, gap = float(row.findtext("width")), float(row.findtext("itemgap"))
-    includes = ET.parse(folder / "Includes_LexMedia_Home.xml")
-    for variant in includes.findall("include"):
-        if not variant.get("name", "").startswith("LM_Chips_"):
-            continue
-        groups = variant.findall("control")
-        assert [group.get("id") for group in groups[-2:]] == ["1116", "1117"]
-        button = groups[-1].find("control[@id='117']")
-        assert any(action.text == "NotifyAll(script.lexmedia,manage_libraries)" for action in button.findall("onclick"))
-        assert sum(float(group.findtext("width")) for group in groups) + gap * (len(groups) - 1) <= width
+def test_refresh_and_the_dots_of_home_are_no_chips_in_any_order():
+    head = home.HEADS["home"]
+    assert [button.id for button in head.buttons] == [116, 117]
+    assert [when for when, _ in head.sets] == [shared.order_when(digits) for digits in shared.orders()]
+    assert all(sorted(chip.id for chip in chips) == [111, 112, 113, 114, 115] for _, chips in head.sets)
 
 
 def test_the_music_sheet_follows_the_order_and_leaves_hidden_ones_out():
@@ -81,7 +59,7 @@ def test_one_icon_per_library_type_in_menu_chips_and_picker():
     assert icons == {"movies": "Movie", "cartoons": "Movie", "series": "Tv", "music": "MusicNote", "radio": "Radio", "podcasts": "Podcasts"}
     assert {name: row[1] for name, row in shared.MENU_LIBRARIES.items()} == {name: icons[name] for name in shared.MENU_LIBRARIES}
     chips = {111: "cartoons", 112: "movies", 113: "music", 114: "radio", 115: "series"}
-    assert {chip: home.CHIPS[chip][1] for chip in chips} == {chip: icons[name] for chip, name in chips.items()}
+    assert {chip.id: chip.icon for _, row in home.HEADS["home"].sets for chip in row} == {chip: f"lexmedia/icons/{icons[name]}.png" for chip, name in chips.items()}
     assert [row[2] for row in music.LIBRARIES] == [icons[name] for name in ("cartoons", "movies", "music", "radio", "series")]
     for name in ("Radio", "Podcasts"):
         assert name in assemble.icons()
@@ -194,7 +172,8 @@ def test_empty_favourites_show_the_message_instead_of_the_parent_item(skin_built
     """With no favourites Kodi still lists a ".." item: the panel fades out while the message shows, and stays focusable."""
     window = ET.parse(skin_built / "xml" / "MyFavourites.xml").getroot()
     panel = window.find(".//control[@id='50']")
-    message = next(group for group in window.iter("control") if group.get("type") == "group" and any(label.findtext("label") == "$LOCALIZE[31945]" for label in group.findall("control")))
+    message = next(params for params in ({param.get("name"): param.text for param in item.findall("param")} for item in window.iter("include") if item.get("content") == "LM_NothingHere")
+                   if params["label"] == "$LOCALIZE[31945]")
     hidden = [node.get("condition") for node in panel.findall("animation") if node.text == "Conditional"]
-    assert hidden == [message.findtext("visible")]
+    assert hidden == [message["visible"]]
     assert panel.find("visible") is None

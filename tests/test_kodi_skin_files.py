@@ -93,7 +93,9 @@ def test_files_are_kodis_own_list_and_remain_reachable_above_audio(path, ident):
     for kind, label in (("video", 3), ("music", 2)):
         assert any(f"sources://{kind}/" in value.get("condition", "") and f"$LOCALIZE[{label}]" in value.text
                    for value in heading.findall("value"))
-    assert any(label.text == "$VAR[LM_FilesHeading]" for label in shared.find("include[@name='LM_FilesList']").iter("label"))
+    for head in ("LM_Header_files", "LM_Header_files_folder"):
+        assert head in [use.text for use in shared.find("include[@name='LM_FilesList']").iter("include")]
+        assert any(label.text == "$VAR[LM_FilesHeading]" for label in shared.find(f"include[@name='{head}']").iter("label"))
     assert any(node.text == "9000" for node in rows.findall("onleft"))
 
 
@@ -139,6 +141,8 @@ def test_restoring_a_music_page_exits_files_mode(monkeypatch, owner):
         monkeypatch.setattr(area_music.kodi, "home", lambda: home)
         monkeypatch.setattr(area_music, "xbmc", Mock())
         monkeypatch.setattr(area_music, "music_roots", lambda: [])
+        monkeypatch.setattr(area_music, "station_overrides", dict)
+        monkeypatch.setattr(area_music, "station_roots", tuple)
         area_music.restore(owner)
         home.setProperty.assert_any_call("lm.music.files", "")
 

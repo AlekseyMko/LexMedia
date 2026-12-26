@@ -12,10 +12,6 @@ EXEMPT = {
     "lm_chapters_focus": "the chapter list of the video OSD, not a screen the lab navigates",
     "lm_search_same": "its start stays true after it has placed the focus, so it cannot say pending",
 }
-FIRST_PLACE = ("[Control.HasFocus(111) + [String.IsEmpty(Skin.String(library_order)) | String.StartsWith(Skin.String(library_order),1)]]"
-               " | [Control.HasFocus(115) + String.StartsWith(Skin.String(library_order),2)]"
-               " | [Control.HasFocus(113) + String.StartsWith(Skin.String(library_order),3)]"
-               " | [Control.HasFocus(114) + String.StartsWith(Skin.String(library_order),4)]")
 SHEET = "!String.IsEmpty(Window(home).Property(lm.sheet.settling))"
 
 
@@ -70,11 +66,13 @@ def test_home_first_focus_waits_for_the_continue_list_and_spares_a_moved_focus()
     timers = source_timers()
     first = timers["lm_first_focus"]
     assert "String.IsEmpty(Window(home).Property(lm.home.moved))" in first.findtext("start")
-    assert "[String.IsEmpty(Window(home).Property(lm.continue.listed)) | Integer.IsGreater(Container(101).NumItems,0)]" in first.findtext("pending")
+    assert first.findtext("start") == f"{first.findtext('pending')} + [$EXP[lm_home_first_known]]"
+    assert first.findtext("pending") == ("Window.IsActive(home) + String.IsEmpty(Window(home).Property(lm.row))"
+                                         " + String.IsEmpty(Window(home).Property(lm.home.moved)) + Control.HasFocus(5291)")
     moved = timers["lm_home_moved"].findtext("start")
     assert moved == ("Window.IsActive(home) + !System.HasActiveModalDialog + String.IsEmpty(Window(home).Property(lm.home.moved))"
-                     " + String.IsEmpty(Window(home).Property(lm.row)) + [ControlGroup(9000).HasFocus | ControlGroup(5000).HasFocus]"
-                     f" + !Control.HasFocus(101) + ![{FIRST_PLACE}]")
+                     " + String.IsEmpty(Window(home).Property(lm.row)) + [ControlGroup(5000).HasFocus | ControlGroup(5110).HasFocus]"
+                     " + !Control.HasFocus(101) + !Control.HasFocus(5291)")
     assert [action.text for action in timers["lm_home_moved"].findall("onstart")] == ["SetProperty(lm.home.moved,1,home)"]
 
 

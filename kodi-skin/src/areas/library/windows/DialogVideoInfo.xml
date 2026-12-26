@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <window>
 	<defaultcontrol always="true">8</defaultcontrol>
-	<onload condition="$EXP[lm_in_library] + String.IsEmpty(Window(home).Property(lm.fixing))">LexMedia(info,$INFO[ListItem.DBTYPE],$INFO[ListItem.DBID])</onload>
+	<onload condition="$EXP[lm_in_library] + String.IsEmpty(Window(home).Property(lm.fixing))">LexMedia(info,$INFO[ListItem.DBTYPE],$INFO[ListItem.DBID],$VAR[LM_PageName])</onload>
 	<controls>
 		<control type="group">
 			<visible>!$EXP[lm_in_library] + String.IsEmpty(Window(home).Property(lm.fixing))</visible>

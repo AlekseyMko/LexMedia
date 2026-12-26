@@ -39,7 +39,6 @@ ALL_TRACKS = tag_music.address("tracks")
 RADIO_GROUPS = "pvr://channels/radio/"
 FAVOURITES_TEXT = 1036  # Kodi's word for favourites
 RADIO_SORTS = {"name": (46, 551), "number": (47, 549), "played": (41, 568)}
-PAGE_SONGS = []
 SESSION_LOCK, ECHOES_LOCK = threading.RLock(), threading.Lock()
 SESSION = {"stamp": None, "kept": None}  # the kept queue as it was read from this state of its file
 # due: the music queue has waited, so its song goes on when it starts. cleared: it was emptied since a song last played. clears: how often it was
@@ -152,7 +151,7 @@ def native_root_tiles(roots):
     return sorted(rows, key=lambda row: row["label"].casefold())
 
 
-def album_card(tile, order, heading, density, face):
+def album_card(tile, order, density, face):
     item = xbmcgui.ListItem(tile["label"], tile["subtitle"], path=tile["path"])
     item.setArt({"thumb": tile["cover"], "icon": "lexmedia/clear.png"})
     item.setProperty("subtitle", tile["subtitle"])
@@ -160,7 +159,6 @@ def album_card(tile, order, heading, density, face):
     item.setProperty("title", "[CR]".join(lines))
     item.setProperty("two", "true" if len(lines) > 1 else "")
     item.setProperty("order", order)
-    item.setProperty("heading", heading)
     if tile.get("tag_path"):
         item.setProperty("tag_path", tile["tag_path"])
     elif tile.get("more"):
@@ -195,7 +193,7 @@ def albums_page(options):
     rows, density, face = [], int(label("Skin.String(density)") or 1), wrap.faces()["Regular"]
     order = options.get("sort") or label("Skin.String(music_sort)")
     for tile in music.arranged(native_root_tiles(music_roots()), *music.sort_of(order)):
-        rows.append(album_card(tile, order, "", density, face))
+        rows.append(album_card(tile, order, density, face))
     return rows
 
 
@@ -470,12 +468,11 @@ def grouped_cards(options):
 
 
 def tagged_grid(options):
-    order, heading = label("Skin.String(music_sort)"), options.get("title", "")
-    density, face = int(label("Skin.String(density)") or 1), wrap.faces()["Regular"]
+    order, density, face = label("Skin.String(music_sort)"), int(label("Skin.String(density)") or 1), wrap.faces()["Regular"]
     shown, page, more = LIBRARY_CARDS[options["group"]](options) or grouped_cards(options)
-    rows = [album_card({"label": name, "subtitle": subtitle, "path": path, "tag_path": path, "cover": cover}, order, heading, density, face) for path, name, subtitle, cover in shown]
+    rows = [album_card({"label": name, "subtitle": subtitle, "path": path, "tag_path": path, "cover": cover}, order, density, face) for path, name, subtitle, cover in shown]
     back, onward = turns(page, more, lambda text, path, back: album_card({"label": text, "subtitle": "", "path": path, "cover": "", "more": True, "back": back},
-                                                                         order, heading, density, face))
+                                                                         order, density, face))
     return back + rows + onward
 
 
@@ -709,7 +706,7 @@ def restore(owner=""):
     path = kodi.home().getProperty(f"lm.left.{owner}")
     tell(page_path="", music_files="")
     if owner == "radio":
-        tell(station_open=path)
+        mark_station(music.station_of(path, station_overrides(), station_roots()), path)
     chain = music.folder_chain(path, music_roots()) if owner == "music" and path and not path.startswith("plugin://") else []
     if not chain:
         xbmc.executebuiltin(f"ActivateWindow(Music,{quoted(path)},return)")
@@ -1075,10 +1072,15 @@ def open_folder(folder):
     xbmc.executebuiltin(f"ActivateWindow(Music,{quoted(folder)},return)")
 
 
+def mark_station(name, folder):
+    """Tells the page that this folder is opened as the station's, not as one of the music library's, and what its header says from the first picture on."""
+    tell(station_name=name, station_open=folder)
+
+
 def open_station(name):
-    """The marker tells the page that this folder is opened as the station's, not as one of the music library's."""
     folder = station_page(name)
-    tell(station_open=folder, music_files="")
+    mark_station(name, folder)
+    tell(music_files="")
     open_folder(folder)
 
 
@@ -1103,7 +1105,7 @@ def forget_station_folder(name):
 
 def reopen_station(name):
     folder = station_page(name)
-    tell(station_open=folder)
+    mark_station(name, folder)
     xbmc.executebuiltin(f"ReplaceWindow(Music,{quoted(folder)},return)")
 
 
@@ -1175,6 +1177,9 @@ def open_sheet(kind):
     name = current_station() if kind == "now" else kodi.home().getProperty("lm.sheet.station")
     if kind == "now" and not name:
         tell(sheet_title=label("MusicPlayer.Title"))
+    tracks = kind == "more" and label("Container.FolderPath") == ALL_TRACKS
+    if tracks:
+        tell(menu_kind="page")
     tell(sheet=kind, sheet_station=name)
     wanted = (f"{label('Skin.String(radio_sort)') or 'name'},{'desc' if label('Skin.String(radio_order)') == 'descending' else 'asc'}"
               if kind == "radio_sort" else label("Skin.String(music_sort)"))
@@ -1187,7 +1192,7 @@ def open_sheet(kind):
     title, rows = music.sheet(kind, say(), wanted, name,
                               int(label("Window(home).Property(lm.sleep.minutes)") or 0) if xbmc.getCondVisibility(f"System.HasAlarm({music.SLEEP_ALARM})") else 0,
                               lambda flag: xbmc.getCondVisibility(f"Skin.HasSetting({flag})"), label("Skin.String(library_order)"), tab=tab, groups=groups,
-                              manage=label("$LOCALIZE[31280]") if kind == "more" else "",
+                              manage=label("$LOCALIZE[31280]") if kind == "more" else "", tracks=tracks,
                               current="radio" if xbmc.getCondVisibility("Window.IsActive(radiochannels) | !String.IsEmpty(Window(home).Property(lm.station.open))") else "music")
     if kind != "now" or name:
         tell(sheet_title=title)
@@ -1235,17 +1240,17 @@ def open_menu(kind="row"):
     tell(menu_row=label(f"Container({ROWS}).CurrentItem"), menu_song=label(f"Container({ROWS}).ListItem.DBID"), menu_file=entry["file"], menu_kind=entry["kind"],
          menu_title=entry["title"], menu_artist=label(f"Container({ROWS}).ListItem.Artist"), menu_album=label(f"Container({ROWS}).ListItem.Album"), menu_cover=label(f"Container({ROWS}).ListItem.Art(thumb)"),
          menu_folder="1" if entry["kind"] != "track" else "", menu_button=button)
-    PAGE_SONGS[:] = (page_songs() if entry["kind"] == "page" else [])
     tell(sheet="track", sheet_title=entry["title"])
     _, rows = music.sheet("track", say())
     kodi.show_sheet(SHEET, "sheet", rows, last=True)
 
 
 def menu_songs():
+    """The songs of the menu that was opened. They are read once something is chosen there, so the menu opens at once in a large library."""
     home = kodi.home()
     kind = home.getProperty("lm.menu.kind")
     if kind == "page":
-        return list(PAGE_SONGS)
+        return page_songs()
     if kind == "folder":
         folder = home.getProperty("lm.menu.file")
         inside = {"field": "path", "operator": "startswith", "value": sorted(tag_music.folders_of([music.slash(folder) + "song"]))}

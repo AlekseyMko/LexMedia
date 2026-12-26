@@ -81,8 +81,9 @@ def test_settings_sync_imports_native_colours_only_after_a_pending_return(settin
 def test_only_confirmed_skin_return_restores_once(settings, monkeypatch):
     with patch.dict(sys.modules, {"xbmcplugin": Mock()}):
         monkeypatch.setattr(settings.xbmc, "Monitor", object)
-        from lexmedia import listener, next_episode
+        from lexmedia import listener, next_episode, parent_items
         monkeypatch.setattr(next_episode, "forget", Mock())
+        monkeypatch.setattr(parent_items, "Keeper", Mock())
         observer = Mock()
         observer.art.due = None
         observer.worker = None

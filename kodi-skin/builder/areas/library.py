@@ -1,10 +1,12 @@
 """The library, the film and show pages, the person, the item menu and the search."""
+from typing import NamedTuple
+
 import numpy as np
 from lexmedia import letters
 
 from .. import shapes
 from ..layout import CAPTIONS, CONTENT, FOCUS_ROOM, GUTTER, MINI_HEIGHT, SCREEN, growth, size
-from .shared import LIBRARY_ICONS, order_of
+from .shared import ARROW, LIBRARY_ICONS, Back, Button, Chip, Head, always, order_of
 
 COLUMNS = {1: 6, 2: 4, 3: 4, 4: 4, 5: 3}
 RAIL = 40
@@ -60,6 +62,16 @@ def grid_slide(density, rail, top=68, lettered=False):
     return min(0, SCREEN[1] - top - filter_height - 2 * grid_step(density, rail, lettered) + 16 - gap)
 
 
+ROWS_OUT = range(5, 10)  # the rows of a grid shown as a list that the page of a person or a collection slides up for
+
+
+def grid_slid(kind, grid):
+    """Whether the page of a person or a collection is up under the header: the conditions of its slides."""
+    rows = " | ".join(f"Container({grid}).Row({row})" for row in ROWS_OUT)
+    return (f"[String.IsEqual(Window(home).Property(lm.p.kind),{kind}) + [[Container({grid}).Row(0) + Container({grid}).HasPrevious]"
+            f" | [![$EXP[lm_page_list]] + Container({grid}).Row(1)] | [[$EXP[lm_page_list]] + [{rows}]]]]")
+
+
 def face(density):
     """The circle of a portrait: 80 % of the poster of the density."""
     return card(density, False)[0] * 0.8
@@ -101,7 +113,7 @@ def page_ways():
              "similar": ((870, "$EXP[lm_has_similar]"),), "facts": facts}
     above = below | {"episodes": ((860, "$EXP[lm_has_episodes]"), (820, "$EXP[lm_has_seasons]"))}
     order, own = ("episodes", "cast", "set", "similar", "facts"), {"episodes": 860, "cast": 880, "set": 875, "similar": 870}
-    ways = [("Above_title", 9980, ((801, "!String.IsEmpty(Window(home).Property(lm.p.plot.cut))"),)),
+    ways = [("Above_title", ARROW, ((801, "!String.IsEmpty(Window(home).Property(lm.p.plot.cut))"),)),
             ("Below_title", 802, sum((below[part] for part in order), ()) + ((8000, "Player.HasAudio"),))]
     for at, part in enumerate(order[:-1]):
         ways.append((f"Below_{part}", own[part], sum((below[other] for other in order[at + 1:]), ()) + ((8000, "Player.HasAudio"),)))
@@ -110,33 +122,61 @@ def page_ways():
     return tuple(ways)
 
 
+HERO_TOP = 60
+UNDER_HEADER = 68  # where the content of a page begins that has been scrolled up to the header, below its fade
+
+
+def hero_slides(top):
+    """((dp, more of the condition), ...): how far below `top` the hero of a title ends, with the 24 dp under it. What it holds differs from title to title, and Kodi
+    adds up the slides whose conditions hold. The hero goes up by them and the rows below it stand down by them."""
+    def filled(*fields):
+        return " | ".join(f"!String.IsEmpty(Window(home).Property(lm.p.{field}))" for field in fields)
+
+    facts, actions, room = 36, 68, 24
+    return ((HERO_TOP - top + facts + actions + room, ""),
+            (30, f" + {filled('part')}"),
+            (36, f" + [{filled('score', 'critics')}]"),
+            *((12 + 20 * lines, f" + String.IsEqual(Window(home).Property(lm.p.plot.count),{lines})") for lines in (1, 2, 3)),
+            (30, f" + {filled('plot.cut')}"),
+            (12 + 20, f" + {filled('picture')}"))
+
+
 PICKER = "SetProperty(lm.sheet,library,home)"
 BELOW_VIDEO = "SetFocus($VAR[LM_BelowHeader])"
 BELOW_MUSIC = "SetFocus($VAR[LM_MusicBelow])"
 BELOW_RADIO = "SetFocus($VAR[LM_RadioBelow])"
-HEAD_BELOW = {"video": "50", "music": BELOW_MUSIC, "radio": BELOW_RADIO}
-HEAD_CHIPS = {
-    "video": ((301, "icon", "$VAR[LM_LibraryIcon]", "$VAR[LM_LibraryName]", "true", "lm_surfaceHigh", 32, PICKER, "ActivateWindow(1142)"),
-              (302, "plain", "", "$VAR[LM_TabName]", "true", "lm_surfaceHigh", 0, "SetProperty(lm.sheet,tab,home)", "ActivateWindow(1142)"),
-              (303, "icon", "lexmedia/icons/FilterAlt.png", "$VAR[LM_FilterName]", "$EXP[lm_tab_browse] + !$EXP[lm_folders] + $EXP[lm_not_grouped]", "$VAR[LM_FilterTint]", "", "LexMedia(filters)", "noop"),
-              (304, "icon", "$VAR[LM_SortIcon]", "$VAR[LM_SortName]", "$EXP[lm_tab_browse] + !$EXP[lm_folders] + $EXP[lm_not_grouped]", "lm_surfaceHigh", 0, "SetProperty(lm.sheet,sort,home)", "ActivateWindow(1142)"),
-              (305, "icon", "lexmedia/icons/Category.png", "$VAR[LM_GroupingName]", "$EXP[lm_tab_browse]", "lm_surfaceHigh", 0, "SetProperty(lm.sheet,grouping,home)", "ActivateWindow(1142)")),
-    "music": ((511, "icon", "lexmedia/icons/MusicNote.png", "$LOCALIZE[31412]", "true", "lm_surfaceHigh", 32, "LexMedia(music_sheet,library)", "noop"),
-              (512, "plain", "", "$VAR[LM_MusicTabName]", "true", "lm_surfaceHigh", "", "LexMedia(music_sheet,tab)", "noop"),
-              (513, "icon", "$VAR[LM_SortIcon]", "$LOCALIZE[31401]", "!String.StartsWith(Skin.String(music_sort),date) + ![$EXP[lm_music_plist]]", "lm_surfaceHigh", "", "LexMedia(music_sheet,sort)", "noop"),
-              (510, "icon", "$VAR[LM_SortIcon]", "$LOCALIZE[31402]", "String.StartsWith(Skin.String(music_sort),date) + ![$EXP[lm_music_plist]]", "lm_surfaceHigh", "", "LexMedia(music_sheet,sort)", "noop")),
-    "radio": ((521, "icon", "lexmedia/icons/Radio.png", "$LOCALIZE[31411]", "true", "lm_surfaceHigh", "", "LexMedia(music_sheet,library)", "noop"),
-              (522, "icon", "$VAR[LM_RadioSortIcon]", "$VAR[LM_RadioSortName]", "true", "lm_surfaceHigh", "", "LexMedia(music_sheet,radio_sort)", "noop"))}
-HEAD_BUTTONS = {
-    "video": ((306, 1144, "Shuffle", "LexMedia(shuffle,library)", 310, 307, BELOW_VIDEO, "noop", "lm_surfaceHigh"),
-              (307, 1192, "MoreVert", "SetProperty(lm.sheet,more,home)", 306, "noop", BELOW_VIDEO, "ActivateWindow(1142)", "lm_surfaceHigh")),
-    "music": ((514, 1144, "Shuffle", "LexMedia(music_all)", 519, 515, BELOW_MUSIC, "noop", "lm_surfaceHigh"),
-              (515, 1192, "MoreVert", "LexMedia(music_sheet,more)", 514, "noop", BELOW_MUSIC, "noop", "lm_surfaceHigh")),
-    "radio": ((523, 1144, "Dashboard", "LexMedia(radio_view,50)", 529, 520, BELOW_RADIO, "noop", "$VAR[LM_RadioTint_523]"),
-              (520, 1192, "SetListAll", "LexMedia(radio_view,51)", 523, "noop", BELOW_RADIO, "noop", "$VAR[LM_RadioTint_520]"))}
-HEAD_DOWN = {"video": (("$EXP[lm_all_hidden]", "991"), ("$EXP[lm_tab_playlists] + Integer.IsGreater(Window(home).Property(lm.plist.count),0)", "75"), ("$EXP[lm_tab_playlists]", "noop"), ("$EXP[lm_folders] + Integer.IsGreater(Container(55).NumItems,0)", "55"), ("$EXP[lm_folders]", "noop"), ("$EXP[lm_library_empty]", "992"), ("true", "50")),
-             "music": (("$EXP[lm_music_plist] + Integer.IsGreater(Window(home).Property(lm.plist.count),0)", "76"), ("$EXP[lm_music_plist]", "noop"), ("$EXP[lm_tag_tracks]", "51"), ("true", "50")), "radio": (("Control.IsVisible(51)", "51"), ("!Control.IsVisible(51)", "50"))}
-HEAD_GROUPS = {"video": (310, 302, "false"), "music": (519, 512, "true"), "radio": (529, 521, "true")}
+TO_SHEET = "ActivateWindow(1142)"
+SORTABLE_VIDEO = "$EXP[lm_tab_browse] + !$EXP[lm_folders] + $EXP[lm_not_grouped]"
+BY_DATE = "String.StartsWith(Skin.String(music_sort),date)"
+HEADS = {
+    "video": Head(group=310, default=302, below=BELOW_VIDEO, remember_bar="$EXP[lm_header_to_bar]",
+                  sets=always(Chip(301, "icon", "$VAR[LM_LibraryName]", PICKER, "$VAR[LM_LibraryIcon]", then=TO_SHEET),
+                              Chip(302, "plain", "$VAR[LM_TabName]", "SetProperty(lm.sheet,tab,home)", then=TO_SHEET),
+                              Chip(303, "icon", "$VAR[LM_FilterName]", "LexMedia(filters)", "lexmedia/icons/FilterAlt.png", SORTABLE_VIDEO, "$VAR[LM_FilterTint]"),
+                              Chip(304, "icon", "$VAR[LM_SortName]", "SetProperty(lm.sheet,sort,home)", "$VAR[LM_SortIcon]", SORTABLE_VIDEO, then=TO_SHEET),
+                              Chip(305, "icon", "$VAR[LM_GroupingName]", "SetProperty(lm.sheet,grouping,home)", "lexmedia/icons/Category.png", "$EXP[lm_tab_browse]", then=TO_SHEET)),
+                  buttons=(Button(306, "Shuffle", "LexMedia(shuffle,library)"),
+                           Button(307, "MoreVert", "SetProperty(lm.sheet,more,home)", TO_SHEET))),
+    "music": Head(group=519, default=512, below=BELOW_MUSIC,
+                  sets=always(Chip(511, "icon", "$LOCALIZE[31412]", "LexMedia(music_sheet,library)", "lexmedia/icons/MusicNote.png"),
+                              Chip(512, "plain", "$VAR[LM_MusicTabName]", "LexMedia(music_sheet,tab)"),
+                              Chip(513, "icon", "$LOCALIZE[31401]", "LexMedia(music_sheet,sort)", "$VAR[LM_SortIcon]", f"!{BY_DATE} + ![$EXP[lm_music_plist]]"),
+                              Chip(510, "icon", "$LOCALIZE[31402]", "LexMedia(music_sheet,sort)", "$VAR[LM_SortIcon]", f"{BY_DATE} + ![$EXP[lm_music_plist]]")),
+                  buttons=(Button(514, "Shuffle", "LexMedia(music_all)"), Button(515, "MoreVert", "LexMedia(music_sheet,more)"))),
+    "radio": Head(group=529, default=521, below=BELOW_RADIO,
+                  sets=always(Chip(521, "icon", "$LOCALIZE[31411]", "LexMedia(music_sheet,library)", "lexmedia/icons/Radio.png"),
+                              Chip(522, "icon", "$VAR[LM_RadioSortName]", "LexMedia(music_sheet,radio_sort)", "$VAR[LM_RadioSortIcon]")),
+                  buttons=(Button(523, "Dashboard", "LexMedia(radio_view,50)", rest="$VAR[LM_RadioTint_523]"),
+                           Button(520, "SetListAll", "LexMedia(radio_view,51)", rest="$VAR[LM_RadioTint_520]"))),
+    "page": Head(name="$INFO[Window(home).Property(lm.p.name)]", below="SetFocus($VAR[LM_Below_back])",
+                 back=Back(click="SetProperty(lm.row,$VAR[LM_PageTop],home)", then="SetFocus(9990)", focus="SetProperty(lm.row,$VAR[LM_ArrowRow],home)"),
+                 tap=(("$EXP[lm_below_hero]", "SetFocus(802)"),)),
+    "editor": Head(name="$LOCALIZE[31287]", back=Back(), below="SetFocus($VAR[LM_Below_editor])", remember_bar="$EXP[lm_editor_to_bar]",
+                   buttons=(Button(1401, "Check", "LexMedia(edit_save)", busy="!String.IsEmpty(Window(home).Property(lm.ed.saving))",
+                                   enabled="!String.IsEmpty(Window(home).Property(lm.ed.dirty)) + String.IsEmpty(Window(home).Property(lm.ed.saving))"),)),
+    "playlist": Head(name="$INFO[Window(home).Property(lm.pl.name)]", back=Back(), below="SetFocus($VAR[LM_PlaylistButton])"),
+    "search": Head(below="SetFocus($VAR[LM_Below_search])", left="2", up="2", right="noop", before_pill="3", remember_bar="$EXP[lm_search_to_bar]",
+                   leave="SetProperty(lm.before.bar,2,home)", leave_when="$EXP[lm_search_to_bar]", waits=(("true", "ClearProperty(lm.menu,home)"),))}
 
 
 SHEET_LIBRARIES = {701: (31951, "$EXP[lm_lib_cartoons]", "LexMedia(opened,cartoons)", "noop", "hide_cartoons"),
@@ -153,7 +193,40 @@ def library_sheet_rows(digits):
     return [(row, *SHEET_LIBRARIES[row], ids[at - 1] if at else "noop", ids[at + 1] if at + 1 < len(ids) else "noop") for at, row in enumerate(ids)]
 
 
-NAMES = {"library_sheet_rows": library_sheet_rows, "HEAD_KINDS": tuple(HEAD_CHIPS), "HEAD_CHIPS": HEAD_CHIPS, "HEAD_BUTTONS": HEAD_BUTTONS, "HEAD_GROUPS": HEAD_GROUPS, "HEAD_DOWN": HEAD_DOWN, "HEAD_BELOW": HEAD_BELOW,"PAGE_WAYS": page_ways(), "BY_TITLE": any_library("[String.IsEmpty(Skin.String(sort_%s)) | String.IsEqual(Skin.String(sort_%s),sorttitle)]"),
+CLOSE_SHEET = "Dialog.Close(1142)"
+ZONE, CITY = "Window(home).Property(lm.clock.zone)", "Window(home).Property(lm.clock.city)"
+NO_WEATHER, NO_WEATHER_ADDONS = "String.IsEmpty(Window(home).Property(lm.clock.weather))", "String.IsEmpty(Window(home).Property(lm.clock.addons))"  # none in use, none installed
+
+
+class ClockRow(NamedTuple):
+    """A row of the menu of the pill in the header. on: when its switch is on. close: CLOSE_SHEET for a row that opens something else, or the sheet stays and shows
+    the new state. asks: for a row that leaves the window."""
+    id: int
+    label: str
+    shown: str
+    click: str
+    on: str = ""
+    value: str = ""
+    close: str = "noop"
+    then: str = "noop"
+    asks: str = "false"
+
+
+LEAVE_ASKS, WEATHER_ON = "$EXP[lm_leave_asks]", "Skin.Reset(no_weather)"
+# (the caption of the settings above the rows, the rows). Only Kodi itself may change the weather add-on in use: it ends when the helper does while the pill is drawn.
+# Its choice does not open while none is installed; the helper opens Kodi's page then. WEATHER_ON comes last because Kodi writes its settings to the disk with it.
+CLOCK_MENU = (
+    ("clock", (ClockRow(871, "$LOCALIZE[31191]", "true", "Skin.ToggleSetting(no_clock)", on="!Skin.HasSetting(no_clock)"),
+               ClockRow(872, "$LOCALIZE[14107]", "true", "LexMedia(clock_hours)", value="$VAR[LM_ClockHours]"),
+               ClockRow(873, "$LOCALIZE[31192]", f"!String.IsEmpty({ZONE})", "LexMedia(clock_zone)", value=f"$INFO[{ZONE}]", close=CLOSE_SHEET, asks=LEAVE_ASKS))),
+    ("weather", (ClockRow(874, "$LOCALIZE[31195]", f"!{NO_WEATHER}", "Skin.ToggleSetting(no_weather)", on="!Skin.HasSetting(no_weather)"),
+                 ClockRow(875, "$LOCALIZE[14105]", f"!{NO_WEATHER}", "LexMedia(clock_unit)", value="$INFO[System.TemperatureUnits]"),
+                 ClockRow(876, "$LOCALIZE[31196]", f"!String.IsEmpty({CITY})", "LexMedia(weather_settings)", close=CLOSE_SHEET),
+                 ClockRow(877, "$LOCALIZE[31197]", f"{NO_WEATHER} + !{NO_WEATHER_ADDONS}", "Addon.Default.Set(xbmc.python.weather)", close=CLOSE_SHEET, then=WEATHER_ON),
+                 ClockRow(878, "$LOCALIZE[31197]", f"{NO_WEATHER} + {NO_WEATHER_ADDONS}", "LexMedia(weather_add)", close=CLOSE_SHEET, then=WEATHER_ON, asks=LEAVE_ASKS))))
+
+
+NAMES = {"HERO_TOP": HERO_TOP, "CLOCK_MENU": CLOCK_MENU, "UNDER_HEADER": UNDER_HEADER, "hero_slides": hero_slides, "GRID_SLID": f"[{grid_slid('person', 910)} | {grid_slid('set', 920)}]", "ROWS_OUT": ROWS_OUT, "library_sheet_rows": library_sheet_rows, "PAGE_WAYS": page_ways(), "BY_TITLE": any_library("[String.IsEmpty(Skin.String(sort_%s)) | String.IsEqual(Skin.String(sort_%s),sorttitle)]"),
          "LIBRARY_LIST": any_library("[String.IsEqual(Skin.String(view_%s),list) | [String.IsEmpty(Skin.String(view_%s)) + Skin.HasSetting(library_list)]]"),
          "FILLED_LISTS": FILLED_LISTS,
          "SORTED": any_library("!String.IsEmpty(Skin.String(sort_%s))"),
@@ -229,8 +302,8 @@ def shape_textures(px):
     put["mask_pl_square"] = shapes.rounded(px(90), px(90), px(8))
     put["pill28"] = shapes.rounded(px(28), px(28), px(8))
     put["pill24"] = shapes.rounded(px(28), px(24), px(12))
-    put["outline"] = shapes.ring(px(60), px(56), px(28), px(1))
-    put["outline_focus"] = shapes.ring(px(60), px(56), px(28), px(2))
+    put["outline"] = shapes.ring(px(44), px(40), px(20), px(1))
+    put["outline_focus"] = shapes.ring(px(44), px(40), px(20), px(2))
     whole = shapes.rounded(px(96), px(40), px(20))
     inner = px(2)
     ringed = whole.copy()
@@ -241,7 +314,7 @@ def shape_textures(px):
         shifted = np.zeros((shape.shape[0], shape.shape[1] + px(16)))
         shifted[:, px(16):] = shape
         put[f"{name}_plain"] = shifted
-        put[f"{name}_clear"] = without_start(shifted[:, ::-1], px(32))
+        put[f"{name}_clear"] = without_start(shifted[:, ::-1], px(32) - 1)
     play = np.zeros((px(48), px(126)))
     play[:, :px(96)] = shapes.rounded(px(96), px(48), px(24))
     put["play_end"] = np.pad(without_start(play, px(48) - 1), ((px(8), px(8)), (0, 0)))

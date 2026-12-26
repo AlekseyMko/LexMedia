@@ -181,7 +181,8 @@ def test_checker_sees_a_missing_texture_and_a_dead_end(built, tmp_path):
     copy = shutil.copytree(built, tmp_path / "skin")
     (copy / "media/lexmedia/icons/Home.png").unlink()
     home = copy / "xml/Home.xml"
-    home.write_text(home.read_text().replace("<ondown>102</ondown>", "<ondown>777</ondown>"))
+    dead_end = '<control type="button" id="5298"><ondown>777</ondown></control>\n<control type="group" id="5110">'
+    home.write_text(home.read_text().replace('<control type="group" id="5110">', dead_end))
     found = "\n".join(faults(copy))
     assert "no texture lexmedia/icons/Home.png" in found
     assert "leads to 777" in found
@@ -314,11 +315,16 @@ def test_licences_travel_with_the_skin(built):
     assert (built / "licenses/noto-sans-ofl-1.1.txt").read_text().startswith("Copyright 2015 Google LLC")
 
 
-def test_home_default_focus_does_not_depend_on_a_row_with_content(built):
+def test_home_first_focus_does_not_depend_on_a_row_with_content(built):
     tree = ET.parse(built / "xml/Home.xml").getroot()
-    default = tree.find("defaultcontrol").text
-    control = tree.find(f".//control[@id='{default}']")
-    assert control.get("type") == "grouplist" and control.find("visible") is None
+    first, opened_before = "String.IsEmpty(Window(home).Property(lm.home.opened))", "!String.IsEmpty(Window(home).Property(lm.home.opened)) + "
+    opening = [(way.get("condition"), way.text[9:-1]) for way in tree.findall("onload") if way.text.startswith("SetFocus(")]
+    waits, = [to for condition, to in opening if condition == first]
+    assert all(condition == first or condition.startswith(opened_before) for condition, _ in opening)
+    header = ET.parse(built / "xml/Includes_LexMedia_Shared.xml").find("include[@name='LM_Header_home']")
+    assert "LM_Header_home" in [node.text for node in tree.iter("include")]
+    control = header.find(f"control[@id='{waits}']")
+    assert control.get("type") == "button" and control.find("visible") is None and control.find("enable") is None
 
 
 def along_the_bar(built, key, at, *true):

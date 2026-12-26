@@ -45,10 +45,10 @@ class Pages:
         self.area.builtins.append(text)
         self.open |= text == "ActivateWindow(1141)"
 
-    def starts(self, method, kind, ident):
+    def starts(self, method, kind, ident, **more):
         """A page whose reading stands still at this question: (thread, what lets it go on)."""
         gate = self.holds(method)
-        thread = Thread(target=self.module.open_page, args=(kind, ident))
+        thread = Thread(target=self.module.open_page, args=(kind, ident), kwargs=more)
         thread.start()
         assert self.asked[method].wait(5)
         return thread, gate

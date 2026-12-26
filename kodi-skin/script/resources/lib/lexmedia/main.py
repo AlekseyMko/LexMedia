@@ -14,11 +14,13 @@ def found(attribute, name):
 
 
 def directory(address, handle, query):
-    page = found("PAGES", urlsplit(address).path.strip("/"))
-    items = page(dict(parse_qsl(query.lstrip("?")))) if page else []
+    page, options = found("PAGES", urlsplit(address).path.strip("/")), dict(parse_qsl(query.lstrip("?")))
+    items = page(options) if page else []
     if items is None:
         xbmcplugin.endOfDirectory(handle, succeeded=False)
         return
+    if name := options.get("title") or options.get("name"):
+        xbmcplugin.setPluginCategory(handle, name)
     xbmcplugin.addDirectoryItems(handle, items, len(items))
     xbmcplugin.endOfDirectory(handle, cacheToDisc=False)
 

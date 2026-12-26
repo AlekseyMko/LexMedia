@@ -181,7 +181,17 @@ def pushed(stack, page, focus):
     return [*stack, page]
 
 
-def page_of(kind, number):
+def page_of(kind, number, name=""):
+    """The name goes along where it is known, so that the page says it before Kodi has answered."""
     if kind not in KINDS or not number:
         return None
-    return {"kind": kind, "id": number if kind == "person" else int(number)}
+    return {"kind": kind, "id": number if kind == "person" else int(number), **({"name": name} if name else {})}
+
+
+def same_page(page, other):
+    """Whether they are one page, whatever it is called."""
+    return {**page, "name": ""} == {**{key: other.get(key) for key in page}, "name": ""}
+
+
+def name_of(page):
+    return page.get("name") or (page["id"] if page["kind"] == "person" else "")

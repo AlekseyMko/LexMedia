@@ -106,7 +106,7 @@ def language_ids(*prefixes):
 
 
 def names():
-    return collected("NAMES") | {"text": text_width, "said": said, "widest": widest, "counted_values": counted_values, "joined_values": joined_values,
+    return collected("NAMES") | {"HEADS": collected("HEADS"), "text": text_width, "said": said, "widest": widest, "counted_values": counted_values, "joined_values": joined_values,
                                  "joined_variables": joined_variables, "language_ids": language_ids, "LANGUAGES": LANGUAGES, "NO_WORDS": (0, "true"),
                                  "LANGUAGE_EXPRESSIONS": LANGUAGE_EXPRESSIONS}
 

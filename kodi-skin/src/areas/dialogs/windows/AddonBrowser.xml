@@ -7,16 +7,6 @@
 	<controls>
 		<control type="group" id="5000">
 			<include>LM_HideWhenCovered</include>
-			<control type="label">
-				<left>{{88}}</left>
-				<top>{{12}}</top>
-				<width>{{1000}}</width>
-				<height>{{48}}</height>
-				<aligny>center</aligny>
-				<font>lm_section</font>
-				<textcolor>lm_text</textcolor>
-				<label>$LOCALIZE[24001]</label>
-			</control>
 			<control type="grouplist" id="9500">
 				<left>{{88}}</left>
 				<top>{{68}}</top>
@@ -25,12 +15,12 @@
 				<orientation>horizontal</orientation>
 				<itemgap>{{8}}</itemgap>
 				<usecontrolcoords>true</usecontrolcoords>
-				<onup>noop</onup>
+				<onup>[[ARROW]]</onup>
 				<ondown>50</ondown>
 				<onleft>Action(Back)</onleft>
 				<onright>noop</onright>
 				<repeat id,label,setting="(7,25001,'general.addonforeignfilter'),(8,24999,'general.addonbrokenfilter')">
-				[[piece("switch_pill", own=True, id=id, after=5000 + id, pill=20, label="$LOCALIZE[" + str(label) + "]", on="System.GetBool(" + setting + ")", up="noop", down=50, ink="lm_text", focus_ink="$VAR[LM_FocusInk]", rest="lm_surfaceHigh", focus="$VAR[LM_FocusFill]")]]
+				[[piece("switch_pill", own=True, id=id, after=5000 + id, pill=20, label="$LOCALIZE[" + str(label) + "]", on="System.GetBool(" + setting + ")", up=ARROW, down=50, ink="lm_text", focus_ink="$VAR[LM_FocusInk]", rest="lm_surfaceHigh", focus="$VAR[LM_FocusFill]")]]
 				</repeat>
 				<repeat id,label="(9,'$LOCALIZE[24034]'),(5,'$LOCALIZE[10004]')">
 				<control type="button" id="[[id]]">
@@ -45,7 +35,7 @@
 					<texturefocus border="{{20}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/pill40.png</texturefocus>
 					<texturenofocus border="{{20}}" colordiffuse="lm_surfaceHigh">lexmedia/xml/pill40.png</texturenofocus>
 					<label>[[label]]</label>
-					<onup>noop</onup>
+					<onup>[[ARROW]]</onup>
 					<ondown>50</ondown>
 				</control>
 				</repeat>
@@ -57,6 +47,8 @@
 				<height>{{504}}</height>
 				<orientation>vertical</orientation>
 				<viewtype label="535">list</viewtype>
+				<animation effect="fade" start="100" end="0" time="0" condition="[[nothing_in(50)]]">Conditional</animation>
+				<enable>![[nothing_in(50)]]</enable>
 				<onup>9500</onup>
 			<include content="LM_DownToMiniPlayer"/>
 			<ondown>noop</ondown>
@@ -135,8 +127,15 @@
 				<textcolor>lm_textMuted</textcolor>
 				<label>$INFO[Container(50).NumItems]</label>
 			</control>
+			<include content="LM_NothingHere">
+				<param name="visible">[[nothing_in(50)]]</param>
+			</include>
 		</control>
 		<include>LM_MenuStrip</include>
+		<control type="group">
+			<include>LM_HideWhenCovered</include>
+			<include>LM_Header_addonbrowser</include>
+		</control>
 		<include content="LM_SideMenu">
 			<param name="content">5000</param>
 		</include>

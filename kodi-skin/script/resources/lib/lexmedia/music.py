@@ -191,8 +191,9 @@ def libraries_in_order(text):
     return [LIBRARIES[place] for name in order.read(text) for place in LIBRARY_PLACES[name]]
 
 
-def sheet(kind, say, sort="", station="", asleep=0, hidden=lambda flag: False, arrangement="", place=0, override=False, tab="", current="music", groups=(), manage=""):
-    """(title, rows) of a side sheet."""
+def sheet(kind, say, sort="", station="", asleep=0, hidden=lambda flag: False, arrangement="", place=0, override=False, tab="", current="music", groups=(), manage="", tracks=False):
+    """(title, rows) of a side sheet. tracks: the page is that of all tracks, which can go into the queue."""
+    queue = [row(say["next"], "QueuePlayNext", "queue:next"), row(say["add"], "PlaylistAdd", "queue:end")]
     if kind == "tab":
         return say["browse"], [row(name, choice=f"tab:{group}", chosen=group == tab) for group, name in (*groups, ("playlists", say["playlists"]))]
     if kind == "station":
@@ -217,8 +218,8 @@ def sheet(kind, say, sort="", station="", asleep=0, hidden=lambda flag: False, a
         return station, [*([row(say["about"], "Info", "page")] if station else
                            [row(say["album"], "Album", "folder"), row(say["file"], "Info", "info")]), row(say["timer"], "Timer", "open:sleep")]
     if kind == "track":
-        return "", [row(say["play"], "PlayArrow", "queue:play"), row(say["next"], "QueuePlayNext", "queue:next"), row(say["add"], "PlaylistAdd", "queue:end")]
-    rows = [row(say["refresh"], "Refresh", "refresh")]
+        return "", [row(say["play"], "PlayArrow", "queue:play"), *queue]
+    rows = [*(queue if tracks else []), row(say["refresh"], "Refresh", "refresh")]
     if kind == "more":
         rows.append(row(manage, "Edit", "run:NotifyAll(script.lexmedia,manage_libraries)"))
     return "", rows

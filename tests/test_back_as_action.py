@@ -5,13 +5,11 @@ import itertools
 import random
 import re
 import xml.etree.ElementTree as ET
-from functools import lru_cache
 
 import pytest
+from kodi_walk import asked, decided
 from test_kodi_skin_next_episode import window
-from test_listening_bar_skin import FACT
 
-from builder.assemble import without_expressions
 from builder.check import FOCUSABLE
 
 BACK_KEYS = ("browser_back", "escape", "backspace", "back")
@@ -21,22 +19,8 @@ CLOSES = ["the window closes"]
 STATES = 200
 
 
-@lru_cache(maxsize=None)
-def asked(condition):
-    names = []
-
-    def numbered(fact):
-        names.append(fact[0])
-        return f"f{len(names) - 1}_"
-    text = FACT.sub(numbered, without_expressions(condition or "true"))
-    for sign, word in (("[", "("), ("]", ")"), ("!", " not "), ("+", " and "), ("|", " or ")):
-        text = text.replace(sign, word)
-    return names, compile(text.strip(), condition or "true", "eval")
-
-
 def holds(condition, true):
-    names, text = asked(condition)
-    return eval(text, {f"f{number}_": name == "true" or name in true for number, name in enumerate(names)})  # noqa: S307 - conditions of our own skin
+    return decided(condition, lambda fact: fact == "true" or fact in true)
 
 
 class Page:

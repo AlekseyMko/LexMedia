@@ -12,6 +12,8 @@ sys.path[:0] = [str(SKIN), str(SKIN / "script/resources/lib")]
 
 from builder.areas import settings as pages  # noqa: E402
 from builder.template import SCALE
+from kodi_walk import decided
+from test_kodi_skin_next_episode import window
 
 PROPERTY = "Window(home).Property(lm.settings.{})"
 
@@ -35,17 +37,13 @@ def actions(node, tag):
 
 def holds(condition, values):
     """Whether a condition of Kodi is true with these properties of Home and settings of the skin."""
-    levels = dict(re.findall(r'<expression name="(lm_set_\d)">(.*?)</expression>', pages.level_expressions()))
-    for name, meaning in levels.items():
-        condition = condition.replace(f"$EXP[{name}]", f"[{meaning}]")
-    text = condition.replace("$EXP[lm_reduced]", "False")
-    text = re.sub(r"ControlGroup\((\d+)\)\.HasFocus", r"Control.HasFocus(\1)", text)
-    text = re.sub(r"Control\.HasFocus\((\d+)\)", lambda found: str(values.get("focus") == found[1]), text)
-    text = re.sub(r"String\.IsEqual\(((?:Skin\.String|Window\(home\)\.Property)\([\w.]+\)),([^)]*)\)", lambda found: str(values.get(found[1], "") == found[2]), text)
-    text = re.sub(r"String\.IsEmpty\(((?:Skin\.String|Window\(home\)\.Property)\([\w.]+\))\)", lambda found: str(not values.get(found[1])), text)
-    for sign, word in (("!", " not "), ("[", "("), ("]", ")"), ("|", " or "), ("+", " and "), ("true", "True")):
-        text = text.replace(sign, word)
-    return eval(text.strip(), {"__builtins__": {}})
+    def fact(one):
+        if focus := re.fullmatch(r"Control(?:\.HasFocus\((\d+)\)|Group\((\d+)\)\.HasFocus)", one):
+            return values.get("focus", "") in focus.groups()
+        if text := re.fullmatch(r"String\.Is(?:Empty|Equal)\(((?:Skin\.String|Window\(home\)\.Property)\([\w.]+\)),?(.*)\)", one):
+            return values.get(text[1], "") == text[2]
+        return {"true": True, "false": False}[one]
+    return decided(condition, fact)
 
 
 def focused(button, values):
@@ -155,8 +153,20 @@ def test_right_does_nothing_on_a_switch_and_on_a_value(drawn):
                 assert actions(control(drawn, row["control"]), "onright") == ["noop"], row["id"]
 
 
-def test_right_opens_every_row_of_advanced_as_ok_does(drawn):
+def test_advanced_has_a_switch_for_the_entry_of_the_parent_folder(drawn):
+    """In a group of its own below the pages of Kodi, in Kodi's words, and showing what Kodi has, wherever that was set."""
     rows = pages.page_rows("advanced")
+    switch, = (row for row in rows if row["shape"] == "switch")
+    assert switch is rows[-1] and pages.positions(rows)[-2:] == ["last", "only"] and switch["section"] != rows[-2]["section"]
+    assert not {"title", "heading"} & switch.keys(), "no text of ours"
+    button = control(drawn, switch["control"])
+    assert (button.get("type"), button.findtext("label"), button.findtext("selected")) == ("radiobutton", "$LOCALIZE[13306]", "System.GetBool(filelists.showparentdiritems)")
+    assert pressed(button, "onclick", {PROPERTY.format("way"): "1"}) == ["LexMedia(parent_items)"] and actions(button, "onright") == ["noop"]
+    assert pages.kodi_window(switch) == pages.beside(switch) == ""
+
+
+def test_right_opens_every_page_of_advanced_as_ok_does(drawn):
+    rows = [row for row in pages.page_rows("advanced") if row["shape"] == "page"]
     assert "advanced_coreelec" in [row["id"] for row in rows]
     for row in rows:
         button = control(drawn, row["control"])
@@ -198,7 +208,7 @@ def test_the_rows_of_appearance():
         1: ["Design", "Eigene Farben", "Animationen und Effekte"],
         2: ["Anzeigen als", "Kartengröße", "Kartenabstand", "Bildmaterial für Episoden", "Episodennummern", "Spoiler verbergen", "Gesehen-Markierungen", "Vollständige Karten auf TV"],
         3: ["Beim Fortsetzen eines Titels", "Bei Auswahl einer Episode", "Startseitenreihen zusammenfassen", "Server kennzeichnen"],
-        4: ["Schnelle Navigation", "Anzahl ungesehener Elemente"], 5: ["Favoriten zuerst öffnen"]}
+        4: ["Schnelle Navigation", "Uhr", "Wetter", "Anzahl ungesehener Elemente"], 5: ["Favoriten zuerst öffnen"]}
     explained = {row["title"]["de"] for row in rows if pages.help_name(row)}
     assert explained == {"Spoiler verbergen", "Vollständige Karten auf TV", "Startseitenreihen zusammenfassen", "Server kennzeichnen", "Anzahl ungesehener Elemente", "Schnelle Navigation",
                          "Favoriten zuerst öffnen"}
@@ -224,16 +234,26 @@ def test_numbers_do_not_repeat(drawn):
 
 def test_kodi_has_room_for_the_variables_of_the_settings(skin_built):
     """Kodi 21 keeps 2499 variables of all windows together, each window counts its own. Beyond that texts are empty and colours wrong."""
-    used = set(re.findall(r"\$VAR\[(\w+)", pages.surface_xml()))
+    beside = {name for page in ("settings", "settings_page") for name in re.findall(r"\$VAR\[(\w+)", pages.HEADS[page].name)}
+    assert beside == {"LM_SettingsTitle"}, "one name for all pages"
+    used = set(re.findall(r"\$VAR\[(\w+)", pages.surface_xml())) | beside
     assert len(used) < 90, (len(used), sorted(used))
 
 
-def test_no_window_of_the_settings_has_the_round_back_button(skin_built):
-    files = [skin_built / "xml" / "Settings.xml", skin_built / "xml" / "Includes_LexMedia_Settings.xml", *(skin_built / "xml").glob("Custom_11[67]?_LexMediaSettings*.xml")]
-    assert len(files) == 9
+def test_every_page_of_the_settings_below_the_first_has_the_arrow_back(skin_built, drawn):
+    files = ["Settings.xml", *(file.name for file in (skin_built / "xml").glob("Custom_11[67]?_LexMediaSettings*.xml"))]
+    assert len(files) == 8
     for file in files:
-        text = file.read_text()
-        assert "LM_BackButton" not in text and "9980" not in text and "9990" not in text, file.name
+        root = window(skin_built, file)
+        parents = {child: parent for parent in root.iter() for child in parent}
+        arrow, = (one for one in root.iter("control") if one.get("id") == "9980")
+        conditions = []
+        while (arrow := parents.get(arrow)) is not None:
+            conditions += [arrow.findtext("visible")] if arrow.tag == "control" and arrow.find("visible") is not None else []
+        for page, (level, _, _) in pages.tree().items():
+            values = focused(control(drawn, pages.page_rows(page)[0]["control"]), {})
+            assert all(holds(condition, values) for condition in conditions) == (level > 0), (file, page)
+        assert "9990" not in {one.text for one in root.iter() if one.get("condition") is None}, "Back needs no step of its own here"
 
 
 def test_kodis_settings_make_room_for_the_player_bar(skin_built):
@@ -332,7 +352,8 @@ def test_the_pointer_over_nothing_does_not_lose_the_row():
         assert actions(below, "onclick") == [f"SetFocus({pages.LIST})"] and actions(below, "onfocus") == [pages.FOLD_MENU]
         default = group.find("defaultcontrol")
         assert (default.text, default.get("always")) == (str(pages.WAY_IN), "true") and group.find("control").get("id") == str(pages.WAY_IN)
-        opened = [node.text for node in window.findall("onload") if node.get("condition") == f"Control.HasFocus({pages.CATCHER}) | ControlGroup(9000).HasFocus"]
+        beside = " | ".join(f"Control.HasFocus({number})" for number in (pages.CATCHER, 9980, 5291, 5290, 5292))
+        opened = [node.text for node in window.findall("onload") if node.get("condition") == f"{beside} | ControlGroup(9000).HasFocus"]
         top = pages.page_rows(page)[0]
         first = pages.list_of(page) if top.get("visible") else top["control"]
         assert opened == [f"SetFocus({pages.LIST if page == 'hub' else first})"], "a window that opens has a row with the focus"
@@ -474,13 +495,30 @@ def test_kodis_settings_stand_where_our_own_pages_do(skin_built):
 def test_the_copy_of_advanced_has_the_rows_of_the_page(skin_built):
     window = ET.parse(skin_built / "xml/SettingsCategory.xml").getroot()
     copy = next(group for group in window.iter("control") if group.findtext("left") == f"{-pages.STEP * 1.5:g}")
-    shown = [row.find("control[@type='label']").findtext("label") for row in copy.find("control[@type='grouplist']").findall("control")]
-    assert shown == [pages.text_label(row["title"]) for row in pages.page_rows("advanced")]
+    drawn_rows = copy.find("control[@type='grouplist']").findall("control")
+    labels = [row.findtext("control[@type='label']/label") for row in drawn_rows]
+    rows = pages.page_rows("advanced")
+    assert [label for label in labels if label] == [pages.label_of(row) for row in rows]
+    height = lambda row: float(row.findtext("height")) / SCALE
+    tops = [sum(map(height, drawn_rows[:number])) for number, label in enumerate(labels) if label]
+    page = control(surface(), pages.list_of("advanced")).findall("control")
+    wanted = [sum(map(height, page[:number])) for number, one in enumerate(page) if one.find("control/label") is not None]
+    assert tops == pytest.approx(wanted), "each stands where it stands on the page"
+
+
+def test_the_switch_in_the_copy_of_advanced_shows_what_kodi_has(skin_built):
+    window = ET.parse(skin_built / "xml/SettingsCategory.xml").getroot()
+    copy = next(group for group in window.iter("control") if group.findtext("left") == f"{-pages.STEP * 1.5:g}")
+    switch = copy.find("control[@type='grouplist']").findall("control")[-1]
+    state = "System.GetBool(filelists.showparentdiritems)"
+    pictures = {one.findtext("texture"): one.findtext("visible") for one in switch.findall("control[@type='image']")}
+    assert {name: when for name, when in pictures.items() if "switch_" in name} == {"lexmedia/xml/dialogs/switch_on.png": state, "lexmedia/xml/dialogs/switch_off.png": f"![{state}]"}
+    assert "lexmedia/icons/SetChevronRight.png" not in pictures
 
 
 def test_left_and_back_let_a_page_of_kodi_glide_away_before_it_closes(skin_out):
     window = ET.parse(skin_out / "skin.lexmedia/xml/SettingsCategory.xml").getroot()
-    assert actions(control(window, 5), "onleft") == actions(control(window, 5), "onback") == ["ClearProperty(lm.settings.inside,home)", "3"]
+    assert actions(control(window, 5), "onleft") == actions(control(window, 5), "onback") == ["9601"]
     for number in (10, 20):
         for tag in ("onleft", "onback"):
             assert "NotifyAll(script.lexmedia,leave_kodi)" in actions(control(window, number), tag) and actions(control(window, number), tag)[-1] == str(pages.LEAVE)

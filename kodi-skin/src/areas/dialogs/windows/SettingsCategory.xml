@@ -2,13 +2,15 @@
 <window>
 	<defaultcontrol>3</defaultcontrol>
 	<backgroundcolor>lm_background</backgroundcolor>
-	[[kodi_back_to_place()]]
+	[[kodi_opens()]]
 	<onunload>ClearProperty(lm.settings.through,home)</onunload>
 	<onunload>ClearProperty(lm.settings.leaving,home)</onunload>
+	<onunload>[[FORGET_CATEGORY]]</onunload>
 	<set name="low" value="POWER_TOP - 8"/>
 	<set name="rows" value="low - settings_top"/>
 	<set name="above" value="settings_top - group_title - settings_gap"/>
 	<controls>
+		[[kodi_catcher()]]
 		<control type="group" id="5000">
 			<control type="group">
 				<description>One surface as on our own pages: the page this one was opened from, the categories, the settings of the chosen category, what Kodi says about a setting.</description>
@@ -27,7 +29,8 @@
 						<height>{{rows}}</height>
 						<itemgap>{{-OUTER}}</itemgap>
 						<orientation>vertical</orientation>
-						<onup>noop</onup>
+						<onup>[[FORGET_INSIDE]]</onup>
+						<onup>[[ARROW]]</onup>
 						<ondown>20</ondown>
 						<control type="grouplist" id="3">
 							<description>categories</description>
@@ -40,7 +43,8 @@
 							<onright>SetProperty(lm.settings.category,$ESCINFO[System.CurrentControl],home)</onright>
 							<onright>SetProperty(lm.settings.inside,1,home)</onright>
 							<onright>5</onright>
-							<onup>noop</onup>
+							<onup>[[FORGET_INSIDE]]</onup>
+							<onup>[[ARROW]]</onup>
 							<ondown>20</ondown>
 						</control>
 						[[notch(0, 0, COLUMN, "bottom", ident=9311)]]
@@ -67,6 +71,7 @@
 							<aligny>center</aligny>
 							<onclick>SettingsLevelChange</onclick>
 							<onclick>LexMedia(kodi_pages)</onclick>
+							<onclick>[[FORGET_CATEGORY]]</onclick>
 							<texturefocus border="{{20}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/st_row_only.png</texturefocus>
 							<texturenofocus border="{{20}}" colordiffuse="lm_surface">lexmedia/xml/st_row_only.png</texturenofocus>
 							<radioposx>{{14}}</radioposx>
@@ -87,10 +92,11 @@
 					</control>
 					</control>
 					[[kodi_still()]]
-					[[kodi_title(0)]]
+					[[strip()]]
 				</control>
 				[[kodi_leave_button()]]
 				<control type="button" id="10">
+					[[kodi_note_category()]]
 					[[kodi_leave()]]
 					<description>a category</description>
 					<width>{{COLUMN}}</width>
@@ -123,17 +129,15 @@
 						<itemgap>{{settings_gap}}</itemgap>
 						<include content="LM_PlayerScroll"><param name="when">ControlGroup(5).HasFocus + Integer.IsGreater(Container(5).Position,7)</param></include>
 						<animation effect="slide" end="0,{{group_title + settings_gap}}" time="[[SCROLL_MS]]" tween="cubic" easing="out" condition="Container(5).HasPrevious">Conditional</animation>
-						<onback>ClearProperty(lm.settings.inside,home)</onback>
-						<onback>3</onback>
+						<onback>[[KODI_UP]]</onback>
 						<scrolltime tween="cubic" easing="out">[[SCROLL_MS]]</scrolltime>
-						<onleft>ClearProperty(lm.settings.inside,home)</onleft>
-						<onleft>3</onleft>
+						<onleft>[[KODI_UP]]</onleft>
 						<onright>noop</onright>
-						<onup>noop</onup>
+						<onup>[[ARROW]]</onup>
 						<include content="LM_DownToMiniPlayer"/>
 						<ondown>noop</ondown>
 					</control>
-					[[kodi_title(1)]]
+					[[kodi_strip()]]
 				</control>
 				[[piece("settings", h=settings_row, radius=20, rest="lm_surface", w=COLUMN, native=True)]]
 				<control type="textbox" id="6">
@@ -148,7 +152,13 @@
 				</control>
 			</control>
 		</control>
+		<control type="label" id="2">
+			<description>Kodi writes the name of the page here, and the header reads it</description>
+			<visible>false</visible>
+		</control>
+		[[kodi_way_up()]]
 		<include>LM_MenuStrip</include>
+		<include>LM_Header_kodi_settings</include>
 		<include content="LM_SideMenu">
 			<param name="content">5000</param>
 		</include>

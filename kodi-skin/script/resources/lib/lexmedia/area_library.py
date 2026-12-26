@@ -22,7 +22,7 @@ from .text import natural, quoted, without_prefix
 
 PAGE, SEARCH, LIBRARY = 1141, 1107, 1140
 DATA = "special://profile/addon_data/script.lexmedia/"
-PLOT_WIDTH, NAME_WIDTH, SIDE_WIDTH = 720, 720, 720
+PLOT_WIDTH, SIDE_WIDTH = 720, 720
 STRETCH = 1.032
 CARD = {"rail": {"1": 170.67, "2": 264, "3": 264, "4": 264, "5": 357.33}, "wide": {"1": 177.33, "2": 274, "3": 274, "4": 274, "5": 370.67}}
 CARD_STRETCH = 1.015
@@ -30,8 +30,8 @@ SEASONS = 30
 WAIT_STEPS, WAIT_STEP_MS = 60, 25
 REPEAT_GAP_MS = 120
 FIRST_REPEAT_MS = (400, 950)
-PAGE_FIELDS = ("logo", "fanart", "info", "score", "critics", "plot", "plot.cut", "plot.whole", "plot.count", "picture", "sound", "words", "trailer", "file",
-               "watched", "similar", "cast", "facts", "poster", "role", "count", "row", "titles", "shows", "part", "name", "name.lines", "play", "started",
+PAGE_FIELDS = ("fanart", "info", "score", "critics", "plot", "plot.cut", "plot.whole", "plot.count", "picture", "sound", "words", "trailer", "file",
+               "watched", "similar", "cast", "facts", "poster", "role", "count", "row", "titles", "shows", "part", "play", "started",
                "failed", "retry", "set", "set.name", "empty", "loaded")
 BRIEF = ["title", "year", "genre", "art", "playcount", "resume", "director", "set", "file", "runtime"]
 MOVIE = [*BRIEF, "setid", "mpaa", "ratings", "plot", "streamdetails", "studio", "trailer", "cast"]
@@ -345,7 +345,7 @@ def open_row(at):
         write_tree(name)
         xbmc.executebuiltin(f"SetFocus(55,{at},absolute)")
     elif item.get("type") in ("movie", "episode") and item.get("id"):
-        open_page(item["type"], str(item["id"]))
+        open_page(item["type"], str(item["id"]), name=page_name(item))
     else:
         xbmc.executebuiltin(f'PlayMedia({quoted(row["path"])})')
 
@@ -436,10 +436,10 @@ def instead(address):
     xbmc.executebuiltin("ReplaceWindow(1140)")
 
 
-def info(kind, ident):
+def info(kind, ident, name=""):
     """Kodi's own information dialog of a title of the library gives way to its page."""
     xbmc.executebuiltin("Dialog.Close(movieinformation,true)", True)
-    open_page(kind, ident)
+    open_page(kind, ident, name=name)
 
 
 def open_library(name):
@@ -553,26 +553,31 @@ def once(act):
         put("hold", "")
 
 
-def open_season(ident):
+def open_season(ident, name=""):
     season = details("season", ident)
     if season.get("tvshowid"):
-        open_page("tvshow", season["tvshowid"], season=season["season"])
+        open_page("tvshow", season["tvshowid"], season=season["season"], name=name)
 
 
-def card_action(kind, ident, what):
+def page_name(item):
+    """What the page of a film or an episode is called: that of an episode has the name of its show."""
+    return item.get("showtitle", "") if item["type"] == "episode" else item.get("title", "")
+
+
+def card_action(kind, ident, what, name=""):
     if kind == "season":
-        open_season(number(ident))
+        open_season(number(ident), name)
         return
     details = kind == "episode" and skin_string("episode_details") == "details"
     if what == "open" or details or what == "continue" and skin_string("continue_details") == "details":
-        open_page(kind, ident)
+        open_page(kind, ident, name=name)
     else:
         play_title(kind, number(ident), True)
 
 
-def ok(kind="", ident="", what="open"):
+def ok(kind="", ident="", what="open", name=""):
     """A card: opens or plays its title. The item menu has the Menu key, the right click and the three dots."""
-    once(lambda: card_action(kind, ident, what))
+    once(lambda: card_action(kind, ident, what, name))
 
 
 def episode_target(ident):
@@ -729,18 +734,21 @@ def page_is_open():
     return xbmc.getCondVisibility(f"Window.IsActive({PAGE})")
 
 
-def open_page(kind, ident, role="", season=None, episode=None):
-    """The page of a show opens on the asked season and episode whatever lies below; the pile does not keep them, so coming back lands as usual."""
-    page = titles.page_of(kind, ident)
+def open_page(kind, ident, role="", season=None, episode=None, name=""):
+    """The page of a show opens on the asked season and episode whatever lies below; the pile does not keep them, so coming back lands as usual.
+    name: what the page is called, as far as the row that opens it knows; for an episode the name of its show."""
+    page = titles.page_of(kind, ident, name)
     if page is None:
         return
     if role:
         page["role"] = role
     with PAGE_LOCK:
         under = stack() if page_is_open() else []
-        open_already = bool(under) and {key: under[-1].get(key) for key in page} == page
+        open_already = bool(under) and titles.same_page(page, under[-1])
         if open_already and season is None:
             return
+        if open_already:
+            page = {**page, "name": titles.name_of(under[-1]) or name}
         if not under:
             put("from", "home" if xbmc.getCondVisibility("Window.IsActive(home)") else "search" if search_open() else "library")
         if not open_already:
@@ -775,14 +783,24 @@ def show(asked, page, opens, focus=None):
             clear_page(page, write)
             now(xbmc.executebuiltin, f"ActivateWindow({PAGE})")
         describe(page, write)
+        now(keep_name)
         give_focus(page, focus, now)
         now(xbmc.executebuiltin, "ClearProperty(lm.p.loading,home)")
 
 
 def clear_page(page, put):
+    """Only the name stays, or comes, while the page is read."""
     for name in PAGE_FIELDS:
         put(f"p.{name}", "")
+    put("p.name", titles.name_of(page))
     put("p.kind", page["kind"])
+
+
+def keep_name():
+    """What Kodi calls the page on top of the pile stays with it, for the way back to it."""
+    held, name = stack(), place("p.name")
+    if held and name and name != titles.name_of(held[-1]):
+        keep_pages(json.dumps([*held[:-1], {**held[-1], "name": name}]))
 
 
 def back(_=""):
@@ -916,9 +934,6 @@ def describe(page, put):
 
 def describe_text(name, plot, faces, put, width=PLOT_WIDTH):
     put("p.name", name)
-    lines, _ = wrap.cut(faces["Bold"], name, 32, NAME_WIDTH, 3)
-    put("p.name.lines", "[CR]".join(lines))
-    put("p.name.count", len(lines))
     lines, missing = wrap.cut(faces["Regular"], plot, 14, width, 3, STRETCH)
     put("p.plot", "[CR]".join(lines))
     put("p.plot.count", len(lines))
@@ -929,7 +944,6 @@ def describe_text(name, plot, faces, put, width=PLOT_WIDTH):
 def describe_title(item, say, faces, put):
     art = item.get("art", {})
     describe_text(item["title"], item.get("plot", ""), faces, put)
-    put("p.logo", art.get("clearlogo"))
     put("p.fanart", art.get("fanart"))
     put("p.info", titles.info_line(item, say))
     score, critics = titles.scores(item)
@@ -990,7 +1004,7 @@ def describe_episode(page, say, faces, put):
         return
     art = item["art"]
     shown = {**item, "title": item["showtitle"], "genre": [],
-             "art": {"clearlogo": art.get("tvshow.clearlogo"), "fanart": art.get("thumb") or art.get("tvshow.fanart")}}
+             "art": {"fanart": art.get("thumb") or art.get("tvshow.fanart")}}
     describe_title(shown, say, faces, put)
     put("p.part", item["title"])
     place_in_show = titles.episode_code(item["season"], item["episode"], kodi.spoken())
@@ -1290,7 +1304,7 @@ def act(entry, item, kind, ident):
         kodi.call(*menu.forget_call(kind, ident))
         changed()
     elif entry == "series":
-        open_page("tvshow", item["tvshowid"])
+        open_page("tvshow", item["tvshowid"], name=item.get("showtitle", ""))
     elif entry == "trailer":
         xbmc.executebuiltin(f'PlayMedia({quoted(item["trailer"])})')
     elif entry == "file":
@@ -1699,6 +1713,7 @@ def playlist_write_page():
     kodi.write_rows("pl", [{**row, "stamp": stamp} for row in rows], ("name", "subtitle", "thumb", "file", "kind", "ident", "stamp", "turn"))
     put("pl.page", page)
     kodi.home().setProperty("lm.pl.count", str(len(whole)))
+    put("pl.facts", playlists.facts(len(whole), bool(place("pl.smart")), bool(place("pl.music")), kodi.spoken()))
     return rows, stamp, len(whole)
 
 
@@ -1871,15 +1886,21 @@ def playlist_reload_edit(entries, row=None, arrow=""):
     return PLAYLIST_EDIT is not None
 
 
+def dots_sheet_closed():
+    """Edit and Delete are chosen in the sheet behind the dots. Their question and the way back are for the page below it."""
+    wait_for("!Window.IsVisible(1142)", 40)
+
+
 def playlist_edit(how=""):
     global PLAYLIST_EDIT
     if place("pl.edit"):
         PLAYLIST_EDIT = None
         put("pl.edit", "")
         target = 1303 if how == "back" else 1301
-        wait_for("Control.IsVisible(1301) + Control.IsEnabled(1303)")
+        wait_for(f"Control.IsVisible({target}0)")  # the group of the button: Kodi asks only for its own visibility
         xbmc.executebuiltin(f"SetFocus({target})")
     else:
+        dots_sheet_closed()
         path = place("pl.file")
         target = playlist_target(path)
         if target is None:
@@ -1966,6 +1987,7 @@ def playlist_delete_file(path, name):
 
 
 def playlist_delete(_=""):
+    dots_sheet_closed()
     if not playlist_delete_file(place("pl.file"), place("pl.name")):
         return
     put("pl.edit", "")
@@ -2312,7 +2334,7 @@ def music_place(item, say):
     return " • ".join(part for part in (", ".join(item.get("artist", [])), item.get("album", ""), say["lib_music"]) if part)
 
 
-RESULT = ("name", "facts", "head", "first", "plot", "shape", "icon", "where", "kind", "ident", "thumb", "count", "digits", "seen", "played")
+RESULT = ("name", "facts", "head", "first", "plot", "shape", "icon", "where", "kind", "ident", "thumb", "count", "digits", "seen", "played", "page")
 
 
 def find(moment=""):
@@ -2379,7 +2401,7 @@ def show_results(raw, reuse=False):
         left = item.get("episode", 0) - item.get("watchedepisodes", 0) if kind == "shows" and not flag("hide_unwatched_count") else 0
         unseen = (str(left), str(min(3, len(str(left))))) if left > 0 else ("", "")
         values = (label, " • ".join(part for part in facts if part), heads[kind] if first and len(present) > 1 and not only else "", "1" if row == 0 else "", "[CR]".join(lines), shape, icon,
-                  where, kind_of_page, str(ident), picture, *unseen, *result_marks(item))
+                  where, kind_of_page, str(ident), picture, *unseen, *result_marks(item), item["showtitle"] if kind == "episodes" else label)
         rows.append(dict(zip(RESULT, values)))
     if typed_text() != raw or not search_active() or search_key(query) != key:
         if stale:
@@ -2408,11 +2430,12 @@ def result_property(row, name):
 def result(row):
     kind, ident = result_property(row, "kind"), result_property(row, "ident")
     put("return", "1")
+    page = result_property(row, "page")
     if kind in ("movie", "tvshow", "person"):
-        open_page(kind, ident)
+        open_page(kind, ident, name=page)
     elif kind == "episode":
         if skin_string("episode_details") == "details":
-            open_page(kind, ident)
+            open_page(kind, ident, name=page)
         else:
             play_title(kind, number(ident), True)
     elif kind == "song":

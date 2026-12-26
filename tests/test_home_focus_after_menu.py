@@ -14,6 +14,7 @@ NOT_LISTED = "String.IsEmpty(Window(home).Property(lm.continue.listed))"
 NO_ALBUMS = "String.IsEmpty(Window(home).Property(lm.albums))"
 ALBUMS_KNOWN = "String.IsEqual(Window(home).Property(lm.albums.listed),1)"
 RADIO = "PVR.HasRadioChannels"
+ALL_HIDDEN = tuple(f"Skin.HasSetting(hide_{name})" for name in ("cartoons", "movies", "music", "radio", "series"))
 MENU = "String.IsEqual(Window(home).Property(lm.menu),open)"
 
 
@@ -44,9 +45,15 @@ def done(skin_built, *true):
 
 
 def value(skin_built, area, name, *true):
-    """What a variable of the includes of an area says, None for nothing."""
-    found = ET.parse(skin_built / f"xml/Includes_LexMedia_{area}.xml").find(f"variable[@name='{name}']")
-    return next((place.text for place in found.findall("value") if holds(place.get("condition") or "true", "true", *true)), None)
+    """What a variable of the includes of an area says, through the variables of the area that it names, None for nothing."""
+    includes = ET.parse(skin_built / f"xml/Includes_LexMedia_{area}.xml")
+    while (found := includes.find(f"variable[@name='{name}']")) is not None:
+        said = next((place.text for place in found.findall("value") if holds(place.get("condition") or "true", "true", *true)), None)
+        nested = re.fullmatch(r"\$VAR\[(\w+)\]", said or "")
+        if not nested:
+            break
+        name = nested[1]
+    return said
 
 
 def lands(skin_built, *true):
@@ -70,6 +77,9 @@ def test_home_left_through_the_menu_asks_for_its_content_again(skin_built):
     pytest.param([left_on(105), filled(105)], "101,0,absolute", id="no radio any more"),
     pytest.param([left_on(105), filled(105), RADIO], "105", id="the stations"),
     pytest.param([left_on(110)], "110", id="the chips"),
+    pytest.param([left_on(110), *ALL_HIDDEN], "116", id="the header without a chip"),
+    pytest.param([NEVER_LEFT, CONTINUE_EMPTY, *ALL_HIDDEN], "116", id="never left, without a chip"),
+    pytest.param([left_on(103), filled(103), CONTINUE_EMPTY, *ALL_HIDDEN], "116", id="every row is hidden now"),
     pytest.param([NEVER_LEFT, CONTINUE_EMPTY], "110", id="an empty library"),
     pytest.param([left_on(106), WAITS_FOR_NOTHING], None, id="the menu was opened with Left"),
 ])

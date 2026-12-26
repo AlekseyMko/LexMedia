@@ -30,29 +30,6 @@
 	<expression name="lm_reduced">String.IsEqual(Skin.String(effects),reduced)</expression>
 [[level_expressions()]]
 [[place_expressions()]]
-	<include name="LM_PageTitle">
-		<description>The title of such a window, over a strip that hides the rows scrolled above the left column.</description>
-		<param name="text"></param>
-		<definition>
-			<control type="image">
-				<left>{{settings_pane_left}}</left>
-				<width>{{settings_pane_width}}</width>
-				<height>{{settings_top}}</height>
-				<texture colordiffuse="lm_background">lexmedia/white.png</texture>
-			</control>
-			<control type="label">
-				<left>{{settings_pane_left}}</left>
-				<top>{{3}}</top>
-				<width>{{settings_pane_width}}</width>
-				<height>{{48}}</height>
-				<aligny>center</aligny>
-				<font>lm_section</font>
-				<textcolor>lm_text</textcolor>
-				<scroll>true</scroll>
-				<label>$PARAM[text]</label>
-			</control>
-		</definition>
-	</include>
 	<include name="LM_MenuStrip">
 		[[menu_strip()]]
 	</include>

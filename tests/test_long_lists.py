@@ -337,7 +337,7 @@ def test_the_skin_has_a_place_for_every_row_and_both_steps(skin_built, file, con
 
 def test_play_of_a_playlist_begins_with_its_first_item_on_every_page(skin_built):
     chip = next(one for one in ET.parse(skin_built / "xml/Custom_1143_LexMediaPlaylist.xml").iter("include") if one.findtext("param[@name='id']") == "1301")
-    assert chip.findtext("param[@name='click']") == "NotifyAll(script.lexmedia,playlist_play)"
+    assert chip.findtext("param[@name='play_click']") == "NotifyAll(script.lexmedia,playlist_play)"
 
 
 def test_a_playlist_that_was_open_when_the_helper_started_anew_plays_too(playlist):

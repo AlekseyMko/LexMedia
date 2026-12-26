@@ -2,6 +2,8 @@
 <window>
 	<defaultcontrol>5000</defaultcontrol>
 	<backgroundcolor>lm_background</backgroundcolor>
+	<onload condition="String.IsEmpty(Window(home).Property(lm.home.opened))">SetFocus(5291)</onload>
+	<onload condition="!String.IsEmpty(Window(home).Property(lm.home.opened)) + [$EXP[lm_header_lit]]">SetFocus($VAR[LM_HomeHeader])</onload>
 	<onload>ClearProperty(lm.continue.listed,home)</onload>
 	<onload>LexMedia(refresh)</onload>
 	<onload>ClearProperty(lm.return,home)</onload>
@@ -17,21 +19,23 @@
 			<fadetime>280</fadetime>
 			<texture background="true">$VAR[LM_Backdrop]</texture>
 		</control>
+		<control type="group" id="5200">
+		<defaultcontrol>5000</defaultcontrol>
 		<control type="grouplist" id="5000">
 			<include content="LM_PlayerScroll">
-				<param name="when">Container(5000).HasPrevious + !Container(5000).HasNext + !Container(5000).Position(0)</param>
+				<param name="when">Container(5000).HasPrevious + !Container(5000).HasNext + $EXP[lm_home_from_above]</param>
 				<param name="offset">{{-HOME_PLAYER_OFFSET}}</param>
 			</include>
 			<include content="LM_PlayerScroll">
-				<param name="when">Container(5000).HasPrevious + Container(5000).HasNext + !Container(5000).Position(0)</param>
+				<param name="when">Container(5000).HasPrevious + Container(5000).HasNext + $EXP[lm_home_from_above]</param>
 				<param name="offset">{{-HOME_PLAYER_OFFSET-HOME_FOOTER}}</param>
 			</include>
 
 			<include>LM_HideWhenCovered</include>
 			<left>0</left>
-			<top>0</top>
+			<top>{{HEADER.top + HEADER.height}}</top>
 			<width>{{1280}}</width>
-			<height>{{720}}</height>
+			<height>{{720 - HEADER.top - HEADER.height}}</height>
 			<orientation>vertical</orientation>
 			<itemgap>0</itemgap>
 			<scrolltime tween="cubic" easing="out">200</scrolltime>
@@ -43,34 +47,13 @@
 				<param name="title">$LOCALIZE[31950]</param>
 				<param name="up">SetFocus($VAR[LM_HomeAbove_101])</param>
 				<param name="down">SetFocus($VAR[LM_HomeBelow_101])</param>
+				<param name="to_bar">$EXP[lm_HomeBelow_101_to_bar]</param>
 				<param name="window">Videos</param>
-				<param name="call">LexMedia(ok,$INFO[ListItem.Property(dbtype)],$INFO[ListItem.Property(dbid)],continue)</param>
+				<param name="call">LexMedia(ok,$INFO[ListItem.Property(dbtype)],$INFO[ListItem.Property(dbid)],continue,$INFO[ListItem.Label])</param>
 				<param name="titles">true</param>
 			</include>
 			</repeat>
-			<control type="group" id="5110">
-				<width>{{1280}}</width>
-				<height>{{52}}</height>
-				<control type="grouplist" id="110">
-					<left>{{88}}</left>
-					<top>{{12}}</top>
-					<width>{{1192}}</width>
-					<height>{{40}}</height>
-					<orientation>horizontal</orientation>
-					<itemgap>{{8}}</itemgap>
-					<onup>101</onup>
-					<ondown>102</ondown>
-					<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
-					<onleft>9000</onleft>
-					<onright>noop</onright>
-					<repeat lang,spoken="LANGUAGES">
-					<repeat digits="ORDERS">
-					<include condition="[[spoken]] + [[order_when(digits)]]">LM_Chips_[[lang]]_[[digits]]</include>
-					</repeat>
-					</repeat>
-				</control>
-			</control>
-			<repeat shape,id,title,up,down,window,provider,target,sortby,order,path,click,then="('poster',102,'$LOCALIZE[31953]',110,103,'Videos','videos','$VAR[LM_MoviePath_cartoons]','dateadded','descending','$VAR[LM_MoviePath_cartoons]','LexMedia(ok,$INFO[ListItem.DBTYPE],$INFO[ListItem.DBID])','noop'),('poster',103,'$LOCALIZE[31954]',102,104,'Videos','videos','$VAR[LM_MoviePath_movies]','dateadded','descending','$VAR[LM_MoviePath_movies]','LexMedia(ok,$INFO[ListItem.DBTYPE],$INFO[ListItem.DBID])','noop'),('albums',104,'$LOCALIZE[31962]',103,105,'Music','music','plugin://script.lexmedia/albums','','','','ActivateWindow(Music,$ESCINFO[ListItem.Property(path)],return)','noop'),('square',105,'$LOCALIZE[31963]',104,106,'RadioChannels','pvr','pvr://channels/radio/*/','','','pvr://channels/radio/*/','LexMedia(radio)','PlayMedia($ESCINFO[ListItem.FileNameAndPath])'),('poster',106,'$LOCALIZE[31955]',105,106,'Videos','videos','$VAR[LM_MoviePath_shows]','dateadded','descending','$VAR[LM_MoviePath_shows]','LexMedia(ok,$INFO[ListItem.DBTYPE],$INFO[ListItem.DBID])','noop')">
+			<repeat shape,id,title,up,down,window,provider,target,sortby,order,path,click,then="('poster',102,'$LOCALIZE[31953]',110,103,'Videos','videos','$VAR[LM_MoviePath_cartoons]','dateadded','descending','$VAR[LM_MoviePath_cartoons]','LexMedia(ok,$INFO[ListItem.DBTYPE],$INFO[ListItem.DBID],open,$VAR[LM_PageName])','noop'),('poster',103,'$LOCALIZE[31954]',102,104,'Videos','videos','$VAR[LM_MoviePath_movies]','dateadded','descending','$VAR[LM_MoviePath_movies]','LexMedia(ok,$INFO[ListItem.DBTYPE],$INFO[ListItem.DBID],open,$VAR[LM_PageName])','noop'),('albums',104,'$LOCALIZE[31962]',103,105,'Music','music','plugin://script.lexmedia/albums','','','','ActivateWindow(Music,$ESCINFO[ListItem.Property(path)],return)','noop'),('square',105,'$LOCALIZE[31963]',104,106,'RadioChannels','pvr','pvr://channels/radio/*/','','','pvr://channels/radio/*/','LexMedia(radio)','PlayMedia($ESCINFO[ListItem.FileNameAndPath])'),('poster',106,'$LOCALIZE[31955]',105,106,'Videos','videos','$VAR[LM_MoviePath_shows]','dateadded','descending','$VAR[LM_MoviePath_shows]','LexMedia(ok,$INFO[ListItem.DBTYPE],$INFO[ListItem.DBID],open,$VAR[LM_PageName])','noop')">
 			<repeat d="1..5">
 			<include content="LM_Row_[[shape]]_[[d]]" condition="$EXP[lm_density_[[d]]]">
 				<param name="group">[[id + 5000]]</param>
@@ -78,6 +61,7 @@
 				<param name="title">[[title]]</param>
 				<param name="up">SetFocus($VAR[LM_HomeAbove_[[id]]])</param>
 				<param name="down">SetFocus($VAR[LM_HomeBelow_[[id]]])</param>
+				<param name="to_bar">$EXP[lm_HomeBelow_[[id]]_to_bar]</param>
 				<param name="flag">[[row_shown(id)]]</param>
 				<param name="shown">[[{104: ALBUMS_READY, 105: "false"}.get(id, f"$EXP[lm_fill_{id}]")]]</param>
 				<param name="before">[["SetProperty(lm.from,home,home)" if id in (104, 105) else "noop"]]</param>
@@ -97,12 +81,12 @@
 			</repeat>
 			<control type="group" id="140">
 				<width>{{1280}}</width>
-				<height>{{312}}</height>
+				<height>{{328}}</height>
 				<visible>$EXP[lm_home_empty]</visible>
 				<animation effect="fade" start="0" end="100" time="200" delay="600">Visible</animation>
 				<control type="label">
 					<left>{{88}}</left>
-					<top>{{188}}</top>
+					<top>{{204}}</top>
 					<width>{{1144}}</width>
 					<height>{{36}}</height>
 					<align>center</align>
@@ -113,7 +97,7 @@
 				</control>
 				<control type="label">
 					<left>{{88}}</left>
-					<top>{{228}}</top>
+					<top>{{244}}</top>
 					<width>{{1144}}</width>
 					<height>{{28}}</height>
 					<align>center</align>
@@ -124,8 +108,8 @@
 				</control>
 				<include content="LM_FilesPill">
 					<param name="id">[[FILES]]</param>
-					<param name="top">{{272}}</param>
-					<param name="up">110</param>
+					<param name="top">{{288}}</param>
+					<param name="up">SetFocus($VAR[LM_HomeAbove_[[FILES]]])</param>
 					<param name="focus">SetProperty(lm.row,[[FILES]],home)</param>
 					<param name="focus2">SetProperty(lm.home.row,[[FILES]],home)</param>
 				</include>
@@ -135,8 +119,17 @@
 				<height>{{HOME_FOOTER}}</height>
 			</control>
 		</control>
+		<include content="LM_HeaderShade">
+			<param name="when">Container(5000).HasPrevious</param>
+		</include>
+		<control type="group" id="5110">
+			<include>LM_HideWhenCovered</include>
+			<include>LM_Header_home</include>
+		</control>
+		</control>
 		<include content="LM_SideMenu">
-			<param name="home">SetFocus(5000)</param>
+			<param name="content">5200</param>
+			<param name="home">SetFocus(5200)</param>
 		</include>
 	</controls>
 </window>

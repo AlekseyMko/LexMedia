@@ -24,7 +24,7 @@ def test_radio_offers_grid_and_station_details(skin_built):
     markup = "".join(music.itertext())
     assert "Container(51).ListItem.ChannelName" in markup
     assert "Container(51).ListItem.Plot" in markup
-    head = ET.parse(folder / "Includes_LexMedia_Library.xml").find("include[@name='LM_LibraryHead_radio']")
+    head = ET.parse(folder / "Includes_LexMedia_Shared.xml").find("include[@name='LM_Header_radio']")
     actions = [node.text for node in head.iter("param") if node.get("name") == "click"]
     for view in (50, 51):
         assert f"NotifyAll(script.lexmedia,radio_view|{view})" in actions

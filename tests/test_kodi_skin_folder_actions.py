@@ -14,8 +14,8 @@ def test_grouping_view_only_applies_outside_folders(monkeypatch):
     sheet = skin / "src/areas/library/windows/Custom_1142_LexMediaSheet.xml"
     window = ET.fromstring(template.fill(sheet.read_text(), assemble.names()))
     group = window.find(".//control[@id='740']")
-    assert group.findtext("control[@id='7490']/visible") == "!$EXP[lm_folders]"
     rows = {row.findtext("param[@name='id']"): row for row in group.findall("include")}
+    assert rows["7490"].findtext("param[@name='visible']") == "!$EXP[lm_folders]"
     for key, action in (("743", "LexMedia(library_view,grid)"), ("744", "LexMedia(library_view,list)")):
         assert rows[key].findtext("param[@name='visible']") == "!$EXP[lm_folders]"
         assert rows[key].findtext("param[@name='click']") == action
