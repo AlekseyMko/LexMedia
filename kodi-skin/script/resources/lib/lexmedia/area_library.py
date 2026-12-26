@@ -391,9 +391,11 @@ def play_files(name, files, shuffled):
     start_playlist(files if shuffled else in_order(name, files), False, shuffled=shuffled)
 
 
-def ask_how_to_play(play):
+def ask_how_to_play(name, play):
     say = menu.texts(kodi.spoken())
+    put("menu.title", name)
     picked = xbmcgui.Dialog().contextmenu([say["play"], say["shuffle"]])
+    put("menu.title", "")
     if picked >= 0:
         play(picked == 1)
 
@@ -406,7 +408,7 @@ def tree_menu():
     row = rows[at]
     item = row["item"]
     if row["folder"]:
-        ask_how_to_play(lambda shuffled: play_folder(row["path"], shuffled))
+        ask_how_to_play(row["name"], lambda shuffled: play_folder(row["path"], shuffled))
     elif item.get("type") in ("movie", "episode") and item.get("id"):
         menu_command("", item["type"], str(item["id"]))
     elif xbmcgui.Dialog().contextmenu([menu.texts(kodi.spoken())["play"]]) == 0:
@@ -617,7 +619,7 @@ def tile_menu():
     """The menu of a tile that is no title. Whether the tile is one."""
     if tile_property("folder"):
         at, source = unquote(tile_property("at")), tile_property("source")
-        ask_how_to_play(lambda shuffled: play_below(at, source, shuffled))
+        ask_how_to_play(xbmc.getInfoLabel("Container(50).ListItem.Label"), lambda shuffled: play_below(at, source, shuffled))
         return True
     return bool(tile_property("turn"))
 

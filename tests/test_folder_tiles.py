@@ -355,10 +355,10 @@ def test_play_of_a_folder_of_shows_goes_by_season_and_episode(opened):
 @pytest.mark.parametrize("picked, played", [(-1, []), (0, [False]), (1, [True])])
 def test_a_long_press_on_a_folder_offers_play_and_shuffle(two_levels, monkeypatch, picked, played):
     asked = []
-    monkeypatch.setattr(two_levels.module.xbmcgui, "Dialog", lambda: SimpleNamespace(contextmenu=lambda entries: asked.append(entries) or picked), raising=False)
+    monkeypatch.setattr(two_levels.module.xbmcgui, "Dialog", lambda: SimpleNamespace(contextmenu=lambda entries: asked.append((two_levels.props["menu.title"], entries)) or picked), raising=False)
     two_levels.at = two_levels.names().index("Old ones")
     two_levels.module.COMMANDS["menu"]("")
-    assert asked == [["Play", "Shuffle"]] and [shuffled for _, shuffled in two_levels.played] == played
+    assert asked == [("Old ones", ["Play", "Shuffle"])] and not two_levels.props["menu.title"] and [shuffled for _, shuffled in two_levels.played] == played
     assert all(sorted(files) == [OLD + "Best/c.mkv", OLD + "Best/d.mkv", OLD + "a.mkv", OLD + "b.mkv"] for files, _ in two_levels.played)
 
 
