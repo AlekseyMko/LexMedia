@@ -107,8 +107,22 @@ class Walk:
         return all(self.holds(node.findtext("visible")) for node in (one, *self.above(one)) if node.tag == "control")
 
     def can_focus(self, one):
-        kinds = (*FOCUSABLE, "togglebutton", "scrollbar", "edit")
-        return one is not None and one.get("type") in kinds and self.shown(one) and self.holds(one.findtext("enable"))
+        return self.takes_focus(one) and self.shown(one)
+
+    def takes_focus(self, one):
+        """Whether a control takes the focus that is given to its number, and keeps it. Kodi asks only the control itself, not the groups around it. It looks at the
+        conditions of a control as it draws the group around, so one in a hidden group is still what it was before: here it counts as shown and enabled."""
+        if one is None or one.get("type") not in (*FOCUSABLE, "togglebutton", "scrollbar", "edit"):
+            return False
+        around = next((group for group in self.above(one) if group.tag == "control"), None)
+        return around is not None and not self.shown(around) or self.holds(one.findtext("visible")) and self.holds(one.findtext("enable"))
+
+    def look(self):
+        """What Kodi does after every picture: the focus of a control that cannot have it any more goes to the default control of the window, or to nothing."""
+        if self.at and not self.takes_focus(self.one(self.at)):
+            self.at = ""
+            self.focus(self.root.findtext("defaultcontrol"))
+        return self
 
     def siblings(self, one, step):
         """What a list of controls gives its children: the one before or after, or its own way at the end."""
@@ -170,17 +184,16 @@ class Walk:
         """Kodi leaves the focus where it is when a control cannot have it. What a control does as it gets the focus is decided while the one before still counts,
         and done once the focus has moved."""
         one = self.one(number)
-        if one is None or not self.shown(one):
-            self.refused += [] if one is None else [str(number)]
+        if one is None:
             return
-        if one.get("type") in ("group", "grouplist"):
+        if one.get("type") in ("group", "grouplist") and self.shown(one):
             inside = [child for child in one.iter("control") if child is not one and self.can_focus(child)]
             default = one.find("defaultcontrol")
             wanted = [default.text] if default is not None and default.get("always") == "true" else [self.last.get(str(number)), default.text if default is not None else None]
             found = next((child for name in wanted if name for child in inside if child.get("id") == name), inside[0] if inside else None)
             if found is not None:
                 self.focus(found.get("id"))
-        elif self.can_focus(one):
+        elif self.takes_focus(one):
             texts = self.due(self.on_focus(one))
             self.at = str(number)
             for group in self.groups(self.at):
@@ -197,7 +210,11 @@ class Walk:
         return [(way.get("condition"), way.text) for way in one.findall("onfocus")]
 
     def key(self, tag):
-        """A key of the remote. Back closes the window when no control has a way for it."""
+        """A key of the remote. Back closes the window when no control has a way for it. Without a focus a key only gives it to the default control of the window."""
+        if not self.at:
+            self.done += ["closed"] if tag == "onback" else []
+            self.focus(self.root.findtext("defaultcontrol"))
+            return self
         one, seen = self.one(self.at), {self.at}
         while one is not None:
             ways = self.ways(one, tag)

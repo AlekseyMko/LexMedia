@@ -8,6 +8,8 @@ from test_kodi_skin_appearance import BODY, TITLE
 from test_kodi_skin_appearance import width as width_of_text
 from test_page_header import control, number_of, stands_at
 
+from builder.assemble import without_expressions
+
 CATCHER, ARROW, MENU = "5291", "9980", ("9009", "9001", "9005", "9008")
 VIDEO, MUSIC, SEARCH, FAVOURITES, LIVE_TV, PLAYING = ("MyVideoNav.xml", "MyMusicNav.xml", "Custom_1107_SearchDialog.xml", "MyFavourites.xml", "Custom_1171_LexMediaLiveTv.xml",
                                                       "MyPlaylist.xml")
@@ -36,6 +38,20 @@ def pills(walk):
 
 def catchers(walk):
     return [one for one in walk.root.iter("control") if one.get("id") == CATCHER and walk.shown(one)]
+
+
+ALWAYS_THERE = {"true", "!Window.IsActive(tvchannels)"}  # the second: Kodi has two windows of that file, one for TV and one for the radio
+
+
+@pytest.mark.parametrize("window", [VIDEO, MUSIC, SEARCH, FAVOURITES, LIVE_TV, PLAYING, "Home.xml", "AddonBrowser.xml", "MyPVRChannels.xml", "EventLog.xml", "FileManager.xml", "SettingsCategory.xml",
+                                    "SettingsProfile.xml", "SettingsSystemInfo.xml", "SkinSettings.xml", "Custom_1140_LexMediaLibrary.xml", "Custom_1141_LexMediaPage.xml",
+                                    "Custom_1143_LexMediaPlaylist.xml"])
+def test_a_focus_that_is_lost_does_not_go_to_a_control_in_a_hidden_group(skin_built, window):
+    """Kodi gives it to the default control of the window and asks only that one whether it is shown, not the groups around it."""
+    walk = Walk(skin_built, window)
+    default = walk.numbered[walk.root.findtext("defaultcontrol")]
+    asked = {without_expressions(group.findtext("visible")) for one in default for group in walk.above(one) if group.tag == "control" and group.findtext("visible")}
+    assert default and {condition.strip("[]").replace("![", "!") for condition in asked} <= ALWAYS_THERE
 
 
 # one header, never two

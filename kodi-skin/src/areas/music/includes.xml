@@ -61,7 +61,8 @@
 	<variable name="LM_MusicBelow">
 		<value condition="$EXP[lm_music_plist] + Integer.IsGreater(Window(home).Property(lm.plist.count),0)">76</value>
 		<value condition="$EXP[lm_music_plist]">$INFO[System.CurrentControlID]</value>
-		<value condition="[$EXP[lm_empty_here]] + ControlGroup(5210).HasFocus">512</value>
+		<value condition="[$EXP[lm_empty_here]] + $EXP[lm_albums_root] + [ControlGroup(5210).HasFocus | ControlGroup(5300).HasFocus | [ControlGroup(8100).HasFocus + !$EXP[lm_bar]]]">512</value>
+		<value condition="[$EXP[lm_empty_here]] + [ControlGroup(5300).HasFocus | [ControlGroup(8100).HasFocus + !$EXP[lm_bar]]]">9980</value>
 		<value condition="[$EXP[lm_empty_here]] + $EXP[lm_bar]">8000</value>
 		<value condition="$EXP[lm_empty_here]">$INFO[System.CurrentControlID]</value>
 		<value condition="$EXP[lm_tag_tracks]">51</value>
@@ -73,6 +74,7 @@
 	</variable>
 	<expression name="lm_page_of_songs">![$EXP[lm_albums]] + ![$EXP[lm_music_files]] + ![$EXP[lm_folder_grid]]</expression>
 	<expression name="lm_songs_empty">[[nothing_in(51)]]</expression>
+	<expression name="lm_nothing_to_play">$EXP[lm_page_of_songs] + ![$EXP[lm_station_page]] + $EXP[lm_songs_empty]</expression>
 	<variable name="LM_MusicPageName">
 		<description>What Kodi has together with the list, so that the name is there at once. For a list of the helper Container.FolderName is the name of the add-on. For a folder Kodi reads it like an address, without its plus signs, until the helper has read the page.</description>
 		<value condition="String.StartsWith(Container.FolderPath,plugin://script.lexmedia/)">$INFO[Container.PluginCategory]</value>
@@ -84,9 +86,9 @@
 	</variable>
 	<variable name="LM_MusicPageBelow">
 		<value condition="$EXP[lm_station_page]">604</value>
-		<value condition="$EXP[lm_page_of_songs]">601</value>
 		<value condition="[$EXP[lm_empty_here]] + $EXP[lm_bar]">8000</value>
 		<value condition="$EXP[lm_empty_here]">$INFO[System.CurrentControlID]</value>
+		<value condition="$EXP[lm_page_of_songs]">601</value>
 		<value>50</value>
 	</variable>
 	<variable name="LM_AboveCover">
@@ -652,6 +654,8 @@
 	<expression name="lm_page_down">String.IsEmpty(Window(home).Property(lm.starting)) + [Integer.IsGreater(Container(51).CurrentItem,[[ROWS_BEFORE]]) | Integer.IsGreater(Container(51).Position,[[ROWS_BEFORE - 1]])] + !ControlGroup(5200).HasFocus + ![Control.HasFocus(9980) + !$EXP[lm_pointer]] + ![$EXP[lm_tracks_root] + [ControlGroup(519).HasFocus | Control.HasFocus(514) | Control.HasFocus(515)]]</expression>
 
 	<include name="LM_MusicHead">
+		<control type="group">
+		<visible>![$EXP[lm_nothing_to_play]]</visible>
 		<include content="LM_Cover">
 			<param name="icon">$VAR[LM_HeadPlaceholder]</param>
 			<repeat id,ratio,when="(5092,'scale','!'),(5091,'keep','')">
@@ -699,7 +703,9 @@
 			<autoscroll delay="6000" time="4000" repeat="8000">true</autoscroll>
 			<visible>$EXP[lm_station_page]</visible>
 		</control>
+		</control>
 		<control type="group" id="5300">
+			<description>Play hides by a condition of its own. If its group did that for it, Kodi would leave the focus on it.</description>
 			<control type="group">
 				<visible>![$EXP[lm_station_page]]</visible>
 				<animation effect="slide" end="0,{{COVER.tops(20, 20)[-1] - COVER.tops(20)[-1]}}" time="0" condition="$EXP[lm_album_page]">Conditional</animation>
@@ -709,12 +715,13 @@
 					<param name="top">{{COVER.tops(20)[-1] - COVER.clear}}</param>
 					<param name="id">601</param>
 					<param name="label">$LOCALIZE[31403]</param>
+					<param name="play_shown">![$EXP[lm_nothing_to_play]]</param>
 					<param name="play_click">LexMedia(music_play)</param>
 					<param name="shuffle">602</param>
-					<param name="shuffle_shown">!$EXP[lm_tracks_root]</param>
+					<param name="shuffle_shown">!$EXP[lm_tracks_root] + ![$EXP[lm_nothing_to_play]]</param>
 					<param name="shuffle_click">LexMedia(music_play,shuffled)</param>
 					<param name="dots">603</param>
-					<param name="dots_shown">!$EXP[lm_tracks_root]</param>
+					<param name="dots_shown">!$EXP[lm_tracks_root] + ![$EXP[lm_nothing_to_play]]</param>
 					<param name="dots_click">LexMedia(music_menu,page)</param>
 					<param name="up">SetFocus($VAR[LM_AboveCover])</param>
 					<param name="down">51</param>
@@ -891,7 +898,7 @@
 			<font>lm_title</font>
 			<textcolor>lm_textMuted</textcolor>
 			<label>$VAR[LM_MusicNothing]</label>
-			<visible>String.StartsWith(Container.FolderPath,plugin://script.lexmedia/station) | $EXP[lm_songs_empty]</visible>
+			<visible>String.StartsWith(Container.FolderPath,plugin://script.lexmedia/station) | [$EXP[lm_songs_empty] + [$EXP[lm_tracks_root] | $EXP[lm_station_page]]]</visible>
 		</control>
 	</include>
 

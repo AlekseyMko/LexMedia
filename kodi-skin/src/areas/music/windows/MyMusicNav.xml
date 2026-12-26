@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <window>
-	<defaultcontrol>512</defaultcontrol>
+	<defaultcontrol>5000</defaultcontrol>
 	<backgroundcolor>lm_background</backgroundcolor>
 	<views>50,51,52</views>
 	<onload condition="String.IsEqual(Window(home).Property(lm.music.files),1)">SetFocus(52)</onload>
@@ -16,7 +16,8 @@
 	<animation effect="fade" start="0" end="100" time="220" condition="![$EXP[lm_reduced]]">WindowOpen</animation>
 	<controls>
 		<control type="group" id="5000">
-
+			<description>Kodi gives the focus of a control that cannot have it any more to the default control of the window. It would also give it to a chip whose header is hidden; a group looks for one that is seen.</description>
+			<defaultcontrol>512</defaultcontrol>
 			<include>LM_HideWhenCovered</include>
 			<include content="LM_FilesList">
 				<param name="id">52</param>
@@ -37,6 +38,9 @@
 				<label>$VAR[LM_MusicNothing]</label>
 				<visible>$EXP[lm_albums] + ![$EXP[lm_music_plist]] + !Integer.IsGreater(Container(50).NumItems,0) + Container(50).HasParent</visible>
 			</control>
+			<include content="LM_NothingHere">
+				<param name="visible">$EXP[lm_nothing_to_play] + !$EXP[lm_tracks_root]</param>
+			</include>
 			<control type="panel" id="76">
 				<viewtype label="536">icon</viewtype>
 				<left>{{72}}</left>

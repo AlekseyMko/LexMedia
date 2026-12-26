@@ -6,7 +6,7 @@ from builder.template import SCALE
 from kodi_walk import Walk
 from test_page_header import number_of
 
-ARROW, CATCHER, BAR, PLAY, CHIPS = "9980", "5291", "8000", "601", "512"
+ARROW, CATCHER, BAR, PLAY, LISTEN, CHIPS = "9980", "5291", "8000", "601", "604", "512"
 SHOWN, DIALOG, POINTER = "System.GetBool(filelists.showparentdiritems)", "System.HasActiveModalDialog", "Window.IsVisible(99)"
 VIDEOS, MUSIC, ADDONS = "Window.IsActive(videos)", "Window.IsActive(music)", "Window.IsActive(addonbrowser)"
 ALBUMS = "String.StartsWith(Container.FolderPath,plugin://script.lexmedia/albums)"
@@ -16,6 +16,7 @@ TRACKS_TAB = "String.IsEqual(Container.FolderPath,plugin://script.lexmedia/tagtr
 PLACES = {"files of videos": ("MyVideoNav.xml", (VIDEOS,), {}, "50"), "files of music": ("MyMusicNav.xml", (MUSIC,), {"lm.music.files": "1"}, "52"),
           "a folder of music": ("MyMusicNav.xml", (MUSIC,), {}, "51"), "an artist": ("MyMusicNav.xml", (MUSIC, ALBUMS), {}, "50"), "a genre": ("MyMusicNav.xml", (MUSIC, SONGS), {}, "51"),
           "add-ons": ("AddonBrowser.xml", (ADDONS,), {}, "50")}
+STATION = {"a station": ("MyMusicNav.xml", (MUSIC, "String.IsEqual(Window(home).Property(lm.station.open),Container.FolderPath)"), {"lm.station.open": "Container.FolderPath"}, "51")}
 TABS = {"albums": (("MyMusicNav.xml", (MUSIC, ALBUMS, ALBUMS_TAB), {}, "50")), "tracks": ("MyMusicNav.xml", (MUSIC, SONGS, TRACKS_TAB), {}, "51")}
 ROOTS = {"files of videos": "String.IsEqual(Container.FolderPath,sources://video/)", "files of music": "String.IsEqual(Container.FolderPath,sources://music/)"}
 NOTHING, NO_MUSIC = "$LOCALIZE[31410]", "$LOCALIZE[31418]"
@@ -37,10 +38,24 @@ def some(number):
 @pytest.fixture
 def page(skin_built):
     def opened(place, *facts, empty=True):
-        window, here, own, number = {**PLACES, **TABS}[place]
+        window, here, own, number = {**PLACES, **TABS, **STATION}[place]
         walk = Walk(skin_built, window, own, (*here, *facts, *((none(number), parent(number)) if empty else (some(number),))))
         walk.list = number
         return walk
+    return opened
+
+
+@pytest.fixture
+def emptied(page):
+    """The list, or a button that goes with it, had the focus, and then nothing was in the list any more: an empty folder was opened or the last file went. Kodi has drawn that."""
+    def opened(place, *facts, start=None):
+        walk = page(place, *facts, empty=False)
+        walk.point(start or walk.list).look()
+        assert walk.at == (start or walk.list)
+        walk.facts -= {some(walk.list)}
+        walk.facts |= {none(walk.list), parent(walk.list)}
+        walk.refused.clear()
+        return walk.look()
     return opened
 
 
@@ -102,7 +117,7 @@ def test_the_first_page_of_files_has_no_arrow_so_its_list_keeps_the_focus(page, 
 
 
 @pytest.mark.parametrize("place, words, number", [("files of videos", NOTHING, None), ("add-ons", NOTHING, None), ("an artist", NOTHING, "5391"), ("albums", NO_MUSIC, "5391"),
-                                                  ("a folder of music", NOTHING, "5390"), ("tracks", NO_MUSIC, "5390")])
+                                                  ("a folder of music", NOTHING, None), ("a genre", NOTHING, None), ("tracks", NO_MUSIC, "5390"), ("a station", NOTHING, "5390")])
 def test_where_it_stands(page, place, words, number):
     walk = page(place)
     assert said(walk) == [words]
@@ -115,20 +130,101 @@ def test_where_it_stands(page, place, words, number):
         assert middle == number_of(icon, "left") + number_of(icon, "width") / 2 == 660 and number_of(text, "top") == 384
 
 
+def beside_the_cover(walk):
+    """What is drawn above the songs: the cover, the lines and the buttons."""
+    return [one for one in walk.one("5200").iter("control") if one.get("type") not in ("group", "grouplist") and one.get("id") != "5390" and walk.shown(one)]
+
+
+@pytest.mark.parametrize("place", ["a folder of music", "a genre", "tracks"])
+def test_an_empty_page_of_songs_has_no_cover_and_no_buttons(page, place):
+    """There is nothing to play."""
+    walk = page(place)
+    assert beside_the_cover(walk) == [] and not walk.takes_focus(walk.one(PLAY))
+    filled = page(place, empty=False)
+    assert "$VAR[LM_HeadPlaceholder]" in [one.findtext("texture") for one in beside_the_cover(filled)] and filled.can_focus(filled.one(PLAY))
+
+
+def test_an_empty_station_keeps_its_cover_and_its_buttons(page, emptied):
+    walk = page("a station")
+    assert walk.shown(walk.one("5390")) and beside_the_cover(walk) == beside_the_cover(page("a station", empty=False)) != []
+    assert walk.point(ARROW).key("ondown").at == LISTEN and walk.refused == []
+    lost = emptied("a station")
+    assert lost.shown(lost.one(lost.at)) and "5300" in lost.groups(lost.at)
+
+
 # the focus
 
-@pages
-def test_the_focus_that_is_lost_goes_to_the_arrow(page, timers, place):
-    """Kodi takes the focus from a list that cannot have it any more, when an empty folder opens and when a list empties under it."""
-    walk, timer = page(place), timers("lm_empty_focus")
-    walk.at = ""
+STARTS = [(place, None) for place in PLACES] + [(place, number) for place in ("a folder of music", "a genre") for number in (PLAY, "602", "603")]
+
+
+@pytest.mark.parametrize("place, start", STARTS)
+def test_the_focus_that_is_lost_goes_to_the_arrow(emptied, timers, place, start):
+    """Kodi takes the focus from a list that cannot have it any more, when an empty folder opens and when a list empties under it. It leaves it on a round button,
+    which the group around it hides."""
+    walk, timer = emptied(place, start=start), timers("lm_empty_focus")
+    assert walk.at in ("", CATCHER, "602", "603")
+    walk.refused.clear()
     assert walk.holds(timer.findtext("start")) and not walk.holds(timer.findtext("stop"))
     walk.facts |= {"Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(lm_empty_focus),1)"}
     assert walk.holds(timer.findtext("stop")), "it tries again when the arrow did not get it"
     walk.facts -= {"Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(lm_empty_focus),1)"}
     walk.run(actions(timer, "onstart"))
-    assert walk.at == ARROW and walk.refused == []
+    assert walk.look().at == ARROW and walk.refused == []
     assert not walk.holds(timer.findtext("start")) and walk.holds(timer.findtext("stop")), "it can start again"
+
+
+@pytest.mark.parametrize("button", ["618", "619"])
+def test_a_button_of_a_folder_with_folders_does_not_keep_the_focus_on_an_empty_page(page, timers, button):
+    walk = page("a folder of music", "Container.HasFolders", empty=False).point(button)
+    walk.facts -= {"Container.HasFolders", some(walk.list)}
+    walk.facts |= {none(walk.list), parent(walk.list)}
+    assert walk.look().at == button and not walk.shown(walk.one(button))
+    assert walk.holds(timers("lm_empty_focus").findtext("start"))
+    walk.run(actions(timers("lm_empty_focus"), "onstart"))
+    assert walk.look().at == ARROW and walk.refused == []
+
+
+@pytest.mark.parametrize("place, button", [("albums", PLAY), ("albums", "602"), ("albums", "603"), ("albums", "618"), ("tracks", "618")])
+def test_the_focus_of_a_button_that_has_gone_finds_the_chips_of_an_empty_tab(page, timers, place, button):
+    walk, timer = page(place), timers("lm_music_focus")
+    walk.at = button
+    assert walk.look().at == button and not walk.shown(walk.one(button)) and walk.holds(timer.findtext("start"))
+    walk.run(actions(timer, "onstart"))
+    assert walk.look().at == CHIPS and walk.refused == []
+
+
+@pytest.mark.parametrize("place", [*PLACES, *TABS])
+def test_a_player_bar_that_goes_leaves_no_focus_behind_on_an_empty_page(page, timers, place):
+    walk = page(place, "Player.HasAudio")
+    walk.run(actions(timers("lm_empty_here"), "onstart"))
+    walk.point(BAR).facts -= {"Player.HasAudio"}
+    assert walk.look().at == BAR and not walk.shown(walk.one(BAR))
+    going, = (timer for timer in map(timers, ("lm_music_focus", "lm_bar_gone")) if walk.holds(timer.findtext("start")))
+    walk.run(actions(going, "onstart"))
+    if walk.refused:
+        walk.at = ""  # Kodi takes the focus from the one before first
+    if walk.holds(timers("lm_empty_focus").findtext("start")):
+        walk.run(actions(timers("lm_empty_focus"), "onstart"))
+    assert walk.look().at == (CHIPS if place in TABS else ARROW)
+
+
+@pages
+def test_ok_before_the_arrow_has_the_focus_opens_nothing(emptied, place):
+    walk = emptied(place)
+    assert not walk.at or walk.click().done == []
+
+
+@pages
+def test_an_empty_folder_that_is_opened_with_the_arrow_leaves_the_focus_there(emptied, place):
+    assert emptied(place, start=ARROW).at == ARROW
+
+
+@pytest.mark.parametrize("place", ["files of music", "a folder of music", "an artist", "a genre"])
+def test_a_key_without_a_focus_finds_what_is_seen_on_a_page_of_the_music(page, place):
+    """As after the pointer has left everything."""
+    walk = page(place, empty=False)
+    walk.key("ondown")
+    assert walk.at and walk.shown(walk.one(walk.at))
 
 
 @pages
@@ -195,7 +291,7 @@ def test_a_tab_that_comes_after_an_empty_page_gives_the_focus_itself(page, timer
 @pytest.mark.parametrize("start", [ARROW, CATCHER])
 def test_down_leads_to_the_player_bar_or_nowhere(page, timers, place, start):
     walk = page(place).point(start)
-    ways = {PLAY} if walk.list == "51" else {"7", "8", "9", "5"} if place == "add-ons" else {start}
+    ways = {"7","8", "9", "5"} if place == "add-ons" else {start}
     assert walk.key("ondown").at in ways and walk.refused == []
     for _ in range(3):
         walk.key("ondown")
@@ -233,9 +329,17 @@ def test_an_empty_page_of_songs_does_not_begin_on_play(page, timers, place):
 # the tabs of the music
 
 @pytest.mark.parametrize("place", TABS)
-def test_an_empty_tab_shows_no_tile_and_the_focus_is_on_the_chips(page, timers, place):
-    walk = page(place)
+def test_a_tab_opens_with_the_focus_on_its_chip(page, place):
+    walk = page(place, empty=False)
+    walk.focus(walk.root.findtext("defaultcontrol"))
+    assert walk.at == CHIPS
+
+
+@pytest.mark.parametrize("place", TABS)
+def test_an_empty_tab_shows_no_tile_and_the_focus_is_on_the_chips(emptied, timers, place):
+    walk = emptied(place)
     assert not seen(walk) and not walk.can_focus(walk.one(walk.list))
+    assert walk.at == CHIPS and walk.refused == [], "at once"
     walk.at = ""
     assert walk.holds(timers("lm_empty_focus").findtext("start"))
     walk.run(actions(timers("lm_empty_focus"), "onstart"))

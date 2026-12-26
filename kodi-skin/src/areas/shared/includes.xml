@@ -1048,7 +1048,9 @@
 	</variable>
 	<expression name="lm_empty_here">[Window.IsActive(addonbrowser) + [[nothing_in(50)]]] | [Window.IsActive(videos) + ![$EXP[lm_files_root]] + [[nothing_in(50)]]] | [Window.IsActive(music) + $EXP[lm_music_files] + ![$EXP[lm_files_root]] + [[nothing_in(52)]]] | [Window.IsActive(music) + ![$EXP[lm_music_files]] + [[[nothing_in(50)]] | [[nothing_in(51)]]]]</expression>
 	<expression name="lm_filled_here">[Integer.IsGreater(Container(50).NumItems,0) + [Window.IsActive(addonbrowser) | Window.IsActive(videos)]] | [Window.IsActive(music) + $EXP[lm_music_files] + Integer.IsGreater(Container(52).NumItems,0)] | [Window.IsActive(music) + ![$EXP[lm_music_files]] + [Integer.IsGreater(Container(50).NumItems,0) | Integer.IsGreater(Container(51).NumItems,0)]]</expression>
-	<expression name="lm_empty_lost">[$EXP[lm_empty_here]] + [String.IsEmpty(System.CurrentControlID) | Control.HasFocus(5291)] + !$EXP[lm_pointer] + !System.HasActiveModalDialog</expression>
+	<!-- A control that hides together with the group around it keeps its focus. On an empty page of the music only the arrow is seen, so any other control of the page with the focus is such a one. -->
+	<expression name="lm_empty_hidden">Window.IsActive(music) + ControlGroup(5000).HasFocus + !Control.HasFocus(9980) + ![$EXP[lm_albums_root]] + ![$EXP[lm_station_page]]</expression>
+	<expression name="lm_empty_lost">[$EXP[lm_empty_here]] + [String.IsEmpty(System.CurrentControlID) | Control.HasFocus(5291) | [$EXP[lm_empty_hidden]]] + !$EXP[lm_pointer] + !System.HasActiveModalDialog</expression>
 	<variable name="LM_EmptyAt">
 		<description>Where the focus waits on a page whose list is empty: on the arrow, in a tab of the music on its chip.</description>
 		<value condition="Window.IsActive(music) + $EXP[lm_albums_root]">512</value>
