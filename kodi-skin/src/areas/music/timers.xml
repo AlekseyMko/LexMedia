@@ -56,8 +56,8 @@
 	<timer>
 		<name>lm_music_focus</name>
 		<description>Focus never stays on a bar that has gone, nor on the head of a page that has gone, nor on the header with the arrow once a tab or the files are shown</description>
-		<start>[[Window.IsActive(music) | Window.IsActive(radiochannels)] + !$EXP[lm_bar] + ControlGroup(8100).HasFocus] | [Window.IsActive(music) + String.StartsWith(Container.FolderPath,plugin://script.lexmedia/albums) + ControlGroup(5300).HasFocus] | [Window.IsActive(music) + [$EXP[lm_albums_root] | $EXP[lm_music_files]] + ControlGroup(5210).HasFocus]</start>
-		<stop>![[[Window.IsActive(music) | Window.IsActive(radiochannels)] + !$EXP[lm_bar] + ControlGroup(8100).HasFocus] | [Window.IsActive(music) + String.StartsWith(Container.FolderPath,plugin://script.lexmedia/albums) + ControlGroup(5300).HasFocus] | [Window.IsActive(music) + [$EXP[lm_albums_root] | $EXP[lm_music_files]] + ControlGroup(5210).HasFocus]]</stop>
+		<start>$EXP[lm_music_stray]</start>
+		<stop>!$EXP[lm_music_stray]</stop>
 		<pending>start</pending>
 		<onstart condition="Window.IsActive(radiochannels)">SetFocus($VAR[LM_RadioBelow])</onstart>
 		<onstart condition="Window.IsActive(music) + [String.StartsWith(Container.FolderPath,plugin://script.lexmedia/albums) | $EXP[lm_tracks_root]]">SetFocus($VAR[LM_MusicBelow])</onstart>
