@@ -71,22 +71,19 @@ class Kodi:
 def helper(monkeypatch):
     """The helper as it starts in this Kodi. It remembers nothing of the one before."""
     monkeypatch.syspath_prepend(str(LIB))
-
-    def forget():
-        for name in [name for name in sys.modules if name.partition(".")[0] == "lexmedia"]:
-            monkeypatch.delitem(sys.modules, name)
-
+    for name in [name for name in sys.modules if name.partition(".")[0] == "lexmedia"]:
+        monkeypatch.delitem(sys.modules, name)
     for name in ("xbmc", "xbmcaddon", "xbmcgui", "xbmcplugin", "xbmcvfs"):
         monkeypatch.setitem(sys.modules, name, Mock())
     sys.modules["xbmcgui"].WindowXMLDialog = object
     engine = sys.modules["xbmc"]
 
     def start(kodi):
-        forget()
         engine.getSkinDir = lambda: kodi.skin
         engine.getCondVisibility, engine.executebuiltin, engine.executeJSONRPC = kodi.condition, kodi.builtin, kodi.json_rpc
         sys.modules["xbmcvfs"].translatePath = lambda path: path.replace("special://profile", str(kodi.folder))
         from lexmedia import area_shared, parent_items
+        parent_items.SAVED_BY_KODI.clear()
         kodi.commands, kodi.module = area_shared.COMMANDS, parent_items
         return parent_items.Keeper()
     return start
