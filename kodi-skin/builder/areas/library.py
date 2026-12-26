@@ -191,7 +191,22 @@ def library_sheet_rows(digits):
     return [(row, *SHEET_LIBRARIES[row], ids[at - 1] if at else "noop", ids[at + 1] if at + 1 < len(ids) else "noop") for at, row in enumerate(ids)]
 
 
-NAMES = {"HERO_TOP": HERO_TOP, "UNDER_HEADER": UNDER_HEADER, "hero_slides": hero_slides, "GRID_SLID": f"[{grid_slid('person', 910)} | {grid_slid('set', 920)}]", "ROWS_OUT": ROWS_OUT, "library_sheet_rows": library_sheet_rows, "PAGE_WAYS": page_ways(), "BY_TITLE": any_library("[String.IsEmpty(Skin.String(sort_%s)) | String.IsEqual(Skin.String(sort_%s),sorttitle)]"),
+CLOSE_SHEET = "Dialog.Close(1142)"
+ZONE, CITY = "Window(home).Property(lm.clock.zone)", "Window(home).Property(lm.clock.city)"
+NO_WEATHER = "String.IsEmpty(Window(home).Property(lm.clock.weather))"  # no add-on for it is in use
+# The menu of the pill in the header: (the caption of the settings above the rows, the rows). A row is (id, label, when it is there, when its switch is on, its value,
+# click, what is done before). Without CLOSE_SHEET before it the sheet stays open and shows the new state.
+CLOCK_MENU = (
+    ("clock", ((871, "$LOCALIZE[31191]", "true", "!Skin.HasSetting(no_clock)", "", "Skin.ToggleSetting(no_clock)", "noop"),
+               (872, "$LOCALIZE[14107]", "true", "", "$VAR[LM_ClockHours]", "LexMedia(clock_hours)", "noop"),
+               (873, "$LOCALIZE[31192]", f"!String.IsEmpty({ZONE})", "", f"$INFO[{ZONE}]", "LexMedia(clock_zone)", CLOSE_SHEET))),
+    ("weather", ((874, "$LOCALIZE[31195]", f"!{NO_WEATHER}", "!Skin.HasSetting(no_weather)", "", "Skin.ToggleSetting(no_weather)", "noop"),
+                 (875, "$LOCALIZE[14105]", f"!{NO_WEATHER}", "", "$INFO[System.TemperatureUnits]", "LexMedia(clock_unit)", "noop"),
+                 (876, "$LOCALIZE[31196]", f"!String.IsEmpty({CITY})", "", "", "LexMedia(weather_settings)", CLOSE_SHEET),
+                 (877, "$LOCALIZE[31197]", NO_WEATHER, "", "", "LexMedia(weather_add)", CLOSE_SHEET))))
+
+
+NAMES = {"HERO_TOP": HERO_TOP, "CLOCK_MENU": CLOCK_MENU, "UNDER_HEADER": UNDER_HEADER, "hero_slides": hero_slides, "GRID_SLID": f"[{grid_slid('person', 910)} | {grid_slid('set', 920)}]", "ROWS_OUT": ROWS_OUT, "library_sheet_rows": library_sheet_rows, "PAGE_WAYS": page_ways(), "BY_TITLE": any_library("[String.IsEmpty(Skin.String(sort_%s)) | String.IsEqual(Skin.String(sort_%s),sorttitle)]"),
          "LIBRARY_LIST": any_library("[String.IsEqual(Skin.String(view_%s),list) | [String.IsEmpty(Skin.String(view_%s)) + Skin.HasSetting(library_list)]]"),
          "FILLED_LISTS": FILLED_LISTS,
          "SORTED": any_library("!String.IsEmpty(Skin.String(sort_%s))"),

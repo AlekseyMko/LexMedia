@@ -18,6 +18,7 @@
 	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),more)">SetFocus(751)</onload>
 	<onload condition="$EXP[lm_sheet_reads]">SetFocus(760)</onload>
 	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),home)">SetFocus(791)</onload>
+	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),clock)">SetFocus(871)</onload>
 	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),playlist)">SetFocus(846)</onload>
 	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),rate)">SetFocus(771)</onload>
 	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),addto)">SetFocus(776)</onload>
@@ -101,26 +102,10 @@
 					<param name="click">LexMedia(order,[[order]])</param>
 				</include>
 				</repeat>
-				<control type="group" id="7290">
-					<width>{{432}}</width>
-					<height>{{159.33 - 104}}</height>
-					<control type="image">
-						<top>{{4}}</top>
-						<width>{{432}}</width>
-						<height>{{1}}</height>
-						<texture colordiffuse="lm_outline">lexmedia/white.png</texture>
-					</control>
-					<control type="label">
-						<left>{{16}}</left>
-						<top>{{25}}</top>
-						<width>{{400}}</width>
-						<height>{{20}}</height>
-						<aligny>center</aligny>
-						<font>lm_strong</font>
-						<textcolor>lm_textMuted</textcolor>
-						<label>$LOCALIZE[31204]</label>
-					</control>
-				</control>
+				<include content="LM_SheetHeading">
+					<param name="id">7290</param>
+					<param name="label">$LOCALIZE[31204]</param>
+				</include>
 				<repeat n,row="[*enumerate(SORTS)]">
 				<include content="LM_SheetRow">
 					<param name="id">[[731 + n]]</param>
@@ -169,27 +154,11 @@
 					<param name="click">LexMedia(grouping,folders)</param>
 					<param name="then">SetFocus(305)</param>
 				</include>
-				<control type="group" id="7490">
-					<visible>!$EXP[lm_folders]</visible>
-					<width>{{432}}</width>
-					<height>{{159.33 - 104}}</height>
-					<control type="image">
-						<top>{{4}}</top>
-						<width>{{432}}</width>
-						<height>{{1}}</height>
-						<texture colordiffuse="lm_outline">lexmedia/white.png</texture>
-					</control>
-					<control type="label">
-						<left>{{16}}</left>
-						<top>{{25}}</top>
-						<width>{{400}}</width>
-						<height>{{20}}</height>
-						<aligny>center</aligny>
-						<font>lm_strong</font>
-						<textcolor>lm_textMuted</textcolor>
-						<label>$LOCALIZE[31228]</label>
-					</control>
-				</control>
+				<include content="LM_SheetHeading">
+					<param name="id">7490</param>
+					<param name="visible">!$EXP[lm_folders]</param>
+					<param name="label">$LOCALIZE[31228]</param>
+				</include>
 				<include content="LM_SheetRow">
 					<param name="id">743</param>
 					<param name="visible">!$EXP[lm_folders]</param>
@@ -245,6 +214,50 @@
 					<param name="label">$LOCALIZE[31280]</param>
 					<param name="click">LexMedia(manage_libraries)</param>
 				</include>
+			</control>
+			<control type="grouplist" id="870">
+				<top>{{64}}</top>
+				<width>{{432}}</width>
+				<height>{{640}}</height>
+				<orientation>vertical</orientation>
+				<itemgap>0</itemgap>
+				<visible>String.IsEqual(Window(home).Property(lm.sheet),clock)</visible>
+				<repeat number,part="[*enumerate(CLOCK_MENU)]">
+				<include content="LM_SheetHeading">
+					<param name="id">[[8791 + number]]</param>
+					<param name="label">[[own_label(part[0])]]</param>
+					<param name="line">[["true" if number else "false"]]</param>
+				</include>
+				<repeat id,label,shown,on,value,click,close="part[1]">
+				<include content="LM_SheetRow">
+					<param name="id">[[id]]</param>
+					<param name="visible">[[shown]]</param>
+					<param name="up">[["noop" if id == 871 else id - 1]]</param>
+					<param name="down">[["noop" if id == 877 else id + 1]]</param>
+					<param name="label">[[label]]</param>
+					<param name="close">[[close]]</param>
+					<param name="click">[[click]]</param>
+					<repeat c,ink,muted="('!','lm_text','lm_textMuted'),('','$VAR[LM_FocusInk]','$VAR[LM_RowMuted]')">
+					<repeat o="(on,) if on else ()">
+					[[piece("switch_image", x=432 - 12 - SWITCH[0], y=24 - SWITCH[1] / 2, on=o, ink=ink, seen=f" + {c}Control.HasFocus({id})")]]
+					</repeat>
+					<repeat v="(value,) if value else ()">
+					<control type="label">
+						<left>{{160}}</left>
+						<width>{{416 - 160}}</width>
+						<height>{{48}}</height>
+						<align>right</align>
+						<aligny>center</aligny>
+						<font>lm_plain</font>
+						<textcolor>[[muted]]</textcolor>
+						<label>[[v]]</label>
+						<visible>[[c]]Control.HasFocus([[id]])</visible>
+					</control>
+					</repeat>
+					</repeat>
+				</include>
+				</repeat>
+				</repeat>
 			</control>
 			<control type="grouplist" id="845">
 				<top>{{32}}</top>

@@ -1662,7 +1662,7 @@ def files():
 
 
 NAMES = {"surface_xml": surface_xml, "level_expressions": level_expressions, "place_expressions": place_expressions, "setting_variables": value_variables,
-         "page_window": page_window, "menu_strip": menu_strip, "has_desktop": has_desktop}
+         "page_window": page_window, "menu_strip": menu_strip, "has_desktop": has_desktop, "own_label": lambda name: text_label(own(name))}
 HEADS = {"settings": settings_head(text_label(page_title("hub")), str(WAY_IN), arrow=False, right=str(LIST), up=str(LIST)),
          "settings_page": settings_head("$VAR[LM_SettingsTitle]", str(WAY_IN)),
          "kodi_settings": settings_head("$VAR[LM_KodiSettingsTitle]", KODI_BELOW, KODI_UP)}

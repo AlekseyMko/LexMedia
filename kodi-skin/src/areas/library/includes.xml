@@ -406,7 +406,8 @@
 		</definition>
 	</include>
 	<include name="LM_SheetRow">
-		<description>A row of a side panel: 432 by 48 dp, 4 dp between them.</description>
+		<description>A row of a side panel: 432 by 48 dp, 4 dp between them. close: what is done first, noop for a row that leaves the sheet open. The caller may nest what stands at the right end.</description>
+		<param name="close">Dialog.Close(1142)</param>
 		<param name="icon">-</param>
 		<param name="checked">false</param>
 		<param name="visible">true</param>
@@ -435,10 +436,11 @@
 					<ondown>$PARAM[down]</ondown>
 					<onleft>noop</onleft>
 					<onright>noop</onright>
-					<onclick>Dialog.Close(1142)</onclick>
+					<onclick>$PARAM[close]</onclick>
 					<onclick>$PARAM[click]</onclick>
 					<onclick>$PARAM[then]</onclick>
 				</control>
+				<nested/>
 				<repeat c,colour="('!','lm_text'),('','$VAR[LM_FocusInk]')">
 				<control type="image">
 					<left>{{16}}</left>
@@ -460,6 +462,39 @@
 			</control>
 		</definition>
 	</include>
+	<include name="LM_SheetHeading">
+		<description>The name of a group of rows of a side panel, below a line unless it is the first.</description>
+		<param name="visible">true</param>
+		<param name="line">true</param>
+		<definition>
+			<control type="group" id="$PARAM[id]">
+				<visible>$PARAM[visible]</visible>
+				<width>{{432}}</width>
+				<height>{{159.33 - 104}}</height>
+				<control type="image">
+					<top>{{4}}</top>
+					<width>{{432}}</width>
+					<height>{{1}}</height>
+					<texture colordiffuse="lm_outline">lexmedia/white.png</texture>
+					<visible>$PARAM[line]</visible>
+				</control>
+				<control type="label">
+					<left>{{16}}</left>
+					<top>{{25}}</top>
+					<width>{{400}}</width>
+					<height>{{20}}</height>
+					<aligny>center</aligny>
+					<font>lm_strong</font>
+					<textcolor>lm_textMuted</textcolor>
+					<label>$PARAM[label]</label>
+				</control>
+			</control>
+		</definition>
+	</include>
+	<variable name="LM_ClockHours">
+		<value condition="String.IsEqual(Window(home).Property(lm.clock.hours),24)">$LOCALIZE[31193]</value>
+		<value>$LOCALIZE[31194]</value>
+	</variable>
 	<include name="LM_SheetFrame">
 		<description>The scrim, the click beside the panel and the panel itself.</description>
 		<definition>
@@ -729,6 +764,7 @@
 		<value>$INFO[Window(home).Property(lm.p.plot.whole)]</value>
 	</variable>
 	<variable name="LM_SheetTitle">
+		<value condition="String.IsEqual(Window(home).Property(lm.sheet),clock)">$LOCALIZE[31190]</value>
 		<value condition="String.IsEqual(Window(home).Property(lm.sheet),library)">$LOCALIZE[31200]</value>
 		<value condition="String.IsEqual(Window(home).Property(lm.sheet),tab)">$LOCALIZE[31219]</value>
 		<value condition="String.IsEqual(Window(home).Property(lm.sheet),sort)">$LOCALIZE[31203]</value>
