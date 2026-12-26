@@ -5,10 +5,16 @@ import http.client
 import io
 import json
 import os
+import subprocess
+import sys
 import time
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+from functools import cache
 from pathlib import Path
+from threading import get_ident
 
 import fontTools
 from fontTools import subset
@@ -22,9 +28,24 @@ from .tokens import ROOT
 
 FAMILY = "LexMedia Sans"
 FACES = ("Regular", "Bold")
-CACHE = Path(os.environ.get("LEXMEDIA_CACHE") or ROOT / "build/.cache") / "fonts"
+
+
+def usual_cache():
+    """build/.cache of the checkout. A linked worktree uses the one of its main checkout and has nothing to download."""
+    link = ROOT.parent / ".git"
+    if link.is_file():
+        folder = (link.parent / link.read_text(encoding="utf-8").removeprefix("gitdir:").strip()).resolve()
+        if folder.parent.name == "worktrees":
+            main = folder.parents[2] / ROOT.name
+            if main.is_dir():
+                return main / "build/.cache"
+    return ROOT / "build/.cache"
+
+
+CACHE = Path(os.environ.get("LEXMEDIA_CACHE") or usual_cache()) / "fonts"
 SOURCES = json.loads((Path(__file__).with_name("fontsources.json")).read_text())
 RETRY_PAUSES = (2, 5, 10)
+DOWNLOADS = 8
 UNITS = 1000
 CJK_FROM = 0x2E80  # Kodi draws no character above U+FFFF; below this the other sources are better
 CJK_CODECS = ("euc_jp", "gb2312", "big5", "euc_kr")  # the characters the Japanese, Chinese (simplified and traditional) and Korean standards encode
@@ -51,6 +72,17 @@ def download(url):
             time.sleep(pause)
 
 
+@contextmanager
+def whole(target):
+    """A path of this process to write to; the target is there only once it is complete."""
+    partial = target.with_suffix(f".{os.getpid()}-{get_ident()}.part")
+    try:
+        yield partial
+        partial.replace(target)
+    finally:
+        partial.unlink(missing_ok=True)
+
+
 def fetch(entry):
     """The pinned file of an entry, downloaded once and checked against its sha256."""
     target = CACHE / f"{entry['sha256'][:16]}-{entry['url'].rsplit('/', 1)[1]}"
@@ -59,9 +91,8 @@ def fetch(entry):
         data = download(entry["url"])
         if hashlib.sha256(data).hexdigest() != entry["sha256"]:
             raise ValueError(f"{entry['url']} is not the pinned file")
-        partial = target.with_suffix(".part")
-        partial.write_bytes(data)
-        partial.replace(target)
+        with whole(target) as partial:
+            partial.write_bytes(data)
     return target
 
 
@@ -127,14 +158,17 @@ def piece(font, unicodes, layout):
 
 def pieces(face):
     """(font file in memory, copyright) of every source in the order that decides who owns a code point; the first one owns it."""
+    entries = [*(source_for(source, face) for source in SOURCES["sources"]), SOURCES["cjk"][face]]
+    with ThreadPoolExecutor(DOWNLOADS) as pool:
+        *files, cjk = pool.map(fetch, entries)
     claimed = set(TTFont(ROOT / f"src/fonts/NotoSans-{face}.ttf").getBestCmap())
-    for source in SOURCES["sources"]:
-        font = TTFont(fetch(source_for(source, face)))
+    for source, file in zip(SOURCES["sources"], files):
+        font = TTFont(file)
         low, high = source.get("range", (0x80, LAYOUT_LIMIT))
         ours = {code for code in font.getBestCmap() if low <= code <= high and not 0xD800 <= code < 0xF900} - claimed
         claimed |= ours
         yield piece(font, ours, ["*"]), font["name"].getDebugName(0)
-    font = TTFont(fetch(SOURCES["cjk"][face]), fontNumber=0)
+    font = TTFont(cjk, fontNumber=0)
     ours = cjk_unicodes() - claimed
     yield piece(font, ours, []), font["name"].getDebugName(0)
 
@@ -194,23 +228,39 @@ def build(face, target):
     merged.save(target, reorderTables=False)
 
 
-def recipe():
+@cache
+def recipe(fonttools):
     """Everything the file depends on: the pinned sources, the Noto Sans beside them, this code and fontTools."""
     digest = hashlib.sha256((Path(__file__).with_name("fontsources.json")).read_bytes() + Path(__file__).read_bytes())
-    digest.update(fontTools.version.encode())
+    digest.update(fonttools.encode())
     for face in FACES:
         digest.update((ROOT / f"src/fonts/NotoSans-{face}.ttf").read_bytes())
     return digest.hexdigest()
 
 
+def place(face):
+    return CACHE / f"LexMediaSans-{face}-{recipe(fontTools.version)[:16]}.ttf"
+
+
 def merged(face):
-    """Path of LexMediaSans-<face>.ttf in the cache, built when the recipe changed."""
-    target, stamp = CACHE / f"LexMediaSans-{face}.ttf", CACHE / f"LexMediaSans-{face}.recipe"
-    if not (target.exists() and stamp.exists() and stamp.read_text() == recipe()):
+    """Path of LexMediaSans-<face> in the cache, built when there is none of this recipe."""
+    target = place(face)
+    if not target.exists():
         CACHE.mkdir(parents=True, exist_ok=True)
-        build(face, target)
-        stamp.write_text(recipe())
+        with whole(target) as partial:
+            build(face, partial)
     return target
+
+
+def prepare():
+    """Every face that is missing, each in a process of its own: one takes minutes."""
+    missing = [face for face in FACES if not place(face).exists()]
+    if len(missing) < 2:
+        return
+    environment = {**os.environ, "LEXMEDIA_CACHE": str(CACHE.parent.absolute())}
+    runs = [subprocess.Popen([sys.executable, "-c", f"from builder.fonts import merged; merged({face!r})"], cwd=ROOT, env=environment) for face in missing]
+    if any([run.wait() for run in runs]):
+        raise ChildProcessError("LexMedia Sans was not built")
 
 
 def notice():

@@ -7,6 +7,7 @@
 <set name="w" value="poster_width(d)"/>    binds a name for the rest of the body
 """
 import re
+from functools import cache
 
 SCALE = 1.5
 TAG = re.compile(r"<repeat\s+([\w,]+)=\"([^\"]*)\">|</repeat>|<set\s+name=\"(\w+)\"\s+value=\"([^\"]*)\"\s*/>|\{\{(.+?)\}\}|\[\[(?!\[)(.+?)\]\]",
@@ -33,9 +34,14 @@ def values(text, names):
     return list(found)
 
 
+@cache
+def compiled(expression):
+    return compile(expression.lstrip(" \t"), "<template>", "eval")
+
+
 def evaluate(expression, names):
     try:
-        return eval(expression, {"__builtins__": {}}, names)
+        return eval(compiled(expression), {"__builtins__": {}}, names)
     except Exception as problem:
         raise TemplateError(f"{expression!r}: {problem}") from problem
 

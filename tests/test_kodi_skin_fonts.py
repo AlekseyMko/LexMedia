@@ -24,7 +24,7 @@ SCRIPTS = {
 
 
 @pytest.fixture(scope="module", params=fonts.FACES)
-def face(request):
+def face(request, skin_out):
     return request.param, TTFont(fonts.merged(request.param)), TTFont(SKIN / f"src/fonts/NotoSans-{request.param}.ttf")
 
 
@@ -138,6 +138,74 @@ def test_a_font_of_another_fonttools_is_built_again(monkeypatch, tmp_path):
     assert built == ["Bold", "Bold"]
 
 
+def test_a_font_that_broke_off_is_not_in_the_cache(monkeypatch, tmp_path):
+    def breaks_off(face, target):
+        target.write_bytes(b"half")
+        raise KeyboardInterrupt
+    monkeypatch.setattr(fonts, "CACHE", tmp_path)
+    monkeypatch.setattr(fonts, "build", breaks_off)
+    with pytest.raises(KeyboardInterrupt):
+        fonts.merged("Bold")
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize("link, shared", [("{}/main/.git/worktrees/tree", True), ("../main/.git/worktrees/tree", True), ("{}/main/.git/modules/tree", False),
+                                          ("{}/gone/.git/worktrees/tree", False), ("/srv/lexmedia.git", False), (None, False)])
+def test_a_linked_worktree_uses_the_cache_of_its_main_checkout(monkeypatch, tmp_path, link, shared):
+    main, tree = tmp_path / "main/kodi-skin", tmp_path / "tree/kodi-skin"
+    main.mkdir(parents=True)
+    tree.mkdir(parents=True)
+    if link:
+        (tree.parent / ".git").write_text(f"gitdir: {link.format(tmp_path)}\n")
+    monkeypatch.setattr(fonts, "ROOT", tree)
+    assert fonts.usual_cache().resolve() == ((main if shared else tree) / "build/.cache").resolve()
+
+
+CHILD = """import os
+from pathlib import Path
+
+
+def merged(face):
+    if face == os.environ.get("FAILS"):
+        raise SystemExit(1)
+    (Path(os.environ["LEXMEDIA_CACHE"]) / "fonts" / face).touch()
+"""
+
+
+@pytest.fixture
+def children(monkeypatch, tmp_path):
+    """The cache of a prepare() whose processes import a stand-in: it only puts the face there, or fails for the one in FAILS."""
+    cache = tmp_path / "cache/fonts"
+    cache.mkdir(parents=True)
+    (tmp_path / "builder").mkdir()
+    (tmp_path / "builder/__init__.py").touch()
+    (tmp_path / "builder/fonts.py").write_text(CHILD)
+    monkeypatch.setattr(fonts, "ROOT", tmp_path)
+    monkeypatch.setattr(fonts, "CACHE", cache)
+    monkeypatch.setattr(fonts, "place", lambda face: cache / face)
+    monkeypatch.delenv("FAILS", raising=False)
+    return cache
+
+
+def test_missing_faces_are_made_in_their_processes(children):
+    fonts.prepare()
+    assert sorted(path.name for path in children.iterdir()) == ["Bold", "Regular"]
+
+
+def test_a_single_missing_face_is_left_to_merged(children):
+    (children / "Bold").touch()
+    fonts.prepare()
+    assert [path.name for path in children.iterdir()] == ["Bold"]
+
+
+def test_a_face_that_fails_in_its_process_is_an_error(children, monkeypatch):
+    monkeypatch.setenv("FAILS", "Regular")
+    with pytest.raises(ChildProcessError):
+        fonts.prepare()
+    assert [path.name for path in children.iterdir()] == ["Bold"]
+
+
+@pytest.mark.usefixtures("skin_out")
 def test_notice_names_the_licence():
     text = fonts.notice()
     assert "SIL Open Font License" in text and "Adobe" in text and "Noto Project Authors" in text

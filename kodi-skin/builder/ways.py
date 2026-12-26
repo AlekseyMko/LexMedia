@@ -8,7 +8,7 @@ HIDDEN = {690, 9990, 9991}  # the area beside a sheet, the step back, the line t
 
 
 def filled(text, given):
-    for name, value in given.items():
+    for name, value in given.items() if "$PARAM[" in text else ():
         text = text.replace(f"$PARAM[{name}]", value)
     return text.strip()
 

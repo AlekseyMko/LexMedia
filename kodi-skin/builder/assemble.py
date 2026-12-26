@@ -351,6 +351,7 @@ def build(out):
     shutil.rmtree(target, ignore_errors=True)
     shutil.copytree(ROOT / "src/estuary", target, ignore=shutil.ignore_patterns("addon.xml"))
     (target / "addon.xml").write_text(addon_xml((ROOT / "src/estuary/addon.xml").read_text()))
+    fonts.prepare()
     for face, name in FONT_FILES.items():
         shutil.copy(fonts.merged(face), target / "fonts" / name)
     shutil.copytree(ROOT / "src/licenses", target / "licenses")

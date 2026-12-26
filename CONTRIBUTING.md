@@ -6,7 +6,7 @@ Open an issue before making a substantial interface or architectural change. For
 
 ## Build and test
 
-Install Python 3.12 or later and uv. The first build needs an internet connection to download pinned Noto fonts. The builder checks their SHA-256 hashes and caches them in `kodi-skin/build/.cache/fonts/` or `$LEXMEDIA_CACHE/fonts/` if configured.
+Install Python 3.12 or later and uv. The first build needs an internet connection to download pinned Noto fonts. The builder checks their SHA-256 hashes and caches them in `kodi-skin/build/.cache/fonts/` or `$LEXMEDIA_CACHE/fonts/` if configured. A linked worktree uses the cache of its main checkout. Merging the fonts takes a few minutes and is done again only when their sources, `fonts.py` or fontTools change.
 
 From the repository root, run:
 
@@ -17,10 +17,12 @@ uv run python kodi-skin/build.py
 uv run python package.py
 ```
 
+The whole suite runs in several processes that share one built skin. Files named on the command line run in one process. `-n 0` runs everything in one process, for example with a debugger, and `-n 4` sets the number. No test may depend on what another one left behind.
+
 The helper in `kodi-skin/script` also has to run on Python 3.8, which Kodi 21 for Windows embeds. Its tests run there too, without the ones that need the build tools:
 
 ```sh
-uv run --no-project --python 3.8 --with pytest --with pillow pytest -q
+uv run --no-project --python 3.8 --with pytest --with pytest-xdist --with pillow pytest -q
 ```
 
 Edit the source and build inputs in `kodi-skin/`. The builder produces the Kodi skin and its companion script add-on.
