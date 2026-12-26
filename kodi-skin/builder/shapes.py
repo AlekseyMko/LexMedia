@@ -162,9 +162,9 @@ def icon(path, size, viewport=24, samples=8):
     edges = np.array(edges) * scale
     out = np.zeros((size, size))
     cells = np.arange(size)
+    low, high = np.minimum(edges[:, 1], edges[:, 3]), np.maximum(edges[:, 1], edges[:, 3])
     for line in range(size * samples):
         y = (line + 0.5) / samples
-        low, high = np.minimum(edges[:, 1], edges[:, 3]), np.maximum(edges[:, 1], edges[:, 3])
         crossing = edges[(low <= y) & (y < high)]
         if not len(crossing):
             continue
