@@ -190,6 +190,13 @@ def test_down_and_back_from_the_pill_are_those_of_the_header(opened, page):
         assert ({PILL: CATCHER}.get(ours.at, ours.at), ours.done) == (wanted.at, wanted.done), tag
 
 
+@pytest.mark.parametrize("page", ["home", "video", "music", "radio"])
+def test_the_pill_notes_where_the_viewer_is_as_the_button_before_it_does(opened, page):
+    """The way back to the page and what Back does ask for it."""
+    told = lambda number: opened(page).point(number).properties
+    assert told(PILL) == told(PAGES[page][3]) and told(PILL)["lm.at"] == "header"
+
+
 @pytest.mark.parametrize("page, held, facts", [("home", {}, ALL_HIDDEN), ("video", {"Skin.String(library_tab)": "playlists"}, ()), ("editor", {}, ()), ("search", {}, (NO_TEXT,))])
 def test_the_player_bar_gives_the_focus_back(opened, page, held, facts):
     """Where nothing else is below, Down leads to the bar, and what gets the focus back is noted before."""

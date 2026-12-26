@@ -66,6 +66,7 @@ class Kodi:
 
     def wait(self, seconds):
         self.waited += seconds
+        assert self.waited < 60, "it waits for ever"
         if self.later:
             self.later.pop(0)()
         return False
