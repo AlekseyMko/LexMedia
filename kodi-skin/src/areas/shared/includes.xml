@@ -1554,9 +1554,7 @@
 			<param name="click">[[back.click]]</param>
 			<param name="then">[[back.then]]</param>
 			<param name="focus">[[back.focus]]</param>
-			<repeat b="(1,) if head.on_back else ()">
 			<param name="back">[[way_back]]</param>
-			</repeat>
 		</include>
 		</repeat>
 		<repeat name_left="(HEADER.name_left if head.back else HEADER.left,) if head.name else ()">
@@ -1687,19 +1685,14 @@
 				<repeat e="(1,) if button.enabled != 'true' else ()">
 				<param name="enabled">[[button.enabled]]</param>
 				</repeat>
-				<repeat b="(1,) if head.on_back else ()">
 				<param name="back">[[way_back]]</param>
+			</include>
+			</repeat>
+			<include content="LM_HeaderStatus">
+				<repeat s="() if head.status else (1,)">
+				<animation effect="fade" start="0" end="0" time="0" condition="true">Conditional</animation>
 				</repeat>
 			</include>
-			</repeat>
-			<repeat s="(1,) if head.status else ()">
-			<include>LM_HeaderStatus</include>
-			</repeat>
-			<repeat s="() if head.status else (1,)">
-			<include content="LM_HeaderStatus">
-				<animation effect="fade" start="0" end="0" time="0" condition="true">Conditional</animation>
-			</include>
-			</repeat>
 		</control>
 	</include>
 	</repeat>
