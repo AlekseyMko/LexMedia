@@ -60,7 +60,6 @@
 					<onclick>LexMedia(playlist_edit)</onclick>
 				</include>
 			</control>
-			<control type="group">
 			<control type="list" id="1350">
 				<left>{{HEADER.left}}</left>
 				<top>{{COVER.list_top}}</top>
@@ -274,7 +273,6 @@
 				<label>$LOCALIZE[31274]</label>
 				<visible>Integer.IsEqual(Container(1350).NumItems,0)</visible>
 			</control>
-		</control>
 		<include>LM_Header_playlist</include>
 		<include content="LM_BackAgain"/>
 		<control type="button" id="9990">
