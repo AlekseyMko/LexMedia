@@ -1,8 +1,9 @@
 """The entry ".." of Kodi's lists. The setting for it is Kodi's own: LexMedia begins with it off, and what the viewer chooses then holds. Another skin gets
 back the value it had. A file keeps both values, whose value Kodi holds, and whether Kodi has saved it."""
 import json
+from contextlib import suppress
 from pathlib import Path
-from threading import Lock
+from threading import Event, Lock
 
 import xbmc
 import xbmcvfs
@@ -14,8 +15,14 @@ SKIN = "skin.lexmedia"
 SETTING = "filelists.showparentdiritems"
 FILE = "special://profile/addon_data/script.lexmedia/parent_items.json"
 HERE, ELSEWHERE = "here", "elsewhere"
+KODI_BEGINS_WITH = True
 DAMAGED = {}
 LOCK = Lock()
+SAVED_BY_KODI = Event()  # and the file does not say so yet
+
+
+class NoAnswer(Exception):
+    """Kodi did not say what the setting is."""
 
 
 def read_file():
@@ -36,7 +43,10 @@ def write_file(kept):
 
 
 def is_shown():
-    return area_settings.read_kodi(SETTING) == "true"
+    answer = area_settings.read_kodi(SETTING)
+    if answer not in ("true", "false"):
+        raise NoAnswer
+    return answer == "true"
 
 
 def put(shown):
@@ -51,21 +61,34 @@ def put(shown):
 def take(side):
     """Gives Kodi the value of this side. It is noted before it is done, so that after an end in between the next start does it again and takes nothing for a choice of the viewer."""
     kept = read_file()
+    if kept and SAVED_BY_KODI.is_set():
+        kept["saved"] = True
     if kept is None and side == ELSEWHERE or kept and kept["holds"] == side and kept["saved"]:
         return
-    if not kept or kept["holds"] != side and kept["saved"]:
+    if kept is None:
+        kept = {ELSEWHERE: is_shown(), HERE: False}
+    elif not kept:
         now = is_shown()
-        kept = {**kept, kept["holds"]: now} if kept else {ELSEWHERE: now, HERE: now and kept is DAMAGED}
+        kept = {ELSEWHERE: now if side == ELSEWHERE else KODI_BEGINS_WITH, HERE: now}
+    elif kept["holds"] != side and kept["saved"]:
+        kept[kept["holds"]] = is_shown()
     write_file({**kept, "holds": side, "saved": False})
+    SAVED_BY_KODI.clear()
     put(kept[side])
     area_settings.ask_after_queue("parent_items_saved")
 
 
+def note_saved():
+    kept = read_file()
+    if kept:
+        write_file({**kept, "saved": True})
+    SAVED_BY_KODI.clear()
+
+
 def saved(_=""):
     with LOCK:
-        kept = read_file()
-        if kept:
-            write_file({**kept, "saved": True})
+        SAVED_BY_KODI.set()
+        note_saved()
 
 
 def toggle(_=""):
@@ -83,13 +106,18 @@ class Keeper:
     def settle(self, skin):
         side = HERE if skin == SKIN else ELSEWHERE
         steady, self.seen = side == self.seen, side  # while Kodi changes the profile, its settings are those of neither for a moment
-        if side == self.settled or not steady or area_settings.skin_in_question():
+        if side == self.settled:
+            if SAVED_BY_KODI.is_set():
+                with suppress(OSError), LOCK:  # logged when it failed first
+                    note_saved()
+            return
+        if not steady or area_settings.skin_in_question():
             return
         try:
             with LOCK:
                 take(side)
             self.settled, self.failed = side, False
-        except OSError as problem:
+        except (OSError, NoAnswer) as problem:
             if not self.failed:
                 xbmc.log(f"script.lexmedia: the setting for parent folder items could not be kept: {type(problem).__name__}", xbmc.LOGWARNING)
             self.failed = True

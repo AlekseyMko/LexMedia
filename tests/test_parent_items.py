@@ -18,6 +18,7 @@ class Kodi:
     def __init__(self, folder, shown=True, skin=LEXMEDIA):
         self.folder, self.shown, self.skin = folder, shown, skin
         self.question = self.media = False
+        self.odd_answer = None
         self.queue, self.asked, self.builtins, self.written = [], [], [], []
         self.save()
 
@@ -63,21 +64,25 @@ class Kodi:
         if asked["method"] == "Settings.SetSettingValue":
             self.shown = asked["params"]["value"]
             self.written.append(self.shown)
-        return json.dumps({"id": 1, "result": {"value": self.shown}})
+        return json.dumps(self.odd_answer or {"id": 1, "result": {"value": self.shown}})
 
 
 @pytest.fixture
 def helper(monkeypatch):
-    """The helper as it starts in this Kodi."""
+    """The helper as it starts in this Kodi. It remembers nothing of the one before."""
     monkeypatch.syspath_prepend(str(LIB))
-    for name in [name for name in sys.modules if name.partition(".")[0] == "lexmedia"]:
-        monkeypatch.delitem(sys.modules, name)
+
+    def forget():
+        for name in [name for name in sys.modules if name.partition(".")[0] == "lexmedia"]:
+            monkeypatch.delitem(sys.modules, name)
+
     for name in ("xbmc", "xbmcaddon", "xbmcgui", "xbmcplugin", "xbmcvfs"):
         monkeypatch.setitem(sys.modules, name, Mock())
     sys.modules["xbmcgui"].WindowXMLDialog = object
     engine = sys.modules["xbmc"]
 
     def start(kodi):
+        forget()
         engine.getSkinDir = lambda: kodi.skin
         engine.getCondVisibility, engine.executebuiltin, engine.executeJSONRPC = kodi.condition, kodi.builtin, kodi.json_rpc
         sys.modules["xbmcvfs"].translatePath = lambda path: path.replace("special://profile", str(kodi.folder))
@@ -264,7 +269,10 @@ def test_a_damaged_file_changes_nothing_and_is_written_anew(helper, tmp_path, te
     assert kodi.shown is shown and json.loads(file_of(kodi).read_text())
     kodi.choose(ESTUARY if skin == LEXMEDIA else LEXMEDIA)
     looks(keeper, kodi)
-    assert kodi.shown is shown, "all that is known of it"
+    assert kodi.shown is (True if skin == LEXMEDIA else shown), "the other skins get what Kodi begins with, for what LexMedia has says nothing of them"
+    kodi.choose(skin)
+    looks(keeper, kodi)
+    assert kodi.shown is shown
 
 
 @pytest.mark.parametrize("broken", ["file_contents", "replace_contents"])
@@ -294,6 +302,102 @@ def test_the_value_is_not_put_again_while_the_helper_runs(helper, tmp_path, monk
     kodi.set(True)
     looks(keeper, kodi)
     assert kodi.shown
+
+
+@pytest.fixture
+def unnoted(helper, tmp_path, monkeypatch):
+    """LexMedia has its value and Kodi has saved it, but the file could not take the note of that."""
+    kodi = Kodi(tmp_path)
+    keeper = helper(kodi)
+    keeper.settle(LEXMEDIA)
+    keeper.settle(LEXMEDIA)
+    works = kodi.module.replace_contents
+    monkeypatch.setattr(kodi.module, "replace_contents", Mock(side_effect=PermissionError))
+    with pytest.raises(PermissionError):
+        kodi.work()
+    kodi.asked.clear()
+    keeper.settle(LEXMEDIA)
+    monkeypatch.setattr(kodi.module, "replace_contents", works)
+    return kodi, keeper
+
+
+def test_a_note_that_failed_is_written_later_so_the_viewer_keeps_the_last_word(unnoted, helper):
+    kodi, keeper = unnoted
+    kodi.set(True)
+    looks(keeper, kodi)
+    assert kodi.asked == [], "that needs only the file"
+    looks(helper(kodi), kodi)
+    assert kodi.shown
+
+
+def test_a_note_that_failed_is_written_once(unnoted, monkeypatch):
+    kodi, keeper = unnoted
+    looks(keeper, kodi, 1)
+    monkeypatch.setattr(kodi.module, "read_file", Mock(side_effect=AssertionError))
+    looks(keeper, kodi)
+
+
+def test_the_choice_of_the_viewer_is_kept_when_the_skin_changes_before_the_note(unnoted):
+    kodi, keeper = unnoted
+    kodi.set(True)
+    for skin in (ESTUARY, LEXMEDIA):
+        keeper.seen = side_of(kodi, skin)  # it was seen a moment ago, so that this look is the one that settles it
+        kodi.choose(skin)
+        looks(keeper, kodi)
+        assert kodi.shown
+
+
+def side_of(kodi, skin):
+    return kodi.module.HERE if skin == LEXMEDIA else kodi.module.ELSEWHERE
+
+
+def test_a_note_for_the_skin_before_says_nothing_of_the_new_one(unnoted, helper):
+    kodi, keeper = unnoted
+    keeper.seen = side_of(kodi, ESTUARY)
+    kodi.choose(ESTUARY)
+    keeper.settle(ESTUARY)
+    keeper.settle(ESTUARY)
+    kodi.power_cut()  # Kodi has not saved the value of the new skin
+    kodi.choose(ESTUARY)
+    looks(helper(kodi), kodi)
+    assert kodi.shown
+
+
+@pytest.mark.parametrize("answer", [{"id": 1, "error": {"code": -32602}}, {"id": 1, "result": {}}, {"id": 1, "result": {"value": None}}, {"id": 1, "result": {"value": "yes"}}, {"id": 1, "result": {"value": 1}}])
+@pytest.mark.parametrize("begins", ["first", "damaged", "another skin"])
+def test_an_answer_that_is_neither_yes_nor_no_is_not_a_choice(helper, tmp_path, answer, begins):
+    kodi = Kodi(tmp_path)
+    keeper = helper(kodi)
+    if begins != "first":
+        looks(keeper, kodi)
+        kodi.set(True)
+    if begins == "damaged":
+        file_of(kodi).write_text("{")
+        keeper = helper(kodi)
+    if begins == "another skin":
+        kodi.choose(ESTUARY)
+    before = {one: one.read_bytes() for one in tmp_path.rglob("*") if one.is_file()}
+    kodi.written.clear()
+    kodi.odd_answer = answer
+    looks(keeper, kodi, 5)
+    assert kodi.written == [] and {one: one.read_bytes() for one in tmp_path.rglob("*") if one.is_file()} == before
+    assert ["could not be kept" in call[0][0] for call in kodi.module.xbmc.log.call_args_list].count(True) == 1, "said once"
+    kodi.odd_answer = None
+    looks(keeper, kodi)
+    assert kodi.shown is (begins != "first")
+    kodi.choose(LEXMEDIA if begins == "another skin" else ESTUARY)
+    looks(keeper, kodi)
+    assert kodi.shown
+
+
+def test_the_switch_does_nothing_without_an_answer(helper, tmp_path):
+    kodi = Kodi(tmp_path)
+    looks(helper(kodi), kodi)
+    kodi.written.clear()
+    kodi.odd_answer = {"id": 1, "result": {}}
+    with pytest.raises(kodi.module.NoAnswer):
+        kodi.commands["parent_items"]("")
+    assert kodi.written == []
 
 
 @pytest.mark.parametrize("media", [True, False])
