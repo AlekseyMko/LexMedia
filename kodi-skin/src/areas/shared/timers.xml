@@ -72,7 +72,7 @@
 		<description>Kodi takes the focus from a list that is empty and gives it to nothing: it goes to the arrow</description>
 		<start>$EXP[lm_empty_lost]</start>
 		<pending>start</pending>
-		<stop>!$EXP[lm_empty_lost] |Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(lm_empty_focus),1)</stop>
+		<stop>!$EXP[lm_empty_lost] | Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(lm_empty_focus),1)</stop>
 		<onstart>SetFocus($VAR[LM_EmptyAt])</onstart>
 	</timer>
 	<timer>

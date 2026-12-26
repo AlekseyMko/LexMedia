@@ -123,6 +123,9 @@ def test_the_focus_that_is_lost_goes_to_the_arrow(page, timers, place):
     walk, timer = page(place), timers("lm_empty_focus")
     walk.at = ""
     assert walk.holds(timer.findtext("start")) and not walk.holds(timer.findtext("stop"))
+    walk.facts |= {"Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(lm_empty_focus),1)"}
+    assert walk.holds(timer.findtext("stop")), "it tries again when the arrow did not get it"
+    walk.facts -= {"Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(lm_empty_focus),1)"}
     walk.run(actions(timer, "onstart"))
     assert walk.at == ARROW and walk.refused == []
     assert not walk.holds(timer.findtext("start")) and walk.holds(timer.findtext("stop")), "it can start again"
@@ -177,6 +180,13 @@ def test_who_has_left_the_arrow_stays_where_he_is(page, timers, place):
     elsewhere.facts -= set(PLACES[place][1])
     elsewhere.at = ARROW
     assert elsewhere.holds(timers("lm_empty_here").findtext("stop")) and elsewhere.due(actions(timers("lm_empty_here"), "onstop")) == []
+
+
+@pytest.mark.parametrize("place", TABS)
+def test_a_tab_that_comes_after_an_empty_page_gives_the_focus_itself(page, timers, place):
+    walk = page(place, empty=False)
+    walk.at = ARROW
+    assert walk.holds(timers("lm_empty_here").findtext("stop")) and walk.due(actions(timers("lm_empty_here"), "onstop")) == []
 
 
 # the ways
@@ -235,15 +245,19 @@ def test_an_empty_tab_shows_no_tile_and_the_focus_is_on_the_chips(page, timers, 
     assert walk.key("ondown").at == BAR and walk.refused == []
 
 
-@pytest.mark.parametrize("place", TABS)
-def test_the_focus_of_an_arrow_that_has_gone_finds_the_chips_of_an_empty_tab(page, timers, place):
-    walk = page(place)
-    walk.at = ARROW  # Kodi leaves it there when the group around it hides
+def test_the_focus_of_an_arrow_that_has_gone_finds_the_chips_of_an_empty_tab(page, timers):
+    """Kodi leaves it on the arrow when only the group around that hides, and would give it back to the arrow too."""
+    walk = page("albums", "ControlGroup(5210).HasFocus")
+    walk.at = ARROW
     walk.run(actions(timers("lm_music_focus"), "onstart"))
-    if walk.refused:  # Kodi has taken the focus from the arrow and the list cannot have it
-        walk.at = ""
-        walk.run(actions(timers("lm_empty_focus"), "onstart"))
-    assert walk.at == CHIPS
+    assert walk.at == CHIPS and walk.refused == []
+
+
+@pages
+def test_a_list_with_something_in_it_is_not_empty_while_the_entry_goes(page, place):
+    """The setting is off at once, the entry goes when Kodi has read the list again."""
+    walk = page(place, parent(PLACES[place][3]), empty=False)
+    assert seen(walk) and said(walk) == [] and walk.can_focus(walk.one(walk.list))
 
 
 @pages

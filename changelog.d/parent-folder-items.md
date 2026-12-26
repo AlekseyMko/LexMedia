@@ -1,0 +1,2 @@
+- Lists no longer begin with "..", because every folder has a back arrow in its header. If you want the entry back, turn on Show parent folder items in Settings > Advanced; other skins keep their own choice.
+- An empty folder, artist, genre or add-on list says that nothing is here yet instead of showing "..".
