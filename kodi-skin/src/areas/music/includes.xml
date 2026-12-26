@@ -496,7 +496,6 @@
 	<include name="LM_MusicCircle">
 		<description>A round button of the head of a page.</description>
 		<param name="visible">true</param>
-		<param name="rest">lm_surfaceHigh</param>
 		<param name="blocked">false</param>
 		<param name="skipif">false</param>
 		<param name="skip">noop</param>
@@ -508,7 +507,7 @@
 				<control type="image">
 					<width>{{48}}</width>
 					<height>{{48}}</height>
-					<texture colordiffuse="$PARAM[rest]">lexmedia/circle.png</texture>
+					<texture colordiffuse="lm_surfaceHigh">lexmedia/circle.png</texture>
 				</control>
 				<control type="group">
 					<width>{{48}}</width>

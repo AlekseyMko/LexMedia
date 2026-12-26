@@ -773,9 +773,6 @@
 	</include>
 	<include name="LM_CoverButtons">
 		<description>The buttons beside the cover: Play with its word, Shuffle and the dots, by the numbers id, shuffle and dots; row is that of the list they stand in. top: where that list begins, COVER.clear above the buttons.</description>
-		<param name="play_shown">true</param>
-		<param name="shuffle_shown">true</param>
-		<param name="dots_shown">true</param>
 		<param name="dots_then">noop</param>
 		<param name="remember_bar">false</param>
 		<definition>
