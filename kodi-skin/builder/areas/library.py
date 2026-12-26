@@ -147,7 +147,7 @@ TO_SHEET = "ActivateWindow(1142)"
 SORTABLE_VIDEO = "$EXP[lm_tab_browse] + !$EXP[lm_folders] + $EXP[lm_not_grouped]"
 BY_DATE = "String.StartsWith(Skin.String(music_sort),date)"
 HEADS = {
-    "video": Head(group=310, default=302, below=BELOW_VIDEO, remember_bar="true",
+    "video": Head(group=310, default=302, below=BELOW_VIDEO, remember_bar="$EXP[lm_header_to_bar]",
                   sets=always(Chip(301, "icon", "$VAR[LM_LibraryName]", PICKER, "$VAR[LM_LibraryIcon]", then=TO_SHEET),
                               Chip(302, "plain", "$VAR[LM_TabName]", "SetProperty(lm.sheet,tab,home)", then=TO_SHEET),
                               Chip(303, "icon", "$VAR[LM_FilterName]", "LexMedia(filters)", "lexmedia/icons/FilterAlt.png", SORTABLE_VIDEO, "$VAR[LM_FilterTint]"),
@@ -169,11 +169,11 @@ HEADS = {
     "page": Head(name="$INFO[Window(home).Property(lm.p.name)]", below="SetFocus($VAR[LM_Below_back])",
                  back=Back(click="SetProperty(lm.row,$VAR[LM_PageTop],home)", then="SetFocus(9990)", focus="SetProperty(lm.row,$VAR[LM_ArrowRow],home)"),
                  tap=(("$EXP[lm_below_hero]", "SetFocus(802)"),)),
-    "editor": Head(name="$LOCALIZE[31287]", back=Back(), below="SetFocus($VAR[LM_Below_editor])", remember_bar="true",
+    "editor": Head(name="$LOCALIZE[31287]", back=Back(), below="SetFocus($VAR[LM_Below_editor])", remember_bar="$EXP[lm_editor_to_bar]",
                    buttons=(Button(1401, "Check", "LexMedia(edit_save)", busy="!String.IsEmpty(Window(home).Property(lm.ed.saving))",
                                    enabled="!String.IsEmpty(Window(home).Property(lm.ed.dirty)) + String.IsEmpty(Window(home).Property(lm.ed.saving))"),)),
     "playlist": Head(name="$INFO[Window(home).Property(lm.pl.name)]", back=Back(), below="SetFocus($VAR[LM_PlaylistButton])"),
-    "search": Head(below="SetFocus($VAR[LM_Below_search])", left="2", up="2", right="noop", leave="SetProperty(lm.before.bar,2,home)", waits=(("true", "ClearProperty(lm.menu,home)"),))}
+    "search": Head(below="SetFocus($VAR[LM_Below_search])", left="2", up="2", right="noop", leave="SetProperty(lm.before.bar,2,home)", leave_when="$EXP[lm_search_to_bar]", waits=(("true", "ClearProperty(lm.menu,home)"),))}
 
 
 SHEET_LIBRARIES = {701: (31951, "$EXP[lm_lib_cartoons]", "LexMedia(opened,cartoons)", "noop", "hide_cartoons"),

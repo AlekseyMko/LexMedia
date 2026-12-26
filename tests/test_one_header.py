@@ -19,7 +19,7 @@ MUSIC_SHEET = "NotifyAll(script.lexmedia,music_sheet|{})"
 TV_CHIPS = [("541", TV_TAB, "noop"), ("543", TV_GROUP, "noop")]
 # (row, default, way down, whether it comes back from the bar, chips as (id, click, then), buttons as (id, click, then, left, right)), as in the build of main
 MAIN = {
-    "video": ("310", "302", VIDEO, "true",
+    "video": ("310", "302", VIDEO, "$EXP[lm_header_to_bar]",
               [("301", "SetProperty(lm.sheet,library,home)", SHEET), ("302", "SetProperty(lm.sheet,tab,home)", SHEET),
                ("303", "NotifyAll(script.lexmedia,filters)", "noop"), ("304", "SetProperty(lm.sheet,sort,home)", SHEET),
                ("305", "SetProperty(lm.sheet,grouping,home)", SHEET)],

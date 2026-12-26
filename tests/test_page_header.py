@@ -324,7 +324,8 @@ def test_down_from_the_header_of_the_editor_finds_the_first_thing_there(skin_bui
     variable = ET.parse(skin_built / "xml/Includes_LexMedia_Library.xml").find("variable[@name='LM_Below_editor']")
     assert next(value.text for value in variable if holds(value.get("condition") or "true", "true", *facts)) == below
     for number in (9980, 1401):
-        assert ways(control(editor, number), "ondown") == ["SetProperty(lm.before.bar,$INFO[System.CurrentControlID],home)", "SetFocus($VAR[LM_Below_editor])"]
+        note = ["SetProperty(lm.before.bar,$INFO[System.CurrentControlID],home)"] if below == "8000" else []
+        assert ways(control(editor, number), "ondown", *facts) == [*note, "SetFocus($VAR[LM_Below_editor])"]
 
 
 # the component by itself

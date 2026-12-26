@@ -257,6 +257,7 @@
 		<value>[[id]]</value>
 	</variable>
 	</repeat>
+	<expression name="lm_header_to_bar">$EXP[lm_bar] + [ [$EXP[lm_tab_playlists] + !Integer.IsGreater(Window(home).Property(lm.plist.count),0)] | [!$EXP[lm_tab_playlists] + $EXP[lm_folders] + !Integer.IsGreater(Container(55).NumItems,0)] ]</expression>
 	<variable name="LM_BelowHeader">
 		<value condition="$EXP[lm_tab_playlists] + Integer.IsGreater(Window(home).Property(lm.plist.count),0)">75,0,absolute</value>
 		<value condition="$EXP[lm_bar] + $EXP[lm_tab_playlists]">8000</value>
@@ -774,6 +775,9 @@
 		<value>$LOCALIZE[31284]</value>
 	</variable>
 	<repeat way,own,steps="PAGE_WAYS">
+	<repeat to_bar="(ends_in_bar(steps),) if steps and steps[-1][0] == 8000 else ()">
+	<expression name="lm_[[way]]_to_bar">[[to_bar]]</expression>
+	</repeat>
 	<variable name="LM_[[way]]">
 		<repeat id,when="steps">
 		<value condition="[[when]]">[[id]]</value>
@@ -781,6 +785,7 @@
 		<value>[[own]]</value>
 	</variable>
 	</repeat>
+	<expression name="lm_search_to_bar">Player.HasAudio + [String.IsEmpty(Control.GetLabel(2).index(1)) | [String.IsEmpty(Window(home).Property(lm.q.many)) + String.IsEmpty(Window(home).Property(lm.r.0.name))] ]</expression>
 	<variable name="LM_Below_search">
 		<value condition="!String.IsEmpty(Control.GetLabel(2).index(1)) + !String.IsEmpty(Window(home).Property(lm.q.many))">320</value>
 		<value condition="!String.IsEmpty(Control.GetLabel(2).index(1)) + !String.IsEmpty(Window(home).Property(lm.r.0.name))">1000</value>
@@ -802,6 +807,7 @@
 		<value condition="$EXP[lm_page_title]">802</value>
 		<value>9980</value>
 	</variable>
+	<expression name="lm_editor_to_bar">$EXP[lm_bar] + String.IsEmpty(Window(home).Property(lm.ed.1420.label))</expression>
 	<variable name="LM_Below_editor">
 		<value condition="!String.IsEmpty(Window(home).Property(lm.ed.1420.label))">1420</value>
 		<value condition="$EXP[lm_bar]">8000</value>
@@ -1191,7 +1197,7 @@
 				<repeat n="range(SEASONS)">
 				<onup condition="String.IsEqual(Window(home).Property(lm.season.at),[[n]])">[[821 + n]]</onup>
 				</repeat>
-				<ondown>SetProperty(lm.before.bar,$INFO[System.CurrentControlID],home)</ondown>
+				<ondown condition="$EXP[lm_Below_episodes_to_bar]">SetProperty(lm.before.bar,$INFO[System.CurrentControlID],home)</ondown>
 				<ondown>SetFocus($VAR[LM_Below_episodes])</ondown>
 				<include content="LM_PageBack"/>
 				<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
@@ -1339,6 +1345,7 @@
 					<param name="title">$LOCALIZE[31242]</param>
 					<param name="up">SetFocus($VAR[LM_Above_similar])</param>
 					<param name="down">SetFocus($VAR[LM_Below_similar])</param>
+					<param name="to_bar">$EXP[lm_Below_similar_to_bar]</param>
 					<param name="window">Videos</param>
 					<param name="provider">videos</param>
 					<param name="target"></param>
@@ -1366,6 +1373,7 @@
 					<param name="title">$INFO[Window(home).Property(lm.p.set.name)]</param>
 					<param name="up">SetFocus($VAR[LM_Above_set])</param>
 					<param name="down">SetFocus($VAR[LM_Below_set])</param>
+					<param name="to_bar">$EXP[lm_Below_set_to_bar]</param>
 					<param name="window">Videos</param>
 					<param name="provider">videos</param>
 					<param name="target"></param>
@@ -1403,7 +1411,7 @@
 				<orientation>horizontal</orientation>
 				<include content="LM_PageBack"/>
 				<onup>SetFocus($VAR[LM_Above_cast])</onup>
-				<ondown>SetProperty(lm.before.bar,$INFO[System.CurrentControlID],home)</ondown>
+				<ondown condition="$EXP[lm_Below_cast_to_bar]">SetProperty(lm.before.bar,$INFO[System.CurrentControlID],home)</ondown>
 				<ondown>SetFocus($VAR[LM_Below_cast])</ondown>
 				<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
 				<onleft>9000</onleft>
@@ -1743,9 +1751,10 @@
 		<value condition="$EXP[lm_pl_editing]">1305</value>
 		<value>1301</value>
 	</variable>
+	<expression name="lm_playlist_to_bar">Integer.IsEqual(Container(1350).NumItems,0) + $EXP[lm_bar]</expression>
 	<variable name="LM_PlaylistBelow">
 		<description>What is below the buttons of the page: an empty playlist has only the bar there.</description>
-		<value condition="Integer.IsEqual(Container(1350).NumItems,0) + $EXP[lm_bar]">8000</value>
+		<value condition="$EXP[lm_playlist_to_bar]">8000</value>
 		<value condition="Integer.IsEqual(Container(1350).NumItems,0)">$INFO[System.CurrentControlID]</value>
 		<value>1350</value>
 	</variable>

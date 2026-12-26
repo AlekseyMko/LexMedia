@@ -161,7 +161,7 @@
 							<orientation>horizontal</orientation>
 							<itemgap>{{-20}}</itemgap>
 							<onup>SetFocus($VAR[LM_Above_title])</onup>
-							<ondown>SetProperty(lm.before.bar,$INFO[System.CurrentControlID],home)</ondown>
+							<ondown condition="$EXP[lm_Below_title_to_bar]">SetProperty(lm.before.bar,$INFO[System.CurrentControlID],home)</ondown>
 							<ondown>SetFocus($VAR[LM_Below_title])</ondown>
 							<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
 							<onleft>9000</onleft>
@@ -175,7 +175,7 @@
 								<param name="down">SetFocus($VAR[LM_Below_title])</param>
 								<onfocus>ClearProperty(lm.menu,home)</onfocus>
 								<onfocus>SetProperty(lm.row,title,home)</onfocus>
-								<ondown>SetProperty(lm.before.bar,$INFO[System.CurrentControlID],home)</ondown>
+								<ondown condition="$EXP[lm_Below_title_to_bar]">SetProperty(lm.before.bar,$INFO[System.CurrentControlID],home)</ondown>
 								<include content="LM_Ok">
 									<param name="call">LexMedia(play_page)</param>
 								</include>
@@ -202,7 +202,7 @@
 								<param name="next">[[id + 1 if id < 806 else "SetFocus($VAR[LM_HeaderMenuNext])"]]</param>
 								<param name="up">SetFocus($VAR[LM_Above_title])</param>
 								<param name="down">SetFocus($VAR[LM_Below_title])</param>
-								<param name="remember_bar">true</param>
+								<param name="remember_bar">$EXP[lm_Below_title_to_bar]</param>
 								<param name="click">[[click]]</param>
 							</include>
 							</repeat>

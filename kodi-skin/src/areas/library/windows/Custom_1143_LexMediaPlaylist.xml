@@ -32,7 +32,7 @@
 				<param name="dots_then">ActivateWindow(1142)</param>
 				<param name="up">9980</param>
 				<param name="down">SetFocus($VAR[LM_PlaylistBelow])</param>
-				<param name="remember_bar">true</param>
+				<param name="remember_bar">$EXP[lm_playlist_to_bar]</param>
 			</include>
 			<control type="grouplist" id="1306">
 				<left>{{COVER.beside - COVER.clear}}</left>
@@ -54,7 +54,7 @@
 					<param name="up">9980</param>
 					<param name="down">SetFocus($VAR[LM_PlaylistBelow])</param>
 					<onfocus>ClearProperty(lm.menu,home)</onfocus>
-					<ondown>SetProperty(lm.before.bar,$INFO[System.CurrentControlID],home)</ondown>
+					<ondown condition="$EXP[lm_playlist_to_bar]">SetProperty(lm.before.bar,$INFO[System.CurrentControlID],home)</ondown>
 					<onleft>9000</onleft>
 					<onright>noop</onright>
 					<onclick>LexMedia(playlist_edit)</onclick>

@@ -292,7 +292,7 @@
 				<param name="next">noop</param>
 				<param name="up">noop</param>
 				<param name="down">SetFocus($VAR[LM_Below_search])</param>
-				<param name="remember_bar">true</param>
+				<param name="remember_bar">$EXP[lm_search_to_bar]</param>
 				<param name="click">LexMedia(clear)</param>
 			</include>
 			<control type="grouplist" id="320">

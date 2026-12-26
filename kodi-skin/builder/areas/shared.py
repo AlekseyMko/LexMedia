@@ -162,7 +162,8 @@ class Back:
 
 @dataclass(frozen=True)
 class Head:
-    """The header of one page. below: the action that goes down from it; leave: what is done before; remember_bar: whether that way can be taken back from the bar.
+    """The header of one page. below: the action that goes down from it; leave: what is done before, from the empty part only when leave_when holds;
+    remember_bar: when that way ends in the player bar, which then gives the focus back to where it came from.
     waits: ((condition, action), ...) as the focus comes to the empty part of the header; tap: the same for a click there.
     At its left it has chips or a `name`, on a page one goes into with the arrow `back` before it, which is None on every other one.
     on_back: the control that Back leads to from everything in the header, where it does not go the way of LM_PageBack.
@@ -183,6 +184,7 @@ class Head:
     buttons: tuple = ()
     remember_bar: str = "false"
     leave: str = "noop"
+    leave_when: str = "true"
     waits: tuple = ()
     tap: tuple = ()
     status: bool = True
@@ -282,13 +284,20 @@ def owner_of(key):
     return {"series": "shows"}.get(key, key)
 
 
+def ends_in_bar(steps):
+    """When a way that names the first part that is there leads to the player bar, its last step. The place it starts from is noted only then: the mouse can stop
+    the music at any time, and the focus goes back to the place noted last."""
+    *parts, (_, bar) = steps
+    return " + ".join([bar, *(f"![{when}]" for _, when in parts)])
+
+
 def nothing_in(container):
     """Whether a list of a window of Kodi has nothing in it. Kodi puts the entry ".." into every empty one, whatever its setting says, while a list that is not
     read yet has no entry at all. Such a list is drawn as nothing and disabled. Its own <visible> must not ask this: Kodi fills only a list that is visible."""
     return f"[!System.GetBool(filelists.showparentdiritems) + Container({container}).HasParent + Integer.IsEqual(Container({container}).NumItems,0)]"
 
 
-NAMES = layout.names() | {"owner_of": owner_of, "nothing_in": nothing_in,"sheet_rows": sheet_rows, "ORDERS": orders(), "order_when": order_when, "order_of": order_of,
+NAMES = layout.names() | {"owner_of": owner_of, "nothing_in": nothing_in, "ends_in_bar": ends_in_bar,"sheet_rows": sheet_rows, "ORDERS": orders(), "order_when": order_when, "order_of": order_of,
                           "menu_libraries": menu_libraries, "menu_ways": menu_ways,
                           "HEADER": HeaderPlace(), "COVER": CoverPlace(), "ARROW": ARROW}
 PLAYED = 50  # steps of the bar on a card whose list is filled by the script: such an item has a property, no number for a progress bar

@@ -1528,7 +1528,7 @@
 			<include content="[[way_back]]"/>
 			<onup>[[head.up]]</onup>
 			<repeat leave="() if head.leave == 'noop' else (head.leave,)">
-			<ondown>[[leave]]</ondown>
+			<ondown condition="[[head.leave_when]]">[[leave]]</ondown>
 			</repeat>
 			<ondown>[[head.below]]</ondown>
 			<repeat left,right="(head.from_empty,)">
