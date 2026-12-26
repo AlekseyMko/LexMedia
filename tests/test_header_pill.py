@@ -317,7 +317,7 @@ def queue(skin_built):
     return walk
 
 
-@pytest.mark.parametrize("control", ["50", "911", "26", "912", "811"])
+@pytest.mark.parametrize("control", ["50", "911", "26", "912", "813", "811"])
 def test_the_menu_over_the_open_queue_gives_the_focus_back(queue, control):
     walk = queue().point(control)
     assert walk.properties["lm.queue.open"] == "1"
@@ -348,7 +348,7 @@ def test_every_key_from_the_pill_over_the_queue_leads_into_the_queue(queue, cont
 
 
 def test_no_key_leads_from_the_open_queue_to_the_pill(queue):
-    for start in ("50", "911", "26", "913", "21", "912", "811", "812"):
+    for start in ("50", "911", "26", "913", "21", "912", "813", "811", "812"):
         for key in ("onup", "ondown", "onleft", "onright"):
             walk = queue().point(start)
             assert walk.key(key).at != PILL, (start, key)

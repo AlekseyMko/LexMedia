@@ -874,3 +874,87 @@ def test_leaving_music_forgets_the_source_being_opened():
     """Leaving Music from inside a network folder must not leave lm.opening behind for a later albums load to warn about."""
     window = (Path(__file__).resolve().parents[1] / "kodi-skin/src/areas/music/windows/MyMusicNav.xml").read_text()
     assert "<onunload>ClearProperty(lm.opening,home)</onunload>" in window
+
+
+@pytest.fixture
+def crossed(music_area, monkeypatch):
+    """The queue with the focus on the cross of a row. Kodi goes back to the first row when the list is read anew."""
+    area, player = music_area
+    player.focus = "813"
+    call, label, builtin, visible = player.call, player.label, player.builtin, player.visible
+
+    def removing(method, params):
+        answer = call(method, params)
+        if method in {"Playlist.Remove", "Playlist.Clear"}:
+            player.row = 0
+        return answer
+
+    def labelled(name):
+        return {"Container(50).NumItems": str(len(player.files)), "System.CurrentControlID": player.focus}.get(name) or label(name)
+
+    def built(command, wait=False):
+        if command.startswith("Control.Move(50,"):
+            player.row += int(command.rstrip(")").partition(",")[2])
+        elif command.startswith("SetFocus("):
+            player.focus = command[len("SetFocus("):-1]
+        else:
+            builtin(command, wait)
+
+    stays = "PVR.IsPlayingRadio | !String.IsEmpty(Window(home).Property(lm.last))"
+    monkeypatch.setattr(area.kodi, "call", removing)
+    monkeypatch.setattr(area, "label", labelled)
+    monkeypatch.setattr(area.xbmc, "executebuiltin", built)
+    monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda condition: player.radio or bool(player.getProperty("lm.last")) if condition == stays else visible(condition))
+    monkeypatch.setattr(area, "wait_for", lambda ready: ready())
+    area.area_library.once = lambda act: act()
+    return area, player
+
+
+@pytest.mark.parametrize("row,shown", [(0, 0), (12, 12), (15, 15), (119, 118)])
+def test_the_cross_removes_its_song_and_stays_on_the_song_now_there(crossed, row, shown):
+    area, player = crossed
+    player.row, files = row, player.files.copy()
+    area.COMMANDS["queue_remove"]("813")
+    assert player.files == files[:row] + files[row + 1:]
+    assert (player.row, player.focus) == (shown, "813")
+
+
+def test_a_click_of_the_pointer_removes_the_song_and_leaves_the_list_its_focus(crossed):
+    area, player = crossed
+    player.focus, files = "50", player.files.copy()
+    area.COMMANDS["queue_remove"]()
+    assert player.files == files[:15] + files[16:]
+    assert (player.row, player.focus) == (15, "50")
+
+
+@pytest.mark.parametrize("radio,last,focus", [(False, "", "704"), (True, "", "911"), (False, "radio", "911")])
+def test_the_cross_of_the_only_song_leaves_the_focus_somewhere(crossed, radio, last, focus):
+    area, player = crossed
+    player.files, player.at, player.row, player.radio = [player.files[0]], 0, 0, radio
+    area.keep()
+    if radio:
+        area.music_wait()
+    area.last_file().unlink(missing_ok=True)
+    player.setProperty("lm.last", last)
+    area.COMMANDS["queue_remove"]("813")
+    assert not player.files and player.focus == focus
+
+
+def test_a_held_cross_removes_one_song(crossed):
+    area, player = crossed
+    pressed = []
+    area.area_library.once = lambda act: None if pressed else pressed.append(act())
+    area.COMMANDS["queue_remove"]("813")
+    area.COMMANDS["queue_remove"]("813")
+    assert len(player.files) == 119
+
+
+@pytest.mark.parametrize("button", ["50", "813", "811", "812"])
+def test_the_menu_of_a_row_opens_from_the_row_and_its_buttons(crossed, monkeypatch, button):
+    area, player = crossed
+    player.focus, sheets = button, []
+    monkeypatch.setattr(area.kodi, "show_sheet", lambda *args, **how: sheets.append(args[1]), raising=False)
+    monkeypatch.setattr(area.music, "sheet", lambda *args, **how: ("", []))
+    monkeypatch.setattr(area, "say", lambda: {})
+    area.open_menu("queue")
+    assert sheets == ["sheet"] and player.getProperty("lm.menu.button") == button

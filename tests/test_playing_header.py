@@ -14,7 +14,7 @@ STREAM = SONG[:2]
 STATION = (*STREAM, "PVR.IsPlayingRadio")
 VISUALS = (*SONG, "Visualisation.Enabled")
 SONGS = "Integer.IsGreater(Container(50).NumItems,0)"
-QUEUE = ("50", "911", "26", "913", "21", "912", "811", "812", "5410", "5427")
+QUEUE = ("50", "911", "26", "913", "21", "912", "813", "811", "812", "5410", "5427", "5437")
 STATES = {"playing": (SONG, {}), "radio": (STATION, {}), "a stream without a length": (STREAM, {}), "lyrics": (SONG, {"lm.lyrics": "1"}), "visualisation": (VISUALS, {}),
           "idle": ((), {"lm.last": "music"}), "idle radio": ((), {"lm.last": "radio"}), "a film": (("Player.HasMedia", "Player.HasVideo"), {})}
 BELOW = dict.fromkeys(STATES, PLAY) | dict.fromkeys(("playing", "lyrics", "visualisation"), SEEK)

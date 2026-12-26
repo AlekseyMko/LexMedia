@@ -1207,7 +1207,7 @@ def open_menu(kind="row"):
         xbmc.executebuiltin("Action(ContextMenu)")
         return
     if kind == "queue":
-        if button not in {str(QUEUE_LIST), "811", "812"}:
+        if button not in {str(QUEUE_LIST), "813", "811", "812"}:
             return
         row = int(label(f"Container({QUEUE_LIST}).CurrentItem") or 1) - 1
         title = label(f"Container({QUEUE_LIST}).ListItem.Title") or label(f"Container({QUEUE_LIST}).ListItem.Label")
@@ -1512,6 +1512,32 @@ def remove_row(row):
             kodi.call("Player.PlayPause", {"playerid": PLAYER, "play": True})
     kodi.call("Playlist.Remove", {"playlistid": QUEUE, "position": row})
     keep("queue")
+
+
+def queue_remove(button="50"):
+    area_library.once(lambda: remove_focused(button))
+
+
+def remove_focused(button):
+    length = int(label("Playlist.Length(music)") or 0)
+    row = int(label(f"Container({QUEUE_LIST}).CurrentItem") or 0) - 1
+    if not 0 <= row < length:
+        return
+    remove_row(row)
+    left = int(label("Playlist.Length(music)") or 0)
+    if left == length:
+        return
+    if not left:
+        stays = xbmc.getCondVisibility("PVR.IsPlayingRadio | !String.IsEmpty(Window(home).Property(lm.last))")
+        give_focus("911" if stays else "704")
+        return
+    if not wait_for(lambda: int(label(f"Container({QUEUE_LIST}).NumItems") or 0) == left):
+        return
+    step = min(row, left - 1) - (int(label(f"Container({QUEUE_LIST}).CurrentItem") or 1) - 1)
+    if step:
+        xbmc.executebuiltin(f"Control.Move({QUEUE_LIST},{step})", True)
+    if button != str(QUEUE_LIST):
+        give_focus(button)
 
 
 def move_row(delta, button="50"):
@@ -2312,5 +2338,5 @@ COMMANDS = {"music_restore": restore, "radio": radio, "switch": switch, "radio_s
             "radio_view": radio_view, "radio_back": radio_back, "radio_preview": radio_preview,
             "music_tab_sync": music_tab_sync, "music_wait": music_wait, "sleep_end": sleep_end,
             "music_close": close, "music_resume": resume, "music_repeat": repeat, "music_station": keep_station,
-            "queue_clear": queue_clear, "queue_move": move_row, "music_park": park_last, "music_ok": ok, "music_back": music_back,
+            "queue_clear": queue_clear, "queue_move": move_row, "queue_remove": queue_remove, "music_park": park_last, "music_ok": ok, "music_back": music_back,
             "queue_select": queue_select, "music_resume_waiting": resume_waiting, "music_folder_play": play_folder}

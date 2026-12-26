@@ -1,0 +1,1 @@
+- Every song of the music queue has a round cross that removes it, so no long press is needed.
