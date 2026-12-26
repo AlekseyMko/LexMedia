@@ -8,7 +8,7 @@ from urllib.parse import parse_qsl, quote
 import pytest
 
 FILMS, OLD = "/films/", "/films/Old ones/"
-IN_PANEL, IN_HEAD = "Control.HasFocus(50)", "ControlGroup(310).HasFocus"
+IN_PANEL, IN_HEAD = "Control.HasFocus(50)", "ControlGroup(5310).HasFocus"
 PLACE = ("at", "name", "source", "page")
 
 
@@ -225,8 +225,8 @@ def test_pages_have_the_steps_of_music(opened):
     assert len(first) == 121 and first[-1] == "Load more" and kodi.rows[-1].properties["turn"] == "2"
     assert kodi.press("Load more") == "Film 120" and kodi.names()[0] == "Back" and kodi.place()[3] == "2"
     assert kodi.press("Load more") == "Film 240" and len(kodi.names()) == 11
-    assert kodi.press("Back") == "Film 120" and kodi.rows[0].properties["turn"] == "1"
-    assert kodi.press("Back") == "Film 0" and kodi.names() == first and kodi.place()[3] == ""
+    assert kodi.press("Back") == "Load more" and kodi.rows[0].properties["turn"] == "1"
+    assert kodi.press("Back") == "Load more" and kodi.names() == first and kodi.place()[3] == ""
 
 
 def test_a_page_that_is_no_longer_there_gives_the_last_one(opened):

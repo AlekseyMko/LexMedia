@@ -562,7 +562,7 @@ def folder_is_there():
 
 def focus_tile(at):
     wanted = folder_wanted()
-    if folder_is_there() and folder_wanted() == wanted and xbmc.getCondVisibility(f"Window.IsActive({LIBRARY}) + [Control.HasFocus(50) | ControlGroup(310).HasFocus]"):
+    if folder_is_there() and folder_wanted() == wanted and xbmc.getCondVisibility(f"Window.IsActive({LIBRARY}) + [Control.HasFocus(50) | ControlGroup(5310).HasFocus | ControlGroup(5320).HasFocus]"):
         xbmc.executebuiltin(f"SetFocus(50,{at},absolute)")
 
 
@@ -571,14 +571,15 @@ def tile_property(name):
 
 
 def open_tile():
-    page = number(tile_property("turn"))
+    page, before, tile = number(tile_property("turn")), number(place("folder.page")) or 1, 0
     if page:
         put_page(page)
+        tile = int(page > 1) + (TILES if page < before else 0)
     elif tile_property("folder"):
         enter_folder(unquote(tile_property("at")), xbmc.getInfoLabel("Container(50).ListItem.Label"), tile_property("source"))
     else:
         return
-    focus_tile(1 if page > 1 else 0)
+    focus_tile(tile)
 
 
 def folder_ok(_=""):
