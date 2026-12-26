@@ -7,7 +7,21 @@ on:
 permissions:
   contents: read
 jobs:
-  check:
+  helper:
+    name: Helper on Python 3.8
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - name: Test the helper on the Python of Kodi 21 for Windows
+        run: uv run --no-project --python 3.8 --with pytest --with pytest-xdist --with pillow pytest -q -ra
+  suite:
+    name: Tests
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -22,10 +36,37 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.12"
-      - name: Test the helper on the Python of Kodi 21 for Windows
-        run: uv run --no-project --python 3.8 --with pytest --with pillow pytest -q -ra
       - run: uv sync --locked
       - run: uv run --locked pytest -ra
+  package:
+    name: Packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/cache@v4
+        with:
+          path: kodi-skin/build/.cache/fonts
+          key: lexmedia-fonts-${{ hashFiles('kodi-skin/builder/fonts*', 'uv.lock') }}
+          restore-keys: lexmedia-fonts-
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked
       - run: uv run --locked python package.py
       - run: cd dist && sha256sum --check SHA256SUMS
       - run: uv run --locked python repository.py dist dist/kodi "v$(uv version --short)"
+  check:
+    # the name that main requires; without always() a failed job above would skip it, and GitHub takes a skipped check for a passed one
+    if: always()
+    needs: [helper, suite, package]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          [[ "$RESULTS" == "success success success" ]]
