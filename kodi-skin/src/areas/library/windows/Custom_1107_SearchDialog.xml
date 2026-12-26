@@ -289,7 +289,7 @@
 				<param name="icon">lexmedia/icons/Close.png</param>
 				<param name="visible">!String.IsEmpty(Control.GetLabel(2).index(1))</param>
 				<param name="prev">2</param>
-				<param name="next">noop</param>
+				<param name="next">[[PILL]]</param>
 				<param name="up">noop</param>
 				<param name="down">SetFocus($VAR[LM_Below_search])</param>
 				<param name="remember_bar">$EXP[lm_search_to_bar]</param>

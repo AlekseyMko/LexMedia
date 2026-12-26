@@ -117,10 +117,10 @@
 	</timer>
 	<timer>
 		<name>lm_queue_focus</name>
-		<description>The pointer left the open queue and took its focus: the queue gets it back, so the keys, Back too, go on from there</description>
-		<start>Window.IsActive(musicplaylist) + !String.IsEmpty(Window(home).Property(lm.queue.open)) + [Player.HasAudio | $EXP[lm_idle]] + !ControlGroup(7100).HasFocus + !System.HasActiveModalDialog</start>
+		<description>The pointer left the open queue and took its focus: the queue gets it back, so the keys, Back too, go on from there. Not from the pill of the header, which lies over the queue</description>
+		<start>Window.IsActive(musicplaylist) + $EXP[lm_queue_open] + [Player.HasAudio | $EXP[lm_idle]] + !ControlGroup(7100).HasFocus + ![$EXP[lm_header_lit]] + !System.HasActiveModalDialog</start>
 		<pending>start</pending>
-		<stop>![Window.IsActive(musicplaylist) + !String.IsEmpty(Window(home).Property(lm.queue.open)) + [Player.HasAudio | $EXP[lm_idle]] + !ControlGroup(7100).HasFocus + !System.HasActiveModalDialog] | Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(lm_queue_focus),1)</stop>
+		<stop>![Window.IsActive(musicplaylist) + $EXP[lm_queue_open] + [Player.HasAudio | $EXP[lm_idle]] + !ControlGroup(7100).HasFocus + ![$EXP[lm_header_lit]] + !System.HasActiveModalDialog] | Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(lm_queue_focus),1)</stop>
 		<onstart condition="Integer.IsGreater(Container(50).NumItems,0)">SetFocus(50)</onstart>
 		<onstart condition="!Integer.IsGreater(Container(50).NumItems,0)">SetFocus(911)</onstart>
 	</timer>

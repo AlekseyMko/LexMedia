@@ -10,7 +10,7 @@ from test_page_header import control, number_of, stands_at
 
 from builder.assemble import without_expressions
 
-CATCHER, ARROW, MENU = "5291", "9980", ("9009", "9001", "9005", "9008")
+CATCHER, ARROW, PILL, MENU = "5291", "9980", "5290", ("9009", "9001", "9005", "9008")
 VIDEO, MUSIC, SEARCH, FAVOURITES, LIVE_TV, PLAYING = ("MyVideoNav.xml", "MyMusicNav.xml", "Custom_1107_SearchDialog.xml", "MyFavourites.xml", "Custom_1171_LexMediaLiveTv.xml",
                                                       "MyPlaylist.xml")
 ROOT = {VIDEO: "String.IsEqual(Container.FolderPath,sources://video/)", MUSIC: "String.IsEqual(Container.FolderPath,sources://music/)"}
@@ -31,9 +31,7 @@ def names(walk):
 
 
 def pills(walk):
-    """The pills that are seen: that of the playing screen is there once more, to keep its room in the header."""
-    rows = [walk.parents[one] for one in walk.root.iter("control") if one.get("id") == "5290"]
-    return [row for row in rows if walk.shown(walk.parents[row]) and row.find("animation") is None]
+    return [one for one in walk.root.iter("control") if one.get("id") == PILL and walk.shown(one)]
 
 
 def catchers(walk):
@@ -151,8 +149,8 @@ def test_the_bar_keeps_the_focus_when_files_come_back(skin_built):
 @pytest.mark.parametrize("window", [VIDEO, MUSIC])
 def test_up_from_the_first_row_of_files(skin_built, window):
     assert files(skin_built, window).point(LIST[window]).key("onup").at == ARROW
-    assert files(skin_built, window, ROOT[window]).point(LIST[window]).key("onup").at == LIST[window]
-    assert files(skin_built, window, EMPTY_PATH).point(LIST[window]).key("onup").at == LIST[window], "before Kodi has read the folder"
+    assert files(skin_built, window, ROOT[window]).point(LIST[window]).key("onup").at == PILL
+    assert files(skin_built, window, EMPTY_PATH).point(LIST[window]).key("onup").at == PILL, "before Kodi has read the folder"
     walk = files(skin_built, window, ROOT[window])
     assert not [way for when, way in walk.ways(walk.one(LIST[window]), "onup") if way == ARROW and walk.holds(when)], "nothing names an arrow that is not there"
 
@@ -284,9 +282,9 @@ def test_close_stands_at_the_end_of_the_field_and_is_reached_by_all_three(search
     walk = search()
     close = walk.one(CLOSE)
     assert (stands_at(walk.root, CLOSE), number_of(close, "width"), number_of(close, "height")) == ((END - 40, 8), 40, 40)
-    assert walk.point(FIELD).key("onright").at == CLOSE and walk.key("onright").at == CLOSE and walk.key("onleft").at == FIELD
+    assert walk.point(FIELD).key("onright").at == CLOSE and walk.key("onright").at == PILL and walk.key("onleft").at == CLOSE and walk.key("onleft").at == FIELD
     assert search().click(CLOSE).done == ["NotifyAll(script.lexmedia,clear)"]
-    assert search(NO_TEXT).point(FIELD).key("onright").at == FIELD
+    assert search(NO_TEXT).point(FIELD).key("onright").at == PILL
     order = [one.get("id") for one in walk.root.iter("control")]
     assert order.index(CATCHER) < order.index(FIELD) < order.index(CLOSE), "the pointer finds what was drawn last"
 

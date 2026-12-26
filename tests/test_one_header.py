@@ -1,6 +1,7 @@
 """The pages with chips have one header: the chips at the left, the buttons of the page and then the weather and the time at the right."""
 import json
 import xml.etree.ElementTree as ET
+from copy import deepcopy
 from pathlib import Path
 
 import pytest
@@ -17,24 +18,25 @@ VIDEO, MUSIC, RADIO = (f"SetFocus($VAR[{name}])" for name in ("LM_BelowHeader", 
 SHEET, TV_TAB, TV_GROUP = "ActivateWindow(1142)", "NotifyAll(script.lexmedia,live_tv_sheet)", "SendClick(28)"
 MUSIC_SHEET = "NotifyAll(script.lexmedia,music_sheet|{})"
 TV_CHIPS = [("541", TV_TAB, "noop"), ("543", TV_GROUP, "noop")]
-# (row, default, way down, whether it comes back from the bar, chips as (id, click, then), buttons as (id, click, then, left, right)), as in the build of main
+# (row, default, way down, whether it comes back from the bar, chips as (id, click, then), buttons as (id, click, then, left, right)), as in the build of main but for
+# the way from the last button to the pill
 MAIN = {
     "video": ("310", "302", VIDEO, "$EXP[lm_header_to_bar]",
               [("301", "SetProperty(lm.sheet,library,home)", SHEET), ("302", "SetProperty(lm.sheet,tab,home)", SHEET),
                ("303", "NotifyAll(script.lexmedia,filters)", "noop"), ("304", "SetProperty(lm.sheet,sort,home)", SHEET),
                ("305", "SetProperty(lm.sheet,grouping,home)", SHEET)],
               [("306", "NotifyAll(script.lexmedia,shuffle|library)", "noop", "310", "307"),
-               ("307", "SetProperty(lm.sheet,more,home)", SHEET, "306", "noop")]),
+               ("307", "SetProperty(lm.sheet,more,home)", SHEET, "306", "5290")]),
     "music": ("519", "512", MUSIC, "false",
               [("511", MUSIC_SHEET.format("library"), "noop"), ("512", MUSIC_SHEET.format("tab"), "noop"),
                ("513", MUSIC_SHEET.format("sort"), "noop"), ("510", MUSIC_SHEET.format("sort"), "noop")],
-              [("514", "NotifyAll(script.lexmedia,music_all)", "noop", "519", "515"), ("515", MUSIC_SHEET.format("more"), "noop", "514", "noop")]),
+              [("514", "NotifyAll(script.lexmedia,music_all)", "noop", "519", "515"), ("515", MUSIC_SHEET.format("more"), "noop", "514", "5290")]),
     "radio": ("529", "521", RADIO, "false",
               [("521", MUSIC_SHEET.format("library"), "noop"), ("522", MUSIC_SHEET.format("radio_sort"), "noop")],
               [("523", "NotifyAll(script.lexmedia,radio_view|50)", "noop", "529", "520"),
-               ("520", "NotifyAll(script.lexmedia,radio_view|51)", "noop", "523", "noop")]),
+               ("520", "NotifyAll(script.lexmedia,radio_view|51)", "noop", "523", "5290")]),
     "channels": ("549", "541", "SetFocus(56)", "false", TV_CHIPS, []),
-    "guide": ("549", "541", "SetFocus(50)", "false", TV_CHIPS, [("544", "ActivateWindow(PVRGuideControls)", "noop", "549", "noop")])}
+    "guide": ("549", "541", "SetFocus(50)", "false", TV_CHIPS, [("544", "ActivateWindow(PVRGuideControls)", "noop", "549", "5290")])}
 AREAS = Path(__file__).resolve().parents[1] / "kodi-skin/src/areas"
 CLOCK, NO_CLOCK = (), ("Skin.HasSetting(no_clock)",)
 WEATHER = ("Weather.IsFetched",)
@@ -55,9 +57,10 @@ def box(control):
 
 
 def parts(built, page):
+    """(the header, its chips, its buttons or a list with nothing in it). The pill is an include of its own."""
     head = include(built, f"LM_Header_{page}")
-    left, right = head.findall("control[@type='grouplist']")
-    return head, left, right
+    left, *right = head.findall("control[@type='grouplist']")
+    return head, left, right[0] if right else ET.Element("control")
 
 
 def name_of(use):
@@ -78,12 +81,15 @@ def test_the_pages_with_chips_draw_the_one_header(skin_built, built, window, ins
 @pytest.mark.parametrize("page", PAGES)
 def test_the_right_part_stands_at_the_same_place(built, page):
     head, _, right = parts(built, page)
+    assert [name_of(use) for use in head.findall("include")] == [f"LM_HeaderPill_{page}"], "a button outside the right part would not move with the pill"
+    if not MAIN[page][-1]:
+        assert not len(right)
+        return
     x, y, width, height = box(right)
     assert (x + width, y, height) == (1232, 8, 40)
     assert right.findtext("align") == "right" and right.findtext("orientation") == "horizontal" and right.findtext("itemgap") == f"{8 * SCALE:g}"
     uses = right.findall("include")
-    assert [name_of(use) for use in uses] == ["LM_RoundButton"] * (len(uses) - 1) + ["LM_HeaderStatus"]
-    assert not head.findall("include"), "a button outside the right part would not move with the pill"
+    assert [name_of(use) for use in uses] == ["LM_RoundButton"] * (len(uses) - 1) + ["LM_HeaderStatusRoom"]
 
 
 @pytest.mark.parametrize("page", PAGES)
@@ -92,9 +98,10 @@ def test_the_left_row_starts_at_88_and_ends_before_the_right_part(built, page):
     x, y, width, height = box(left)
     start = 72 if page in ("channels", "guide") else 88
     assert (x, y, height) == (start, 8, 40)
-    buttons = len(right.findall("include")) - 1
-    assert x + width <= box(right)[0]
-    assert x + width + 16 <= 1232 - buttons * 48 - width_of_text("188°   88:88 PM", TITLE) - 60, "the widest pill and the buttons fit beside the chips"
+    buttons = len(MAIN[page][-1])
+    assert not buttons or x + width <= box(right)[0]
+    beside = buttons * 48 + 16 if buttons else 0
+    assert x + width + 16 <= 1232 - beside - width_of_text("188°   88:88 PM", TITLE) - 60, "the widest pill and the buttons fit beside the chips"
     group = left.get("id")
     fades = {image.findtext("visible"): image for image in head.findall("control[@type='image']")}
     before, after = fades[f"Container({group}).HasPrevious"], fades[f"Container({group}).HasNext"]
@@ -183,14 +190,15 @@ def test_the_fades_lie_over_the_chips_in_the_colour_of_the_page(built, page):
 def test_the_pill_is_filled_like_the_buttons(built):
     row, groups, button = status(built)
     fills = [texture.get("colordiffuse") for group in groups for texture in group.iter("texture") if texture.text == "lexmedia/xml/chip_start.png"]
-    fills += [button.find(name).get("colordiffuse") for name in ("texturefocus", "texturenofocus")]
-    assert fills == ["$VAR[LM_Profile_surfaceHigh]"] * 4
+    assert [*fills, button.find("texturenofocus").get("colordiffuse")] == ["$VAR[LM_Profile_surfaceHigh]"] * 3
 
 
 def status(built):
-    row = include(built, "LM_HeaderStatus").find(".//control[@type='grouplist']")
-    groups = row.findall("control[@type='group']")
-    return row, groups, row.find("control[@type='button']")
+    """The pill, its two starts, and its button with what makes that as wide as its text."""
+    row = include(built, "LM_HeaderPill").find("definition/control[@type='grouplist']")
+    button = deepcopy(row.find("control[@type='button']"))
+    button.extend(include(built, "LM_HeaderStatusWidth"))
+    return row, row.findall("control[@type='group']"), button
 
 
 CODE = "Window(Weather).Property(Current.FanartCode)"
@@ -204,9 +212,8 @@ def test_the_pill_holds_what_is_wanted_and_there(built, facts, shown, weather):
     row, (with_weather, without), _ = status(built)
     stands = lambda control: holds(control.findtext("visible"), *facts)
     assert stands(row) is shown
-    if shown:
-        assert (stands(with_weather), stands(without)) == (weather, not weather)
-    assert all(holds(image.findtext("visible") or "true", "true", *facts) for image in with_weather.findall("control"))
+    assert (stands(with_weather), stands(without)) == (weather, shown and not weather)
+    assert [stands(image) for image in with_weather.findall("control")] == [True, True, False, False], "at rest and lit"
 
 
 def test_the_weather_is_asked_for_only_when_it_is_wanted(built):
@@ -222,10 +229,10 @@ def test_the_pill_says_the_temperature_and_then_the_time(built):
     def said(*facts):
         return next((value.text for value in variable.findall("value") if holds(value.get("condition") or "true", "true", *facts)), "")
 
-    temperature, time = "$INFO[Window(Weather).Property(Current.Temperature)]°", "$INFO[System.Time]"
-    assert said(*WEATHER) == f"{temperature}   {time}"
+    temperature, time, celsius = "$INFO[Window(Weather).Property(Current.Temperature)]°", "$INFO[System.Time]", "String.IsEqual(System.TemperatureUnits,$LOCALIZE[20029])"
+    assert said(*WEATHER, celsius) == f"{temperature}   {time}"
     assert said() == time
-    assert said(*WEATHER, *NO_CLOCK) == temperature
+    assert said(*WEATHER, celsius, *NO_CLOCK) == temperature
     assert status(built)[2].findtext("label") == "$VAR[LM_HeaderStatusText]"
 
 
@@ -238,15 +245,13 @@ def test_the_weather_icon_is_drawn_in_the_ink_of_the_theme(built):
     assert box(image) == (6, 0, 40, 40)
 
 
-def test_the_pill_is_no_button_for_anybody(built):
-    """Kodi asks CanFocus for the remote, the mouse and the finger alike, and a disabled control has none."""
-    row, groups, button = status(built)
-    assert button.findtext("enable") == "false"
-    assert not [node.tag for node in button if node.tag.startswith("on") and node.tag != "onback"]
-    assert button.findtext("disabledcolor") == button.findtext("textcolor") == "$VAR[LM_Profile_text]"
-    assert button.find("texturefocus").text == button.find("texturenofocus").text
-    assert not [node for node in row.iter("control") if node.get("type") == "button" and node is not button]
-    assert not [node for node in row.iter("animation")]
+def test_the_room_of_the_pill_is_no_button_for_anybody(built):
+    """Kodi asks CanFocus for the remote, the mouse and the finger alike, and a disabled or hidden control has none."""
+    room = include(built, "LM_HeaderStatusRoom")
+    icon, text = (one for one in room.iter("control") if one.get("type") == "button")
+    assert text.findtext("enable") == "false" and not [node.tag for node in text if node.tag.startswith("on")]
+    assert text.findtext("disabledcolor") == "00FFFFFF" and not text.findtext("texturefocus") and not text.findtext("texturenofocus")
+    assert icon.findtext("visible") == "$PARAM[touch]" and room.findtext("param[@name='touch']") == "false"
 
 
 @pytest.mark.parametrize("facts, inset", [(WEATHER, 28), ((), 0)])
@@ -272,7 +277,7 @@ def test_every_control_and_action_of_the_old_head_is_there(built, page):
     _, left, right = parts(built, page)
     assert (left.get("id"), left.findtext("defaultcontrol")) == (row, default)
     assert [(way.tag, way.text) for way in left if way.tag.startswith("on")] == [
-        ("onup", "noop"), ("onleft", MENU), ("onleft", "9000"), ("onright", buttons[0][0] if buttons else "noop")], "the children have their own way down"
+        ("onup", "noop"), ("onleft", MENU), ("onleft", "9000"), ("onright", buttons[0][0] if buttons else "5290")], "the children have their own way down"
     found = [effective(built, use) for use in left.findall("include")]
     assert [(one["id"], one["click"], one["then"]) for one in found] == chips
     assert {(one["below"], one["remember_bar"]) for one in found} == {(below, remember)}
@@ -325,7 +330,7 @@ def test_every_area_says_which_headers_it_has():
         "files", "files_folder", "favourites", "page", "editor", "playlist", "music_page", "playing", "live_tv", "settings", "settings_page", "kodi_settings", "profiles", "systeminfo", "eventlog", "skinsettings", "addonbrowser", "filemanager")
     assert [page for page, head in heads.items() if head.name and not head.back] == ["files", "favourites", "live_tv", "settings"], "only a first page has a name without the arrow"
     assert [page for page, head in heads.items() if not head.name and not head.sets] == ["search"], "it has its field there"
-    assert [page for page, head in heads.items() if not head.status] == ["playing"], "its pill stays over the queue"
+    assert [page for page, head in heads.items() if not head.pill] == ["playing"], "its pill stays over the queue"
 
 
 def test_the_right_edge_follows_the_width_of_the_content():
@@ -383,7 +388,7 @@ def test_home_has_the_same_right_part_as_the_other_pages(built):
     assert (x + width, y, height) == (1232, 8, 40)
     assert right.findtext("align") == "right"
     uses = right.findall("include")
-    assert [name_of(use) for use in uses] == ["LM_RoundButton", "LM_RoundButton", "LM_HeaderStatus"]
+    assert [name_of(use) for use in uses] == ["LM_RoundButton", "LM_RoundButton", "LM_HeaderStatusRoom"]
     assert [(effective(built, use)["id"], effective(built, use)["icon"]) for use in uses[:-1]] == [
         ("116", "lexmedia/icons/Refresh.png"), ("117", "lexmedia/icons/MoreVert.png")]
     assert head.find("control").get("id") == "5291"
@@ -453,7 +458,7 @@ def test_the_chips_of_home_reach_the_side_menu_and_the_buttons(built):
     assert [(way.tag, way.text) for way in left if way.tag.startswith("on")] == [
         ("onup", "noop"), ("onleft", MENU), ("onleft", "9000"), ("onright", "116")]
     refresh, dots = [effective(built, use) for use in right.findall("include[@content='LM_RoundButton']")]
-    assert (refresh["prev"], refresh["next"], dots["prev"], dots["next"]) == ("110", "117", "116", "noop")
+    assert (refresh["prev"], refresh["next"], dots["prev"], dots["next"]) == ("110", "117", "116", "5290")
     assert {(one["up"], one["down"], one["focus"]) for one in (refresh, dots)} == {
         ("noop", "SetFocus($VAR[LM_HomeBelow_110])", "SetProperty(lm.home.row,110,home)")}
 

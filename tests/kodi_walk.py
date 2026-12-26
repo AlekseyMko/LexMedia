@@ -10,7 +10,7 @@ from test_kodi_skin_next_episode import window
 from test_listening_bar_skin import FACT
 
 HOME = r"Window\(home\)\.Property\(([\w.]+)\)"
-OPPOSITE = {"onup": -1, "ondown": 1}
+ALONG = {"vertical": {"onup": -1, "ondown": 1}, "horizontal": {"onleft": -1, "onright": 1}}  # the ways that a list gives its children in place of their own
 
 
 @lru_cache(maxsize=None)
@@ -61,9 +61,11 @@ class Walk:
         return re.sub(r"\$VAR\[(\w+)\]", lambda found: self.variable(found[1]), text)
 
     def one(self, number):
-        """The control with this id; of several the one that is shown."""
+        """The control with this id; of several the one that can have the focus, else the one that is shown or at least belongs to what is shown."""
         found = self.numbered.get(str(number), [None])
-        return found[0] if len(found) == 1 else next((one for one in found if self.shown(one)), found[0])
+        if len(found) == 1:
+            return found[0]
+        return next((one for looks in (self.can_focus, self.shown, lambda one: self.shown(self.parents[one])) for one in found if looks(one)), found[0])
 
     def value(self, text):
         """The text with what Kodi fills in."""
@@ -136,9 +138,14 @@ class Walk:
         own = [(way.get("condition"), way.text) for way in one.findall(tag) if way.text]
         if inside is None or inside.get("type") != "grouplist":
             return own
-        if inside.findtext("orientation", "vertical") == "vertical" and tag in OPPOSITE:
-            return self.siblings(one, OPPOSITE[tag]) or self.ways(inside, tag)
+        along = ALONG[inside.findtext("orientation", "vertical")]
+        if tag in along:
+            return self.siblings(one, along[tag]) or self.ways(inside, tag)
         return own or self.ways(inside, tag)
+
+    def leads_to(self, one):
+        """Whether a key that leads to a control gives it the focus. A group takes it for what is inside, so one with nothing for the focus is passed over."""
+        return self.shown(one) and (self.can_focus(one) or one.get("type") in ("group", "grouplist") and any(self.can_focus(child) for child in one.iter("control")))
 
     def due(self, actions):
         return [text for when, text in actions if self.holds(when)]
@@ -225,7 +232,7 @@ class Walk:
                 break
             seen.add(to)
             one = self.one(to)
-            if one is not None and self.shown(one) and (one.get("type") in ("group", "grouplist") or self.can_focus(one)):
+            if one is not None and self.leads_to(one):
                 self.focus(to)
                 return self
         if tag == "onback" and not self.ways(self.one(self.at), tag):

@@ -4,7 +4,7 @@ import xml.etree.ElementTree as ET
 
 import pytest
 from builder.areas import settings as pages
-from builder.areas.shared import ARROW
+from builder.areas.shared import ARROW, PILL
 from builder.assemble import all_strings
 from kodi_walk import Walk
 from test_labels_fit import width
@@ -44,7 +44,7 @@ def in_language(text, code):
 
 def headers(walk):
     """[(whether it has the arrow, its name)] of the headers on the screen."""
-    pills = [one for one in walk.root.iter("control") if one.get("id") == "5290" and walk.shown(walk.parents[walk.parents[one]])]
+    pills = [one for one in walk.numbered[str(PILL)] if walk.shown(one)]
     names = [one.findtext("label") for one in walk.root.iter("control") if one.findtext("font") == "lm_page_name" and walk.shown(one)]
     assert len(pills) == len(names)
     return [(walk.one(ARROW) is not None and walk.shown(walk.one(ARROW)), name) for name in names]
@@ -180,7 +180,7 @@ def test_down_from_the_arrow_leads_to_the_row_that_had_the_focus(settings):
             walk.point(ARROW)
             assert walk.key("ondown").at == last, page
             walk.point(ARROW)
-            assert walk.key("onup").at == walk.key("onright").at == str(ARROW)
+            assert walk.key("onup").at == str(ARROW) and walk.key("onright").at == str(PILL)
 
 
 def test_up_from_the_first_row_leads_to_the_arrow_below_the_first_page(settings):
@@ -188,7 +188,7 @@ def test_up_from_the_first_row_leads_to_the_arrow_below_the_first_page(settings)
         walk = settings(page)
         first = walk.at
         if page == "hub":
-            assert walk.key("onup").at == str(pages.PROFILE) and walk.key("onup").at == str(pages.PROFILE)
+            assert walk.key("onup").at == str(pages.PROFILE) and walk.key("onup").at == str(PILL)
         elif first:
             assert walk.key("onup").at == str(ARROW), page
             assert walk.key("ondown").at == first
@@ -475,9 +475,7 @@ def test_the_header_stands_where_it_stands_on_every_page(skin_built, file):
     order = [one.get("id") for one in walk.root.iter("control")]
     content = [number for number in ("9500", "50", "2", "3", "5", "20", "21") if number in order]
     assert order.index(CATCHER) > max(order.index(number) for number in content) and order.index(CATCHER) < order.index(str(ARROW)) < order.index("9000")
-    pill = control(walk.root, 5290)
-    parents = {child: parent for parent in walk.root.iter() for child in parent}
-    row = parents[parents[pill]]
+    row = walk.parents[control(walk.root, PILL)]
     assert float(row.findtext("left")) + float(row.findtext("width")) == 1232 * 1.5 and row.findtext("align") == "right"
     assert not [one for one in walk.root.iter("control") if one.findtext("font") == "lm_section"]
 

@@ -386,6 +386,7 @@
 							<onleft>noop</onleft>
 							<onright>911</onright>
 							<onfocus>SetProperty(lm.queue.open,1,home)</onfocus>
+							<onfocus>SetProperty(lm.queue.last,912,home)</onfocus>
 							<include>LM_QueueBack</include>
 							<onclick condition="String.IsEmpty(Window(home).Property(lm.np.queue))">SetFocus(708)</onclick>
 							<onclick condition="!String.IsEmpty(Window(home).Property(lm.np.queue))">Action(PreviousMenu)</onclick>
@@ -454,6 +455,7 @@
 							</repeat>
 							<onright>[[next]]</onright>
 							<onfocus>SetProperty(lm.queue.open,1,home)</onfocus>
+							<onfocus>SetProperty(lm.queue.last,[[id]],home)</onfocus>
 							<include>LM_QueueBack</include>
 							<repeat k="(1,) if click else ()">
 							<onclick>[[click]]</onclick>
@@ -482,6 +484,7 @@
 						<onright condition="Integer.IsGreater(Container(50).NumItems,1) + Integer.IsEqual(Container(50).CurrentItem,1)">812</onright>
 						<onright>noop</onright>
 						<onfocus>SetProperty(lm.queue.open,1,home)</onfocus>
+						<onfocus>SetProperty(lm.queue.last,50,home)</onfocus>
 						<include>LM_QueueBack</include>
 						<onclick condition="PVR.IsPlayingRadio | !Player.HasAudio">LexMedia(queue_select)</onclick>
 						<scrolltime tween="cubic" easing="out">200</scrolltime>
@@ -604,6 +607,7 @@
 						<onright>noop</onright>
 						</repeat>
 						<onfocus>SetProperty(lm.queue.open,1,home)</onfocus>
+						<onfocus>SetProperty(lm.queue.last,[[id]],home)</onfocus>
 						<include>LM_QueueBack</include>
 						<onclick>SetFocus(50)</onclick>
 						<onclick>LexMedia(queue_move,[[delta]],[[id]])</onclick>
@@ -625,6 +629,7 @@
 						<onleft>SetFocus(50)</onleft>
 						<onright>SetFocus(50)</onright>
 						<onfocus>SetProperty(lm.queue.open,1,home)</onfocus>
+						<onfocus>SetProperty(lm.queue.last,50,home)</onfocus>
 						<repeat p="(lambda k: [x for x in (0, 1, 2, 3, 4, 5, 6, 7) if x != k])(k)">
 						<onclick condition="Integer.IsEqual(Container(50).Position,[[p]])">Control.Move(50,[[k - p]])</onclick>
 						</repeat>
@@ -647,7 +652,7 @@
 					</control>
 				</control>
 			</control>
-			<include>LM_HeaderStatusAlone</include>
+			<include>LM_HeaderPill_playing</include>
 		</control>
 	</controls>
 </window>

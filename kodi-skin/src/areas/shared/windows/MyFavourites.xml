@@ -11,7 +11,7 @@
 			<include>LM_HideWhenCovered</include>
 			<control type="panel" id="50">
 				<viewtype label="536">icon</viewtype>
-				<onup>noop</onup>
+				<onup>[[PILL]]</onup>
 				<ondown>SetProperty(lm.before.bar,50,home)</ondown>
 				<ondown>8000</ondown>
 				<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>

@@ -1045,8 +1045,8 @@
 	</variable>
 	<expression name="lm_empty_here">[Window.IsActive(addonbrowser) + [[nothing_in(50)]]] | [Window.IsActive(videos) + ![$EXP[lm_files_root]] + [[nothing_in(50)]]] | [Window.IsActive(music) + $EXP[lm_music_files] + ![$EXP[lm_files_root]] + [[nothing_in(52)]]] | [Window.IsActive(music) + ![$EXP[lm_music_files]] + [[[nothing_in(50)]] | [[nothing_in(51)]]]]</expression>
 	<expression name="lm_filled_here">[Integer.IsGreater(Container(50).NumItems,0) + [Window.IsActive(addonbrowser) | Window.IsActive(videos)]] | [Window.IsActive(music) + $EXP[lm_music_files] + Integer.IsGreater(Container(52).NumItems,0)] | [Window.IsActive(music) + ![$EXP[lm_music_files]] + [Integer.IsGreater(Container(50).NumItems,0) | Integer.IsGreater(Container(51).NumItems,0)]]</expression>
-	<!-- A control that hides together with the group around it keeps its focus. On an empty page of the music only the arrow is seen, so any other control of the page with the focus is such a one. -->
-	<expression name="lm_empty_hidden">Window.IsActive(music) + ControlGroup(5000).HasFocus + !Control.HasFocus(9980) + ![$EXP[lm_albums_root]] + ![$EXP[lm_station_page]]</expression>
+	<!-- A control that hides together with the group around it keeps its focus. On an empty page of the music only the arrow and the pill are seen, so any other control of the page with the focus is such a one. -->
+	<expression name="lm_empty_hidden">Window.IsActive(music) + ControlGroup(5000).HasFocus + !Control.HasFocus(9980) + ![$EXP[lm_header_lit]] +![$EXP[lm_albums_root]] + ![$EXP[lm_station_page]]</expression>
 	<expression name="lm_empty_lost">[$EXP[lm_empty_here]] + [String.IsEmpty(System.CurrentControlID) | Control.HasFocus(5291) | [$EXP[lm_empty_hidden]]] + !$EXP[lm_pointer] + !System.HasActiveModalDialog</expression>
 	<variable name="LM_EmptyAt">
 		<description>Where the focus waits on a page whose list is empty: on the arrow, in a tab of the music on its chip.</description>
@@ -1112,7 +1112,7 @@
 				<animation effect="fade" start="100" end="0" time="0" condition="[[nothing_in('$PARAM[id]')]]">Conditional</animation>
 				<enable>![[nothing_in('$PARAM[id]')]] | [$EXP[lm_files_root]]</enable>
 				<onup condition="![$EXP[lm_files_root]]">9980</onup>
-				<onup>noop</onup>
+				<onup>[[PILL]]</onup>
 				<include content="LM_DownToMiniPlayer"/>
 				<ondown>noop</ondown>
 				<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
@@ -1408,69 +1408,147 @@
 	<!-- Asking Weather.IsFetched starts the weather add-on; Kodi reads this from the left up to the first false, so the switch comes first. -->
 	<expression name="lm_header_weather">!Skin.HasSetting(no_weather) + !String.IsEmpty(Weather.Plugin) + Weather.IsFetched + !String.IsEmpty(Window(Weather).Property(Current.FanartCode)) + !String.IsEqual(Window(Weather).Property(Current.FanartCode),na)</expression>
 	<expression name="lm_header_clock">!Skin.HasSetting(no_clock)</expression>
+	<expression name="lm_header_pill">$EXP[lm_header_clock] | [$EXP[lm_header_weather]]</expression>
+	<expression name="lm_header_lit">Control.HasFocus([[PILL]]) | Control.HasFocus([[PILL_ICON]])</expression>
+	<!-- The weather add-ons write °C. Only Weather.Temperature follows the unit that was chosen; it brings its sign, and says "Busy" while the add-on runs. -->
+	<expression name="lm_celsius">String.IsEqual(System.TemperatureUnits,$LOCALIZE[20029])</expression>
+	<expression name="lm_other_degrees">!$EXP[lm_celsius] + !String.StartsWith(Weather.Temperature,$LOCALIZE[503])</expression>
 	<variable name="LM_HeaderStatusText">
-		<value condition="$EXP[lm_header_weather] + $EXP[lm_header_clock]">$INFO[Window(Weather).Property(Current.Temperature)]°   $INFO[System.Time]</value>
-		<value condition="$EXP[lm_header_weather]">$INFO[Window(Weather).Property(Current.Temperature)]°</value>
-		<value>$INFO[System.Time]</value>
+		<value condition="$EXP[lm_header_weather] + $EXP[lm_celsius] + $EXP[lm_header_clock]">$INFO[Window(Weather).Property(Current.Temperature)]°   $INFO[System.Time]</value>
+		<value condition="$EXP[lm_header_weather] + $EXP[lm_celsius]">$INFO[Window(Weather).Property(Current.Temperature)]°</value>
+		<value condition="$EXP[lm_header_weather] + $EXP[lm_other_degrees] + $EXP[lm_header_clock]">$INFO[Weather.Temperature]   $INFO[System.Time]</value>
+		<value condition="$EXP[lm_header_weather] + $EXP[lm_other_degrees]">$INFO[Weather.Temperature]</value>
+		<value condition="$EXP[lm_header_clock]">$INFO[System.Time]</value>
 	</variable>
-	<include name="LM_HeaderStatus">
-		<description>The pill with the weather and the time, as wide as they are: its start, with the icon of the weather, then a disabled button that is only there for its width, so that the remote, the mouse and a finger all pass it by. The caller may nest an animation.</description>
-		<control type="grouplist">
-			<nested/>
-			<width>{{300}}</width>
-			<height>{{HEADER.height}}</height>
-			<orientation>horizontal</orientation>
-			<itemgap>{{-HEADER.overlap}}</itemgap>
-			<visible>$EXP[lm_header_weather] | $EXP[lm_header_clock]</visible>
-			<repeat c,room="('',HEADER.weather_room),('!',0)">
-			<control type="group">
-				<width>{{room + HEADER.overlap}}</width>
+	<include name="LM_HeaderStatusWidth">
+		<description>What makes a button as wide as the weather and the time are.</description>
+		<width min="{{HEADER.cap + 20}}" max="{{260}}">auto</width>
+		<height>{{HEADER.height}}</height>
+		<font>lm_title</font>
+		<textoffsetx>{{HEADER.pad}}</textoffsetx>
+		<aligny>center</aligny>
+		<label>$VAR[LM_HeaderStatusText]</label>
+	</include>
+	<include name="LM_HeaderStatusRoom">
+		<description>The room of the pill, as wide as the pill at every moment and not seen. Among the buttons of a page it keeps them beside the pill. With touch it lies over the pill and takes the pointer and a finger where the icon of the weather is, which the button of the pill, as wide as its text, cannot reach.</description>
+		<param name="left">0</param>
+		<param name="top">0</param>
+		<param name="touch">false</param>
+		<param name="rests">noop</param>
+		<param name="back">LM_PageBack</param>
+		<definition>
+			<control type="grouplist">
+				<left>$PARAM[left]</left>
+				<top>$PARAM[top]</top>
+				<width>{{300}}</width>
 				<height>{{HEADER.height}}</height>
-				<visible>[[c]]$EXP[lm_header_weather]</visible>
-				<control type="image">
-					<width>{{room + HEADER.cap}}</width>
+				<orientation>horizontal</orientation>
+				<align>right</align>
+				<itemgap>0</itemgap>
+				<visible>$EXP[lm_header_pill]</visible>
+				<control type="group">
+					<width>{{HEADER.weather_room}}</width>
 					<height>{{HEADER.height}}</height>
-					<texture border="{{20}},0,0,0" colordiffuse="lm_surfaceHigh">lexmedia/xml/chip_start.png</texture>
+					<visible>$EXP[lm_header_weather]</visible>
+					<control type="button" id="[[PILL_ICON]]">
+						<width>{{HEADER.weather_room}}</width>
+						<height>{{HEADER.height}}</height>
+						<texturefocus/>
+						<texturenofocus/>
+						<label/>
+						<visible>$PARAM[touch]</visible>
+						<include content="$PARAM[back]"/>
+						<repeat tag="('onup','ondown','onleft','onright')">
+						<[[tag]]>[[PILL]]</[[tag]]>
+						</repeat>
+						<onfocus>SetFocus([[PILL]])</onfocus>
+						<onclick>$PARAM[rests]</onclick>
+						<onclick>LexMedia(clock_menu)</onclick>
+					</control>
 				</control>
-				<repeat i="(1,) if room else ()">
-				<control type="image">
-					<left>{{HEADER.icon_left}}</left>
-					<top>{{(HEADER.height - HEADER.icon) / 2}}</top>
-					<width>{{HEADER.icon}}</width>
-					<height>{{HEADER.icon}}</height>
-					<aspectratio>keep</aspectratio>
-					<texture colordiffuse="lm_text">$INFO[Window(Weather).Property(Current.FanartCode),weather/small/,.png]</texture>
+				<control type="button" id="5295">
+					<include>LM_HeaderStatusWidth</include>
+					<disabledcolor>00FFFFFF</disabledcolor>
+					<texturefocus/>
+					<texturenofocus/>
+					<enable>false</enable>
+					<include content="LM_PageBack"/>
+				</control>
+			</control>
+		</definition>
+	</include>
+	<include name="LM_HeaderPill">
+		<description>The pill with the weather and the time, a button that opens their menu: its start, with the icon of the weather, then the button, as wide as its text. Kodi gives Left and Right to the children of a list by their order, so the starts have ids and Left goes on through them to where the list leads. A control keeps the focus in a list that hides; this one hides only after its button, which then loses the focus.</description>
+		<param name="remember_bar">false</param>
+		<param name="focus">noop</param>
+		<param name="leave">noop</param>
+		<param name="rests">noop</param>
+		<param name="back">LM_PageBack</param>
+		<definition>
+			<control type="grouplist">
+				<left>{{HEADER.right - 300}}</left>
+				<top>{{HEADER.top}}</top>
+				<width>{{300}}</width>
+				<height>{{HEADER.height}}</height>
+				<orientation>horizontal</orientation>
+				<align>right</align>
+				<itemgap>{{-HEADER.overlap}}</itemgap>
+				<visible>$EXP[lm_header_pill] | $EXP[lm_header_lit]</visible>
+				<onleft>$PARAM[prev]</onleft>
+				<onright>noop</onright>
+				<repeat id,shown,room="(5293,'$EXP[lm_header_weather]',HEADER.weather_room),(5294,'$EXP[lm_header_clock] + ![$EXP[lm_header_weather]]',0)">
+				<control type="group" id="[[id]]">
+					<width>{{room + HEADER.overlap}}</width>
+					<height>{{HEADER.height}}</height>
+					<visible>[[shown]]</visible>
+					<repeat c,fill,piece,ink="('!','lm_surfaceHigh','chip_start','lm_text'),('','$VAR[LM_FocusFill]','chip_on_start','$VAR[LM_FocusInk]')">
+					<control type="image">
+						<width>{{room + HEADER.cap}}</width>
+						<height>{{HEADER.height}}</height>
+						<texture border="{{20}},0,0,0" colordiffuse="[[fill]]">lexmedia/xml/[[piece]].png</texture>
+						<visible>[[c]][$EXP[lm_header_lit]]</visible>
+					</control>
+					<repeat i="(1,) if room else ()">
+					<control type="image">
+						<left>{{HEADER.icon_left}}</left>
+						<top>{{(HEADER.height - HEADER.icon) / 2}}</top>
+						<width>{{HEADER.icon}}</width>
+						<height>{{HEADER.icon}}</height>
+						<aspectratio>keep</aspectratio>
+						<texture colordiffuse="[[ink]]">$INFO[Window(Weather).Property(Current.FanartCode),weather/small/,.png]</texture>
+						<visible>[[c]][$EXP[lm_header_lit]]</visible>
+					</control>
+					</repeat>
+					</repeat>
 				</control>
 				</repeat>
+				<control type="button" id="[[PILL]]">
+					<include>LM_HeaderStatusWidth</include>
+					<textcolor>lm_text</textcolor>
+					<focusedcolor>$VAR[LM_FocusInk]</focusedcolor>
+					<texturefocus border="{{HEADER.cap}},0,{{20}},0" colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/chip_on_end.png</texturefocus>
+					<texturenofocus border="{{HEADER.cap}},0,{{20}},0" colordiffuse="lm_surfaceHigh">lexmedia/xml/chip_end.png</texturenofocus>
+					<visible>$EXP[lm_header_pill]</visible>
+					<include content="$PARAM[back]"/>
+					<onup>noop</onup>
+					<ondown condition="$PARAM[remember_bar]">SetProperty(lm.before.bar,$INFO[System.CurrentControlID],home)</ondown>
+					<ondown>$PARAM[leave]</ondown>
+					<ondown>$PARAM[down]</ondown>
+					<onfocus>ClearProperty(lm.menu,home)</onfocus>
+					<onfocus>SetProperty(lm.at,header,home)</onfocus>
+					<onfocus>$PARAM[focus]</onfocus>
+					<onclick>$PARAM[rests]</onclick>
+					<onclick>LexMedia(clock_menu)</onclick>
+				</control>
 			</control>
-			</repeat>
-			<control type="button" id="5290">
-				<width min="{{HEADER.cap + 20}}" max="{{260}}">auto</width>
-				<height>{{HEADER.height}}</height>
-				<font>lm_title</font>
-				<textcolor>lm_text</textcolor>
-				<disabledcolor>lm_text</disabledcolor>
-				<textoffsetx>{{HEADER.pad}}</textoffsetx>
-				<aligny>center</aligny>
-				<texturefocus border="{{HEADER.cap}},0,{{20}},0" colordiffuse="lm_surfaceHigh">lexmedia/xml/chip_end.png</texturefocus>
-				<texturenofocus border="{{HEADER.cap}},0,{{20}},0" colordiffuse="lm_surfaceHigh">lexmedia/xml/chip_end.png</texturenofocus>
-				<label>$VAR[LM_HeaderStatusText]</label>
-				<enable>false</enable>
-				<include content="LM_PageBack"/>
-			</control>
-		</control>
-	</include>
-	<include name="LM_HeaderStatusAlone">
-		<description>The pill where every header has it, for a page whose header goes away while the pill stays.</description>
-		<control type="grouplist">
-			<left>{{HEADER.right - 300}}</left>
-			<top>{{HEADER.top}}</top>
-			<width>{{300}}</width>
-			<height>{{HEADER.height}}</height>
-			<orientation>horizontal</orientation>
-			<align>right</align>
-			<include>LM_HeaderStatus</include>
-		</control>
+			<include content="LM_HeaderStatusRoom">
+				<param name="left">{{HEADER.right - 300}}</param>
+				<param name="top">{{HEADER.top}}</param>
+				<param name="touch">true</param>
+				<param name="rests">$PARAM[rests]</param>
+				<param name="back">$PARAM[back]</param>
+			</include>
+		</definition>
 	</include>
 	<include name="LM_HeaderShade">
 		<description>Behind the header, over content that has been scrolled beneath it: solid as far as the header goes, because a list that makes room for the player bar slides there with its edge, then fading. when: something has been scrolled there.</description>
@@ -1499,15 +1577,28 @@
 	<set name="end" value="HEADER.left_end(len(head.buttons), text)"/>
 	<set name="start" value="HEADER.left - (HEADER.plain_clear if head.starts_plain else 0)"/>
 	<set name="way_back" value="'LM_HeaderBack_' + page if head.on_back else 'LM_PageBack'"/>
-	<repeat to="(head.on_back,) if head.on_back else ()">
+	<repeat b="(1,) if head.on_back else ()">
 	<include name="LM_HeaderBack_[[page]]">
 		<definition>
-			<onback>[[to]]</onback>
+			<repeat when,to="head.ways_back">
+			<onback[[when]]>[[to]]</onback>
+			</repeat>
 		</definition>
 	</include>
 	</repeat>
+	<include name="LM_HeaderPill_[[page]]">
+		<include content="LM_HeaderPill">
+			<param name="prev">[[head.left_of_pill]]</param>
+			<param name="down">[[head.below]]</param>
+			<param name="remember_bar">[[head.remember_bar]]</param>
+			<param name="leave">[[head.pill_leave]]</param>
+			<param name="focus">[[head.pill_focus]]</param>
+			<param name="rests">[[head.pill_rests]]</param>
+			<param name="back">[[way_back]]</param>
+		</include>
+	</include>
 	<include name="LM_Header_[[page]]">
-		<description>The header of a page: at the left its chips, which scroll and fade where they go on, or on a page one goes into the arrow back and the name, which is cut; at the right the round buttons of the page and the pill with the weather and the time, which stays at the edge while the buttons make room for it.</description>
+		<description>The header of a page: at the left its chips, which scroll and fade where they go on, or on a page one goes into the arrow back and the name, which is cut; at the right the round buttons of the page, which make room for the pill with the weather and the time, and the pill in the corner.</description>
 		<control type="button" id="5291">
 			<left>{{HEADER.catch_left}}</left>
 			<top>0</top>
@@ -1543,7 +1634,7 @@
 			<param name="top">{{HEADER.top}}</param>
 			<param name="icon">lexmedia/icons/ArrowBack.png</param>
 			<param name="prev">[[back.left]]</param>
-			<param name="next">[[head.first_button]]</param>
+			<param name="next">[[head.first_at_right]]</param>
 			<param name="up">noop</param>
 			<param name="down">[[head.below]]</param>
 			<param name="remember_bar">[[head.remember_bar]]</param>
@@ -1580,7 +1671,7 @@
 			<onup>noop</onup>
 			<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
 			<onleft>9000</onleft>
-			<onright>[[head.first_button]]</onright>
+			<onright>[[head.first_at_right]]</onright>
 			<repeat when,row="head.sets_and_room">
 			<repeat chip,wide="row">
 			<repeat s="(1,) if chip.style == 'plain' else ()">
@@ -1645,6 +1736,7 @@
 			<visible>Container([[head.group]]).HasNext</visible>
 		</control>
 		</repeat>
+		<repeat b="(1,) if head.buttons else ()">
 		<control type="grouplist">
 			<left>{{end}}</left>
 			<top>{{HEADER.top}}</top>
@@ -1685,12 +1777,17 @@
 				<param name="back">[[way_back]]</param>
 			</include>
 			</repeat>
-			<include content="LM_HeaderStatus">
-				<repeat s="() if head.status else (1,)">
-				<animation effect="fade" start="0" end="0" time="0" condition="true">Conditional</animation>
-				</repeat>
-			</include>
+			<control type="group">
+				<width>{{HEADER.apart - 2 * HEADER.gap}}</width>
+				<height>{{HEADER.height}}</height>
+				<visible>$EXP[lm_header_pill]</visible>
+			</control>
+			<include content="LM_HeaderStatusRoom"/>
 		</control>
+		</repeat>
+		<repeat p="(1,) if head.pill else ()">
+		<include>LM_HeaderPill_[[page]]</include>
+		</repeat>
 	</include>
 	</repeat>
 </includes>

@@ -72,7 +72,7 @@ def name_label(root, text):
 NAME = "$INFO[Window(home).Property(lm.p.name)]"
 
 
-@pytest.mark.parametrize("file, text, buttons, room", [(PAGE, NAME, 0, 912), (EDITOR, "$LOCALIZE[31287]", 1, 864)])
+@pytest.mark.parametrize("file, text, buttons, room", [(PAGE, NAME, 0, 912), (EDITOR, "$LOCALIZE[31287]", 1, 848)])
 def test_the_name_stands_beside_the_arrow_and_ends_before_the_right_part(skin_built, file, text, buttons, room):
     root = window(skin_built, file)
     assert stands_at(root, 9980) == (88, 8)
@@ -107,10 +107,10 @@ def test_the_arrow_goes_back_and_to_the_menu(skin_built, file):
     assert "ClearProperty(lm.menu,home)" in ways(arrow, "onfocus")
 
 
-def test_right_of_the_arrow_is_the_first_button_or_nothing(page, editor):
-    assert ways(control(page, 9980), "onright") == []
+def test_right_of_the_arrow_is_the_first_button_or_the_pill(page, editor):
+    assert ways(control(page, 9980), "onright") == ["5290"]
     assert ways(control(editor, 9980), "onright") == ["1401"]
-    assert ways(control(editor, 1401), "onleft") == ["9980"] and ways(control(editor, 1401), "onright") == []
+    assert ways(control(editor, 1401), "onleft") == ["9980"] and ways(control(editor, 1401), "onright") == ["5290"]
 
 
 @pytest.mark.parametrize("facts, row", [((FILM,), "title"), ((SHOW,), "title"), ((EPISODE,), "title"), ((PERSON,), "header"), ((SET,), "header")])
@@ -347,8 +347,8 @@ def test_a_page_says_what_its_arrow_does():
     arrow, = head.findall("include[@content='LM_RoundButton']")
     values = given(arrow)
     assert (values["id"], values["click"], values["then"], values["prev"], values["next"], values["up"], values["down"], values["leave"], values["focus"]) == (
-        "9980", "Action(Back)", "SetFocus(1)", "Action(Left)", "noop", "noop", "50", "SetProperty(way,down,home)", "SetProperty(a,b,home)")
-    assert not head.findall("control[@type='image']") and len(head.findall("control[@type='grouplist']")) == 1, "no chips and no fades of chips"
+        "9980", "Action(Back)", "SetFocus(1)", "Action(Left)", "5290", "noop", "50", "SetProperty(way,down,home)", "SetProperty(a,b,home)")
+    assert not head.findall("control[@type='image']") and not head.findall("control[@type='grouplist']"), "no chips, no fades of chips and no buttons"
 
 
 def test_a_button_can_be_hidden_and_dimmed():
@@ -364,4 +364,4 @@ def test_the_name_is_cut_before_as_many_buttons_as_there_can_be(buttons):
     from builder.areas.shared import Back, Button, Head
     head = drawn(Head(name="Name", below="50", back=Back(), buttons=tuple(Button(number, "Shuffle", "noop") for number in range(1, buttons + 1))))
     label = head.find("control[@type='label']")
-    assert float(label.findtext("width")) / SCALE == pytest.approx((912, 864, 816, 768)[buttons], abs=1)
+    assert float(label.findtext("width")) / SCALE == pytest.approx((912, 848, 800, 752)[buttons], abs=1)

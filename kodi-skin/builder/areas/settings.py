@@ -19,7 +19,7 @@ from ..layout import POWER_TOP
 from ..fontmetrics import load
 from ..template import units
 from ..tokens import ROOT, tokens
-from .shared import ARROW, EMPTY_PART, LIBRARY_ICONS, ORDER_DEFAULT, ORDER_NAMES, SWITCH, Back, Head, orders, order_when
+from .shared import ARROW, EMPTY_PART, LIBRARY_ICONS, ORDER_DEFAULT, ORDER_NAMES, PILL, PILL_ICON, SWITCH, Back, Head, orders, order_when
 
 SKIN = ROOT
 AREA = ROOT / "src/areas/settings"
@@ -1215,7 +1215,7 @@ def profile_xml():
             f'<control type="button" id="{PROFILE}">\n<width>{units(WIDTH)}</width>\n<height>{units(PROFILE_HEIGHT)}</height>\n'
             f'<texturefocus border="{units(20)}" colordiffuse="$VAR[LM_FocusFill]">{tex("st_row_only")}</texturefocus>\n'
             f'<texturenofocus border="{units(20)}" colordiffuse="lm_surface">{tex("st_row_only")}</texturenofocus>\n<label/>\n'
-            f'<onup>noop</onup>\n<ondown>{page_rows("hub")[0]["control"]}</ondown>\n{up_a_level("hub")}<onright>noop</onright>\n<onclick>LexMedia(switch_profile)</onclick>\n'
+            f'<onup>{PILL}</onup>\n<ondown>{page_rows("hub")[0]["control"]}</ondown>\n{up_a_level("hub")}<onright>noop</onright>\n<onclick>LexMedia(switch_profile)</onclick>\n'
             f'{entered("hub", "", PROFILE)}</control>\n'
             + image(16, 10, 48, 48, "lexmedia/circle.png", "FF4527A0") + image(28, 22, 24, 24, "lexmedia/icons/SetPerson.png", "FFFFFFFF")
             + "".join(label(80, 10, WIDTH - 96, 26, "lm_body", ink, "$INFO[System.ProfileName]", extra=f"<visible>{when}</visible>\n") for ink, when in (("lm_text", f"!{here}"), ("$VAR[LM_FocusInk]", here)))
@@ -1336,7 +1336,8 @@ def catcher_xml(control=CATCHER, below=LIST, click=f"SetFocus({LIST})", way_up=W
 def settings_head(name, below, way_up=WAY_UP, arrow=True, **given):
     """A header whose click on the arrow, Left and Back all go one step up in the settings, by way of a button that does it."""
     way = str(way_up)
-    return Head(name=name, back=Back(click=f"SetFocus({way})", left=way) if arrow else None, below=below, on_back=way, left=way, waits=(("true", FOLD_MENU),), **given)
+    return Head(name=name, back=Back(click=f"SetFocus({way})", left=way) if arrow else None, below=below, on_back=way, left=way,
+                before_pill="" if arrow else way, waits=(("true", FOLD_MENU),), **given)
 
 
 def headers_xml():
@@ -1365,7 +1366,7 @@ INSIDE = "Window(home).Property(lm.settings.inside)"  # the settings of a catego
 
 
 def in_the_header():
-    return f"Control.HasFocus({ARROW}) | Control.HasFocus({EMPTY_PART})"
+    return " | ".join(f"Control.HasFocus({control})" for control in (ARROW, EMPTY_PART, PILL, PILL_ICON))
 
 
 KODI_CATCHER = 9602  # what CATCHER is on our own pages, which are known by the number of that one

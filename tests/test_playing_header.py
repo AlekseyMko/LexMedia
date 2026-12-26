@@ -8,7 +8,7 @@ from kodi_walk import Walk
 from test_page_header import box, control, name_label, number_of, stands_at
 
 FILE = "MyPlaylist.xml"
-CATCHER, ARROW, DOTS, SEEK, PLAY = "5291", "9980", "709", "701", "704"
+CATCHER, ARROW, DOTS, PILL, SEEK, PLAY = "5291", "9980", "709", "5290", "701", "704"
 SONG = ("Player.HasMedia", "Player.HasAudio", "Integer.IsGreater(Player.Duration(secs),0)")
 STREAM = SONG[:2]
 STATION = (*STREAM, "PVR.IsPlayingRadio")
@@ -29,12 +29,11 @@ def screen(skin_built):
     return opened
 
 
-def pills(root):
-    """The pill of the header, which only keeps its room there, and the one that is seen."""
-    walked = {child: parent for parent in root.iter() for child in parent}
-    rows = [walked[one] for one in root.iter("control") if one.get("id") == "5290"]
-    inside = [one for one in control(root, 7001).iter("control")]
-    return [row for row in rows if row in inside], [row for row in rows if row not in inside]
+def pill_and_rooms(walk):
+    """The pill, and what is as wide as it is: its room beside the dots, and what takes the pointer over its icon."""
+    inside = list(control(walk.root, 7001).iter("control"))
+    rooms = [walk.parents[one] for one in walk.numbered["5295"]]
+    return walk.parents[control(walk.root, 5290)], [room for room in rooms if room in inside], [room for room in rooms if room not in inside]
 
 
 def test_the_header_has_the_arrow_the_name_and_the_dots(screen):
@@ -42,7 +41,7 @@ def test_the_header_has_the_arrow_the_name_and_the_dots(screen):
     assert stands_at(root, ARROW) == (88, 8)
     label = name_label(root, "$LOCALIZE[31944]")
     left, top, wide, high = box(label)
-    assert (left, top, high) == (140, 8, 40) and wide == pytest.approx(864, abs=1), "one button beside the pill"
+    assert (left, top, high) == (140, 8, 40) and wide == pytest.approx(848, abs=1), "one button beside the pill"
     dots = control(root, DOTS)
     assert (number_of(dots, "width"), number_of(dots, "height")) == (40, 40)
     icons = [texture.text for texture in root.iter("texture") if texture.text]
@@ -94,10 +93,10 @@ def test_the_ways_to_the_sides(screen, name):
     assert screen(name).point(ARROW).key("onleft").at == ARROW and screen(name).point(ARROW).key("onup").at == ARROW
     assert screen(name).point(CATCHER).key("onleft").at == ARROW
     if name in IDLE:
-        assert screen(name).point(ARROW).key("onright").at == ARROW and not screen(name).can_focus(screen(name).one(DOTS))
+        assert screen(name).point(ARROW).key("onright").at == PILL and not screen(name).can_focus(screen(name).one(DOTS))
         return
     assert screen(name).point(ARROW).key("onright").at == screen(name).point(CATCHER).key("onright").at == DOTS
-    assert screen(name).point(DOTS).key("onleft").at == ARROW and screen(name).point(DOTS).key("onright").at == DOTS
+    assert screen(name).point(DOTS).key("onleft").at == ARROW and screen(name).point(DOTS).key("onright").at == PILL
 
 
 def test_right_of_repeat_is_nothing(screen):
@@ -127,33 +126,31 @@ def test_nothing_of_the_song_stands_in_the_header_of_the_video_queue(screen):
 # the queue
 
 def test_only_the_pill_stands_outside_what_the_queue_moves(screen):
-    root = screen("playing").root
-    (room,), (pill,) = pills(root)
-    screened = control(root, 7001)
-    for number in (CATCHER, ARROW, DOTS):
-        assert control(root, number) in list(screened.iter("control")), number
     walk = screen("playing")
-    assert not [one for one in walk.above(pill) for moved in one.findall("animation") if moved.get("effect") == "slide"]
-    fades = [(moved.get("start"), moved.get("end"), moved.get("time"), moved.get("condition")) for moved in room.findall("animation[@effect='fade']")]
-    assert fades == [("0", "0", "0", "true")] and not pill.findall("animation"), "the one in the header only keeps the dots at their place"
+    pill, (room,), (over_icon,) = pill_and_rooms(walk)
+    screened = control(walk.root, 7001)
+    for number in (CATCHER, ARROW, DOTS):
+        assert control(walk.root, number) in list(screened.iter("control")), number
+    for one in (pill, over_icon):
+        assert one not in list(screened.iter("control"))
+        assert not [group for group in walk.above(one) for moved in group.findall("animation") if moved.get("effect") == "slide"]
+    assert not [texture for texture in room.iter("texture")], "it only keeps the dots at their place"
 
 
 def test_the_pill_stands_where_the_header_has_it(screen):
     walk = screen("playing")
-    rows = [walk.parents[pill] for pills_there in pills(walk.root) for pill in pills_there]
-    assert len(rows) == 2
-    for row in rows:
+    pill, (room,), (over_icon,) = pill_and_rooms(walk)
+    for row in (pill, walk.parents[room], over_icon):
         left, top, wide, high = (number_of(row, side) for side in ("left", "top", "width", "height"))
         assert (left + wide, top, high) == (1232, 8, 40) and row.findtext("align") == "right" and wide >= 188
 
 
 def test_the_pill_goes_with_the_window_and_under_what_covers_it(screen):
     walk = screen("playing")
-    _, (pill,) = pills(walk.root)
+    pill, _, (over_icon,) = pill_and_rooms(walk)
     whole = walk.parents[control(walk.root, 7001)]
-    assert whole in list(walk.above(pill)) and whole.findall("animation")
     order = list(whole)
-    assert order.index(walk.parents[pill]) > order.index(control(walk.root, 7001)), "drawn over the queue"
+    assert whole.findall("animation") and order.index(over_icon) > order.index(pill) > order.index(control(walk.root, 7001)), "drawn over the queue"
 
 
 def test_nothing_lies_under_the_pill_of_the_open_queue(screen):
@@ -163,8 +160,8 @@ def test_nothing_lies_under_the_pill_of_the_open_queue(screen):
     up = {float(moved.get("end").split(",")[1]) / SCALE for moved in control(root, 7001).findall("animation[@effect='slide']")}
     assert up == {-660}
     for one in control(root, 7001).iter("control"):
-        if one.get("type") not in ("button", "list", "slider", "scrollbar") or one.get("id") == "5290":
-            continue
+        if one.get("type") not in ("button", "list", "slider", "scrollbar") or one.get("id") in ("5292", "5295"):
+            continue  # the room of the pill, which takes nothing
         top = stands_at(root, one.get("id"))[1] - 660 if one.get("id") != CATCHER else -660
         in_queue = one in list(queue.iter("control"))
         assert top >= 48 if in_queue else top + number_of(one, "height") <= 0, one.get("id")

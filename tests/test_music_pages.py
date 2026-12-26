@@ -178,7 +178,7 @@ def test_the_header_stands_still_and_over_the_page(nav):
     order = [one.get("id") for one in nav.iter("control") if one not in of_files]
     assert min(at for at, number in enumerate(order) if number in ("5291", "9980")) > max(order.index(number) for number in ("50", "51", "601", "5320", "76"))
     numbers = [number for number in order if number and number != "0" and not number.startswith("9")]  # those of the side menu are there once for each order of the libraries
-    assert {number for number in numbers if numbers.count(number) > 1} == {"50", "5290", "5291"}, "the two headers never show together"
+    assert {number for number in numbers if numbers.count(number) > 1} == {"50", "5290", "5291", "5292", "5293", "5294", "5295"}, "the two headers never show together"
     for state in (State(nav, ALBUM), State(nav, ALL_TRACKS)):
         assert [shown(nav, one, state) for one in controls(nav, 5291)].count(True) == 1, "nothing under the header gets a click"
 

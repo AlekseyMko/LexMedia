@@ -32,7 +32,8 @@ class HeaderPlace:
     left: int = 88
     top: int = 8
     height: int = 40
-    gap: int = 8  # between the round things of the right part
+    gap: int = 8  # between the round buttons
+    apart: int = 24  # between the last of them and the pill, which does not belong to the page as they do
     space: int = 16  # between the chips and the right part
     plain_clear: int = 16  # the clear start of the plain chip
     fade: int = 48  # the end of the chips that fades where they go on
@@ -79,7 +80,8 @@ class HeaderPlace:
 
     def right_part(self, buttons, text):
         """The room of the right part with its pill at its widest, around a text of this width."""
-        return buttons * (self.height + self.gap) + 2 * self.pad + self.weather_room + text
+        beside = buttons * (self.height + self.gap) - self.gap + self.apart if buttons else 0
+        return beside + 2 * self.pad + self.weather_room + text
 
     def left_end(self, buttons, text):
         """Where the left part ends before that right part with its widest status. text: what says how wide a text of a size is."""
@@ -148,6 +150,7 @@ class Button:
 
 
 ARROW, EMPTY_PART = 9980, 5291  # the arrow back and what takes the pointer beside the controls of a header, the same on every page
+PILL, PILL_ICON = 5290, 5292  # the weather and the time, and what takes the pointer over the icon of the weather for them
 SWITCH = (52, 32)  # the size of a switch
 
 
@@ -162,14 +165,16 @@ class Back:
 
 @dataclass(frozen=True)
 class Head:
-    """The header of one page. below: the action that goes down from it; leave: what is done before, from the empty part only when leave_when holds;
+    """The header of one page. below: the action that goes down from it; leave: what is done before, from the empty part only when leave_when holds, and then from there alone;
     remember_bar: when that way ends in the player bar, which then gives the focus back to where it came from.
     waits: ((condition, action), ...) as the focus comes to the empty part of the header; tap: the same for a click there.
     At its left it has chips or a `name`, on a page one goes into with the arrow `back` before it, which is None on every other one.
-    on_back: the control that Back leads to from everything in the header, where it does not go the way of LM_PageBack.
+    on_back: the control that Back leads to from everything in the header, where it does not go the way of LM_PageBack, or ((condition, way), ...).
     left, right, up: where these lead from the empty part of the header, when not to what stands there.
     group: the row of the chips; default: the chip that takes the focus, 0 for the first that is shown.
-    status: whether the pill is drawn. Without it the header keeps its room, for a page that has the pill elsewhere with LM_HeaderStatusAlone.
+    pill: whether the pill is part of the header. Without it the header keeps its room, for a page that has LM_HeaderPill_<page> elsewhere.
+    before_pill: where Left leads from the pill, when not to the last button, the chips or the arrow.
+    pill_focus: what is done as the pill gets the focus; pill_rests: what gives the focus to something else before the menu of the pill opens.
     sets:((condition, chips), ...) of which one holds, as `always` gives them for a page with one set."""
     below: str
     group: int = 0
@@ -177,7 +182,7 @@ class Head:
     sets: tuple = ()
     name: str = ""
     back: Back | None = None
-    on_back: str = ""
+    on_back: str | tuple = ""
     left: str = ""
     right: str = ""
     up: str = "noop"
@@ -187,7 +192,10 @@ class Head:
     leave_when: str = "true"
     waits: tuple = ()
     tap: tuple = ()
-    status: bool = True
+    pill: bool = True
+    before_pill: str = ""
+    pill_focus: str = "noop"
+    pill_rests: str = "noop"
 
     @property
     def at_left(self):
@@ -196,7 +204,23 @@ class Head:
     @property
     def from_empty(self):
         """(left, right) of the empty part."""
-        return self.left or self.at_left, self.right or (self.first_button if self.buttons else self.at_left)
+        return self.left or self.at_left, self.right or (self.first_at_right if self.buttons else self.at_left)
+
+    @property
+    def left_of_pill(self):
+        """What stands before the pill. On a first page that is only the side menu."""
+        last = self.buttons[-1].id if self.buttons else self.at_left
+        return self.before_pill or (9000 if last == "noop" else last)
+
+    @property
+    def pill_leave(self):
+        return self.leave if self.leave_when == "true" else "noop"
+
+    @property
+    def ways_back(self):
+        """((the condition as it is written, way), ...)"""
+        ways = ((None, self.on_back),) if isinstance(self.on_back, str) else self.on_back
+        return tuple((f' condition="{when}"' if when else "", way) for when, way in ways if way)
 
     @property
     def starts_plain(self):
@@ -212,12 +236,13 @@ class Head:
     @property
     def buttons_and_ways(self):
         """(button, what is left of it, what is right of it): the order of the buttons gives them."""
-        ids = [self.at_left, *(button.id for button in self.buttons), "noop"]
+        ids = [self.at_left, *(button.id for button in self.buttons), PILL]
         return tuple(zip(self.buttons, ids, ids[2:]))
 
     @property
-    def first_button(self):
-        return self.buttons[0].id if self.buttons else "noop"
+    def first_at_right(self):
+        """Kodi goes on from a control that is hidden, so without the pill nothing is there."""
+        return self.buttons[0].id if self.buttons else PILL
 
 
 def always(*chips):
@@ -299,7 +324,7 @@ def nothing_in(container):
 
 NAMES = layout.names() | {"owner_of": owner_of, "nothing_in": nothing_in, "ends_in_bar": ends_in_bar,"sheet_rows": sheet_rows, "ORDERS": orders(), "order_when": order_when, "order_of": order_of,
                           "menu_libraries": menu_libraries, "menu_ways": menu_ways,
-                          "HEADER": HeaderPlace(), "COVER": CoverPlace(), "ARROW": ARROW}
+                          "HEADER": HeaderPlace(), "COVER": CoverPlace(), "ARROW": ARROW, "PILL": PILL, "PILL_ICON": PILL_ICON}
 PLAYED = 50  # steps of the bar on a card whose list is filled by the script: such an item has a property, no number for a progress bar
 
 

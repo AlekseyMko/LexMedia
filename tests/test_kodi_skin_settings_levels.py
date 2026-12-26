@@ -352,7 +352,8 @@ def test_the_pointer_over_nothing_does_not_lose_the_row():
         assert actions(below, "onclick") == [f"SetFocus({pages.LIST})"] and actions(below, "onfocus") == [pages.FOLD_MENU]
         default = group.find("defaultcontrol")
         assert (default.text, default.get("always")) == (str(pages.WAY_IN), "true") and group.find("control").get("id") == str(pages.WAY_IN)
-        opened = [node.text for node in window.findall("onload") if node.get("condition") == f"Control.HasFocus({pages.CATCHER}) | Control.HasFocus(9980) | Control.HasFocus(5291) | ControlGroup(9000).HasFocus"]
+        beside = " | ".join(f"Control.HasFocus({number})" for number in (pages.CATCHER, 9980, 5291, 5290, 5292))
+        opened = [node.text for node in window.findall("onload") if node.get("condition") == f"{beside} | ControlGroup(9000).HasFocus"]
         top = pages.page_rows(page)[0]
         first = pages.list_of(page) if top.get("visible") else top["control"]
         assert opened == [f"SetFocus({pages.LIST if page == 'hub' else first})"], "a window that opens has a row with the focus"
