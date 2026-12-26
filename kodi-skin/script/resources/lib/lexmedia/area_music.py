@@ -2193,6 +2193,9 @@ def keep(value="", reset=False):
             return
         items = [item for item in result.get("items", []) if item.get("file")]
         files, numbers = [item["file"] for item in items], [item.get("id", 0) for item in items]
+        if not files and value == "queue":  # the song that was stopped with it may still seem to play
+            queue_gone()
+            return
         kept = read_session()
         seconds = 0
         if not plays:
@@ -2206,11 +2209,10 @@ def keep(value="", reset=False):
             seconds = playback.bookmark(playback.clock_seconds(properties.get("time", {})), total)
             if xbmc.getCondVisibility("PVR.IsPlayingRadio") or label("Player.FilenameAndPath") != path:
                 return
-        if not files and value != "queue" and music.is_audio(path):
+        if not files and music.is_audio(path):
             files, numbers, at = [path], [], 0
         if not files:
-            music_forget()
-            mark_waiting(-1)
+            queue_gone()
             return
         now_kept = playback.only(playback.Kept(files, at, seconds, numbers if any(numbers) else [], first, kept.queue if kept else ""), music.session_safe)
         if not now_kept:
@@ -2232,6 +2234,11 @@ def keep(value="", reset=False):
                 remember_waiting(now_kept.first + now_kept.at)
         if plays:
             tell(session=path, session_length=size, session_position=position, session_seconds=str(seconds), session_next=str(seconds + playback.SESSION_INTERVAL))
+
+
+def queue_gone():
+    music_forget()
+    mark_waiting(-1)
 
 
 def music_forget():
