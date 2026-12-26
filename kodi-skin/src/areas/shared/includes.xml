@@ -1581,7 +1581,8 @@
 	</include>
 	<repeat page="[*HEADS]">
 	<set name="head" value="HEADS[page]"/>
-	<set name="end" value="HEADER.left_end(len(head.buttons), text)"/>
+	<set name="end" value="HEADER.left_end(head.beside_chips or len(head.buttons), text)"/>
+	<set name="buttons_start" value="HEADER.left_end(len(head.buttons), text)"/>
 	<set name="start" value="HEADER.left - (HEADER.plain_clear if head.starts_plain else 0)"/>
 	<set name="way_back" value="'LM_HeaderBack_' + page if head.on_back else 'LM_PageBack'"/>
 	<repeat b="(1,) if head.on_back else ()">
@@ -1747,9 +1748,9 @@
 		</repeat>
 		<repeat b="(1,) if head.buttons else ()">
 		<control type="grouplist">
-			<left>{{end}}</left>
+			<left>{{buttons_start}}</left>
 			<top>{{HEADER.top}}</top>
-			<width>{{HEADER.right - end}}</width>
+			<width>{{HEADER.right - buttons_start}}</width>
 			<height>{{HEADER.height}}</height>
 			<orientation>horizontal</orientation>
 			<align>right</align>

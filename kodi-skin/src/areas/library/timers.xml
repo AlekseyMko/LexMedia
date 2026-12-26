@@ -50,6 +50,14 @@
 		<onstart>SetFocus(992)</onstart>
 	</timer>
 	<timer>
+		<name>lm_library_stray</name>
+		<description>A folder was opened or left, or its tab has changed, while the focus was in the header that has gone with it: it goes to what is seen</description>
+		<start>$EXP[lm_library_stray]</start>
+		<pending>start</pending>
+		<stop>!$EXP[lm_library_stray]</stop>
+		<onstart>SetFocus($VAR[LM_LibraryStray])</onstart>
+	</timer>
+	<timer>
 		<name>lm_lines</name>
 		<description>New titles may take two lines under their cards</description>
 		<start>Library.IsScanningVideo</start>

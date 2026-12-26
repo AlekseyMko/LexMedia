@@ -1,4 +1,5 @@
 """The library, the film and show pages, the person, the item menu and the search."""
+import json
 from typing import NamedTuple
 
 import numpy as np
@@ -19,11 +20,13 @@ LETTER_FILTER_HEIGHT = 48
 LIBRARIES = (("movies", 31956, LIBRARY_ICONS["movies"]), ("cartoons", 31951, LIBRARY_ICONS["cartoons"]), ("shows", 31959, LIBRARY_ICONS["series"]))
 SORTS = (("sorttitle", 31210), ("rating", 31211), ("dateadded", 31212), ("lastplayed", 31213), ("playcount", 31214), ("year", 31215),
          ("time", 31216), ("mpaa", 31217), ("random", 31218))
-TABS = (("recommended", 31220), ("", 31221), ("collections", 31222), ("playlists", 31266), ("genres", 31223))
+TABS = (("recommended", 31220), ("", 31221), ("folders", 31227), ("collections", 31222), ("playlists", 31266), ("genres", 31223))
 ABOVE = {(columns, column): chip for columns, chips in ((6, (301, 303, 304, 305, 306, 307)), (4, (301, 304, 305, 306)), (3, (302, 305, 306)))
          for column, chip in enumerate(chips)}  # the control of the header that stands over a column of the grid
 SEASONS = 30
 RESULTS = 48
+QUARTER_GAP = 6  # between the four quarters of a folder's card and around them
+QUARTER_ICONS = {"movie": "Movie", "tvshow": "Tv", "folder": "Folder"}  # what the helper calls a quarter without a picture: its icon
 
 FONTS = {"lm_card": ("titleSmall", 1.015, {"line": 30}), "lm_text": ("bodyMedium", 1.032, {"line": 30}),
          "lm_small": ("bodySmall", 1.06, {"line": 24}), "lm_strong": ("labelLarge", 1.013, {"drawn": "Bold"}),
@@ -42,6 +45,22 @@ def grid_card(density, rail, lettered=False):
     filter_height = LETTER_FILTER_HEIGHT if lettered else 0
     width = min(card(density, rail)[0], (SCREEN[1] - MINI_HEIGHT - 68 - CAPTIONS - FOCUS_ROOM - 2 - filter_height) / 1.5)
     return width, width * 1.5
+
+
+def quarter(width, height):
+    """(width, height) of a quarter of the card of a folder."""
+    return (width - 3 * QUARTER_GAP) / 2, (height - 3 * QUARTER_GAP) / 2
+
+
+def quarters(width, height):
+    """(property, left, top, when it names an icon) of the four in the order the helper fills them: along the rows."""
+    wide, tall = quarter(width, height)
+    found = []
+    for number in range(4):
+        info = f"ListItem.Property(q{number + 1})"
+        found.append((info, QUARTER_GAP + number % 2 * (wide + QUARTER_GAP), QUARTER_GAP + number // 2 * (tall + QUARTER_GAP),
+                      " | ".join(f"String.IsEqual({info},{word})" for word in QUARTER_ICONS)))
+    return found
 
 
 def row_step(density, height):
@@ -146,7 +165,7 @@ BELOW_VIDEO = "SetFocus($VAR[LM_BelowHeader])"
 BELOW_MUSIC = "SetFocus($VAR[LM_MusicBelow])"
 BELOW_RADIO = "SetFocus($VAR[LM_RadioBelow])"
 TO_SHEET = "ActivateWindow(1142)"
-SORTABLE_VIDEO = "$EXP[lm_tab_browse] + !$EXP[lm_folders] + $EXP[lm_not_grouped]"
+SORTABLE_VIDEO = "$EXP[lm_tab_browse] + $EXP[lm_not_grouped]"
 BY_DATE = "String.StartsWith(Skin.String(music_sort),date)"
 HEADS = {
     "video": Head(group=310, default=302, below=BELOW_VIDEO, remember_bar="$EXP[lm_header_to_bar]",
@@ -155,8 +174,15 @@ HEADS = {
                               Chip(303, "icon", "$VAR[LM_FilterName]", "LexMedia(filters)", "lexmedia/icons/FilterAlt.png", SORTABLE_VIDEO, "$VAR[LM_FilterTint]"),
                               Chip(304, "icon", "$VAR[LM_SortName]", "SetProperty(lm.sheet,sort,home)", "$VAR[LM_SortIcon]", SORTABLE_VIDEO, then=TO_SHEET),
                               Chip(305, "icon", "$VAR[LM_GroupingName]", "SetProperty(lm.sheet,grouping,home)", "lexmedia/icons/Category.png", "$EXP[lm_tab_browse]", then=TO_SHEET)),
-                  buttons=(Button(306, "Shuffle", "LexMedia(shuffle,library)"),
+                  beside_chips=2,
+                  buttons=(Button(311, "Dashboard", "LexMedia(folder_view,tiles)", rest="$VAR[LM_FolderTint_311]", shown="$EXP[lm_tab_folders]"),
+                           Button(312, "SetListAll", "LexMedia(folder_view,tree)", rest="$VAR[LM_FolderTint_312]", shown="$EXP[lm_tab_folders]"),
+                           Button(306, "Shuffle", "LexMedia(shuffle,library)"),
                            Button(307, "MoreVert", "SetProperty(lm.sheet,more,home)", TO_SHEET))),
+    "video_folder": Head(name="$INFO[Window(home).Property(lm.folder.name)]", back=Back(click="SetFocus($VAR[LM_FolderWait])", then="LexMedia(folder_up)"),
+                         below=BELOW_VIDEO, remember_bar="$EXP[lm_header_to_bar]",
+                         buttons=(Button(313, "PlayArrow", "LexMedia(folder_play,ordered)"), Button(314, "Shuffle", "LexMedia(folder_play,shuffled)"),
+                                  Button(315, "MoreVert", "SetProperty(lm.sheet,more,home)", TO_SHEET))),
     "music": Head(group=519, default=512, below=BELOW_MUSIC,
                   sets=always(Chip(511, "icon", "$LOCALIZE[31412]", "LexMedia(music_sheet,library)", "lexmedia/icons/MusicNote.png"),
                               Chip(512, "plain", "$VAR[LM_MusicTabName]", "LexMedia(music_sheet,tab)"),
@@ -233,14 +259,14 @@ NAMES = {"HERO_TOP": HERO_TOP, "CLOCK_MENU": CLOCK_MENU, "UNDER_HEADER": UNDER_H
          "DESCENDING": any_library("String.IsEqual(Skin.String(order_%s),descending)"),
          "HOLDS_NOTHING": any_library("String.IsEmpty(Window(home).Property(lm.held.%s))"),
          "FILTERED": any_library("!String.IsEmpty(Window(home).Property(lm.filters.%s))"),
-         "sorted_by": sorted_by, "one_line": one_line, "dense": dense, "card": card, "grid_card": grid_card, "step": step, "grid_step": grid_step, "grid_slide": grid_slide, "face": face, "growth_of": growth, "COLUMNS": COLUMNS, "TITLE_LINES": TITLE_LINES, "PLOT_LINES": PLOT_LINES,
+         "sorted_by": sorted_by, "one_line": one_line, "dense": dense, "card": card, "grid_card": grid_card, "quarter": quarter, "quarters": quarters,"step": step, "grid_step": grid_step, "grid_slide": grid_slide, "face": face, "growth_of": growth, "COLUMNS": COLUMNS, "TITLE_LINES": TITLE_LINES, "PLOT_LINES": PLOT_LINES,
          "LIST_ROW_PITCH": LIST_ROW_PITCH, "LIST_ROW_TOP": LIST_ROW_TOP, "LIST_ROW_HEIGHT": LIST_ROW_HEIGHT, "LETTER_FILTER_HEIGHT": LETTER_FILTER_HEIGHT,
          "LETTERS": tuple(letters.BAR), "LIBRARIES": LIBRARIES, "SORTS": SORTS, "ABOVE": ABOVE, "TABS": TABS, "SEASONS": SEASONS,
          "RESULTS": RESULTS, "RAIL": RAIL, "ENDS": {0: "", 1: "_rail"}}
 
 
 def textures():
-    from ..tokens import tokens
+    from ..tokens import ROOT, tokens
     given = tokens()["gradients"]["detailBackdrop"]
     across = shapes.ramp(512, given["leftToRight"])[None, :].repeat(4, 0)
     down = shapes.ramp(512, given["topToBottom"])[:, None].repeat(64, 1)
@@ -248,7 +274,9 @@ def textures():
     ring = shapes.ring(108, 108, 54, 12)
     turn = np.arctan2(*(np.mgrid[0:108, 0:108][::-1] - 53.5)[::1])
     share = ((np.pi - turn) / (2 * np.pi)) % 1
-    out = {"page_left": shapes.tinted(across), "page_bottom": shapes.tinted(down), "page_band": shapes.tinted(band),
+    drawn = json.loads((ROOT / "src/areas/shared/icons.json").read_text())
+    out = {f"quarter_{word}": shapes.tinted(shapes.icon(drawn[name], 108)) for word, name in QUARTER_ICONS.items()}
+    out |= {"page_left": shapes.tinted(across), "page_bottom": shapes.tinted(down), "page_band": shapes.tinted(band),
            "share_track": shapes.tinted(ring * 0.25)}
     return out | {f"share_{part}": shapes.tinted(ring * (share * 20 <= part)) for part in range(1, 21)}
 
@@ -273,6 +301,8 @@ def fine_textures(px):
                 name = f"{COLUMNS[density]}{end}{'_lettered' if lettered else ''}"
                 put[f"mask_card_{name}"] = shapes.rounded(px(width), px(height), px(12))
                 put[f"ring_card_{name}"] = shapes.ring(px(width), px(height), px(12), px(2))
+                wide, tall = quarter(width, height)
+                put[f"mask_quarter_{name}"] = shapes.rounded(px(wide), px(tall), px(6))
     for density in (1, 2, 5):
         side = px(face(density))
         put[f"face_{COLUMNS[density]}"] = shapes.rounded(side, side, side / 2)

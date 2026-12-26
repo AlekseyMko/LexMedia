@@ -173,7 +173,7 @@ class Walk:
             elif name == "ClearProperty":
                 self.properties.pop(inside.removesuffix(",home"), None)
             elif name == "SetFocus":
-                self.focus(inside)
+                self.focus(inside.partition(",")[0])  # a list gets the focus on one of its items
             elif action == "Action(Left)":
                 self.key("onleft")
             elif action == "Action(Back)":

@@ -5,24 +5,40 @@
 	<expression name="lm_lib_cartoons">String.IsEqual(Skin.String(library),cartoons)</expression>
 	<expression name="lm_lib_shows">String.IsEqual(Skin.String(library),shows)</expression>
 	<expression name="lm_tab_browse">String.IsEmpty(Skin.String(library_tab))</expression>
-	<repeat t="('recommended','collections','playlists','genres')">
+	<repeat t="('recommended','folders','collections','playlists','genres')">
 	<expression name="lm_tab_[[t]]">String.IsEqual(Skin.String(library_tab),[[t]])</expression>
 	</repeat>
-	<expression name="lm_folders">$EXP[lm_tab_browse] + [[[" | ".join("[$EXP[lm_lib_%s] + String.IsEqual(Skin.String(grouping_%s),folders)]" % (lib, lib) for lib in ("movies", "cartoons", "shows"))]]]</expression>
+	<expression name="lm_folder_tree">$EXP[lm_tab_folders] + Skin.HasSetting(folder_tree)</expression>
+	<expression name="lm_folder_tiles">$EXP[lm_tab_folders] + !Skin.HasSetting(folder_tree)</expression>
+	<expression name="lm_in_folder">$EXP[lm_folder_tiles] + !String.IsEmpty(Window(home).Property(lm.folder.at))</expression>
+	<expression name="lm_grid_tab">$EXP[lm_tab_browse] | $EXP[lm_tab_collections] | [$EXP[lm_folder_tiles]]</expression>
+	<expression name="lm_folder_or_step">!String.IsEmpty(ListItem.Property(folder)) | !String.IsEmpty(ListItem.Property(turn))</expression>
 	<expression name="lm_by_seasons">$EXP[lm_tab_browse] + $EXP[lm_lib_shows] + String.IsEqual(Skin.String(grouping_shows),seasons)</expression>
 	<expression name="lm_by_episodes">$EXP[lm_tab_browse] + $EXP[lm_lib_shows] + String.IsEqual(Skin.String(grouping_shows),episodes)</expression>
 	<expression name="lm_episode_thumbnail">$EXP[lm_by_episodes] + !String.IsEqual(Skin.String(episode_poster),series) + !String.IsEqual(Skin.String(episode_poster),season)</expression>
 	<expression name="lm_by_group">[$EXP[lm_by_seasons]] | [$EXP[lm_by_episodes]]</expression>
 	<expression name="lm_not_grouped">![$EXP[lm_by_seasons]] + ![$EXP[lm_by_episodes]]</expression>
 	<expression name="lm_quick_tree">!Skin.HasSetting(no_quick_jumps) + String.IsEqual(Window(home).Property(lm.at),tree) + !Integer.IsEqual(Container(55).CurrentItem,1) + !String.IsEqual(Window(home).Property(lm.menu),open)</expression>
-	<expression name="lm_tree_empty">$EXP[lm_folders] + String.IsEqual(Window(home).Property(lm.tree.count),0)</expression>
+	<expression name="lm_tree_empty">$EXP[lm_folder_tree] + String.IsEqual(Window(home).Property(lm.tree.count),0)</expression>
+	<expression name="lm_tiles_empty">$EXP[lm_folder_tiles] + !Container(50).IsUpdating + !Integer.IsGreater(Container(50).NumItems,0)</expression>
+	<expression name="lm_library_stray">Window.IsActive(1140) + !System.HasActiveModalDialog + [ [$EXP[lm_in_folder] + ControlGroup(5310).HasFocus] | [![$EXP[lm_in_folder]] + ControlGroup(5320).HasFocus] ]</expression>
+	<variable name="LM_FolderWait">
+		<description>Where the focus is while the helper goes one folder up: among the tiles, from where the helper gives it to the folder one came from.</description>
+		<value condition="$EXP[lm_tiles_empty]">[[ARROW]]</value>
+		<value>50</value>
+	</variable>
+	<variable name="LM_LibraryStray">
+		<value condition="$EXP[lm_in_folder]">[[ARROW]]</value>
+		<value condition="$EXP[lm_folder_tiles] + ![$EXP[lm_tiles_empty]]">50</value>
+		<value>302</value>
+	</variable>
 	<expression name="lm_by_title">[[BY_TITLE]]</expression>
 	<expression name="lm_sorted">[[SORTED]]</expression>
 	<expression name="lm_descending">[[DESCENDING]]</expression>
 	<expression name="lm_lettered">!String.IsEmpty(Window(home).Property(lm.lettered))</expression>
-	<expression name="lm_rail">$EXP[lm_tab_browse] + !$EXP[lm_folders] + $EXP[lm_not_grouped] + [$EXP[lm_by_title]] + [$EXP[lm_lettered] | Integer.IsGreater(Container(50).NumItems,79)]</expression>
+	<expression name="lm_rail">$EXP[lm_tab_browse] + $EXP[lm_not_grouped] + [$EXP[lm_by_title]] + [$EXP[lm_lettered] | Integer.IsGreater(Container(50).NumItems,79)]</expression>
 	<expression name="lm_filtered">[[FILTERED]]</expression>
-	<expression name="lm_library_empty">$EXP[lm_tab_browse] + ![$EXP[lm_folders]] + ![$EXP[lm_lettered]] + ![$EXP[lm_filtered]] + ![$EXP[lm_all_hidden]] + !Container(50).IsUpdating + !Integer.IsGreater(Container(50).NumItems,0)</expression>
+	<expression name="lm_library_empty">$EXP[lm_tab_browse] + ![$EXP[lm_lettered]] + ![$EXP[lm_filtered]] + ![$EXP[lm_all_hidden]] + !Container(50).IsUpdating + !Integer.IsGreater(Container(50).NumItems,0)</expression>
 	<expression name="lm_library_emptied">Skin.TimerIsRunning(lm_library_lost) + ControlGroup(310).HasFocus + Control.IsVisible(992) + $EXP[lm_library_empty] + [ [[HOLDS_NOTHING]] ]</expression>
 	<repeat list,titles="FILLED_LISTS">
 	<expression name="lm_fill_[[list]]">[[[titles]]] + !Integer.IsGreater(Container([[list]]).NumItems,0) + !Container([[list]]).IsUpdating</expression>
@@ -69,6 +85,9 @@
 	</variable>
 	<variable name="LM_LibraryPath">
 		<value condition="$EXP[lm_tab_recommended]">videodb://musicvideos/titles/?</value>
+		<repeat lib,s,i="LIBRARIES">
+		<value condition="[$EXP[lm_folder_tiles]] + [$EXP[lm_lib_[[lib]]]]">plugin://script.lexmedia/folders?library=[[lib]]$INFO[Window(home).Property(lm.folder.at),&amp;at=,]$INFO[Window(home).Property(lm.folder.page),&amp;page=,]$INFO[Window(home).Property(lm.folder.stamp),&amp;stamp=,]</value>
+		</repeat>
 		<repeat lib="'movies','cartoons'">
 		<value condition="$EXP[lm_lib_[[lib]]] + $EXP[lm_tab_collections]">videodb://movies/sets/?xsp={"rules":{"and":[$VAR[LM_Scope_[[lib]]]]},"type":"movies"}</value>
 		<value condition="$EXP[lm_lib_[[lib]]]">videodb://movies/titles/?xsp=$VAR[LM_Rules_[[lib]]]$VAR[LM_LetterFilter]</value>
@@ -81,7 +100,7 @@
 		<value>videodb://tvshows/titles/?xsp=$VAR[LM_Rules_shows]$VAR[LM_LetterFilter]</value>
 	</variable>
 	<variable name="LM_SortBy">
-		<value condition="$EXP[lm_by_group]">none</value>
+		<value condition="[$EXP[lm_by_group]] | $EXP[lm_tab_folders]">none</value>
 		<value condition="$EXP[lm_tab_collections]">label</value>
 		<value condition="$EXP[lm_by_title]">sorttitle</value>
 		<repeat lib,s,i="LIBRARIES">
@@ -129,7 +148,6 @@
 		<value>$LOCALIZE[31224]</value>
 	</variable>
 	<variable name="LM_GroupingName">
-		<value condition="$EXP[lm_folders]">$LOCALIZE[31227]</value>
 		<value condition="$EXP[lm_by_seasons]">$LOCALIZE[31285]</value>
 		<value condition="$EXP[lm_by_episodes]">$LOCALIZE[31286]</value>
 		<value>$VAR[LM_TitlesName]</value>
@@ -176,15 +194,11 @@
 		<value condition="Skin.HasSetting(hide_episode_number)"></value>
 		<value>$INFO[ListItem.Season,$LOCALIZE[31290],]$INFO[ListItem.Episode, $LOCALIZE[31291],]</value>
 	</variable>
-	<variable name="LM_GroupAfterShows">
+	<variable name="LM_GroupAfterTitles">
 		<value condition="$EXP[lm_lib_shows]">745</value>
-		<value>742</value>
-	</variable>
-	<variable name="LM_GroupAfterFolders">
-		<value condition="$EXP[lm_folders]">742</value>
 		<value>743</value>
 	</variable>
-	<variable name="LM_GroupBeforeFolders">
+	<variable name="LM_GroupBeforeView">
 		<value condition="$EXP[lm_lib_shows]">746</value>
 		<value>741</value>
 	</variable>
@@ -247,6 +261,12 @@
 		<value>lm_surfaceHigh</value>
 	</variable>
 	</repeat>
+	<repeat id,view="(311,'tiles'),(312,'tree')">
+	<variable name="LM_FolderTint_[[id]]">
+		<value condition="$EXP[lm_folder_[[view]]]">lm_accentRest</value>
+		<value>lm_surfaceHigh</value>
+	</variable>
+	</repeat>
 	<variable name="LM_PlaceholderCard">
 		<value condition="!String.IsEmpty(ListItem.Property(plist))">lexmedia/icons/PlaylistPlay.png</value>
 		<value>$VAR[LM_PlaceholderVideo]</value>
@@ -257,14 +277,16 @@
 		<value>[[id]]</value>
 	</variable>
 	</repeat>
-	<expression name="lm_header_to_bar">$EXP[lm_bar] + [ [$EXP[lm_tab_playlists] + !Integer.IsGreater(Window(home).Property(lm.plist.count),0)] | [!$EXP[lm_tab_playlists] + $EXP[lm_folders] + !Integer.IsGreater(Container(55).NumItems,0)] ]</expression>
+	<expression name="lm_header_to_bar">$EXP[lm_bar] + [ [$EXP[lm_tab_playlists] + !Integer.IsGreater(Window(home).Property(lm.plist.count),0)] | [!$EXP[lm_tab_playlists] + $EXP[lm_folder_tree] + !Integer.IsGreater(Container(55).NumItems,0)] | [!$EXP[lm_tab_playlists] + $EXP[lm_tiles_empty]] ]</expression>
 	<variable name="LM_BelowHeader">
 		<value condition="$EXP[lm_tab_playlists] + Integer.IsGreater(Window(home).Property(lm.plist.count),0)">75,0,absolute</value>
 		<value condition="$EXP[lm_bar] + $EXP[lm_tab_playlists]">8000</value>
 		<value condition="$EXP[lm_tab_playlists]">$INFO[System.CurrentControlID]</value>
-		<value condition="$EXP[lm_folders] + Integer.IsGreater(Container(55).NumItems,0)">55,0,absolute</value>
-		<value condition="$EXP[lm_bar] + $EXP[lm_folders]">8000</value>
-		<value condition="$EXP[lm_folders]">$INFO[System.CurrentControlID]</value>
+		<value condition="$EXP[lm_folder_tree] + Integer.IsGreater(Container(55).NumItems,0)">55,0,absolute</value>
+		<repeat empty="('$EXP[lm_folder_tree]','$EXP[lm_tiles_empty]')">
+		<value condition="$EXP[lm_bar] + [[empty]]">8000</value>
+		<value condition="[[empty]]">$INFO[System.CurrentControlID]</value>
+		</repeat>
 		<value condition="$EXP[lm_tab_recommended]">5060</value>
 		<value condition="$EXP[lm_tab_genres]">70,0,absolute</value>
 		<value condition="$EXP[lm_library_empty]">992</value>
@@ -395,13 +417,16 @@
 				<onfocus condition="$EXP[lm_from_bar]">SetFocus($INFO[Window(home).Property(lm.before.bar)])</onfocus>
 				<onfocus condition="![$EXP[lm_from_bar]] + String.IsEqual(Window(home).Property(lm.menu),open)">$PARAM[menu]</onfocus>
 				<onfocus condition="![$EXP[lm_from_bar]] + $EXP[lm_quick_library]">SetFocus(50,0,absolute)</onfocus>
-				<onfocus condition="![$EXP[lm_from_bar]] + $EXP[lm_quick_library]">SetFocus(302)</onfocus>
+				<onfocus condition="![$EXP[lm_from_bar]] + $EXP[lm_quick_library] + ![$EXP[lm_in_folder]]">SetFocus(302)</onfocus>
+				<onfocus condition="![$EXP[lm_from_bar]] + $EXP[lm_quick_library] + $EXP[lm_in_folder]">SetFocus([[ARROW]])</onfocus>
 				<onfocus condition="![$EXP[lm_from_bar]] + $EXP[lm_quick_tree]">SetFocus(55,0,absolute)</onfocus>
-				<onfocus condition="![$EXP[lm_from_bar]] + $EXP[lm_quick_tree]">SetFocus(305)</onfocus>
+				<onfocus condition="![$EXP[lm_from_bar]] + $EXP[lm_quick_tree]">SetFocus(302)</onfocus>
 				<onfocus condition="![$EXP[lm_from_bar]] + !String.IsEqual(Window(home).Property(lm.menu),open) + String.IsEqual(Window(home).Property(lm.at),rail)">LexMedia(rail_out)</onfocus>
 				<onfocus condition="![$EXP[lm_from_bar]] + $EXP[lm_quick_genres]">SetFocus(70,0,absolute)</onfocus>
 				<onfocus condition="![$EXP[lm_from_bar]] + $EXP[lm_quick_genres]">SetFocus(302)</onfocus>
-				<onfocus condition="![$EXP[lm_from_bar]] + !String.IsEqual(Window(home).Property(lm.menu),open) + !String.IsEqual(Window(home).Property(lm.at),rail) + ![$EXP[lm_quick_library]] + ![$EXP[lm_quick_tree]] + ![$EXP[lm_quick_genres]]">$PARAM[leave]</onfocus>
+				<repeat where,way="('$EXP[lm_in_folder]','SetFocus($VAR[LM_FolderWait])'),('$EXP[lm_in_folder]','LexMedia(folder_up)'),('![$EXP[lm_in_folder]]','$PARAM[leave]')">
+				<onfocus condition="![$EXP[lm_from_bar]] + !String.IsEqual(Window(home).Property(lm.menu),open) + !String.IsEqual(Window(home).Property(lm.at),rail) + ![$EXP[lm_quick_library]] + ![$EXP[lm_quick_tree]] + ![$EXP[lm_quick_genres]] + [[where]]">[[way]]</onfocus>
+				</repeat>
 			</control>
 		</definition>
 	</include>
@@ -553,6 +578,46 @@
 	<repeat lettered="(0,1) if d == 5 and rail else (0,)">
 	<set name="suffix" value="'_lettered' if lettered else ''"/>
 	<set name="slot" value="card(d,rail)[0]"/><set name="w" value="grid_card(d,rail,lettered)[0]"/><set name="h" value="grid_card(d,rail,lettered)[1]"/><set name="left" value="16+(slot-w)/2"/><set name="c" value="str(COLUMNS[d]) + ENDS[rail] + suffix"/>
+	<repeat own="(1,) if d in (1, 2, 5) else ()">
+	<set name="qw" value="quarter(w,h)[0]"/><set name="qh" value="quarter(w,h)[1]"/>
+	<include name="LM_FolderTile_[[c]]">
+		<description>What a folder shows in place of a poster: four quarters with the addresses of pictures or words of QUARTER_ICONS from the helper. Without a variable, because Kodi has room for 2499 of them and every window counts its own.</description>
+		<control type="group">
+			<visible>!String.IsEmpty(ListItem.Property(folder))</visible>
+			<control type="image">
+				<width>{{w}}</width>
+				<height>{{h}}</height>
+				<texture colordiffuse="lm_surfaceHigh">lexmedia/fine/mask_card_[[c]].png</texture>
+			</control>
+			<repeat info,x,y,icon="quarters(w,h)">
+			<control type="group">
+				<left>{{x}}</left>
+				<top>{{y}}</top>
+				<control type="image">
+					<width>{{qw}}</width>
+					<height>{{qh}}</height>
+					<texture colordiffuse="lm_surfaceHighest">lexmedia/fine/mask_quarter_[[c]].png</texture>
+				</control>
+				<control type="image">
+					<left>{{(qw-min(qw,qh)/3)/2}}</left>
+					<top>{{(qh-min(qw,qh)/3)/2}}</top>
+					<width>{{min(qw,qh)/3}}</width>
+					<height>{{min(qw,qh)/3}}</height>
+					<texture colordiffuse="lm_textMuted">$INFO[[[info]],lexmedia/quarter_,.png]</texture>
+					<visible>[[icon]]</visible>
+				</control>
+				<control type="image">
+					<width>{{qw}}</width>
+					<height>{{qh}}</height>
+					<aspectratio scalediffuse="false">scale</aspectratio>
+					<texture background="true" diffuse="lexmedia/fine/mask_quarter_[[c]].png">$INFO[[[info]]]</texture>
+					<visible>!String.IsEmpty([[info]]) + ![ [[icon]] ]</visible>
+				</control>
+			</control>
+			</repeat>
+		</control>
+	</include>
+	</repeat>
 	<include name="LM_GridLayout_[[d]]_[[rail]][[suffix]]">
 		<repeat look="'item','focused'">
 		<[[look]]layout width="{{slot+16}}" height="{{grid_step(d,rail,lettered)}}" condition="$PARAM[when]">
@@ -585,6 +650,7 @@
 						<aspectratio scalediffuse="false">scale</aspectratio>
 						<texture background="true" diffuse="lexmedia/fine/mask_card_[[c]].png">$VAR[LM_LibraryPoster]</texture>
 					</control>
+					<include>LM_FolderTile_[[c]]</include>
 					<include content="LM_Marks">
 						<param name="width">{{w}}</param>
 						<param name="height">{{h}}</param>
@@ -1632,7 +1698,15 @@
 					<width>{{16}}</width>
 					<height>{{16}}</height>
 					<texture colordiffuse="lm_textMuted">$VAR[LM_PlaceholderVideo]</texture>
-					<visible>String.IsEmpty(ListItem.Property(wide)) + String.IsEmpty(ListItem.Art(thumb))</visible>
+					<visible>String.IsEmpty(ListItem.Property(wide)) + String.IsEmpty(ListItem.Art(thumb)) + String.IsEmpty(ListItem.Property(folder))</visible>
+				</control>
+				<control type="image">
+					<left>{{72}}</left>
+					<top>{{32}}</top>
+					<width>{{24}}</width>
+					<height>{{24}}</height>
+					<texture colordiffuse="lm_textMuted">lexmedia/icons/Folder.png</texture>
+					<visible>!String.IsEmpty(ListItem.Property(folder)) + String.IsEmpty(ListItem.Art(thumb))</visible>
 				</control>
 				<control type="image">
 					<left>{{60}}</left>
@@ -1672,15 +1746,18 @@
 				<control type="group">
 					<left>{{text}}</left>
 					<visible>[["!" if wide else ""]]String.IsEmpty(ListItem.Property(wide))</visible>
+					<repeat top,when="((12,'String.IsEmpty(ListItem.Property(folder))'),(33,'!String.IsEmpty(ListItem.Property(folder))'))[:1 if wide else 2]">
 					<control type="label">
-						<top>{{12}}</top>
+						<top>{{top}}</top>
 						<width>{{rw - 200 - 24 * d - (80 * wide)}}</width>
 						<height>{{22}}</height>
 						<aligny>center</aligny>
 						<font>lm_title</font>
 						<textcolor>[[ink]]</textcolor>
 						<label>$INFO[ListItem.Label]</label>
+						<visible>[[when]]</visible>
 					</control>
+					</repeat>
 					<control type="label">
 						<top>{{36}}</top>
 						<width>{{rw - 200 - 24 * d - (80 * wide)}}</width>

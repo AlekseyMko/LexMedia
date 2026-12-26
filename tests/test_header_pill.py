@@ -29,6 +29,8 @@ NO_TEXT = "String.IsEmpty(Control.GetLabel(2).index(1))"
 PAGES = {
     "home": ("Home.xml", {}, (), "117", None),
     "video": ("Custom_1140_LexMediaLibrary.xml", {}, (), "307", None),
+    "folders of the library": ("Custom_1140_LexMediaLibrary.xml", {"Skin.String(library_tab)": "folders"}, (), "307", None),
+    "folder of the library": ("Custom_1140_LexMediaLibrary.xml", {"Skin.String(library_tab)": "folders", "lm.folder.at": "smb%253A"}, ("Integer.IsGreater(Container(50).NumItems,0)",), "315", "50"),
     "music": ("MyMusicNav.xml", {}, (MUSIC, *TABS), "515", "50"),
     "radio": ("MyPVRChannels.xml", {}, ("Window.IsActive(radiochannels)",), "520", None),
     "channels": ("MyPVRChannels.xml", {}, (TV,), "543", "56"),
@@ -115,6 +117,7 @@ def test_the_room_beside_the_buttons_is_as_wide_as_the_pill(opened):
         shown = [one for one in row.findall("control") if walk.shown(one)]
         width = sum(number_of(one, "width") for one in shown[:-1]) + (len(shown) - 1) * number_of(row, "itemgap")
         rooms = [one for one in walk.root.iter("control") if one.get("type") == "button" and one.get("id") not in (PILL, None) and one.findtext("label") == pill.findtext("label")]
+        rooms = [one for one in rooms if not any(group.get("id") == "5320" for group in walk.above(one))]  # the header of a folder has its own
         assert len(rooms) == 2, "beside the buttons, and under the finger that taps the icon"
         for one in rooms:
             around = walk.parents[one]

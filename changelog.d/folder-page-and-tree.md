@@ -1,0 +1,2 @@
+- The page of a folder of movies or shows has its name, Play, Shuffle and a menu in the header. Back and the arrow go one folder up.
+- In the folder tree a folder has the icon of a folder, and its name stands in the middle of the row.

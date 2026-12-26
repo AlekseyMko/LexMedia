@@ -25,7 +25,9 @@ MAIN = {
               [("301", "SetProperty(lm.sheet,library,home)", SHEET), ("302", "SetProperty(lm.sheet,tab,home)", SHEET),
                ("303", "NotifyAll(script.lexmedia,filters)", "noop"), ("304", "SetProperty(lm.sheet,sort,home)", SHEET),
                ("305", "SetProperty(lm.sheet,grouping,home)", SHEET)],
-              [("306", "NotifyAll(script.lexmedia,shuffle|library)", "noop", "310", "307"),
+              [("311", "NotifyAll(script.lexmedia,folder_view|tiles)", "noop", "310", "312"),
+               ("312", "NotifyAll(script.lexmedia,folder_view|tree)", "noop", "311", "306"),
+               ("306", "NotifyAll(script.lexmedia,shuffle|library)", "noop", "312", "307"),
                ("307", "SetProperty(lm.sheet,more,home)", SHEET, "306", "5290")]),
     "music": ("519", "512", MUSIC, "false",
               [("511", MUSIC_SHEET.format("library"), "noop"), ("512", MUSIC_SHEET.format("tab"), "noop"),
@@ -98,8 +100,9 @@ def test_the_left_row_starts_at_88_and_ends_before_the_right_part(built, page):
     x, y, width, height = box(left)
     start = 72 if page in ("channels", "guide") else 88
     assert (x, y, height) == (start, 8, 40)
-    buttons = len(MAIN[page][-1])
-    assert not buttons or x + width <= box(right)[0]
+    alone = 2 if page == "video" else 0  # the two views stand beside two chips only: test_folder_views.py holds that these end before them
+    buttons = len(MAIN[page][-1]) - alone
+    assert not buttons or x + width <= box(right)[0] + alone * 48 + 0.5
     beside = buttons * 48 + 16 if buttons else 0
     assert x + width + 16 <= 1232 - beside - width_of_text("188°   88:88 PM", TITLE) - 60, "the widest pill and the buttons fit beside the chips"
     group = left.get("id")
@@ -302,7 +305,8 @@ def test_the_row_of_chips_gives_the_ways_to_the_sides(built, name):
 
 
 @pytest.mark.parametrize("area, variable, when", [
-    ("Library", "LM_BelowHeader", "$EXP[lm_tab_playlists]"), ("Library", "LM_BelowHeader", "$EXP[lm_folders]"),
+    ("Library", "LM_BelowHeader", "$EXP[lm_tab_playlists]"), ("Library", "LM_BelowHeader", "$EXP[lm_folder_tree]"),
+    ("Library", "LM_BelowHeader", "$EXP[lm_tiles_empty]"),
     ("Music", "LM_MusicBelow", "$EXP[lm_music_plist]")])
 def test_with_nothing_below_the_header_the_focus_stays_where_it_is(skin_built, area, variable, when):
     found = ET.parse(skin_built / f"xml/Includes_LexMedia_{area}.xml").find(f"variable[@name='{variable}']")
@@ -327,7 +331,7 @@ def test_every_area_says_which_headers_it_has():
     heads = assemble.names()["HEADS"]
     assert tuple(page for page, head in heads.items() if head.sets) == ("home", *PAGES)
     assert tuple(page for page, head in heads.items() if head.name) == (
-        "files", "files_folder", "favourites", "page", "editor", "playlist", "music_page", "playing", "live_tv", "settings", "settings_page", "kodi_settings", "profiles", "systeminfo", "eventlog", "skinsettings", "addonbrowser", "filemanager")
+        "files", "files_folder", "favourites", "video_folder", "page", "editor", "playlist", "music_page", "playing", "live_tv", "settings", "settings_page", "kodi_settings", "profiles", "systeminfo", "eventlog", "skinsettings", "addonbrowser", "filemanager")
     assert [page for page, head in heads.items() if head.name and not head.back] == ["files", "favourites", "live_tv", "settings"], "only a first page has a name without the arrow"
     assert [page for page, head in heads.items() if not head.name and not head.sets] == ["search"], "it has its field there"
     assert [page for page, head in heads.items() if not head.pill] == ["playing"], "its pill stays over the queue"
