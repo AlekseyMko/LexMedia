@@ -1221,10 +1221,8 @@ def music_tree(_=""):
 
 
 def music_tree_ok(at):
-    area_library.once(lambda: open_tree_row(area_library.number(at)))
-
-
-def open_tree_row(at):
+    """A held key is stopped in `ok`, which presses the row."""
+    at = area_library.number(at)
     with TREE_LOCK:
         state = area_library.tree_state(TREE)
         if at >= len(state["rows"]):

@@ -62,7 +62,7 @@ class Tree:
         area.kodi.spoken = lambda: "en"
         area.kodi.call = self.call
         area.xbmcvfs.exists = lambda path: False
-        library.once = lambda act: act()
+        self.guard, library.once = library.once, lambda act: act()
         library.WAIT_STEPS = 1
         area.queue_up = lambda files, **asked: self.queued.append((files, asked))
         area.open_music = self.opened.append
@@ -162,6 +162,22 @@ def test_the_folders_inside_follow_the_order_of_the_header_and_the_songs_do_not(
     tree.area.music_tree()
     tree.press("Rock")
     assert tree.rows()[2:] == [*folders, "Two", "Ten"]
+
+
+def test_ok_on_a_remote_opens_the_folder(tree):
+    """The key goes to the helper first, whose guard against a held key then lets Kodi press the row."""
+    tree.first()
+    tree.area.music_tree()
+    tree.labels.update({"System.CurrentControlID": "55", "Container.FolderPath": tree.area.music.ALBUMS})
+    tree.library.once = tree.guard
+
+    def kodi(command, *_):
+        tree.done.append(command)
+        if command == "Action(Select)":
+            tree.area.music_tree_ok("1")
+    tree.area.xbmc.executebuiltin = kodi
+    tree.area.ok()
+    assert tree.rows()[2:4] == ["Alpha", "Live"]
 
 
 def test_a_folder_says_it_is_loading_while_it_is_read(tree):
