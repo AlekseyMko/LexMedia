@@ -29,6 +29,7 @@ SORT_CHIPS = {"name": 513, "date": 510}
 GRID, ROWS, SHEET, SHEET_LIST, QUEUE_LIST = 50, 51, 1152, 50, 50
 DOTS = range(5311, 5321)
 WAIT_STEPS, WAIT_STEP_MS = 60, 50
+DIALOG_STEP_S = 0.25  # Kodi answers between two pictures, and steady questions a few pictures apart make it draw ever fewer
 READING_WAITS = 100  # of three seconds each
 DATA = "special://profile/addon_data/script.lexmedia/"
 BLURS = 40
@@ -1609,7 +1610,7 @@ def get_visual(addon):
         if installed():
             draw_visual(addon)
             return
-        if monitor.waitForAbort(WAIT_STEP_MS / 1000):
+        if monitor.waitForAbort(DIALOG_STEP_S):
             return
 
 

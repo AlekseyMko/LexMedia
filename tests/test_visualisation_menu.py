@@ -1,6 +1,5 @@
 """The visualisation in the menu of the playing screen."""
 import xml.etree.ElementTree as ET
-from types import SimpleNamespace
 
 import pytest
 
@@ -12,7 +11,7 @@ SPECTRUM, WAVEFORM = "visualization.spectrum", "visualization.waveform"
 HELD = [(SPECTRUM, "Spectrum"), (WAVEFORM, "Waveform")]
 GOOM = "visualization.goom"
 MORE = [(GOOM, "Goom"), ("visualization.projectm", "projectM")]
-DIALOG, INSTALLED = "System.HasVisibleModalDialog", f"System.AddonIsEnabled({GOOM})"
+DIALOG, INSTALLED, END = "System.HasVisibleModalDialog", f"System.AddonIsEnabled({GOOM})", "the end of Kodi"
 
 
 def visuals(current="", held=HELD, settings=True, more=()):
@@ -52,19 +51,31 @@ def test_its_page_has_off_what_is_installed_and_the_settings_of_the_one_that_run
 
 @pytest.fixture
 def screen(music_area, monkeypatch):
-    """`time`: what is true from one wait of the helper to the next; the last lasts for ever."""
+    """`time`: what is true from one wait of the helper to the next; the last lasts for ever. Kodi tells of its END only the monitors there are at that moment."""
     area, _ = music_area
-    kodi = {"value": SPECTRUM, "done": [], "held": list(HELD), "to_get": list(MORE), "asked": [], "time": [{DIALOG}, {DIALOG}, set()], "ends": False}
+    kodi = {"value": SPECTRUM, "done": [], "held": list(HELD), "to_get": list(MORE), "asked": [], "time": [{DIALOG}, {DIALOG}, set()], "waits": 0}
+    monitors = []
 
     def now():
         return kodi["time"][0]
 
-    def pass_time(_):
-        assert len(kodi["done"]) < 50 and kodi.setdefault("waits", 0) < 5000, "waits for ever"
-        kodi["waits"] += 1
-        if len(kodi["time"]) > 1:
-            kodi["time"].pop(0)
-        return kodi["ends"]
+    class Monitor:
+        def __init__(self):
+            self.told = False
+            monitors.append(self)
+
+        def waitForAbort(self, _):
+            assert kodi["waits"] < 5000, "waits for ever"
+            kodi["waits"] += 1
+            if len(kodi["time"]) > 1:
+                kodi["time"].pop(0)
+            return self.told
+
+    def visible(condition):
+        if END in now() and not any(one.told for one in monitors):
+            for one in monitors:
+                one.told = True
+        return condition in now()
 
     def builtin(command, wait=False):
         assert not command.startswith("Control.") or DIALOG not in now(), "it goes to the dialog that is still seen, not to the page"
@@ -85,8 +96,8 @@ def screen(music_area, monkeypatch):
     monkeypatch.setattr(area.kodi, "sheet_gone", lambda: kodi["done"].append("sheet_gone") or True)
     monkeypatch.setattr(area.kodi, "save_kodi", lambda: kodi["done"].append("save_kodi"), raising=False)
     monkeypatch.setattr(area.kodi, "show_sheet", lambda window, name, rows, **_: kodi["done"].append([row["choice"] for row in rows]), raising=False)
-    monkeypatch.setattr(area.xbmc, "Monitor", lambda: SimpleNamespace(abortRequested=lambda: kodi["ends"], waitForAbort=pass_time))
-    monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda condition: condition in now())
+    monkeypatch.setattr(area.xbmc, "Monitor", Monitor)
+    monkeypatch.setattr(area.xbmc, "getCondVisibility", visible)
     monkeypatch.setattr(area.xbmc, "executebuiltin", builtin)
     monkeypatch.setattr(area.xbmcvfs, "exists", lambda path: path == f"/addons/{SPECTRUM}/resources/settings.xml")
     monkeypatch.setattr(area.xbmc, "getLocalizedString", lambda number: {250: "Visualisation", 24020: "Configure", 21452: "Get more..."}[number], raising=False)
@@ -133,10 +144,11 @@ def test_a_new_one_is_installed_by_kodi_and_then_runs(screen, monkeypatch, befor
     assert kodi["done"] == [*ASKED, *drawn(GOOM)]
 
 
-@pytest.mark.parametrize("time, ends", [([*SOON, *QUESTION, set()], False), ([*SOON, *QUESTION, *PROGRESS, set()], False), ([*SOON, {DIALOG}], True)])
-def test_without_a_yes_or_when_it_fails_or_kodi_ends_nothing_changes(screen, monkeypatch, time, ends):
+@pytest.mark.parametrize("time", [[*SOON, *QUESTION, set()], [*SOON, *QUESTION, *SOON, *PROGRESS, set()], [*SOON, {END}], [*SOON, *PROGRESS, {DIALOG, END}]],
+                         ids=["said no", "failed", "Kodi ends before it asks", "Kodi ends while it asks"])
+def test_without_a_yes_or_when_it_fails_or_kodi_ends_nothing_changes(screen, monkeypatch, time):
     area, kodi = screen
-    kodi.update(time=time, ends=ends)
+    kodi["time"] = time
     picked(area, monkeypatch, f"visual_get:{GOOM}")
     assert kodi["done"] == ASKED
 
