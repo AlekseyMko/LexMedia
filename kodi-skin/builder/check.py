@@ -62,9 +62,9 @@ def missing_glyphs(skin):
 
 
 def given_twice(trees):
-    """Kodi keeps the first variable of a name and says nothing of the others."""
-    names = Counter(node.get("name") for tree in trees for node in tree.iter("variable"))
-    return [f"variable {name} is there twice" for name, count in sorted(names.items()) if count > 1]
+    """Kodi keeps the first of a name and says nothing of the others."""
+    names = Counter((kind, node.get("name")) for tree in trees for kind in ("variable", "expression", "constant", "include") for node in tree.iter(kind) if node.get("name"))
+    return [f"{kind} {name} is there twice" for (kind, name), count in sorted(names.items()) if count > 1]
 
 
 def custom_ids(trees):

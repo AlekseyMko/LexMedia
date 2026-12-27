@@ -70,7 +70,7 @@ def upcoming():
     if playing.get("type") != "episode" or playing.get("tvshowid", -1) < 1:
         return None
     episodes = kodi.call("VideoLibrary.GetEpisodes", {"tvshowid": playing["tvshowid"], "properties": EPISODE}).get("episodes", [])
-    after = segments.following(episodes, playing["season"], playing["episode"], playing.get("file"))
+    after = segments.following(episodes, playing["season"], playing["episode"], playing.get("file", ""))
     if after:
         follows[film] = after
     return after

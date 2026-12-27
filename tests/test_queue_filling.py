@@ -239,6 +239,12 @@ def test_a_long_list_looks_at_the_queue_as_seldom_as_it_can(filling):
     assert sum(filling.player.calls.count(method) for method in ("Playlist.GetItems", "Playlist.GetProperties")) == 16
 
 
+@pytest.mark.parametrize("count", [12, 700])
+def test_a_shuffled_list_begins_with_the_song_that_plays(filling, count):
+    files = filling(files=LIST[:count], shuffled=True)
+    assert Counter(files) == Counter(LIST[:count]) and filling.player.at == 0, "Kodi never plays what stands before the song it began with"
+
+
 def test_a_song_added_to_a_shuffled_queue_goes_in_at_once_and_costs_no_other(filling, monkeypatch):
     monkeypatch.setattr(filling.area.random, "randrange", lambda count: 0)
     there, done = [], []

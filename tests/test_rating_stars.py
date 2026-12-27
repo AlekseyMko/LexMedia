@@ -1,11 +1,5 @@
-"""The stars of the rating take a tap, and no variable of the skin has two meanings."""
+"""The stars of the rating take a tap."""
 import xml.etree.ElementTree as ET
-
-from builder.check import faults
-
-
-def test_no_variable_has_two_meanings(skin_built):
-    assert not [fault for fault in faults(skin_built) if "twice" in fault]
 
 
 def test_the_stars_take_a_tap_without_a_pointer(skin_built):

@@ -960,11 +960,10 @@ def play_first():
 
 
 def press_row(row, button):
-    """OK on a row of the page, and the focus goes back to `button`. Kodi gives an action to nobody while a sheet fades out."""
+    """OK on a row of the page, and the focus goes back to `button`."""
     kodi.call("Player.SetShuffle", {"playerid": PLAYER, "shuffle": False})
     remember_page()
     tell(starting="1")
-    wait_for(lambda: not xbmc.getCondVisibility(f"Window.IsVisible({SHEET})"))
     xbmc.executebuiltin(f"SetFocus({ROWS},{row},absolute)", True)
     end_filling()
     xbmc.executebuiltin("Action(Select)", True)
@@ -1691,6 +1690,7 @@ def select_row():
 
 
 def play_row():
+    kodi.sheet_gone()
     home = kodi.home()
     if home.getProperty("lm.menu.kind") == "page":
         play_first()

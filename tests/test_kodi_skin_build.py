@@ -286,6 +286,7 @@ def copy_of(built, tmp_path):
     ("xml/Home.xml", "$LOCALIZE[31950]", "$LOCALIZE[31998]", "xml/Home.xml: no string 31998"),
     ("xml/Custom_1109_TopBarOverlay.xml", "$VAR[SeekLabel]", "$VAR[SeekGone]", "xml/Custom_1109_TopBarOverlay.xml: no variable SeekGone"),
     ("xml/Font.xml", "LexMediaSans-Bold.ttf", "Gone.ttf", "xml/Font.xml: no font file Gone.ttf"),
+    ("xml/Includes_LexMedia_Music.xml", 'variable name="LM_MusicSortIcon"', 'variable name="LM_SortIcon"', "variable LM_SortIcon is there twice"),
 ])
 def test_checker_covers_stock_files_fonts_and_strings(built, tmp_path, file, old, new, fault):
     copy = copy_of(built, tmp_path)

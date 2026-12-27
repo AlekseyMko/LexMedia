@@ -79,6 +79,12 @@ def write_rows(name, rows, fields):
     place.setProperty(marker, str(len(rows)))
 
 
+def sheet_gone():
+    """A row of a side sheet that does something elsewhere closes the sheet first. Until that has faded out Kodi gives every action to nobody and looks for
+    a list in the sheet instead of the page."""
+    return wait_for(lambda: not xbmc.getCondVisibility("Window.IsVisible(1142) | Window.IsVisible(1152)"))
+
+
 def show_sheet(window, name, rows, place=None, last=False):
     """Opens a side sheet with these rows, or fills the open one anew, and gives the focus to a row: the given one, else the chosen one, the last of
     several with `last`. rows: dictionaries with label, detail, chosen and what the row does.

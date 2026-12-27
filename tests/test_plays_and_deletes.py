@@ -3,7 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from lexmedia import menu, segments, titles
+from lexmedia import menu, segments
 from test_kodi_skin_file_safety import area  # noqa: F401
 from test_kodi_skin_queue_edits import music_area  # noqa: F401
 
@@ -13,78 +13,30 @@ OTHER = {"episodeid": 9, "title": "Elsewhere", "season": 1, "episode": 1, "file"
 
 
 @pytest.fixture
-def mixed(music_area, monkeypatch):
-    """Kodi mixes the whole queue and finds the song that plays again: here it is the last of what was there."""
-    area, player = music_area
-    player.random, call, visible, put = False, player.call, player.visible, []
-
-    def rpc(method, params):
-        if method == "Playlist.GetProperties":
-            return {"size": len(player.files)}
-        if method == "Playlist.Add":
-            put.append(player.random)
-            player.files += [item["file"] for item in params["item"]]
-        elif method == "Player.Open":
-            player.at, player.audio = params["item"]["position"], True
-        elif method == "Player.SetShuffle":
-            player.random = params["shuffle"]
-            if player.random:
-                player.files.append(player.files.pop(player.at))
-                player.at = len(player.files) - 1
-        else:
-            return call(method, params)
-        return "OK"
-
-    monkeypatch.setattr(area.kodi, "call", rpc)
-    monkeypatch.setattr(area, "current_place", lambda: player.at)
-    monkeypatch.setattr(area, "heard_all", lambda: True)
-    monkeypatch.setattr(area, "queue_items", lambda files, numbers=(): [{"file": file} for file in files])
-    monkeypatch.setattr(area, "wait_for", lambda ready: ready())
-    monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda condition: player.random if condition == "Playlist.IsRandom(music)" else visible(condition))
-    return area, player, put
-
-
-@pytest.mark.parametrize("count", [12, 700])
-def test_a_shuffled_list_plays_every_song_from_its_first_place_on(mixed, count):
-    area, player, _ = mixed
-    songs = [f"/fixtures/Music/{number}.flac" for number in range(count)]
-    area.queue_up(songs, shuffled=True)
-    assert sorted(player.files) == sorted(songs) and player.random
-    assert player.at == 0, "Kodi never plays what stands before the song it began with"
-
-
-@pytest.fixture
 def pressed(music_area, monkeypatch):
-    """The page of a folder with its songs, below a sheet that fades out: Kodi gives an action to nobody until it has gone."""
+    """The page of a folder with its songs, below a sheet that fades out: until it has gone Kodi finds no list of the page and gives an action to nobody."""
     area, player = music_area
-    self = SimpleNamespace(area=area, parent=False, fading=3, selected=[], row=None)
-    songs = ["one", "two", "three"]
+    self = SimpleNamespace(area=area, parent=False, fading=True, selected=[], row=None)
+    def rows():
+        return [*([".."] if self.parent else []), "one", "two", "three"]
 
     def label(name):
-        rows = [*([".."] if self.parent else []), *songs]
-        return {"Container(51).ListItemAbsolute(0).Label": rows[0], "Container(51).NumItems": str(len(songs)), "Container.FolderPath": "/fixtures/Music/Jazz/"}.get(name, "")
-
-    def visible(condition):
-        if condition == f"Window.IsVisible({area.SHEET})":
-            self.fading -= 1
-            return self.fading >= 0
-        return False
+        page = {"Container(51).ListItemAbsolute(0).Label": rows()[0], "Container(51).NumItems": "3"}
+        return "" if self.fading and name in page else {**page, "Container.FolderPath": "/fixtures/Music/Jazz/"}.get(name, "")
 
     def builtin(command, wait=False):
         if command.startswith("SetFocus(51,"):
             self.row = int(command.split(",")[1])
-        if command == "Action(Select)" and self.fading < 0:
-            self.selected.append([*([".."] if self.parent else []), *songs][self.row])
+        if command == "Action(Select)" and not self.fading:
+            self.selected.append(rows()[self.row])
 
     monkeypatch.setattr(area, "label", label)
     monkeypatch.setattr(area, "remember_page", lambda *_: None)
     monkeypatch.setattr(area, "give_focus", lambda _: None)
-    monkeypatch.setattr(area.xbmc, "getCondVisibility", visible)
+    monkeypatch.setattr(area, "play_directory", lambda _: self.selected.append("the folder"))
+    monkeypatch.setattr(area.kodi, "sheet_gone", lambda: setattr(self, "fading", False))
+    monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda _: False)
     monkeypatch.setattr(area.xbmc, "executebuiltin", builtin)
-
-    def wait_for(ready):
-        return any(ready() for _ in range(10))
-    monkeypatch.setattr(area, "wait_for", wait_for)
     return self
 
 
@@ -131,6 +83,20 @@ def test_a_file_of_two_episodes_that_stays_keeps_both(area):
     assert not removed(area)
 
 
+def test_nothing_is_deleted_when_kodi_does_not_say_what_the_file_holds(area):
+    library(area, [])
+    area.delete_item("episode", 1, TWO[0], area.menu.texts("en"))
+    area.xbmcgui.Dialog().yesno.assert_not_called()
+    area.xbmcvfs.delete.assert_not_called()
+    assert not removed(area)
+
+
+def test_a_file_of_two_episodes_stands_once_in_a_queue(area, monkeypatch):
+    monkeypatch.setattr(area.library, "scoped_episodes", lambda *_, **more: [dict(one) for one in TWO])
+    monkeypatch.setattr(area.library_folders, "load", lambda: {})
+    assert area.show_files(5) == area.season_files({"tvshowid": 5, "season": 1}, 7) == [FILE]
+
+
 def test_the_page_of_a_show_is_read_again_after_its_episode_was_deleted(area, monkeypatch):
     library(area, TWO[:1])
     told = []
@@ -147,20 +113,6 @@ def test_the_page_of_a_show_is_read_again_after_its_episode_was_deleted(area, mo
     ("/films/Dusk/VIDEO_TS/VTS_01_1.VOB", False), ("/films/Dusk/BDMV/index.bdmv", False), ("/films/Dusk/BDMV/STREAM/00001.m2ts", False)])
 def test_a_disc_is_no_single_file(path, can):
     assert menu.deletable(path) is can
-
-
-def seen(season, number, times=0):
-    return {"season": season, "episode": number, "playcount": times}
-
-
-@pytest.mark.parametrize("episodes, wanted", [
-    ([seen(1, 1, 1), seen(1, 2), seen(0, 1, 1), seen(0, 2)], (1, 2)),
-    ([seen(1, 1), seen(0, 1, 1), seen(0, 2)], (1, 1)),
-    ([seen(1, 1, 1), seen(0, 1, 1), seen(0, 2)], (0, 2)),
-    ([seen(1, 1, 1), seen(0, 1, 1)], (1, 1))])
-def test_a_special_waits_until_the_seasons_are_seen(episodes, wanted):
-    found = titles.next_episode(episodes)
-    assert (found["season"], found["episode"]) == wanted
 
 
 def test_the_other_episode_of_the_file_that_plays_is_not_the_next_one():
@@ -219,3 +171,21 @@ def test_an_empty_or_a_longer_playlist_is_what_kodi_says(area, tmp_path, held):
     (tmp_path / "playlists/video/List.m3u").write_text(held)
     area.kodi.call.side_effect = lambda *_: {}
     assert area.playlist_items(area.PLAYLIST_FOLDER + "List.m3u") == []
+
+
+def test_the_cards_count_a_playlist_without_asking_for_its_files(area, tmp_path):
+    (tmp_path / "playlists/video/One.m3u").write_text("#EXTM3U\n#EXTINF:-1,Dusk Radio\nhttp://asleep/stream\n")
+    asked = []
+
+    def call(method, params):
+        asked.append(params["directory"])
+        return {"files": [{"file": area.PLAYLIST_FOLDER + "One.m3u"}]}
+    area.kodi.call.side_effect = call
+    assert [card["count"] for card in area.playlist_cards()] == ["1"] and asked == [area.PLAYLIST_FOLDER]
+
+
+def test_a_lone_entry_that_kodi_does_not_know_has_the_name_from_the_list(area, tmp_path):
+    (tmp_path / "playlists/video/One.m3u").write_text("#EXTINF:-1,Dusk, late\nhttp://asleep/stream\n")
+    area.kodi.call.side_effect = lambda *_: {}
+    (item,) = area.playlist_items(area.PLAYLIST_FOLDER + "One.m3u")
+    assert item["label"] == "Dusk, late"

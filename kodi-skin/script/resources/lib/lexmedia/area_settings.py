@@ -529,13 +529,8 @@ def keys_reset(*_):
                 xbmc.executebuiltin(f"Skin.Reset(key_{name}_{languages.slug(other)})", True)
 
 
-def sheet_gone():
-    """A row of a side sheet that opens something else closes the sheet first."""
-    return kodi.wait_for(lambda: not xbmc.getCondVisibility("Window.IsVisible(1142) | Window.IsVisible(1152)"))
-
-
 def manage_libraries(_=""):
-    if sheet_gone():
+    if kodi.sheet_gone():
         xbmc.executebuiltin("ActivateWindowAndFocus(1165,5104,0,101,0)")
 
 

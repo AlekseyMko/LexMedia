@@ -231,7 +231,12 @@ def source_paths(name):
         found = library.scoped_episodes(kodi.call, {"properties": ["file"]}, library.selected_show_ids(kodi.call, selections), selections)
     else:
         found = library.items(kodi.call, name, ["file"], selections)
-    return list(dict.fromkeys(item["file"] for item in found if item["file"]))
+    return files_in(found)
+
+
+def files_in(items):
+    """Each file once: two episodes may share one."""
+    return list(dict.fromkeys(item["file"] for item in items if item["file"]))
 
 
 def in_order(name, files):
@@ -769,9 +774,9 @@ def shuffle(what):
             found = library.scoped_episodes(kodi.call, episodes, shows if multiple else None, selections)[:200]
         else:
             found = kodi.call(method, asked).get(key, [])
-        files = [item["file"] for item in found]
+        files = files_in(found)
     else:
-        files = [item["file"] for item in page_files()]
+        files = files_in(page_files())
     start_playlist(files, False, shuffled=True)
 
 
@@ -1412,7 +1417,7 @@ def page_files():
 
 
 def play(_=""):
-    start_playlist([item["file"] for item in page_files()], False)
+    start_playlist(files_in(page_files()), False)
 
 
 # the item menu
@@ -1519,13 +1524,13 @@ def menu_pick(kind, ident, key):
 def season_files(item, ident):
     found = library.scoped_episodes(kodi.call, {"tvshowid": item["tvshowid"], "season": item["season"],
                                                "properties": ["file", "season", "episode"], "sort": {"method": "episode", "order": "ascending"}}, selections=library_folders.load())
-    return [one["file"] for one in found]
+    return files_in(found)
 
 
 def show_files(ident, specials=True):
     found = library.scoped_episodes(kodi.call, {"tvshowid": ident, "properties": ["file", "season", "episode"]}, selections=library_folders.load())
     found = sorted(found, key=episode_place)
-    return [one["file"] for one in found if specials or one["season"]]
+    return files_in(one for one in found if specials or one["season"])
 
 
 def files_of(item, kind, ident):
@@ -1821,12 +1826,18 @@ def fix_match(kind, ident, item):
 
 
 def relocated(kind, item):
-    """A title that Kodi read anew has a new number in the library: a film is found again by its file, a show by its folder. For a film in several
-    parts, in an archive or of an add-on Kodi calls the whole path the name of the file."""
-    path = item.get("file", "")
-    method, key, field, names = {"movie": ("GetMovies", "movies", "filename", [file_name(path), path]), "tvshow": ("GetTVShows", "tvshows", "path", [path])}[kind]
-    found = kodi.call(f"VideoLibrary.{method}", {"filter": {"field": field, "operator": "is", "value": names}, "properties": ["file"]}).get(key, [])
-    return next((one[f"{kind}id"] for one in found if one["file"] == path), 0)
+    """A title that Kodi read anew has a new number in the library: a film is found again by its file, a show by its folder."""
+    return next((one[f"{kind}id"] for one in titles_of(kind, item.get("file", ""))), 0)
+
+
+def titles_of(kind, path, properties=()):
+    """What the library has of a file, or of the folder of a show. For a film in several parts, in an archive or of an add-on Kodi calls the whole path the name
+    of the file."""
+    names = [file_name(path), path]
+    method, key, field, value = {"movie": ("GetMovies", "movies", "filename", names), "episode": ("GetEpisodes", "episodes", "filename", names),
+                                 "tvshow": ("GetTVShows", "tvshows", "path", [path])}[kind]
+    found = kodi.call(f"VideoLibrary.{method}", {"filter": {"field": field, "operator": "is", "value": value}, "properties": ["file", *properties]}).get(key, [])
+    return [one for one in found if one["file"] == path]
 
 
 def file_deletion_allowed():
@@ -1834,24 +1845,21 @@ def file_deletion_allowed():
     return isinstance(setting, dict) and setting.get("value") is True
 
 
-def episodes_of(path):
-    """The episodes of one file, for a file may hold two."""
-    found = kodi.call("VideoLibrary.GetEpisodes", {"filter": {"field": "filename", "operator": "is", "value": [file_name(path), path]}, "properties": ["file", "title", "season", "episode"]})
-    return [one for one in found.get("episodes", []) if one["file"] == path]
-
-
 def delete_item(kind, ident, item, say):
     path, title = item.get("file", ""), item.get("title", "")
     if kind not in ("movie", "episode") or not file_deletion_allowed() or not menu.deletable(path) or not xbmcvfs.exists(path):
         playlist_notice(title, say["delete_failed"])
         return
+    held = titles_of(kind, path, ["title", "season", "episode"]) if kind == "episode" else [{"movieid": ident}]
+    numbers = sorted(one[f"{kind}id"] for one in held)
+    if ident not in numbers:  # Kodi did not say what else the file holds
+        playlist_notice(title, say["delete_failed"])
+        return
     folder, name = ntpath.split(path)
-    held = episodes_of(path) if kind == "episode" else []
-    numbers = {ident, *(one["episodeid"] for one in held)}
-    lines = [f"{titles.episode_code(one['season'], one['episode'], kodi.spoken())}  {one['title']}" for one in held] if len(numbers) > 1 else []
+    lines = [f"{titles.episode_code(one['season'], one['episode'], kodi.spoken())}  {one['title']}" for one in held] if len(held) > 1 else []
     if not xbmcgui.Dialog().yesno(say[f"delete_{kind}_title"], "\n".join([*lines, name, folder]), nolabel=say["cancel"], yeslabel=say[f"delete_{kind}"]):
         return
-    if not file_deletion_allowed() or not xbmcvfs.delete(path) or [kodi.call(*menu.remove_call(kind, number)) for number in sorted(numbers)] != ["OK"] * len(numbers):
+    if not file_deletion_allowed() or not xbmcvfs.delete(path) or not all([kodi.call(*menu.remove_call(kind, number)) == "OK" for number in numbers]):
         playlist_notice(title, say["delete_failed"])
         return
     playlist_notice(title, say["deleted"])
@@ -1929,8 +1937,8 @@ def lone_entry(path, media):
     entries = playlist_entries(path) or []
     if len(entries) != 1:
         return []
-    file = entries[0].rpartition("\n")[2]
-    return [{"label": file_name(file), **kodi.call("Files.GetFileDetails", {"file": file, "media": media, "properties": PLAYLIST_ITEM}).get("filedetails", {}), "file": file}]
+    told, _, file = entries[0].rpartition("\n")
+    return [{"label": told.partition(",")[2] or file_name(file), **kodi.call("Files.GetFileDetails", {"file": file, "media": media, "properties": PLAYLIST_ITEM}).get("filedetails", {}), "file": file}]
 
 
 def playlist_bytes(target):
@@ -1966,7 +1974,7 @@ def playlist_cards(kind=""):
     names = [ntpath.basename(item["file"].rstrip("/\\")) for item in found if item.get("file")]
     rows = []
     for one in playlists.listed(names):
-        count = 0 if one["smart"] else len(playlist_items(folder + one["file"], kind == "music"))
+        count = 0 if one["smart"] else len(playlist_entries(folder + one["file"]) or playlist_items(folder + one["file"], kind == "music"))
         rows.append(playlists.card(one, count, language))
     return rows
 
