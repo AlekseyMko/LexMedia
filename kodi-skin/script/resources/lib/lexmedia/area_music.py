@@ -197,22 +197,22 @@ def cover_folders(_=""):
     """Looks for the covers again when what they depend on has changed, and loads the list on screen once more if that gave others."""
     if xbmc.getCondVisibility("Library.IsScanningMusic"):  # the library changes with every album, and Kodi loads the list again at the end
         return
-    home = kodi.home()
+    home, monitor = kodi.home(), xbmc.Monitor()  # Kodi tells of its end only the monitors there are at that moment
     with COVERING:
         stamp = covers_stamp()
         if not stamp or stamp == home.getProperty("lm.folders.stamp"):
             return
         places = json.loads(home.getProperty("lm.folders.blank") or "[]")
         before, found = known_covers(), folder_covers(places) if places else {}
-        if xbmc.Monitor().abortRequested():
+        if monitor.abortRequested():
             return
         home.setProperty("lm.folders.covers", json.dumps(found))
         home.setProperty("lm.folders.stamp", stamp)
     if found != before:
-        reload_folders()
+        reload_folders(monitor)
 
 
-def reload_folders():
+def reload_folders(monitor):
     """Loads the list of folders again once nothing lies over it, unless the viewer has left it. Kodi loads a list behind a modal dialog of its own."""
     def covered():
         return xbmc.getCondVisibility("System.HasActiveModalDialog")
@@ -220,7 +220,7 @@ def reload_folders():
         if not covered() and folders_shown():
             xbmc.executebuiltin("Container.Refresh")
             return
-        if xbmc.Monitor().waitForAbort(WAIT_STEP_MS / 1000):
+        if monitor.waitForAbort(WAIT_STEP_MS / 1000):
             return
 
 

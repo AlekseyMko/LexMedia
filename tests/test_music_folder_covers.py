@@ -183,6 +183,40 @@ def test_kodi_that_ends_stops_the_reading_and_nothing_is_kept(library, monkeypat
     assert whole_library_read(kodi) == 1 and not area.known_covers() and not area.kodi.home().getProperty("lm.folders.stamp") and "Container.Refresh" not in kodi["done"]
 
 
+@pytest.mark.parametrize("stops_at", ["reading", "menu"])
+def test_the_service_can_stop_at_any_moment(library, monkeypatch, stops_at):
+    """Kodi tells only the monitors there are at that moment."""
+    area, kodi = library
+    area.with_covers([tile("One")])
+    kodi["true"].add("System.HasActiveModalDialog")
+    monitors, steps = [], []
+
+    def stop():
+        for one in monitors:
+            one.told = True
+
+    class Monitor:
+        def __init__(self):
+            self.told = False
+            monitors.append(self)
+
+        def abortRequested(self):
+            return self.told
+
+        def waitForAbort(self, _):
+            steps.append(1)
+            assert len(steps) < 50, "never ends"
+            told = self.told
+            if len(steps) == 3:  # right after this wait
+                stop()
+            return told
+    looked = area.folder_covers
+    monkeypatch.setattr(area, "folder_covers", lambda places: (looked(places), stops_at == "reading" and stop())[0])
+    monkeypatch.setattr(area.xbmc, "Monitor", Monitor)
+    area.cover_folders()
+    assert "Container.Refresh" not in kodi["done"] and bool(area.known_covers()) == (stops_at == "menu")
+
+
 def test_a_folder_more_is_looked_up(library):
     area, _ = library
     covered(area, [tile("Metal")])
