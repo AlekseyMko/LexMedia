@@ -626,7 +626,8 @@ def folder_up(_=""):
 def play_below(at, source, shuffled):
     name = current_library()
     held = held_folders(name)
-    play_files(name, held.files(held.nearest(held.node(at, source))), shuffled)
+    node = held.node(at, source)
+    play_files(name, held.files(node) if node else [], shuffled)  # a folder that has gone plays nothing, not what is above it
 
 
 def folder_play(how="ordered"):
