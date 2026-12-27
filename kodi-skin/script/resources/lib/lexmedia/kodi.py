@@ -14,7 +14,7 @@ HOME = 10000
 WAIT_STEPS, WAIT_STEP_MS = 80, 25
 SHEET_LIST = 50
 SHEET_FOCUS_TRIES = 40
-SHEET_FIELDS = ("label", "detail", "choice", "value", "icon", "chosen", "stamp")
+SHEET_FIELDS = ("label", "detail", "choice", "value", "glyph", "chosen", "stamp")
 
 
 def ask(method, params):
@@ -77,6 +77,12 @@ def write_rows(name, rows, fields):
         for field in fields:
             place.setProperty(f"lm.{name}.{at}.{field}", str(row.get(field) or ""))
     place.setProperty(marker, str(len(rows)))
+
+
+def sheet_gone():
+    """A row of a side sheet that does something elsewhere closes the sheet first. Until that has faded out Kodi gives every action to nobody and looks for
+    a list in the sheet instead of the page."""
+    return wait_for(lambda: not xbmc.getCondVisibility("Window.IsVisible(1142) | Window.IsVisible(1152)"))
 
 
 def show_sheet(window, name, rows, place=None, last=False):

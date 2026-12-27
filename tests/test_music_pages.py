@@ -462,10 +462,10 @@ def test_the_menu_of_all_tracks_has_what_its_two_menus_had():
     from lexmedia import music
     for language in ("en", "ru"):
         say = music.texts(language)
-        item = {row["choice"]: (row["label"], row["icon"]) for row in music.sheet("track", say)[1]}
+        item = {row["choice"]: (row["label"], row["glyph"]) for row in music.sheet("track", say)[1]}
         rows = music.sheet("more", say, manage="Manage", tracks=True)[1]
         assert [row["choice"] for row in rows] == ["queue:next", "queue:end", "refresh", "run:NotifyAll(script.lexmedia,manage_libraries)"]
-        assert {row["choice"]: (row["label"], row["icon"]) for row in rows[:2]} == {choice: item[choice] for choice in ("queue:next", "queue:end")}
+        assert {row["choice"]: (row["label"], row["glyph"]) for row in rows[:2]} == {choice: item[choice] for choice in ("queue:next", "queue:end")}
 
 
 @pytest.mark.parametrize("path, both", [(ALL_TRACKS, True), (ALBUMS, False), (ROOTS[2], False)])

@@ -200,7 +200,7 @@
 		<value>lm_textMuted</value>
 	</variable>
 	<repeat id="50..51">
-	<variable name="LM_RowInk_[[id]]">
+	<variable name="LM_SongInk_[[id]]">
 		<value condition="Control.HasFocus([[id]]) + String.IsEmpty(Window(home).Property(lm.starting))[[' + $EXP[lm_page_ready]' if id == 51 else '']]">$VAR[LM_FocusInk]</value>
 		<value>lm_text</value>
 	</variable>
@@ -243,11 +243,7 @@
 		<value condition="Container.SortDirection(descending)">lexmedia/icons/ArrowDown.png</value>
 		<value>lexmedia/icons/ArrowUp.png</value>
 	</variable>
-	<variable name="LM_SortName">
-		<value condition="String.StartsWith(Skin.String(music_sort),date)">$LOCALIZE[31402]</value>
-		<value>$LOCALIZE[31401]</value>
-	</variable>
-	<variable name="LM_SortIcon">
+	<variable name="LM_MusicSortIcon">
 		<value condition="String.EndsWith(Skin.String(music_sort),desc)">lexmedia/icons/ArrowDown.png</value>
 		<value>lexmedia/icons/ArrowUp.png</value>
 	</variable>

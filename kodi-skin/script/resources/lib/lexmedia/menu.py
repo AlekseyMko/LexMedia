@@ -1,4 +1,6 @@
 """The item menu: the entries that apply to an item, in the order of the original, and what each does."""
+import re
+
 from . import languages
 from .translations import HELPER
 
@@ -7,6 +9,7 @@ TEXT = HELPER["menu"]["TEXT"]
 SETTERS = {"movie": ("VideoLibrary.SetMovieDetails", "movieid"), "episode": ("VideoLibrary.SetEpisodeDetails", "episodeid"),
            "tvshow": ("VideoLibrary.SetTVShowDetails", "tvshowid"), "season": ("VideoLibrary.SetSeasonDetails", "seasonid")}
 STARS = 5
+DISC = re.compile(r"[/\\](video_ts|bdmv)[/\\]|\.(ifo|bdmv)$", re.IGNORECASE)
 
 
 def texts(language):
@@ -86,8 +89,8 @@ def remove_call(kind, number):
 
 
 def deletable(path):
-    """Only a plain file can go: a stack or a folder of a disc would take more than the one film."""
-    return bool(path) and "://" not in path
+    """Only a plain file can go. A stack has more files than one, and of a disc only its small index would go."""
+    return bool(path) and "://" not in path and not DISC.search(path)
 
 
 def size(number, language):

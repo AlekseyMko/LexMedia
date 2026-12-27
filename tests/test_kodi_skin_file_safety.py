@@ -48,7 +48,7 @@ def test_file_delete_requires_explicit_true_setting(area, setting):
 
 @pytest.mark.parametrize("path", ["/synthetic/movie.mp4", r"C:\Synthetic\movie.mp4"])
 def test_file_delete_cancel_keeps_file(area, path):
-    area.kodi.call.side_effect = lambda method, _: {"value": True} if method == "Settings.GetSettingValue" else "OK"
+    area.kodi.call.side_effect = lambda method, _: {"Settings.GetSettingValue": {"value": True}, "VideoLibrary.GetEpisodes": {"episodes": [{"episodeid": 12, "file": path}]}}.get(method, "OK")
     area.xbmcgui.Dialog().yesno.return_value = False
     area.delete_item("episode", 12, {"file": path}, area.menu.texts("en"))
     assert "movie.mp4" in area.xbmcgui.Dialog().yesno.call_args.args[1]

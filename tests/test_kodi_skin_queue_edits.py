@@ -55,6 +55,7 @@ class QueuePlayer:
         elif method == "Playlist.Swap":
             a, b = params["position1"], params["position2"]
             self.files[a], self.files[b] = self.files[b], self.files[a]
+            self.at = {a: b, b: a}.get(self.at, self.at)
         elif method in {"Player.Stop", "Player.GoTo", "Player.Open"}:
             assert not self.radio, "a music queue edit must not change the radio"
             if method == "Player.Stop":
@@ -82,7 +83,7 @@ def music_area(monkeypatch, tmp_path):
     monkeypatch.setitem(sys.modules, package.__name__, package)
     for submodule in ("area_library", "wrap"):
         monkeypatch.setitem(sys.modules, f"{package.__name__}.{submodule}", ModuleType(submodule))
-    kodi = SimpleNamespace(call=player.call, home=lambda: player, spoken=lambda: "en", wait_for=lambda check, steps=1: check())
+    kodi = SimpleNamespace(call=player.call, home=lambda: player, spoken=lambda: "en", wait_for=lambda check, steps=1: check(), sheet_gone=lambda: True)
     kodi.call_each = lambda method, many: [kodi.call(method, params) for params in many]
     monkeypatch.setitem(sys.modules, f"{package.__name__}.kodi", kodi)
     monkeypatch.setitem(sys.modules, "xbmc", SimpleNamespace(getInfoLabel=player.label, getCondVisibility=player.visible, executebuiltin=player.builtin,

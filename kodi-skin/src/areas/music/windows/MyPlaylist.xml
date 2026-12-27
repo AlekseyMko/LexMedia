@@ -491,7 +491,7 @@
 						<preloaditems>3</preloaditems>
 						<repeat look,focus="('item','false'),('focused','Control.HasFocus(50)')">
 						<[[look]]layout width="{{1066.6667}}" height="{{66}}">
-							<set name="ink" value="'$VAR[LM_RowInk_50]' if look == 'focused' else '$VAR[LM_QueueInk]'"/>
+							<set name="ink" value="'$VAR[LM_SongInk_50]' if look == 'focused' else '$VAR[LM_QueueInk]'"/>
 							<set name="soft" value="'$VAR[LM_RowSoft_50]' if look == 'focused' else '$VAR[LM_QueueSoft]'"/>
 							<control type="image">
 								<width>{{878}}</width>

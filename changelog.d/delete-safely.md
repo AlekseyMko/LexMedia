@@ -1,0 +1,2 @@
+- Deleting an episode from a file that holds two asks about both and removes both. A film in a DVD or Blu-ray folder has no Delete any more, because only its small index went and the film stayed on the disk.
+- After an episode is deleted, the page of its show no longer offers to play it.

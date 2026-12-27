@@ -29,9 +29,9 @@ def kind_of(name, intro="", credits="", placed=lambda kind: True):
     return ""
 
 
-def following(episodes, season, episode):
-    """The next one in the order of the show. A special is never next, and nothing follows a special."""
-    later = [one for one in episodes if season and (one["season"], one["episode"]) > (season, episode)]
+def following(episodes, season, episode, file=""):
+    """The next one in the order of the show. A special is never next, and nothing follows a special. Of a file with two episodes both have been seen."""
+    later = [one for one in episodes if season and (one["season"], one["episode"]) > (season, episode) and one.get("file") != file]
     return min(later, key=lambda one: (one["season"], one["episode"]), default=None)
 
 

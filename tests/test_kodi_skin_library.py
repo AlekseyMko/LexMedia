@@ -137,7 +137,11 @@ def episode(season, number, playcount=0, position=0, lastplayed=""):
     ([episode(1, 1), episode(1, 2, 1), episode(2, 1)], (2, 1)),
     ([episode(1, 1, 1), episode(1, 2, 0, 60, "2"), episode(1, 3, 0, 60, "1")], (1, 2)),
     ([episode(1, 1, 1), episode(1, 2, 1)], (1, 1)),
-    ([episode(1, 1, 1), episode(1, 2, 1, 60, "2"), episode(1, 3)], (1, 3))])
+    ([episode(1, 1, 1), episode(1, 2, 1, 60, "2"), episode(1, 3)], (1, 3)),
+    ([episode(1, 1, 1), episode(1, 2), episode(0, 1, 1), episode(0, 2)], (1, 2)),
+    ([episode(1, 1), episode(0, 1, 1), episode(0, 2)], (1, 1)),
+    ([episode(1, 1, 1), episode(0, 1, 1), episode(0, 2)], (0, 2)),
+    ([episode(1, 1, 1), episode(0, 1, 1)], (1, 1))])
 def test_the_episode_to_open_on(episodes, wanted):
     found = titles.next_episode(episodes)
     assert (found["season"], found["episode"]) == wanted

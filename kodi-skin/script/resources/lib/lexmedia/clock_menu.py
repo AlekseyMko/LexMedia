@@ -40,7 +40,7 @@ def menu(_=""):
     addons = weather_addons()
     used = area_settings.read_kodi(WEATHER) in addons  # Kodi can keep the name of one that is no longer there
     tell(hours=shown_hours(), zone=area_settings.read_kodi(ZONE), weather="1" if used else "", city="1" if used and has_settings() else "", addons="1" if addons else "")
-    if not xbmc.getCondVisibility("Window.IsActive(1142)") and area_settings.sheet_gone():  # the menu of Home leads here too; it is closing by now and no longer active
+    if not xbmc.getCondVisibility("Window.IsActive(1142)") and kodi.sheet_gone():  # the menu of Home leads here too; it is closing by now and no longer active
         kodi.home().setProperty("lm.sheet", "clock")
         xbmc.executebuiltin("ActivateWindow(1142)")
 
@@ -73,7 +73,7 @@ def change_unit(_=""):
 
 def zone(_=""):
     """Kodi disables a row without anything to choose, and there are no zones before a country is chosen. The level Basic has neither row."""
-    if not area_settings.sheet_gone():
+    if not kodi.sheet_gone():
         return
     to_choose = [one["id"] for one in area_settings.kodi_page("interface", "regional") if one.get("options")]
     area_settings.open_regional(next((row for row in (ZONE, COUNTRY) if row in to_choose), LANGUAGE))
@@ -81,7 +81,7 @@ def zone(_=""):
 
 def weather_settings(_=""):
     """Kodi asks the add-on anew only after settings that it has opened itself. To wait inside the call that opens them would keep Python's lock, which the add-on needs."""
-    area_settings.sheet_gone()
+    kodi.sheet_gone()
     xbmc.executebuiltin(f"Addon.OpenSettings({area_settings.read_kodi(WEATHER)})")
     if not kodi.wait_for(lambda: xbmc.getCondVisibility(ADDON_SETTINGS)):
         return
@@ -94,5 +94,5 @@ def weather_settings(_=""):
 
 def add_weather(_=""):
     """Only while no weather add-on is installed: Kodi's Addon.Default.Set, which the skin calls otherwise, opens nothing then."""
-    if area_settings.sheet_gone():
+    if kodi.sheet_gone():
         area_settings.open_kodi_page("ServiceSettings", WEATHER_CATEGORY, WEATHER)
