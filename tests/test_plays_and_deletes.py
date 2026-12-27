@@ -45,14 +45,23 @@ def pressed(music_area, monkeypatch):
 def test_play_in_the_menu_of_a_song_plays_that_song(pressed, parent, row, song):
     pressed.parent = parent
     pressed.area.tell(menu_kind="track", menu_row=str(row))
-    pressed.area.play_row()
+    pressed.area.queue_choice("play")
     assert pressed.selected == [song]
 
 
 def test_play_in_the_menu_of_a_page_waits_for_the_sheet_as_well(pressed):
     pressed.area.tell(menu_kind="page")
-    pressed.area.play_row()
+    pressed.area.queue_choice("play")
     assert pressed.selected == ["one"]
+
+
+@pytest.mark.parametrize("what", ["next", "end"])
+def test_the_songs_of_a_page_are_read_once_the_sheet_has_gone(pressed, monkeypatch, what):
+    queued = []
+    monkeypatch.setattr(pressed.area, "menu_songs", lambda: "nothing" if pressed.fading else "the songs")
+    monkeypatch.setattr(pressed.area, "enqueue", lambda songs, after: queued.append((songs, after)))
+    pressed.area.queue_choice(what)
+    assert queued == [("the songs", what == "next")]
 
 
 def library(area, episodes):
@@ -147,7 +156,7 @@ def test_a_playlist_with_one_entry_holds_it(area, tmp_path, music):
     """Kodi opens a playlist as a folder from two entries on and refuses the question for less."""
     folder = area.PLAYLIST_MUSIC_FOLDER if music else area.PLAYLIST_FOLDER
     path = tmp_path / "playlists" / ("music" if music else "video") / "One.m3u"
-    path.write_text("#EXTM3U\n#EXTINF:0,Dusk\n/media/Dusk.mkv\n")
+    path.write_text("#EXTM3U\n/media/Dusk.mkv\n")
 
     def call(method, params):
         if method == "Files.GetFileDetails":
@@ -184,8 +193,9 @@ def test_the_cards_count_a_playlist_without_asking_for_its_files(area, tmp_path)
     assert [card["count"] for card in area.playlist_cards()] == ["1"] and asked == [area.PLAYLIST_FOLDER]
 
 
-def test_a_lone_entry_that_kodi_does_not_know_has_the_name_from_the_list(area, tmp_path):
+@pytest.mark.parametrize("known", [{}, {"filedetails": {"file": "http://asleep/stream", "label": "stream"}}])
+def test_a_lone_entry_has_the_name_from_the_list(area, tmp_path, known):
     (tmp_path / "playlists/video/One.m3u").write_text("#EXTINF:-1,Dusk, late\nhttp://asleep/stream\n")
-    area.kodi.call.side_effect = lambda *_: {}
+    area.kodi.call.side_effect = lambda method, _: known if method == "Files.GetFileDetails" else {}
     (item,) = area.playlist_items(area.PLAYLIST_FOLDER + "One.m3u")
     assert item["label"] == "Dusk, late"

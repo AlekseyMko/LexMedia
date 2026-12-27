@@ -1938,7 +1938,8 @@ def lone_entry(path, media):
     if len(entries) != 1:
         return []
     told, _, file = entries[0].rpartition("\n")
-    return [{"label": told.partition(",")[2] or file_name(file), **kodi.call("Files.GetFileDetails", {"file": file, "media": media, "properties": PLAYLIST_ITEM}).get("filedetails", {}), "file": file}]
+    known = kodi.call("Files.GetFileDetails", {"file": file, "media": media, "properties": PLAYLIST_ITEM}).get("filedetails", {})
+    return [{**known, "file": file, "label": told.partition(",")[2] or known.get("label") or file_name(file)}]
 
 
 def playlist_bytes(target):

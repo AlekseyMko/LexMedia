@@ -1483,6 +1483,7 @@ def add_songs(songs, after_current):
 
 
 def queue_choice(what):
+    kodi.sheet_gone()
     if what == "play":
         play_row()
     elif what.startswith("remove:"):
@@ -1690,7 +1691,6 @@ def select_row():
 
 
 def play_row():
-    kodi.sheet_gone()
     home = kodi.home()
     if home.getProperty("lm.menu.kind") == "page":
         play_first()
