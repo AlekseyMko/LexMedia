@@ -13,8 +13,8 @@ import xbmc
 import xbmcgui
 import xbmcvfs
 
-from . import area_library, category_paths, folders, kodi, library_folders, music, music_names, playback, profile_files, queue, startup, tag_music, video_sleep, wrap
-from .text import quoted
+from . import area_library, category_paths, folders, kodi, library_folders, music, music_names, playback, profile_files, queue, startup, tag_music, tree, video_sleep, wrap
+from .text import natural, quoted
 
 PLAYER = 0
 QUEUE = 0
@@ -273,8 +273,11 @@ def albums_page(options):
     warn_unreachable()
     rows, density, face = [], int(label("Skin.String(density)") or 1), wrap.faces()["Regular"]
     order = options.get("sort") or label("Skin.String(music_sort)")
-    for tile in with_covers(music.arranged(native_root_tiles(music_roots()), *music.sort_of(order))):
+    tiles = with_covers(music.arranged(native_root_tiles(music_roots()), *music.sort_of(order)))
+    for tile in tiles:
         rows.append(album_card(tile, order, density, face))
+    if xbmc.getCondVisibility("Skin.HasSetting(music_tree)"):
+        hand_over(tiles)
     return rows
 
 
@@ -832,9 +835,9 @@ def queue_size():
     return kodi.call("Playlist.GetProperties", {"playlistid": QUEUE, "properties": ["size"]}).get("size", 0)
 
 
-def queue_up(files, shuffled=False, source="", first=0, song_ids=None):
+def queue_up(files, shuffled=False, source="", first=0, song_ids=None, folder=""):
     """The first songs play while the rest is added. Something else that was played meanwhile keeps its queue. With `song_ids` only the first
-    of the files is needed."""
+    of the files is needed. `source` names the songs inside `folder`, else the queue as long as its first song is in it."""
     if not files:
         return
     items = [{"songid": song_id} for song_id in song_ids] if song_ids is not None else queue_items(files)
@@ -846,7 +849,7 @@ def queue_up(files, shuffled=False, source="", first=0, song_ids=None):
         clears, WAITING["ended"] = WAITING["clears"], []
         place, added = queue.begun(lambda part: kodi.call("Playlist.Add", {"playlistid": QUEUE, "item": part}), queue_size, items, first, FIRST_BATCH)
         if source:
-            remember_source(source, song=files[0])
+            remember_source(source, folder, song="" if folder else files[0])
         else:
             remember_page(files[0])
         kodi.call("Player.Open", {"item": {"playlistid": QUEUE, "position": place}, "options": {"shuffled": False, **playback.shuffle_options(xbmc.getCondVisibility("Skin.HasSetting(shuffle_from_start)"))}})
@@ -1079,8 +1082,205 @@ def play_folder(how, slot):
         return
     folder = music.folder_of(path)
     if folder:
-        remember_source(title, folder)
-        open_music({"item": {"directory": folder, "recursive": True, "media": "music"}, "options": {"shuffled": how == "shuffled"}})
+        play_whole_folder(title, folder, how)
+
+
+def play_whole_folder(title, folder, how):
+    remember_source(title, folder)
+    open_music({"item": {"directory": folder, "recursive": True, "media": "music"}, "options": {"shuffled": how == "shuffled"}})
+
+
+# the tree of the folders: its first level is the list of tiles, one more folder is read when it is opened
+
+TREE, TREE_ROWS, TREE_TOP = "music", 55, ""
+TREE_BUTTONS = 5600  # Play of the row in slot n is 5600+n, its Shuffle 5610+n
+TREE_CONTROLS = {str(TREE_ROWS), *map(str, range(TREE_BUTTONS, TREE_BUTTONS + 20))}
+TREE_VIEWS = {"tiles": (516, "Skin.Reset(music_tree)"), "tree": (517, "Skin.SetBool(music_tree)")}
+TREE_FIELDS = ("name", "depth", "folder", "open", "loading", "thumb", "second", "facts", "turn")
+TREE_PROPERTIES = ["title", "artist", "album", "duration", "thumbnail", "art", "lastmodified"]
+TREE_LOCK = threading.RLock()
+
+
+def music_view(mode):
+    if mode not in TREE_VIEWS:
+        return
+    button, setting = TREE_VIEWS[mode]
+    xbmc.executebuiltin(setting, True)
+    xbmc.executebuiltin("Container.Refresh")
+    give_focus(button)
+
+
+def tree_picture(tile):
+    """As on the tile: a folder.jpg that Kodi did not tell of comes before the cover of the only album."""
+    if tile["cover"]:
+        return tile["cover"]
+    picture = music.slash(tile["path"]) + "folder.jpg"
+    return picture if xbmcvfs.exists(picture) else tile.get("whole", "")
+
+
+def hand_over(tiles):
+    tell(mtree_first=json.dumps([[tile["label"], tile["path"], tree_picture(tile), tile["changed"]] for tile in tiles]))
+    xbmc.executebuiltin("NotifyAll(script.lexmedia,music_tree)")
+
+
+def first_level():
+    tiles = json.loads(kodi.home().getProperty("lm.mtree.first") or "[]")
+    return [{"label": name, "file": path, "filetype": "directory", "cover": cover, "changed": changed} for name, path, cover, changed in tiles]
+
+
+def tree_folder(path):
+    inner, songs = [], []
+    for entry in native_music_files(path, TREE_PROPERTIES):
+        file = entry.get("file", "")
+        if entry.get("filetype") == "directory":
+            if file.endswith(("/", "\\")) and not music.path_title(file).startswith("."):
+                tile = native_folder_tile(file, entry)
+                inner.append({**tile, "file": tile["path"], "filetype": "directory"})
+        elif music.is_audio(file) and not category_paths.file_name(file).startswith("."):
+            songs.append(entry)
+    order = music.sort_of(label("Skin.String(music_sort)"))
+    inner = music.arranged(sorted(inner, key=lambda row: row["label"].casefold()), *order)
+    return inner + sorted(songs, key=lambda entry: natural(category_paths.file_name(entry["file"])))
+
+
+def read_open(children, expanded, path):
+    """The folder and the open ones inside it."""
+    children[path] = tree_folder(path)
+    for entry in children[path]:
+        if entry["filetype"] == "directory" and entry["file"] in expanded:
+            read_open(children, expanded, entry["file"])
+
+
+def tree_shown(row):
+    entry = row["item"]
+    shown = {"name": row["name"], "depth": str(row["depth"]), "folder": "1" if row["folder"] else "", "open": "1" if row["open"] else "",
+             "loading": "1" if row["loading"] else ""}
+    if row["folder"]:
+        return {**shown, "thumb": entry["cover"]}
+    seconds = int(entry.get("duration") or 0)
+    hours, minutes = seconds // 3600, seconds // 60 % 60
+    clock = f"{hours}:{minutes:02}:{seconds % 60:02}" if hours else f"{minutes}:{seconds % 60:02}"
+    return {**shown, "name": entry.get("title") or row["name"], "thumb": song_cover(entry), "second": ", ".join(entry.get("artist") or []),
+            "facts": clock if seconds else ""}
+
+
+def song_cover(entry):
+    return (entry.get("art") or {}).get("thumb") or entry.get("thumbnail") or ""
+
+
+def write_music_tree():
+    state = area_library.tree_state(TREE)
+    rows = tree.rows(TREE_TOP, state["expanded"], state["children"], state["loading"])
+    rows, page, more = tag_music.paged(rows, state.get("page", 1), area_library.TREE)
+    state.update(page=page, rows=area_library.between_steps(rows, page, more))
+    kodi.write_rows("mtree", [{**row, "depth": "0"} if row.get("turn") else tree_shown(row) for row in state["rows"]], TREE_FIELDS)
+    kodi.home().setProperty("lm.mtree.count", str(len(state["rows"])))
+
+
+def selected_row():
+    return int(label(f"Container({TREE_ROWS}).CurrentItem") or 0) - 1
+
+
+def follow_row(rows, path):
+    """The selection stays on its row when others have come or gone above it, wherever the focus is."""
+    at = next((number for number, row in enumerate(rows) if row.get("path") == path), None)
+    if at is None or at == selected_row():
+        return
+    area_library.wait_for(f"Integer.IsEqual(Container({TREE_ROWS}).NumItems,{len(rows)})", area_library.ROWS_TAKEN)
+    move = at - selected_row()
+    if move:
+        xbmc.executebuiltin(f"Control.Move({TREE_ROWS},{move})")
+
+
+def music_tree(_=""):
+    """Kodi has listed the first level anew: the open folders are read again."""
+    with TREE_LOCK:
+        state = area_library.tree_state(TREE)
+        at, expanded = selected_row(), state["expanded"]
+        path = state["rows"][at].get("path") if 0 <= at < len(state["rows"]) else None
+        children = {TREE_TOP: first_level()}
+        for entry in children[TREE_TOP]:
+            if entry["file"] in expanded:
+                read_open(children, expanded, entry["file"])
+        listed = {entry["file"] for entries in children.values() for entry in entries if entry["filetype"] == "directory"}
+        closed = tuple(listed - set(children))
+        state.update(children=children, expanded={folder for folder in expanded if folder in listed or folder.startswith(closed)})
+        write_music_tree()
+        if path:
+            follow_row(state["rows"], path)
+
+
+def music_tree_ok(at):
+    area_library.once(lambda: open_tree_row(area_library.number(at)))
+
+
+def open_tree_row(at):
+    with TREE_LOCK:
+        state = area_library.tree_state(TREE)
+        if at >= len(state["rows"]):
+            return
+        row = state["rows"][at]
+        if row.get("turn"):
+            onward = row["turn"] > state["page"]
+            state["page"] = row["turn"]
+            write_music_tree()
+            area_library.focus_after_step(TREE_ROWS, state["rows"], onward)
+            return
+        path = row["path"]
+        if row["folder"]:
+            state["expanded"] = tree.toggled(state["expanded"], path)
+            if path in state["expanded"] and path not in state["children"]:
+                state["loading"].add(path)
+                write_music_tree()
+                read_open(state["children"], state["expanded"], path)
+                state["loading"].discard(path)
+            write_music_tree()
+            xbmc.executebuiltin(f"SetFocus({TREE_ROWS},{at},absolute)")
+            return
+    play_tree_song(path)
+
+
+def play_tree_song(path):
+    """As OK on it in the page of its folder: all songs of the folder, from this one on."""
+    for folder, entries in area_library.tree_state(TREE)["children"].items():
+        files = [entry["file"] for entry in entries if entry["filetype"] != "directory"]
+        if path in files:
+            queue_up(files, first=files.index(path), source=music.path_title(folder), folder=folder)
+            return
+
+
+def tree_row(control):
+    """The row of the list or of one of its buttons; nothing for "Load more" and "Back"."""
+    rows, at = area_library.tree_state(TREE)["rows"], selected_row()
+    if int(control) != TREE_ROWS:
+        at += (int(control) - TREE_BUTTONS) % 10 - int(label(f"Container({TREE_ROWS}).Position") or 0)
+    return rows[at] if 0 <= at < len(rows) and not rows[at].get("turn") else None
+
+
+def music_tree_play(slot, how=""):
+    row = tree_row(TREE_BUTTONS + int(slot))
+    if row and row["folder"]:
+        play_whole_folder(row["name"], row["path"], how)
+
+
+def tree_menu(button):
+    row = tree_row(button)
+    if not row:
+        return
+    entry = row["item"]
+    if row["folder"]:
+        track_menu(button, "folder", row["path"], row["name"], cover=entry["cover"])
+    else:
+        track_menu(button, "track", row["path"], entry.get("title") or row["name"], artist=", ".join(entry.get("artist") or []),
+                   album=entry.get("album", ""), cover=song_cover(entry))
+
+
+def track_menu(button, kind, file, title, row="", song="", artist="", album="", cover=""):
+    tell(menu_row=row, menu_song=song, menu_file=file, menu_kind=kind, menu_title=title, menu_artist=artist, menu_album=album, menu_cover=cover,
+         menu_folder="1" if kind != "track" else "", menu_button=button)
+    tell(sheet="track", sheet_title=title)
+    _, rows = music.sheet("track", say())
+    kodi.show_sheet(SHEET, "sheet", rows, last=True)
 
 
 def shuffle(value=""):
@@ -1340,6 +1540,9 @@ def open_menu(kind="row"):
             return
         title = tag_music.options(path).get("title", "") if path.startswith(music.ALBUMS) else kodi.home().getProperty("lm.page.title")
         entry = {"kind": "folder" if folder_grid() else "page", "file": music.folder_of(path), "title": title}
+    elif button in TREE_CONTROLS:
+        tree_menu(button)
+        return
     elif xbmc.getCondVisibility(f"!String.IsEmpty(Container({GRID if button == str(GRID) else ROWS}).ListItem.Property(more))"):
         return
     elif button in {str(ROWS), *map(str, DOTS)}:
@@ -1353,12 +1556,8 @@ def open_menu(kind="row"):
         entry = {"kind": "tagged" if tagged else "folder", "file": tagged or music.folder_of(label(f"Container({GRID}).ListItem.FolderPath")), "title": label(f"Container({GRID}).ListItem.Label")}
     else:
         return
-    tell(menu_row=label(f"Container({ROWS}).CurrentItem"), menu_song=label(f"Container({ROWS}).ListItem.DBID"), menu_file=entry["file"], menu_kind=entry["kind"],
-         menu_title=entry["title"], menu_artist=label(f"Container({ROWS}).ListItem.Artist"), menu_album=label(f"Container({ROWS}).ListItem.Album"), menu_cover=label(f"Container({ROWS}).ListItem.Art(thumb)"),
-         menu_folder="1" if entry["kind"] != "track" else "", menu_button=button)
-    tell(sheet="track", sheet_title=entry["title"])
-    _, rows = music.sheet("track", say())
-    kodi.show_sheet(SHEET, "sheet", rows, last=True)
+    track_menu(button, entry["kind"], entry["file"], entry["title"], label(f"Container({ROWS}).CurrentItem"), label(f"Container({ROWS}).ListItem.DBID"),
+               label(f"Container({ROWS}).ListItem.Artist"), label(f"Container({ROWS}).ListItem.Album"), label(f"Container({ROWS}).ListItem.Art(thumb)"))
 
 
 def songs_below(folder):
@@ -1709,6 +1908,9 @@ def music_back(value=""):
     path = label("Container.FolderPath")
     options = tag_music.options(path)
     button = int(label("System.CurrentControlID") or 0)
+    if button == TREE_ROWS and xbmc.getCondVisibility(f"!Skin.HasSetting(no_quick_jumps) + Integer.IsGreater(Container({TREE_ROWS}).CurrentItem,1)"):
+        xbmc.executebuiltin(f"SetFocus({TREE_ROWS},0,absolute)")
+        return
     quick = button == ROWS and xbmc.getCondVisibility("!Skin.HasSetting(no_quick_jumps) + Integer.IsGreater(Container(51).CurrentItem,1)"
                                                       " + String.IsEmpty(Container(51).ListItemNoWrap(-1).Property(back))")
     root = set(options) == {"group"} and options["group"] in tag_music.GROUPS
@@ -1803,8 +2005,10 @@ def play_row():
         queue_up([song["file"] for song in songs], source=home.getProperty("lm.menu.title"), song_ids=[song["songid"] for song in songs])
         return
     if home.getProperty("lm.menu.folder"):
-        remember_source(home.getProperty("lm.menu.title"), home.getProperty("lm.menu.file"))
-        open_music({"item": {"directory": home.getProperty("lm.menu.file"), "recursive": True, "media": "music"}, "options": {"shuffled": False}})
+        play_whole_folder(home.getProperty("lm.menu.title"), home.getProperty("lm.menu.file"), "ordered")
+        return
+    if home.getProperty("lm.menu.button") in TREE_CONTROLS:
+        play_tree_song(home.getProperty("lm.menu.file"))
         return
     if label("Container.FolderPath").startswith(tag_music.SONGS):
         number = home.getProperty("lm.menu.song")
@@ -2466,4 +2670,5 @@ COMMANDS = {"music_restore": restore, "folder_covers": cover_folders, "radio": r
             "music_tab_sync": music_tab_sync, "music_wait": music_wait, "sleep_end": sleep_end,
             "music_close": close, "music_resume": resume, "music_repeat": repeat, "music_station": keep_station,
             "queue_clear": queue_clear, "queue_move": move_row, "queue_remove": queue_remove, "music_park": park_last, "music_ok": ok, "music_back": music_back,
-            "queue_select": queue_select, "music_resume_waiting": resume_waiting, "music_folder_play": play_folder}
+            "queue_select": queue_select, "music_resume_waiting": resume_waiting, "music_folder_play": play_folder,
+            "music_view": music_view, "music_tree": music_tree, "music_tree_ok": music_tree_ok, "music_tree_play": music_tree_play}

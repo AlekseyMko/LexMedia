@@ -27,4 +27,4 @@ def test_albums_timer_returns_from_root_tracks_to_the_tab():
 def test_albums_timer_preserves_nested_and_native_folder_return_to_grid():
     timer = ET.parse(TIMERS).find("timer[name='lm_albums']")
     grid = next(action for action in timer.findall("onstart") if action.text == "SetFocus(50)")
-    assert grid.get("condition") == f"[!$EXP[lm_albums_root] + !ControlGroup(8100).HasFocus] | [!{FIRST_ENTRY} + {PAGE_PRESENT} + !{TRACKS_ROOT}]", "the player bar keeps the focus it had"
+    assert grid.get("condition") == f"[!$EXP[lm_albums_root] + !ControlGroup(8100).HasFocus] | [!{FIRST_ENTRY} + {PAGE_PRESENT} + !{TRACKS_ROOT} + !$EXP[lm_music_tree]]", "the player bar keeps the focus it had"

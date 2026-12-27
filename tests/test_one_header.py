@@ -29,10 +29,12 @@ MAIN = {
                ("312", "NotifyAll(script.lexmedia,folder_view|tree)", "noop", "311", "306"),
                ("306", "NotifyAll(script.lexmedia,shuffle|library)", "noop", "312", "307"),
                ("307", "SetProperty(lm.sheet,more,home)", SHEET, "306", "5290")]),
-    "music": ("519", "512", MUSIC, "false",
+    "music": ("519", "512", MUSIC, "$EXP[lm_bar] + $EXP[lm_music_tree_bare]",
               [("511", MUSIC_SHEET.format("library"), "noop"), ("512", MUSIC_SHEET.format("tab"), "noop"),
                ("513", MUSIC_SHEET.format("sort"), "noop"), ("510", MUSIC_SHEET.format("sort"), "noop")],
-              [("514", "NotifyAll(script.lexmedia,music_all)", "noop", "519", "515"), ("515", MUSIC_SHEET.format("more"), "noop", "514", "5290")]),
+              [("516", "NotifyAll(script.lexmedia,music_view|tiles)", "noop", "519", "517"),
+               ("517", "NotifyAll(script.lexmedia,music_view|tree)", "noop", "516", "514"),
+               ("514", "NotifyAll(script.lexmedia,music_all)", "noop", "517", "515"),("515", MUSIC_SHEET.format("more"), "noop", "514", "5290")]),
     "radio": ("529", "521", RADIO, "false",
               [("521", MUSIC_SHEET.format("library"), "noop"), ("522", MUSIC_SHEET.format("radio_sort"), "noop")],
               [("523", "NotifyAll(script.lexmedia,radio_view|50)", "noop", "529", "520"),
@@ -146,7 +148,7 @@ def test_a_click_in_the_header_reaches_nothing_below_it(built, page):
 def test_the_painted_strip_over_the_tracks_catches_nothing_itself(skin_built):
     music = ET.parse(skin_built / "xml/MyMusicNav.xml").getroot()
     assert not [node for node in music.iter("control") if node.get("id") == "5199"]
-    strip, = (image for image in music.iter("control") if image.get("type") == "image" and image.findtext("visible") == "$EXP[lm_page_of_songs]"
+    strip, = (image for image in music.iter("control") if image.get("type") == "image" and image.findtext("visible") == "$EXP[lm_page_of_songs] | [$EXP[lm_music_tree]]"
               and image.findtext("texture") == "lexmedia/white.png")
     assert [float(strip.findtext(side)) / SCALE for side in ("left", "width", "height")] == [72, 1280 - 72, 56]
 
