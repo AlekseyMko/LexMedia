@@ -113,9 +113,13 @@ def next_episode(episodes):
     started = [one for one in ordered if one.get("resume", {}).get("position") and not one.get("playcount")]
     if started:
         return max(started, key=lambda one: one.get("lastplayed", ""))
-    watched = [number for number, one in enumerate(ordered) if one.get("playcount")]
-    following = ordered[watched[-1] + 1:] if watched else ordered
-    return next((one for one in [*following, *ordered] if not one.get("playcount")), ordered[0])
+    for part in ([one for one in ordered if one["season"]], [one for one in ordered if not one["season"]]):
+        watched = [number for number, one in enumerate(part) if one.get("playcount")]
+        following = part[watched[-1] + 1:] if watched else part
+        found = next((one for one in [*following, *part] if not one.get("playcount")), None)
+        if found:
+            return found
+    return ordered[0]
 
 
 def season_order(seasons, specials="", first_aired=None):

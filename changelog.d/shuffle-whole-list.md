@@ -1,0 +1,2 @@
+- Shuffle plays every song: the song it starts with now stands first, so none is left out.
+- **Play now** in the menu of a song in a folder starts that song. It did nothing while animations were on.

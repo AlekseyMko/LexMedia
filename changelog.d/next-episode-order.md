@@ -1,0 +1,2 @@
+- The second episode of a file with two is no longer offered as the next one after that file has played.
+- A watched special no longer puts the other specials before the next episode of the season.

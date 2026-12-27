@@ -1578,6 +1578,8 @@ def act(entry, item, kind, ident):
         xbmc.executebuiltin(f'PlayMedia({quoted(item["trailer"])})')
     elif entry == "file":
         file_info(item)
+    elif entry == "details":
+        open_page(kind, ident, name=page_name({"type": kind, **item}))
 
 
 def file_info(item):
@@ -1832,24 +1834,34 @@ def file_deletion_allowed():
     return isinstance(setting, dict) and setting.get("value") is True
 
 
+def episodes_of(path):
+    """The episodes of one file, for a file may hold two."""
+    found = kodi.call("VideoLibrary.GetEpisodes", {"filter": {"field": "filename", "operator": "is", "value": [file_name(path), path]}, "properties": ["file", "title", "season", "episode"]})
+    return [one for one in found.get("episodes", []) if one["file"] == path]
+
+
 def delete_item(kind, ident, item, say):
     path, title = item.get("file", ""), item.get("title", "")
     if kind not in ("movie", "episode") or not file_deletion_allowed() or not menu.deletable(path) or not xbmcvfs.exists(path):
         playlist_notice(title, say["delete_failed"])
         return
     folder, name = ntpath.split(path)
-    if not xbmcgui.Dialog().yesno(say[f"delete_{kind}_title"], f"{name}\n{folder}", nolabel=say["cancel"], yeslabel=say[f"delete_{kind}"]):
+    held = episodes_of(path) if kind == "episode" else []
+    numbers = {ident, *(one["episodeid"] for one in held)}
+    lines = [f"{titles.episode_code(one['season'], one['episode'], kodi.spoken())}  {one['title']}" for one in held] if len(numbers) > 1 else []
+    if not xbmcgui.Dialog().yesno(say[f"delete_{kind}_title"], "\n".join([*lines, name, folder]), nolabel=say["cancel"], yeslabel=say[f"delete_{kind}"]):
         return
-    if not file_deletion_allowed() or not xbmcvfs.delete(path) or kodi.call(*menu.remove_call(kind, ident)) != "OK":
+    if not file_deletion_allowed() or not xbmcvfs.delete(path) or [kodi.call(*menu.remove_call(kind, number)) for number in sorted(numbers)] != ["OK"] * len(numbers):
         playlist_notice(title, say["delete_failed"])
         return
     playlist_notice(title, say["deleted"])
     held = stack()
     if page_is_open() and held and (held[-1]["kind"], held[-1]["id"]) == (kind, ident):
         back()
+        area_home.refresh("list")
     else:
         xbmc.executebuiltin("Container.Refresh")
-    area_home.refresh("list")
+        changed(titles=True)
 
 
 # playlists
@@ -1907,8 +1919,18 @@ def playlist_store(path, entries, expected=None):
 
 
 def playlist_items(path, music_files=False):
-    found = kodi.call("Files.GetDirectory", {"directory": path, "media": "music" if music_files else "video", "properties": PLAYLIST_ITEM}).get("files", [])
-    return [item for item in found if item.get("filetype") != "directory"]
+    media = "music" if music_files else "video"
+    found = kodi.call("Files.GetDirectory", {"directory": path, "media": media, "properties": PLAYLIST_ITEM}).get("files", [])
+    return [item for item in found if item.get("filetype") != "directory"] or lone_entry(path, media)
+
+
+def lone_entry(path, media):
+    """Kodi opens a playlist as a folder only when it holds two entries or more."""
+    entries = playlist_entries(path) or []
+    if len(entries) != 1:
+        return []
+    file = entries[0].rpartition("\n")[2]
+    return [{"label": file_name(file), **kodi.call("Files.GetFileDetails", {"file": file, "media": media, "properties": PLAYLIST_ITEM}).get("filedetails", {}), "file": file}]
 
 
 def playlist_bytes(target):

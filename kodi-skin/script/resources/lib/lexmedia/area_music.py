@@ -769,8 +769,9 @@ def queue_up(files, shuffled=False, source="", first=0, song_ids=None):
         late, WAITING["filling"] = [], clears
         WAITING["late"] = late
     if shuffled:
-        kodi.call("Player.SetShuffle", {"playerid": PLAYER, "shuffle": True})
-        wait_for(lambda: xbmc.getCondVisibility("Playlist.IsRandom(music)"))
+        with SESSION_LOCK:
+            if WAITING["clears"] == clears:
+                mix()
     for start in range(added, len(items), BATCH):
         with SESSION_LOCK:
             size = queue_size()
@@ -955,10 +956,15 @@ def play_first():
     if row is None:
         play_directory(False)
         return
+    press_row(row, label("System.CurrentControlID"))
+
+
+def press_row(row, button):
+    """OK on a row of the page, and the focus goes back to `button`. Kodi gives an action to nobody while a sheet fades out."""
     kodi.call("Player.SetShuffle", {"playerid": PLAYER, "shuffle": False})
-    button = label("System.CurrentControlID")
     remember_page()
     tell(starting="1")
+    wait_for(lambda: not xbmc.getCondVisibility(f"Window.IsVisible({SHEET})"))
     xbmc.executebuiltin(f"SetFocus({ROWS},{row},absolute)", True)
     end_filling()
     xbmc.executebuiltin("Action(Select)", True)
@@ -1005,12 +1011,17 @@ def shuffle(value=""):
         wait_for(lambda: not xbmc.getCondVisibility("Playlist.IsRandom(music)"))
         keep("queue")
         return
+    mix()
+    keep("queue")
+
+
+def mix():
+    """Kodi mixes the whole queue and goes on from wherever the playing song comes to stand. It goes first, or the songs before it would never play."""
     kodi.call("Player.SetShuffle", {"playerid": PLAYER, "shuffle": True})
     wait_for(lambda: xbmc.getCondVisibility("Playlist.IsRandom(music)"))
     at = current_place()
     if at > 0:
         kodi.call("Playlist.Swap", {"playlistid": QUEUE, "position1": 0, "position2": at})
-    keep("queue")
 
 
 def shuffle_waiting():
@@ -1692,20 +1703,13 @@ def play_row():
         remember_source(home.getProperty("lm.menu.title"), home.getProperty("lm.menu.file"))
         open_music({"item": {"directory": home.getProperty("lm.menu.file"), "recursive": True, "media": "music"}, "options": {"shuffled": False}})
         return
-    row = int(home.getProperty("lm.menu.row") or 1) - 1
     if label("Container.FolderPath").startswith(tag_music.SONGS):
         number = home.getProperty("lm.menu.song")
         if number.isdigit():
             tagged_selection(int(number))
         return
-    kodi.call("Player.SetShuffle", {"playerid": PLAYER, "shuffle": False})
-    remember_page()
-    tell(starting="1")
-    xbmc.executebuiltin(f"SetFocus({ROWS},{row},absolute)", True)
-    end_filling()
-    xbmc.executebuiltin("Action(Select)", True)
-    give_focus(home.getProperty("lm.menu.button") or ROWS)
-    home.clearProperty("lm.starting")
+    row = int(home.getProperty("lm.menu.row") or 1) - 1 + first_music_item(ROWS)
+    press_row(row, home.getProperty("lm.menu.button") or ROWS)
 
 
 def rearrange(**change):

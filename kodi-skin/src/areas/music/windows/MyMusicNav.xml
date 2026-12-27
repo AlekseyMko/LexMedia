@@ -126,7 +126,7 @@
 					<focusedlayout width="{{1168}}" height="{{ROW}}" infoupdate="50">
 						<include content="LM_MusicRow">
 							<param name="focused">Control.HasFocus(51) + String.IsEmpty(Window(home).Property(lm.starting)) + $EXP[lm_page_ready]</param>
-							<param name="ink">$VAR[LM_RowInk_51]</param>
+							<param name="ink">$VAR[LM_SongInk_51]</param>
 							<param name="soft">$VAR[LM_RowSoft_51]</param>
 						</include>
 					</focusedlayout>

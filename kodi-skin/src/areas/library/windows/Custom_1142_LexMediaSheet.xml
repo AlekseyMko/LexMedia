@@ -323,7 +323,6 @@
 						<texturefocus/>
 						<texturenofocus/>
 						<label/>
-						<visible>$EXP[lm_pointer]</visible>
 						<onup>noop</onup>
 						<ondown>noop</ondown>
 						<onleft>noop</onleft>

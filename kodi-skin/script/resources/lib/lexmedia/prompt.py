@@ -18,7 +18,7 @@ WINDOW, SHEET = 1132, 1131
 BESIDE_ICON = " " * 6
 NAP_S, EARLY_S = (0.1, 1), 0.3
 TICK_S, FOCUS_STEPS = 0.25, 40
-EPISODE = ["season", "episode", "tvshowid", "title"]
+EPISODE = ["season", "episode", "tvshowid", "title", "file"]
 FREE = "Window.IsActive(fullscreenvideo) + !System.HasActiveModalDialog"
 KEY_IN_PANEL = "Window.IsActive(videoosd) + !System.IdleTime(1)"
 REPEATS = "Playlist.IsRepeat(video) | Playlist.IsRepeatOne(video)"
@@ -70,7 +70,7 @@ def upcoming():
     if playing.get("type") != "episode" or playing.get("tvshowid", -1) < 1:
         return None
     episodes = kodi.call("VideoLibrary.GetEpisodes", {"tvshowid": playing["tvshowid"], "properties": EPISODE}).get("episodes", [])
-    after = segments.following(episodes, playing["season"], playing["episode"])
+    after = segments.following(episodes, playing["season"], playing["episode"], playing.get("file"))
     if after:
         follows[film] = after
     return after

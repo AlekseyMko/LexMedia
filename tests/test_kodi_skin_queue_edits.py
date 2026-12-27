@@ -55,6 +55,7 @@ class QueuePlayer:
         elif method == "Playlist.Swap":
             a, b = params["position1"], params["position2"]
             self.files[a], self.files[b] = self.files[b], self.files[a]
+            self.at = {a: b, b: a}.get(self.at, self.at)
         elif method in {"Player.Stop", "Player.GoTo", "Player.Open"}:
             assert not self.radio, "a music queue edit must not change the radio"
             if method == "Player.Stop":

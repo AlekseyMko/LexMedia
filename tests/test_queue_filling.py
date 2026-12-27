@@ -241,15 +241,17 @@ def test_a_long_list_looks_at_the_queue_as_seldom_as_it_can(filling):
 
 def test_a_song_added_to_a_shuffled_queue_goes_in_at_once_and_costs_no_other(filling, monkeypatch):
     monkeypatch.setattr(filling.area.random, "randrange", lambda count: 0)
-    there = []
+    there, done = [], []
 
     def add():
+        before = len(filling.player.calls)
         filling.area.enqueue(NEW, False)
         there.extend(filling.player.files)
+        done.extend(filling.player.calls[before:])
 
     files = filling(add, shuffled=True)
     assert NEW[0]["file"] in there and Counter(files) == Counter([*LIST, NEW[0]["file"]])
-    assert not {"Playlist.Swap", "Playlist.Insert"} & set(filling.player.calls), "Kodi loses the order before the shuffle when songs go into the middle"
+    assert done and not {"Playlist.Swap", "Playlist.Insert"} & set(done), "Kodi loses the order before the shuffle when songs go into the middle"
 
 
 def test_play_next_in_a_shuffled_queue_that_still_fills_is_the_next_song(filling, monkeypatch):

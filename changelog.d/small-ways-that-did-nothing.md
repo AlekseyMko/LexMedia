@@ -1,0 +1,4 @@
+- The stars of **Set your rating** take a tap.
+- **View details** in the menu of a Continue Watching card opens the page.
+- A playlist with a single entry shows and plays it.
+- The arrow beside the sort order of Music shows the order of Music, not that of the films.

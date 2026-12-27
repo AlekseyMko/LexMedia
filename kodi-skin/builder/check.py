@@ -1,6 +1,7 @@
 """Faults Kodi would only log or hide: broken XML, names and files that do not exist, focus that leads nowhere."""
 import re
 import xml.etree.ElementTree as ET
+from collections import Counter
 from pathlib import Path
 
 from lexmedia import languages
@@ -58,6 +59,12 @@ def missing_glyphs(skin):
         for label in re.findall(r"<label>([^<]*)</label>", file.read_text()):
             if lost := {char for char in label if ord(char) not in glyphs}:
                 yield f"xml/{file.name}: a label has {''.join(sorted(lost))}, which the font does not have"
+
+
+def given_twice(trees):
+    """Kodi keeps the first variable of a name and says nothing of the others."""
+    names = Counter(node.get("name") for tree in trees for node in tree.iter("variable"))
+    return [f"variable {name} is there twice" for name, count in sorted(names.items()) if count > 1]
 
 
 def custom_ids(trees):
@@ -147,6 +154,7 @@ def faults(skin):
     defined = {kind: {node.get("name") for tree in trees.values() for node in tree.iter(kind) if node.get("name")}
                for kind in ("variable", "expression", "include")}
     includes = {node.get("name"): node for tree in trees.values() for node in tree.iter("include") if node.get("name")}
+    found += given_twice(trees.values())
     in_grouplists = only_in_grouplists(trees.values())
     font_tree = trees[skin / "xml/Font.xml"]
     defined["font"] = {node.text for node in font_tree.iter("name")}
