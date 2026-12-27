@@ -1571,17 +1571,39 @@ def playing_folder():
     return "" if xbmc.getCondVisibility("PVR.IsPlayingRadio") else os.path.dirname(label("Player.FilenameAndPath"))
 
 
-def visualisations():
-    """What Kodi can draw behind the playing song, and which one it draws."""
-    addons = kodi.call("Addons.GetAddons", {"type": VISUAL_TYPE, "enabled": True, "properties": ["name", "path"]}).get("addons", [])
-    current = kodi.call("Settings.GetSettingValue", {"setting": VISUAL}).get("value", "")
+def visual_addons(**asked):
+    return kodi.call("Addons.GetAddons", {"type": VISUAL_TYPE, "properties": ["name", "path"], **asked}).get("addons", [])
+
+
+def visualisations(menu=False):
+    """What Kodi can draw behind the playing song, which one it draws, and what its repositories have for this device. The menu only has to know that there is
+    something to choose, so there they are asked only when nothing is installed."""
+    addons = visual_addons(enabled=True)
+    to_get = [] if menu and addons else visual_addons(installed=False)
+    current = visual_set()
     path = next((one["path"] for one in addons if one["addonid"] == current), "")
-    return {"title": xbmc.getLocalizedString(250), "current": current if path else "", "held": sorted(((one["addonid"], one["name"]) for one in addons), key=lambda one: one[1].casefold()),
+    held, to_get = (sorted(((one["addonid"], one["name"]) for one in found), key=lambda one: one[1].casefold()) for found in (addons, to_get))
+    return {"title": xbmc.getLocalizedString(250), "current": current if path else "", "held": held, "more": xbmc.getLocalizedString(21452), "to_get": to_get,
             "configure": xbmc.getLocalizedString(24020) if path and xbmcvfs.exists(music.slash(path) + "resources/settings.xml") else ""}
 
 
+def visual_set():
+    return kodi.call("Settings.GetSettingValue", {"setting": VISUAL}).get("value", "")
+
+
+def get_visual(addon):
+    """Kodi asks whether to install it and comes back when it is there."""
+    if kodi.sheet_gone():
+        xbmc.executebuiltin(f"InstallAddon({addon})", True)
+        if any(one["addonid"] == addon for one in visual_addons(enabled=True)):
+            show_visual(addon)
+
+
 def show_visual(addon):
-    """Kodi goes on drawing the old one when another is chosen. Hidden and shown again, the control on the page takes what is set."""
+    """Kodi goes on drawing the old one when another is chosen. Hidden and shown again, the control on the page takes what is set, and one that runs would
+    begin anew."""
+    if addon == visual_set():
+        return
     kodi.sheet_gone()
     kodi.call("Settings.SetSettingValue", {"setting": VISUAL, "value": addon})
     kodi.save_kodi()
@@ -1609,7 +1631,7 @@ def open_sheet(kind):
     title, rows = music.sheet(kind, say(), wanted, name,
                               int(label("Window(home).Property(lm.sleep.minutes)") or 0) if xbmc.getCondVisibility(f"System.HasAlarm({music.SLEEP_ALARM})") else 0,
                               lambda flag: xbmc.getCondVisibility(f"Skin.HasSetting({flag})"), label("Skin.String(library_order)"), tab=tab, groups=groups,
-                              manage=label("$LOCALIZE[31280]") if kind == "more" else "", tracks=tracks, visuals=visualisations() if kind in ("now", "visual") else None,
+                              manage=label("$LOCALIZE[31280]") if kind == "more" else "", tracks=tracks, visuals=visualisations(kind == "now") if kind in ("now", "visual", "visual_more") else None,
                               current="radio" if xbmc.getCondVisibility("Window.IsActive(radiochannels) | !String.IsEmpty(Window(home).Property(lm.station.open))") else "music")
     if kind != "now" or name:
         tell(sheet_title=title)
@@ -2355,7 +2377,7 @@ def pick(value=""):
      "radio": lambda: radio_choose(descending=value == "desc"), "radio_by": lambda: radio_choose(field=value), "tab": lambda: music_tab(value),
      "sleep": lambda: sleep_timer(value), "page": lambda: open_station(name),
      "folder": lambda: open_folder(music.slash(playing_folder())),
-     "info": song_info, "queue": lambda: queue_choice(value), "visual": lambda: show_visual(value), "visual_settings": visual_settings,
+     "info": song_info, "queue": lambda: queue_choice(value), "visual": lambda: show_visual(value), "visual_get": lambda: get_visual(value), "visual_settings": visual_settings,
      "station": lambda: choose_station_folder(name) if value == "folder" else forget_station_folder(name),
      "refresh": refresh}[what]()
 
