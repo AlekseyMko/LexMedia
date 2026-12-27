@@ -217,7 +217,7 @@ def sheet(kind, say, sort="", station="", asleep=0, hidden=lambda flag: False, a
     if kind == "visual":
         current = visuals["current"]
         return visuals["title"], [row(say["off"], "", "visual:", not current), *(row(name, "", f"visual:{addon}", addon == current) for addon, name in visuals["held"]),
-                                  *([row(visuals["configure"], "Settings", "visual_settings")] if current else [])]
+                                  *([row(visuals["configure"], "Settings", "visual_settings")] if visuals["configure"] else [])]
     if kind == "now":
         visual = [row(visuals["title"], "GraphicEq", "open:visual", detail=dict(visuals["held"]).get(visuals["current"], say["off"]))] if visuals and visuals["held"] else []
         return station, [*([row(say["about"], "Info", "page")] if station else

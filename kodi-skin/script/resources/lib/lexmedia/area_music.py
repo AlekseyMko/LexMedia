@@ -38,7 +38,7 @@ TAB, PLAY, LISTEN = 512, 601, 604
 ALL_TRACKS = tag_music.address("tracks")
 RADIO_GROUPS = "pvr://channels/radio/"
 FAVOURITES_TEXT = 1036  # Kodi's word for favourites
-VISUAL, VISUAL_TYPE, VISUAL_GONE_MS = "musicplayer.visualisation", "xbmc.player.musicviz", 300
+VISUAL, VISUAL_TYPE, VISUAL_CONTROL = "musicplayer.visualisation", "xbmc.player.musicviz", 7000
 RADIO_SORTS = {"name": (46, 551), "number": (47, 549), "played": (41, 568)}
 SESSION_LOCK, ECHOES_LOCK = threading.RLock(), threading.Lock()
 SESSION = {"stamp": None, "kept": None}  # the kept queue as it was read from this state of its file
@@ -1187,21 +1187,20 @@ def playing_folder():
 
 def visualisations():
     """What Kodi can draw behind the playing song, and which one it draws."""
-    asked = {"type": VISUAL_TYPE, "enabled": True, "properties": ["name"]}
-    held = sorted(((one["addonid"], one["name"]) for one in kodi.call("Addons.GetAddons", asked).get("addons", [])), key=lambda one: one[1].casefold())
+    addons = kodi.call("Addons.GetAddons", {"type": VISUAL_TYPE, "enabled": True, "properties": ["name", "path"]}).get("addons", [])
     current = kodi.call("Settings.GetSettingValue", {"setting": VISUAL}).get("value", "")
-    return {"title": xbmc.getLocalizedString(250), "configure": xbmc.getLocalizedString(24020), "current": current if current in dict(held) else "", "held": held}
+    path = next((one["path"] for one in addons if one["addonid"] == current), "")
+    return {"title": xbmc.getLocalizedString(250), "current": current if path else "", "held": sorted(((one["addonid"], one["name"]) for one in addons), key=lambda one: one[1].casefold()),
+            "configure": xbmc.getLocalizedString(24020) if path and xbmcvfs.exists(music.slash(path) + "resources/settings.xml") else ""}
 
 
 def show_visual(addon):
-    """While Kodi draws one it does not take another: it lets the old one go when there is none for a few pictures."""
-    current = kodi.call("Settings.GetSettingValue", {"setting": VISUAL}).get("value", "")
-    if addon == current:
-        return
-    if addon and current:
-        kodi.call("Settings.SetSettingValue", {"setting": VISUAL, "value": ""})
-        xbmc.sleep(VISUAL_GONE_MS)
+    """Kodi goes on drawing the old one when another is chosen. Hidden and shown again, the control on the page takes what is set."""
+    kodi.sheet_gone()
     kodi.call("Settings.SetSettingValue", {"setting": VISUAL, "value": addon})
+    kodi.save_kodi()
+    for step in ("SetHidden", "SetVisible"):
+        xbmc.executebuiltin(f"Control.{step}({VISUAL_CONTROL})", True)
 
 
 def open_sheet(kind):
