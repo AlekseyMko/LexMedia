@@ -102,51 +102,7 @@
 					<content sortby="$VAR[LM_SortBy]" sortorder="$VAR[LM_SortOrder]">$VAR[LM_LibraryPath]$INFO[Window(home).Property(lm.asked.50),&amp;asked=,]</content>
 				</control>
 			</control>
-			<control type="group">
-				<include content="LM_PlayerScroll"><param name="when">Container(55).Position(6)</param><param name="offset">{{-54}}</param></include>
-			<control type="list" id="55">
-				<left>{{72}}</left>
-				<top>{{68}}</top>
-				<width>{{1160}}</width>
-				<height>{{652}}</height>
-				<orientation>vertical</orientation>
-				<visible>$EXP[lm_folder_tree]</visible>
-				<onup condition="Integer.IsEqual(Container(55).CurrentItem,1)">302</onup>
-				<include content="LM_DownToMiniPlayer"/>
-				<ondown>noop</ondown>
-				<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
-				<onleft>9000</onleft>
-				<repeat slot="0..6">
-				<onright condition="Integer.IsEqual(Container(55).Position,[[slot]]) + !String.IsEmpty(Container(55).ListItem.Property(folder))">[[5600+slot]]</onright>
-				</repeat>
-				<onright>noop</onright>
-				<include content="LM_PageBack"/>
-				<onfocus>ClearProperty(lm.menu,home)</onfocus>
-				<onfocus>SetProperty(lm.at,tree,home)</onfocus>
-				<scrolltime tween="cubic" easing="out">200</scrolltime>
-				<include content="LM_TreeLayout"/>
-				<content>
-					[[tree_items('films')]]
-				</content>
-			</control>
-			<repeat slot="0..6">
-			<repeat base,x,icon,action="(5600,1140,'PlayArrow','play'),(5610,1186,'Shuffle','shuffle')">
-			<include content="LM_RoundButton">
-				<param name="id">[[base+slot]]</param>
-				<param name="left">{{x}}</param>
-				<param name="top">{{92+92*slot}}</param>
-				<param name="icon">lexmedia/icons/[[icon]].png</param>
-				<param name="visible">$EXP[lm_folder_tree] +!String.IsEmpty(Container(55).ListItemPosition([[slot]]).Property(folder))</param>
-				<param name="prev">[[55 if base == 5600 else 5600+slot]]</param>
-				<param name="next">[[5610+slot if base == 5600 else 'noop']]</param>
-				<param name="up">55</param>
-				<param name="down">55</param>
-				<param name="place">tree</param>
-				<param name="click">LexMedia(tree_play,[[slot]],[[action]])</param>
-			</include>
-			</repeat>
-			</repeat>
-			</control>
+			[[tree_list('films')]]
 			<include content="LM_NothingHere">
 				<param name="visible">$EXP[lm_tree_empty]</param>
 				<param name="label">$LOCALIZE[31226]</param>

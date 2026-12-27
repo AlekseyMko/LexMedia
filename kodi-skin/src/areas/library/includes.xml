@@ -261,9 +261,9 @@
 		<value>lm_surfaceHigh</value>
 	</variable>
 	</repeat>
-	<repeat id,view="(311,'tiles'),(312,'tree')">
-	<variable name="LM_FolderTint_[[id]]">
-		<value condition="$EXP[lm_folder_[[view]]]">lm_accentRest</value>
+	<repeat name,on="('FolderTint_311','$EXP[lm_folder_tiles]'),('FolderTint_312','$EXP[lm_folder_tree]'),('MusicTint_516','!$EXP[lm_music_tree]'),('MusicTint_517','$EXP[lm_music_tree]')">
+	<variable name="LM_[[name]]">
+		<value condition="[[on]]">lm_accentRest</value>
 		<value>lm_surfaceHigh</value>
 	</variable>
 	</repeat>
@@ -1662,13 +1662,14 @@
 				</control>
 				<repeat picture="tree.pictures">
 				<set name="top" value="(tree.high - picture.height) / 2"/>
+				<set name="and_when" value="picture.when + ' + ' if picture.when else ''"/>
 				<control type="image">
 					<left>{{60}}</left>
 					<top>{{top}}</top>
 					<width>{{picture.width}}</width>
 					<height>{{picture.height}}</height>
 					<texture colordiffuse="lm_surfaceHigh">lexmedia/fine/[[picture.mask]].png</texture>
-					<visible>[[picture.when]] + String.IsEmpty(ListItem.Art(thumb))</visible>
+					<visible>[[and_when]]String.IsEmpty(ListItem.Art(thumb))</visible>
 				</control>
 				<control type="image">
 					<left>{{60 + (picture.width - picture.icon) / 2}}</left>
@@ -1676,7 +1677,7 @@
 					<width>{{picture.icon}}</width>
 					<height>{{picture.icon}}</height>
 					<texture colordiffuse="lm_textMuted">[[tree.placeholder]]</texture>
-					<visible>[[picture.when]] + String.IsEmpty(ListItem.Art(thumb))[[" + String.IsEmpty(ListItem.Property(folder))" if picture.folder else ""]]</visible>
+					<visible>[[and_when]]String.IsEmpty(ListItem.Art(thumb))[[" + String.IsEmpty(ListItem.Property(folder))" if picture.folder else ""]]</visible>
 				</control>
 				<repeat f="(1,) if picture.folder else ()">
 				<control type="image">
@@ -1695,14 +1696,18 @@
 					<height>{{picture.height}}</height>
 					<aspectratio scalediffuse="false">scale</aspectratio>
 					<texture background="true" diffuse="lexmedia/fine/[[picture.mask]].png">$INFO[ListItem.Art(thumb)]</texture>
-					<visible>[[picture.when]]</visible>
+					<repeat when="(picture.when,) if picture.when else ()">
+					<visible>[[when]]</visible>
+					</repeat>
 				</control>
 				</repeat>
 				<repeat picture="tree.pictures">
 				<set name="room" value="rw - 84 - picture.text - 24 * d"/>
 				<control type="group">
 					<left>{{picture.text}}</left>
-					<visible>[[picture.when]]</visible>
+					<repeat when="(picture.when,) if picture.when else ()">
+					<visible>[[when]]</visible>
+					</repeat>
 					<repeat top,when="picture.names">
 					<control type="label">
 						<top>{{top}}</top>

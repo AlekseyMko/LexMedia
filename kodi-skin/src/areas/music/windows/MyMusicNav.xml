@@ -41,53 +41,7 @@
 				<label>$VAR[LM_MusicNothing]</label>
 				<visible>[$EXP[lm_albums] + ![$EXP[lm_music_plist]] + ![$EXP[lm_music_tree]] + !Integer.IsGreater(Container(50).NumItems,0) + Container(50).HasParent] | [$EXP[lm_music_tree_empty]]</visible>
 			</control>
-			<set name="tree" value="TREES['music']"/>
-			<control type="group">
-				<include content="LM_PlayerScroll"><param name="when">Container(55).Position([[tree.slots - 1]])</param><param name="offset">{{tree.over_bar}}</param></include>
-				<control type="list" id="55">
-					<left>{{72}}</left>
-					<top>{{UNDER_HEADER}}</top>
-					<width>{{1160}}</width>
-					<height>{{SCREEN[1] - UNDER_HEADER}}</height>
-					<orientation>vertical</orientation>
-					<visible>$EXP[lm_music_tree]</visible>
-					<onup condition="Integer.IsEqual(Container(55).CurrentItem,1)">512</onup>
-					<include content="LM_DownToMiniPlayer"/>
-					<ondown>noop</ondown>
-					<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
-					<onleft>9000</onleft>
-					<repeat slot="range(tree.slots)">
-					<onright condition="Integer.IsEqual(Container(55).Position,[[slot]]) + !String.IsEmpty(Container(55).ListItem.Property(folder))">[[5600 + slot]]</onright>
-					</repeat>
-					<onright>noop</onright>
-					<include content="LM_MusicTreeBack"/>
-					<onfocus>ClearProperty(lm.menu,home)</onfocus>
-					<onfocus>SetProperty(lm.at,tree,home)</onfocus>
-					<scrolltime tween="cubic" easing="out">200</scrolltime>
-					<include content="[[tree.layout]]"/>
-					<content>
-					[[tree_items('music')]]
-					</content>
-				</control>
-				<repeat slot="range(tree.slots)">
-				<repeat base,x,icon,how="(5600,1140,'PlayArrow','ordered'),(5610,1186,'Shuffle','shuffled')">
-				<include content="LM_RoundButton">
-					<param name="id">[[base + slot]]</param>
-					<param name="left">{{x}}</param>
-					<param name="top">{{UNDER_HEADER + tree.pitch * slot + (tree.high - 40) / 2}}</param>
-					<param name="icon">lexmedia/icons/[[icon]].png</param>
-					<param name="visible">$EXP[lm_music_tree] + !String.IsEmpty(Container(55).ListItemPosition([[slot]]).Property(folder))</param>
-					<param name="prev">[[55 if base == 5600 else 5600 + slot]]</param>
-					<param name="next">[[5610 + slot if base == 5600 else 'noop']]</param>
-					<param name="up">55</param>
-					<param name="down">55</param>
-					<param name="place">tree</param>
-					<param name="back">LM_MusicTreeBack</param>
-					<param name="click">LexMedia(music_tree_play,[[slot]],[[how]])</param>
-				</include>
-				</repeat>
-				</repeat>
-			</control>
+			[[tree_list('music')]]
 			<include content="LM_NothingHere">
 				<param name="visible">$EXP[lm_nothing_to_play] + !$EXP[lm_tracks_root]</param>
 			</include>

@@ -24,7 +24,9 @@ def test_albums_timer_returns_from_root_tracks_to_the_tab():
     assert tab.get("condition") == f"$EXP[lm_albums_root] + [{FIRST_ENTRY} | {TRACKS_ROOT}]", "the chip is only there on a tab"
 
 
-def test_albums_timer_preserves_nested_and_native_folder_return_to_grid():
+def test_albums_timer_preserves_nested_and_native_folder_return_to_grid(skin_built):
     timer = ET.parse(TIMERS).find("timer[name='lm_albums']")
     grid = next(action for action in timer.findall("onstart") if action.text == "SetFocus(50)")
-    assert grid.get("condition") == f"[!$EXP[lm_albums_root] + !ControlGroup(8100).HasFocus] | [!{FIRST_ENTRY} + {PAGE_PRESENT} + !{TRACKS_ROOT} + !$EXP[lm_music_tree]]", "the player bar keeps the focus it had"
+    assert grid.get("condition") == "[!$EXP[lm_albums_root] + !ControlGroup(8100).HasFocus] | [$EXP[lm_back_from_page] + !$EXP[lm_music_tree]]", "the player bar keeps the focus it had"
+    back = ET.parse(skin_built / "xml/Includes_LexMedia_Music.xml").find("expression[@name='lm_back_from_page']")
+    assert back.text == f"!{FIRST_ENTRY} + {PAGE_PRESENT} + !{TRACKS_ROOT}"

@@ -291,8 +291,7 @@ def shown(row, say):
     episode = kind == "episode"
     thumb = art.get("thumb") if episode else art.get("poster") or art.get("thumb")
     second = titles.episode_code(item.get("season"), item.get("episode"), kodi.spoken()) if episode else str(item.get("year") or "") if kind == "movie" else ""
-    return {"name": row["name"], "depth": str(row["depth"]), "folder": "1" if row["folder"] else "", "open": "1" if row["open"] else "",
-            "loading": "1" if row["loading"] else "", "thumb": thumb, "wide": "1" if episode else "", "second": second,
+    return {**tree.shown(row), "thumb": thumb, "wide": "1" if episode else "", "second": second,
             "facts": titles.length(item.get("runtime") or 0, say), "watched": "1" if item.get("playcount") else ""}
 
 

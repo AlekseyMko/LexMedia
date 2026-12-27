@@ -6,6 +6,7 @@ from builder.areas import library
 from builder.layout import MINI_HEIGHT, SCREEN
 from kodi_walk import Walk
 from test_empty_folders import actions, timers  # noqa: F401 - a fixture
+from test_folder_views import seen
 from test_listening_bar_skin import holds
 from test_page_header import number_of
 
@@ -38,10 +39,6 @@ def opened(skin_built):
 
 def playlists(skin_built, *facts):
     return Walk(skin_built, WINDOW, {"Skin.String(music_tab)": "playlists", "lm.plist.count": "2"}, (HERE, *FOLDERS, *facts))
-
-
-def seen(walk):
-    return walk.shown(walk.one(walk.at)) and walk.can_focus(walk.one(walk.at))
 
 
 def views(walk):

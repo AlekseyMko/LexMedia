@@ -158,7 +158,9 @@ class Picture(NamedTuple):
 
 class Tree(NamedTuple):
     """The rows of a tree of folders. rows: the properties lm.<rows>.<n>.<field> of Home that the helper fills; click: its command for OK on a row; high: a row without the 4 dp
-    before the next; lines: ((top, field), ...) below the name; watched: whether the mark of a watched title stands at the right, else the `facts` do."""
+    before the next; lines: ((top, field), ...) below the name; watched: whether the mark of a watched title stands at the right, else the `facts` do; shown: when the
+    list is there; up: where Up of its first row leads; back: the include that says where Back leads; play: the command of the buttons of a row; hows: what it is told
+    by Play and by Shuffle."""
     layout: str
     rows: str
     click: str
@@ -168,6 +170,16 @@ class Tree(NamedTuple):
     pictures: tuple
     lines: tuple
     watched: bool
+    shown: str
+    up: int
+    back: str
+    play: str
+    hows: tuple
+
+    @property
+    def other_back(self):
+        """Back of the buttons of a row where it is not that of a page, which they have unsaid."""
+        return () if self.back == "LM_PageBack" else (self.back,)
 
     @property
     def pitch(self):
@@ -190,9 +202,10 @@ TREES = {
     "films": Tree("LM_TreeLayout", "tree", "tree_ok", ("depth", "folder", "open", "loading", "wide", "second", "facts", "watched"), 88, "$VAR[LM_PlaceholderVideo]",
                   (Picture(NARROW, 48, 72, "mask_row_small", 16, True, 116, ((12, OF_FILE), (33, OF_FOLDER))),
                    Picture(f"!{NARROW}", 128, 72, "mask_tile", 24, False, 196, ((12, OF_FILE),))),
-                  ((36, "second"), (56, "facts")), True),
+                  ((36, "second"), (56, "facts")), True, "$EXP[lm_folder_tree]", 302, "LM_PageBack", "tree_play", ("play", "shuffle")),
     "music": Tree("LM_MusicTreeLayout", "mtree", "music_tree_ok", ("depth", "folder", "open", "loading", "second", "facts"), 60, "$VAR[LM_PlaceholderSong]",
-                  (Picture("true", 48, 48, "mask_row_square", 24, True, 120, ((9, f"!{NO_SECOND}"), (19, NO_SECOND))),), ((31, "second"),), False)}
+                  (Picture("", 48, 48, "mask_row_square", 24, True, 120, ((9, f"!{NO_SECOND}"), (19, NO_SECOND))),), ((31, "second"),), False,
+                  "$EXP[lm_music_tree]", 512, "LM_MusicTreeBack", "music_tree_play", ("ordered", "shuffled"))}
 TREE_ITEMS = """<repeat n="0..301">
 					<item>
 						<label>$INFO[Window(home).Property(lm.[[tree.rows]].[[n]].name)]</label>
@@ -209,6 +222,62 @@ TREE_ITEMS = """<repeat n="0..301">
 def tree_items(name):
     """The rows of a tree: 300 of them, "Back" before and "Load more" after."""
     return fill(TREE_ITEMS, {"tree": TREES[name]})
+
+
+TREE_LIST = """<control type="group">
+				<include content="LM_PlayerScroll"><param name="when">Container(55).Position([[tree.slots - 1]])</param><param name="offset">{{tree.over_bar}}</param></include>
+				<control type="list" id="55">
+					<left>{{72}}</left>
+					<top>{{UNDER_HEADER}}</top>
+					<width>{{1160}}</width>
+					<height>{{SCREEN[1] - UNDER_HEADER}}</height>
+					<orientation>vertical</orientation>
+					<visible>[[tree.shown]]</visible>
+					<onup condition="Integer.IsEqual(Container(55).CurrentItem,1)">[[tree.up]]</onup>
+					<include content="LM_DownToMiniPlayer"/>
+					<ondown>noop</ondown>
+					<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
+					<onleft>9000</onleft>
+					<repeat slot="slots">
+					<onright condition="Integer.IsEqual(Container(55).Position,[[slot]]) + !String.IsEmpty(Container(55).ListItem.Property(folder))">[[5600 + slot]]</onright>
+					</repeat>
+					<onright>noop</onright>
+					<include content="[[tree.back]]"/>
+					<onfocus>ClearProperty(lm.menu,home)</onfocus>
+					<onfocus>SetProperty(lm.at,tree,home)</onfocus>
+					<scrolltime tween="cubic" easing="out">200</scrolltime>
+					<include content="[[tree.layout]]"/>
+					<content>
+					[[items]]
+					</content>
+				</control>
+				<repeat slot="slots">
+				<repeat base,x,icon,how="(5600,1140,'PlayArrow',tree.hows[0]),(5610,1186,'Shuffle',tree.hows[1])">
+				<include content="LM_RoundButton">
+					<param name="id">[[base + slot]]</param>
+					<param name="left">{{x}}</param>
+					<param name="top">{{UNDER_HEADER + tree.pitch * slot + (tree.high - 40) / 2}}</param>
+					<param name="icon">lexmedia/icons/[[icon]].png</param>
+					<param name="visible">[[tree.shown]] + !String.IsEmpty(Container(55).ListItemPosition([[slot]]).Property(folder))</param>
+					<param name="prev">[[55 if base == 5600 else 5600 + slot]]</param>
+					<param name="next">[[5610 + slot if base == 5600 else 'noop']]</param>
+					<param name="up">55</param>
+					<param name="down">55</param>
+					<param name="place">tree</param>
+					<repeat back="tree.other_back">
+					<param name="back">[[back]]</param>
+					</repeat>
+					<param name="click">LexMedia([[tree.play]],[[slot]],[[how]])</param>
+				</include>
+				</repeat>
+				</repeat>
+			</control>"""
+
+
+def tree_list(name):
+    """The list of a tree with Play and Shuffle of the folder in every row that is seen."""
+    tree = TREES[name]
+    return fill(TREE_LIST, {"tree": tree, "slots": range(tree.slots), "items": tree_items(name), "UNDER_HEADER": UNDER_HEADER, "SCREEN": SCREEN})
 
 
 PICKER = "SetProperty(lm.sheet,library,home)"
@@ -305,7 +374,7 @@ CLOCK_MENU = (
                  ClockRow(878, "$LOCALIZE[31197]", f"{NO_WEATHER} + {NO_WEATHER_ADDONS}", "LexMedia(weather_add)", close=CLOSE_SHEET, then=WEATHER_ON, asks=LEAVE_ASKS))))
 
 
-NAMES = {"TREES": TREES, "tree_items": tree_items, "HERO_TOP": HERO_TOP,"CLOCK_MENU": CLOCK_MENU, "UNDER_HEADER": UNDER_HEADER, "hero_slides": hero_slides, "GRID_SLID": f"[{grid_slid('person', 910)} | {grid_slid('set', 920)}]", "ROWS_OUT": ROWS_OUT, "library_sheet_rows": library_sheet_rows, "PAGE_WAYS": page_ways(), "BY_TITLE": any_library("[String.IsEmpty(Skin.String(sort_%s)) | String.IsEqual(Skin.String(sort_%s),sorttitle)]"),
+NAMES = {"TREES": TREES, "tree_list": tree_list,"HERO_TOP": HERO_TOP,"CLOCK_MENU": CLOCK_MENU, "UNDER_HEADER": UNDER_HEADER, "hero_slides": hero_slides, "GRID_SLID": f"[{grid_slid('person', 910)} | {grid_slid('set', 920)}]", "ROWS_OUT": ROWS_OUT, "library_sheet_rows": library_sheet_rows, "PAGE_WAYS": page_ways(), "BY_TITLE": any_library("[String.IsEmpty(Skin.String(sort_%s)) | String.IsEqual(Skin.String(sort_%s),sorttitle)]"),
          "LIBRARY_LIST": any_library("[String.IsEqual(Skin.String(view_%s),list) | [String.IsEmpty(Skin.String(view_%s)) + Skin.HasSetting(library_list)]]"),
          "FILLED_LISTS": FILLED_LISTS,
          "SORTED": any_library("!String.IsEmpty(Skin.String(sort_%s))"),
