@@ -217,10 +217,13 @@ def cover_folders(_=""):
 
 
 def reload_list(monitor, shown):
-    """Loads the open list again once nothing lies over it, unless the viewer has left it: `shown` tells. Kodi loads a list behind a modal dialog of its own."""
+    """Loads the open list again once nothing lies over it, unless the viewer has left it: `shown` tells. Kodi loads a list behind a modal dialog of its own, and
+    at the end of a scan without being asked."""
     def covered():
         return xbmc.getCondVisibility("System.HasActiveModalDialog")
     while wait_for(lambda: covered() or shown()):
+        if xbmc.getCondVisibility("Library.IsScanningMusic"):
+            return
         if not covered() and shown():
             xbmc.executebuiltin("Container.Refresh")
             return

@@ -52,7 +52,8 @@ class Listener(xbmc.Monitor):
     def onCleanFinished(self, library):
         if library == "video":
             area_library.invalidate_trees()
-            self.start(["videos_scanned"])
+            if not video_scan.KODI["busy"]:  # else it belongs to a scan, whose end comes next
+                self.start(["videos_scanned"])
             if xbmc.getSkinDir() == SKIN:
                 self.start(["refresh", "scanned"])
 

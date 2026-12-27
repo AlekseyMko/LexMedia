@@ -282,9 +282,10 @@ def test_the_open_list_is_not_loaded_between_two_chosen_folders(scanned_music):
     assert [what for what, _ in scanned_music.done] == ["/first/", "/second/", "Container.Refresh"]
 
 
-@pytest.mark.parametrize("steps, ends_at", [([set()], None), ([{IN_MUSIC}, set()], None), ([{IN_MUSIC}, {IN_MUSIC, MODAL}, {MODAL}, set()], None), ([{IN_MUSIC}], 1), ([{IN_MUSIC, MODAL}], 5)],
-                         ids=["elsewhere", "left at once", "left from a menu", "Kodi ends", "Kodi ends under a menu"])
-def test_no_list_is_loaded_when_music_is_left_or_kodi_ends(scanned_music, steps, ends_at):
+@pytest.mark.parametrize("steps, ends_at", [([set()], None), ([{IN_MUSIC}, set()], None), ([{IN_MUSIC}, {IN_MUSIC, MODAL}, {MODAL}, set()], None), ([{IN_MUSIC}], 1), ([{IN_MUSIC, MODAL}], 5),
+                                            ([{IN_MUSIC}, {IN_MUSIC, SCANS}], None), ([{IN_MUSIC}, {IN_MUSIC, MODAL}, {IN_MUSIC, SCANS}], None)],
+                         ids=["elsewhere", "left at once", "left from a menu", "Kodi ends", "Kodi ends under a menu", "another scan", "another scan after a load"])
+def test_no_list_is_loaded_when_music_is_left_or_kodi_ends_or_scans_again(scanned_music, steps, ends_at):
     scanned_music.steps, scanned_music.ends_at = steps, ends_at
     assert not scanned_music.area.music_scanned()
     assert not scanned_music.done and scanned_music.waits <= (ends_at or 100)

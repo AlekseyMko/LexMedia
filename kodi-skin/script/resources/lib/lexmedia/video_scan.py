@@ -28,7 +28,7 @@ def ended():
 def scan(name=EVERYTHING):
     with ONE_AT_A_TIME:
         waiting = turns()
-        if {name, EVERYTHING} & set(waiting) or not waiting and running():
+        if {name, EVERYTHING} & set(waiting) or name == EVERYTHING and not waiting and running():
             return
         keep([*waiting, name])
         if not waiting:

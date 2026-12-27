@@ -226,13 +226,31 @@ def test_refresh_on_home_comes_after_the_scan_of_one_library(kodi):
     assert kodi.log[-1] is None and kodi.props["lm.scan"] == "all"
 
 
-def test_a_scan_that_somebody_else_began_is_left_alone(kodi):
-    kodi.home.scans.append("video")
+def test_a_library_waits_for_the_end_of_a_scan_of_somebody_else(kodi):
+    """That one may go through one folder only."""
+    somebody_begins(kodi)
     kodi.pressed("movies")
-    assert not kodi.log and not kodi.props.get("lm.scan")
+    assert not kodi.log and kodi.props["lm.scan"] == "movies"
     ends(kodi)
-    kodi.pressed("movies")
     assert kodi.log == [[FILMS, CARTOONS]]
+
+
+def test_refresh_on_home_adds_nothing_to_a_scan_of_somebody_else(kodi):
+    somebody_begins(kodi)
+    kodi.home.area.scan_library()
+    ends(kodi)
+    assert not kodi.log and not kodi.props.get("lm.scan")
+
+
+def test_a_scan_that_cleans_at_its_end_is_one_scan(kodi):
+    """Kodi can be told to do so (cleanonupdate). It tells of the end of the clean first."""
+    kodi.pressed("movies")
+    kodi.pressed("shows")
+    for _ in range(2):
+        with kodi.heard_later():
+            kodi.home.listener.onCleanFinished("video")
+            ends(kodi)
+    assert kodi.log == [[FILMS, CARTOONS], [SHOWS]] and not kodi.props.get("lm.scan")
 
 
 def test_a_scan_that_does_not_begin_gives_the_button_back(kodi):
