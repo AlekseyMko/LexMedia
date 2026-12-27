@@ -579,7 +579,6 @@
 	<set name="suffix" value="'_lettered' if lettered else ''"/>
 	<set name="slot" value="card(d,rail)[0]"/><set name="w" value="grid_card(d,rail,lettered)[0]"/><set name="h" value="grid_card(d,rail,lettered)[1]"/><set name="left" value="16+(slot-w)/2"/><set name="c" value="str(COLUMNS[d]) + ENDS[rail] + suffix"/>
 	<repeat own="(1,) if d in (1, 2, 5) else ()">
-	<set name="qw" value="quarter(w,h)[0]"/><set name="qh" value="quarter(w,h)[1]"/>
 	<include name="LM_FolderTile_[[c]]">
 		<description>What a folder shows in place of a poster: four quarters with the addresses of pictures or words of QUARTER_ICONS from the helper. Without a variable, because Kodi has room for 2499 of them and every window counts its own.</description>
 		<control type="group">
@@ -589,32 +588,7 @@
 				<height>{{h}}</height>
 				<texture colordiffuse="lm_surfaceHigh">lexmedia/fine/mask_card_[[c]].png</texture>
 			</control>
-			<repeat info,x,y,icon="quarters(w,h)">
-			<control type="group">
-				<left>{{x}}</left>
-				<top>{{y}}</top>
-				<control type="image">
-					<width>{{qw}}</width>
-					<height>{{qh}}</height>
-					<texture colordiffuse="lm_surfaceHighest">lexmedia/fine/mask_quarter_[[c]].png</texture>
-				</control>
-				<control type="image">
-					<left>{{(qw-min(qw,qh)/3)/2}}</left>
-					<top>{{(qh-min(qw,qh)/3)/2}}</top>
-					<width>{{min(qw,qh)/3}}</width>
-					<height>{{min(qw,qh)/3}}</height>
-					<texture colordiffuse="lm_textMuted">$INFO[[[info]],lexmedia/quarter_,.png]</texture>
-					<visible>[[icon]]</visible>
-				</control>
-				<control type="image">
-					<width>{{qw}}</width>
-					<height>{{qh}}</height>
-					<aspectratio scalediffuse="false">scale</aspectratio>
-					<texture background="true" diffuse="lexmedia/fine/mask_quarter_[[c]].png">$INFO[[[info]]]</texture>
-					<visible>!String.IsEmpty([[info]]) + ![ [[icon]] ]</visible>
-				</control>
-			</control>
-			</repeat>
+			[[cut_in_four(w,h,'fine/mask_quarter_'+c)]]
 		</control>
 	</include>
 	</repeat>

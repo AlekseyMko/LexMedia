@@ -72,8 +72,37 @@ def place_of(title):
 
 def quarters(titles, pictures):
     """The four quarters of a folder: the picture of a title or the word for its kind, nothing, and last the word for a folder when one is left."""
-    found = [pictures.get(title) or title.kind for title in titles[:QUARTERS]]
+    return filled([pictures.get(title) or title.kind for title in titles[:QUARTERS]])
+
+
+def filled(found):
     return found if len(found) == QUARTERS else [*found, *[""] * (QUARTERS - 1 - len(found)), "folder"]
+
+
+def albums_below(places, songs):
+    """{address of a folder: the numbers of the albums of its songs, in the order of their files}. songs: (file, number of the album)."""
+    below = {place: {} for place in places}
+    wanted = {}
+    for place in places:
+        for root in category_paths.roots([place]):
+            wanted.setdefault(address_of(root), []).append(below[place])
+    lengths, known = sorted({len(address) for address in wanted}), {}
+    for file, album in songs:
+        folder = category_paths.file_folder(file)
+        if folder not in known:
+            clean = address_of(folder)
+            known[folder] = [albums for length in lengths for albums in wanted.get(clean[:length], ())]
+        for albums in known[folder]:
+            albums[album] = min(file, albums.get(album, file))
+    return {place: sorted(albums, key=lambda album: natural(albums[album])) for place, albums in below.items()}
+
+
+def album_quarters(albums, pictures):
+    """The quarters of a folder of music: covers of different albums, then the word for a song where an album has none. Without any cover all four say so."""
+    covers = [pictures[album] for album in albums if pictures.get(album)]
+    if not covers:
+        return ["song"] * QUARTERS
+    return filled([*covers, *["song"] * (len(albums) - len(covers))][:QUARTERS])
 
 
 class Folders:

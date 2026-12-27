@@ -13,7 +13,7 @@ import xbmc
 import xbmcgui
 import xbmcvfs
 
-from . import area_library, category_paths, kodi, library_folders, music, playback, profile_files, queue, startup, tag_music, video_sleep, wrap
+from . import area_library, category_paths, folders, kodi, library_folders, music, music_names, playback, profile_files, queue, startup, tag_music, video_sleep, wrap
 from .text import quoted
 
 PLAYER = 0
@@ -36,6 +36,8 @@ STATION_STEPS = 40
 MARK = "script.lexmedia.queue"  # the sender of the helper's own words among those of Kodi
 TAB, PLAY, LISTEN = 512, 601, 604
 ALL_TRACKS = tag_music.address("tracks")
+COVER_FOLDERS = "NotifyAll(script.lexmedia,folder_covers)"
+COVERING = threading.Lock()
 RADIO_GROUPS = "pvr://channels/radio/"
 FAVOURITES_TEXT = 1036  # Kodi's word for favourites
 VISUAL, VISUAL_TYPE, VISUAL_CONTROL = "musicplayer.visualisation", "xbmc.player.musicviz", 7000
@@ -135,23 +137,96 @@ def native_root_tiles(roots):
             rows.append(native_folder_tile(root))
             continue
         parent = os.path.normpath(root)
-        folders, tracks = [], []
+        inner, tracks = [], []
         for entry in native_music_files(music.slash(root), ["art", "thumbnail", "lastmodified"]):
             path = entry.get("file", "").rstrip("/\\")
             if (not path or os.path.dirname(path) != parent or path != os.path.normpath(path)
                     or os.path.basename(path).startswith(".")):
                 continue
             if entry.get("filetype") == "directory":
-                folders.append(native_folder_tile(path, entry))
+                inner.append(native_folder_tile(path, entry))
             elif entry.get("filetype") == "file" and music.is_audio(path):
                 tracks.append(entry)
         if tracks:
             newest = max(track.get("lastmodified", "") for track in tracks)
-            rows.append(native_folder_tile(root, {**tracks[0], "lastmodified": newest}, "" if folders else music.counted(len(tracks), say(), "tracks")))
-        elif not folders:
+            rows.append(native_folder_tile(root, {**tracks[0], "lastmodified": newest}, "" if inner else music.counted(len(tracks), say(), "tracks")))
+        elif not inner:
             rows.append(native_folder_tile(root))
-        rows.extend(folders)
+        rows.extend(inner)
     return sorted(rows, key=lambda row: row["label"].casefold())
+
+
+def folder_covers(places):
+    """{address of a folder: `whole`, the cover of its only album, or its `quarters`}, from Kodi's library. One question for all songs takes Kodi as long as one
+    for each of three folders. What it does not know stays out."""
+    monitor = xbmc.Monitor()
+    blocks = itertools.takewhile(lambda _: not monitor.abortRequested(), tag_music.song_blocks(kodi.call, ["file", "albumid"]))
+    songs = (song for answer in blocks for song in answer.get("songs", []))
+    below = folders.albums_below(places, ((path, song["albumid"]) for path, song in tag_music.shown_songs(songs, *music_scope())))
+    if not any(below.values()):
+        return {}
+    pictures = {album["albumid"]: album["thumbnail"] for album in kodi.call("AudioLibrary.GetAlbums", {"properties": ["thumbnail"]}).get("albums", [])}
+    blank = {}
+    for albums in below.values():
+        bare = [album for album in albums if not pictures.get(album)]
+        blank.update(dict.fromkeys(bare[:max(0, folders.QUARTERS - len(albums) + len(bare))], ""))
+    pictures.update(album_pictures(blank))
+    return {place: {"whole": pictures[albums[0]]} if len(albums) == 1 and pictures.get(albums[0]) else {"quarters": folders.album_quarters(albums, pictures)}
+            for place, albums in below.items() if albums}
+
+
+def known_covers():
+    return json.loads(kodi.home().getProperty("lm.folders.covers") or "{}")
+
+
+def covers_stamp():
+    """What the covers depend on: the library, the music folders, and which of the folders have no picture. Nothing when Kodi does not tell."""
+    stamp = music_names.stamp(kodi.call, music_scope()).decode()
+    return stamp and stamp + kodi.home().getProperty("lm.folders.blank")
+
+
+def with_covers(tiles):
+    """The tiles with the covers found last. The list never waits for new ones: a large library takes a TV box seconds."""
+    kodi.home().setProperty("lm.folders.blank", json.dumps(sorted(tile["path"] for tile in tiles if not tile["cover"])))
+    xbmc.executebuiltin(COVER_FOLDERS)
+    found = known_covers()
+    return [{**tile, **found.get(tile["path"], {})} for tile in tiles]
+
+
+def cover_folders(_=""):
+    """Looks for the covers again when what they depend on has changed, and loads the list on screen once more if that gave others."""
+    if xbmc.getCondVisibility("Library.IsScanningMusic"):  # the library changes with every album, and Kodi loads the list again at the end
+        return
+    home, monitor = kodi.home(), xbmc.Monitor()  # Kodi tells of its end only the monitors there are at that moment
+    with COVERING:
+        stamp = covers_stamp()
+        if not stamp or stamp == home.getProperty("lm.folders.stamp"):
+            return
+        places = json.loads(home.getProperty("lm.folders.blank") or "[]")
+        before, found = known_covers(), folder_covers(places) if places else {}
+        if monitor.abortRequested():
+            return
+        home.setProperty("lm.folders.covers", json.dumps(found))
+        home.setProperty("lm.folders.stamp", stamp)
+    if found != before:
+        reload_folders(monitor)
+
+
+def reload_folders(monitor):
+    """Loads the list of folders again once nothing lies over it, unless the viewer has left it. Kodi loads a list behind a modal dialog of its own."""
+    def covered():
+        return xbmc.getCondVisibility("System.HasActiveModalDialog")
+    while wait_for(lambda: covered() or folders_shown()):
+        if not covered() and folders_shown():
+            xbmc.executebuiltin("Container.Refresh")
+            return
+        if monitor.waitForAbort(WAIT_STEP_MS / 1000):
+            return
+
+
+def folders_shown():
+    path = label("Container.FolderPath")
+    return path.startswith(music.ALBUMS) and tag_music.options(path).get("group") not in tag_music.GROUPS and xbmc.getCondVisibility("Window.IsActive(music)")
 
 
 def album_card(tile, order, density, face):
@@ -162,6 +237,9 @@ def album_card(tile, order, density, face):
     item.setProperty("title", "[CR]".join(lines))
     item.setProperty("two", "true" if len(lines) > 1 else "")
     item.setProperty("order", order)
+    item.setProperty("whole", tile.get("whole", ""))
+    for number, quarter in enumerate(tile.get("quarters", ()), 1):
+        item.setProperty(f"q{number}", quarter)
     if tile.get("tag_path"):
         item.setProperty("tag_path", tile["tag_path"])
     elif tile.get("more"):
@@ -195,7 +273,7 @@ def albums_page(options):
     warn_unreachable()
     rows, density, face = [], int(label("Skin.String(density)") or 1), wrap.faces()["Regular"]
     order = options.get("sort") or label("Skin.String(music_sort)")
-    for tile in music.arranged(native_root_tiles(music_roots()), *music.sort_of(order)):
+    for tile in with_covers(music.arranged(native_root_tiles(music_roots()), *music.sort_of(order))):
         rows.append(album_card(tile, order, density, face))
     return rows
 
@@ -587,7 +665,7 @@ def channel(name):
 
 def start_page(path, title, station=""):
     """The head of a page that opens has its title at once; what is read from the rows follows."""
-    tell(page_path=path, page_title=title, page_station=station, page_facts="", page_artist="", page_cover="", page_covers="", page_text="", page_songs="")
+    tell(page_path=path, page_title=title, page_station=station, page_facts="", page_artist="", page_cover="", page_covers="", page_text="", page_songs="", page_q1="", page_q2="", page_q3="", page_q4="")
 
 
 def folder_picture(folder):
@@ -702,6 +780,12 @@ def write_head():
         cover = next(filter(None, (label(f"{at}.Art(thumb)") for at, *_ in audio_rows())), "")
         if label("Container.FolderPath") == path:
             tell(page_cover=cover)
+    elif native_page and not station and not cover:
+        hold = xbmc.getCondVisibility("Library.IsScanningMusic") or covers_stamp() == kodi.home().getProperty("lm.folders.stamp")
+        known = known_covers() if hold else {}
+        found = known.get(path) or folder_covers([path]).get(path, {})
+        if label("Container.FolderPath") == path:
+            tell(page_cover=found.get("whole", ""), **{f"page_q{number}": quarter for number, quarter in enumerate(found.get("quarters", ()), 1)})
 
 
 def restore(owner=""):
@@ -842,8 +926,8 @@ def queue_items(files, numbers=()):
     # Kodi adds both a library song and a raw item for an indexed file through Playlist.Add.
     by_path, wanted, known = {}, {os.path.normpath(file) for file in files}, set()
     if files and xbmc.getCondVisibility("Library.HasContent(music)"):
-        folders = tag_music.folders_of(files)
-        asked = {"filter": {"field": "path", "operator": "is", "value": sorted(folders)}} if len(folders) <= FEW_FOLDERS else {}
+        places = tag_music.folders_of(files)
+        asked = {"filter": {"field": "path", "operator": "is", "value": sorted(places)}} if len(places) <= FEW_FOLDERS else {}
         for answer in tag_music.song_blocks(kodi.call, ["file"], **asked):
             for song in answer.get("songs", []):
                 path = os.path.normpath(song["file"])
@@ -2376,7 +2460,7 @@ def switch(name):
     area_library.settle_on(window, chip)
 
 
-COMMANDS = {"music_restore": restore, "radio": radio, "switch": switch, "radio_sort_apply": radio_sort_apply,"music_page": page, "music_play": play, "music_all": play_all, "music_shuffle": shuffle, "music_listen": listen, "music_about": about,
+COMMANDS = {"music_restore": restore, "folder_covers": cover_folders, "radio": radio, "switch": switch, "radio_sort_apply": radio_sort_apply,"music_page": page, "music_play": play, "music_all": play_all, "music_shuffle": shuffle, "music_listen": listen, "music_about": about,
             "music_sheet": open_sheet, "music_menu": open_menu, "music_pick": pick, "music_now": now, "music_keep": keep,
             "radio_view": radio_view, "radio_back": radio_back, "radio_preview": radio_preview,
             "music_tab_sync": music_tab_sync, "music_wait": music_wait, "sleep_end": sleep_end,

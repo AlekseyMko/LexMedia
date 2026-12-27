@@ -52,6 +52,8 @@ def page(music_area, monkeypatch):  # noqa: F811
         monkeypatch.setattr(area, "say", lambda: {"minutes": "{} min"})
         monkeypatch.setattr(area.music, "counted", lambda number, words, key: f"{number} tracks")
         monkeypatch.setattr(area.xbmcvfs, "exists", lambda file: False, raising=False)
+        monkeypatch.setattr(area, "folder_covers", lambda places: {})
+        monkeypatch.setattr(area, "covers_stamp", lambda: "")
         area.page()
         return SimpleNamespace(**{name: home.getProperty(f"lm.page.{name}") for name in ("cover", "covers", "facts")}, waits=len(waited))
 
@@ -66,7 +68,7 @@ def test_the_head_shows_the_picture_of_the_folder_and_not_of_a_song(page, rows):
     assert page(rows, "folder.jpg").cover == "folder.jpg"
 
 
-def test_a_folder_of_many_albums_without_a_picture_shows_no_cover_of_a_song(page):
+def test_a_folder_of_many_albums_without_a_picture_never_shows_the_cover_of_one_song_as_its_own(page):
     assert page(MIXED).cover == ""
 
 

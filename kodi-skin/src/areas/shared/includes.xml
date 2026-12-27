@@ -173,10 +173,26 @@
 		<value>$INFO[ListItem.Icon]</value>
 	</variable>
 
+	<repeat name,side,told="music_quarters()">
+	<include name="LM_Quarters_[[name]]">
+		<description>A folder of music without a picture of its own: covers of four of its albums, or icons in their place. It hides the icon below it, and a picture of the folder lies over it.</description>
+		<control type="group">
+			<visible>!String.IsEmpty([[told.format(1)]])</visible>
+			<control type="image">
+				<width>{{side}}</width>
+				<height>{{side}}</height>
+				<texture colordiffuse="lm_surfaceHigh">lexmedia/xml/mask_[[name]].png</texture>
+			</control>
+			[[cut_in_four(side,side,'xml/mask_quarter',('song','folder'),told)]]
+		</control>
+	</include>
+	</repeat>
+
 	<repeat shape,art,kind="('wide','LM_WideArt','video'),('poster','LM_PosterArt','video'),('square','LM_SquareArt','music')">
 	<repeat d="1..5">
 	<set name="w" value="size(shape,d)[0]"/><set name="h" value="size(shape,d)[1]"/>
-	<include name="LM_Card_[[shape]]_[[d]]">
+	<repeat folders="('','_folders') if shape == 'square' else ('',)">
+	<include name="LM_Card_[[shape]][[folders]]_[[d]]">
 		<control type="group">
 			<left>{{16}}</left>
 			<top>{{16}}</top>
@@ -195,6 +211,15 @@
 					<texture colordiffuse="lm_textMuted">[["$VAR[LM_PlaceholderMusic]" if shape == "square" else "$VAR[LM_PlaceholderVideo]"]]</texture>
 					<visible>String.IsEmpty(ListItem.Art([["thumb" if shape == "square" else "poster" if shape == "poster" else "fanart"]]))[[' | ListItem.IsParentFolder' if shape == 'square' else '']]</visible>
 				</control>
+				<repeat f="(1,) if folders else ()">
+				<include>LM_Quarters_square_[[d]]</include>
+				<control type="image">
+					<width>{{w}}</width>
+					<height>{{h}}</height>
+					<aspectratio scalediffuse="false">scale</aspectratio>
+					<texture background="true" diffuse="lexmedia/xml/mask_square_[[d]].png">$INFO[ListItem.Property(whole)]</texture>
+				</control>
+				</repeat>
 				<control type="image">
 					<width>{{w}}</width>
 					<height>{{h}}</height>
@@ -304,6 +329,7 @@
 			</control>
 		</control>
 	</include>
+	</repeat>
 	</repeat>
 	</repeat>
 

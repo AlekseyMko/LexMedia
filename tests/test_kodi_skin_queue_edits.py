@@ -623,6 +623,8 @@ def opened(music_area, monkeypatch):
     monkeypatch.setattr(area, "wait_for", wait_for)
     monkeypatch.setattr(area, "give_focus", lambda control: None)
     monkeypatch.setattr(area, "station_roots", lambda: ())
+    monkeypatch.setattr(area, "folder_covers", lambda places: {})
+    monkeypatch.setattr(area, "covers_stamp", lambda: "")
     monkeypatch.setattr(area.xbmcvfs, "exists", lambda path: path in files, raising=False)
     return SimpleNamespace(area=area, home=home, show=show, labels=labels, files=files, during=during, head=lambda: {name: home.getProperty(f"lm.page.{name}") for name in before})
 

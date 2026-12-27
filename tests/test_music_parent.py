@@ -44,7 +44,7 @@ def test_parent_grid_keeps_the_card_and_focus_ring(density):
     for layout in ('itemlayout', 'focusedlayout'):
         card = grid.find(f'{layout}/control')
         assert card.findtext('visible') != '!ListItem.IsParentFolder'
-        assert card.findtext('include') == f'LM_Card_square_{density}'
+        assert card.findtext('include') == f'LM_Card_square_folders_{density}'
         assert grid.find(f"{layout}/control/label[.='$INFO[ListItem.Label]']") is not None
     assert grid.find("focusedlayout/control/control/texture[.='lexmedia/xml/ring12.png']") is not None
 

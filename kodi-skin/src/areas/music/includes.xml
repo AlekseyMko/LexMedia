@@ -573,7 +573,7 @@
 					<animation effect="zoom" start="[[growth(w,h)]]" end="100" time="120" tween="cubic" easing="out" center="{{16+w/2}},{{16+h/2}}">Unfocus</animation>
 					<animation effect="zoom" start="100" end="[[round(10000/growth(w,h), 3)]]" time="120" center="{{16+w/2}},{{16+h/2}}" condition="Control.HasFocus($PARAM[id]) +$EXP[lm_pointer]">Conditional</animation>
 					</repeat>
-					<include>LM_Card_square_[[d]]</include>
+					<include>LM_Card_square_folders_[[d]]</include>
 					<control type="group">
 						<left>{{16}}</left>
 						<top>{{16}}</top>
@@ -667,6 +667,7 @@
 		<visible>![$EXP[lm_nothing_to_play]]</visible>
 		<include content="LM_Cover">
 			<param name="icon">$VAR[LM_HeadPlaceholder]</param>
+			<include>LM_Quarters_head</include>
 			<repeat id,ratio,when="(5092,'scale','!'),(5091,'keep','')">
 			<control type="image" id="[[id]]">
 				<width>{{COVER.size}}</width>

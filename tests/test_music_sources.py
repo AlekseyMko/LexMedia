@@ -37,6 +37,7 @@ def test_folders_page_expands_only_configured_local_roots_via_kodi(music_area, m
         return entries[params["directory"]]
 
     monkeypatch.setattr(area.kodi, "call", call)
+    monkeypatch.setattr(area, "with_covers", list)
     monkeypatch.setattr(area, "album_card", lambda tile, *_: tile)
     monkeypatch.setattr(area.wrap, "faces", lambda: {"Regular": None}, raising=False)
     tiles = area.albums_page({})
@@ -129,6 +130,7 @@ def test_folders_are_sorted_by_name_or_by_the_date_kodi_gives(music_area, monkey
     monkeypatch.setattr(area, "music_roots", lambda: ("/music/", "smb://server/nas/"))
     monkeypatch.setattr(area, "label", lambda name: "")
     monkeypatch.setattr(area, "wrap", type("Faces", (), {"faces": staticmethod(lambda: {"Regular": None})}))
+    monkeypatch.setattr(area, "with_covers", list)
     monkeypatch.setattr(area, "album_card", lambda tile, *_: tile["label"])
     assert area.albums_page({"sort": order}) == wanted
 

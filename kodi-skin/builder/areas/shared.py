@@ -6,6 +6,7 @@ from itertools import permutations
 import numpy as np
 
 from .. import layout, shapes
+from ..template import fill
 from ..tokens import ROOT
 
 # name in the skin: (role in tokens.json, horizontal stretch that stands in for the letter spacing Kodi does not have)
@@ -24,6 +25,66 @@ def sheet_rows(name, count, command=None):
                     + f"<visible>!String.IsEmpty(Window(home).Property(lm.{name}.{row}.label))</visible>"
                     + f"<onclick>{f'LexMedia({command},{row})' if command else 'noop'}</onclick></item>\n" for row in range(count))
     return f"<content>\n{items}</content>"
+
+
+QUARTER_GAP = 6  # between the four quarters of a folder's card and around them
+QUARTER_ICONS = {"movie": "Movie", "tvshow": "Tv", "folder": "Folder", "song": "MusicNote"}  # what the helper calls a quarter without a picture: its icon
+
+
+def quarter(width, height):
+    """(width, height) of a quarter of the card of a folder."""
+    return (width - 3 * QUARTER_GAP) / 2, (height - 3 * QUARTER_GAP) / 2
+
+
+def quarters(width, height, words=("movie", "tvshow", "folder"), told="ListItem.Property(q{})"):
+    """(property, left, top, when it names an icon) of the four in the order the helper fills them: along the rows."""
+    wide, tall = quarter(width, height)
+    found = []
+    for number in range(4):
+        info = told.format(number + 1)
+        found.append((info, QUARTER_GAP + number % 2 * (wide + QUARTER_GAP), QUARTER_GAP + number // 2 * (tall + QUARTER_GAP),
+                      " | ".join(f"String.IsEqual({info},{word})" for word in words)))
+    return found
+
+
+CUT = """<repeat info,x,y,icon="places">
+			<control type="group">
+				<left>{{x}}</left>
+				<top>{{y}}</top>
+				<control type="image">
+					<width>{{w}}</width>
+					<height>{{h}}</height>
+					<texture colordiffuse="lm_surfaceHighest">lexmedia/[[mask]].png</texture>
+				</control>
+				<control type="image">
+					<left>{{(w-side)/2}}</left>
+					<top>{{(h-side)/2}}</top>
+					<width>{{side}}</width>
+					<height>{{side}}</height>
+					<texture colordiffuse="lm_textMuted">$INFO[[[info]],lexmedia/quarter_,.png]</texture>
+					<visible>[[icon]]</visible>
+				</control>
+				<control type="image">
+					<width>{{w}}</width>
+					<height>{{h}}</height>
+					<aspectratio scalediffuse="false">scale</aspectratio>
+					<texture background="true" diffuse="lexmedia/[[mask]].png">$INFO[[[info]]]</texture>
+					<visible>!String.IsEmpty([[info]]) + ![ [[icon]] ]</visible>
+				</control>
+			</control>
+			</repeat>"""
+
+
+def cut_in_four(width, height, mask, words=("movie", "tvshow", "folder"), told="ListItem.Property(q{})"):
+    """The four quarters of the card of a folder, each with its picture or the icon of its word. mask: the texture of a quarter."""
+    wide, tall = quarter(width, height)
+    return fill(CUT, {"places": quarters(width, height, words, told), "w": wide, "h": tall, "side": min(wide, tall) / 3, "mask": mask})
+
+
+def music_quarters():
+    """(name, side, what the helper tells) of the squares of Music that are cut in four: the cards and the cover of a page."""
+    return [*((f"square_{density}", layout.size("square", density)[0], "ListItem.Property(q{})") for density in range(1, 6)),
+            ("head", CoverPlace().size, "Window(home).Property(lm.page.q{})")]
 
 
 @dataclass(frozen=True)
@@ -324,7 +385,7 @@ def nothing_in(container):
     return f"[!System.GetBool(filelists.showparentdiritems) + Container({container}).HasParent + Integer.IsEqual(Container({container}).NumItems,0)]"
 
 
-NAMES = layout.names() | {"owner_of": owner_of, "nothing_in": nothing_in, "ends_in_bar": ends_in_bar,"sheet_rows": sheet_rows, "ORDERS": orders(), "order_when": order_when, "order_of": order_of,
+NAMES = layout.names() | {"cut_in_four": cut_in_four, "music_quarters": music_quarters, "owner_of": owner_of, "nothing_in": nothing_in, "ends_in_bar": ends_in_bar,"sheet_rows": sheet_rows, "ORDERS": orders(), "order_when": order_when, "order_of": order_of,
                           "menu_libraries": menu_libraries, "menu_ways": menu_ways,
                           "HEADER": HeaderPlace(), "COVER": CoverPlace(), "ARROW": ARROW, "PILL": PILL, "PILL_ICON": PILL_ICON}
 PLAYED = 50  # steps of the bar on a card whose list is filled by the script: such an item has a property, no number for a progress bar
