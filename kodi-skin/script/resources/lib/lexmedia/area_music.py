@@ -1592,20 +1592,36 @@ def visual_set():
     return kodi.call("Settings.GetSettingValue", {"setting": VISUAL}).get("value", "")
 
 
+def dialog_seen():
+    return xbmc.getCondVisibility("System.HasVisibleModalDialog")
+
+
 def get_visual(addon):
-    """Kodi asks whether to install it and comes back when it is there."""
-    if kodi.sheet_gone():
-        xbmc.executebuiltin(f"InstallAddon({addon})", True)
-        if xbmc.getCondVisibility(f"System.AddonIsEnabled({addon})"):
-            show_visual(addon)
+    """Kodi asks whether to install it and shows its progress, with moments between them. It is asked without waiting for it: that would keep Python's lock,
+    so the helper would hear nothing, and Kodi could not end, until the viewer has answered."""
+    def installed():
+        return xbmc.getCondVisibility(f"System.AddonIsEnabled({addon})")
+    if not kodi.sheet_gone():
+        return
+    monitor = xbmc.Monitor()
+    xbmc.executebuiltin(f"InstallAddon({addon})")
+    while wait_for(lambda: installed() or dialog_seen()):
+        if installed():
+            draw_visual(addon)
+            return
+        if monitor.waitForAbort(WAIT_STEP_MS / 1000):
+            return
 
 
 def show_visual(addon):
-    """Kodi goes on drawing the old one when another is chosen. Hidden and shown again, the control on the page takes what is set, and one that runs would
-    begin anew. Both builtins go to a dialog that is still fading out."""
-    if addon == visual_set():
-        return
-    kodi.wait_for(lambda: not xbmc.getCondVisibility("System.HasVisibleModalDialog"))
+    if addon != visual_set():  # the one that runs would begin anew
+        draw_visual(addon)
+
+
+def draw_visual(addon):
+    """Kodi goes on drawing the old one when another is chosen. Hidden and shown again, the control on the page takes what is set. Both builtins would go to a
+    dialog that is still fading out."""
+    wait_for(lambda: not dialog_seen())
     kodi.call("Settings.SetSettingValue", {"setting": VISUAL, "value": addon})
     kodi.save_kodi()
     for step in ("SetHidden", "SetVisible"):

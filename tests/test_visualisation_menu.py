@@ -1,5 +1,6 @@
 """The visualisation in the menu of the playing screen."""
 import xml.etree.ElementTree as ET
+from types import SimpleNamespace
 
 import pytest
 
@@ -9,9 +10,9 @@ from test_kodi_skin_queue_edits import music_area  # noqa: F401
 SAY = music.texts("en")
 SPECTRUM, WAVEFORM = "visualization.spectrum", "visualization.waveform"
 HELD = [(SPECTRUM, "Spectrum"), (WAVEFORM, "Waveform")]
-
-
-MORE = [("visualization.goom", "Goom"), ("visualization.projectm", "projectM")]
+GOOM = "visualization.goom"
+MORE = [(GOOM, "Goom"), ("visualization.projectm", "projectM")]
+DIALOG, INSTALLED = "System.HasVisibleModalDialog", f"System.AddonIsEnabled({GOOM})"
 
 
 def visuals(current="", held=HELD, settings=True, more=()):
@@ -51,8 +52,23 @@ def test_its_page_has_off_what_is_installed_and_the_settings_of_the_one_that_run
 
 @pytest.fixture
 def screen(music_area, monkeypatch):
+    """`time`: what is true from one wait of the helper to the next; the last lasts for ever."""
     area, _ = music_area
-    kodi = {"value": SPECTRUM, "done": [], "held": list(HELD), "to_get": list(MORE), "asked": [], "fading": [True, True, False], "true": set()}
+    kodi = {"value": SPECTRUM, "done": [], "held": list(HELD), "to_get": list(MORE), "asked": [], "time": [{DIALOG}, {DIALOG}, set()], "ends": False}
+
+    def now():
+        return kodi["time"][0]
+
+    def pass_time(_):
+        assert len(kodi["done"]) < 50 and kodi.setdefault("waits", 0) < 5000, "waits for ever"
+        kodi["waits"] += 1
+        if len(kodi["time"]) > 1:
+            kodi["time"].pop(0)
+        return kodi["ends"]
+
+    def builtin(command, wait=False):
+        assert not command.startswith("Control.") or DIALOG not in now(), "it goes to the dialog that is still seen, not to the page"
+        kodi["done"].append((command, wait))
 
     def call(method, params):
         if method == "Settings.SetSettingValue":
@@ -61,22 +77,17 @@ def screen(music_area, monkeypatch):
             installed = params.get("installed", True)
             kodi["asked"].append(installed)
             assert installed or "enabled" not in params, "Kodi gives nothing that is not installed when it is asked for the enabled ones"
-            return {"addons": [{"addonid": one, "name": name, "path": f"/addons/{one}"} for one, name in reversed(kodi["held" if installed else "to_get"])]}
+            found = [{"addonid": one, "name": name, "path": f"/addons/{one}"} for one, name in reversed(kodi["held" if installed else "to_get"])]
+            return {"limits": {"total": len(found)}, **({"addons": found} if found else {})}
         return {"Settings.GetSettingValue": {"value": kodi["value"]}}.get(method, True)
 
-    def visible(condition):
-        return kodi["fading"].pop(0) if condition == "System.HasVisibleModalDialog" else condition in kodi["true"]
-
-    def wait_for(ready):
-        while not ready():
-            pass
-        kodi["done"].append("no dialog is seen")
     monkeypatch.setattr(area.kodi, "call", call)
-    monkeypatch.setattr(area.kodi, "sheet_gone", lambda: True)
+    monkeypatch.setattr(area.kodi, "sheet_gone", lambda: kodi["done"].append("sheet_gone") or True)
     monkeypatch.setattr(area.kodi, "save_kodi", lambda: kodi["done"].append("save_kodi"), raising=False)
-    monkeypatch.setattr(area.kodi, "wait_for", wait_for)
-    monkeypatch.setattr(area.xbmc, "getCondVisibility", visible)
-    monkeypatch.setattr(area.xbmc, "executebuiltin", lambda command, wait=False: kodi["done"].append((command, wait)))
+    monkeypatch.setattr(area.kodi, "show_sheet", lambda window, name, rows, **_: kodi["done"].append([row["choice"] for row in rows]), raising=False)
+    monkeypatch.setattr(area.xbmc, "Monitor", lambda: SimpleNamespace(abortRequested=lambda: kodi["ends"], waitForAbort=pass_time))
+    monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda condition: condition in now())
+    monkeypatch.setattr(area.xbmc, "executebuiltin", builtin)
     monkeypatch.setattr(area.xbmcvfs, "exists", lambda path: path == f"/addons/{SPECTRUM}/resources/settings.xml")
     monkeypatch.setattr(area.xbmc, "getLocalizedString", lambda number: {250: "Visualisation", 24020: "Configure", 21452: "Get more..."}[number], raising=False)
     return area, kodi
@@ -91,8 +102,7 @@ CLOSED = ("Dialog.Close(1152)", True)
 
 
 def drawn(wanted):
-    """The builtins for the control go to the topmost dialog, so not while the sheet or a dialog of Kodi fades out."""
-    return ["no dialog is seen", ("musicplayer.visualisation", wanted), "save_kodi", ("Control.SetHidden(7000)", True), ("Control.SetVisible(7000)", True)]
+    return [("musicplayer.visualisation", wanted), "save_kodi", ("Control.SetHidden(7000)", True), ("Control.SetVisible(7000)", True)]
 
 
 @pytest.mark.parametrize("wanted", [WAVEFORM, ""])
@@ -108,27 +118,44 @@ def test_the_one_that_runs_is_not_started_anew(screen, monkeypatch):
     assert kodi["done"] == [CLOSED]
 
 
-@pytest.mark.parametrize("agreed", [True, False])
-def test_a_new_one_is_installed_by_kodi_and_then_runs(screen, monkeypatch, agreed):
-    """Kodi asks first, and its builtin comes back when the add-on is there or the viewer has said no."""
-    area, kodi = screen
-    goom = MORE[0][0]
-    kodi["true"] = {f"System.AddonIsEnabled({goom})"} if agreed else set()
-    picked(area, monkeypatch, f"visual_get:{goom}")
-    assert kodi["done"] == [CLOSED, (f"InstallAddon({goom})", True), *(drawn(goom) if agreed else [])]
+ASKED = [CLOSED, "sheet_gone", (f"InstallAddon({GOOM})", False)]
+SOON, QUESTION, PROGRESS = [set()] * 20, [{DIALOG}] * 2000, [{DIALOG}] * 100
 
 
-def test_the_menu_asks_what_can_be_had_only_without_an_installed_one(screen):
+@pytest.mark.parametrize("before", ["", SPECTRUM, GOOM])
+def test_a_new_one_is_installed_by_kodi_and_then_runs(screen, monkeypatch, before):
+    """The setting may name it already: Kodi keeps the name of one that was removed. A builtin that is waited for keeps Python's lock, so while Kodi asks the
+    helper would hear nothing and Kodi could not end."""
     area, kodi = screen
-    assert area.visualisations(menu=True)["to_get"] == [] and kodi["asked"] == [True]
-    kodi["held"].clear()
-    assert area.visualisations(menu=True)["to_get"] == MORE
+    kodi["value"] = before
+    kodi["time"] = [*SOON, *QUESTION, *SOON, *PROGRESS, {DIALOG, INSTALLED}, {DIALOG, INSTALLED}, {INSTALLED}]
+    picked(area, monkeypatch, f"visual_get:{GOOM}")
+    assert kodi["done"] == [*ASKED, *drawn(GOOM)]
+
+
+@pytest.mark.parametrize("time, ends", [([*SOON, *QUESTION, set()], False), ([*SOON, *QUESTION, *PROGRESS, set()], False), ([*SOON, {DIALOG}], True)])
+def test_without_a_yes_or_when_it_fails_or_kodi_ends_nothing_changes(screen, monkeypatch, time, ends):
+    area, kodi = screen
+    kodi.update(time=time, ends=ends)
+    picked(area, monkeypatch, f"visual_get:{GOOM}")
+    assert kodi["done"] == ASKED
+
+
+@pytest.mark.parametrize("held, kind, asked, choices", [
+    (HELD, "now", [True], ["folder", "info", "open:visual", "open:sleep"]), ([], "now", [True, False], ["folder", "info", "open:visual", "open:sleep"]),
+    (HELD, "visual", [True, False], ["visual:", f"visual:{SPECTRUM}", f"visual:{WAVEFORM}", "visual_settings", "open:visual_more"]),
+    (HELD, "visual_more", [True, False], [f"visual_get:{one}" for one, _ in MORE])])
+def test_the_pages_open_and_the_menu_asks_what_can_be_had_only_without_an_installed_one(screen, monkeypatch, held, kind, asked, choices):
+    area, kodi = screen
+    kodi["held"] = held
+    picked(area, monkeypatch, f"open:{kind}")
+    assert kodi["done"] == [choices] and kodi["asked"] == asked
 
 
 def test_the_settings_of_the_one_that_runs_open(screen, monkeypatch):
     area, kodi = screen
     picked(area, monkeypatch, "visual_settings")
-    assert kodi["done"] == [CLOSED, ("Addon.Default.OpenSettings(xbmc.player.musicviz)", False)]
+    assert kodi["done"] == [CLOSED, "sheet_gone", ("Addon.Default.OpenSettings(xbmc.player.musicviz)", False)]
 
 
 def test_the_page_has_the_control_that_is_drawn_anew(skin_built, screen):

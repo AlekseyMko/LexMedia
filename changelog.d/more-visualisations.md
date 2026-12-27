@@ -1,2 +1,0 @@
-- **Visualisation** in the menu of the playing screen has **Get more...**, which installs others from Kodi's repositories. The row is also there when none is installed, on devices for which Kodi has some.
-- Choosing the visualisation that already runs no longer starts it from the beginning.
