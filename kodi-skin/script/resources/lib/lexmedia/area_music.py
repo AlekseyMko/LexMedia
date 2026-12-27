@@ -729,9 +729,9 @@ def write_head():
         if label("Container.FolderPath") == path:
             tell(page_cover=cover)
     elif native_page and not station and not cover:
-        quarters = folder_covers([path]).get(path, {}).get("quarters", ())
+        found = folder_covers([path]).get(path, {})
         if label("Container.FolderPath") == path:
-            tell(**{f"page_q{number}": quarter for number, quarter in enumerate(quarters, 1)})
+            tell(page_cover=found.get("whole", ""), **{f"page_q{number}": quarter for number, quarter in enumerate(found.get("quarters", ()), 1)})
 
 
 def restore(owner=""):

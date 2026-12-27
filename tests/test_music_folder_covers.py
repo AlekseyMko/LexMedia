@@ -134,6 +134,27 @@ def test_the_page_of_a_folder_with_several_albums_has_their_covers(opened, monke
     assert head(opened) == ["a.jpg", "", "", "", ""], "one album has its cover, and nothing is left of the page before"
 
 
+def test_the_page_has_the_one_cover_that_the_tile_has(opened, monkeypatch):
+    """Songs without the name of an album are one album of Kodi's library."""
+    monkeypatch.setattr(opened.area, "folder_covers", lambda places: {FOLDER: {"whole": "one.jpg"}})
+    opened.show(FOLDER, [song_row("a"), song_row("b")])
+    opened.area.page()
+    assert head(opened) == ["one.jpg", "", "", "", ""]
+
+
+def test_refresh_reads_the_folders_again_once_the_scan_is_over(library, monkeypatch):
+    area, _ = library
+    done = []
+    monkeypatch.setattr(area, "label", lambda name: area.music.ALBUMS if name == "Container.FolderPath" else "")
+    monkeypatch.setattr(area, "scan", lambda: done.append("scan"))
+    monkeypatch.setattr(area.xbmc, "executebuiltin", done.append)
+    monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda condition: condition == "Window.IsActive(music)")
+    area.refresh()
+    assert done == ["scan", "Container.Refresh"]
+    area.music_scanned()
+    assert done == ["scan", "Container.Refresh", "Container.Refresh"]
+
+
 def test_a_picture_of_the_folder_itself_comes_first(opened, monkeypatch):
     monkeypatch.setattr(opened.area, "folder_covers", lambda _: pytest.fail("not asked"))
     opened.show(FOLDER, [{**song_row("a"), "Album": "One"}, {**song_row("b"), "Album": "Two"}])
