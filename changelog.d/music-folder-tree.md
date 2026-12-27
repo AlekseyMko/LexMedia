@@ -1,0 +1,1 @@
+- **Music > Folders** can now be shown as a tree whose folders open in place, down to the songs. Two buttons in the header choose between tiles and the tree, and every folder in the tree has Play and Shuffle.

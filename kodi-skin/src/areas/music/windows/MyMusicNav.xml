@@ -39,8 +39,9 @@
 				<font>lm_title</font>
 				<textcolor>lm_textMuted</textcolor>
 				<label>$VAR[LM_MusicNothing]</label>
-				<visible>$EXP[lm_albums] + ![$EXP[lm_music_plist]] + !Integer.IsGreater(Container(50).NumItems,0) + Container(50).HasParent</visible>
+				<visible>[$EXP[lm_albums] + ![$EXP[lm_music_plist]] + ![$EXP[lm_music_tree]] + !Integer.IsGreater(Container(50).NumItems,0) + Container(50).HasParent] | [$EXP[lm_music_tree_empty]]</visible>
 			</control>
+			[[tree_list('music')]]
 			<include content="LM_NothingHere">
 				<param name="visible">$EXP[lm_nothing_to_play] + !$EXP[lm_tracks_root]</param>
 			</include>
@@ -225,7 +226,7 @@
 				<width>{{SCREEN[0] - MINI_LEFT}}</width>
 				<height>{{HEADER.under}}</height>
 				<texture colordiffuse="lm_background">lexmedia/white.png</texture>
-				<visible>$EXP[lm_page_of_songs]</visible>
+				<visible>$EXP[lm_page_of_songs] | [$EXP[lm_music_tree]]</visible>
 			</control>
 			<control type="group">
 				<visible>$EXP[lm_albums_root]</visible>

@@ -61,8 +61,26 @@
 	<expression name="lm_tag_tracks">String.StartsWith(Container.FolderPath,plugin://script.lexmedia/tagtracks)</expression>
 	<expression name="lm_tracks_root">String.IsEqual(Container.FolderPath,plugin://script.lexmedia/tagtracks?group=tracks)</expression>
 	<expression name="lm_tag_root">String.IsEqual(Container.FolderPath,plugin://script.lexmedia/albums?group=artists) | String.IsEqual(Container.FolderPath,plugin://script.lexmedia/albums?group=albums) | String.IsEqual(Container.FolderPath,plugin://script.lexmedia/albums?group=genres) | $EXP[lm_tracks_root]</expression>
-	<expression name="lm_albums_root">String.IsEqual(Container.FolderPath,plugin://script.lexmedia/albums) | String.IsEqual(Container.FolderPath,plugin://script.lexmedia/albums/) | $EXP[lm_tag_root]</expression>
+	<expression name="lm_albums_top">String.IsEqual(Container.FolderPath,plugin://script.lexmedia/albums) | String.IsEqual(Container.FolderPath,plugin://script.lexmedia/albums/)</expression>
+	<expression name="lm_albums_root">$EXP[lm_albums_top] | $EXP[lm_tag_root]</expression>
 	<expression name="lm_music_plist">String.IsEqual(Skin.String(music_tab),playlists) + $EXP[lm_albums_root]</expression>
+	<expression name="lm_music_folders">[$EXP[lm_albums_top]] + !String.IsEqual(Skin.String(music_tab),playlists)</expression>
+	<expression name="lm_music_tree">$EXP[lm_music_folders] + Skin.HasSetting(music_tree)</expression>
+	<expression name="lm_music_tree_bare">$EXP[lm_music_tree] + !Integer.IsGreater(Container(55).NumItems,0)</expression>
+	<expression name="lm_music_tree_empty">$EXP[lm_music_tree] + String.IsEqual(Window(home).Property(lm.mtree.count),0)</expression>
+	<expression name="lm_music_nothing_below">[$EXP[lm_empty_here]] | [$EXP[lm_music_tree_bare]]</expression>
+	<expression name="lm_back_from_page">!String.IsEmpty(Window(home).Property(lm.albums.seen)) + !String.IsEmpty(Window(home).Property(lm.page.path)) + !String.IsEqual(Window(home).Property(lm.page.path),plugin://script.lexmedia/tagtracks?group=tracks)</expression>
+	<expression name="lm_quick_music_tree">!Skin.HasSetting(no_quick_jumps) + Integer.IsGreater(Container(55).CurrentItem,1)</expression>
+	<variable name="LM_PlaceholderSong">
+		<value condition="!String.IsEmpty(ListItem.Property(turn))">$VAR[LM_StepIcon]</value>
+		<value>lexmedia/icons/MusicNote.png</value>
+	</variable>
+	<include name="LM_MusicTreeBack">
+		<description>Back that comes as an action (a gamepad, a phone) from further down in the tree; the Back key goes to the helper.</description>
+		<definition>
+			<onback condition="$EXP[lm_quick_music_tree]">SetFocus(55,0,absolute)</onback>
+		</definition>
+	</include>
 	<variable name="LM_MusicTabName">
 		<value condition="$EXP[lm_music_plist]">$LOCALIZE[31266]</value>
 		<value condition="String.IsEqual(Container.FolderPath,plugin://script.lexmedia/albums?group=artists)">$LOCALIZE[133]</value>
@@ -74,10 +92,11 @@
 	<variable name="LM_MusicBelow">
 		<value condition="$EXP[lm_music_plist] + Integer.IsGreater(Window(home).Property(lm.plist.count),0)">76</value>
 		<value condition="$EXP[lm_music_plist]">$INFO[System.CurrentControlID]</value>
-		<value condition="[$EXP[lm_empty_here]] + $EXP[lm_albums_root] + [ControlGroup(5210).HasFocus | ControlGroup(5300).HasFocus | [ControlGroup(8100).HasFocus + !$EXP[lm_bar]]]">512</value>
-		<value condition="[$EXP[lm_empty_here]] + [ControlGroup(5300).HasFocus | [ControlGroup(8100).HasFocus + !$EXP[lm_bar]]]">9980</value>
-		<value condition="[$EXP[lm_empty_here]] + $EXP[lm_bar]">8000</value>
-		<value condition="$EXP[lm_empty_here]">$INFO[System.CurrentControlID]</value>
+		<value condition="$EXP[lm_music_tree] + Integer.IsGreater(Container(55).NumItems,0)">55</value>
+		<value condition="[$EXP[lm_music_nothing_below]] + $EXP[lm_albums_root] + [ControlGroup(5210).HasFocus | ControlGroup(5300).HasFocus | [ControlGroup(8100).HasFocus + !$EXP[lm_bar]]]">512</value>
+		<value condition="[$EXP[lm_music_nothing_below]] + [ControlGroup(5300).HasFocus | [ControlGroup(8100).HasFocus + !$EXP[lm_bar]]]">9980</value>
+		<value condition="[$EXP[lm_music_nothing_below]] + $EXP[lm_bar]">8000</value>
+		<value condition="$EXP[lm_music_nothing_below]">$INFO[System.CurrentControlID]</value>
 		<value condition="$EXP[lm_tag_tracks]">51</value>
 		<value>50</value>
 	</variable>
@@ -916,7 +935,7 @@
 	<include name="LM_AlbumsView_[[d]]">
 		<control type="panel" id="50">
 			<viewtype label="536">icon</viewtype>
-			<visible>[$EXP[lm_albums] | $EXP[lm_folder_grid]] + ![$EXP[lm_music_plist]]</visible>
+			<visible>[$EXP[lm_albums] | $EXP[lm_folder_grid]] + ![$EXP[lm_music_plist]] + ![$EXP[lm_music_tree]]</visible>
 			<animation effect="fade" start="100" end="0" time="0" condition="[[nothing_in(50)]]">Conditional</animation>
 			<enable>![[nothing_in(50)]]</enable>
 			<onup condition="$EXP[lm_albums_root]">512</onup>

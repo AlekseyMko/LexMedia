@@ -261,9 +261,9 @@
 		<value>lm_surfaceHigh</value>
 	</variable>
 	</repeat>
-	<repeat id,view="(311,'tiles'),(312,'tree')">
-	<variable name="LM_FolderTint_[[id]]">
-		<value condition="$EXP[lm_folder_[[view]]]">lm_accentRest</value>
+	<repeat name,on="('FolderTint_311','$EXP[lm_folder_tiles]'),('FolderTint_312','$EXP[lm_folder_tree]'),('MusicTint_516','!$EXP[lm_music_tree]'),('MusicTint_517','$EXP[lm_music_tree]')">
+	<variable name="LM_[[name]]">
+		<value condition="[[on]]">lm_accentRest</value>
 		<value>lm_surfaceHigh</value>
 	</variable>
 	</repeat>
@@ -1612,17 +1612,19 @@
 		<value condition="Control.HasFocus(55) + !$EXP[lm_pointer]">lm_onFocusSoft</value>
 		<value>lm_textMuted</value>
 	</variable>
-	<include name="LM_TreeLayout">
+	<repeat tree="[*TREES.values()]">
+	<include name="[[tree.layout]]">
 		<definition>
 		<set name="rw" value="1144"/>
+		<set name="icon_top" value="(tree.high - 24) / 2"/>
 		<repeat look,ink,muted="('item','lm_text','lm_textMuted'),('focused','$VAR[LM_TreeInk]','$VAR[LM_TreeMuted]')">
-		<[[look]]layout width="{{rw+16}}" height="{{92}}">
+		<[[look]]layout width="{{rw+16}}" height="{{tree.pitch}}">
 			<repeat f="(1,) if look == 'focused' else ()">
 			<control type="image">
 				<left>{{16}}</left>
 				<top>0</top>
 				<width>{{rw}}</width>
-				<height>{{88}}</height>
+				<height>{{tree.high}}</height>
 				<texture border="{{12}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/box12.png</texture>
 				<visible>Control.HasFocus(55)</visible>
 			</control>
@@ -1633,7 +1635,7 @@
 				<visible>[["Integer.IsGreater(ListItem.Property(depth),6)" if d == 7 else "String.IsEqual(ListItem.Property(depth),%d)" % d]]</visible>
 				<control type="image">
 					<left>{{28}}</left>
-					<top>{{32}}</top>
+					<top>{{icon_top}}</top>
 					<width>{{24}}</width>
 					<height>{{24}}</height>
 					<texture colordiffuse="[[ink]]">lexmedia/icons/ChevronRight.png</texture>
@@ -1641,7 +1643,7 @@
 				</control>
 				<control type="image">
 					<left>{{28}}</left>
-					<top>{{32}}</top>
+					<top>{{icon_top}}</top>
 					<width>{{24}}</width>
 					<height>{{24}}</height>
 					<texture colordiffuse="[[ink]]">lexmedia/icons/ArrowDropDown.png</texture>
@@ -1649,7 +1651,7 @@
 				</control>
 				<control type="group">
 					<left>{{28}}</left>
-					<top>{{32}}</top>
+					<top>{{icon_top}}</top>
 					<visible>!String.IsEmpty(ListItem.Property(loading))</visible>
 					<control type="image">
 						<width>{{24}}</width>
@@ -1658,72 +1660,58 @@
 						<animation effect="rotate" start="0" end="-360" center="auto" time="1300" loop="true" condition="true">Conditional</animation>
 					</control>
 				</control>
+				<repeat picture="tree.pictures">
+				<set name="top" value="(tree.high - picture.height) / 2"/>
+				<set name="and_when" value="picture.when + ' + ' if picture.when else ''"/>
 				<control type="image">
 					<left>{{60}}</left>
-					<top>{{8}}</top>
-					<width>{{48}}</width>
-					<height>{{72}}</height>
-					<texture colordiffuse="lm_surfaceHigh">lexmedia/fine/mask_row_small.png</texture>
-					<visible>String.IsEmpty(ListItem.Property(wide)) + String.IsEmpty(ListItem.Art(thumb))</visible>
+					<top>{{top}}</top>
+					<width>{{picture.width}}</width>
+					<height>{{picture.height}}</height>
+					<texture colordiffuse="lm_surfaceHigh">lexmedia/fine/[[picture.mask]].png</texture>
+					<visible>[[and_when]]String.IsEmpty(ListItem.Art(thumb))</visible>
 				</control>
 				<control type="image">
-					<left>{{76}}</left>
-					<top>{{36}}</top>
-					<width>{{16}}</width>
-					<height>{{16}}</height>
-					<texture colordiffuse="lm_textMuted">$VAR[LM_PlaceholderVideo]</texture>
-					<visible>String.IsEmpty(ListItem.Property(wide)) + String.IsEmpty(ListItem.Art(thumb)) + String.IsEmpty(ListItem.Property(folder))</visible>
+					<left>{{60 + (picture.width - picture.icon) / 2}}</left>
+					<top>{{(tree.high - picture.icon) / 2}}</top>
+					<width>{{picture.icon}}</width>
+					<height>{{picture.icon}}</height>
+					<texture colordiffuse="lm_textMuted">[[tree.placeholder]]</texture>
+					<visible>[[and_when]]String.IsEmpty(ListItem.Art(thumb))[[" + String.IsEmpty(ListItem.Property(folder))" if picture.folder else ""]]</visible>
 				</control>
+				<repeat f="(1,) if picture.folder else ()">
 				<control type="image">
-					<left>{{72}}</left>
-					<top>{{32}}</top>
+					<left>{{60 + (picture.width - 24) / 2}}</left>
+					<top>{{icon_top}}</top>
 					<width>{{24}}</width>
 					<height>{{24}}</height>
 					<texture colordiffuse="lm_textMuted">lexmedia/icons/Folder.png</texture>
 					<visible>!String.IsEmpty(ListItem.Property(folder)) + String.IsEmpty(ListItem.Art(thumb))</visible>
 				</control>
+				</repeat>
 				<control type="image">
 					<left>{{60}}</left>
-					<top>{{8}}</top>
-					<width>{{48}}</width>
-					<height>{{72}}</height>
+					<top>{{top}}</top>
+					<width>{{picture.width}}</width>
+					<height>{{picture.height}}</height>
 					<aspectratio scalediffuse="false">scale</aspectratio>
-					<texture background="true" diffuse="lexmedia/fine/mask_row_small.png">$INFO[ListItem.Art(thumb)]</texture>
-					<visible>String.IsEmpty(ListItem.Property(wide))</visible>
+					<texture background="true" diffuse="lexmedia/fine/[[picture.mask]].png">$INFO[ListItem.Art(thumb)]</texture>
+					<repeat when="(picture.when,) if picture.when else ()">
+					<visible>[[when]]</visible>
+					</repeat>
 				</control>
-				<control type="image">
-					<left>{{60}}</left>
-					<top>{{8}}</top>
-					<width>{{128}}</width>
-					<height>{{72}}</height>
-					<texture colordiffuse="lm_surfaceHigh">lexmedia/fine/mask_tile.png</texture>
-					<visible>!String.IsEmpty(ListItem.Property(wide)) + String.IsEmpty(ListItem.Art(thumb))</visible>
-				</control>
-				<control type="image">
-					<left>{{112}}</left>
-					<top>{{32}}</top>
-					<width>{{24}}</width>
-					<height>{{24}}</height>
-					<texture colordiffuse="lm_textMuted">$VAR[LM_PlaceholderVideo]</texture>
-					<visible>!String.IsEmpty(ListItem.Property(wide)) + String.IsEmpty(ListItem.Art(thumb))</visible>
-				</control>
-				<control type="image">
-					<left>{{60}}</left>
-					<top>{{8}}</top>
-					<width>{{128}}</width>
-					<height>{{72}}</height>
-					<aspectratio scalediffuse="false">scale</aspectratio>
-					<texture background="true" diffuse="lexmedia/fine/mask_tile.png">$INFO[ListItem.Art(thumb)]</texture>
-					<visible>!String.IsEmpty(ListItem.Property(wide))</visible>
-				</control>
-				<repeat wide,text="(0,116),(1,196)">
+				</repeat>
+				<repeat picture="tree.pictures">
+				<set name="room" value="rw - 84 - picture.text - 24 * d"/>
 				<control type="group">
-					<left>{{text}}</left>
-					<visible>[["!" if wide else ""]]String.IsEmpty(ListItem.Property(wide))</visible>
-					<repeat top,when="((12,'String.IsEmpty(ListItem.Property(folder))'),(33,'!String.IsEmpty(ListItem.Property(folder))'))[:1 if wide else 2]">
+					<left>{{picture.text}}</left>
+					<repeat when="(picture.when,) if picture.when else ()">
+					<visible>[[when]]</visible>
+					</repeat>
+					<repeat top,when="picture.names">
 					<control type="label">
 						<top>{{top}}</top>
-						<width>{{rw - 200 - 24 * d - (80 * wide)}}</width>
+						<width>{{room}}</width>
 						<height>{{22}}</height>
 						<aligny>center</aligny>
 						<font>lm_title</font>
@@ -1732,40 +1720,49 @@
 						<visible>[[when]]</visible>
 					</control>
 					</repeat>
+					<repeat top,field="tree.lines">
 					<control type="label">
-						<top>{{36}}</top>
-						<width>{{rw - 200 - 24 * d - (80 * wide)}}</width>
+						<top>{{top}}</top>
+						<width>{{room}}</width>
 						<height>{{18}}</height>
 						<aligny>center</aligny>
 						<font>lm_caption</font>
 						<textcolor>[[muted]]</textcolor>
-						<label>$INFO[ListItem.Property(second)]</label>
+						<label>$INFO[ListItem.Property([[field]])]</label>
 					</control>
-					<control type="label">
-						<top>{{56}}</top>
-						<width>{{rw - 200 - 24 * d - (80 * wide)}}</width>
-						<height>{{18}}</height>
-						<aligny>center</aligny>
-						<font>lm_caption</font>
-						<textcolor>[[muted]]</textcolor>
-						<label>$INFO[ListItem.Property(facts)]</label>
-					</control>
+					</repeat>
 				</control>
 				</repeat>
 			</control>
 			</repeat>
+			<repeat f="(1,) if tree.watched else ()">
 			<control type="image">
 				<left>{{rw - 24}}</left>
-				<top>{{32}}</top>
+				<top>{{icon_top}}</top>
 				<width>{{24}}</width>
 				<height>{{24}}</height>
 				<texture colordiffuse="[[ink]]">lexmedia/icons/CheckCircle.png</texture>
 				<visible>!String.IsEmpty(ListItem.Property(watched)) + !Skin.HasSetting(hide_watched_marks)</visible>
 			</control>
+			</repeat>
+			<repeat f="() if tree.watched else (1,)">
+			<control type="label">
+				<left>{{rw - 76}}</left>
+				<top>{{(tree.high - 18) / 2}}</top>
+				<width>{{76}}</width>
+				<height>{{18}}</height>
+				<align>right</align>
+				<aligny>center</aligny>
+				<font>lm_caption</font>
+				<textcolor>[[muted]]</textcolor>
+				<label>$INFO[ListItem.Property(facts)]</label>
+			</control>
+			</repeat>
 		</[[look]]layout>
 		</repeat>
 		</definition>
 	</include>
+	</repeat>
 	<include name="LM_GenreLayout">
 		<param name="when">true</param>
 		<definition>

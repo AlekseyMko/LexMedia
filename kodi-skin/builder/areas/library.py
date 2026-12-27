@@ -7,6 +7,7 @@ from lexmedia import letters
 
 from .. import shapes
 from ..layout import CAPTIONS, CONTENT, FOCUS_ROOM, GUTTER, MINI_HEIGHT, SCREEN, growth, size
+from ..template import fill
 from .shared import ARROW, LIBRARY_ICONS, QUARTER_ICONS, Back, Button, Chip, Head, always, order_of, quarter
 
 COLUMNS = {1: 6, 2: 4, 3: 4, 4: 4, 5: 3}
@@ -142,6 +143,143 @@ def hero_slides(top):
             (12 + 20, f" + {filled('picture')}"))
 
 
+class Picture(NamedTuple):
+    """A picture in the rows of a tree of folders and the name beside it. when: the rows that have it; icon: the size of the icon in its place; folder: whether a folder
+    can have it; text: where the text beside it begins; names: ((top, when), ...) of the name."""
+    when: str
+    width: float
+    height: float
+    mask: str
+    icon: int
+    folder: bool
+    text: int
+    names: tuple
+
+
+class Tree(NamedTuple):
+    """The rows of a tree of folders. rows: the properties lm.<rows>.<n>.<field> of Home that the helper fills; click: its command for OK on a row; high: a row without the 4 dp
+    before the next; lines: ((top, field), ...) below the name; watched: whether the mark of a watched title stands at the right, else the `facts` do; shown: when the
+    list is there; up: where Up of its first row leads; back: the include that says where Back leads; play: the command of the buttons of a row; hows: what it is told
+    by Play and by Shuffle."""
+    layout: str
+    rows: str
+    click: str
+    fields: tuple
+    high: int
+    placeholder: str
+    pictures: tuple
+    lines: tuple
+    watched: bool
+    shown: str
+    up: int
+    back: str
+    play: str
+    hows: tuple
+
+    @property
+    def other_back(self):
+        """Back of the buttons of a row where it is not that of a page, which they have unsaid."""
+        return () if self.back == "LM_PageBack" else (self.back,)
+
+    @property
+    def pitch(self):
+        return self.high + 4
+
+    @property
+    def slots(self):
+        """How many whole rows Kodi shows, from below the header to the end of the screen."""
+        return (SCREEN[1] - UNDER_HEADER) // self.pitch
+
+    @property
+    def over_bar(self):
+        """How far the last of them goes to stand above the player bar."""
+        return SCREEN[1] - MINI_HEIGHT - (UNDER_HEADER + (self.slots - 1) * self.pitch + self.high)
+
+
+OF_FILE, OF_FOLDER = "String.IsEmpty(ListItem.Property(folder))", "!String.IsEmpty(ListItem.Property(folder))"
+NARROW, NO_SECOND = "String.IsEmpty(ListItem.Property(wide))", "String.IsEmpty(ListItem.Property(second))"
+TREES = {
+    "films": Tree("LM_TreeLayout", "tree", "tree_ok", ("depth", "folder", "open", "loading", "wide", "second", "facts", "watched"), 88, "$VAR[LM_PlaceholderVideo]",
+                  (Picture(NARROW, 48, 72, "mask_row_small", 16, True, 116, ((12, OF_FILE), (33, OF_FOLDER))),
+                   Picture(f"!{NARROW}", 128, 72, "mask_tile", 24, False, 196, ((12, OF_FILE),))),
+                  ((36, "second"), (56, "facts")), True, "$EXP[lm_folder_tree]", 302, "LM_PageBack", "tree_play", ("play", "shuffle")),
+    "music": Tree("LM_MusicTreeLayout", "mtree", "music_tree_ok", ("depth", "folder", "open", "loading", "second", "facts"), 60, "$VAR[LM_PlaceholderSong]",
+                  (Picture("", 48, 48, "mask_row_square", 24, True, 120, ((9, f"!{NO_SECOND}"), (19, NO_SECOND))),), ((31, "second"),), False,
+                  "$EXP[lm_music_tree]", 512, "LM_MusicTreeBack", "music_tree_play", ("ordered", "shuffled"))}
+TREE_ITEMS = """<repeat n="0..301">
+					<item>
+						<label>$INFO[Window(home).Property(lm.[[tree.rows]].[[n]].name)]</label>
+						<thumb>$INFO[Window(home).Property(lm.[[tree.rows]].[[n]].thumb)]</thumb>
+						<repeat field="tree.fields + (('turn',) if n in (0, 300, 301) else ())">
+						<property name="[[field]]">$INFO[Window(home).Property(lm.[[tree.rows]].[[n]].[[field]])]</property>
+						</repeat>
+						<visible>!String.IsEmpty(Window(home).Property(lm.[[tree.rows]].[[n]].name))</visible>
+						<onclick>LexMedia([[tree.click]],[[n]])</onclick>
+					</item>
+					</repeat>"""
+
+
+def tree_items(name):
+    """The rows of a tree: 300 of them, "Back" before and "Load more" after."""
+    return fill(TREE_ITEMS, {"tree": TREES[name]})
+
+
+TREE_LIST = """<control type="group">
+				<include content="LM_PlayerScroll"><param name="when">Container(55).Position([[tree.slots - 1]])</param><param name="offset">{{tree.over_bar}}</param></include>
+				<control type="list" id="55">
+					<left>{{72}}</left>
+					<top>{{UNDER_HEADER}}</top>
+					<width>{{1160}}</width>
+					<height>{{SCREEN[1] - UNDER_HEADER}}</height>
+					<orientation>vertical</orientation>
+					<visible>[[tree.shown]]</visible>
+					<onup condition="Integer.IsEqual(Container(55).CurrentItem,1)">[[tree.up]]</onup>
+					<include content="LM_DownToMiniPlayer"/>
+					<ondown>noop</ondown>
+					<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
+					<onleft>9000</onleft>
+					<repeat slot="slots">
+					<onright condition="Integer.IsEqual(Container(55).Position,[[slot]]) + !String.IsEmpty(Container(55).ListItem.Property(folder))">[[5600 + slot]]</onright>
+					</repeat>
+					<onright>noop</onright>
+					<include content="[[tree.back]]"/>
+					<onfocus>ClearProperty(lm.menu,home)</onfocus>
+					<onfocus>SetProperty(lm.at,tree,home)</onfocus>
+					<scrolltime tween="cubic" easing="out">200</scrolltime>
+					<include content="[[tree.layout]]"/>
+					<content>
+					[[items]]
+					</content>
+				</control>
+				<repeat slot="slots">
+				<repeat base,x,icon,how="(5600,1140,'PlayArrow',tree.hows[0]),(5610,1186,'Shuffle',tree.hows[1])">
+				<include content="LM_RoundButton">
+					<param name="id">[[base + slot]]</param>
+					<param name="left">{{x}}</param>
+					<param name="top">{{UNDER_HEADER + tree.pitch * slot + (tree.high - 40) / 2}}</param>
+					<param name="icon">lexmedia/icons/[[icon]].png</param>
+					<param name="visible">[[tree.shown]] + !String.IsEmpty(Container(55).ListItemPosition([[slot]]).Property(folder))</param>
+					<param name="prev">[[55 if base == 5600 else 5600 + slot]]</param>
+					<param name="next">[[5610 + slot if base == 5600 else 'noop']]</param>
+					<param name="up">55</param>
+					<param name="down">55</param>
+					<param name="place">tree</param>
+					<repeat back="tree.other_back">
+					<param name="back">[[back]]</param>
+					</repeat>
+					<param name="click">LexMedia([[tree.play]],[[slot]],[[how]])</param>
+				</include>
+				</repeat>
+				</repeat>
+			</control>"""
+
+
+def tree_list(name):
+    """The list of a tree with Play and Shuffle of the folder in every row that is seen."""
+    tree = TREES[name]
+    return fill(TREE_LIST, {"tree": tree, "slots": range(tree.slots), "items": tree_items(name), "UNDER_HEADER": UNDER_HEADER, "SCREEN": SCREEN})
+
+
 PICKER = "SetProperty(lm.sheet,library,home)"
 BELOW_VIDEO = "SetFocus($VAR[LM_BelowHeader])"
 BELOW_MUSIC = "SetFocus($VAR[LM_MusicBelow])"
@@ -165,12 +303,14 @@ HEADS = {
                          below=BELOW_VIDEO, remember_bar="$EXP[lm_header_to_bar]",
                          buttons=(Button(313, "PlayArrow", "LexMedia(folder_play,ordered)"), Button(314, "Shuffle", "LexMedia(folder_play,shuffled)"),
                                   Button(315, "MoreVert", "SetProperty(lm.sheet,more,home)", TO_SHEET))),
-    "music": Head(group=519, default=512, below=BELOW_MUSIC,
+    "music": Head(group=519, default=512, below=BELOW_MUSIC, remember_bar="$EXP[lm_bar] + $EXP[lm_music_tree_bare]",
                   sets=always(Chip(511, "icon", "$LOCALIZE[31412]", "LexMedia(music_sheet,library)", "lexmedia/icons/MusicNote.png"),
                               Chip(512, "plain", "$VAR[LM_MusicTabName]", "LexMedia(music_sheet,tab)"),
                               Chip(513, "icon", "$LOCALIZE[31401]", "LexMedia(music_sheet,sort)", "$VAR[LM_MusicSortIcon]", f"!{BY_DATE} + ![$EXP[lm_music_plist]]"),
                               Chip(510, "icon", "$LOCALIZE[31402]", "LexMedia(music_sheet,sort)", "$VAR[LM_MusicSortIcon]", f"{BY_DATE} + ![$EXP[lm_music_plist]]")),
-                  buttons=(Button(514, "Shuffle", "LexMedia(music_all)"), Button(515, "MoreVert", "LexMedia(music_sheet,more)"))),
+                  buttons=(Button(516, "Dashboard", "LexMedia(music_view,tiles)", rest="$VAR[LM_MusicTint_516]", shown="$EXP[lm_music_folders]"),
+                           Button(517, "SetListAll", "LexMedia(music_view,tree)", rest="$VAR[LM_MusicTint_517]", shown="$EXP[lm_music_folders]"),
+                           Button(514, "Shuffle", "LexMedia(music_all)"), Button(515, "MoreVert", "LexMedia(music_sheet,more)"))),
     "radio": Head(group=529, default=521, below=BELOW_RADIO,
                   sets=always(Chip(521, "icon", "$LOCALIZE[31411]", "LexMedia(music_sheet,library)", "lexmedia/icons/Radio.png"),
                               Chip(522, "icon", "$VAR[LM_RadioSortName]", "LexMedia(music_sheet,radio_sort)", "$VAR[LM_RadioSortIcon]")),
@@ -234,7 +374,7 @@ CLOCK_MENU = (
                  ClockRow(878, "$LOCALIZE[31197]", f"{NO_WEATHER} + {NO_WEATHER_ADDONS}", "LexMedia(weather_add)", close=CLOSE_SHEET, then=WEATHER_ON, asks=LEAVE_ASKS))))
 
 
-NAMES = {"HERO_TOP": HERO_TOP, "CLOCK_MENU": CLOCK_MENU, "UNDER_HEADER": UNDER_HEADER, "hero_slides": hero_slides, "GRID_SLID": f"[{grid_slid('person', 910)} | {grid_slid('set', 920)}]", "ROWS_OUT": ROWS_OUT, "library_sheet_rows": library_sheet_rows, "PAGE_WAYS": page_ways(), "BY_TITLE": any_library("[String.IsEmpty(Skin.String(sort_%s)) | String.IsEqual(Skin.String(sort_%s),sorttitle)]"),
+NAMES = {"TREES": TREES, "tree_list": tree_list,"HERO_TOP": HERO_TOP,"CLOCK_MENU": CLOCK_MENU, "UNDER_HEADER": UNDER_HEADER, "hero_slides": hero_slides, "GRID_SLID": f"[{grid_slid('person', 910)} | {grid_slid('set', 920)}]", "ROWS_OUT": ROWS_OUT, "library_sheet_rows": library_sheet_rows, "PAGE_WAYS": page_ways(), "BY_TITLE": any_library("[String.IsEmpty(Skin.String(sort_%s)) | String.IsEqual(Skin.String(sort_%s),sorttitle)]"),
          "LIBRARY_LIST": any_library("[String.IsEqual(Skin.String(view_%s),list) | [String.IsEmpty(Skin.String(view_%s)) + Skin.HasSetting(library_list)]]"),
          "FILLED_LISTS": FILLED_LISTS,
          "SORTED": any_library("!String.IsEmpty(Skin.String(sort_%s))"),

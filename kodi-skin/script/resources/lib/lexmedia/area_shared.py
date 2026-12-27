@@ -59,6 +59,7 @@ def start(_=""):
     library_folders.publish(kodi.home().setProperty)
     area_music.resume_session()
     area_livetv.start()
+    area_music.know_tree_again()
 
 
 def files(value=""):

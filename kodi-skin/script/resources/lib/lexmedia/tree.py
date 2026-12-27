@@ -8,21 +8,36 @@ def parent_of(folder):
 def rows(root, expanded, children, loading=frozenset()):
     out = []
 
-    def walk(folder, depth):
+    def walk(folder, above):
         for entry in children.get(folder, []):
-            if entry["label"] == ".." or entry["file"] == parent_of(folder):
+            if entry["label"] == ".." or entry["file"] == parent_of(folder) or entry["file"] in above:
                 continue
             path = entry["file"]
             is_folder = entry.get("filetype") == "directory"
             is_open = is_folder and path in expanded
-            out.append({"path": path, "name": entry["label"], "depth": depth, "folder": is_folder, "open": is_open,
+            out.append({"path": path, "name": entry["label"], "depth": len(above), "folder": is_folder, "open": is_open,
                         "loading": is_open and path in loading and path not in children, "item": entry})
             if is_open:
-                walk(path, depth + 1)
+                walk(path, (*above, path))
 
-    walk(root, 0)
+    walk(root, ())
     return out
+
+
+def folders(root, children):
+    """The folders below the root as far as they have been read, each once, the upper ones first."""
+    found = {root: None}
+    level = [root]
+    while level:
+        level = [entry["file"] for folder in level for entry in children.get(folder, []) if entry.get("filetype") == "directory" and entry["file"] not in found]
+        found.update(dict.fromkeys(level))
+    return list(found)[1:]
 
 
 def toggled(expanded, path):
     return set(expanded) - {path} if path in expanded else set(expanded) | {path}
+
+
+def shown(row):
+    """What every tree says of a row."""
+    return {"name": row["name"], "depth": str(row["depth"]), **{field: "1" if row[field] else "" for field in ("folder", "open", "loading")}}
