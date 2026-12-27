@@ -1,0 +1,1 @@
+- The only song of the queue, removed while it plays, is gone for good. On slower devices its name could stay.

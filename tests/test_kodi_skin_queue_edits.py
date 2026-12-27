@@ -940,6 +940,44 @@ def test_the_cross_of_the_only_song_leaves_the_focus_somewhere(crossed, radio, l
     assert not player.files and player.focus == focus
 
 
+@pytest.fixture
+def posted(crossed, monkeypatch):
+    """Kodi says OK to Stop, Remove and Clear before it does them. It does them in their order, before it answers what the queue holds."""
+    area, player = crossed
+    act, waiting = area.kodi.call, []
+
+    def call(method, params):
+        if method in {"Player.Stop", "Playlist.Remove", "Playlist.Clear"}:
+            waiting.append((method, params))
+            return "OK"
+        if method == "Playlist.GetItems":
+            while waiting:
+                act(*waiting.pop(0))
+        return act(method, params)
+
+    monkeypatch.setattr(area.kodi, "call", call)
+    return area, player
+
+
+def test_the_cross_stays_on_its_row_when_kodi_removes_the_song_later(posted):
+    area, player = posted
+    files = player.files.copy()
+    area.COMMANDS["queue_remove"]("813")
+    assert player.files == files[:15] + files[16:]
+    assert (player.row, player.focus) == (15, "813")
+
+
+def test_the_only_song_is_forgotten_when_kodi_stops_it_later(posted):
+    area, player = posted
+    player.files, player.at, player.row = [player.files[0]], 0, 0
+    area.keep()
+    assert area.read_last()["file"] == player.files[0]
+    area.COMMANDS["queue_remove"]("813")
+    assert not player.files and not player.audio
+    assert not area.read_last() and not area.session_file().exists()
+    assert player.focus == "704"
+
+
 def test_ok_on_the_cross_is_no_repeat_of_itself(crossed):
     """OK has come through once() on its way to the button, by queue_select. A second one would take the same press for its repeat."""
     area, player = crossed
