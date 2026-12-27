@@ -9,7 +9,7 @@ from kodi_walk import asked, decided, drawn, variables
 NOTE = "SetProperty(lm.before.bar,"
 WINDOWS = {"Home.xml": 9, "Custom_1140_LexMediaLibrary.xml": 7, "Custom_1141_LexMediaPage.xml": 6, "Custom_1143_LexMediaPlaylist.xml": 4, "Custom_1144_LexMediaEdit.xml": 1,
            "Custom_1107_SearchDialog.xml": 1}
-STATES = 600
+STATES = 3000
 
 
 def noted_ways(built, file):
@@ -29,7 +29,7 @@ def test_down_notes_its_place_only_on_the_way_to_the_bar(skin_built, file):
     ways = noted_ways(skin_built, file)
     assert len({control for control, _, _ in ways}) >= WINDOWS[file]
     chance = random.Random(1)
-    for condition, name in {(condition, name) for _, condition, name in ways}:
+    for condition, name in sorted({(condition, name) for _, condition, name in ways}):
         values = [(value.get("condition"), value.text) for value in variables(skin_built)[name].findall("value")]
         facts = sorted({fact for when in (condition, *(when for when, _ in values)) for fact in asked(when)[0]} - {"true", "false"})
         seen = set()
