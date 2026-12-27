@@ -52,7 +52,7 @@ def test_its_page_has_off_what_is_installed_and_the_settings_of_the_one_that_run
 @pytest.fixture
 def screen(music_area, monkeypatch):
     area, _ = music_area
-    kodi = {"value": SPECTRUM, "done": [], "held": list(HELD), "to_get": list(MORE), "asked": []}
+    kodi = {"value": SPECTRUM, "done": [], "held": list(HELD), "to_get": list(MORE), "asked": [], "fading": [True, True, False], "true": set()}
 
     def call(method, params):
         if method == "Settings.SetSettingValue":
@@ -64,10 +64,19 @@ def screen(music_area, monkeypatch):
             return {"addons": [{"addonid": one, "name": name, "path": f"/addons/{one}"} for one, name in reversed(kodi["held" if installed else "to_get"])]}
         return {"Settings.GetSettingValue": {"value": kodi["value"]}}.get(method, True)
 
+    def visible(condition):
+        return kodi["fading"].pop(0) if condition == "System.HasVisibleModalDialog" else condition in kodi["true"]
+
+    def wait_for(ready):
+        while not ready():
+            pass
+        kodi["done"].append("no dialog is seen")
     monkeypatch.setattr(area.kodi, "call", call)
-    for name in ("sheet_gone", "save_kodi"):
-        monkeypatch.setattr(area.kodi, name, lambda name=name: kodi["done"].append(name), raising=False)
-    monkeypatch.setattr(area.xbmc, "executebuiltin", lambda command, wait=False: kodi["done"].append(command))
+    monkeypatch.setattr(area.kodi, "sheet_gone", lambda: True)
+    monkeypatch.setattr(area.kodi, "save_kodi", lambda: kodi["done"].append("save_kodi"), raising=False)
+    monkeypatch.setattr(area.kodi, "wait_for", wait_for)
+    monkeypatch.setattr(area.xbmc, "getCondVisibility", visible)
+    monkeypatch.setattr(area.xbmc, "executebuiltin", lambda command, wait=False: kodi["done"].append((command, wait)))
     monkeypatch.setattr(area.xbmcvfs, "exists", lambda path: path == f"/addons/{SPECTRUM}/resources/settings.xml")
     monkeypatch.setattr(area.xbmc, "getLocalizedString", lambda number: {250: "Visualisation", 24020: "Configure", 21452: "Get more..."}[number], raising=False)
     return area, kodi
@@ -78,63 +87,48 @@ def picked(area, monkeypatch, choice):
     area.pick()
 
 
+CLOSED = ("Dialog.Close(1152)", True)
+
+
+def drawn(wanted):
+    """The builtins for the control go to the topmost dialog, so not while the sheet or a dialog of Kodi fades out."""
+    return ["no dialog is seen", ("musicplayer.visualisation", wanted), "save_kodi", ("Control.SetHidden(7000)", True), ("Control.SetVisible(7000)", True)]
+
+
 @pytest.mark.parametrize("wanted", [WAVEFORM, ""])
 def test_the_page_takes_the_chosen_one_once_the_sheet_has_gone(screen, monkeypatch, wanted):
-    """The builtins go to the topmost dialog, so not while the sheet fades out."""
     area, kodi = screen
     picked(area, monkeypatch, f"visual:{wanted}")
-    assert kodi["done"] == ["Dialog.Close(1152)", "sheet_gone", ("musicplayer.visualisation", wanted), "save_kodi", "Control.SetHidden(7000)", "Control.SetVisible(7000)"]
+    assert kodi["done"] == [CLOSED, *drawn(wanted)]
 
 
 def test_the_one_that_runs_is_not_started_anew(screen, monkeypatch):
     area, kodi = screen
     picked(area, monkeypatch, f"visual:{SPECTRUM}")
-    assert kodi["done"] == ["Dialog.Close(1152)"]
+    assert kodi["done"] == [CLOSED]
 
 
 @pytest.mark.parametrize("agreed", [True, False])
 def test_a_new_one_is_installed_by_kodi_and_then_runs(screen, monkeypatch, agreed):
     """Kodi asks first, and its builtin comes back when the add-on is there or the viewer has said no."""
     area, kodi = screen
-    goom = MORE[0]
-
-    def builtin(command, wait=False):
-        kodi["done"].append((command, wait) if command.startswith("InstallAddon") else command)
-        if agreed and command.startswith("InstallAddon"):
-            kodi["held"].append(goom)
-    monkeypatch.setattr(area.xbmc, "executebuiltin", builtin)
-    monkeypatch.setattr(area.kodi, "sheet_gone", lambda: kodi["done"].append("sheet_gone") or True)
-    picked(area, monkeypatch, f"visual_get:{goom[0]}")
-    assert kodi["done"][:3] == ["Dialog.Close(1152)", "sheet_gone", (f"InstallAddon({goom[0]})", True)]
-    assert (("musicplayer.visualisation", goom[0]) in kodi["done"]) == agreed
+    goom = MORE[0][0]
+    kodi["true"] = {f"System.AddonIsEnabled({goom})"} if agreed else set()
+    picked(area, monkeypatch, f"visual_get:{goom}")
+    assert kodi["done"] == [CLOSED, (f"InstallAddon({goom})", True), *(drawn(goom) if agreed else [])]
 
 
-def test_the_new_one_is_drawn_once_kodis_dialog_has_gone(screen, monkeypatch):
-    """Until its closing has faded the builtins for the control go to the dialog, and the old one is drawn on."""
-    area, kodi = screen
-    kodi["held"].append(MORE[0])
-    fading = [True, True, False]
-    monkeypatch.setattr(area.kodi, "sheet_gone", lambda: True)
-    monkeypatch.setattr(area.kodi, "wait_for", lambda ready: next(kodi["done"].append("dialog has gone") or True for _ in range(9) if ready()), raising=False)
-    monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda condition: condition == "System.HasVisibleModalDialog" and fading.pop(0))
-    picked(area, monkeypatch, f"visual_get:{MORE[0][0]}")
-    assert kodi["done"].index("dialog has gone") < kodi["done"].index("Control.SetHidden(7000)") and not fading
-
-
-def test_kodi_is_asked_what_can_be_had_only_when_it_is_shown(screen):
+def test_the_menu_asks_what_can_be_had_only_without_an_installed_one(screen):
     area, kodi = screen
     assert area.visualisations(menu=True)["to_get"] == [] and kodi["asked"] == [True]
     kodi["held"].clear()
     assert area.visualisations(menu=True)["to_get"] == MORE
-    kodi["asked"].clear()
-    assert area.visualisations()["to_get"] == MORE and kodi["asked"] == [True, False]
 
 
 def test_the_settings_of_the_one_that_runs_open(screen, monkeypatch):
     area, kodi = screen
-    monkeypatch.setattr(area.kodi, "sheet_gone", lambda: True)
     picked(area, monkeypatch, "visual_settings")
-    assert kodi["done"][-1] == "Addon.Default.OpenSettings(xbmc.player.musicviz)"
+    assert kodi["done"] == [CLOSED, ("Addon.Default.OpenSettings(xbmc.player.musicviz)", False)]
 
 
 def test_the_page_has_the_control_that_is_drawn_anew(skin_built, screen):

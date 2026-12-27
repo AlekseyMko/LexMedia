@@ -1572,7 +1572,8 @@ def playing_folder():
 
 
 def visual_addons(**asked):
-    return kodi.call("Addons.GetAddons", {"type": VISUAL_TYPE, "properties": ["name", "path"], **asked}).get("addons", [])
+    found = kodi.call("Addons.GetAddons", {"type": VISUAL_TYPE, "properties": ["name", "path"], **asked}).get("addons", [])
+    return sorted(found, key=lambda one: one["name"].casefold())
 
 
 def visualisations(menu=False):
@@ -1582,8 +1583,8 @@ def visualisations(menu=False):
     to_get = [] if menu and addons else visual_addons(installed=False)
     current = visual_set()
     path = next((one["path"] for one in addons if one["addonid"] == current), "")
-    held, to_get = (sorted(((one["addonid"], one["name"]) for one in found), key=lambda one: one[1].casefold()) for found in (addons, to_get))
-    return {"title": xbmc.getLocalizedString(250), "current": current if path else "", "held": held, "more": xbmc.getLocalizedString(21452), "to_get": to_get,
+    return {"title": xbmc.getLocalizedString(250), "current": current if path else "", "held": [(one["addonid"], one["name"]) for one in addons],
+            "more": xbmc.getLocalizedString(21452), "to_get": [(one["addonid"], one["name"]) for one in to_get],
             "configure": xbmc.getLocalizedString(24020) if path and xbmcvfs.exists(music.slash(path) + "resources/settings.xml") else ""}
 
 
@@ -1592,20 +1593,19 @@ def visual_set():
 
 
 def get_visual(addon):
-    """Kodi asks whether to install it and comes back when it is there, with its dialog still fading out."""
+    """Kodi asks whether to install it and comes back when it is there."""
     if kodi.sheet_gone():
         xbmc.executebuiltin(f"InstallAddon({addon})", True)
-        if any(one["addonid"] == addon for one in visual_addons(enabled=True)):
-            kodi.wait_for(lambda: not xbmc.getCondVisibility("System.HasVisibleModalDialog"))
+        if xbmc.getCondVisibility(f"System.AddonIsEnabled({addon})"):
             show_visual(addon)
 
 
 def show_visual(addon):
     """Kodi goes on drawing the old one when another is chosen. Hidden and shown again, the control on the page takes what is set, and one that runs would
-    begin anew."""
+    begin anew. Both builtins go to a dialog that is still fading out."""
     if addon == visual_set():
         return
-    kodi.sheet_gone()
+    kodi.wait_for(lambda: not xbmc.getCondVisibility("System.HasVisibleModalDialog"))
     kodi.call("Settings.SetSettingValue", {"setting": VISUAL, "value": addon})
     kodi.save_kodi()
     for step in ("SetHidden", "SetVisible"):
