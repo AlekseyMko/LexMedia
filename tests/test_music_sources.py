@@ -31,6 +31,8 @@ def test_folders_page_expands_only_configured_local_roots_via_kodi(music_area, m
     }
 
     def call(method, params):
+        if method == "AudioLibrary.GetSongs":
+            return {}
         assert method == "Files.GetDirectory"
         assert params["media"] == "music"
         calls.append(params["directory"])
@@ -119,6 +121,8 @@ def test_folders_are_sorted_by_name_or_by_the_date_kodi_gives(music_area, monkey
     dates = {"Brook/": "2026-03-01 10:00:00", "Cedar/": "2025-12-31 23:59:59", "Autumn/": "2026-03-01 10:00:00", "1.mp3": "2024-01-01 00:00:00", "2.mp3": "2026-04-01 00:00:00", "cover.jpg": "2026-05-01 00:00:00"}
 
     def call(method, params):
+        if method == "AudioLibrary.GetSongs":
+            return {}
         assert method == "Files.GetDirectory" and params["directory"] == "/music/"
         found = [{"file": f"/music/{name}", "filetype": "directory" if name.endswith("/") else "file", "lastmodified": date} for name, date in dates.items()]
         return {"files": [{field: value for field, value in entry.items() if field in ("file", "filetype", *params["properties"])} for entry in found]}

@@ -36,5 +36,5 @@ def textures():
 def shape_textures(px):
     return {"mask_mini": shapes.rounded(px(44), px(44), px(8)), "mask_head": shapes.rounded(px(COVER.size), px(COVER.size), px(16)), "mask_info": shapes.rounded(px(240), px(240), px(16)),
             "mask_now": shapes.rounded(px(NOW_COVER), px(NOW_COVER), px(16)), "mask_now_paused": shapes.rounded(px(NOW_COVER), px(NOW_COVER), px(28)),
-            "box4": shapes.rounded(px(20), px(20), px(4)), "bar": shapes.rounded(px(BAR), px(BARS), px(2)),
+            "box4": shapes.rounded(px(20), px(20), px(4)), "mask_quarter": shapes.rounded(px(80), px(80), px(6)), "bar": shapes.rounded(px(BAR), px(BARS), px(2)),
             "knob14": shapes.rounded(px(14), px(14), px(7))}

@@ -1,0 +1,1 @@
+- A folder in Music without a picture of its own shows the covers of up to four albums in it, and a folder with one album shows its cover. The page of a folder with several albums has the same four at the top.

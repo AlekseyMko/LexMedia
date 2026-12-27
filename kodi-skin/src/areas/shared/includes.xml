@@ -173,6 +173,47 @@
 		<value>$INFO[ListItem.Icon]</value>
 	</variable>
 
+	<repeat name,side,told,mask="music_quarters()">
+	<set name="q" value="quarter(side,side)[0]"/>
+	<include name="LM_Quarters_[[name]]">
+		<description>A folder of music without a picture of its own: covers of four of its albums, or icons in their place. It hides the icon below it, and a picture of the folder lies over it.</description>
+		<control type="group">
+			<visible>!String.IsEmpty([[told.format(1)]])</visible>
+			<control type="image">
+				<width>{{side}}</width>
+				<height>{{side}}</height>
+				<texture colordiffuse="lm_surfaceHigh">lexmedia/xml/[[mask]].png</texture>
+			</control>
+			<repeat info,x,y,icon="quarters(side,side,('song','folder'),told)">
+			<control type="group">
+				<left>{{x}}</left>
+				<top>{{y}}</top>
+				<control type="image">
+					<width>{{q}}</width>
+					<height>{{q}}</height>
+					<texture colordiffuse="lm_surfaceHighest">lexmedia/xml/mask_quarter.png</texture>
+				</control>
+				<control type="image">
+					<left>{{q/3}}</left>
+					<top>{{q/3}}</top>
+					<width>{{q/3}}</width>
+					<height>{{q/3}}</height>
+					<texture colordiffuse="lm_textMuted">$INFO[[[info]],lexmedia/quarter_,.png]</texture>
+					<visible>[[icon]]</visible>
+				</control>
+				<control type="image">
+					<width>{{q}}</width>
+					<height>{{q}}</height>
+					<aspectratio scalediffuse="false">scale</aspectratio>
+					<texture background="true" diffuse="lexmedia/xml/mask_quarter.png">$INFO[[[info]]]</texture>
+					<visible>!String.IsEmpty([[info]]) + ![ [[icon]] ]</visible>
+				</control>
+			</control>
+			</repeat>
+		</control>
+	</include>
+	</repeat>
+
 	<repeat shape,art,kind="('wide','LM_WideArt','video'),('poster','LM_PosterArt','video'),('square','LM_SquareArt','music')">
 	<repeat d="1..5">
 	<set name="w" value="size(shape,d)[0]"/><set name="h" value="size(shape,d)[1]"/>
@@ -195,6 +236,9 @@
 					<texture colordiffuse="lm_textMuted">[["$VAR[LM_PlaceholderMusic]" if shape == "square" else "$VAR[LM_PlaceholderVideo]"]]</texture>
 					<visible>String.IsEmpty(ListItem.Art([["thumb" if shape == "square" else "poster" if shape == "poster" else "fanart"]]))[[' | ListItem.IsParentFolder' if shape == 'square' else '']]</visible>
 				</control>
+				<repeat f="(1,) if shape == 'square' else ()">
+				<include>LM_Quarters_square_[[d]]</include>
+				</repeat>
 				<control type="image">
 					<width>{{w}}</width>
 					<height>{{h}}</height>

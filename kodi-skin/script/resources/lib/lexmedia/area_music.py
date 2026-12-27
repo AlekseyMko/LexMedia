@@ -13,7 +13,7 @@ import xbmc
 import xbmcgui
 import xbmcvfs
 
-from . import area_library, category_paths, kodi, library_folders, music, playback, profile_files, queue, startup, tag_music, video_sleep, wrap
+from . import area_library, category_paths, folders, kodi, library_folders, music, playback, profile_files, queue, startup, tag_music, video_sleep, wrap
 from .text import quoted
 
 PLAYER = 0
@@ -135,23 +135,43 @@ def native_root_tiles(roots):
             rows.append(native_folder_tile(root))
             continue
         parent = os.path.normpath(root)
-        folders, tracks = [], []
+        inner, tracks = [], []
         for entry in native_music_files(music.slash(root), ["art", "thumbnail", "lastmodified"]):
             path = entry.get("file", "").rstrip("/\\")
             if (not path or os.path.dirname(path) != parent or path != os.path.normpath(path)
                     or os.path.basename(path).startswith(".")):
                 continue
             if entry.get("filetype") == "directory":
-                folders.append(native_folder_tile(path, entry))
+                inner.append(native_folder_tile(path, entry))
             elif entry.get("filetype") == "file" and music.is_audio(path):
                 tracks.append(entry)
         if tracks:
             newest = max(track.get("lastmodified", "") for track in tracks)
-            rows.append(native_folder_tile(root, {**tracks[0], "lastmodified": newest}, "" if folders else music.counted(len(tracks), say(), "tracks")))
-        elif not folders:
+            rows.append(native_folder_tile(root, {**tracks[0], "lastmodified": newest}, "" if inner else music.counted(len(tracks), say(), "tracks")))
+        elif not inner:
             rows.append(native_folder_tile(root))
-        rows.extend(folders)
+        rows.extend(inner)
     return sorted(rows, key=lambda row: row["label"].casefold())
+
+
+def folder_covers(places, **asked):
+    """{address of a folder: its `cover` when it holds one album, else its `quarters`}, from Kodi's library. One question for all songs takes Kodi as long as
+    one for each of three folders. What it does not know stays out."""
+    below = folders.albums_below(places, (song for answer in tag_music.song_blocks(kodi.call, ["file", "albumid"], **asked) for song in answer.get("songs", [])))
+    if not any(below.values()):
+        return {}
+    pictures = {album["albumid"]: album["thumbnail"] for album in kodi.call("AudioLibrary.GetAlbums", {"properties": ["thumbnail"]}).get("albums", [])}
+    blank = {album for albums in below.values() if sum(bool(pictures.get(album)) for album in albums) < folders.QUARTERS
+             for album in [album for album in albums if not pictures.get(album)][:folders.QUARTERS]}
+    pictures.update(album_pictures(dict.fromkeys(sorted(blank), "")))
+    return {place: {"cover": pictures[albums[0]]} if len(albums) == 1 and pictures.get(albums[0]) else {"quarters": folders.album_quarters(albums, pictures)}
+            for place, albums in below.items() if albums}
+
+
+def with_covers(tiles):
+    blank = [tile["path"] for tile in tiles if not tile["cover"]]
+    found = folder_covers(blank) if blank else {}
+    return [{**tile, **found.get(tile["path"], {})} for tile in tiles]
 
 
 def album_card(tile, order, density, face):
@@ -162,6 +182,8 @@ def album_card(tile, order, density, face):
     item.setProperty("title", "[CR]".join(lines))
     item.setProperty("two", "true" if len(lines) > 1 else "")
     item.setProperty("order", order)
+    for number, quarter in enumerate(tile.get("quarters") or (), 1):
+        item.setProperty(f"q{number}", quarter)
     if tile.get("tag_path"):
         item.setProperty("tag_path", tile["tag_path"])
     elif tile.get("more"):
@@ -195,7 +217,7 @@ def albums_page(options):
     warn_unreachable()
     rows, density, face = [], int(label("Skin.String(density)") or 1), wrap.faces()["Regular"]
     order = options.get("sort") or label("Skin.String(music_sort)")
-    for tile in music.arranged(native_root_tiles(music_roots()), *music.sort_of(order)):
+    for tile in with_covers(music.arranged(native_root_tiles(music_roots()), *music.sort_of(order))):
         rows.append(album_card(tile, order, density, face))
     return rows
 
@@ -587,7 +609,7 @@ def channel(name):
 
 def start_page(path, title, station=""):
     """The head of a page that opens has its title at once; what is read from the rows follows."""
-    tell(page_path=path, page_title=title, page_station=station, page_facts="", page_artist="", page_cover="", page_covers="", page_text="", page_songs="")
+    tell(page_path=path, page_title=title, page_station=station, page_facts="", page_artist="", page_cover="", page_covers="", page_text="", page_songs="", page_q1="", page_q2="", page_q3="", page_q4="")
 
 
 def folder_picture(folder):
@@ -702,6 +724,10 @@ def write_head():
         cover = next(filter(None, (label(f"{at}.Art(thumb)") for at, *_ in audio_rows())), "")
         if label("Container.FolderPath") == path:
             tell(page_cover=cover)
+    elif native_page and not station and not cover:
+        quarters = folder_covers([path], filter=category_paths.path_rule("startswith", path)).get(path, {}).get("quarters", ())
+        if label("Container.FolderPath") == path:
+            tell(**{f"page_q{number}": quarter for number, quarter in enumerate(quarters, 1)})
 
 
 def restore(owner=""):
@@ -842,8 +868,8 @@ def queue_items(files, numbers=()):
     # Kodi adds both a library song and a raw item for an indexed file through Playlist.Add.
     by_path, wanted, known = {}, {os.path.normpath(file) for file in files}, set()
     if files and xbmc.getCondVisibility("Library.HasContent(music)"):
-        folders = tag_music.folders_of(files)
-        asked = {"filter": {"field": "path", "operator": "is", "value": sorted(folders)}} if len(folders) <= FEW_FOLDERS else {}
+        places = tag_music.folders_of(files)
+        asked = {"filter": {"field": "path", "operator": "is", "value": sorted(places)}} if len(places) <= FEW_FOLDERS else {}
         for answer in tag_music.song_blocks(kodi.call, ["file"], **asked):
             for song in answer.get("songs", []):
                 path = os.path.normpath(song["file"])

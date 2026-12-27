@@ -667,6 +667,7 @@
 		<visible>![$EXP[lm_nothing_to_play]]</visible>
 		<include content="LM_Cover">
 			<param name="icon">$VAR[LM_HeadPlaceholder]</param>
+			<include>LM_Quarters_head</include>
 			<repeat id,ratio,when="(5092,'scale','!'),(5091,'keep','')">
 			<control type="image" id="[[id]]">
 				<width>{{COVER.size}}</width>

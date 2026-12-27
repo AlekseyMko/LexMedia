@@ -7,7 +7,7 @@ from lexmedia import letters
 
 from .. import shapes
 from ..layout import CAPTIONS, CONTENT, FOCUS_ROOM, GUTTER, MINI_HEIGHT, SCREEN, growth, size
-from .shared import ARROW, LIBRARY_ICONS, Back, Button, Chip, Head, always, order_of
+from .shared import ARROW, LIBRARY_ICONS, QUARTER_ICONS, Back, Button, Chip, Head, always, order_of, quarter
 
 COLUMNS = {1: 6, 2: 4, 3: 4, 4: 4, 5: 3}
 RAIL = 40
@@ -25,8 +25,6 @@ ABOVE = {(columns, column): chip for columns, chips in ((6, (301, 303, 304, 305,
          for column, chip in enumerate(chips)}  # the control of the header that stands over a column of the grid
 SEASONS = 30
 RESULTS = 48
-QUARTER_GAP = 6  # between the four quarters of a folder's card and around them
-QUARTER_ICONS = {"movie": "Movie", "tvshow": "Tv", "folder": "Folder"}  # what the helper calls a quarter without a picture: its icon
 
 FONTS = {"lm_card": ("titleSmall", 1.015, {"line": 30}), "lm_text": ("bodyMedium", 1.032, {"line": 30}),
          "lm_small": ("bodySmall", 1.06, {"line": 24}), "lm_strong": ("labelLarge", 1.013, {"drawn": "Bold"}),
@@ -45,22 +43,6 @@ def grid_card(density, rail, lettered=False):
     filter_height = LETTER_FILTER_HEIGHT if lettered else 0
     width = min(card(density, rail)[0], (SCREEN[1] - MINI_HEIGHT - 68 - CAPTIONS - FOCUS_ROOM - 2 - filter_height) / 1.5)
     return width, width * 1.5
-
-
-def quarter(width, height):
-    """(width, height) of a quarter of the card of a folder."""
-    return (width - 3 * QUARTER_GAP) / 2, (height - 3 * QUARTER_GAP) / 2
-
-
-def quarters(width, height):
-    """(property, left, top, when it names an icon) of the four in the order the helper fills them: along the rows."""
-    wide, tall = quarter(width, height)
-    found = []
-    for number in range(4):
-        info = f"ListItem.Property(q{number + 1})"
-        found.append((info, QUARTER_GAP + number % 2 * (wide + QUARTER_GAP), QUARTER_GAP + number // 2 * (tall + QUARTER_GAP),
-                      " | ".join(f"String.IsEqual({info},{word})" for word in QUARTER_ICONS)))
-    return found
 
 
 def row_step(density, height):
@@ -259,7 +241,7 @@ NAMES = {"HERO_TOP": HERO_TOP, "CLOCK_MENU": CLOCK_MENU, "UNDER_HEADER": UNDER_H
          "DESCENDING": any_library("String.IsEqual(Skin.String(order_%s),descending)"),
          "HOLDS_NOTHING": any_library("String.IsEmpty(Window(home).Property(lm.held.%s))"),
          "FILTERED": any_library("!String.IsEmpty(Window(home).Property(lm.filters.%s))"),
-         "sorted_by": sorted_by, "one_line": one_line, "dense": dense, "card": card, "grid_card": grid_card, "quarter": quarter, "quarters": quarters,"step": step, "grid_step": grid_step, "grid_slide": grid_slide, "face": face, "growth_of": growth, "COLUMNS": COLUMNS, "TITLE_LINES": TITLE_LINES, "PLOT_LINES": PLOT_LINES,
+         "sorted_by": sorted_by, "one_line": one_line, "dense": dense, "card": card, "grid_card": grid_card, "step": step, "grid_step": grid_step, "grid_slide": grid_slide, "face": face, "growth_of": growth, "COLUMNS": COLUMNS, "TITLE_LINES": TITLE_LINES, "PLOT_LINES": PLOT_LINES,
          "LIST_ROW_PITCH": LIST_ROW_PITCH, "LIST_ROW_TOP": LIST_ROW_TOP, "LIST_ROW_HEIGHT": LIST_ROW_HEIGHT, "LETTER_FILTER_HEIGHT": LETTER_FILTER_HEIGHT,
          "LETTERS": tuple(letters.BAR), "LIBRARIES": LIBRARIES, "SORTS": SORTS, "ABOVE": ABOVE, "TABS": TABS, "SEASONS": SEASONS,
          "RESULTS": RESULTS, "RAIL": RAIL, "ENDS": {0: "", 1: "_rail"}}
