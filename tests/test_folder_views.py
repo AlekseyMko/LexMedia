@@ -23,8 +23,8 @@ TAB = {"Skin.String(library_tab)": "folders"}
 INSIDE = {**TAB, "lm.folder.at": "smb%253A%252F%252Fnas%252FFilms%252F", "lm.folder.name": "Films"}
 FILLED, LOADS, TOP = "Integer.IsGreater(Container(50).NumItems,0)", "Container(50).IsUpdating", "Container(50).Row(0)"
 ROWS, FIRST_ROW = "Integer.IsGreater(Container(55).NumItems,0)", "Integer.IsEqual(Container(55).CurrentItem,1)"
-TILES_BUTTON, TREE_BUTTON, SHUFFLE, DOTS, ARROW, PILL = "311", "312", "306", "307", "9980", "5290"
-FOLDER_PLAY, FOLDER_SHUFFLE, FOLDER_DOTS = "313", "314", "315"
+TILES_BUTTON, TREE_BUTTON, SHUFFLE, REFRESH, DOTS, ARROW, PILL = "311", "312", "306", "317", "307", "9980", "5290"
+FOLDER_PLAY, FOLDER_SHUFFLE, FOLDER_REFRESH, FOLDER_DOTS = "313", "314", "316", "315"
 UP = "NotifyAll(script.lexmedia,folder_up)"
 OTHER_TABS = ("", "recommended", "collections", "playlists", "genres")
 
@@ -116,17 +116,17 @@ def test_the_header_of_the_tab_has_the_two_chips_and_the_two_views(opened, facts
     while walk.key("onright").at != row[-1]:
         assert seen(walk)
         row.append(walk.at)
-    assert row == ["302", TILES_BUTTON, TREE_BUTTON, SHUFFLE, DOTS, PILL]
+    assert row == ["302", TILES_BUTTON, TREE_BUTTON, SHUFFLE, REFRESH, DOTS, PILL]
     back = [walk.at]
     while not walk.key("onleft").at.startswith("90"):
         back.append(walk.at)
-    assert back[:5] == row[:0:-1] and not walk.refused
+    assert back[:6] == row[:0:-1] and not walk.refused
 
 
 @pytest.mark.parametrize("tab", OTHER_TABS)
 def test_no_other_tab_has_the_views(opened, tab):
     walk = opened({"Skin.String(library_tab)": tab}, FILLED)
-    assert shown_buttons(walk, TILES_BUTTON, TREE_BUTTON, SHUFFLE, DOTS) == [SHUFFLE, DOTS]
+    assert shown_buttons(walk, TILES_BUTTON, TREE_BUTTON, SHUFFLE, REFRESH, DOTS) == [SHUFFLE, REFRESH, DOTS]
     assert walk.point("302") and walk.key("onright").at in ("303", SHUFFLE)
     walk.point(SHUFFLE).key("onleft")
     assert walk.at not in (TILES_BUTTON, TREE_BUTTON) and seen(walk)
@@ -309,14 +309,14 @@ def test_the_quarters_follow_the_card_and_lie_under_its_ring_and_its_title(cards
 
 def test_a_folder_has_a_header_of_its_own(opened):
     walk = opened(INSIDE, FILLED)
-    assert not shown_buttons(walk, "301", "302", TILES_BUTTON, TREE_BUTTON, SHUFFLE, DOTS)
+    assert not shown_buttons(walk, "301", "302", TILES_BUTTON, TREE_BUTTON, SHUFFLE, REFRESH, DOTS)
     name, = (one for one in walk.root.iter("control") if one.findtext("font") == "lm_page_name" and walk.shown(one))
     assert walk.value(name.findtext("label")) == "Films"
     walk.point(ARROW)
     row = [walk.at]
     while walk.key("onright").at != row[-1]:
         row.append(walk.at)
-    assert row == [ARROW, FOLDER_PLAY, FOLDER_SHUFFLE, FOLDER_DOTS, PILL] and not walk.refused
+    assert row == [ARROW, FOLDER_PLAY, FOLDER_SHUFFLE, FOLDER_REFRESH, FOLDER_DOTS, PILL] and not walk.refused
     clicks = {number: opened(INSIDE, FILLED).click(number) for number in row[:-1]}
     assert clicks[ARROW].done == [UP]
     assert clicks[FOLDER_PLAY].done == ["NotifyAll(script.lexmedia,folder_play|ordered)"] and clicks[FOLDER_SHUFFLE].done == ["NotifyAll(script.lexmedia,folder_play|shuffled)"]
@@ -339,7 +339,7 @@ def test_the_ways_between_the_tiles_and_the_header(opened, held, head):
     assert walk.key("ondown").at == "50" and seen(walk)
     assert opened(held, FILLED).point("50").key("onleft").at.startswith("90")
     assert opened(held, FILLED).point("50").key("onright").at == "50"
-    buttons = (TILES_BUTTON, TREE_BUTTON, SHUFFLE, DOTS, PILL) if held is TAB else (FOLDER_PLAY, FOLDER_SHUFFLE, FOLDER_DOTS, PILL)
+    buttons = (TILES_BUTTON, TREE_BUTTON, SHUFFLE, REFRESH, DOTS, PILL) if held is TAB else (FOLDER_PLAY, FOLDER_SHUFFLE, FOLDER_REFRESH, FOLDER_DOTS, PILL)
     for number in (head, *buttons):
         assert opened(held, FILLED).point(number).key("ondown").at == "50"
 
@@ -353,7 +353,7 @@ def test_the_tiles_and_the_bar(opened, held):
 def test_the_ways_between_the_tree_and_the_header(opened):
     walk = opened(TAB, TREE, ROWS, FIRST_ROW).point("55")
     assert walk.key("onup").at == "302" and seen(walk)
-    for number in ("302", TILES_BUTTON, TREE_BUTTON, SHUFFLE, DOTS, PILL):
+    for number in ("302", TILES_BUTTON, TREE_BUTTON, SHUFFLE, REFRESH, DOTS, PILL):
         assert opened(TAB, TREE, ROWS).point(number).key("ondown").at == "55"
 
 
@@ -420,14 +420,14 @@ def moved(walk, timers):
     return walk
 
 
-@pytest.mark.parametrize("number", ["301", "302", TILES_BUTTON, TREE_BUTTON, SHUFFLE, DOTS])
+@pytest.mark.parametrize("number", ["301", "302", TILES_BUTTON, TREE_BUTTON, SHUFFLE, REFRESH, DOTS])
 def test_the_focus_goes_from_the_chips_to_the_arrow_when_a_folder_opens(opened, timers, number):
     walk = opened(TAB, FILLED).point(number)
     walk.properties |= INSIDE
     assert moved(walk, timers).at == ARROW and seen(walk) and not walk.refused
 
 
-@pytest.mark.parametrize("number", [ARROW, FOLDER_PLAY, FOLDER_SHUFFLE, FOLDER_DOTS])
+@pytest.mark.parametrize("number", [ARROW, FOLDER_PLAY, FOLDER_SHUFFLE, FOLDER_REFRESH, FOLDER_DOTS])
 @pytest.mark.parametrize("facts, at", [((FILLED,), "50"), ((LOADS,), "50"), ((), "302")])
 def test_the_focus_goes_from_the_arrow_to_the_tiles_on_the_first_level(opened, timers, number, facts, at):
     walk = opened(INSIDE, *facts).point(number)

@@ -2356,8 +2356,7 @@ def pick(value=""):
      "sleep": lambda: sleep_timer(value), "page": lambda: open_station(name),
      "folder": lambda: open_folder(music.slash(playing_folder())),
      "info": song_info, "queue": lambda: queue_choice(value), "visual": lambda: show_visual(value), "visual_settings": visual_settings,
-     "station": lambda: choose_station_folder(name) if value == "folder" else forget_station_folder(name),
-     "refresh": refresh}[what]()
+     "station": lambda: choose_station_folder(name) if value == "folder" else forget_station_folder(name)}[what]()
 
 
 def visual_settings():
@@ -2380,7 +2379,7 @@ def song_info():
     xbmcgui.Dialog().info(song)
 
 
-def refresh():
+def refresh(value=""):
     """Kodi scans the music folders; a grouped list is filled anew once the scan is over, any other list at once."""
     path = label("Container.FolderPath")
     tagged = tag_music.options(path).get("group") in tag_music.GROUPS
@@ -2771,7 +2770,7 @@ def switch(name):
 COMMANDS = {"music_restore": restore, "folder_covers": cover_folders, "radio": radio, "switch": switch, "radio_sort_apply": radio_sort_apply,"music_page": page, "music_play": play, "music_all": play_all, "music_shuffle": shuffle, "music_listen": listen, "music_about": about,
             "music_sheet": open_sheet, "music_menu": open_menu, "music_pick": pick, "music_now": now, "music_keep": keep,
             "radio_view": radio_view, "radio_back": radio_back, "radio_preview": radio_preview,
-            "music_tab_sync": music_tab_sync, "music_wait": music_wait, "sleep_end": sleep_end,
+            "music_refresh": refresh, "music_tab_sync": music_tab_sync,"music_wait": music_wait, "sleep_end": sleep_end,
             "music_close": close, "music_resume": resume, "music_repeat": repeat, "music_station": keep_station,
             "queue_clear": queue_clear, "queue_move": move_row, "queue_remove": queue_remove, "music_park": park_last, "music_ok": ok, "music_back": music_back,
             "queue_select": queue_select, "music_resume_waiting": resume_waiting, "music_folder_play": play_folder,

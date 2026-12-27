@@ -16,7 +16,7 @@ import xbmc
 import xbmcgui
 import xbmcvfs
 
-from . import area_home, category_paths, continue_watching, folders, kodi, library, library_folders, menu, music, music_names, panel, playlists, queue, search, tag_music, titles, tree, wrap
+from . import area_home, category_paths, continue_watching, folders, kodi, library, library_folders, menu, music, music_names, panel, playlists, queue, search, tag_music, titles, tree, video_scan, wrap
 from .category_paths import file_folder, file_name, first_file, normalized_path
 from .profile_files import replace_contents
 from .text import natural, quoted, without_prefix
@@ -2774,7 +2774,7 @@ def season_card(chip):
 
 COMMANDS = {"context_ok": context_ok, "season_card": season_card, "season_step": season_step, "ok": ok, "episode_ok": episode_ok, "episode_hold": episode_hold, "play_page": play_page, "opened": opened, "page_done": page_done, "page_restore": page_restore, "genre": genre, "genres": genres, "sort": sort, "order": order, "filters": filters,
             "shuffle": shuffle, "open": open_page, "person": lambda name, role="": open_page("person", name, role), "back": back, "describe_again": describe_again,
-            "play": play, "menu": menu_command, "episode_menu": episode_menu, "watched": watched, "lines": two_lines, "instead": instead, "info": info, "library": open_library, "switch_library": switch_library,
+            "play": play, "menu": menu_command, "episode_menu": episode_menu, "watched": watched, "lines": two_lines, "instead": instead, "info": info, "library": open_library, "library_refresh": lambda _="": video_scan.scan(current_library()), "switch_library": switch_library,
             "find": find, "music_names": build_names, "only": only, "result": result, "clear": clear, "tree": show_tree, "tree_ok": tree_ok, "tree_play": tree_play, "grouping": grouping, "library_view": library_view,
             "folder_ok": folder_ok, "folder_up": folder_up, "folder_play": folder_play, "folder_view": folder_view,
             "playlists_tab": playlists_tab, "playlist_open": playlist_open, "playlist_play": playlist_play, "playlist_shuffle": playlist_shuffle,

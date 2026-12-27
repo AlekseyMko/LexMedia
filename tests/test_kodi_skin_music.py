@@ -80,10 +80,9 @@ def test_sheets_mark_what_is_chosen():
     assert [music.sheet("now", music.texts(code))[1][1]["label"] for code in ("en", "de")] == ["Track information", "Track-Informationen"]
 
 
-def test_music_more_offers_refresh_then_localized_manage_libraries():
+def test_music_more_offers_localized_manage_libraries():
     _, rows = music.sheet("more", RU, manage="Управление библиотеками")
-    assert [row["label"] for row in rows] == ["Обновить", "Управление библиотеками"]
-    assert [row["choice"] for row in rows] == ["refresh", "run:NotifyAll(script.lexmedia,manage_libraries)"]
+    assert [(row["label"], row["choice"]) for row in rows] == [("Управление библиотеками", "run:NotifyAll(script.lexmedia,manage_libraries)")]
 
 
 def test_every_text_exists_in_both_languages():

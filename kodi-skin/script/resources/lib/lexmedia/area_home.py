@@ -6,7 +6,7 @@ from pathlib import Path
 import xbmc
 import xbmcvfs
 
-from . import area_music, backdrops, continue_watching, kodi, library, library_folders
+from . import area_music, backdrops, continue_watching, kodi, library, library_folders, video_scan
 
 BACKDROPS = "special://profile/addon_data/script.lexmedia/backdrops/"
 ALBUM_BACKDROPS = BACKDROPS + "albums/"
@@ -29,8 +29,7 @@ def show_row(name, rows):
 
 def scan_library():
     """The service hears the end of each scan and calls refresh("scanned") or music_scanned()."""
-    if not xbmc.getCondVisibility("Library.IsScanningVideo"):
-        xbmc.executebuiltin("UpdateLibrary(video)")
+    video_scan.scan()
     if not xbmc.getCondVisibility("Skin.HasSetting(hide_music)"):
         area_music.scan()
 
@@ -39,8 +38,7 @@ def tell_titles():
     """How many titles each library holds. Kodi refreshes only a list that has items, so the skin asks again for an empty one when this has changed."""
     home, selections = kodi.home(), library_folders.load()
     for name in library.LIBRARIES:
-        method, asked, _ = library.question(name, [], selections=selections)
-        total = kodi.call(method, {**asked, "limits": {"start": 0, "end": 1}}).get("limits", {}).get("total") or ""
+        total = library.held(kodi.call, name, selections) or ""
         if str(total) != home.getProperty(f"lm.held.{name}").partition("-")[0]:
             home.setProperty(f"lm.held.{name}", f"{total}-{time.time()}" if total else "")
 
@@ -130,4 +128,4 @@ def refresh(what=""):
 
 
 PAGES = {}
-COMMANDS = {"refresh": refresh, "music_scanned": music_scanned}
+COMMANDS = {"refresh": refresh, "music_scanned": music_scanned, "videos_scanned": video_scan.scanned}

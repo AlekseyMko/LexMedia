@@ -224,10 +224,7 @@ def sheet(kind, say, sort="", station="", asleep=0, hidden=lambda flag: False, a
                            [row(say["album"], "Album", "folder"), row(say["file"], "Info", "info")]), *visual, row(say["timer"], "Timer", "open:sleep")]
     if kind == "track":
         return "", [row(say["play"], "PlayArrow", "queue:play"), *queue]
-    rows = [*(queue if tracks else []), row(say["refresh"], "Refresh", "refresh")]
-    if kind == "more":
-        rows.append(row(manage, "Edit", "run:NotifyAll(script.lexmedia,manage_libraries)"))
-    return "", rows
+    return "", [*(queue if tracks else []), row(manage, "Edit", "run:NotifyAll(script.lexmedia,manage_libraries)")]
 
 
 def blurred(data, width=64, height=36, opacity=0.22):

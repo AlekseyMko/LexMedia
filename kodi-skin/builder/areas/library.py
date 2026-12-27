@@ -287,6 +287,8 @@ BELOW_RADIO = "SetFocus($VAR[LM_RadioBelow])"
 TO_SHEET = "ActivateWindow(1142)"
 SORTABLE_VIDEO = "$EXP[lm_tab_browse] + $EXP[lm_not_grouped]"
 BY_DATE = "String.StartsWith(Skin.String(music_sort),date)"
+SCANS = "Window(home).Property(lm.scan)"  # the libraries that wait for a scan, the one that has it first; without them it is somebody else's, of everything
+REFRESHING = f"{any_library(f'String.Contains({SCANS},%s)')} | String.Contains({SCANS},all) | [Library.IsScanningVideo + String.IsEmpty({SCANS})]"
 HEADS = {
     "video": Head(group=310, default=302, below=BELOW_VIDEO, remember_bar="$EXP[lm_header_to_bar]",
                   sets=always(Chip(301, "icon", "$VAR[LM_LibraryName]", PICKER, "$VAR[LM_LibraryIcon]", then=TO_SHEET),
@@ -294,14 +296,16 @@ HEADS = {
                               Chip(303, "icon", "$VAR[LM_FilterName]", "LexMedia(filters)", "lexmedia/icons/FilterAlt.png", SORTABLE_VIDEO, "$VAR[LM_FilterTint]"),
                               Chip(304, "icon", "$VAR[LM_SortName]", "SetProperty(lm.sheet,sort,home)", "$VAR[LM_SortIcon]", SORTABLE_VIDEO, then=TO_SHEET),
                               Chip(305, "icon", "$VAR[LM_GroupingName]", "SetProperty(lm.sheet,grouping,home)", "lexmedia/icons/Category.png", "$EXP[lm_tab_browse]", then=TO_SHEET)),
-                  beside_chips=2,
+                  beside_chips=3,
                   buttons=(Button(311, "Dashboard", "LexMedia(folder_view,tiles)", rest="$VAR[LM_FolderTint_311]", shown="$EXP[lm_tab_folders]"),
                            Button(312, "SetListAll", "LexMedia(folder_view,tree)", rest="$VAR[LM_FolderTint_312]", shown="$EXP[lm_tab_folders]"),
                            Button(306, "Shuffle", "LexMedia(shuffle,library)"),
+                           Button(317, "Refresh", "LexMedia(library_refresh)", busy=REFRESHING),
                            Button(307, "MoreVert", "SetProperty(lm.sheet,more,home)", TO_SHEET))),
     "video_folder": Head(name="$INFO[Window(home).Property(lm.folder.name)]", back=Back(click="SetFocus($VAR[LM_FolderWait])", then="LexMedia(folder_up)"),
                          below=BELOW_VIDEO, remember_bar="$EXP[lm_header_to_bar]",
                          buttons=(Button(313, "PlayArrow", "LexMedia(folder_play,ordered)"), Button(314, "Shuffle", "LexMedia(folder_play,shuffled)"),
+                                  Button(316, "Refresh", "LexMedia(library_refresh)", busy=REFRESHING),
                                   Button(315, "MoreVert", "SetProperty(lm.sheet,more,home)", TO_SHEET))),
     "music": Head(group=519, default=512, below=BELOW_MUSIC, remember_bar="$EXP[lm_bar] + $EXP[lm_music_tree_bare]",
                   sets=always(Chip(511, "icon", "$LOCALIZE[31412]", "LexMedia(music_sheet,library)", "lexmedia/icons/MusicNote.png"),
@@ -310,7 +314,8 @@ HEADS = {
                               Chip(510, "icon", "$LOCALIZE[31402]", "LexMedia(music_sheet,sort)", "$VAR[LM_MusicSortIcon]", f"{BY_DATE} + ![$EXP[lm_music_plist]]")),
                   buttons=(Button(516, "Dashboard", "LexMedia(music_view,tiles)", rest="$VAR[LM_MusicTint_516]", shown="$EXP[lm_music_folders]"),
                            Button(517, "SetListAll", "LexMedia(music_view,tree)", rest="$VAR[LM_MusicTint_517]", shown="$EXP[lm_music_folders]"),
-                           Button(514, "Shuffle", "LexMedia(music_all)"), Button(515, "MoreVert", "LexMedia(music_sheet,more)"))),
+                           Button(514, "Shuffle", "LexMedia(music_all)"),
+                           Button(518, "Refresh", "LexMedia(music_refresh)", busy="Library.IsScanningMusic"), Button(515, "MoreVert", "LexMedia(music_sheet,more)"))),
     "radio": Head(group=529, default=521, below=BELOW_RADIO,
                   sets=always(Chip(521, "icon", "$LOCALIZE[31411]", "LexMedia(music_sheet,library)", "lexmedia/icons/Radio.png"),
                               Chip(522, "icon", "$VAR[LM_RadioSortName]", "LexMedia(music_sheet,radio_sort)", "$VAR[LM_RadioSortIcon]")),

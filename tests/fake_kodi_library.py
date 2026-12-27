@@ -78,7 +78,9 @@ class FakeKodi:
         field, value = rule["field"], rule["value"]
         if field == "role":
             return rule["operator"] == "is" and value == self.role and any(item["artistid"] in song.get("artistid", []) for song in self.songs)
-        if field in ("path", "filename"):
+        if field == "path" and kind in ("movies", "tvshows"):
+            texts = [item["file"].rpartition("/")[0] + "/"]
+        elif field in ("path", "filename"):
             songs = [item] if kind == "songs" else self.songs_of(f"{kind[:-1]}id", item[f"{kind[:-1]}id"])
             if kind == "artists":
                 songs = songs + [song for song in self.songs if (song["songid"], item["artistid"], item["artist"]) in self.composed]
