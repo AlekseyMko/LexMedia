@@ -42,8 +42,8 @@ class FakeKodi:
     "[Missing Tag]", and gives that name only with the artists, not with the song."""
 
     def __init__(self, movies=(), shows=(), episodes=(), stations=(), songs=(), credited=(), sources=("/media/music/",), role="Artist", artist_pictures=None, composed=(), music_videos=()):
-        self.video = {"Movie": movies, "TVShow": shows, "Episode": episodes, "MusicVideo": music_videos}
-        self.stations, self.songs, self.credited, self.sources = stations, songs, credited, sources
+        self.video = {"Movie": movies, "TVShow": shows, "Episode": episodes}
+        self.stations, self.songs, self.credited, self.sources, self.music_videos = stations, songs, credited, sources, music_videos
         self.changes = dict.fromkeys([*CHANGES, "songsmodified"], "2026-01-01 10:00:00")
         self.asked = []
         self.role, self.artist_pictures, self.composed = role, artist_pictures or {}, composed
@@ -140,6 +140,8 @@ class FakeKodi:
             found = [item for item in items if item[field] == params[field] and (kind != "Song" or item.get("artist"))]
             return {f"{kind.lower()}details": self.answered(found[0], params, f"{kind.lower()}s")} if found else {}
         kind = name[3:-1]
+        if kind == "MusicVideo":
+            return self.listed("musicvideos", list(self.music_videos), params)
         return self.listed(f"{kind.lower()}s", kinds[kind]() if kind in kinds else list(self.video[kind]), params)
 
     def call_each(self, method, many):
