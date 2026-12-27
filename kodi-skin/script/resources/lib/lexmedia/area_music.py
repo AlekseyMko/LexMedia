@@ -13,7 +13,7 @@ import xbmc
 import xbmcgui
 import xbmcvfs
 
-from . import area_library, category_paths, folders, kodi, library_folders, music, playback, profile_files, queue, startup, tag_music, video_sleep, wrap
+from . import area_library, category_paths, folders, kodi, library_folders, music, music_names, playback, profile_files, queue, startup, tag_music, video_sleep, wrap
 from .text import quoted
 
 PLAYER = 0
@@ -36,6 +36,8 @@ STATION_STEPS = 40
 MARK = "script.lexmedia.queue"  # the sender of the helper's own words among those of Kodi
 TAB, PLAY, LISTEN = 512, 601, 604
 ALL_TRACKS = tag_music.address("tracks")
+COVER_FOLDERS = "NotifyAll(script.lexmedia,folder_covers)"
+COVERING = threading.Lock()
 RADIO_GROUPS = "pvr://channels/radio/"
 FAVOURITES_TEXT = 1036  # Kodi's word for favourites
 VISUAL, VISUAL_TYPE, VISUAL_CONTROL = "musicplayer.visualisation", "xbmc.player.musicviz", 7000
@@ -171,10 +173,33 @@ def folder_covers(places):
             for place, albums in below.items() if albums}
 
 
+def known_covers():
+    return json.loads(kodi.home().getProperty("lm.folders.covers") or "{}")
+
+
 def with_covers(tiles):
-    blank = [tile["path"] for tile in tiles if not tile["cover"]]
-    found = folder_covers(blank) if blank else {}
+    """The tiles with the covers found last. The list never waits for new ones: a large library takes a TV box seconds."""
+    kodi.home().setProperty("lm.folders.blank", json.dumps(sorted(tile["path"] for tile in tiles if not tile["cover"])))
+    xbmc.executebuiltin(COVER_FOLDERS)
+    found = known_covers()
     return [{**tile, **found.get(tile["path"], {})} for tile in tiles]
+
+
+def cover_folders(_=""):
+    """Looks for the covers again when the library or the folders have changed, and loads the list on screen once more if that gave others."""
+    home = kodi.home()
+    with COVERING:
+        blank, stamp = home.getProperty("lm.folders.blank"), music_names.stamp(kodi.call, music_scope()).decode()
+        if not stamp or stamp + blank == home.getProperty("lm.folders.stamp"):
+            return
+        places = json.loads(blank or "[]")
+        before, found = known_covers(), folder_covers(places) if places else {}
+        home.setProperty("lm.folders.covers", json.dumps(found))
+        home.setProperty("lm.folders.stamp", stamp + blank)
+    path = label("Container.FolderPath")
+    on_screen = path.startswith(music.ALBUMS) and tag_music.options(path).get("group") not in tag_music.GROUPS
+    if found != before and on_screen and xbmc.getCondVisibility("Window.IsActive(music)") and not xbmc.getCondVisibility("System.HasActiveModalDialog"):
+        xbmc.executebuiltin("Container.Refresh")
 
 
 def album_card(tile, order, density, face):
@@ -729,7 +754,7 @@ def write_head():
         if label("Container.FolderPath") == path:
             tell(page_cover=cover)
     elif native_page and not station and not cover:
-        found = folder_covers([path]).get(path, {})
+        found = known_covers().get(path) or folder_covers([path]).get(path, {})
         if label("Container.FolderPath") == path:
             tell(page_cover=found.get("whole", ""), **{f"page_q{number}": quarter for number, quarter in enumerate(found.get("quarters", ()), 1)})
 
@@ -2406,7 +2431,7 @@ def switch(name):
     area_library.settle_on(window, chip)
 
 
-COMMANDS = {"music_restore": restore, "radio": radio, "switch": switch, "radio_sort_apply": radio_sort_apply,"music_page": page, "music_play": play, "music_all": play_all, "music_shuffle": shuffle, "music_listen": listen, "music_about": about,
+COMMANDS = {"music_restore": restore, "folder_covers": cover_folders, "radio": radio, "switch": switch, "radio_sort_apply": radio_sort_apply,"music_page": page, "music_play": play, "music_all": play_all, "music_shuffle": shuffle, "music_listen": listen, "music_about": about,
             "music_sheet": open_sheet, "music_menu": open_menu, "music_pick": pick, "music_now": now, "music_keep": keep,
             "radio_view": radio_view, "radio_back": radio_back, "radio_preview": radio_preview,
             "music_tab_sync": music_tab_sync, "music_wait": music_wait, "sleep_end": sleep_end,

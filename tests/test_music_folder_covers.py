@@ -47,18 +47,24 @@ def test_the_quarters_show_different_albums(albums, pictures, shown):
 @pytest.fixture
 def library(music_area, monkeypatch):
     area, _ = music_area
-    kodi = {"songs": songs(*METAL, ("One/a.mp3", 6), ("One/b.mp3", 6), ("Bare/a.mp3", 7)), "albums": {number: f"{number}.jpg" for number in range(1, 7)}, "asked": []}
+    kodi = {"songs": songs(*METAL, ("One/a.mp3", 6), ("One/b.mp3", 6), ("Bare/a.mp3", 7)), "albums": {number: f"{number}.jpg" for number in range(1, 7)}, "asked": [], "scanned": "2027-01-01", "done": [],
+            "shown": {"Container.FolderPath": area.music.ALBUMS}, "true": {"Window.IsActive(music)"}}
 
     def call(method, params):
         kodi["asked"].append((method, params))
         if method == "AudioLibrary.GetSongs":
             found = [song for song in kodi["songs"] if params.get("filter", {}).get("albumid", song["albumid"]) == song["albumid"]]
             return {"songs": [{**song, "thumbnail": ""} for song in found], "limits": {"start": 0, "end": len(found), "total": len(found)}}
+        if method == "AudioLibrary.GetProperties":
+            return {"librarylastupdated": kodi["scanned"]}
         assert method == "AudioLibrary.GetAlbums"
         return {"albums": [{"albumid": number, "thumbnail": picture} for number, picture in kodi["albums"].items()]}
 
     monkeypatch.setattr(area.kodi, "call", call)
     monkeypatch.setattr(area, "music_scope", lambda: ((HOME,), ("/else/",)))
+    monkeypatch.setattr(area, "label", lambda name: kodi["shown"].get(name, ""))
+    monkeypatch.setattr(area.xbmc, "executebuiltin", kodi["done"].append)
+    monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda condition: condition in kodi["true"])
     return area, kodi
 
 
@@ -66,24 +72,88 @@ def tile(name, cover=""):
     return {"label": name, "path": f"{HOME}{name}/", "cover": cover, "subtitle": "", "changed": ""}
 
 
+def covered(area, tiles):
+    """The tiles as they are once the service has looked."""
+    area.with_covers(tiles)
+    area.cover_folders()
+    return area.with_covers(tiles)
+
+
+def whole_library_read(kodi):
+    return len([method for method, params in kodi["asked"] if method == "AudioLibrary.GetSongs" and "albumid" in params["properties"]])
+
+
+def test_the_list_opens_without_a_question_and_the_covers_follow(library):
+    area, kodi = library
+    tiles = [tile("Metal"), tile("One")]
+    assert area.with_covers(tiles) == tiles and not kodi["asked"] and kodi["done"] == [area.COVER_FOLDERS]
+    area.cover_folders()
+    assert kodi["done"][1:] == ["Container.Refresh"]
+    assert [one.get("whole") for one in area.with_covers(tiles)] == [None, "6.jpg"] and area.with_covers(tiles)[0]["quarters"][0] == "1.jpg"
+
+
+def test_the_library_is_read_again_only_after_a_change(library):
+    area, kodi = library
+    covered(area, [tile("Metal")])
+    area.cover_folders()
+    assert whole_library_read(kodi) == 1 and kodi["done"].count("Container.Refresh") == 1
+    kodi["scanned"], kodi["albums"][1] = "2027-01-02", "new.jpg"
+    assert covered(area, [tile("Metal")])[0]["quarters"][0] == "new.jpg"
+    assert whole_library_read(kodi) == 2 and kodi["done"].count("Container.Refresh") == 2
+    kodi["scanned"] = "2027-01-03"
+    area.cover_folders()
+    assert whole_library_read(kodi) == 3 and kodi["done"].count("Container.Refresh") == 2, "the same covers need no new list"
+
+
+def test_another_order_of_the_folders_reads_nothing_again(library):
+    area, kodi = library
+    covered(area, [tile("Metal"), tile("One")])
+    covered(area, [tile("One"), tile("Metal")])
+    assert whole_library_read(kodi) == 1
+
+
+@pytest.mark.parametrize("shown, true", [
+    ("/music/Metal/", {"Window.IsActive(music)"}), ("albums?group=artists", {"Window.IsActive(music)"}), ("", set()),
+    ("", {"Window.IsActive(music)", "System.HasActiveModalDialog"})])
+def test_covers_that_come_late_reload_no_other_list(library, shown, true):
+    area, kodi = library
+    area.with_covers([tile("Metal")])
+    kodi["shown"]["Container.FolderPath"] = {"": area.music.ALBUMS, "albums?group=artists": area.music.ALBUMS + "?group=artists"}.get(shown, shown)
+    kodi["true"].clear()
+    kodi["true"].update(true)
+    area.cover_folders()
+    assert "Container.Refresh" not in kodi["done"] and area.with_covers([tile("Metal")])[0]["quarters"]
+
+
+def test_a_library_that_does_not_answer_is_asked_again_later(library, monkeypatch):
+    area, kodi = library
+    area.with_covers([tile("One")])
+    answers = area.kodi.call
+    monkeypatch.setattr(area.kodi, "call", lambda method, params: {})
+    area.cover_folders()
+    monkeypatch.setattr(area.kodi, "call", answers)
+    area.cover_folders()
+    assert area.with_covers([tile("One")])[0]["whole"] == "6.jpg"
+
+
 def test_a_folder_without_a_picture_gets_four_covers_or_the_one_of_its_album(library):
     area, kodi = library
-    tiles = area.with_covers([tile("Metal"), tile("One"), tile("Bare"), tile("Not scanned"), tile("Own", "own.jpg")])
+    tiles = covered(area, [tile("Metal"), tile("One"), tile("Bare"), tile("Not scanned"), tile("Own", "own.jpg")])
     assert [(one["cover"], one.get("whole"), one.get("quarters")) for one in tiles] == [
         ("", None, ["1.jpg", "2.jpg", "3.jpg", "4.jpg"]), ("", "6.jpg", None), ("", None, ["song"] * 4), ("", None, None), ("own.jpg", None, None)]
-    assert len([method for method, params in kodi["asked"] if method == "AudioLibrary.GetSongs" and "filter" not in params]) == 1, "one question for all folders"
+    assert whole_library_read(kodi) == 1, "one question for all folders"
 
 
 def test_hidden_folders_and_sources_left_out_give_no_cover(library):
     area, kodi = library
     kodi["songs"] = [*songs(("Rock/a.mp3", 1), ("Rock/.old/b.mp3", 2)), {"file": "/else/c.mp3", "albumid": 3, "songid": 9}]
-    assert [one.get("whole") for one in area.with_covers([tile("Rock"), {**tile("Left out"), "path": "/else/"}])] == ["1.jpg", None]
+    assert [one.get("whole") for one in covered(area, [tile("Rock"), {**tile("Left out"), "path": "/else/"}])] == ["1.jpg", None]
 
 
 def test_only_the_missing_quarters_are_asked_for(library):
     area, kodi = library
     kodi["songs"], kodi["albums"] = songs(*((f"Metal/{number}/a.mp3", number) for number in range(1, 9))), {1: "1.jpg", 2: "2.jpg", 3: "3.jpg"}
-    area.with_covers([tile("Metal")])
+    covered(area, [tile("Metal")])
     assert len([1 for _, params in kodi["asked"] if "filter" in params]) == 1
 
 
@@ -92,7 +162,6 @@ def test_the_list_of_folders_carries_what_the_card_shows(library, monkeypatch):
     monkeypatch.setattr(area, "native_root_tiles", lambda roots: [tile("Metal"), tile("One")])
     monkeypatch.setattr(area, "warn_unreachable", lambda: None)
     monkeypatch.setattr(area, "music_roots", lambda: (HOME,))
-    monkeypatch.setattr(area, "label", lambda name: "")
     monkeypatch.setattr(area.wrap, "faces", lambda: {"Regular": None}, raising=False)
     monkeypatch.setattr(area.wrap, "cut", lambda face, text, *_: ([text],), raising=False)
 
@@ -106,6 +175,7 @@ def test_the_list_of_folders_carries_what_the_card_shows(library, monkeypatch):
         def setProperty(self, name, value):
             self.held[name] = value
     monkeypatch.setattr(area.xbmcgui, "ListItem", Item, raising=False)
+    covered(area, [tile("Metal"), tile("One")])
     metal, one = [item for _, item, _ in area.albums_page({})]
     assert [metal.held.get(f"q{number}") for number in range(1, 5)] == ["1.jpg", "2.jpg", "3.jpg", "4.jpg"] and not metal.held["whole"]
     assert one.held["whole"] == "6.jpg" and not one.art["thumb"], "a folder.jpg that only the skin finds comes first"
@@ -113,8 +183,8 @@ def test_the_list_of_folders_carries_what_the_card_shows(library, monkeypatch):
 
 def test_nothing_is_asked_when_every_folder_has_its_picture(library):
     area, kodi = library
-    area.with_covers([tile("Own", "own.jpg")])
-    assert not kodi["asked"]
+    covered(area, [tile("Own", "own.jpg")])
+    assert not whole_library_read(kodi)
 
 
 def head(opened):
@@ -142,13 +212,18 @@ def test_the_page_has_the_one_cover_that_the_tile_has(opened, monkeypatch):
     assert head(opened) == ["one.jpg", "", "", "", ""]
 
 
+def test_the_page_takes_the_covers_its_tile_has(opened, monkeypatch):
+    monkeypatch.setattr(opened.area, "folder_covers", lambda _: pytest.fail("not asked"))
+    opened.home.setProperty("lm.folders.covers", '{"%s": {"quarters": ["1", "2", "", "folder"]}}' % FOLDER)
+    opened.show(FOLDER, [{**song_row("a"), "Album": "One"}, {**song_row("b"), "Album": "Two"}])
+    opened.area.page()
+    assert head(opened) == ["", "1", "2", "", "folder"]
+
+
 def test_refresh_reads_the_folders_again_once_the_scan_is_over(library, monkeypatch):
-    area, _ = library
-    done = []
-    monkeypatch.setattr(area, "label", lambda name: area.music.ALBUMS if name == "Container.FolderPath" else "")
+    area, kodi = library
+    done = kodi["done"]
     monkeypatch.setattr(area, "scan", lambda: done.append("scan"))
-    monkeypatch.setattr(area.xbmc, "executebuiltin", done.append)
-    monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda condition: condition == "Window.IsActive(music)")
     area.refresh()
     assert done == ["scan", "Container.Refresh"]
     area.music_scanned()
