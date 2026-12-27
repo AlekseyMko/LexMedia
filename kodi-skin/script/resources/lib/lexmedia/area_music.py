@@ -195,7 +195,7 @@ def with_covers(tiles):
 
 def cover_folders(_=""):
     """Looks for the covers again when what they depend on has changed, and loads the list on screen once more if that gave others."""
-    if xbmc.getCondVisibility("Library.IsScanningMusic"):  # the library changes with every album, and `music_scanned` loads the list at the end
+    if xbmc.getCondVisibility("Library.IsScanningMusic"):  # the library changes with every album, and Kodi loads the list again at the end
         return
     home = kodi.home()
     with COVERING:
@@ -2116,7 +2116,7 @@ def scan_selected_music(roots, start):
 
 
 def music_scanned():
-    """Whether Kodi goes on with the next chosen folder; else the list that waits for the scan is read anew, and so is that of the folders with their covers."""
+    """Whether Kodi goes on with the next chosen folder; else the list that waits for the scan is read anew."""
     home = kodi.home()
     pending = home.getProperty("lm.music.scan.next")
     home.clearProperty("lm.music.scan.next")
@@ -2127,7 +2127,7 @@ def music_scanned():
             return True
     path = home.getProperty("lm.music.refresh")
     home.clearProperty("lm.music.refresh")
-    if path and path == label("Container.FolderPath") and xbmc.getCondVisibility("Window.IsActive(music)") or folders_shown():
+    if path and path == label("Container.FolderPath") and xbmc.getCondVisibility("Window.IsActive(music)"):
         xbmc.executebuiltin("Container.Refresh")
     return False
 

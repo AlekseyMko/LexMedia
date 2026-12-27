@@ -170,8 +170,6 @@ def test_a_scan_reads_the_library_once_at_its_end(library):
     area.cover_folders()
     assert not whole_library_read(kodi) and "Container.Refresh" not in kodi["done"]
     kodi["true"].remove("Library.IsScanningMusic")
-    area.music_scanned()
-    assert kodi["done"][-1] == "Container.Refresh", "the list opens anew and asks for its covers"
     assert covered(area, [tile("One")])[0]["whole"] == "6.jpg"
 
 
@@ -300,16 +298,6 @@ def test_the_page_takes_the_covers_its_tile_has_while_they_hold(opened, monkeypa
     opened.show(FOLDER, [{**song_row("a"), "Album": "One"}, {**song_row("b"), "Album": "Two"}])
     opened.area.page()
     assert head(opened) == shown
-
-
-def test_refresh_reads_the_folders_again_once_the_scan_is_over(library, monkeypatch):
-    area, kodi = library
-    done = kodi["done"]
-    monkeypatch.setattr(area, "scan", lambda: done.append("scan"))
-    area.refresh()
-    assert done == ["scan", "Container.Refresh"]
-    area.music_scanned()
-    assert done == ["scan", "Container.Refresh", "Container.Refresh"]
 
 
 def test_a_picture_of_the_folder_itself_comes_first(opened, monkeypatch):
