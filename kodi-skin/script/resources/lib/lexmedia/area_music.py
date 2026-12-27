@@ -159,7 +159,9 @@ def native_root_tiles(roots):
 def folder_covers(places):
     """{address of a folder: `whole`, the cover of its only album, or its `quarters`}, from Kodi's library. One question for all songs takes Kodi as long as one
     for each of three folders. What it does not know stays out."""
-    songs = (song for answer in tag_music.song_blocks(kodi.call, ["file", "albumid"]) for song in answer.get("songs", []))
+    monitor = xbmc.Monitor()
+    blocks = itertools.takewhile(lambda _: not monitor.abortRequested(), tag_music.song_blocks(kodi.call, ["file", "albumid"]))
+    songs = (song for answer in blocks for song in answer.get("songs", []))
     below = folders.albums_below(places, ((path, song["albumid"]) for path, song in tag_music.shown_songs(songs, *music_scope())))
     if not any(below.values()):
         return {}
@@ -177,6 +179,12 @@ def known_covers():
     return json.loads(kodi.home().getProperty("lm.folders.covers") or "{}")
 
 
+def covers_stamp():
+    """What the covers depend on: the library, the music folders, and which of the folders have no picture. Nothing when Kodi does not tell."""
+    stamp = music_names.stamp(kodi.call, music_scope()).decode()
+    return stamp and stamp + kodi.home().getProperty("lm.folders.blank")
+
+
 def with_covers(tiles):
     """The tiles with the covers found last. The list never waits for new ones: a large library takes a TV box seconds."""
     kodi.home().setProperty("lm.folders.blank", json.dumps(sorted(tile["path"] for tile in tiles if not tile["cover"])))
@@ -186,20 +194,29 @@ def with_covers(tiles):
 
 
 def cover_folders(_=""):
-    """Looks for the covers again when the library or the folders have changed, and loads the list on screen once more if that gave others."""
+    """Looks for the covers again when what they depend on has changed, and loads the list on screen once more if that gave others."""
+    if xbmc.getCondVisibility("Library.IsScanningMusic"):  # the library changes with every album, and `music_scanned` loads the list at the end
+        return
     home = kodi.home()
     with COVERING:
-        blank, stamp = home.getProperty("lm.folders.blank"), music_names.stamp(kodi.call, music_scope()).decode()
-        if not stamp or stamp + blank == home.getProperty("lm.folders.stamp"):
+        stamp = covers_stamp()
+        if not stamp or stamp == home.getProperty("lm.folders.stamp"):
             return
-        places = json.loads(blank or "[]")
+        places = json.loads(home.getProperty("lm.folders.blank") or "[]")
         before, found = known_covers(), folder_covers(places) if places else {}
+        if xbmc.Monitor().abortRequested():
+            return
         home.setProperty("lm.folders.covers", json.dumps(found))
-        home.setProperty("lm.folders.stamp", stamp + blank)
-    path = label("Container.FolderPath")
-    on_screen = path.startswith(music.ALBUMS) and tag_music.options(path).get("group") not in tag_music.GROUPS
-    if found != before and on_screen and xbmc.getCondVisibility("Window.IsActive(music)") and not xbmc.getCondVisibility("System.HasActiveModalDialog"):
+        home.setProperty("lm.folders.stamp", stamp)
+    if found != before and wait_for(folders_shown):
         xbmc.executebuiltin("Container.Refresh")
+
+
+def folders_shown():
+    """Whether the list of folders is on screen with nothing over it. Kodi loads a list behind a modal dialog of its own."""
+    path = label("Container.FolderPath")
+    return (path.startswith(music.ALBUMS) and tag_music.options(path).get("group") not in tag_music.GROUPS
+            and xbmc.getCondVisibility("Window.IsActive(music)") and not xbmc.getCondVisibility("System.HasActiveModalDialog"))
 
 
 def album_card(tile, order, density, face):
@@ -754,7 +771,8 @@ def write_head():
         if label("Container.FolderPath") == path:
             tell(page_cover=cover)
     elif native_page and not station and not cover:
-        found = known_covers().get(path) or folder_covers([path]).get(path, {})
+        known = known_covers() if covers_stamp() == kodi.home().getProperty("lm.folders.stamp") else {}
+        found = known.get(path) or folder_covers([path]).get(path, {})
         if label("Container.FolderPath") == path:
             tell(page_cover=found.get("whole", ""), **{f"page_q{number}": quarter for number, quarter in enumerate(found.get("quarters", ()), 1)})
 
@@ -2045,10 +2063,10 @@ def song_info():
 
 
 def refresh():
-    """Kodi scans the music folders; a grouped list is filled anew once the scan is over, any other list at once, and the folders then once more for their covers."""
+    """Kodi scans the music folders; a grouped list is filled anew once the scan is over, any other list at once."""
     path = label("Container.FolderPath")
     tagged = tag_music.options(path).get("group") in tag_music.GROUPS
-    if path.startswith(music.ALBUMS) or tagged:
+    if tagged:
         kodi.home().setProperty("lm.music.refresh", path)
     scan()
     if tagged:
@@ -2087,7 +2105,7 @@ def scan_selected_music(roots, start):
 
 
 def music_scanned():
-    """Whether Kodi goes on with the next chosen folder; else the list that waits for the scan is read anew."""
+    """Whether Kodi goes on with the next chosen folder; else the list that waits for the scan is read anew, and so is that of the folders with their covers."""
     home = kodi.home()
     pending = home.getProperty("lm.music.scan.next")
     home.clearProperty("lm.music.scan.next")
@@ -2098,7 +2116,7 @@ def music_scanned():
             return True
     path = home.getProperty("lm.music.refresh")
     home.clearProperty("lm.music.refresh")
-    if path and path == label("Container.FolderPath") and xbmc.getCondVisibility("Window.IsActive(music)"):
+    if path and path == label("Container.FolderPath") and xbmc.getCondVisibility("Window.IsActive(music)") or folders_shown():
         xbmc.executebuiltin("Container.Refresh")
     return False
 

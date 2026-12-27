@@ -1,5 +1,7 @@
 """A folder of Music without a picture of its own shows the covers of the albums in it, on its tile and at the top of its page."""
+import json
 import xml.etree.ElementTree as ET
+from types import SimpleNamespace
 
 import pytest
 
@@ -64,6 +66,8 @@ def library(music_area, monkeypatch):
     monkeypatch.setattr(area, "music_scope", lambda: ((HOME,), ("/else/",)))
     monkeypatch.setattr(area, "label", lambda name: kodi["shown"].get(name, ""))
     monkeypatch.setattr(area.xbmc, "executebuiltin", kodi["done"].append)
+    monkeypatch.setattr(area.xbmc, "Monitor", lambda: SimpleNamespace(abortRequested=lambda: False, waitForAbort=lambda _: False))
+    monkeypatch.setattr(area, "WAIT_STEPS", 2)
     monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda condition: condition in kodi["true"])
     return area, kodi
 
@@ -123,6 +127,59 @@ def test_covers_that_come_late_reload_no_other_list(library, shown, true):
     kodi["true"].update(true)
     area.cover_folders()
     assert "Container.Refresh" not in kodi["done"] and area.with_covers([tile("Metal")])[0]["quarters"]
+
+
+def test_covers_found_before_the_list_is_there_wait_for_it(library, monkeypatch):
+    """Kodi loads a list behind its busy dialog, a modal one, and tells of the page before until then."""
+    area, kodi = library
+    area.with_covers([tile("One")])
+    kodi["true"].update({"Window.IsActive(busydialog)", "System.HasActiveModalDialog"})
+    kodi["shown"]["Container.FolderPath"] = "/before/"
+
+    def loaded(ready):
+        assert not ready()
+        kodi["shown"]["Container.FolderPath"] = area.music.ALBUMS
+        assert not ready()
+        kodi["true"].difference_update({"Window.IsActive(busydialog)", "System.HasActiveModalDialog"})
+        return ready()
+    monkeypatch.setattr(area, "wait_for", loaded)
+    area.cover_folders()
+    assert kodi["done"][-1] == "Container.Refresh"
+
+
+def test_a_scan_reads_the_library_once_at_its_end(library):
+    area, kodi = library
+    area.with_covers([tile("One")])
+    kodi["true"].add("Library.IsScanningMusic")
+    area.cover_folders()
+    assert not whole_library_read(kodi) and "Container.Refresh" not in kodi["done"]
+    kodi["true"].remove("Library.IsScanningMusic")
+    area.music_scanned()
+    assert kodi["done"][-1] == "Container.Refresh", "the list opens anew and asks for its covers"
+    assert covered(area, [tile("One")])[0]["whole"] == "6.jpg"
+
+
+def test_kodi_that_ends_stops_the_reading_and_nothing_is_kept(library, monkeypatch):
+    area, kodi = library
+    area.with_covers([tile("One")])
+    monkeypatch.setattr(area.xbmc, "Monitor", lambda: SimpleNamespace(abortRequested=lambda: True, waitForAbort=lambda _: True))
+    area.cover_folders()
+    assert not area.known_covers() and not area.kodi.home().getProperty("lm.folders.stamp") and "Container.Refresh" not in kodi["done"]
+
+
+def test_a_folder_more_is_looked_up(library):
+    area, _ = library
+    covered(area, [tile("Metal")])
+    assert covered(area, [tile("Metal"), tile("One")])[1]["whole"] == "6.jpg"
+
+
+def test_the_service_knows_the_call_and_what_it_is_about(library, monkeypatch):
+    area, _ = library
+    told = []
+    monkeypatch.setattr(area.xbmc, "executebuiltin", lambda command: told.append((command, area.kodi.home().getProperty("lm.folders.blank"))))
+    area.with_covers([tile("One")])
+    (command, blank), = told
+    assert area.COMMANDS[command.partition(",")[2].rstrip(")")] == area.cover_folders and blank == json.dumps([HOME + "One/"])
 
 
 def test_a_library_that_does_not_answer_is_asked_again_later(library, monkeypatch):
@@ -212,12 +269,15 @@ def test_the_page_has_the_one_cover_that_the_tile_has(opened, monkeypatch):
     assert head(opened) == ["one.jpg", "", "", "", ""]
 
 
-def test_the_page_takes_the_covers_its_tile_has(opened, monkeypatch):
-    monkeypatch.setattr(opened.area, "folder_covers", lambda _: pytest.fail("not asked"))
+@pytest.mark.parametrize("now, shown", [("as it was", ["", "1", "2", "", "folder"]), ("changed", ["new.jpg", "", "", "", ""])])
+def test_the_page_takes_the_covers_its_tile_has_while_they_hold(opened, monkeypatch, now, shown):
+    monkeypatch.setattr(opened.area, "folder_covers", lambda _: {FOLDER: {"whole": "new.jpg"}})
+    monkeypatch.setattr(opened.area, "covers_stamp", lambda: now)
+    opened.home.setProperty("lm.folders.stamp", "as it was")
     opened.home.setProperty("lm.folders.covers", '{"%s": {"quarters": ["1", "2", "", "folder"]}}' % FOLDER)
     opened.show(FOLDER, [{**song_row("a"), "Album": "One"}, {**song_row("b"), "Album": "Two"}])
     opened.area.page()
-    assert head(opened) == ["", "1", "2", "", "folder"]
+    assert head(opened) == shown
 
 
 def test_refresh_reads_the_folders_again_once_the_scan_is_over(library, monkeypatch):
