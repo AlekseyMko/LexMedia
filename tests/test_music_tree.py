@@ -122,6 +122,62 @@ def test_the_first_level_is_the_list_of_tiles_and_reads_nothing(tree):
     assert tree.rows("thumb") == ["jazz.jpg", ""] and tree.rows("folder") == ["1", "1"] and tree.rows("depth") == ["0", "0"]
 
 
+def test_ok_is_about_the_row_whose_name_is_drawn(tree):
+    """Kodi has new rows at once and draws their names only once a second."""
+    tree.show(["Rock", ROCK, "", ""], ["Jazz", JAZZ, "", ""])
+    tree.press("Rock")
+    tree.labels["Container(55).ListItem.Label"] = "Jazz"
+    tree.area.music_tree_ok("1")
+    assert tree.read == [ROCK, JAZZ] and tree.rows()[-2:] == ["Jazz", "x.mp3"]
+
+
+def test_the_button_and_the_menu_are_about_the_row_whose_name_is_drawn(tree):
+    tree.show(["Rock", ROCK, "", ""], ["Jazz", JAZZ, "", ""])
+    tree.press("Rock")
+    tree.at = 0
+    tree.labels.update({"Container(55).Position": "0", "Container(55).ListItemPosition(1).Label": "Jazz"})
+    tree.area.music_tree_play("1", "ordered")
+    assert tree.opened[0]["item"]["directory"] == JAZZ
+    tree.at, tree.labels["Container(55).ListItem.Label"] = 1, "Jazz"
+    assert menu(tree, "55", 2)[1]["file"] == JAZZ
+
+
+def test_kodi_that_ends_stops_the_reading(tree):
+    looked = []
+    tree.show()
+    tree.press("Rock")
+    tree.press("Live")
+    tree.read.clear()
+    tree.stamp = b"2"
+    tree.area.xbmcvfs.exists = looked.append
+    tree.area.xbmc.Monitor = lambda: SimpleNamespace(abortRequested=lambda: bool(tree.read), waitForAbort=lambda _: False)
+    tree.area.music_tree()
+    assert tree.read == [ROCK] and not looked
+
+
+def test_a_reading_that_breaks_leaves_no_folder_loading(tree):
+    tree.show()
+    call = tree.area.kodi.call
+
+    def broken(method, params):
+        raise RuntimeError
+    tree.area.kodi.call = broken
+    with pytest.raises(RuntimeError):
+        tree.press("Rock")
+    tree.area.kodi.call = call
+    tree.press("Rock")
+    assert tree.rows("loading") == [""] * len(tree.rows()) and "Alpha" in tree.rows()
+
+
+@pytest.mark.parametrize("first,chosen,known", [(True, True, True), (True, False, False), (False, True, False)])
+def test_a_helper_that_starts_anew_knows_the_rows_on_screen(tree, first, chosen, known):
+    tree.true = {"Skin.HasSetting(music_tree)"} if chosen else set()
+    if first:
+        tree.first()
+    tree.area.know_tree_again()
+    assert bool(tree.area.TREE_STATE["rows"]) == known and bool(tree.home.getProperty("lm.mtree.count")) == known
+
+
 @pytest.mark.parametrize("chosen", [True, False])
 def test_the_first_level_hands_its_tiles_over_only_to_a_tree(tree, chosen):
     area = tree.area

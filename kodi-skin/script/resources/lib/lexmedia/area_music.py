@@ -1137,13 +1137,13 @@ def first_level():
     return [{"label": name, "file": path, "filetype": "directory", "cover": cover, "whole": whole} for name, path, cover, whole in tiles]
 
 
-def show_pictures():
+def show_pictures(monitor):
     """As on the tile, a folder.jpg that Kodi did not tell of comes before the cover of the only album. Looked for once the rows are there: a share answers slowly."""
     with TREE_LOCK:
         state = TREE_STATE
         wanted = [row["path"] for row in state["rows"] if row.get("folder") and not row["item"]["cover"] and not of_add_on(row["path"]) and row["path"] not in state["asked"]]
         state["asked"].update(wanted)
-    found = {folder: kept_picture(folder) for folder in wanted}
+    found = {folder: kept_picture(folder) for folder in itertools.takewhile(lambda _: not monitor.abortRequested(), wanted)}
     with TREE_LOCK:
         others = any(picture != state["pictures"].get(folder, "") for folder, picture in found.items())
         state["pictures"].update(found)
@@ -1170,7 +1170,7 @@ def tree_folder(path):
         return None
     entries = [{**entry, "cover": entry_cover(entry), "changed": entry.get("lastmodified", "")} for entry in answer.get("files", [])]
     inner = [entry for entry in entries if entry["filetype"] == "directory"]
-    songs = [entry for entry in entries if entry["filetype"] != "directory"]
+    songs = [{**entry, "label": entry.get("title") or entry["label"]} for entry in entries if entry["filetype"] != "directory"]
     if of_add_on(path):
         return inner + songs
     inner = [{**entry, "label": disk_name(entry["file"])} for entry in inner if entry["file"].endswith(("/", "\\"))]
@@ -1182,7 +1182,8 @@ def tree_folder(path):
 
 def show_music_tree():
     """Writes the rows, and reads the open folders that are still to be read, one after the other. The disk is never asked under the lock."""
-    while True:
+    monitor = xbmc.Monitor()
+    while not monitor.abortRequested():
         with TREE_LOCK:
             state = TREE_STATE
             path, loading = next_unread(state), state["loading"]
@@ -1191,8 +1192,12 @@ def show_music_tree():
         write_music_tree()
         if not path:
             break
-        keep_answer(path, tree_folder(path), loading)
-    show_pictures()
+        entries = None
+        try:
+            entries = tree_folder(path)
+        finally:
+            keep_answer(path, entries, loading)
+    show_pictures(monitor)
 
 
 def next_unread(state):
@@ -1231,7 +1236,7 @@ def tree_shown(row):
     if row["folder"]:
         return {**shown, "thumb": entry["cover"] or TREE_STATE["pictures"].get(row["path"]) or entry.get("whole", "")}
     seconds = int(entry.get("duration") or 0)
-    return {**shown, "name": entry.get("title") or row["name"], "thumb": entry["cover"], "second": ", ".join(entry.get("artist") or []),
+    return {**shown, "thumb": entry["cover"], "second": ", ".join(entry.get("artist") or []),
             "facts": playback.clock_text(seconds) if seconds else ""}
 
 
@@ -1278,17 +1283,23 @@ def music_tree(_=""):
     show_music_tree()
 
 
+def know_tree_again():
+    """A helper that starts anew, as after its update, has forgotten the rows that are still on screen."""
+    if kodi.home().getProperty("lm.mtree.first") and xbmc.getCondVisibility("Skin.HasSetting(music_tree)"):
+        music_tree()
+
+
 def music_tree_ok(at):
     """A held key is stopped in `ok`, which presses the row. The row is taken before anything waits: the rows may be others by then."""
-    at, rows = area_library.number(at), TREE_STATE["rows"]
-    if at >= len(rows):
+    row = drawn_row(area_library.number(at), "ListItem")
+    if row is None:
         return
-    row = rows[at]
     if row.get("turn"):
         with TREE_LOCK:
+            onward = row["turn"] > TREE_STATE["page"]
             TREE_STATE["page"] = row["turn"]
-        write_music_tree(onward=at > 0)
-        show_pictures()
+        write_music_tree(onward)
+        show_pictures(xbmc.Monitor())
     elif row["folder"]:
         with TREE_LOCK:
             TREE_STATE["expanded"] = tree.toggled(TREE_STATE["expanded"], row["path"])
@@ -1325,10 +1336,19 @@ def numbered_songs(files):
 
 def tree_row(control):
     """The row of the list or of one of its buttons; nothing for "Load more" and "Back"."""
-    rows, at = TREE_STATE["rows"], selected_row()
+    at, item = selected_row(), "ListItem"
     if int(control) != TREE_ROWS:
-        at += (int(control) - TREE_BUTTONS) % 10 - int(label(f"Container({TREE_ROWS}).Position") or 0)
-    return rows[at] if 0 <= at < len(rows) and not rows[at].get("turn") else None
+        slot = (int(control) - TREE_BUTTONS) % 10
+        at, item = at + slot - int(label(f"Container({TREE_ROWS}).Position") or 0), f"ListItemPosition({slot})"
+    row = drawn_row(at, item)
+    return row if row and not row.get("turn") else None
+
+
+def drawn_row(at, item):
+    """The row the viewer sees there. Kodi has new rows at once and draws their names only once a second."""
+    rows, name = TREE_STATE["rows"], label(f"Container({TREE_ROWS}).{item}.Label")
+    at = min((number for number, row in enumerate(rows) if row["name"] == name), key=lambda number: abs(number - at), default=at)
+    return rows[at] if 0 <= at < len(rows) else None
 
 
 def music_tree_play(slot, how=""):
@@ -1345,7 +1365,7 @@ def tree_menu(button):
     if row["folder"]:
         track_menu(button, "folder", row["path"], row["name"], cover=entry["cover"])
     else:
-        track_menu(button, "track", row["path"], entry.get("title") or row["name"], artist=", ".join(entry.get("artist") or []),
+        track_menu(button, "track", row["path"], row["name"], artist=", ".join(entry.get("artist") or []),
                    album=entry.get("album", ""), cover=entry["cover"])
 
 
