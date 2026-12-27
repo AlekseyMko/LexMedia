@@ -386,6 +386,35 @@ def test_a_long_press_on_a_folder_offers_play_and_shuffle(two_levels, monkeypatc
     assert all(sorted(files) == [OLD + "Best/c.mkv", OLD + "Best/d.mkv", OLD + "a.mkv", OLD + "b.mkv"] for files, _ in two_levels.played)
 
 
+@pytest.mark.parametrize("left, sources", [
+    ([1, 2, 5, 6], None),
+    ([5, 6], None),
+    ([1, 2, 3, 4, 5, 6], [("/more/", "More")])], ids=["the folder", "the one above it too", "the source"])
+def test_a_folder_that_goes_while_its_menu_is_open_plays_nothing_else(opened, monkeypatch, left, sources):
+    films = [film(1, OLD + "a.mkv"), film(2, OLD + "b.mkv"), film(3, OLD + "Best/c.mkv"), film(4, OLD + "Best/d.mkv"), film(5, "/more/e.mkv"), film(6, "/more/f.mkv")]
+    kodi = opened(*films, sources=[(FILMS, "Films"), ("/more/", "More")])
+    kodi.press("Films")
+    kodi.press("Old ones")
+    kodi.at = kodi.names().index("Best")
+
+    def answered(entries):
+        kodi.films = [one for one in films if one["movieid"] in left]
+        kodi.sources = sources or kodi.sources
+        return 0
+
+    monkeypatch.setattr(kodi.module.xbmcgui, "Dialog", lambda: SimpleNamespace(contextmenu=answered), raising=False)
+    kodi.module.COMMANDS["menu"]("")
+    assert kodi.played == [([], False)]
+
+
+def test_play_in_the_header_of_a_folder_that_has_gone_plays_nothing_else(two_levels):
+    two_levels.press("Old ones")
+    two_levels.press("Best")
+    two_levels.films = [one for one in two_levels.films if one["movieid"] not in (3, 4)]
+    two_levels.module.COMMANDS["folder_play"]("ordered")
+    assert two_levels.played == [([], False)]
+
+
 def test_a_step_between_the_pages_has_no_menu(opened, monkeypatch):
     kodi = opened(*(film(n, f"/films/{n}.mkv") for n in range(121)))
     monkeypatch.setattr(kodi.module.xbmcgui, "Dialog", None, raising=False)
