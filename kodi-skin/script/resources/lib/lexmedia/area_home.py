@@ -38,7 +38,8 @@ def tell_titles():
     """How many titles each library holds. Kodi refreshes only a list that has items, so the skin asks again for an empty one when this has changed."""
     home, selections = kodi.home(), library_folders.load()
     for name in library.LIBRARIES:
-        total = library.held(kodi.call, name, selections) or ""
+        method, asked, _ = library.question(name, [], selections=selections)
+        total = kodi.call(method, {**asked, "limits": {"start": 0, "end": 1}}).get("limits", {}).get("total") or ""
         if str(total) != home.getProperty(f"lm.held.{name}").partition("-")[0]:
             home.setProperty(f"lm.held.{name}", f"{total}-{time.time()}" if total else "")
 

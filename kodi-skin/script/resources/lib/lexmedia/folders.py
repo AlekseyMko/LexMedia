@@ -4,7 +4,7 @@ A folder is a node: () holds all sources, (2,) is the third source, (2, "old") t
 import heapq
 import re
 from typing import NamedTuple
-from urllib.parse import quote, unquote
+from urllib.parse import unquote
 
 from . import category_paths, file_way, music
 from .text import natural
@@ -111,8 +111,7 @@ class Folders:
         self.sources, self.placed = [], []
         for name, address in sources:
             roots = category_paths.roots(map(address_of, category_paths.roots([address])))
-            clean = roots[0] if len(roots) == 1 else "multipath://" + "".join(f"{quote(root, safe='')}/" for root in roots)
-            self.sources.append(Source(name, clean, address, [(root, folders_of(root)[1]) for root in roots]))
+            self.sources.append(Source(name, category_paths.joined(roots), address, [(root, folders_of(root)[1]) for root in roots]))
         known = {}
         for kind, number, name, file in files:
             folder = category_paths.file_folder(file)

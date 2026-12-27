@@ -35,7 +35,7 @@ def test_default_music_and_radio_preserve_kodi_sources_and_radio_subfolders(musi
     assert area.station_roots() == ("/music-one/Radio/", "smb://nas/music/Radio/")
 
 
-def test_refresh_scans_each_selected_music_folder_before_refreshing_tagged_page(music_area, monkeypatch):
+def test_refresh_scans_each_selected_music_folder(music_area, monkeypatch):
     area, _ = music_area
     roots = ("/music/chosen/", "smb://nas/music/")
     path = area.tag_music.address("artists")
@@ -60,8 +60,7 @@ def test_refresh_scans_each_selected_music_folder_before_refreshing_tagged_page(
     assert scans == [{"directory": root, "showdialogs": False} for root in roots]
     assert builtins == []
     scanning[0] = False
-    area.music_scanned()
-    assert builtins == ["Container.Refresh"]
+    assert not area.music_scanned() and builtins == [], "Kodi loads the list again itself"
 
 
 def test_refresh_does_not_scan_newly_selected_roots_during_an_existing_scan(music_area, monkeypatch):

@@ -146,7 +146,7 @@ def test_the_view_in_use_is_tinted_as_in_radio(opened, facts, lit):
 
 @pytest.mark.parametrize("code", languages.CODES)
 def test_the_chips_of_the_tab_end_before_the_buttons(code):
-    """The four buttons are never there with all five chips, so the row of chips keeps the room it had."""
+    """The five buttons are never there with all five chips, so the row of chips keeps the room it had."""
     head = library.HEADS["video"]
     names = max(width_of_label(str(name), code, "lm_title") for _, name, _ in library.LIBRARIES)
     chips = names + width_of_label("31227", code, "lm_title") + 2 * (20 + 34 + 47.67)
@@ -320,6 +320,7 @@ def test_a_folder_has_a_header_of_its_own(opened):
     clicks = {number: opened(INSIDE, FILLED).click(number) for number in row[:-1]}
     assert clicks[ARROW].done == [UP]
     assert clicks[FOLDER_PLAY].done == ["NotifyAll(script.lexmedia,folder_play|ordered)"] and clicks[FOLDER_SHUFFLE].done == ["NotifyAll(script.lexmedia,folder_play|shuffled)"]
+    assert clicks[FOLDER_REFRESH].done == ["NotifyAll(script.lexmedia,library_refresh)"]
     assert clicks[FOLDER_DOTS].properties["lm.sheet"] == "more" and clicks[FOLDER_DOTS].done == ["ActivateWindow(1142)"]
 
 

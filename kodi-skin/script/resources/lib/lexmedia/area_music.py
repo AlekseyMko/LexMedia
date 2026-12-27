@@ -2380,31 +2380,24 @@ def song_info():
 
 
 def refresh(value=""):
-    """Kodi scans the music folders; a grouped list is filled anew once the scan is over, any other list at once."""
-    path = label("Container.FolderPath")
-    tagged = tag_music.options(path).get("group") in tag_music.GROUPS
-    if tagged:
-        kodi.home().setProperty("lm.music.refresh", path)
-    scan()
-    if tagged:
-        return
+    """Kodi scans the music folders, and at the end it loads the open list again by itself. Asked for that here as well it would load one list twice at a time, which
+    can end Kodi."""
     TREE_STATE["key"] = None
-    xbmc.executebuiltin("Container.Refresh")
+    if not scan():
+        xbmc.executebuiltin("Container.Refresh")
 
 
 def scan():
-    """Kodi looks for new music in the chosen folders, one after the other, or in all that its library already has. A scan that runs already goes on alone."""
+    """Kodi looks for new music in the chosen folders, one after the other, or in all that its library already has. A scan that runs already goes on alone.
+    Whether one runs now."""
     if xbmc.getCondVisibility("Library.IsScanningMusic"):
-        return
+        return True
     roots = library_folders.selected("music")
     if roots:
-        started = scan_selected_music(roots, 0)
-    else:
-        directory = label("Skin.String(music_root)")
-        params = {"directory": music.slash(directory), "showdialogs": False} if directory else {"showdialogs": False}
-        started = kodi.call("AudioLibrary.Scan", params) == "OK"
-    if not started:
-        music_scanned()
+        return scan_selected_music(roots, 0)
+    directory = label("Skin.String(music_root)")
+    params = {"directory": music.slash(directory), "showdialogs": False} if directory else {"showdialogs": False}
+    return kodi.call("AudioLibrary.Scan", params) == "OK"
 
 
 def scan_selection_key(roots):
@@ -2423,7 +2416,7 @@ def scan_selected_music(roots, start):
 
 
 def music_scanned():
-    """Whether Kodi goes on with the next chosen folder; else the list that waits for the scan is read anew."""
+    """Whether Kodi goes on with the next chosen folder."""
     home = kodi.home()
     pending = home.getProperty("lm.music.scan.next")
     home.clearProperty("lm.music.scan.next")
@@ -2432,10 +2425,6 @@ def music_scanned():
         roots = library_folders.selected("music")
         if position.isdigit() and key == scan_selection_key(roots) and scan_selected_music(roots, int(position)):
             return True
-    path = home.getProperty("lm.music.refresh")
-    home.clearProperty("lm.music.refresh")
-    if path and path == label("Container.FolderPath") and xbmc.getCondVisibility("Window.IsActive(music)"):
-        xbmc.executebuiltin("Container.Refresh")
     return False
 
 

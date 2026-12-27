@@ -222,49 +222,33 @@ def test_station_and_plugin_pages_restore_as_before(music_area, monkeypatch, own
     assert builtins == [f'ActivateWindow(Music,"{path}",return)']
 
 
-@pytest.mark.parametrize("already_scanning,navigate_away",[(False, False), (True, False), (False, True)])
-def test_music_refresh_scans_configured_root_and_refreshes_only_the_same_tagged_page(music_area, monkeypatch, already_scanning, navigate_away):
-    area, _ = music_area
-    path = "plugin://script.lexmedia/albums?group=artists"
-    state = {"scanning": already_scanning, "path": path}
-    calls = []
-
-    def call(method, params):
-        calls.append((method, params))
-        assert method == "AudioLibrary.Scan"
-        state["scanning"] = True
-        return "OK"
-
-    def builtin(command, *_):
-        assert not state["scanning"]
-        calls.append((command, {}))
-
-    monkeypatch.setattr(area.kodi, "call", call)
-    monkeypatch.setattr(area, "label", lambda name: state["path"] if name == "Container.FolderPath" else "/my/music" if name == "Skin.String(music_root)" else "")
-    monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda condition: state["scanning"] if condition == "Library.IsScanningMusic" else condition == "Window.IsActive(music)")
-    monkeypatch.setattr(area.xbmc, "executebuiltin", builtin)
-    area.refresh()
-    expected = [] if already_scanning else [("AudioLibrary.Scan", {"directory": "/my/music/", "showdialogs": False})]
-    assert calls == expected
-    state["scanning"] = False
-    if navigate_away:
-        state["path"] = "/fixtures/Music/Classic Rock/"
-    area.music_scanned()
-    area.music_scanned()
-    if not navigate_away:
-        expected.append(("Container.Refresh", {}))
-    assert calls == expected
-
-
-def test_folder_refresh_scans_and_refreshes_the_list_at_once(music_area, monkeypatch):
+@pytest.mark.parametrize("path", ["plugin://script.lexmedia/albums?group=artists", "plugin://script.lexmedia/albums"])
+@pytest.mark.parametrize("already_scanning", [False, True])
+def test_music_refresh_scans_and_leaves_the_open_list_to_kodi(music_area, monkeypatch, path, already_scanning):
+    """Kodi loads it again at the end of every scan. A second load of the same list meanwhile has ended Kodi."""
     area, _ = music_area
     calls = []
-    labels = {"Container.FolderPath": area.music.ALBUMS, "Skin.String(music_root)": "/my/music"}
-    monkeypatch.setattr(area, "label", lambda name: labels[name])
+    labels = {"Container.FolderPath": path, "Skin.String(music_root)": "/my/music"}
+    monkeypatch.setattr(area, "label", lambda name: labels.get(name, ""))
     monkeypatch.setattr(area.kodi, "call", lambda method, params: calls.append((method, params)) or "OK")
+    monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda condition: condition == "Library.IsScanningMusic" and already_scanning or condition == "Window.IsActive(music)")
     monkeypatch.setattr(area.xbmc, "executebuiltin", lambda command, *_: calls.append((command, {})))
     area.refresh()
-    assert calls == [("AudioLibrary.Scan", {"directory": "/my/music/", "showdialogs": False}), ("Container.Refresh", {})]
+    assert not area.music_scanned()
+    assert calls == ([] if already_scanning else [("AudioLibrary.Scan", {"directory": "/my/music/", "showdialogs": False})])
+
+
+@pytest.mark.parametrize("chosen", [(), ("/gone/", "/away/")])
+def test_music_refresh_without_a_scan_loads_the_open_list(music_area, monkeypatch, chosen):
+    area, _ = music_area
+    builtins = []
+    monkeypatch.setattr(area, "label", lambda name: "")
+    monkeypatch.setattr(area.library_folders, "selected", lambda name: chosen)
+    monkeypatch.setattr(area.kodi, "call", lambda method, params: {})
+    monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda condition: False)
+    monkeypatch.setattr(area.xbmc, "executebuiltin", lambda command, *_: builtins.append(command))
+    area.refresh()
+    assert builtins == ["Container.Refresh"]
 
 
 def test_listener_dispatches_music_scan_finished(music_area, monkeypatch):

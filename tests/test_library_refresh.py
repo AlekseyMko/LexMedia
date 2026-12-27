@@ -1,10 +1,16 @@
 """Refresh in the header of a library looks for new files of that library alone. Kodi has one scan of videos at a time and ends it when asked for another."""
+import contextlib
 import importlib
 import re
-from types import SimpleNamespace
+import sys
+import threading
+import xml.etree.ElementTree as ET
+from types import ModuleType, SimpleNamespace
 from urllib.parse import unquote
 
 import pytest
+from builder.areas.shared import HeaderPlace
+from builder.template import SCALE
 from fake_kodi_library import FakeKodi
 from kodi_walk import Walk
 from test_helper_python_3_8 import Properties, areas  # noqa: F401
@@ -15,15 +21,15 @@ FILMS, CARTOONS, SHOWS, MIXED = "/films/", "smb://nas/drawn & more/", "/shows/",
 SOURCES = (FILMS, CARTOONS, SHOWS)
 
 
-def film(number, folder, tag="Drama"):
-    return {"movieid": number, "file": f"{folder}Film {number}/film.mkv", "tag": [tag]}
+def film(number, folder, *tags):
+    return {"movieid": number, "file": f"{folder}Film {number}/film.mkv", "tag": [*tags]}
 
 
-def show(number, folder):
-    return {"tvshowid": number, "file": f"{folder}Show {number}/"}
+def episode(number, folder):
+    return {"episodeid": number, "file": f"{folder}Show/S01E{number:02}.mkv"}
 
 
-HELD = {"movies": (film(1, FILMS), film(2, FILMS), film(3, CARTOONS, "Cartoons")), "shows": (show(1, SHOWS),)}
+HELD = {"movies": (film(1, FILMS), film(2, FILMS), film(3, CARTOONS, "Cartoons")), "episodes": (episode(1, SHOWS),)}
 
 
 def in_kodi(command):
@@ -40,10 +46,24 @@ def in_kodi(command):
 def kodi(home, monkeypatch):  # noqa: F811
     """`log` has the folders of each scan and STOPPED for one that was ended by the next; `pressed(name)` is the button of that library."""
     scans = importlib.import_module(f"{home.area.__package__}.video_scan")
-    state = SimpleNamespace(home=home, scans=scans, log=[], props=Properties(), chosen={}, library=FakeKodi(sources=SOURCES, **HELD), begins=True, turning=[],
-                            pressed=scans.scan, module=scans)
+    state = SimpleNamespace(home=home, log=[], props=Properties(), chosen={}, library=FakeKodi(sources=SOURCES, **HELD), begins=True, turning=[],
+                            pressed=scans.scan)
     home.flags.add("Skin.HasSetting(hide_music)")
     started = home.listener.start
+
+    def hear(arguments):
+        if arguments[0] != "refresh":
+            started(arguments)
+
+    @contextlib.contextmanager
+    def heard_later():
+        """What the service is told meanwhile reaches the queue at the end."""
+        waiting = []
+        with monkeypatch.context() as patch:
+            patch.setattr(home.listener, "start", waiting.append)
+            yield
+        for arguments in waiting:
+            hear(arguments)
 
     def builtin(command, wait=False):
         assert not wait, "Kodi holds the lock of Python until such a command is done"
@@ -63,7 +83,8 @@ def kodi(home, monkeypatch):  # noqa: F811
     monkeypatch.setattr(home.area.kodi, "call", call)
     monkeypatch.setattr(home.area.xbmc, "executebuiltin", builtin)
     monkeypatch.setattr(scans.library_folders, "load", lambda: state.chosen)
-    monkeypatch.setattr(home.listener, "start", lambda arguments: None if arguments[0] == "refresh" else started(arguments))
+    monkeypatch.setattr(home.listener, "start", hear)
+    state.heard_later = heard_later
     return state
 
 
@@ -72,23 +93,29 @@ def ends(kodi):
     kodi.home.listener.onScanFinished(kodi.home.scans.pop(0))
 
 
+def somebody_begins(kodi):
+    kodi.home.scans.append("video")
+    kodi.home.listener.onScanStarted("video")
+
+
 # the folders
 
-@pytest.mark.parametrize("name, folders", [("movies", [FILMS]), ("cartoons", [CARTOONS]), ("shows", [SHOWS])])
-def test_a_library_is_looked_for_in_the_sources_that_hold_it(kodi, name, folders):
+@pytest.mark.parametrize("name, folders", [("movies", [FILMS, CARTOONS]), ("cartoons", [FILMS, CARTOONS]), ("shows", [SHOWS])])
+def test_a_library_is_looked_for_in_the_sources_of_its_kind(kodi, name, folders):
+    """Only the tag of a film tells a cartoon, and that comes with the scan."""
     kodi.pressed(name)
     assert kodi.log == [folders]
 
 
 def test_a_source_of_two_libraries_belongs_to_both(kodi):
-    kodi.library = FakeKodi(sources=(FILMS, MIXED, SHOWS), movies=(film(1, FILMS), film(2, MIXED)), shows=(show(1, SHOWS), show(2, MIXED)))
+    kodi.library = FakeKodi(sources=(FILMS, MIXED, SHOWS), movies=(film(1, FILMS), film(2, MIXED)), episodes=(episode(1, SHOWS), episode(2, MIXED)))
     kodi.pressed("movies")
     ends(kodi)
     kodi.pressed("shows")
     assert kodi.log == [[FILMS, MIXED], [MIXED, SHOWS]]
 
 
-@pytest.mark.parametrize("name, folders", [("movies", [FILMS, "/new films/"]), ("shows", [SHOWS, "/new films/"])])
+@pytest.mark.parametrize("name, folders", [("movies", [FILMS, CARTOONS, "/new films/"]), ("shows", [SHOWS, "/new films/"])])
 def test_a_source_nothing_was_found_in_yet_is_looked_through_for_every_library(kodi, name, folders):
     kodi.library.sources = (*SOURCES, "/new films/")
     kodi.pressed(name)
@@ -108,21 +135,47 @@ def test_the_chosen_folders_are_looked_through_and_no_other(kodi, chosen):
     assert kodi.log == [chosen]
 
 
-def test_the_folders_chosen_for_another_library_do_not_count(kodi):
-    kodi.chosen = {"cartoons": [CARTOONS]}
-    kodi.pressed("movies")
+@pytest.mark.parametrize("name, other", [("movies", "cartoons"), ("cartoons", "movies")])
+def test_the_folders_chosen_for_the_other_library_of_films_do_not_count(kodi, name, other):
+    kodi.chosen = {other: [CARTOONS]}
+    kodi.pressed(name)
     assert kodi.log == [[FILMS]]
 
 
-@pytest.mark.parametrize("held", [{}, {"shows": HELD["shows"]}], ids=["nothing at all", "none of this library"])
-def test_an_empty_library_is_looked_for_everywhere(kodi, held):
-    kodi.library = FakeKodi(sources=(SHOWS,) if held else (), **held)
+@pytest.mark.parametrize("sources, held", [((), {}), ((SHOWS,), {"episodes": HELD["episodes"]}), ((SHOWS, "/downloads/"), {"episodes": HELD["episodes"]})],
+                         ids=["nothing at all", "none of this kind", "none of this kind and a source of nothing"])
+def test_the_first_film_is_looked_for_everywhere(kodi, sources, held):
+    kodi.library = FakeKodi(sources=sources, **held)
     kodi.pressed("movies")
     assert kodi.log == [None]
 
 
+def test_a_show_on_two_disks_is_looked_for_on_both(kodi):
+    """Kodi tells one folder of such a show, so its episodes are asked for."""
+    show = {"tvshowid": 1, "file": f"{SHOWS}Show/"}
+    kodi.library = FakeKodi(sources=(SHOWS, MIXED, FILMS), movies=(film(1, FILMS), film(2, MIXED)), shows=(show,), episodes=(episode(1, SHOWS), episode(2, MIXED)))
+    kodi.pressed("shows")
+    assert kodi.log == [[SHOWS, MIXED]]
+
+
+def test_films_left_out_of_every_library_and_music_videos_are_not_new_to_a_source(kodi):
+    clip = {"musicvideoid": 1, "file": "/clips/Clip.mkv"}
+    kodi.library = FakeKodi(sources=(*SOURCES, "/archive/", "/clips/"), movies=(*HELD["movies"], film(9, "/archive/")), episodes=HELD["episodes"], music_videos=(clip,))
+    kodi.chosen = {"movies": [FILMS]}
+    kodi.pressed("shows")
+    assert kodi.log == [[SHOWS]]
+
+
+@pytest.mark.parametrize("address", ["plugin://plugin.video.jellyfin/films/1/film.strm", "rar://%2Ffilms%2Fa.rar/film.mkv", "bluray://udf%3a%2f%2f/BDMV/00800.mpls"])
+def test_titles_no_folder_leads_to_do_not_widen_the_scan(kodi, address):
+    kodi.library = FakeKodi(sources=SOURCES, movies=(*HELD["movies"], {**film(9, FILMS), "file": address}), episodes=HELD["episodes"])
+    kodi.pressed("movies")
+    assert kodi.log == [[FILMS, CARTOONS]]
+
+
 def test_titles_outside_every_source_are_not_left_out(kodi):
-    kodi.library = FakeKodi(sources=SOURCES, movies=(*HELD["movies"], film(9, "/no longer a source/")), shows=HELD["shows"])
+    """Kodi tells its sources without the name and the password in their addresses."""
+    kodi.library = FakeKodi(sources=SOURCES, movies=(*HELD["movies"], film(9, "smb://somebody:secret@nas/films/")), episodes=HELD["episodes"])
     kodi.pressed("movies")
     ends(kodi)
     kodi.pressed("shows")
@@ -157,18 +210,18 @@ def test_another_library_waits_for_its_turn(kodi):
     kodi.pressed("shows")
     kodi.pressed("cartoons")
     kodi.pressed("shows")
-    assert kodi.log == [[FILMS]] and kodi.props["lm.scan"] == "movies,shows,cartoons"
+    assert kodi.log == [[FILMS, CARTOONS]] and kodi.props["lm.scan"] == "movies,shows,cartoons"
     ends(kodi)
-    assert kodi.log == [[FILMS], [SHOWS]] and kodi.props["lm.scan"] == "shows,cartoons"
+    assert kodi.log == [[FILMS, CARTOONS], [SHOWS]] and kodi.props["lm.scan"] == "shows,cartoons"
     ends(kodi)
     ends(kodi)
-    assert kodi.log == [[FILMS], [SHOWS], [CARTOONS]] and not kodi.props.get("lm.scan")
+    assert kodi.log == [[FILMS, CARTOONS], [SHOWS], [FILMS, CARTOONS]] and not kodi.props.get("lm.scan")
 
 
 def test_refresh_on_home_comes_after_the_scan_of_one_library(kodi):
     kodi.pressed("movies")
     kodi.home.area.scan_library()
-    assert kodi.log[0] == [FILMS] and None not in kodi.log
+    assert kodi.log[0] == [FILMS, CARTOONS] and None not in kodi.log
     ends(kodi)
     assert kodi.log[-1] is None and kodi.props["lm.scan"] == "all"
 
@@ -179,16 +232,62 @@ def test_a_scan_that_somebody_else_began_is_left_alone(kodi):
     assert not kodi.log and not kodi.props.get("lm.scan")
     ends(kodi)
     kodi.pressed("movies")
-    assert kodi.log == [[FILMS]]
+    assert kodi.log == [[FILMS, CARTOONS]]
 
 
 def test_a_scan_that_does_not_begin_gives_the_button_back(kodi):
+    kodi.pressed("shows")
+    ends(kodi)
     kodi.begins = False
     kodi.pressed("movies")
-    assert not kodi.log and not kodi.props.get("lm.scan")
+    kodi.home.listener.onScanStarted("music")
+    assert kodi.log == [[SHOWS]] and not kodi.props.get("lm.scan")
     kodi.begins = True
     kodi.pressed("movies")
-    assert kodi.log == [[FILMS]]
+    assert kodi.log == [[SHOWS], [FILMS, CARTOONS]]
+
+
+def test_a_scan_that_waits_in_kodi_keeps_its_place(kodi, monkeypatch):
+    """Kodi does one thing with its library at a time, and it may be busy with one film for a while."""
+    monkeypatch.setattr(kodi.home.area.xbmc, "executebuiltin", lambda command: (kodi.log.append(in_kodi(command)), kodi.home.scans.append("video")))
+    kodi.pressed("movies")
+    kodi.pressed("shows")
+    assert kodi.props["lm.scan"] == "movies,shows" and len(kodi.log) == 1
+    kodi.home.listener.onScanStarted("video")
+    ends(kodi)
+    assert kodi.log == [[FILMS, CARTOONS], [SHOWS]] and kodi.props["lm.scan"] == "shows"
+
+
+def test_a_failure_gives_the_button_back(kodi, monkeypatch):
+    def fails(method, params):
+        raise UnicodeEncodeError("utf-8", "\udce9", 0, 1, "a name that is no text")
+    with monkeypatch.context() as patch:
+        patch.setattr(kodi.home.area.kodi, "call", fails)
+        with pytest.raises(UnicodeEncodeError):
+            kodi.pressed("movies")
+    kodi.pressed("shows")
+    assert kodi.log == [[SHOWS]]
+
+
+def test_an_end_that_is_heard_while_the_next_scan_is_begun_waits(kodi, monkeypatch):
+    """Commands run in threads of their own, and nothing but the lock keeps the queue in order."""
+    kodi.pressed("movies")
+    kodi.pressed("shows")
+    kodi.pressed("cartoons")
+    begins, others = kodi.home.area.xbmc.executebuiltin, []
+
+    def builtin(command):
+        begins(command)
+        if not others:
+            others.append(threading.Thread(target=ends, args=(kodi,)))
+            others[0].start()
+            others[0].join(.2)
+            assert others[0].is_alive() and kodi.props["lm.scan"] == "shows,cartoons"
+
+    monkeypatch.setattr(kodi.home.area.xbmc, "executebuiltin", builtin)
+    ends(kodi)
+    others[0].join()
+    assert kodi.log == [[FILMS, CARTOONS], [SHOWS], [FILMS, CARTOONS]] and kodi.props["lm.scan"] == "cartoons"
 
 
 def test_the_next_scan_waits_until_kodi_is_done_with_the_one_before(kodi, monkeypatch):
@@ -203,15 +302,61 @@ def test_the_next_scan_waits_until_kodi_is_done_with_the_one_before(kodi, monkey
 
     monkeypatch.setattr(kodi.home.area.kodi, "wait_for", wait_for)
     kodi.home.listener.onScanFinished("video")
-    assert kodi.log == [[FILMS], [SHOWS]]
+    assert kodi.log == [[FILMS, CARTOONS], [SHOWS]]
+
+
+def test_the_next_scan_begins_while_kodi_draws_nothing(kodi, monkeypatch):
+    """Its conditions stay what they were in the last picture, as on a TV that is switched off meanwhile."""
+    kodi.pressed("movies")
+    kodi.pressed("shows")
+    seen = kodi.home.area.xbmc.getCondVisibility
+    monkeypatch.setattr(kodi.home.area.xbmc, "getCondVisibility", lambda condition: condition == "Library.IsScanningVideo" or seen(condition))
+    ends(kodi)
+    assert kodi.log == [[FILMS, CARTOONS], [SHOWS]]
 
 
 def test_nobody_elses_scan_is_stopped_for_the_next_library(kodi):
+    """It has begun before the service comes to the next one, which then waits for its end."""
     kodi.pressed("movies")
     kodi.pressed("shows")
-    kodi.home.scans.append("video")
+    with kodi.heard_later():
+        ends(kodi)
+        somebody_begins(kodi)
+    assert kodi.log == [[FILMS, CARTOONS]] and kodi.props["lm.scan"] == "shows"
     ends(kodi)
-    assert kodi.log == [[FILMS]] and not kodi.props.get("lm.scan"), "the button is free again"
+    assert kodi.log == [[FILMS, CARTOONS], [SHOWS]]
+
+
+@pytest.mark.parametrize("work", ["scan", "clean"])
+def test_what_somebody_begins_while_the_folders_are_asked_for_is_left_alone(kodi, monkeypatch, work):
+    call = kodi.home.area.kodi.call
+
+    def meanwhile(method, params):
+        if not kodi.home.scans:
+            kodi.home.scans.append("video")
+        return call(method, params)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(kodi.home.area.kodi, "call", meanwhile)
+        kodi.pressed("movies")
+    assert not kodi.log and kodi.props["lm.scan"] == "movies"
+    if work == "scan":
+        kodi.home.listener.onScanStarted("video")
+        ends(kodi)
+    else:
+        kodi.home.listener.onCleanFinished(kodi.home.scans.pop())
+    assert kodi.log == [[FILMS, CARTOONS]], "after the work of somebody else"
+    ends(kodi)
+    assert not kodi.props.get("lm.scan")
+
+
+def test_the_end_of_another_scan_that_is_heard_late_takes_nobodys_turn(kodi):
+    somebody_begins(kodi)
+    kodi.home.scans.clear()
+    kodi.pressed("movies")
+    kodi.pressed("shows")
+    kodi.home.listener.onScanFinished("video")
+    assert kodi.log == [[FILMS, CARTOONS]] and kodi.props["lm.scan"] == "movies,shows"
 
 
 def test_the_turns_go_on_while_another_skin_is_on(kodi):
@@ -220,7 +365,7 @@ def test_the_turns_go_on_while_another_skin_is_on(kodi):
     kodi.home.skin = "skin.estuary"
     ends(kodi)
     ends(kodi)
-    assert kodi.log == [[FILMS], [SHOWS]] and not kodi.props.get("lm.scan")
+    assert kodi.log == [[FILMS, CARTOONS], [SHOWS]] and not kodi.props.get("lm.scan")
 
 
 @pytest.mark.parametrize("shown, asked", [("", "movies"), ("cartoons", "cartoons"), ("shows", "shows")])
@@ -240,17 +385,20 @@ FOLDER = {"Skin.String(library_tab)": "folders", "lm.folder.at": "/films/", "lm.
 
 
 def turning(skin_built, number, waiting, *facts, **properties):
-    """Whether the button turns, and whether it still takes the focus."""
+    """Whether the button turns; it is one picture in any case, and the button takes the focus all the time."""
     file, here = ("MyMusicNav.xml", (*MUSIC_TAB, "Window.IsActive(music)")) if number == MUSIC else ("Custom_1140_LexMediaLibrary.xml", ("Window.IsActive(1140)",))
     names = [f"String.Contains(Window(home).Property(lm.scan),{name})" for name in waiting.split(",") if name]
-    walk = Walk(skin_built, file, {"lm.scan": waiting, **properties}, (*here, *names, *facts))
-    button = walk.one(number)
-    assert walk.shown(button) and walk.can_focus(button), "it is there all the time, also for the focus"
-    around = walk.parents[button]
-    spinners = [walk.shown(walk.parents[image]) for image in around.iter("control") if image.findtext("texture") == "lexmedia/spinner.png"]
-    icons = [image for image in around.iter("control") if (image.findtext("texture") or "").endswith("icons/Refresh.png")]
-    assert spinners and icons and any(map(walk.shown, icons)) is not any(spinners)
-    return any(spinners)
+    found = set()
+    for at in ("", number):
+        walk = Walk(skin_built, file, {"lm.scan": waiting, **properties}, (*here, *names, *facts))
+        button = walk.one(number)
+        assert walk.can_focus(button)
+        walk.at = at
+        drawn = [image.findtext("texture") for image in walk.parents[button].iter("control") if image.get("type") == "image" and walk.shown(image)]
+        picture, = [name for name in drawn if name.endswith(("spinner.png", "icons/Refresh.png"))]
+        found.add(picture.endswith("spinner.png"))
+    turns, = found
+    return turns
 
 
 @pytest.mark.parametrize("number, held", [(VIDEO, {}), (VIDEO_FOLDER, FOLDER)])
@@ -283,5 +431,26 @@ def test_the_dots_of_a_library_lead_to_its_folders_alone(skin_built):
     assert "UpdateLibrary" not in "".join(way.text or "" for way in walk.root.iter("onclick"))
 
 
-def test_the_button_of_music_scans_the_chosen_folders(areas, monkeypatch):  # noqa: F811
-    assert areas.music.COMMANDS["music_refresh"] is areas.music.refresh
+def test_the_button_of_music_scans_music(areas, monkeypatch):  # noqa: F811
+    scans = []
+    monkeypatch.setattr(areas.music, "scan", lambda: scans.append("music"))
+    monkeypatch.setattr(areas.music, "label", lambda name: "")
+    areas.music.COMMANDS["music_refresh"]("")
+    assert scans == ["music"]
+
+
+def test_a_helper_that_starts_anew_waits_for_no_scan_of_before(areas, monkeypatch):  # noqa: F811
+    monkeypatch.setitem(sys.modules, "xbmcplugin", ModuleType("xbmcplugin"))
+    listener = importlib.import_module("lexmedia.listener")
+    props = Properties({"lm.scan": "movies,shows"})
+    monkeypatch.setattr(listener.kodi, "home", lambda: props)
+    monkeypatch.setattr(listener, "Listener", lambda: None)
+    listener.attend(None, lambda: True)
+    assert not props.get("lm.scan")
+
+
+def test_the_progress_of_kodi_leaves_the_buttons_of_the_header_free(skin_built):
+    """The panel comes with every scan of videos, so over the header it would hide the button that turns."""
+    panel = ET.parse(skin_built / "xml/DialogExtendedProgressBar.xml").getroot().find("controls/control")
+    left, top, width = (float(panel.findtext(side)) / SCALE for side in ("left", "top", "width"))
+    assert (top, left + width) == (HeaderPlace().under, HeaderPlace().right)

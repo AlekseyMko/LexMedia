@@ -1,6 +1,6 @@
 import json
 import ntpath
-from urllib.parse import unquote
+from urllib.parse import quote, unquote
 
 from .text import without_prefix
 
@@ -31,6 +31,11 @@ def roots(paths):
         elif path:
             out.append(path.rstrip("/\\") + separator(path))
     return list(dict.fromkeys(out))
+
+
+def joined(folders):
+    """One address for several folders, which `roots` and Kodi take apart."""
+    return folders[0] if len(folders) == 1 else "multipath://" + "".join(f"{quote(folder, safe='')}/" for folder in folders)
 
 
 def normalized_path(path):

@@ -139,15 +139,6 @@ def question(library, properties, chosen=None, selections=None):
     return method, asked, key
 
 
-def held(call, library, selections, folders=()):
-    """How many titles a library holds, in these folders or anywhere."""
-    method, asked, _ = question(library, [], selections=selections)
-    rule = category_paths.group("and", [part for part in (asked.get("filter"), category_paths.included(folders)) if part])
-    if rule:
-        asked["filter"] = rule
-    return call(method, {**asked, "limits": {"start": 0, "end": 1}}).get("limits", {}).get("total", 0)
-
-
 def items(call, library, properties, selections=None):
     method, asked, key = question(library, properties, selections=selections)
     return call(method, asked).get(key, [])

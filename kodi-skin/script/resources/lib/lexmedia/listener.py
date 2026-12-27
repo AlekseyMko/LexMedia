@@ -34,12 +34,12 @@ class Listener(xbmc.Monitor):
 
     def onScanStarted(self, library):
         if library == "video":
-            video_scan.BEGUN.set()
+            video_scan.begun()
 
     def onScanFinished(self, library):
         if library == "video":
             area_library.invalidate_trees()
-            self.start(["videos_scanned"])
+            self.start(["videos_scanned", video_scan.ended()])
             if art_enabled():
                 self.art.request(time.monotonic())
         if xbmc.getSkinDir() != SKIN:
@@ -52,6 +52,7 @@ class Listener(xbmc.Monitor):
     def onCleanFinished(self, library):
         if library == "video":
             area_library.invalidate_trees()
+            self.start(["videos_scanned"])
             if xbmc.getSkinDir() == SKIN:
                 self.start(["refresh", "scanned"])
 

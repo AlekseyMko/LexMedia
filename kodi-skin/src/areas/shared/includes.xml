@@ -1425,7 +1425,7 @@
 				<control type="group">
 					<left>$PARAM[inset]</left>
 					<top>$PARAM[inset]</top>
-					<visible>[[c]]Control.HasFocus($PARAM[id]) + $PARAM[spinner]</visible>
+					<visible>[[c]]Control.HasFocus($PARAM[id]) + [$PARAM[spinner]]</visible>
 					<control type="image">
 						<width>$PARAM[icon_size]</width>
 						<height>$PARAM[icon_size]</height>

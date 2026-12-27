@@ -20,6 +20,7 @@ def home(music_area, monkeypatch):  # noqa: F811
     def begin(library, what):
         state.log.append(what)
         state.scans.append(library)
+        state.listener.onScanStarted(library)
 
     def call(method, params):
         if method in ("VideoLibrary.GetMovies", "VideoLibrary.GetTVShows"):
@@ -52,7 +53,7 @@ def home(music_area, monkeypatch):  # noqa: F811
         listener = module.Listener()
     monkeypatch.setattr(module, "art_enabled", lambda: False)
     commands = {**area.COMMANDS, **music.COMMANDS}
-    monkeypatch.setattr(listener, "start", lambda arguments: commands[arguments[0]](*arguments[1:]))
+    monkeypatch.setattr(listener, "start", lambda arguments: commands[arguments[0]](*(arguments[1:] or [""])))
 
     def scan_ends():
         for _ in range(10):

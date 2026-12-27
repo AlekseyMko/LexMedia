@@ -1,15 +1,28 @@
 """New files of one library of videos or of all. Kodi has one scan of videos at a time and ends it when it is asked for another, so a library waits for its turn."""
 import threading
-from urllib.parse import quote
 
 import xbmc
 
-from . import category_paths, kodi, library, library_folders
+from . import category_paths, folders as film_folders, kodi, library, library_folders
 from .text import quoted
 
 EVERYTHING = "all"
-TURNS = "lm.scan"  # the libraries in the order they were asked for; Kodi goes through the first. The buttons turn by it
-ONE_AT_A_TIME, BEGUN = threading.Lock(), threading.Event()
+TURNS = "lm.scan"  # the libraries in the order they were asked for. The buttons turn by it
+TITLES = {"movies": "VideoLibrary.GetMovies", "tvshows": "VideoLibrary.GetEpisodes", "musicvideos": "VideoLibrary.GetMusicVideos"}  # of a show Kodi tells one folder
+NOT_IN_SOURCES = tuple(f"{scheme}://" for scheme in ("plugin", *film_folders.INSIDE))  # titles of add-ons, and those inside a file
+ONE_AT_A_TIME = threading.Lock()
+KODI = {"busy": False, "asked": False, "ours": False}  # as the service hears it: a scan runs, one of ours was asked for and has not begun, the one that runs is ours
+
+
+def begun():
+    KODI.update(busy=True, ours=KODI["asked"], asked=False)
+
+
+def ended():
+    """The word for `scanned`: whether it was a scan of ours."""
+    ours = "ours" if KODI["ours"] else ""
+    KODI.update(busy=False, ours=False)
+    return ours
 
 
 def scan(name=EVERYTHING):
@@ -19,26 +32,37 @@ def scan(name=EVERYTHING):
             return
         keep([*waiting, name])
         if not waiting:
-            begin(name)
+            begin()
 
 
-def scanned(_=""):
-    """The end of a scan. Kodi tells of it a moment before it can begin another one."""
+def scanned(ours=""):
+    """A scan is over, or a clean, which counts as one. Kodi tells of it a moment before it can begin another scan."""
     with ONE_AT_A_TIME:
-        waiting = turns()[1:]
-        if waiting and not kodi.wait_for(lambda: not running()):
-            waiting = []  # somebody else has begun one meanwhile
-        keep(waiting)
-        if waiting:
-            begin(waiting[0])
+        if ours:
+            keep(turns()[1:])
+        if turns():
+            begin(kodi.wait_for(lambda: not running()))
 
 
-def begin(name):
-    found = folders(name)
-    BEGUN.clear()
-    xbmc.executebuiltin(f"UpdateLibrary(video,{quoted(joined(found))})" if found else "UpdateLibrary(video)")
-    if not kodi.wait_for(BEGUN.is_set):
+def begin(draws=True):
+    """The first library gets its turn, or after the end of what somebody else has begun meanwhile. draws: without it Kodi shows nothing at the moment, and its
+    conditions stay what they were."""
+    try:
+        command = looks_for(turns()[0])
+        if KODI["busy"] or draws and running():
+            return
+        KODI["asked"] = True
+        xbmc.executebuiltin(command)
+        if not kodi.wait_for(lambda: not KODI["asked"]) and not running():
+            keep([])
+    except Exception:
         keep([])
+        raise
+
+
+def looks_for(name):
+    found = folders(name)
+    return f"UpdateLibrary(video,{quoted(category_paths.joined(found))})" if found else "UpdateLibrary(video)"
 
 
 def running():
@@ -53,26 +77,28 @@ def keep(names):
     kodi.home().setProperty(TURNS, ",".join(names))
 
 
-def joined(roots):
-    """One path for Kodi, which takes it apart and goes through all of them in one scan."""
-    return roots[0] if len(roots) == 1 else f"multipath://{'/'.join(quote(root, safe='') for root in roots)}/"
+def titles(kind, *rules):
+    asked = {"properties": [], "limits": {"start": 0, "end": 1}}
+    rule = category_paths.group("and", [one for one in rules if one])
+    return kodi.call(TITLES[kind], {**asked, "filter": rule} if rule else asked).get("limits", {}).get("total", 0)
 
 
 def folders(name):
-    """Where new titles of a library can be: the folders chosen for it, else the sources but for those that hold other libraries alone. Nothing stands for
-    everywhere, which is also right when some of its titles are outside all of these."""
+    """Where new titles of a library can be: the folders chosen for it, else every source with titles of its kind, films or episodes, or with nothing yet.
+    Nothing stands for everywhere: for the first title of a kind, and when some of them are outside all of these."""
     if name == EVERYTHING:
         return []
-    selections = library_folders.load()
+    selections, kind = library_folders.load(), library.LIBRARIES[name]
     if selections.get(name):
         return selections[name]
-
-    def titles(one, roots=()):
-        return library.held(kodi.call, one, selections, roots)
-
+    chosen = [folder for other, same in library.LIBRARIES.items() if same == kind for folder in selections.get(other, [])]
+    elsewhere = category_paths.excluded(category_paths.roots(chosen))
     found = []
     for source in kodi.call("Files.GetSources", {"media": "video"}).get("sources", []):
         roots = category_paths.roots([source["file"]])
-        if titles(name, roots) or not any(titles(other, roots) for other in library.LIBRARIES):
+        inside = category_paths.included(roots)
+        if titles(kind, inside, *elsewhere) or not any(titles(other, inside) for other in TITLES):
             found += roots
-    return found if titles(name, found) == titles(name) else []
+    reached = [*elsewhere, *category_paths.excluded(NOT_IN_SOURCES)]
+    total = titles(kind, *reached)
+    return found if total and titles(kind, category_paths.included(found), *reached) == total else []
