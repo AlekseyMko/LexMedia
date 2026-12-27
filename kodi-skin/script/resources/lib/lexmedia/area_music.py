@@ -208,15 +208,25 @@ def cover_folders(_=""):
             return
         home.setProperty("lm.folders.covers", json.dumps(found))
         home.setProperty("lm.folders.stamp", stamp)
-    if found != before and wait_for(folders_shown):
-        xbmc.executebuiltin("Container.Refresh")
+    if found != before:
+        reload_folders()
+
+
+def reload_folders():
+    """Loads the list of folders again once nothing lies over it, unless the viewer has left it. Kodi loads a list behind a modal dialog of its own."""
+    def covered():
+        return xbmc.getCondVisibility("System.HasActiveModalDialog")
+    while wait_for(lambda: covered() or folders_shown()):
+        if not covered() and folders_shown():
+            xbmc.executebuiltin("Container.Refresh")
+            return
+        if xbmc.Monitor().waitForAbort(WAIT_STEP_MS / 1000):
+            return
 
 
 def folders_shown():
-    """Whether the list of folders is on screen with nothing over it. Kodi loads a list behind a modal dialog of its own."""
     path = label("Container.FolderPath")
-    return (path.startswith(music.ALBUMS) and tag_music.options(path).get("group") not in tag_music.GROUPS
-            and xbmc.getCondVisibility("Window.IsActive(music)") and not xbmc.getCondVisibility("System.HasActiveModalDialog"))
+    return path.startswith(music.ALBUMS) and tag_music.options(path).get("group") not in tag_music.GROUPS and xbmc.getCondVisibility("Window.IsActive(music)")
 
 
 def album_card(tile, order, density, face):
@@ -771,7 +781,8 @@ def write_head():
         if label("Container.FolderPath") == path:
             tell(page_cover=cover)
     elif native_page and not station and not cover:
-        known = known_covers() if covers_stamp() == kodi.home().getProperty("lm.folders.stamp") else {}
+        hold = xbmc.getCondVisibility("Library.IsScanningMusic") or covers_stamp() == kodi.home().getProperty("lm.folders.stamp")
+        known = known_covers() if hold else {}
         found = known.get(path) or folder_covers([path]).get(path, {})
         if label("Container.FolderPath") == path:
             tell(page_cover=found.get("whole", ""), **{f"page_q{number}": quarter for number, quarter in enumerate(found.get("quarters", ()), 1)})

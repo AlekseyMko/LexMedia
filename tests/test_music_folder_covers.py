@@ -56,7 +56,7 @@ def library(music_area, monkeypatch):
         kodi["asked"].append((method, params))
         if method == "AudioLibrary.GetSongs":
             found = [song for song in kodi["songs"] if params.get("filter", {}).get("albumid", song["albumid"]) == song["albumid"]]
-            return {"songs": [{**song, "thumbnail": ""} for song in found], "limits": {"start": 0, "end": len(found), "total": len(found)}}
+            return {"songs": [{**song, "thumbnail": ""} for song in found], "limits": {"start": 0, "end": params["limits"]["end"], "total": kodi.get("total", len(found))}}
         if method == "AudioLibrary.GetProperties":
             return {"librarylastupdated": kodi["scanned"]}
         assert method == "AudioLibrary.GetAlbums"
@@ -117,8 +117,7 @@ def test_another_order_of_the_folders_reads_nothing_again(library):
 
 
 @pytest.mark.parametrize("shown, true", [
-    ("/music/Metal/", {"Window.IsActive(music)"}), ("albums?group=artists", {"Window.IsActive(music)"}), ("", set()),
-    ("", {"Window.IsActive(music)", "System.HasActiveModalDialog"})])
+    ("/music/Metal/", {"Window.IsActive(music)"}), ("albums?group=artists", {"Window.IsActive(music)"}), ("", set())])
 def test_covers_that_come_late_reload_no_other_list(library, shown, true):
     area, kodi = library
     area.with_covers([tile("Metal")])
@@ -133,18 +132,35 @@ def test_covers_found_before_the_list_is_there_wait_for_it(library, monkeypatch)
     """Kodi loads a list behind its busy dialog, a modal one, and tells of the page before until then."""
     area, kodi = library
     area.with_covers([tile("One")])
-    kodi["true"].update({"Window.IsActive(busydialog)", "System.HasActiveModalDialog"})
+    kodi["true"].add("System.HasActiveModalDialog")
     kodi["shown"]["Container.FolderPath"] = "/before/"
+    steps = iter([lambda: kodi["true"].clear(), lambda: kodi["true"].add("Window.IsActive(music)"),
+                  lambda: kodi["shown"].update({"Container.FolderPath": area.music.ALBUMS})])
 
-    def loaded(ready):
-        assert not ready()
-        kodi["shown"]["Container.FolderPath"] = area.music.ALBUMS
-        assert not ready()
-        kodi["true"].difference_update({"Window.IsActive(busydialog)", "System.HasActiveModalDialog"})
-        return ready()
-    monkeypatch.setattr(area, "wait_for", loaded)
+    def wait(_):
+        assert "Container.Refresh" not in kodi["done"]
+        next(steps)()
+        return False
+    monkeypatch.setattr(area.xbmc, "Monitor", lambda: SimpleNamespace(abortRequested=lambda: False, waitForAbort=wait))
+    monkeypatch.setattr(area, "WAIT_STEPS", 5)
     area.cover_folders()
     assert kodi["done"][-1] == "Container.Refresh"
+
+
+def test_an_open_menu_puts_the_covers_off_until_it_closes(library, monkeypatch):
+    area, kodi = library
+    area.with_covers([tile("One")])
+    kodi["true"].add("System.HasActiveModalDialog")
+    waits = []
+
+    def wait(_):
+        waits.append("Container.Refresh" in kodi["done"])
+        if len(waits) == 10 * area.WAIT_STEPS:
+            kodi["true"].remove("System.HasActiveModalDialog")
+        return False
+    monkeypatch.setattr(area.xbmc, "Monitor", lambda: SimpleNamespace(abortRequested=lambda: False, waitForAbort=wait))
+    area.cover_folders()
+    assert len(waits) == 10 * area.WAIT_STEPS and not any(waits) and kodi["done"][-1] == "Container.Refresh"
 
 
 def test_a_scan_reads_the_library_once_at_its_end(library):
@@ -163,8 +179,10 @@ def test_kodi_that_ends_stops_the_reading_and_nothing_is_kept(library, monkeypat
     area, kodi = library
     area.with_covers([tile("One")])
     monkeypatch.setattr(area.xbmc, "Monitor", lambda: SimpleNamespace(abortRequested=lambda: True, waitForAbort=lambda _: True))
+    monkeypatch.setattr(area.tag_music, "BLOCK", 1)
+    kodi["total"] = 9
     area.cover_folders()
-    assert not area.known_covers() and not area.kodi.home().getProperty("lm.folders.stamp") and "Container.Refresh" not in kodi["done"]
+    assert whole_library_read(kodi) == 1 and not area.known_covers() and not area.kodi.home().getProperty("lm.folders.stamp") and "Container.Refresh" not in kodi["done"]
 
 
 def test_a_folder_more_is_looked_up(library):
@@ -269,8 +287,12 @@ def test_the_page_has_the_one_cover_that_the_tile_has(opened, monkeypatch):
     assert head(opened) == ["one.jpg", "", "", "", ""]
 
 
-@pytest.mark.parametrize("now, shown", [("as it was", ["", "1", "2", "", "folder"]), ("changed", ["new.jpg", "", "", "", ""])])
-def test_the_page_takes_the_covers_its_tile_has_while_they_hold(opened, monkeypatch, now, shown):
+@pytest.mark.parametrize("now, scanning, shown", [
+    ("as it was", False, ["", "1", "2", "", "folder"]), ("changed", False, ["new.jpg", "", "", "", ""]), ("changed", True, ["", "1", "2", "", "folder"])])
+def test_the_page_takes_the_covers_its_tile_has_while_they_hold(opened, monkeypatch, now, scanning, shown):
+    """During a scan the library changes with every album, and reading it all for each page would take a TV box seconds."""
+    seen = opened.area.xbmc.getCondVisibility
+    monkeypatch.setattr(opened.area.xbmc, "getCondVisibility", lambda condition: scanning if condition == "Library.IsScanningMusic" else seen(condition))
     monkeypatch.setattr(opened.area, "folder_covers", lambda _: {FOLDER: {"whole": "new.jpg"}})
     monkeypatch.setattr(opened.area, "covers_stamp", lambda: now)
     opened.home.setProperty("lm.folders.stamp", "as it was")
