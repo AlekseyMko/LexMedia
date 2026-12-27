@@ -2,3 +2,4 @@
 - **View details** in the menu of a Continue Watching card opens the page.
 - A playlist with a single entry shows and plays it.
 - The arrow beside the sort order of Music shows the order of Music, not that of the films.
+- The menus of Music, Radio, Live TV and the playing screen show their own icons. After the first menu they kept the icons of that one.

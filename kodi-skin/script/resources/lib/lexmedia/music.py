@@ -177,7 +177,7 @@ def folder_of(path):
 
 
 def row(label, icon="", choice="", chosen=False):
-    return {"label": label, "icon": icon, "choice": choice, "chosen": chosen}
+    return {"label": label, "glyph": icon, "choice": choice, "chosen": chosen}
 
 
 def sort_of(value):

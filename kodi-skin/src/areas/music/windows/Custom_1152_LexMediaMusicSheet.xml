@@ -75,7 +75,7 @@
 						<top>{{14}}</top>
 						<width>{{20}}</width>
 						<height>{{20}}</height>
-						<texture colordiffuse="[[ink]]">$INFO[ListItem.Property(icon),lexmedia/icons/,.png]</texture>
+						<texture colordiffuse="[[ink]]">$INFO[ListItem.Property(glyph),lexmedia/icons/,.png]</texture>
 					</control>
 					<repeat left,when="(16,''),(52,'!')">
 					<control type="label">
@@ -86,7 +86,7 @@
 						<font>lm_body</font>
 						<textcolor>[[ink]]</textcolor>
 						<label>$INFO[ListItem.Label]</label>
-						<visible>[[when]]String.IsEmpty(ListItem.Property(icon))</visible>
+						<visible>[[when]]String.IsEmpty(ListItem.Property(glyph))</visible>
 					</control>
 					</repeat>
 					<control type="image">

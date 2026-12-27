@@ -12,7 +12,7 @@ from ..tokens import ROOT
 FONTS = {"lm_section": ("sectionTitle", 1), "lm_header": ("headlineSmall", 1), "lm_menu": ("titleMedium", 1),
          "lm_title": ("titleSmall", 1.015), "lm_body": ("bodyLarge", 1.045), "lm_caption": ("bodySmall", 1.03),
          "lm_detail": ("bodySmall", 1.06), "lm_page_name": ("headlineMedium", 1)}
-SHEET_FIELDS = ("detail", "choice", "value", "icon", "chosen", "stamp")
+SHEET_FIELDS = ("detail", "choice", "value", "glyph", "chosen", "stamp")  # "icon" is a name of Kodi's own: it would be read once
 
 
 def sheet_rows(name, count, command=None):

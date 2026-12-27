@@ -14,7 +14,7 @@ HOME = 10000
 WAIT_STEPS, WAIT_STEP_MS = 80, 25
 SHEET_LIST = 50
 SHEET_FOCUS_TRIES = 40
-SHEET_FIELDS = ("label", "detail", "choice", "value", "icon", "chosen", "stamp")
+SHEET_FIELDS = ("label", "detail", "choice", "value", "glyph", "chosen", "stamp")
 
 
 def ask(method, params):

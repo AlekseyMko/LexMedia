@@ -48,7 +48,7 @@ def live_tv_sheet(value=""):
     """The sheet of the chip of the page: Channels and Guide, of the TV or, in the radio's guide, of the radio. A page replaces the other, so Back leaves Live TV."""
     radio = xbmc.getCondVisibility("Window.IsActive(radioguide)")
     guide = xbmc.getCondVisibility("Window.IsActive(tvguide) | Window.IsActive(radioguide)")
-    rows = [{"label": xbmc.getLocalizedString(text), "icon": icon, "choice": f"run:ReplaceWindow({window})", "chosen": (window.endswith("Guide")) == guide}
+    rows = [{"label": xbmc.getLocalizedString(text), "glyph": icon, "choice": f"run:ReplaceWindow({window})", "chosen": (window.endswith("Guide")) == guide}
             for window, text, icon in PAGES_OF[radio]]
     home = kodi.home()
     home.setProperty("lm.sheet", "live_tv")
