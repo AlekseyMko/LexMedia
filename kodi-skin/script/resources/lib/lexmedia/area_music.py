@@ -38,6 +38,7 @@ TAB, PLAY, LISTEN = 512, 601, 604
 ALL_TRACKS = tag_music.address("tracks")
 RADIO_GROUPS = "pvr://channels/radio/"
 FAVOURITES_TEXT = 1036  # Kodi's word for favourites
+VISUAL, VISUAL_TYPE, VISUAL_CONTROL = "musicplayer.visualisation", "xbmc.player.musicviz", 7000
 RADIO_SORTS = {"name": (46, 551), "number": (47, 549), "played": (41, 568)}
 SESSION_LOCK, ECHOES_LOCK = threading.RLock(), threading.Lock()
 SESSION = {"stamp": None, "kept": None}  # the kept queue as it was read from this state of its file
@@ -1184,6 +1185,24 @@ def playing_folder():
     return "" if xbmc.getCondVisibility("PVR.IsPlayingRadio") else os.path.dirname(label("Player.FilenameAndPath"))
 
 
+def visualisations():
+    """What Kodi can draw behind the playing song, and which one it draws."""
+    addons = kodi.call("Addons.GetAddons", {"type": VISUAL_TYPE, "enabled": True, "properties": ["name", "path"]}).get("addons", [])
+    current = kodi.call("Settings.GetSettingValue", {"setting": VISUAL}).get("value", "")
+    path = next((one["path"] for one in addons if one["addonid"] == current), "")
+    return {"title": xbmc.getLocalizedString(250), "current": current if path else "", "held": sorted(((one["addonid"], one["name"]) for one in addons), key=lambda one: one[1].casefold()),
+            "configure": xbmc.getLocalizedString(24020) if path and xbmcvfs.exists(music.slash(path) + "resources/settings.xml") else ""}
+
+
+def show_visual(addon):
+    """Kodi goes on drawing the old one when another is chosen. Hidden and shown again, the control on the page takes what is set."""
+    kodi.sheet_gone()
+    kodi.call("Settings.SetSettingValue", {"setting": VISUAL, "value": addon})
+    kodi.save_kodi()
+    for step in ("SetHidden", "SetVisible"):
+        xbmc.executebuiltin(f"Control.{step}({VISUAL_CONTROL})", True)
+
+
 def open_sheet(kind):
     """The sheet stays the same window when a row opens another kind."""
     name = current_station() if kind == "now" else kodi.home().getProperty("lm.sheet.station")
@@ -1204,7 +1223,7 @@ def open_sheet(kind):
     title, rows = music.sheet(kind, say(), wanted, name,
                               int(label("Window(home).Property(lm.sleep.minutes)") or 0) if xbmc.getCondVisibility(f"System.HasAlarm({music.SLEEP_ALARM})") else 0,
                               lambda flag: xbmc.getCondVisibility(f"Skin.HasSetting({flag})"), label("Skin.String(library_order)"), tab=tab, groups=groups,
-                              manage=label("$LOCALIZE[31280]") if kind == "more" else "", tracks=tracks,
+                              manage=label("$LOCALIZE[31280]") if kind == "more" else "", tracks=tracks, visuals=visualisations() if kind in ("now", "visual") else None,
                               current="radio" if xbmc.getCondVisibility("Window.IsActive(radiochannels) | !String.IsEmpty(Window(home).Property(lm.station.open))") else "music")
     if kind != "now" or name:
         tell(sheet_title=title)
@@ -1945,9 +1964,14 @@ def pick(value=""):
      "radio": lambda: radio_choose(descending=value == "desc"), "radio_by": lambda: radio_choose(field=value), "tab": lambda: music_tab(value),
      "sleep": lambda: sleep_timer(value), "page": lambda: open_station(name),
      "folder": lambda: open_folder(music.slash(playing_folder())),
-     "info": song_info, "queue": lambda: queue_choice(value),
+     "info": song_info, "queue": lambda: queue_choice(value), "visual": lambda: show_visual(value), "visual_settings": visual_settings,
      "station": lambda: choose_station_folder(name) if value == "folder" else forget_station_folder(name),
      "refresh": refresh}[what]()
+
+
+def visual_settings():
+    if kodi.sheet_gone():
+        xbmc.executebuiltin(f"Addon.Default.OpenSettings({VISUAL_TYPE})")
 
 
 def song_info():

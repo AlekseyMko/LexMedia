@@ -79,6 +79,11 @@ def write_rows(name, rows, fields):
     place.setProperty(marker, str(len(rows)))
 
 
+def save_kodi():
+    """Kodi saves its settings with those of the skin, not after a change over JSON-RPC. There is no setting of this name, so no skin gets one."""
+    xbmc.executebuiltin("Skin.Reset(parent_items)")
+
+
 def sheet_gone():
     """A row of a side sheet that does something elsewhere closes the sheet first. Until that has faded out Kodi gives every action to nobody and looks for
     a list in the sheet instead of the page."""

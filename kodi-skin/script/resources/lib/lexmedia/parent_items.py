@@ -8,7 +8,7 @@ from threading import Event, Lock
 import xbmc
 import xbmcvfs
 
-from . import area_settings
+from . import area_settings, kodi
 from .profile_files import file_contents, replace_contents
 
 SKIN = "skin.lexmedia"
@@ -55,7 +55,7 @@ def put(shown):
         area_settings.write_kodi(SETTING, "true" if shown else "false")
         if xbmc.getCondVisibility("Window.IsMedia"):
             xbmc.executebuiltin("Container.Refresh")
-    area_settings.save_kodi()
+    kodi.save_kodi()
 
 
 def take(side):

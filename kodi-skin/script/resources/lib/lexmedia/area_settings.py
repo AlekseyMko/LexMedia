@@ -80,11 +80,6 @@ def write_kodi(setting, text):
     kodi.call("Settings.SetSettingValue", {"setting": setting, "value": value})
 
 
-def save_kodi():
-    """Kodi saves its settings with those of the skin, not after a change over JSON-RPC. There is no setting of this name, so no skin gets one."""
-    xbmc.executebuiltin("Skin.Reset(parent_items)")
-
-
 def open_kodi_page(window, category, setting):
     """A page of Kodi's settings with the focus on this setting. category: the number of the name of its category. Inside: the focus is among the settings of the category
     at once. Kodi gives it to the category instead when the page has no row for the setting now, or a disabled one."""

@@ -50,7 +50,7 @@ def change_hours(_=""):
         before = area_settings.read_kodi(FORMAT)
         area_settings.write_kodi(HOURS, "12hours" if shown_hours() == "24" else "24hours")
         fit_format(before)
-        area_settings.save_kodi()
+        kodi.save_kodi()
         tell(hours=shown_hours())
 
 
@@ -68,7 +68,7 @@ def fit_format(before):
 def change_unit(_=""):
     with CHANGING:
         area_settings.write_kodi(UNIT, "f" if xbmc.getRegion("tempunit") == xbmc.getLocalizedString(DEGREES_CELSIUS) else "c")
-        area_settings.save_kodi()
+        kodi.save_kodi()
 
 
 def zone(_=""):
