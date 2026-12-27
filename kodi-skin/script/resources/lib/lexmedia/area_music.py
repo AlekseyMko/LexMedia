@@ -29,6 +29,7 @@ SORT_CHIPS = {"name": 513, "date": 510}
 GRID, ROWS, SHEET, SHEET_LIST, QUEUE_LIST = 50, 51, 1152, 50, 50
 DOTS = range(5311, 5321)
 WAIT_STEPS, WAIT_STEP_MS = 60, 50
+LOADS_AGAIN_S = 0.5  # by then Kodi has begun to load the open list after a scan, and its busy circle is there if that takes long
 READING_WAITS = 100  # of three seconds each
 DATA = "special://profile/addon_data/script.lexmedia/"
 BLURS = 40
@@ -212,15 +213,15 @@ def cover_folders(_=""):
         home.setProperty("lm.folders.covers", json.dumps(found))
         home.setProperty("lm.folders.stamp", stamp)
     if found != before:
-        reload_folders(monitor)
+        reload_list(monitor, folders_shown)
 
 
-def reload_folders(monitor):
-    """Loads the list of folders again once nothing lies over it, unless the viewer has left it. Kodi loads a list behind a modal dialog of its own."""
+def reload_list(monitor, shown):
+    """Loads the open list again once nothing lies over it, unless the viewer has left it: `shown` tells. Kodi loads a list behind a modal dialog of its own."""
     def covered():
         return xbmc.getCondVisibility("System.HasActiveModalDialog")
-    while wait_for(lambda: covered() or folders_shown()):
-        if not covered() and folders_shown():
+    while wait_for(lambda: covered() or shown()):
+        if not covered() and shown():
             xbmc.executebuiltin("Container.Refresh")
             return
         if monitor.waitForAbort(WAIT_STEP_MS / 1000):
@@ -2380,8 +2381,8 @@ def song_info():
 
 
 def refresh(value=""):
-    """Kodi scans the music folders, and at the end it loads the open list again by itself. Asked for that here as well it would load one list twice at a time, which
-    can end Kodi."""
+    """Kodi scans the music folders, and the open list is loaded again at the end. Asked for that here as well, Kodi could load it at the same time twice, which
+    leaves it empty or ends Kodi."""
     TREE_STATE["key"] = None
     if not scan():
         xbmc.executebuiltin("Container.Refresh")
@@ -2416,7 +2417,8 @@ def scan_selected_music(roots, start):
 
 
 def music_scanned():
-    """Whether Kodi goes on with the next chosen folder."""
+    """Whether Kodi goes on with the next chosen folder. After the last one the open list is loaded once more: at the end of a scan Kodi loads it twice, one within
+    the other, and what is left of the two may be short or nothing."""
     home = kodi.home()
     pending = home.getProperty("lm.music.scan.next")
     home.clearProperty("lm.music.scan.next")
@@ -2425,7 +2427,14 @@ def music_scanned():
         roots = library_folders.selected("music")
         if position.isdigit() and key == scan_selection_key(roots) and scan_selected_music(roots, int(position)):
             return True
+    monitor = xbmc.Monitor()
+    if music_shown() and not monitor.waitForAbort(LOADS_AGAIN_S):
+        reload_list(monitor, music_shown)
     return False
+
+
+def music_shown():
+    return xbmc.getCondVisibility("Window.IsActive(music)")
 
 
 def now(value=""):

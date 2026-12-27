@@ -53,14 +53,15 @@ def test_refresh_scans_each_selected_music_folder(music_area, monkeypatch):
     monkeypatch.setattr(area.kodi, "call", call)
     monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda condition: scanning[0] if condition == "Library.IsScanningMusic" else condition == "Window.IsActive(music)")
     monkeypatch.setattr(area.xbmc, "executebuiltin", lambda command, *_: builtins.append(command))
+    monkeypatch.setattr(area.xbmc, "Monitor", lambda: SimpleNamespace(waitForAbort=lambda seconds: False))
     area.refresh()
     assert scans == [{"directory": roots[0], "showdialogs": False}]
     scanning[0] = False
-    area.music_scanned()
+    assert area.music_scanned()
     assert scans == [{"directory": root, "showdialogs": False} for root in roots]
     assert builtins == []
     scanning[0] = False
-    assert not area.music_scanned() and builtins == [], "Kodi loads the list again itself"
+    assert not area.music_scanned() and builtins == ["Container.Refresh"]
 
 
 def test_refresh_does_not_scan_newly_selected_roots_during_an_existing_scan(music_area, monkeypatch):

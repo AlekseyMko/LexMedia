@@ -1,4 +1,4 @@
 - Movies, Cartoons, TV shows and Music have a **Refresh** button in the header, the first three on the page of a folder too. It looks for new files of that library alone: in the folders chosen in Manage libraries, else in the sources that hold films or shows. It turns until it is done, and a second library waits for its turn.
 - Refresh has left the menu of the three dots, where it went through all video libraries and a second press ended it. Refresh on Home still looks through everything.
 - The progress of a scan stands below the header and no longer covers its buttons.
-- Refresh in Music no longer makes Kodi load the open list twice at a time, which could end it.
+- After a scan the open list of Music is complete. Kodi loads it twice at the same time then, and it could stay short or empty until you left it.
