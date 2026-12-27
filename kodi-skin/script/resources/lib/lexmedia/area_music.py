@@ -8,6 +8,7 @@ import threading
 import time
 import uuid
 from pathlib import Path
+from urllib.parse import unquote
 
 import xbmc
 import xbmcgui
@@ -1154,19 +1155,26 @@ def of_add_on(path):
     return path.startswith("plugin://")
 
 
+def disk_name(folder):
+    """Kodi labels a folder that holds one album with the name of the album. A joined folder is called as the first of its folders, and a web address is decoded."""
+    first = next(iter(category_paths.roots([folder])), folder)
+    title = music.path_title(first)
+    return unquote(title) if "://" in first and not music.on_share(first) else title
+
+
 def tree_folder(path):
     """The folders in this one, then its songs; None when Kodi could not open it. The addresses of an add-on tell neither a name nor an order, so all it
     lists stays as Kodi gives it."""
     answer = music_folder(path, TREE_PROPERTIES)
     if "limits" not in answer:
         return None
-    entries = [{**entry, "label": entry.get("label") or music.path_title(entry["file"]), "cover": entry_cover(entry), "changed": entry.get("lastmodified", "")}
-               for entry in answer.get("files", [])]
+    entries = [{**entry, "cover": entry_cover(entry), "changed": entry.get("lastmodified", "")} for entry in answer.get("files", [])]
     inner = [entry for entry in entries if entry["filetype"] == "directory"]
     songs = [entry for entry in entries if entry["filetype"] != "directory"]
     if of_add_on(path):
         return inner + songs
-    inner = sorted((entry for entry in inner if entry["file"].endswith(("/", "\\")) and not entry["label"].startswith(".")), key=lambda entry: entry["label"].casefold())
+    inner = [{**entry, "label": disk_name(entry["file"])} for entry in inner if entry["file"].endswith(("/", "\\"))]
+    inner = sorted((entry for entry in inner if not entry["label"].startswith(".")), key=lambda entry: entry["label"].casefold())
     songs = [entry for entry in songs if music.is_audio(entry["file"]) and not category_paths.file_name(entry["file"]).startswith(".")]
     return (music.arranged(inner, *music.sort_of(label("Skin.String(music_sort)")))
             + sorted(songs, key=lambda entry: natural(category_paths.file_name(entry["file"]))))

@@ -471,13 +471,14 @@ def test_a_source_with_songs_of_its_own_shows_no_folder_of_the_first_level_again
     assert tree.rows() == ["Jazz", "music", "New", "loose.mp3", "Rock"]
 
 
-def test_folders_have_the_names_that_kodi_gives(tree):
-    several, web, plain, hidden = "multipath://%2fa%2fMix/%2fb%2fMix/", "davs://host/My%20Music/", "davs://host/Other/", "davs://host/%2eold/"
-    tree.disk[JAZZ] = [{**folder(several), "label": "Mix"}, {**folder(web), "label": "My Music"}, {**folder(plain), "label": ""}, {**folder(hidden), "label": ".old"}]
+def test_folders_have_the_names_they_have_on_the_disk(tree):
+    """Kodi gives a folder with one album the name of the album."""
+    several, web, hidden, local = "multipath://%2fa%2fMix/%2fb%2fMix/", "davs://host/My%20Music/", "davs://host/%2eold/", f"{JAZZ}100%25/"
+    tree.disk[JAZZ] = [{**folder(path), "label": "Name of the album"} for path in (several, web, hidden, local, "smb://nas/50%20/")]
     tree.disk[several] = [song("/a/Mix/1.mp3")]
     tree.show()
     tree.press("Jazz")
-    assert tree.rows() == ["Jazz", "Mix", "My Music", "Other", "Rock"]
+    assert tree.rows() == ["Jazz", "100%25", "50%20", "Mix", "My Music", "Rock"]
     tree.press("Mix")
     tree.press("1.mp3")
     assert tree.queued[0][1]["source"] == "Mix" and not tree.queued[0][1]["folder"], "the playing screen looks for the song below the folder that is named"
