@@ -176,8 +176,8 @@ def folder_of(path):
     return slash(path)
 
 
-def row(label, icon="", choice="", chosen=False):
-    return {"label": label, "glyph": icon, "choice": choice, "chosen": chosen}
+def row(label, icon="", choice="", chosen=False, detail=""):
+    return {"label": label, "glyph": icon, "choice": choice, "chosen": chosen, "detail": detail}
 
 
 def sort_of(value):
@@ -191,8 +191,8 @@ def libraries_in_order(text):
     return [LIBRARIES[place] for name in order.read(text) for place in LIBRARY_PLACES[name]]
 
 
-def sheet(kind, say, sort="", station="", asleep=0, hidden=lambda flag: False, arrangement="", place=0, override=False, tab="", current="music", groups=(), manage="", tracks=False):
-    """(title, rows) of a side sheet. tracks: the page is that of all tracks, which can go into the queue."""
+def sheet(kind, say, sort="", station="", asleep=0, hidden=lambda flag: False, arrangement="", place=0, override=False, tab="", current="music", groups=(), manage="", tracks=False, visuals=None):
+    """(title, rows) of a side sheet. tracks: the page is that of all tracks, which can go into the queue. visuals: what area_music.visualisations tells."""
     queue = [row(say["next"], "QueuePlayNext", "queue:next"), row(say["add"], "PlaylistAdd", "queue:end")]
     if kind == "tab":
         return say["browse"], [row(name, choice=f"tab:{group}", chosen=group == tab) for group, name in (*groups, ("playlists", say["playlists"]))]
@@ -214,9 +214,14 @@ def sheet(kind, say, sort="", station="", asleep=0, hidden=lambda flag: False, a
                              *(row(say[name], "", f"sort:{name}", field == name) for name in SORTS)]
     if kind == "sleep":
         return say["timer"], [row(say["off"], "", "sleep:0", not asleep), *(row(counted(minutes, say, "sleep"),"", f"sleep:{minutes}", minutes == asleep) for minutes in SLEEP_MINUTES)]
+    if kind == "visual":
+        current = visuals["current"]
+        return visuals["title"], [row(say["off"], "", "visual:", not current), *(row(name, "", f"visual:{addon}", addon == current) for addon, name in visuals["held"]),
+                                  *([row(visuals["configure"], "Settings", "visual_settings")] if current else [])]
     if kind == "now":
+        visual = [row(visuals["title"], "GraphicEq", "open:visual", detail=dict(visuals["held"]).get(visuals["current"], say["off"]))] if visuals and visuals["held"] else []
         return station, [*([row(say["about"], "Info", "page")] if station else
-                           [row(say["album"], "Album", "folder"), row(say["file"], "Info", "info")]), row(say["timer"], "Timer", "open:sleep")]
+                           [row(say["album"], "Album", "folder"), row(say["file"], "Info", "info")]), *visual, row(say["timer"], "Timer", "open:sleep")]
     if kind == "track":
         return "", [row(say["play"], "PlayArrow", "queue:play"), *queue]
     rows = [*(queue if tracks else []), row(say["refresh"], "Refresh", "refresh")]

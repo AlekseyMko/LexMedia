@@ -61,7 +61,7 @@
 				<animation effect="slide" end="0,{{12}}" time="0" condition="!String.IsEqual(Window(home).Property(lm.sheet),now) + !String.IsEqual(Window(home).Property(lm.sheet),more)">Conditional</animation>
 				<scrolltime tween="cubic" easing="out">200</scrolltime>
 				<onclick>LexMedia(music_pick)</onclick>
-				<repeat look,ink="('item','lm_text'),('focused','$VAR[LM_FocusInk]')">
+				<repeat look,ink,soft="('item','lm_text','lm_textMuted'),('focused','$VAR[LM_FocusInk]','$VAR[LM_FocusInk]')">
 				<[[look]]layout width="{{432}}" height="{{52}}">
 					<repeat f="(1,) if look == 'focused' else ()">
 					<control type="image">
@@ -89,6 +89,16 @@
 						<visible>[[when]]String.IsEmpty(ListItem.Property(glyph))</visible>
 					</control>
 					</repeat>
+					<control type="label">
+						<left>{{256}}</left>
+						<width>{{160}}</width>
+						<height>{{48}}</height>
+						<align>right</align>
+						<aligny>center</aligny>
+						<font>lm_body</font>
+						<textcolor>[[soft]]</textcolor>
+						<label>$INFO[ListItem.Label2]</label>
+					</control>
 					<control type="image">
 						<left>{{396}}</left>
 						<top>{{14}}</top>
