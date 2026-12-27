@@ -109,6 +109,18 @@ def test_a_new_one_is_installed_by_kodi_and_then_runs(screen, monkeypatch, agree
     assert (("musicplayer.visualisation", goom[0]) in kodi["done"]) == agreed
 
 
+def test_the_new_one_is_drawn_once_kodis_dialog_has_gone(screen, monkeypatch):
+    """Until its closing has faded the builtins for the control go to the dialog, and the old one is drawn on."""
+    area, kodi = screen
+    kodi["held"].append(MORE[0])
+    fading = [True, True, False]
+    monkeypatch.setattr(area.kodi, "sheet_gone", lambda: True)
+    monkeypatch.setattr(area.kodi, "wait_for", lambda ready: next(kodi["done"].append("dialog has gone") or True for _ in range(9) if ready()), raising=False)
+    monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda condition: condition == "System.HasVisibleModalDialog" and fading.pop(0))
+    picked(area, monkeypatch, f"visual_get:{MORE[0][0]}")
+    assert kodi["done"].index("dialog has gone") < kodi["done"].index("Control.SetHidden(7000)") and not fading
+
+
 def test_kodi_is_asked_what_can_be_had_only_when_it_is_shown(screen):
     area, kodi = screen
     assert area.visualisations(menu=True)["to_get"] == [] and kodi["asked"] == [True]

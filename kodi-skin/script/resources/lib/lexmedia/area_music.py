@@ -1592,10 +1592,11 @@ def visual_set():
 
 
 def get_visual(addon):
-    """Kodi asks whether to install it and comes back when it is there."""
+    """Kodi asks whether to install it and comes back when it is there, with its dialog still fading out."""
     if kodi.sheet_gone():
         xbmc.executebuiltin(f"InstallAddon({addon})", True)
         if any(one["addonid"] == addon for one in visual_addons(enabled=True)):
+            kodi.wait_for(lambda: not xbmc.getCondVisibility("System.HasVisibleModalDialog"))
             show_visual(addon)
 
 
