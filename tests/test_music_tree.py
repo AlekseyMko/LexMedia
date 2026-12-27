@@ -74,7 +74,7 @@ class Tree:
         return {"files": self.disk.get(params["directory"], [])}
 
     def first(self, *tiles):
-        self.home.setProperty("lm.mtree.first", json.dumps(tiles or [["Jazz", JAZZ, "jazz.jpg", ""], ["Rock", ROCK, "", ""]]))
+        self.home.setProperty("lm.mtree.first", json.dumps([[*tile, ""][:5] for tile in tiles or [["Jazz", JAZZ, "jazz.jpg", ""], ["Rock", ROCK, "", ""]]]))
 
     def rows(self, field="name"):
         return [self.home.getProperty(f"lm.mtree.{at}.{field}") for at in range(int(self.home.getProperty("lm.mtree.count") or 0))]
@@ -102,13 +102,40 @@ def test_the_first_level_hands_its_tiles_over_only_to_a_tree(tree, chosen):
     area.native_root_tiles = lambda _: [area.native_folder_tile(JAZZ, {"thumbnail": "jazz.jpg", "lastmodified": "2026"}), area.native_folder_tile(ROCK)]
     assert area.albums_page({"sort": "name,desc"}) == ["Rock", "Jazz"]
     assert (NOTIFY in tree.done) == chosen
-    wanted = [["Rock", ROCK, "album.jpg", ""], ["Jazz", JAZZ, "jazz.jpg", "2026"]] if chosen else []
+    wanted = [["Rock", ROCK, "", "", "album.jpg"], ["Jazz", JAZZ, "jazz.jpg", "2026", ""]] if chosen else []
     assert json.loads(tree.home.getProperty("lm.mtree.first") or "[]") == wanted
 
 
-def test_a_folder_picture_comes_before_the_cover_of_the_album(tree):
-    tree.area.xbmcvfs.exists = lambda path: path == f"{ROCK}folder.jpg"
-    assert tree.area.tree_picture({"path": ROCK, "cover": "", "whole": "album.jpg"}) == f"{ROCK}folder.jpg"
+def test_the_list_opens_without_a_look_for_folder_pictures(tree):
+    tree.area.xbmcvfs.exists = lambda path: pytest.fail("the plugin waits for the disk")
+    tree.area.hand_over([{"label": "Rock", "path": ROCK, "cover": "", "changed": ""}])
+
+
+def test_a_folder_picture_follows_the_rows_and_comes_before_the_cover_of_the_album(tree):
+    before, there = [], {f"{ROCK}folder.jpg", f"{ROCK}Alpha/folder.jpg"}
+
+    def exists(path):
+        before.append(tree.rows("thumb"))
+        return path in there
+    tree.area.xbmcvfs.exists = exists
+    tree.first(["Jazz", JAZZ, "jazz.jpg", "", ""], ["Rock", ROCK, "", "", "album.jpg"])
+    tree.area.music_tree()
+    assert before == [["jazz.jpg", "album.jpg"]] and tree.rows("thumb") == ["jazz.jpg", f"{ROCK}folder.jpg"]
+    tree.press("Rock")
+    assert tree.rows("thumb")[2:4] == [f"{ROCK}Alpha/folder.jpg", "live.jpg"] and len(before) == 2, "only the folders that are new are looked at"
+    tree.area.music_tree()
+    assert tree.rows("thumb")[1:3] == [f"{ROCK}folder.jpg", f"{ROCK}Alpha/folder.jpg"]
+
+
+@pytest.mark.parametrize("shown,moved", [(True, []), (False, ["SetFocus(50,0,absolute)"])])
+def test_another_order_leaves_the_hidden_tiles_alone(tree, shown, moved):
+    area, given = tree.area, []
+    tree.labels["Container.FolderPath"] = area.music.ALBUMS
+    tree.true = {"Control.IsVisible(55)"} if shown else set()
+    area.wait_for = lambda ready: True
+    area.give_focus = given.append
+    area.rearrange(field="date")
+    assert [done for done in tree.done if done.startswith("SetFocus")] == moved and given == [area.SORT_CHIPS["date"]]
 
 
 def test_ok_opens_a_folder_in_place_with_folders_first_and_songs_by_file_name(tree):

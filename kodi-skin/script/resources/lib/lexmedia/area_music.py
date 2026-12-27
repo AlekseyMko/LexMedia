@@ -1110,22 +1110,31 @@ def music_view(mode):
     give_focus(button)
 
 
-def tree_picture(tile):
-    """As on the tile: a folder.jpg that Kodi did not tell of comes before the cover of the only album."""
-    if tile["cover"]:
-        return tile["cover"]
-    picture = music.slash(tile["path"]) + "folder.jpg"
-    return picture if xbmcvfs.exists(picture) else tile.get("whole", "")
-
-
 def hand_over(tiles):
-    tell(mtree_first=json.dumps([[tile["label"], tile["path"], tree_picture(tile), tile["changed"]] for tile in tiles]))
+    tell(mtree_first=json.dumps([[tile["label"], tile["path"], tile["cover"], tile["changed"], tile.get("whole", "")] for tile in tiles]))
     xbmc.executebuiltin("NotifyAll(script.lexmedia,music_tree)")
 
 
 def first_level():
     tiles = json.loads(kodi.home().getProperty("lm.mtree.first") or "[]")
-    return [{"label": name, "file": path, "filetype": "directory", "cover": cover, "changed": changed} for name, path, cover, changed in tiles]
+    return [{"label": name, "file": path, "filetype": "directory", "cover": cover, "changed": changed, "whole": whole} for name, path, cover, changed, whole in tiles]
+
+
+def tree_pictures():
+    return area_library.tree_state(TREE).setdefault("pictures", {})
+
+
+def show_pictures(entries):
+    """As on the tile, a folder.jpg that Kodi did not tell of comes before the cover of the only album. Looked for once the rows are there: a share answers slowly."""
+    found = {}
+    for entry in entries:
+        if entry["filetype"] == "directory" and not entry["cover"]:
+            picture = music.slash(entry["file"]) + "folder.jpg"
+            found[entry["file"]] = picture if xbmcvfs.exists(picture) else ""
+    with TREE_LOCK:
+        if any(picture != tree_pictures().get(folder, "") for folder, picture in found.items()):
+            tree_pictures().update(found)
+            write_music_tree()
 
 
 def tree_folder(path):
@@ -1156,7 +1165,7 @@ def tree_shown(row):
     shown = {"name": row["name"], "depth": str(row["depth"]), "folder": "1" if row["folder"] else "", "open": "1" if row["open"] else "",
              "loading": "1" if row["loading"] else ""}
     if row["folder"]:
-        return {**shown, "thumb": entry["cover"]}
+        return {**shown, "thumb": entry["cover"] or tree_pictures().get(row["path"]) or entry.get("whole", "")}
     seconds = int(entry.get("duration") or 0)
     hours, minutes = seconds // 3600, seconds // 60 % 60
     clock = f"{hours}:{minutes:02}:{seconds % 60:02}" if hours else f"{minutes}:{seconds % 60:02}"
@@ -1208,6 +1217,7 @@ def music_tree(_=""):
         write_music_tree()
         if path:
             follow_row(state["rows"], path)
+    show_pictures([entry for entries in children.values() for entry in entries])
 
 
 def music_tree_ok(at):
@@ -1226,18 +1236,21 @@ def open_tree_row(at):
             write_music_tree()
             area_library.focus_after_step(TREE_ROWS, state["rows"], onward)
             return
-        path = row["path"]
+        path, new = row["path"], {}
         if row["folder"]:
             state["expanded"] = tree.toggled(state["expanded"], path)
             if path in state["expanded"] and path not in state["children"]:
                 state["loading"].add(path)
                 write_music_tree()
-                read_open(state["children"], state["expanded"], path)
+                read_open(new, state["expanded"], path)
+                state["children"].update(new)
                 state["loading"].discard(path)
             write_music_tree()
             xbmc.executebuiltin(f"SetFocus({TREE_ROWS},{at},absolute)")
-            return
-    play_tree_song(path)
+    if row["folder"]:
+        show_pictures([entry for entries in new.values() for entry in entries])
+    else:
+        play_tree_song(path)
 
 
 def play_tree_song(path):
@@ -2033,7 +2046,8 @@ def rearrange(**change):
         give_focus(SORT_CHIPS[field])
         return
     wait_for(lambda: label(f"Container({GRID}).ListItemAbsolute({first_music_item(GRID)}).Property(order)") == order)
-    xbmc.executebuiltin(f"SetFocus({GRID},0,absolute)")
+    if not xbmc.getCondVisibility(f"Control.IsVisible({TREE_ROWS})"):
+        xbmc.executebuiltin(f"SetFocus({GRID},0,absolute)")
     give_focus(SORT_CHIPS[field])
 
 
