@@ -80,26 +80,29 @@ def filled(found):
 
 
 def albums_below(places, songs):
-    """{address of a folder: the numbers of the albums of its songs, in the order of their files}. songs: Kodi's, with `file` and `albumid`."""
-    wanted, below, known = {address_of(place): place for place in places}, {place: {} for place in places}, {}
-    for song in songs:
-        file, album = song["file"], song["albumid"]
+    """{address of a folder: the numbers of the albums of its songs, in the order of their files}. songs: (file, number of the album)."""
+    below = {place: {} for place in places}
+    wanted = {}
+    for place in places:
+        for root in category_paths.roots([place]):
+            wanted.setdefault(address_of(root), []).append(below[place])
+    lengths, known = sorted({len(address) for address in wanted}), {}
+    for file, album in songs:
         folder = category_paths.file_folder(file)
         if folder not in known:
             clean = address_of(folder)
-            known[folder] = [below[place] for address, place in wanted.items() if clean.startswith(address)]
+            known[folder] = [albums for length in lengths for albums in wanted.get(clean[:length], ())]
         for albums in known[folder]:
-            if album not in albums or file < albums[album]:
-                albums[album] = file
+            albums[album] = min(file, albums.get(album, file))
     return {place: sorted(albums, key=lambda album: natural(albums[album])) for place, albums in below.items()}
 
 
 def album_quarters(albums, pictures):
     """The quarters of a folder of music: covers of different albums, then the word for a song where an album has none. Without any cover all four say so."""
-    covers = [pictures[album] for album in albums if pictures.get(album)][:QUARTERS]
+    covers = [pictures[album] for album in albums if pictures.get(album)]
     if not covers:
         return ["song"] * QUARTERS
-    return filled([*covers, *["song"] * (min(len(albums), QUARTERS) - len(covers))])
+    return filled([*covers, *["song"] * (len(albums) - len(covers))][:QUARTERS])
 
 
 class Folders:

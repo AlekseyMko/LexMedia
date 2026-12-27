@@ -52,7 +52,7 @@ def page(music_area, monkeypatch):  # noqa: F811
         monkeypatch.setattr(area, "say", lambda: {"minutes": "{} min"})
         monkeypatch.setattr(area.music, "counted", lambda number, words, key: f"{number} tracks")
         monkeypatch.setattr(area.xbmcvfs, "exists", lambda file: False, raising=False)
-        monkeypatch.setattr(area, "folder_covers", lambda places, **asked: {})
+        monkeypatch.setattr(area, "folder_covers", lambda places: {})
         area.page()
         return SimpleNamespace(**{name: home.getProperty(f"lm.page.{name}") for name in ("cover", "covers", "facts")}, waits=len(waited))
 

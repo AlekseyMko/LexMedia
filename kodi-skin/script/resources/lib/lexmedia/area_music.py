@@ -154,17 +154,20 @@ def native_root_tiles(roots):
     return sorted(rows, key=lambda row: row["label"].casefold())
 
 
-def folder_covers(places, **asked):
-    """{address of a folder: its `cover` when it holds one album, else its `quarters`}, from Kodi's library. One question for all songs takes Kodi as long as
-    one for each of three folders. What it does not know stays out."""
-    below = folders.albums_below(places, (song for answer in tag_music.song_blocks(kodi.call, ["file", "albumid"], **asked) for song in answer.get("songs", [])))
+def folder_covers(places):
+    """{address of a folder: `whole`, the cover of its only album, or its `quarters`}, from Kodi's library. One question for all songs takes Kodi as long as one
+    for each of three folders. What it does not know stays out."""
+    songs = (song for answer in tag_music.song_blocks(kodi.call, ["file", "albumid"]) for song in answer.get("songs", []))
+    below = folders.albums_below(places, ((path, song["albumid"]) for path, song in tag_music.shown_songs(songs, *music_scope())))
     if not any(below.values()):
         return {}
     pictures = {album["albumid"]: album["thumbnail"] for album in kodi.call("AudioLibrary.GetAlbums", {"properties": ["thumbnail"]}).get("albums", [])}
-    blank = {album for albums in below.values() if sum(bool(pictures.get(album)) for album in albums) < folders.QUARTERS
-             for album in [album for album in albums if not pictures.get(album)][:folders.QUARTERS]}
-    pictures.update(album_pictures(dict.fromkeys(sorted(blank), "")))
-    return {place: {"cover": pictures[albums[0]]} if len(albums) == 1 and pictures.get(albums[0]) else {"quarters": folders.album_quarters(albums, pictures)}
+    blank = {}
+    for albums in below.values():
+        bare = [album for album in albums if not pictures.get(album)]
+        blank.update(dict.fromkeys(bare[:max(0, folders.QUARTERS - len(albums) + len(bare))], ""))
+    pictures.update(album_pictures(blank))
+    return {place: {"whole": pictures[albums[0]]} if len(albums) == 1 and pictures.get(albums[0]) else {"quarters": folders.album_quarters(albums, pictures)}
             for place, albums in below.items() if albums}
 
 
@@ -182,7 +185,8 @@ def album_card(tile, order, density, face):
     item.setProperty("title", "[CR]".join(lines))
     item.setProperty("two", "true" if len(lines) > 1 else "")
     item.setProperty("order", order)
-    for number, quarter in enumerate(tile.get("quarters") or (), 1):
+    item.setProperty("whole", tile.get("whole", ""))
+    for number, quarter in enumerate(tile.get("quarters", ()), 1):
         item.setProperty(f"q{number}", quarter)
     if tile.get("tag_path"):
         item.setProperty("tag_path", tile["tag_path"])
@@ -725,7 +729,7 @@ def write_head():
         if label("Container.FolderPath") == path:
             tell(page_cover=cover)
     elif native_page and not station and not cover:
-        quarters = folder_covers([path], filter=category_paths.path_rule("startswith", path)).get(path, {}).get("quarters", ())
+        quarters = folder_covers([path]).get(path, {}).get("quarters", ())
         if label("Container.FolderPath") == path:
             tell(**{f"page_q{number}": quarter for number, quarter in enumerate(quarters, 1)})
 
@@ -2016,10 +2020,10 @@ def song_info():
 
 
 def refresh():
-    """Kodi scans the music folders; a grouped list is filled anew once the scan is over, any other list at once."""
+    """Kodi scans the music folders; a grouped list is filled anew once the scan is over, any other list at once, and the folders then once more for their covers."""
     path = label("Container.FolderPath")
     tagged = tag_music.options(path).get("group") in tag_music.GROUPS
-    if tagged:
+    if path.startswith(music.ALBUMS) or tagged:
         kodi.home().setProperty("lm.music.refresh", path)
     scan()
     if tagged:

@@ -1,1 +1,1 @@
-- A folder in Music without a picture of its own shows the covers of up to four albums in it, and a folder with one album shows its cover. The page of a folder with several albums has the same four at the top.
+- **Music > Folders** shows the covers of up to four albums on a folder without a picture of its own, and the cover of its album when it holds one. The page of a folder with songs of several albums has the same four at the top. Folders inside a folder keep the folder icon for now.
