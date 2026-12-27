@@ -122,6 +122,13 @@ def test_the_first_level_is_the_list_of_tiles_and_reads_nothing(tree):
     assert tree.rows("thumb") == ["jazz.jpg", ""] and tree.rows("folder") == ["1", "1"] and tree.rows("depth") == ["0", "0"]
 
 
+def test_the_first_rows_do_not_wait_for_the_library(tree):
+    seen = []
+    tree.area.music_names.stamp = lambda *_: seen.append(tree.rows()) or b"1"
+    tree.show()
+    assert seen == [["Jazz", "Rock"]]
+
+
 def test_ok_is_about_the_row_whose_name_is_drawn(tree):
     """Kodi has new rows at once and draws their names only once a second."""
     tree.show(["Rock", ROCK, "", ""], ["Jazz", JAZZ, "", ""])

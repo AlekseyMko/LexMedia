@@ -1272,6 +1272,10 @@ def follow_row(path, was, rows):
 
 def music_tree(_=""):
     """Kodi has listed the first level anew. The open folders are read again only when something they depend on is not as it was."""
+    if not TREE_STATE["rows"]:  # a large library takes a TV box seconds to tell of itself
+        with TREE_LOCK:
+            TREE_STATE["children"][TREE_TOP] = first_level()
+        write_music_tree()
     stamp = music_names.stamp(kodi.call, music_scope())
     with TREE_LOCK:
         state, first = TREE_STATE, first_level()
