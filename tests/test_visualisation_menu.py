@@ -38,7 +38,7 @@ def test_the_page_ends_with_a_way_to_more_and_that_page_names_them(held):
     row = music.sheet("visual", SAY, visuals=page)[1][-1]
     assert (row["label"], row["choice"]) == ("Get more...", "open:visual_more")
     title, rows = music.sheet("visual_more", SAY, visuals=page)
-    assert title == "Get more..." and [(row["label"], row["choice"]) for row in rows] == [("Goom", "visual_get:visualization.goom"), ("projectM", "visual_get:visualization.projectm")]
+    assert title == "Visualisation" and [(row["label"], row["choice"]) for row in rows] == [("Goom", "visual_get:visualization.goom"), ("projectM", "visual_get:visualization.projectm")]
 
 
 @pytest.mark.parametrize("current, settings, chosen, last", [

@@ -220,7 +220,7 @@ def sheet(kind, say, sort="", station="", asleep=0, hidden=lambda flag: False, a
                                   *([row(visuals["configure"], "Settings", "visual_settings")] if visuals["configure"] else []),
                                   *([row(visuals["more"], "Add", "open:visual_more")] if visuals["to_get"] else [])]
     if kind == "visual_more":
-        return visuals["more"], [row(name, "", f"visual_get:{addon}") for addon, name in visuals["to_get"]]
+        return visuals["title"], [row(name, "", f"visual_get:{addon}") for addon, name in visuals["to_get"]]
     if kind == "now":
         visual = [row(visuals["title"], "GraphicEq", "open:visual", detail=dict(visuals["held"]).get(visuals["current"], say["off"]))] if visuals and (visuals["held"] or visuals["to_get"]) else []
         return station, [*([row(say["about"], "Info", "page")] if station else
