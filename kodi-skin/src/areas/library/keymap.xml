@@ -90,6 +90,12 @@
       <backspace>SetFocus(9990)</backspace>
     </keyboard>
   </window1141>
+  <window1142>
+    <touch>
+      <swipe direction="up">LexMedia(turn_page,Down)</swipe>
+      <swipe direction="down">LexMedia(turn_page,Up)</swipe>
+    </touch>
+  </window1142>
   <window1107>
     <mouse>
       <rightclick>LexMedia(menu)</rightclick>

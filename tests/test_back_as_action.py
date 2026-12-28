@@ -117,6 +117,13 @@ def test_a_second_back_while_the_helper_works_does_not_close_the_window(pages):
     assert waited == {"window1107", "window1133", "window1140", "window1141", "window1143", "window1144"} and let_out == {"window1141", "window1143", "window1144"}
 
 
+def test_no_control_answers_back_with_back(skin_built):
+    """For Kodi "close" and "back" are one action, and it goes to the control with the focus first: that one would send it to itself until Kodi has no memory left for it and ends."""
+    loops = [(file.name, way.text) for file in sorted((skin_built / "xml").glob("*.xml")) for way in ET.parse(file).iter("onback")
+             if re.fullmatch(r"(Action\()?(back|close|parentdir)\)?", way.text or "", re.I)]
+    assert loops == []
+
+
 def prop(name, value=None):
     return f"String.IsEmpty(Window(home).Property(lm.{name}))" if value is None else f"String.IsEqual(Window(home).Property(lm.{name}),{value})"
 

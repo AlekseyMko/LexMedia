@@ -71,10 +71,17 @@ def change_unit(_=""):
         kodi.save_kodi()
 
 
+def leave_info_page():
+    """Kodi opens no window while its information about a video, a dialog with this menu in its header, is there."""
+    if xbmc.getCondVisibility("Window.IsActive(movieinformation)"):
+        xbmc.executebuiltin("Dialog.Close(movieinformation,true)")
+
+
 def zone(_=""):
     """Kodi disables a row without anything to choose, and there are no zones before a country is chosen. The level Basic has neither row."""
     if not kodi.sheet_gone():
         return
+    leave_info_page()
     to_choose = [one["id"] for one in area_settings.kodi_page("interface", "regional") if one.get("options")]
     area_settings.open_regional(next((row for row in (ZONE, COUNTRY) if row in to_choose), LANGUAGE))
 
@@ -95,4 +102,5 @@ def weather_settings(_=""):
 def add_weather(_=""):
     """Only while no weather add-on is installed: Kodi's Addon.Default.Set, which the skin calls otherwise, opens nothing then."""
     if kodi.sheet_gone():
+        leave_info_page()
         area_settings.open_kodi_page("ServiceSettings", WEATHER_CATEGORY, WEATHER)
