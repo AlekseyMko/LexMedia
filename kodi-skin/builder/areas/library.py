@@ -208,22 +208,24 @@ TREES = {
     "music": Tree("LM_MusicTreeLayout", "mtree", "music_tree_ok", ("depth", "folder", "open", "loading", "second", "facts"), 60, "$VAR[LM_PlaceholderSong]",
                   (Picture("", 48, 48, "mask_row_square", 24, True, 120, ((9, f"!{NO_SECOND}"), (19, NO_SECOND))),), ((31, "second"),), False,
                   "$EXP[lm_music_tree]", 512, "LM_MusicTreeBack", "music_tree_play", ("ordered", "shuffled"))}
+STEPS = (0, 300, 301)  # where "Back" and "Load more" can stand
+STEP_IS_FREE = "String.IsEmpty(Container(55).ListItem.Property(turn)) | String.IsEmpty(Window(home).Property(lm.turning))"  # not while the focus is still to leave it
 TREE_ITEMS = """<repeat n="0..301">
 					<item>
 						<label>$INFO[Window(home).Property(lm.[[tree.rows]].[[n]].name)]</label>
 						<thumb>$INFO[Window(home).Property(lm.[[tree.rows]].[[n]].thumb)]</thumb>
-						<repeat field="tree.fields + (('turn',) if n in (0, 300, 301) else ())">
+						<repeat field="('stamp',) + tree.fields + (('turn',) if n in STEPS else ())">
 						<property name="[[field]]">$INFO[Window(home).Property(lm.[[tree.rows]].[[n]].[[field]])]</property>
 						</repeat>
 						<visible>!String.IsEmpty(Window(home).Property(lm.[[tree.rows]].[[n]].name))</visible>
-						<onclick>LexMedia([[tree.click]],[[n]])</onclick>
+						<onclick[[f' condition="{STEP_IS_FREE}"' if n in STEPS else '']]>LexMedia([[tree.click]],$INFO[Container(55).ListItem.Property(stamp)])</onclick>
 					</item>
 					</repeat>"""
 
 
 def tree_items(name):
     """The rows of a tree: 300 of them, "Back" before and "Load more" after."""
-    return fill(TREE_ITEMS, {"tree": TREES[name]})
+    return fill(TREE_ITEMS, {"tree": TREES[name], "STEPS": STEPS, "STEP_IS_FREE": STEP_IS_FREE})
 
 
 TREE_LIST = """<control type="group">
@@ -269,7 +271,7 @@ TREE_LIST = """<control type="group">
 					<repeat back="tree.other_back">
 					<param name="back">[[back]]</param>
 					</repeat>
-					<param name="click">LexMedia([[tree.play]],[[slot]],[[how]])</param>
+					<param name="click">LexMedia([[tree.play]],[[how]],$INFO[Container(55).ListItemPosition([[slot]]).Property(stamp)])</param>
 				</include>
 				</repeat>
 				</repeat>

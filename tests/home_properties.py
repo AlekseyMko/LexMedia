@@ -4,12 +4,12 @@ import ast
 import re
 
 GIVEN = {("kodi", "write_rows"), ("kodi", "show_sheet"), ("kodi", "run"), ("area_home", "show_row"), ("area_home", "bake"), ("area_library", "put"), ("area_library", "put_rows"),
-         ("area_library", "clear_page"), ("area_edit", "put"), ("prompt", "put"), ("next_episode", "put"), ("clock_menu", "tell"), ("area_music", "tell"),
+         ("area_library", "clear_page"), ("area_library", "write_page"),("area_edit", "put"), ("prompt", "put"), ("next_episode", "put"), ("clock_menu", "tell"), ("area_music", "tell"),
          ("odd_names", "setProperty")}  # they write the names they are given, and `run` a mark that goes at once; those who call them are looked at
 PUTS = {"area_library": "", "area_edit": "ed.", "prompt": "prompt", "next_episode": "next."}  # what the `put` of a module writes before the name
 OTHER_PUTS = {"area_music", "parent_items"}  # songs into the queue, a setting of Kodi
 TELLS = {"area_music": "", "clock_menu": "clock."}
-ROWS_AT = {"write_rows": 0, "put_rows": 0, "show_row": 0, "show_sheet": 1}
+ROWS_AT = {"write_rows": 0, "write_page": 0, "put_rows": 0, "show_row": 0, "show_sheet": 1}
 OF_ESTUARY = {"PlayerInfoDialogFocus", "TextViewer_Header", "TextViewer_Text", "fanart", "infobackground", "listposition", "settingslist_content", "settingslist_header"}
 
 
@@ -95,6 +95,8 @@ def written_by(module, source):
             written.append((node.args[0], None))
         if what in ROWS_AT:
             rows |= read(texts(node.args[ROWS_AT[what]], known), node.lineno, function, "")
+        if what == "write_page":
+            names |= {f"{name}.count" for name in texts(node.args[0], known)}
         if what == "show_row":
             written.append((node.args[0], ""))
         if what == "put" and (owner is None and module not in OTHER_PUTS or whose in PUTS) or what == "write" and owner is None and module == "area_library":

@@ -27,7 +27,7 @@ def test_a_short_list_writes_only_its_own_rows_and_clears_the_rows_before_it(are
     items = [{"title": f"Film {number}", "file": f"/films/{number}.mkv"} for number in range(9)]
     monkeypatch.setattr(module, "playlist_items", lambda path, music: items[:area.length])
     area.props["pl.file"] = "a.m3u"
-    fields = 8
+    fields = 9  # the stamp is emptied and written
     for area.length, rows in ((9, 9), (1, 9), (1, 1)):
         written.clear()
         module.playlist_read_rows()
@@ -40,7 +40,7 @@ def test_the_folder_view_writes_only_its_own_rows(area, monkeypatch, written):
     monkeypatch.setattr(module, "TREES", {})
     module.tree_state("movies")["children"] = {module.VIDEO_ROOT: [{"label": "Films", "file": "/films/", "filetype": "directory"}]}
     module.write_tree("movies")
-    assert area.props["tree.0.name"] == "Films" and written["tree"] <= len(module.TREE_FIELDS) + 3
+    assert area.props["tree.0.name"] == "Films" and written["tree"] <= len(module.profile_marks.ROWS["tree"]) + 5
 
 
 @pytest.mark.parametrize("what, counted", [("", True), ("scanned", True), ("list", True), ("marks", False)])

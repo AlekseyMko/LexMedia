@@ -38,6 +38,11 @@ def toggled(expanded, path):
     return set(expanded) - {path} if path in expanded else set(expanded) | {path}
 
 
+def nearest(rows, path, at):
+    """Where the row with this path is now, the nearest to `at` of several."""
+    return min((number for number, row in enumerate(rows) if row.get("path") == path), key=lambda number: abs(number - at), default=at)
+
+
 def shown(row):
     """What every tree says of a row."""
     return {"name": row["name"], "depth": str(row["depth"]), **{field: "1" if row[field] else "" for field in ("folder", "open", "loading")}}
