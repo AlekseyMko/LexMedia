@@ -249,7 +249,7 @@ def test_keymap_keeps_every_rule_of_the_deployed_one():
     ours = ET.fromstring(assemble.keymap())
 
     def rules(tree):
-        return {(window.tag, key.tag, key.get("mod")): key.text for window in tree for key in window.find("keyboard")}
+        return {(window.tag, key.tag, key.get("mod")): key.text for window in tree for key in window.iterfind("keyboard/*")}
 
     def here(action):
         """The same keys module, run inside the script add-on that is awake anyway."""

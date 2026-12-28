@@ -18,7 +18,9 @@ SHIPPED = b"""<keymap>
 </keymap>
 """
 RELOAD = "Action(reloadkeymaps)"
-KODIS = b"".join([b"<keymap>", *(b"<%s><touch><longpress>noop</longpress></touch></%s>" % (window, window) for window in (b"FullscreenVideo", b"VideoOSD")), b"</keymap>"])  # no key
+KODIS = b"".join([b"<keymap>", *(b"<%s><touch><longpress>noop</longpress></touch></%s>" % (window, window) for window in (b"FullscreenVideo", b"VideoOSD")),
+                  b'<window1142><touch><swipe direction="up">NotifyAll(script.lexmedia,turn_page|Down)</swipe>',
+                  b'<swipe direction="down">NotifyAll(script.lexmedia,turn_page|Up)</swipe></touch></window1142></keymap>'])  # no key
 
 
 @pytest.fixture
@@ -562,7 +564,11 @@ TOUCH = {"FullscreenVideo": {"longpress": "noop"}, "VideoOSD": {"longpress": "no
 
 
 def touches(text):
-    return {window.tag: {one.tag: one.text for one in window.iterfind("touch/*")} for window in ET.fromstring(text) if window.find("touch") is not None}
+    return {window.tag: {one.tag: one.text for one in window.iterfind("touch/longpress")} for window in ET.fromstring(text) if window.find("touch/longpress") is not None}
+
+
+def swipes(text):
+    return [(window.tag, one.attrib, one.text) for window in ET.fromstring(text) for one in window.iterfind("touch/swipe")]
 
 
 def test_a_long_press_on_a_film_does_nothing_with_the_keys_of_lexmedia(skin_built):
@@ -575,13 +581,14 @@ def test_a_long_press_on_a_film_does_nothing_with_the_keys_of_lexmedia(skin_buil
 
 @pytest.mark.parametrize("kept, strings, bound", [
     (set(), {}, ""), ({"own_keys_asked"}, {}, ""), ({"own_keys_asked", "click_pauses"}, {}, ""), ({"ok_menu"}, {"player_arrows": "volume"}, ""), (set(), {}, '{"mute_toggle": 61517}')])
-def test_nor_with_the_keys_of_kodi_whatever_was_chosen(kodi, kept, strings, bound):
+def test_nor_with_the_keys_of_kodi_whatever_was_chosen(kodi, skin_built, kept, strings, bound):
     kodi.kept, kodi.strings = kept, strings
     if bound:
         kodi.bound.write_text(bound)
     service = kodi.new()
     service.settle()
     assert touches(found(kodi.file)) == TOUCH
+    assert swipes(found(kodi.file)) == swipes(skin_built.parent.joinpath("lexmedia.xml").read_text()) != [], "a finger turns the pages of a text with either keys"
     kodi.skin = "skin.estuary"
     service.settle()
     assert found(kodi.file) is None, "another skin has its own way with a long press"

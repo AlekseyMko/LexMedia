@@ -36,6 +36,7 @@ PAGES = {
     "channels": ("MyPVRChannels.xml", {}, (TV,), "543", "56"),
     "guide": ("MyPVRGuide.xml", {}, (), "544", None),
     "page": ("Custom_1141_LexMediaPage.xml", {"lm.p.kind": "movie"}, (), ARROW, None),
+    "video information": ("DialogVideoInfo.xml", {}, (), ARROW, "8"),
     "editor": ("Custom_1144_LexMediaEdit.xml", {}, (), ARROW, None),
     "editor with changes": ("Custom_1144_LexMediaEdit.xml", {"lm.ed.dirty": "1"}, (), "1401", None),
     "playlist": ("Custom_1143_LexMediaPlaylist.xml", {}, (), ARROW, "1301"),

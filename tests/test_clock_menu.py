@@ -302,6 +302,14 @@ def test_without_any_weather_add_on_kodis_row_for_it_opens(kodi):
     assert kodi.builtins == page("Weather", "ServiceSettings", WEATHER) and kodi.settings[WEATHER] == ""
 
 
+@pytest.mark.parametrize("call, opened", [("clock_zone", ("Regional", "InterfaceSettings", ZONE)), ("weather_add", ("Weather", "ServiceSettings", WEATHER))])
+def test_kodis_information_about_a_video_closes_first(kodi, call, opened):
+    """Kodi opens no window while a dialog like that one is there."""
+    kodi.true.add("Window.IsActive(movieinformation)")
+    kodi.run(call)
+    assert kodi.builtins == ["Dialog.Close(movieinformation,true)", *page(*opened)]
+
+
 def test_the_helper_leaves_the_weather_add_on_to_kodi():
     """Kodi 21.3 ends when that setting is changed from another thread than its own while the pill is drawn."""
     files = [file for file in (LIB / "lexmedia").iterdir() if file.suffix in (".py", ".json") and WEATHER in file.read_text(encoding="utf-8")]

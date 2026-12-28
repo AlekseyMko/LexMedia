@@ -339,7 +339,7 @@ def test_every_area_says_which_headers_it_has():
     heads = assemble.names()["HEADS"]
     assert tuple(page for page, head in heads.items() if head.sets) == ("home", *PAGES)
     assert tuple(page for page, head in heads.items() if head.name) == (
-        "files", "files_folder", "favourites", "video_folder", "page", "editor", "playlist", "music_page", "playing", "live_tv", "settings", "settings_page", "kodi_settings", "profiles", "systeminfo", "eventlog", "skinsettings", "addonbrowser", "filemanager")
+        "files", "files_folder", "favourites", "video_folder", "page", "editor", "playlist", "video_info", "music_page", "playing", "live_tv", "settings", "settings_page", "kodi_settings", "profiles", "systeminfo", "eventlog", "skinsettings", "addonbrowser", "filemanager")
     assert [page for page, head in heads.items() if head.name and not head.back] == ["files", "favourites", "live_tv", "settings"], "only a first page has a name without the arrow"
     assert [page for page, head in heads.items() if not head.name and not head.sets] == ["search"], "it has its field there"
     assert [page for page, head in heads.items() if not head.pill] == ["playing"], "its pill stays over the queue"

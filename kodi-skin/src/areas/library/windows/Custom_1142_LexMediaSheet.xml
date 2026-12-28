@@ -766,6 +766,7 @@
 					<top>{{92}}</top>
 					<width>{{4}}</width>
 					<height>{{600}}</height>
+					<hitrect x="{{16}}" y="{{92}}" w="{{464}}" h="{{600}}"/>
 					<texturesliderbackground/>
 					<texturesliderbar border="0,{{2}},0,{{2}}" colordiffuse="lm_textFaint">lexmedia/white.png</texturesliderbar>
 					<texturesliderbarfocus border="0,{{2}},0,{{2}}" colordiffuse="lm_text">lexmedia/white.png</texturesliderbarfocus>
@@ -777,6 +778,26 @@
 					<ondown>760</ondown>
 					<onleft>760</onleft>
 					<onright>760</onright>
+				</control>
+				<control type="grouplist" id="763">
+					<description>Keeps a finger that is drawn along the text from drawing the bar. With nothing to scroll in it, it leaves the wheel to the bar.</description>
+					<left>{{16}}</left>
+					<top>{{92}}</top>
+					<width>{{400}}</width>
+					<height>{{600}}</height>
+					<orientation>horizontal</orientation>
+					<onleft>noop</onleft>
+					<onright>noop</onright>
+					<control type="button" id="764">
+						<width>{{400}}</width>
+						<height>{{600}}</height>
+						<texturefocus/>
+						<texturenofocus/>
+						<label/>
+						<onup>PageUp(761)</onup>
+						<ondown>PageDown(761)</ondown>
+						<onclick>SetFocus(760)</onclick>
+					</control>
 				</control>
 			</control>
 		</control>
