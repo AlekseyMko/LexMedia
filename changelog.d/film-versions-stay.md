@@ -1,0 +1,1 @@
+- **Delete** on a film with more than one version no longer deletes one file and takes all the versions out of the library, with your rating, tags and movie set. It says that the film has more versions, names their files and changes nothing.
