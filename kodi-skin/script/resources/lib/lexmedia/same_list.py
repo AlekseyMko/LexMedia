@@ -23,6 +23,15 @@ def scan_runs(yes):
         scan_file().unlink(missing_ok=True)
 
 
+def read_too_soon():
+    """The scan ended while the open list was made. The service has it loaded once more: Kodi drops a Container.Refresh during a load."""
+    scan_file().write_text("again")
+
+
+def wants_loading():
+    return scan_file().exists() and bool(scan_file().read_text())
+
+
 def note(place, items=()):
     LAST.update(place=place, items=items)
 

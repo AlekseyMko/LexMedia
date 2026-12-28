@@ -24,16 +24,15 @@ def directory(address, handle, query):
         return
     scan_over = in_scan and not scans_music()
     if scan_over:  # Kodi loads the list twice for that, within this load
+        same_list.read_too_soon()
         items = []
     if title := options.get("title") or options.get("name"):
         xbmcplugin.setPluginCategory(handle, title)
     xbmcplugin.addDirectoryItems(handle, items, len(items))
     xbmcplugin.endOfDirectory(handle, cacheToDisc=False)
-    if scan_over:
-        xbmc.sleep(50)
-    if held is not None or scan_over:
-        xbmc.executebuiltin("Container.Refresh")  # after the rows of before in case the second load does not come; Kodi drops this during one
-    elif of_music:
+    if held is not None:
+        xbmc.executebuiltin("Container.Refresh")  # in case the second load does not come; Kodi drops this during one
+    elif of_music and not scan_over:
         same_list.note(place, items)
 
 

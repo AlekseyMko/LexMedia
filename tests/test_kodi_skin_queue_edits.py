@@ -319,6 +319,25 @@ def test_no_next_folder_is_scanned_when_kodi_ends(scanned_music, ends_at):
     assert scanned_music.scan_ends() and scanned_music.done == [("/first/", 0)], "and Home does nothing more either"
 
 
+@pytest.mark.parametrize("roots", [(), ("/first/", "/second/")])
+def test_a_list_read_too_soon_is_loaded_once_more_after_the_last_scan(scanned_music, roots):
+    scanned_music.roots = roots
+    scanned_music.area.refresh()
+    scanned_music.steps = [{IN_MUSIC, BUSY}, {IN_MUSIC, BUSY}, {IN_MUSIC}]
+    scanned_music.area.same_list.read_too_soon()
+    if roots:
+        assert scanned_music.scan_ends() and [what for what, _ in scanned_music.done] == ["/first/", "/second/"], "the end of that scan loads it"
+    waits = scanned_music.waits
+    assert not scanned_music.scan_ends() and scanned_music.done[-1][0] == "Container.Refresh" and scanned_music.done[-1][1] > waits and not scanned_music.held()
+
+
+def test_a_list_read_too_soon_and_left_is_not_loaded(scanned_music):
+    scanned_music.area.refresh()
+    scanned_music.area.same_list.read_too_soon()
+    scanned_music.steps = [set()]
+    assert not scanned_music.scan_ends() and len(scanned_music.done) == 1 and not scanned_music.held()
+
+
 def test_folders_chosen_anew_end_the_chain(scanned_music):
     scanned_music.roots = ("/first/", "/second/")
     scanned_music.area.refresh()

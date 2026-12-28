@@ -2479,7 +2479,8 @@ def music_scanned():
     see same_list."""
     home = kodi.home()
     pending = home.getProperty(NEXT_SCAN)
-    if xbmc.getCondVisibility("Window.IsActive(music)"):
+    in_music = xbmc.getCondVisibility("Window.IsActive(music)")
+    if in_music:
         monitor = xbmc.Monitor()
         monitor.waitForAbort(LOADS_BEGIN_S)
         kodi.wait_for(lambda: not xbmc.getCondVisibility("Window.IsActive(busydialog)"), LOADS_STEPS)
@@ -2491,6 +2492,8 @@ def music_scanned():
     roots = library_folders.selected("music")
     if position.isdigit() and key == scan_selection_key(roots) and scan_selected_music(roots, int(position)):
         return True
+    if in_music and same_list.wants_loading():
+        xbmc.executebuiltin("Container.Refresh")
     forget_scans()
     return False
 

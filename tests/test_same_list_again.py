@@ -37,7 +37,7 @@ def lists(monkeypatch, tmp_path):
         assert not state.locked and asked == "Library.IsScanningMusic"
         return state.scans
 
-    monkeypatch.setitem(sys.modules, "xbmc", SimpleNamespace(executebuiltin=state.asked.append, getCondVisibility=condition, sleep=state.asked.append))
+    monkeypatch.setitem(sys.modules, "xbmc", SimpleNamespace(executebuiltin=state.asked.append, getCondVisibility=condition))
     monkeypatch.setitem(sys.modules, "xbmcvfs", SimpleNamespace(translatePath=lambda path: str(tmp_path)))
     note = lambda what: lambda handle, *said, **how: state.told.append((what, *said, *how.items()))
     monkeypatch.setitem(sys.modules, "xbmcplugin", SimpleNamespace(setPluginCategory=note("name"), addDirectoryItems=note("rows"), endOfDirectory=note("end")))
@@ -95,9 +95,13 @@ def test_a_scan_that_ends_while_a_list_is_made(lists, ends):
     lists.same_list.scan_runs(True)
     lists.scans, lists.meanwhile = True, lambda: setattr(lists, "scans", not ends)
     assert lists.asks(ALBUMS) == ([] if ends else ["row 1"])
-    assert lists.asked == ([50, "Container.Refresh"] if ends else [])
+    assert lists.same_list.wants_loading() is ends and not lists.asked, "Kodi drops a Container.Refresh during a load, so the service asks once it is over"
     lists.meanwhile = lambda: None
     if ends:
+        lists.same_list.scan_runs(True)
+        assert lists.same_list.wants_loading(), "the next scan has begun"
+        lists.same_list.scan_runs(False)
+        assert not lists.same_list.wants_loading()
         assert lists.asks(ALBUMS) == ["row 2"], "and not the empty ones once more"
 
 
