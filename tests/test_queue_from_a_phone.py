@@ -115,6 +115,7 @@ def phone(room, monkeypatch):  # noqa: F811
     for name in ("area_settings", "next_episode", "parent_items"):
         monkeypatch.setitem(sys.modules, f"{area.__package__}.{name}", Mock())
         monkeypatch.setattr(sys.modules[area.__package__], name, sys.modules[f"{area.__package__}.{name}"], raising=False)
+    self.park = area.park
 
     def park(songs, at, seconds=0, paused=True):
         files = player.files if songs is None else [song["file"] for song in songs]
@@ -300,6 +301,55 @@ def test_files_missing_at_the_start_stay_also_when_kodi_tells_of_the_others_late
     phone.remove(20)
     phone.a_moment()
     assert saved(phone.area) == (phone.player.files, 10, 73), "the next word is from others"
+
+
+def test_files_missing_when_play_puts_the_kept_queue_back_stay_in_it(phone, monkeypatch):
+    """The disk with the others sleeps: Kodi takes the songs that it finds, and none plays."""
+    kept, phone.gone = phone.area.session_file().read_text(), {JAZZ[2], JAZZ[5]}
+    phone.clear()
+    monkeypatch.setattr(phone.area, "park", phone.park)
+    phone.area.resume()
+    phone.a_moment()
+    assert "Player.Open" in phone.player.touched and len(phone.player.files) == 118
+    assert phone.area.session_file().read_text() == kept
+
+
+def test_a_word_of_the_service_before_does_not_stop_this_one(phone):
+    """After an update the new service hears that the queue of the old one has come."""
+    phone.words.append((phone.area.MARK, "Other.loaded", "null"))
+    phone.a_moment()
+    replace(phone, ROCK)
+    phone.a_moment()
+    assert saved(phone.area) == (ROCK, 0, 0)
+    start_kodi(phone)
+    phone.a_moment()
+    phone.remove(0)
+    phone.a_moment()
+    assert saved(phone.area)[0] == ROCK[1:]
+
+
+def test_a_queue_that_others_began_is_kept_also_when_the_word_of_the_kept_one_is_lost(phone):
+    phone.area.WAITING["loading"] = 1
+    replace(phone, WITH_IT)
+    phone.a_moment()
+    assert saved(phone.area) == (WITH_IT, 0, 0)
+
+
+def test_a_new_queue_heard_while_a_change_is_looked_at_waits_with_its_first_song(phone, monkeypatch):
+    find, late = phone.area.waiting_now, [WITH_IT]
+
+    def slowly(length):
+        at = find(length)
+        if late:
+            replace(phone, late.pop())
+            phone.hear()
+        return at
+
+    monkeypatch.setattr(phone.area, "waiting_now", slowly)
+    phone.remove(3)
+    phone.a_moment()
+    phone.a_moment()
+    assert not late and saved(phone.area) == (WITH_IT, 0, 0) and waiting(phone.player) == ("0", "1")
 
 
 def test_a_queue_that_a_phone_begins_while_the_kept_one_comes_is_the_one_that_stays(phone, monkeypatch):

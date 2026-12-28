@@ -2339,7 +2339,7 @@ def kept_queue_comes():
 def queue_loaded():
     """What Kodi told of until now was the kept queue on its way back, unless others emptied that. Files of a disk that is not there stay in the kept one."""
     with ECHOES_LOCK:
-        WAITING["loading"] -= 1
+        WAITING["loading"] = max(0, WAITING["loading"] - 1)  # a service before this one may have left its word
         if WAITING["changed"] == CHANGED:
             WAITING["changed"] = 0
 
@@ -2356,16 +2356,24 @@ def queue_cleared():
         queue_changed(EMPTIED)
 
 
+def take_changed():
+    """What Kodi has told of until now. What it tells of later may be missing in what is read then, so it counts anew."""
+    with ECHOES_LOCK:
+        changed, WAITING["changed"] = WAITING["changed"], 0
+    return changed
+
+
 def changed_by_others():
-    return WAITING["changed"] and not WAITING["loading"] and queue_waits()
+    return (WAITING["changed"] == EMPTIED or WAITING["changed"] and not WAITING["loading"]) and queue_waits()
 
 
 def queue_told(value=""):
     """Others changed the queue that waits, so it is kept as it stands now. An emptied one is not: the kept queue comes back with Play."""
     with SESSION_LOCK:
         if changed_by_others():
-            mark_waiting(waiting_now(queue_size()))
-            keep("queue")
+            changed = take_changed()
+            mark_waiting(0 if changed == EMPTIED else waiting_now(queue_size()))
+            keep("queue", changed=changed)
 
 
 def another_queue():
@@ -2762,14 +2770,14 @@ def write_session(kept, before=None):
     SESSION.update(stamp=session_stamp(), kept=kept)
 
 
-def keep(value="", reset=False):
-    """The queue and its current place, for the next start. What Kodi tells of from now on may be missing in what is read here, so it counts anew."""
+def keep(value="", reset=False, changed=None):
+    """The queue and its current place, for the next start."""
     with SESSION_LOCK:
         plays = music_plays()
         if value != "queue" and not plays:
             return
-        with ECHOES_LOCK:
-            changed, WAITING["changed"] = WAITING["changed"], 0
+        if changed is None:
+            changed = take_changed()
         if not keep_now(value, reset or changed == EMPTIED, plays) and changed:
             queue_changed(changed)
 
