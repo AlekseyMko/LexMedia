@@ -523,7 +523,6 @@
 		<description>The head of a level below the first one of a side panel: the arrow that leads back, and the name of the level. deeper: as in LM_SheetRow, for a panel without a window of its own in the helper.</description>
 		<param name="deeper">false</param>
 		<param name="click">noop</param>
-		<param name="font">lm_section</param>
 		<definition>
 			<control type="button" id="$PARAM[id]">
 				<top>{{32}}</top>
@@ -556,7 +555,7 @@
 				<width>{{380}}</width>
 				<height>{{48}}</height>
 				<aligny>center</aligny>
-				<font>$PARAM[font]</font>
+				<font>lm_section</font>
 				<textcolor>lm_text</textcolor>
 				<label>$PARAM[title]</label>
 			</control>

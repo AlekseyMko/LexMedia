@@ -269,7 +269,6 @@
 					<param name="deeper">true</param>
 					<param name="down">[[LIBRARY]]</param>
 					<param name="click">LexMedia(sections_back)</param>
-					<param name="font">lm_header</param>
 					<param name="title">$INFO[Window(home).Property(lm.section.title)]</param>
 				</include>
 				<control type="grouplist" id="830">

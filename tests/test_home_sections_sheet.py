@@ -101,7 +101,7 @@ def test_the_title_of_each_level(menu):
     walk = menu(THREE)
 
     def title():
-        return [walk.value(one.findtext("label")) for one in walk.root.iter("control") if one.findtext("font") == "lm_header" and walk.shown(one) and walk.value(one.findtext("label"))]
+        return [walk.value(one.findtext("label")) for one in walk.root.iter("control") if one.findtext("font") in ("lm_header", "lm_section") and walk.shown(one) and walk.value(one.findtext("label"))]
     assert title() == ["$LOCALIZE[31966]"]
     assert walk.click() and title() == ["Раздел «Фильмы»"]
     walk.key("onback").click(ADD)
