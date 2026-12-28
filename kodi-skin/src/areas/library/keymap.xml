@@ -95,9 +95,6 @@
       <swipe direction="up">LexMedia(turn_page,Down)</swipe>
       <swipe direction="down">LexMedia(turn_page,Up)</swipe>
     </touch>
-    <keyboard>
-      <escape>Back</escape>
-    </keyboard>
   </window1142>
   <window1107>
     <mouse>

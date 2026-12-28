@@ -32,7 +32,7 @@
 	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),art)">SetFocus(905)</onload>
 	<onunload condition="String.IsEqual(Window(home).Property(lm.sheet),rate)">LexMedia(rate_done)</onunload>
 	<onunload condition="String.IsEqual(Window(home).Property(lm.sheet),tags)">LexMedia(tags_cancel)</onunload>
-	<onunload condition="String.IsEqual(Window(home).Property(lm.sheet),sections) | String.IsEqual(Window(home).Property(lm.sheet),section)">LexMedia(sections_done)</onunload>
+	<onunload>LexMedia(sections_done)</onunload>
 	<controls>
 		<include content="LM_SheetFrame">
 			<param name="back">5000</param>

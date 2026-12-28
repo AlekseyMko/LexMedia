@@ -8116,13 +8116,15 @@
     "section": "Section \"{}\"",
     "new": "New section",
     "from": "Move from the section \"{}\"",
-    "last": "At least one section has to stay on Home"
+    "last": "At least one section has to stay on Home",
+    "only": "The only one in this section"
    },
    "ru": {
     "section": "Раздел «{}»",
     "new": "Новый раздел",
     "from": "Перенести из раздела «{}»",
-    "last": "На главной должен остаться хотя бы один раздел"
+    "last": "На главной должен остаться хотя бы один раздел",
+    "only": "Единственная в разделе"
    }
   }
  }

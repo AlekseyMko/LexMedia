@@ -8,7 +8,7 @@ import xbmc
 import xbmcgui
 import xbmcvfs
 
-from . import key_window, kodi, languages, library_folders, music, own_keys, palette, settingmap, shortcuts, translations
+from . import home_places, key_window, kodi, languages, library_folders, music, own_keys, palette, settingmap, shortcuts, translations
 from .profile_files import replace_contents
 from .text import quoted
 
@@ -532,15 +532,15 @@ def manage_libraries(_=""):
 
 def choose_folders(name):
     from . import area_library
-    labels = {"cartoons": 31951, "movies": 31956, "music": 31957, "radio": 31958, "series": 31959}
-    if name not in labels:
+    label = home_places.NAMES.get(library_folders.key(name))
+    if not label:
         return
     media = "music" if name in ("music", "radio") else "video"
     sources = kodi.call("Files.GetSources", {"media": media}).get("sources", [])
     if name == "radio":
         title = music.texts(kodi.spoken())["root_title"]
     else:
-        title = xbmc.getLocalizedString(labels[name]) + " · " + xbmc.getLocalizedString(31227)
+        title = xbmc.getLocalizedString(label) + " · " + xbmc.getLocalizedString(31227)
     legacy = skin_string("station_songs") if name == "radio" else ""
     if library_folders.choose(name, sources, xbmcgui.Dialog(), title, kodi.home(), legacy, kodi.spoken()):
         if legacy:

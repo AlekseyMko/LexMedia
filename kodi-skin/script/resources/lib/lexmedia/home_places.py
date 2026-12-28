@@ -1,12 +1,16 @@
 """The places for rows on Home, from the top, without Kodi. A string of the skin for each says what stands there; the builder reads here what it can say.
 A place with libraries is a section. The menu of the sections works on a set-up: the libraries of each place, () for a place with nothing, each library once."""
 
+from .music import LIBRARIES
+
 USUAL = ("cartoons", "movies", "music", "radio", "shows")  # what stands in each place while its string is empty
 JOINED = "movies_cartoons"
 ROWS = {**{name: (name,) for name in USUAL}, JOINED: ("movies", "cartoons"), "none": ()}  # what a string can say: the libraries of the row
 WORDS = {frozenset(inside): word for word, inside in ROWS.items()}
 FRESH = (JOINED, "shows", "music", "none", "none")
-SHOWN = {**{name: f"!Skin.HasSetting(hide_{name})" for name in USUAL}, "shows": "!Skin.HasSetting(hide_series)", "radio": "!Skin.HasSetting(hide_radio) + PVR.HasRadioChannels"}
+NAMES = {"cartoons": 31951, "movies": 31956, "music": 31957, "radio": 31958, "shows": 31959}  # the texts of the skin
+SHOWN = {name: f"!Skin.HasSetting({flag})" for name, flag, *_ in LIBRARIES}
+SHOWN["radio"] += " + PVR.HasRadioChannels"
 
 SECTION, ADD, LIBRARY = 801, 806, 831  # rows of the menu: the first section, "Add section", the first library of a section
 

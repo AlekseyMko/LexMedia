@@ -20,7 +20,7 @@ SHIPPED = b"""<keymap>
 RELOAD = "Action(reloadkeymaps)"
 KODIS = b"".join([b"<keymap>", *(b"<%s><touch><longpress>noop</longpress></touch></%s>" % (window, window) for window in (b"FullscreenVideo", b"VideoOSD")),
                   b'<window1142><touch><swipe direction="up">NotifyAll(script.lexmedia,turn_page|Down)</swipe>',
-                  b'<swipe direction="down">NotifyAll(script.lexmedia,turn_page|Up)</swipe></touch></window1142></keymap>'])  # no key
+                  b'<swipe direction="down">NotifyAll(script.lexmedia,turn_page|Up)</swipe></touch><keyboard><escape>Back</escape></keyboard></window1142></keymap>'])
 
 
 @pytest.fixture

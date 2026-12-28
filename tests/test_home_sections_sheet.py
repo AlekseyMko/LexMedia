@@ -1,12 +1,12 @@
 """The menu "Sections" of Home as the viewer walks through it, with the remote and the pointer: the side sheet of the skin and the helper together."""
-import re
-from pathlib import Path
+import xml.etree.ElementTree as ET
 
 import pytest
-from builder.areas import home, settings
+from builder.areas import settings
 from builder.assemble import all_strings, text_width
 from builder.template import SCALE
 from kodi_walk import Walk
+from lexmedia import shortcuts
 from lexmedia.translations import HELPER
 from test_home_sections_menu import ANEW, THREE, opened  # noqa: F401 - fixture
 from test_labels_fit import width
@@ -70,11 +70,11 @@ class Menu(Walk):
     def names(self):
         return [self.value(f"$INFO[Window(home).Property(lm.sections.{at}.name)]") for at in range(5) if self.shown(self.one(row(at)))]
 
-    def closes(self):
+    def closes(self, open_again=False):
         for one in self.root.findall("onunload"):
             if self.holds(one.get("condition")):
                 self.done.append(one.text)
-        self.kodi.sheet = False
+        self.kodi.sheet = open_again
         return self.settle()
 
 
@@ -136,7 +136,7 @@ def test_the_arrows_at_the_ends_are_dimmed(menu, count, words):
         group = walk.one(f"{row(at)}0")
         signs = [one.find("texture").get("colordiffuse") for one in group.findall("control[@type='image']") if "/Arrow" in one.findtext("texture") and walk.shown(one)]
         assert signs == [f"$VAR[LM_Profile_{'text' if can else 'textFaint'}]" for can in (at > 0, at < count - 1)], at
-    assert not walk.shown(walk.one(row(count))) if count < 5 else True
+    assert [at for at in range(5) if walk.shown(walk.one(row(at)))] == [*range(count)]
 
 
 def test_the_arrows_are_those_of_change_order(menu, skin_built):
@@ -171,11 +171,18 @@ def test_a_section_by_the_remote_and_the_way_back(menu):
     assert walk.goes("down") == [row(1)] and walk.click().at == library(0)
     assert walk.goes("down", "down", "down", "up", "up", "up", "up", "down") == [library(1), DELETE, DELETE, library(1), library(0), ARROW, ARROW, library(0)]
     walk.goes("down")
-    assert walk.click().at == library(1) and walk.names is not None
+    assert walk.click().at == library(1) and walk.kodi.lines("section") == [("Фильмы", "", "1"), ("Мультфильмы", "", "1")]
     assert walk.goes("back") == [row(0)] and walk.names() == ["Фильмы", "Музыка", "Радио", "Сериалы"] and walk.done == []
     walk.key("onback")
     assert walk.done == ["closed"], "Back on the first level"
     assert walk.closes().kodi.stored() == ("none", "movies_cartoons", "music", "radio", "shows") and walk.kodi.asked == [ANEW]
+
+
+def test_home_gets_its_new_rows_though_the_dots_were_opened_again_at_once(menu):
+    walk = menu().click(down(0)).closes(open_again=True)
+    assert walk.kodi.stored()[:2] == ("movies", "cartoons") and walk.kodi.asked == []
+    walk.properties["lm.sheet"] = "home"
+    assert walk.closes().kodi.asked == [ANEW]
 
 
 @pytest.mark.parametrize("at", [library(0), library(1), DELETE, ARROW])
@@ -237,7 +244,7 @@ def names_of(code):
 @pytest.mark.parametrize("code", sorted(HELPER["sections"]["TEXT"]))
 def test_every_text_has_the_room_it_needs(code):
     say = HELPER["sections"]["TEXT"][code]
-    for text in (say["last"], *(say["from"].format(name) for name in names_of(code))):
+    for text in (say["last"], say["only"], *(say["from"].format(name) for name in names_of(code))):
         assert text_width(text, 12) * 1.03 <= 394 - 12 - 16, text
     for name in names_of(code):
         assert text_width(say["section"].format(name), 24) <= 380 and text_width(name, 16) * 1.045 <= 432 - 2 * (48 + 12) - 32, name
@@ -246,14 +253,12 @@ def test_every_text_has_the_room_it_needs(code):
     assert text_width(f"{movies}, {cartoons}", 12) * 1.03 <= 432 - 2 * (48 + 12) - 32
 
 
-def test_escape_on_a_keyboard_is_back_in_the_sheets(skin_built):
-    keymap = (skin_built.parent / "lexmedia.xml").read_text()
-    section = re.search(r"<window1142>(.*?)</window1142>", keymap, re.S)[1]
-    assert "<escape>Back</escape>" in section
-
-
-def test_the_menu_has_a_row_for_every_library():
-    assert home.SECTIONS == 5 and Path(settings.__file__).exists()
+@pytest.mark.parametrize("own", [True, False])
+def test_escape_is_back_in_the_sheets_with_the_keys_of_lexmedia_and_of_kodi(skin_built, own):
+    """Escape of Kodi closes the window whatever its controls say. A window without a key of its own has that of <global>."""
+    root = ET.fromstring(shortcuts.keymap((skin_built.parent / "lexmedia.xml").read_bytes() if own else None, "", "", False, {}))
+    keys = [one.text for window in ("window1142", "global") for one in root.iterfind(f"{window}/keyboard/escape") if not one.get("mod")]
+    assert keys[:1] == ["Back"]
 
 
 def test_home_does_not_fade_in_from_black_when_its_rows_have_changed(skin_built):

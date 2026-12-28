@@ -4,6 +4,7 @@ import re
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from threading import Thread
 from unittest.mock import Mock
 
 import pytest
@@ -13,7 +14,7 @@ WORDS = {31951: "Мультфильмы", 31956: "Фильмы", 31957: "Муз�
 HIDE = {"cartoons": "hide_cartoons", "movies": "hide_movies", "music": "hide_music", "radio": "hide_radio", "shows": "hide_series"}
 THREE = ("movies_cartoons", "shows", "music", "none", "none")
 AS_EVER = ("cartoons", "movies", "music", "radio", "shows")
-LAST = "На главной должен остаться хотя бы один раздел"
+LAST, ONLY = "На главной должен остаться хотя бы один раздел", "Единственная в разделе"
 ANEW = {"method": "GUI.ActivateWindow", "params": {"window": "home"}}
 FIRST, ADD, LIBRARY = 801, 806, 831
 
@@ -30,6 +31,12 @@ class Kodi:
         self.hidden, self.stations, self.language = set(hidden), stations, language
         self.properties, self.told, self.asked, self.log = {"lm.sheet": "home"}, [], [], []
         self.focus, self.sheet, self.window = 793, True, "home"
+        self.meanwhile = []  # what comes while the helper waits, one for each look
+
+    def waits(self, _):
+        if self.meanwhile:
+            self.meanwhile.pop(0)()
+        return False
 
     def holds(self, condition):
         known = {"PVR.HasRadioChannels": self.stations, "Window.IsVisible(1142) | Window.IsVisible(1152)": self.sheet, "Window.IsActive(home)": self.window == "home"}
@@ -51,6 +58,9 @@ class Kodi:
         elif name == "SetFocus":
             assert self.sheet
             self.focus = int(first)
+        elif name == "Dialog.Close":
+            assert first == "1142"
+            self.sheet = False
         else:
             assert name == "Skin.SetString"
             self.strings[first] = rest
@@ -99,7 +109,7 @@ def opened(monkeypatch, tmp_path):
         engine.executeJSONRPC, engine.executebuiltin, engine.getCondVisibility = made.json_rpc, made.builtin, made.holds
         engine.getInfoLabel = lambda name: made.strings.get(re.fullmatch(r"Skin\.String\((\w+)\)", name)[1], "")
         engine.getLocalizedString, engine.getLanguage = WORDS.__getitem__, lambda _: made.language
-        engine.Monitor = lambda: Mock(waitForAbort=lambda _: False)
+        engine.Monitor = lambda: Mock(waitForAbort=made.waits)
         from lexmedia import main
         made.run = lambda *arguments: main.run([str(one) for one in arguments])
         made.profile = tmp_path
@@ -126,7 +136,7 @@ def test_a_hidden_library_is_named_nowhere(opened):
     kodi = opened(THREE, hidden=("movies", "music"), stations=False)
     assert kodi.lines("sections") == [("Мультфильмы", ""), ("Сериалы", "")] and kodi.properties["lm.sections.add"] == ""
     kodi.run("sections_open", 0)
-    assert kodi.lines("section") == [("Мультфильмы", "", "1")]
+    assert kodi.lines("section") == [("Мультфильмы", ONLY, "1")]
     assert "Фильмы" not in kodi.properties.values() and "Радио" not in kodi.properties.values()
 
 
@@ -149,7 +159,7 @@ def test_a_section_says_where_a_library_would_come_from_and_takes_it(opened):
     kodi = opened()
     kodi.run("sections_open", 1)
     assert (kodi.level, kodi.properties["lm.section.title"], kodi.focus) == ("section", "Раздел «Фильмы»", LIBRARY)
-    assert kodi.lines("section") == [("Фильмы", "", "1"), ("Мультфильмы", moves("Мультфильмы"), "")] and kodi.properties["lm.section.delete"] == "1"
+    assert kodi.lines("section") == [("Фильмы", ONLY, "1"), ("Мультфильмы", moves("Мультфильмы"), "")] and kodi.properties["lm.section.delete"] == "1"
     kodi.run("sections_press", 1)
     assert kodi.lines("section") == [("Фильмы", "", "1"), ("Мультфильмы", "", "1")]
     kodi.run("sections_back")
@@ -161,16 +171,16 @@ def test_a_page_begins_on_a_library_of_the_section(opened):
     """A second OK right after the one that opened it must not bring another library in."""
     kodi = opened()
     kodi.run("sections_open", 0)
-    assert kodi.lines("section") == [("Фильмы", moves("Фильмы"), ""), ("Мультфильмы", "", "1")] and kodi.focus == LIBRARY + 1
+    assert kodi.lines("section") == [("Фильмы", moves("Фильмы"), ""), ("Мультфильмы", ONLY, "1")] and kodi.focus == LIBRARY + 1
 
 
 def test_a_section_takes_its_new_name_at_once(opened):
     kodi = opened(THREE)
     kodi.run("sections_open", 0)
     kodi.run("sections_press", 0)
-    assert kodi.properties["lm.section.title"] == "Раздел «Мультфильмы»" and kodi.lines("section") == [("Фильмы", "", ""), ("Мультфильмы", "", "1")]
+    assert kodi.properties["lm.section.title"] == "Раздел «Мультфильмы»" and kodi.lines("section") == [("Фильмы", "", ""), ("Мультфильмы", ONLY, "1")]
     kodi.run("sections_press", 1)
-    assert kodi.lines("section") == [("Фильмы", "", ""), ("Мультфильмы", "", "1")], "the only one stays"
+    assert kodi.lines("section") == [("Фильмы", "", ""), ("Мультфильмы", ONLY, "1")], "the only one stays"
 
 
 @pytest.mark.parametrize("at, focus", [(0, FIRST), (1, FIRST + 1), (2, FIRST + 1)])
@@ -225,11 +235,22 @@ def test_a_press_that_comes_after_the_level_has_changed_does_nothing(opened, lev
     assert kodi.properties == before
 
 
+@pytest.mark.parametrize("press", [("sections_back",), ("sections_press", 0), ("sections_delete",), ("sections_open", 0), ("sections_move", 0, 1), ("sections_new",)])
+def test_a_press_in_a_menu_that_the_helper_does_not_know_closes_it(opened, press):
+    """The helper was started anew while the menu was open: nothing would answer, and Back would go round between the arrow and the rows."""
+    kodi = opened(THREE, enter=False)
+    kodi.run(*press)
+    assert not kodi.sheet
+    kodi.close()
+    assert kodi.told == kodi.asked == []
+
+
 def test_the_menu_closes_without_a_change_and_kodi_hears_nothing(opened):
     kodi = opened()
     kodi.run("sections_move", 0, 1)
     kodi.run("sections_move", 1, -1)
-    kodi.close()
+    kodi.meanwhile = [lambda: pytest.fail("there is nothing to wait for")]
+    kodi.run("sections_done")
     assert kodi.told == kodi.asked == [] and kodi.stored() == ("",) * 5
 
 
@@ -254,6 +275,24 @@ def test_a_menu_that_is_open_again_puts_the_new_home_off_until_it_closes(opened)
     kodi.run("sections")
     kodi.close()
     assert kodi.asked == [ANEW]
+
+
+def test_sections_opened_again_at_once_come_at_once_with_what_was_changed(opened):
+    kodi, held = opened(), []
+    kodi.run("sections_move", 0, 1)
+
+    def again():
+        press = Thread(target=kodi.run, args=("sections",))
+        press.start()
+        press.join(1)
+        held.append(press.is_alive())
+    kodi.meanwhile = [again]
+    kodi.run("sections_done")
+    assert held == [False] and kodi.told == [], "the menu is open, so it is stored as that closes"
+    assert [name for name, _ in kodi.lines("sections")][:2] == ["Фильмы", "Мультфильмы"]
+    kodi.run("sections_move", 1, 1)
+    kodi.close()
+    assert kodi.stored()[:3] == ("movies", "music", "cartoons") and len(kodi.told) == 5 and kodi.asked == [ANEW]
 
 
 def test_another_window_is_left_alone_for_home_loads_itself_when_it_opens(opened):
@@ -286,6 +325,9 @@ def test_english_words(opened):
     kodi = opened(THREE, language="English (UK)")
     kodi.run("sections_new")
     assert kodi.properties["lm.section.title"] == "New section" and kodi.lines("section")[0][1] == 'Move from the section "Фильмы"'
+    kodi.run("sections_back")
+    kodi.run("sections_open", 1)
+    assert kodi.lines("section") == [("Сериалы", "The only one in this section", "1")]
 
 
 # a fresh install
