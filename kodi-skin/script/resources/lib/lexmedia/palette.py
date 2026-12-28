@@ -108,6 +108,11 @@ def display(value):
     return base if alpha(value) == 255 else f"{base} {rounded(alpha(value) * 100 / 255)}%"
 
 
+def code(value):
+    """What colour() reads back as this colour: #RRGGBB, or #AARRGGBB when the opacity is not full."""
+    return "#" + (value[2:] if alpha(value) == 255 else value)
+
+
 def ratio(first, second, language="en"):
     said = f"{contrast(first, second):.1f}:1"
     return said if language in DECIMAL_POINT else said.replace(".", ",")

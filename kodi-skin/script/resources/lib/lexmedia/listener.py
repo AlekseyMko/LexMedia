@@ -80,6 +80,8 @@ class Listener(xbmc.Monitor):
         if xbmc.getSkinDir() == SKIN and method == "Player.OnStop":
             ran_out = json.loads(data).get("end")
             self.start(["film_over", "1" if ran_out else ""])
+            if kodi.home().getProperty("lm.queue.at"):
+                self.start(["music_wait"])
             if kodi.home().getProperty("lm.queue.tail"):
                 kodi.home().clearProperty("lm.queue.tail")
                 if ran_out:

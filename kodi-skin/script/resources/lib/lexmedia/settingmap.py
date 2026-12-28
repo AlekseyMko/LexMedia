@@ -131,7 +131,7 @@ def number_to_kodi(entry, given):
 
 
 def to_original(entry, kodi):
-    """The value as the original keeps it: "" for off, the option key for a choice, the number as text."""
+    """The value as the original keeps it: "" for off, the option key for a choice (Kodi's own value when no option has it), the number as text."""
     if entry["setting"] == SEEK:
         return seek_value(entry, kodi)
     kind = entry["kind"]
@@ -148,7 +148,7 @@ def to_original(entry, kodi):
             return "" if kodi == entry["off"] else "1"
         return "1" if kodi in BOOLS else ""
     if kind == "choice":
-        return next((key for key, value in entry["values"].items() if value == kodi), "")
+        return next((key for key, value in entry["values"].items() if value == kodi), kodi)
     if kind == "number":
         return number_to_original(entry, kodi)
     return kodi

@@ -707,8 +707,11 @@ def value_variables():
             kind = row["kind"]
             if kind == "choice":
                 values = [(choice_state(row, option), text_label(spoken_option(option))) for option in options(row)]
-                default = values[0][1] if row["how"] == "kodi" else ""
-                values += [(f"String.IsEqual(Skin.String(k_{row['id']}),{key})", word) for key, word in row.get("labels", {}).items()]
+                default = ""
+                if row["how"] == "kodi":
+                    default, source = values[0][1], f"Skin.String(k_{row['id']})"
+                    values += [(f"String.IsEqual({source},{key})", word) for key, word in row.get("labels", {}).items()]
+                    values.append((f"!String.IsEmpty({source})", row.get("other_label", f"$INFO[{source}]")))
                 body = "".join(f'\t\t<value condition="{escape(cond)}">{escape(text)}</value>\n' for cond, text in values)
                 if default:
                     body += f"\t\t<value>{escape(default)}</value>\n"
@@ -1111,12 +1114,15 @@ def signs_xml(row):
 @cache
 def shares(name, whole):
     """(width of the name, width of the value) of a row with choices, so that in as few languages as possible one of them is cut. Together they may be wider
-    than the row, because the longest name and the longest value are hardly ever of the same language, but in no language do they overlap."""
+    than the row, because the longest name and the longest value are hardly ever of the same language, but in no language do they overlap.
+    A value may also have a name of Kodi, whose width is not known here: then the two share the row, and the value gets all that the name does not need."""
     item = entries()[name]
+    kodis = "labels" in item or "other_label" in item
     needed = [tuple(text_units(text, size) * 1.07 + 4 for text, size in ((item["title"][code], 16), (max((one[code] for one in options(item)), key=len), 14))) for code in languages.CODES]
     sizes = range(80, int(whole) + 1, 6)
-    fitting = [(names, values) for names in sizes for values in sizes if all(min(first, names) + min(second, values) <= whole for first, second in needed)]
-    return min(fitting, key=lambda pair: (sum(first > pair[0] or second > pair[1] for first, second in needed), -pair[0]))
+    fitting = [(names, values) for names in sizes for values in sizes
+               if (names + values <= whole if kodis else all(min(first, names) + min(second, values) <= whole for first, second in needed))]
+    return min(fitting, key=lambda pair: (sum(first > pair[0] or second > pair[1] for first, second in needed), -pair[1 if kodis else 0]))
 
 
 def key_xml(row, edge):
