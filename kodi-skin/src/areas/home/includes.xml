@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <includes>
 	<variable name="LM_Backdrop">
-		<value condition="String.IsEqual(Window(home).Property(lm.row),104) + !String.IsEmpty(Window(home).Property(lm.baked.albums))">special://profile/addon_data/script.lexmedia/backdrops/albums/$INFO[Container(104).ListItem.Property(dbid)].[[BACKDROP_VERSION]].png</value>
+		<repeat row="PLACES">
+		<value condition="String.IsEqual(Window(home).Property(lm.row),[[row]]) + [[stands(row, 'music')]] + !String.IsEmpty(Window(home).Property(lm.baked.albums))">special://profile/addon_data/script.lexmedia/backdrops/albums/$INFO[Container([[row]]).ListItem.Property(dbid)].[[BACKDROP_VERSION]].png</value>
+		</repeat>
 		<value condition="String.IsEmpty(Window(home).Property(lm.baked))"></value>
 		<value condition="String.IsEmpty(Window(home).Property(lm.row)) | String.IsEqual(Window(home).Property(lm.row),101)">special://profile/addon_data/script.lexmedia/backdrops/$INFO[Container(101).ListItem.Property(dbtype)]-$INFO[Container(101).ListItem.Property(dbid)].[[BACKDROP_VERSION]].png</value>
-		<repeat row="(102,103,106)">
-		<value condition="String.IsEqual(Window(home).Property(lm.row),[[row]])">special://profile/addon_data/script.lexmedia/backdrops/$INFO[Container([[row]]).ListItem.DBTYPE]-$INFO[Container([[row]]).ListItem.DBID].[[BACKDROP_VERSION]].png</value>
+		<repeat row="PLACES">
+		<value condition="String.IsEqual(Window(home).Property(lm.row),[[row]]) + [[stands(row, *VIDEOS)]]">special://profile/addon_data/script.lexmedia/backdrops/$INFO[Container([[row]]).ListItem.DBTYPE]-$INFO[Container([[row]]).ListItem.DBID].[[BACKDROP_VERSION]].png</value>
 		</repeat>
 	</variable>
 	<variable name="LM_HomeBack">
@@ -20,13 +22,35 @@
 		<value condition="[[ANY_CHIP]]">[[CHIP_ROW]]</value>
 		<value>[[REFRESH]]</value>
 	</variable>
+	<repeat row="PLACES">
+	<expression name="lm_shown_[[row]]">[[any_shown(row, USUAL)]]</expression>
+	<expression name="lm_there_[[row]]">[[place_is_there(row)]]</expression>
+	<expression name="lm_fill_[[row]]">[[fills(row)]]</expression>
+	</repeat>
+	<expression name="lm_home_row_back">[[any_row(PLACES, 'String.IsEqual(Window(home).Property(lm.home.row),%s) + Integer.IsGreater(Container(%s).NumItems,0) + $EXP[lm_shown_%s]')]]</expression>
+	<variable name="LM_HomeHeld">
+		<value>[[''.join('$INFO[Window(home).Property(lm.held.%s)]' % name for name in VIDEOS)]]</value>
+	</variable>
+	<variable name="LM_JoinedTitle">
+		<value condition="Skin.HasSetting(hide_movies)">$LOCALIZE[31953]</value>
+		<value>$LOCALIZE[31954]</value>
+	</variable>
+	<variable name="LM_JoinedLibrary">
+		<value condition="Skin.HasSetting(hide_movies)">cartoons</value>
+		<value>movies</value>
+	</variable>
+	<variable name="LM_JoinedPath">
+		<value condition="Skin.HasSetting(hide_movies)">$VAR[LM_MoviePath_cartoons]</value>
+		<value condition="Skin.HasSetting(hide_cartoons)">$VAR[LM_MoviePath_movies]</value>
+		<value>videodb://movies/titles/?xsp={"rules":{"or":[$VAR[LM_Scope_movies],$VAR[LM_Scope_cartoons]]},"type":"movies"}</value>
+	</variable>
 	<!-- Kodi scrolls just far enough: a row reached with Down stands at the lower edge, under the player bar, and one reached with Up at the upper edge. -->
 	<expression name="lm_home_from_above">String.IsEqual(Window(home).Property(lm.home.way),down)</expression>
 	<expression name="lm_home_empty">[[part_is_there(FILES)]]</expression>
-	<expression name="lm_home_files_gone">Control.HasFocus([[FILES]]) + ![$EXP[lm_home_empty]]<repeat row="(102,103,105,106)"> + ![[[row_shown(row)]] + Container([[row]]).IsUpdating]</repeat></expression>
+	<expression name="lm_home_files_gone">Control.HasFocus([[FILES]]) + ![$EXP[lm_home_empty]]<repeat row="PLACES"> + ![$EXP[lm_shown_[[row]]] + Container([[row]]).IsUpdating]</repeat></expression>
+	<expression name="lm_home_focus_gone">[!Player.HasAudio + [Control.HasFocus(8000) | Control.HasFocus(8001) | Control.HasFocus(8002) | Control.HasFocus(8003)]] | [Control.HasFocus(101) + String.IsEmpty(Window(home).Property(lm.continue)) + !Integer.IsGreater(Container(101).NumItems,0) + !Container(101).IsUpdating] | [$EXP[lm_home_files_gone]]</expression>
 	<expression name="lm_home_row_gone">!String.IsEmpty(Window(home).Property(lm.continue.listed)) + [ [[HOME_ROW_GONE]] ]</expression>
-	<expression name="lm_home_row_lost">!String.IsEmpty(Window(home).Property(lm.continue.listed)) + [ [[HOME_ROW_LOST]] ]</expression>
-	<expression name="lm_home_after_loss">Skin.TimerIsRunning(lm_home_lost) + String.IsEmpty(System.CurrentControlID) + [ [[HOME_ROWS_LEFT]] | [$EXP[lm_home_empty] + Control.IsVisible(140)] ]</expression>
+	<expression name="lm_home_after_loss">Skin.TimerIsRunning(lm_home_lost) + !System.HasActiveModalDialog + String.IsEmpty(System.CurrentControlID) + [ [[HOME_ROWS_LEFT]] | [$EXP[lm_home_empty] + Control.IsVisible(140)] ]</expression>
 	<variable name="LM_HomeNearest">
 		<description>Where the focus goes from a row, a bar or a button that has gone.</description>
 		<value condition="$EXP[lm_home_after_loss] + [[part_is_there(101)]]">101,0,absolute</value>
@@ -38,7 +62,7 @@
 		<value>$VAR[LM_HomeHeader]</value>
 	</variable>
 	<expression name="lm_home_first">String.IsEmpty(Window(home).Property(lm.home.opened)) | [!String.IsEmpty(Window(home).Property(lm.profile.name)) + ![[[OURS]]]]</expression>
-	<expression name="lm_home_first_known">[[[part_is_there(101)]] + Integer.IsGreater(Container(101).NumItems,0)] | [ !String.IsEmpty(Window(home).Property(lm.continue.listed)) + String.IsEmpty(Window(home).Property(lm.continue)) + [ [[HOME_ROWS_FILLED]] | [$EXP[lm_home_empty] + Control.IsVisible(140)] ] ]</expression>
+	<expression name="lm_home_first_known">[[[part_is_there(101)]] + Integer.IsGreater(Container(101).NumItems,0)] | [ !String.IsEmpty(Window(home).Property(lm.continue.listed)) + String.IsEmpty(Window(home).Property(lm.continue)) + [ [[any_row(PLACES, 'Integer.IsGreater(Container(%s).NumItems,0) + $EXP[lm_shown_%s]')]] | [$EXP[lm_home_empty] + Control.IsVisible(140)] ] ]</expression>
 	<repeat way,own,steps="HOME_WAYS">
 	<repeat to_bar="(ends_in_bar(steps),) if steps and steps[-1][0] == 8000 else ()">
 	<expression name="lm_[[way]]_to_bar">[[to_bar]]</expression>
@@ -215,12 +239,31 @@
 				</content>
 				</repeat>
 				<repeat f="(1,) if not filled else ()">
-				<content target="$PARAM[provider]" sortby="$PARAM[sortby]" sortorder="$PARAM[order]" limit="20" browse="$PARAM[browse]">$PARAM[path]$INFO[Window(home).Property(lm.asked.$PARAM[id]),&amp;asked=,]</content>
+				<content target="$PARAM[provider]" sortby="$PARAM[sortby]" sortorder="$PARAM[order]" limit="20" browse="$PARAM[browse]">$PARAM[path]<repeat videos="(1,) if name == 'poster' else ()">$INFO[Window(home).Property(lm.asked.$PARAM[id]),&amp;asked=,]</repeat></content>
 				</repeat>
 			</control>
 		</control>
 		</definition>
 	</include>
 	</repeat>
+	</repeat>
+
+	<repeat word,kind,given="SHELVES">
+	<include name="LM_Shelf_[[word]]">
+		<description>What a place of Home loads when its string says [[word]]. fill: when the row is empty and asks again.</description>
+		<definition>
+			<repeat d="1..5">
+			<include content="LM_Row_[[kind]]_[[d]]" condition="$EXP[lm_density_[[d]]]">
+				<repeat name="'group','id','up','down','to_bar'">
+				<param name="[[name]]">$PARAM[[[name]]]</param>
+				</repeat>
+				<param name="flag">[[[one_shown(word)]]]</param>
+				<repeat name,value="given">
+				<param name="[[name]]">[[value]]</param>
+				</repeat>
+			</include>
+			</repeat>
+		</definition>
+	</include>
 	</repeat>
 </includes>

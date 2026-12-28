@@ -91,7 +91,7 @@ def untold(row, library):
     return f"!String.IsEmpty(Window(home).Property(lm.held.{library})) + !String.IsEqual(Window(home).Property(lm.asked.{row}),Window(home).Property(lm.held.{library}))"
 
 
-ROWS_OF = {"movies": (103, 121, 122), "cartoons": (102, 123, 124), "shows": (106, 125, 126)}
+ROWS_OF = {"movies": (121, 122), "cartoons": (123, 124), "shows": (125, 126)}
 FILLED_LISTS = ((50, any_library(untold(50, "%s"))), *((row, untold(row, library)) for library, rows in ROWS_OF.items() for row in rows))
 
 

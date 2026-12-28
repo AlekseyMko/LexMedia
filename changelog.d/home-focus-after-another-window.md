@@ -1,0 +1,1 @@
+- When a row or a library in the header of Home goes while another page is open, for example because you hide the library in Manage libraries, the first row that is left, or the header, has the focus when you come back. Before, nothing had it, and the next press of a key started from an unexpected place.

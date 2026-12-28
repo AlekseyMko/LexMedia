@@ -6,15 +6,19 @@ import pytest
 import test_empty_library
 import test_home_focus_after_menu
 from test_empty_library import FRESH, opens
-from test_home_focus_after_menu import ALBUMS_KNOWN, CONTINUE_EMPTY, HOME, NO_ALBUMS, NOT_LISTED, OURS, filled, left_on, value
+from test_home_focus_after_menu import ALBUMS_KNOWN, CONTINUE_EMPTY, HOME, NO_ALBUMS, NOT_LISTED, OURS, filled, left_on, stored, value
 from test_kodi_skin_next_episode import window
-from test_listening_bar_skin import holds
+from test_listening_bar_skin import holds as holds_alone
 from test_profile_switch import helper, kodi  # noqa: F401
 from test_ready_signal import built_timers, pending_condition, source_timers
 
 NO_NAME, OPENED = "String.IsEmpty(Window(home).Property(lm.profile.name))", "!String.IsEmpty(Window(home).Property(lm.home.opened))"
 WAITS = "Control.HasFocus(5291)"
 ROWS = (101, 104)
+
+
+def holds(condition, *true):
+    return holds_alone(condition, *stored(), *true)
 
 
 @pytest.fixture(autouse=True)
@@ -26,7 +30,7 @@ def nothing_taken_for_granted(monkeypatch):
 @pytest.mark.parametrize("row", ROWS)
 def test_a_row_of_the_helper_shows_nothing_until_the_window_holds_its_profile(skin_built, row):
     """Kodi builds the cards as Home opens and counts them, also in a group that is hidden from then on."""
-    group = window(skin_built, "Home.xml").find(f".//control[@id='{row + 5000}']")
+    group = window(skin_built, "Home.xml", lambda condition: holds(condition, "String.IsEmpty(Skin.String(density))")).find(f".//control[@id='{row + 5000}']")
     for part in (group, group.find(f"control[@id='{row}']")):
         assert not holds(part.findtext("visible"), "true", filled(row)), "the row of the profile before"
         assert holds(part.findtext("visible"), "true", filled(row), OURS)

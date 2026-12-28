@@ -14,8 +14,8 @@ from test_ready_signal import built_timers
 
 HOME, LIBRARY = "Window.IsActive(home)", "Window.IsActive(1140)"
 FILMS, SHOWS = "String.IsEmpty(Skin.String(library))", "String.IsEqual(Skin.String(library),shows)"
-ROWS = {rows[0]: library for library, rows in ROWS_OF.items()}
-LISTS = {50: "movies", **{row: library for library, rows in ROWS_OF.items() for row in rows[1:]}}
+ROWS = {102: "cartoons", 103: "movies", 106: "shows"}
+LISTS = {50: "movies", **{row: library for library, rows in ROWS_OF.items() for row in rows}}
 
 
 @pytest.fixture
@@ -81,7 +81,8 @@ def nothing_held(library):
 
 
 def told_before(ident, library):
-    return f"String.IsEqual(Window(home).Property(lm.asked.{ident}),Window(home).Property(lm.held.{library}))"
+    """A row of Home, which can hold two libraries, asks with the marks of all."""
+    return f"String.{'Contains' if ident in ROWS else 'IsEqual'}(Window(home).Property(lm.asked.{ident}),Window(home).Property(lm.held.{library}))"
 
 
 @pytest.mark.parametrize("timer, window, lists", [("lm_home_fill", HOME, ROWS), ("lm_library_fill", LIBRARY, LISTS)])
@@ -97,10 +98,10 @@ def test_only_an_empty_list_of_a_library_with_titles_is_asked_for_and_only_once(
         assert asked(skin_built, timer, window, FILMS, told_before(ident, library)) == set(lists) - {ident}
 
 
-def test_the_timers_name_every_list_of_the_table_with_the_mark_of_its_library(skin_built):
-    """The timers are written by hand, so a list that is only added to the table would never fill."""
-    assert {*ROWS, *LISTS} == {ident for ident, _ in FILLED_LISTS}
-    said = [way.text for name in ("lm_home_fill", "lm_library_fill") for way in built_timers(skin_built)[name].findall("onstart")]
+def test_the_timer_names_every_list_of_the_table_with_the_mark_of_its_library(skin_built):
+    """The timer of the library is written by hand, so a list that is only added to the table would never fill."""
+    assert {*LISTS} == {ident for ident, _ in FILLED_LISTS}
+    said = [way.text for way in built_timers(skin_built)["lm_library_fill"].findall("onstart")]
     wanted = [(50, library) for library in ROWS_OF] + [(row, library) for library, rows in ROWS_OF.items() for row in rows]
     assert sorted(said) == sorted(f"SetProperty(lm.asked.{row},$INFO[Window(home).Property(lm.held.{library})],home)" for row, library in wanted)
 
@@ -114,7 +115,7 @@ def test_the_list_of_a_library_follows_the_library_on_the_screen(skin_built):
 @pytest.mark.parametrize("name, lists", [("Home.xml", ROWS), ("Custom_1140_LexMediaLibrary.xml", {number: name for number, name in LISTS.items() if number != 50})])
 def test_a_row_that_is_asked_for_has_another_address_and_is_there_to_take_the_answer(skin_built, name, lists):
     """Kodi never fills a list in a hidden group."""
-    found = window(skin_built, name)
+    found = window(skin_built, name, lambda condition: "home_place" not in condition or holds(condition))
     for ident, library in lists.items():
         group = found.find(f".//control[@id='{ident + 5000}']")
         path, visible = group.findtext(f"control[@id='{ident}']/content"), group.findtext("visible")

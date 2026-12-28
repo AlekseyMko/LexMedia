@@ -3,6 +3,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pytest
+from test_kodi_skin_next_episode import window
 
 ROOT = Path(__file__).resolve().parents[1] / "kodi-skin"
 sys.path.insert(0, str(ROOT))
@@ -75,6 +76,14 @@ def test_largest_grid_fits_its_poster_and_labels_above_the_player(skin_built, ra
 
     original_column_pitch = (1144 - 40 * rail - 2 * 16) / 3 + 16
     assert float(layout.get("width")) == pytest.approx(original_column_pitch * scale, abs=0.5)
+
+
+@pytest.mark.parametrize("file, rows", [("Custom_1140_LexMediaLibrary.xml", {"121", "122", "123", "124", "125", "126"}), ("Custom_1141_LexMediaPage.xml", {"870", "875"})])
+def test_a_row_inside_a_library_ends_with_its_last_title(skin_built, file, rows):
+    """Its last card would lead nowhere: only the rows of Home have a place to go on to."""
+    lists = [one for one in window(skin_built, file).iter("control") if one.get("id") in rows]
+    assert {one.get("id") for one in lists} == rows
+    assert {one.find("content").get("browse") for one in lists} == {"never"}
 
 
 def test_letter_filter_leaves_room_for_the_selected_card_and_list_row(skin_built, scale):

@@ -6,7 +6,7 @@ from pathlib import Path
 import xbmc
 import xbmcvfs
 
-from . import area_music, backdrops, continue_watching, kodi, library, library_folders, profile_marks, video_scan
+from . import area_music, backdrops, continue_watching, home_places, kodi, library, library_folders, profile_marks, video_scan
 
 BACKDROPS = "special://profile/addon_data/script.lexmedia/backdrops/"
 ALBUM_BACKDROPS = BACKDROPS + "albums/"
@@ -67,7 +67,7 @@ def first_videos():
     """The names of what stands in the rows of videos, from the top."""
     names, selections = ["-".join(card) for card in row_fields("continue", "dbtype", "dbid")], library_folders.load()
     newest = {"sort": {"method": "dateadded", "order": "descending"}, "limits": {"start": 0, "end": continue_watching.LIMIT}}
-    for name in ("cartoons", "movies", "shows"):
+    for name in (name for name in home_places.libraries(xbmc.getInfoLabel) if name in library.LIBRARIES):
         method, asked, key = library.question(name, [], selections=selections)
         names += [f"{key[:-1]}-{item[key[:-1] + 'id']}" for item in kodi.call(method, {**asked, **newest}).get(key, [])]
     return list(dict.fromkeys(names))

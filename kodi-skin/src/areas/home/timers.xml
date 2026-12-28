@@ -9,39 +9,33 @@
 	<timer>
 		<name>lm_home_fill</name>
 		<description>Kodi refreshes only a list that has items. An empty row asks again, by another address, when its library holds other titles than before. The timer stops at once, so that it can start for the next row. Under a dialog Kodi looks for the row in the dialog</description>
-		<start>Window.IsActive(home) + !System.HasActiveModalDialog + [$EXP[lm_fill_102] | $EXP[lm_fill_103] | $EXP[lm_fill_106]]</start>
+		<start>Window.IsActive(home) + !System.HasActiveModalDialog + [ [[any_row(PLACES, '$EXP[lm_fill_%s]')]] ]</start>
 		<stop>true</stop>
-		<onstart condition="$EXP[lm_fill_102]">SetProperty(lm.asked.102,$INFO[Window(home).Property(lm.held.cartoons)],home)</onstart>
-		<onstart condition="$EXP[lm_fill_103]">SetProperty(lm.asked.103,$INFO[Window(home).Property(lm.held.movies)],home)</onstart>
-		<onstart condition="$EXP[lm_fill_106]">SetProperty(lm.asked.106,$INFO[Window(home).Property(lm.held.shows)],home)</onstart>
+		<repeat row="PLACES">
+		<onstart condition="$EXP[lm_fill_[[row]]]">SetProperty(lm.asked.[[row]],$VAR[LM_HomeHeld],home)</onstart>
+		</repeat>
 	</timer>
 	<timer>
 		<name>lm_home_back</name>
 		<description>Home picked in the side menu, or left through it, shows the row it was left on as soon as that row is there. When it has gone, the first one. A viewer who has unfolded the menu by then stays there: SetFocus(open103) goes nowhere. A condition would still see the menu folded when the key comes in the same picture</description>
-		<start>Window.IsActive(home) + !String.IsEmpty(Window(home).Property(lm.home.pick)) + [String.IsEqual(Window(home).Property(lm.menu),open) | $EXP[lm_home_row_gone] | String.IsEmpty(Window(home).Property(lm.home.row)) | [String.IsEqual(Window(home).Property(lm.home.row),141) + $EXP[lm_home_empty]] | String.IsEqual(Window(home).Property(lm.home.row),101) | String.IsEqual(Window(home).Property(lm.home.row),110) | [String.IsEqual(Window(home).Property(lm.home.row),102) + Integer.IsGreater(Container(102).NumItems,0) + !Skin.HasSetting(hide_cartoons)] | [String.IsEqual(Window(home).Property(lm.home.row),103) + Integer.IsGreater(Container(103).NumItems,0) + !Skin.HasSetting(hide_movies)] | [String.IsEqual(Window(home).Property(lm.home.row),104) + Integer.IsGreater(Container(104).NumItems,0) + !Skin.HasSetting(hide_music)] | [String.IsEqual(Window(home).Property(lm.home.row),105) + Integer.IsGreater(Container(105).NumItems,0) + !Skin.HasSetting(hide_radio)] | [String.IsEqual(Window(home).Property(lm.home.row),106) + Integer.IsGreater(Container(106).NumItems,0) + !Skin.HasSetting(hide_series)]]</start>
-		<pending>start | [Window.IsActive(home) + !String.IsEmpty(Window(home).Property(lm.home.pick)) + [[String.IsEqual(Window(home).Property(lm.home.row),102) + Container(102).IsUpdating] | [String.IsEqual(Window(home).Property(lm.home.row),103) + Container(103).IsUpdating] | [String.IsEqual(Window(home).Property(lm.home.row),104) + Container(104).IsUpdating] | [String.IsEqual(Window(home).Property(lm.home.row),105) + Container(105).IsUpdating] | [String.IsEqual(Window(home).Property(lm.home.row),106) + Container(106).IsUpdating]]]</pending>
+		<start>Window.IsActive(home) + !String.IsEmpty(Window(home).Property(lm.home.pick)) + [String.IsEqual(Window(home).Property(lm.menu),open) | $EXP[lm_home_row_gone] | String.IsEmpty(Window(home).Property(lm.home.row)) | [String.IsEqual(Window(home).Property(lm.home.row),141) + $EXP[lm_home_empty]] | String.IsEqual(Window(home).Property(lm.home.row),101) | String.IsEqual(Window(home).Property(lm.home.row),110) | $EXP[lm_home_row_back]]</start>
+		<pending>Window.IsActive(home) + !String.IsEmpty(Window(home).Property(lm.home.pick))</pending>
 		<stop>String.IsEmpty(Window(home).Property(lm.home.pick))</stop>
 		<onstart>SetFocus($INFO[Window(home).Property(lm.menu)]$VAR[LM_HomeBack])</onstart>
 		<onstart>ClearProperty(lm.home.pick,home)</onstart>
 	</timer>
 	<timer>
-		<name>lm_home_row</name>
-		<description>Runs while a row has the focus. When the row goes, Kodi gives the focus to another row in the same picture, and to nothing when there is none</description>
-		<start>Window.IsActive(home) + !System.HasActiveModalDialog + [Control.HasFocus(101) | Control.HasFocus(102) | Control.HasFocus(103) | Control.HasFocus(104) | Control.HasFocus(105) | Control.HasFocus(106)]</start>
-		<stop>!Window.IsActive(home) | [!System.HasActiveModalDialog + ![Control.HasFocus(101) | Control.HasFocus(102) | Control.HasFocus(103) | Control.HasFocus(104) | Control.HasFocus(105) | Control.HasFocus(106)]]</stop>
-		<onstop condition="Window.IsActive(home) + $EXP[lm_home_row_lost]">Skin.TimerStart(lm_home_lost)</onstop>
-	</timer>
-	<timer>
 		<name>lm_home_lost</name>
-		<description>Runs while nothing has the focus because its row has gone, see lm_home_focus</description>
+		<description>Runs while nothing has the focus because its row has gone, see lm_home_focus. When a row goes, Kodi gives the focus to another row in the same picture, and to nothing when there is none. A row that went while another window was open has it no more as Home opens again</description>
+		<start>Window.IsActive(home) + !System.HasActiveModalDialog + String.IsEmpty(System.CurrentControlID) + $EXP[lm_home_row_gone]</start>
 		<stop>!Window.IsActive(home) | [!System.HasActiveModalDialog + !String.IsEmpty(System.CurrentControlID)]</stop>
 	</timer>
 	<timer>
 		<name>lm_home_focus</name>
 		<description>Focus never stays on a row, a bar or a button that has gone</description>
-		<start>Window.IsActive(home) + [[!Player.HasAudio + [Control.HasFocus(8000) | Control.HasFocus(8001) | Control.HasFocus(8002) | Control.HasFocus(8003)]] | [Control.HasFocus(101) + String.IsEmpty(Window(home).Property(lm.continue)) + !Integer.IsGreater(Container(101).NumItems,0) + !Container(101).IsUpdating] | [$EXP[lm_home_files_gone]] | [$EXP[lm_home_after_loss]]]</start>
-		<stop>!Window.IsActive(home) | ![[!Player.HasAudio + [Control.HasFocus(8000) | Control.HasFocus(8001) | Control.HasFocus(8002) | Control.HasFocus(8003)]] | [Control.HasFocus(101) + String.IsEmpty(Window(home).Property(lm.continue)) + !Integer.IsGreater(Container(101).NumItems,0) + !Container(101).IsUpdating] | [$EXP[lm_home_files_gone]] | [$EXP[lm_home_after_loss]]]</stop>
-		<pending>start | [Skin.TimerIsRunning(lm_home_lost) + String.IsEmpty(System.CurrentControlID)]</pending>
+		<start>Window.IsActive(home) + [$EXP[lm_home_focus_gone] | $EXP[lm_home_after_loss]]</start>
+		<stop>!Window.IsActive(home) | ![$EXP[lm_home_focus_gone] | $EXP[lm_home_after_loss]]</stop>
+		<pending>[Window.IsActive(home) + $EXP[lm_home_focus_gone]] | [Skin.TimerIsRunning(lm_home_lost) + String.IsEmpty(System.CurrentControlID)]</pending>
 		<onstart>SetFocus($VAR[LM_HomeNearest])</onstart>
 	</timer>
 	<timer>
