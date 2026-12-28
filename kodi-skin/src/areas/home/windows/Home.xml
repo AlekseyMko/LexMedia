@@ -2,8 +2,8 @@
 <window>
 	<defaultcontrol>5000</defaultcontrol>
 	<backgroundcolor>lm_background</backgroundcolor>
-	<onload condition="String.IsEmpty(Window(home).Property(lm.home.opened))">SetFocus(5291)</onload>
-	<onload condition="!String.IsEmpty(Window(home).Property(lm.home.opened)) + [$EXP[lm_header_lit]]">SetFocus($VAR[LM_HomeHeader])</onload>
+	<onload condition="$EXP[lm_home_first]">SetFocus(5291)</onload>
+	<onload condition="![$EXP[lm_home_first]] + [$EXP[lm_header_lit]]">SetFocus($VAR[LM_HomeHeader])</onload>
 	<onload>ClearProperty(lm.continue.listed,home)</onload>
 	<onload>LexMedia(refresh)</onload>
 	<onload>ClearProperty(lm.return,home)</onload>
@@ -42,7 +42,8 @@
 			<repeat d="1..5">
 			<include content="LM_Row_continue_[[d]]" condition="$EXP[lm_density_[[d]]]">
 				<param name="group">5101</param>
-				<param name="shown">!String.IsEmpty(Window(home).Property(lm.continue))</param>
+				<param name="shown">[[CONTINUE_READY]]</param>
+				<param name="flag">[[row_shown(101)]]</param>
 				<param name="id">101</param>
 				<param name="title">$LOCALIZE[31950]</param>
 				<param name="up">SetFocus($VAR[LM_HomeAbove_101])</param>

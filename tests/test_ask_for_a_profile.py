@@ -119,7 +119,9 @@ def test_the_login_screen_opens_once_in_a_session_and_again_in_the_next(helper_s
 @pytest.mark.parametrize(("kodi", "done", "looks"), [
     pytest.param({}, [WINDOW], 0, id="the master without a PVR client"),
     pytest.param({"pvr_after": 3}, [WINDOW], 3, id="the master while the PVR starts"),
-    pytest.param({"pvr_after": 1000}, [], 40, id="the master and the PVR never gets ready"),
+    pytest.param({"pvr_after": 1000}, [WINDOW], 40, id="the master and the PVR never gets ready"),
+    pytest.param({"pvr_after": 1000, "stops_after": 1, "plays_after": 40}, [], 40, id="the master, no PVR, and something starts at the last moment"),
+    pytest.param({"pvr_after": 1000, "opens": 1}, [], 0, id="the master, and Kodi would open a TV channel"),
     pytest.param({"pvr_after": 0, "opens": 1}, [], 0, id="the master and Kodi opens a TV channel"),
     pytest.param({"master": False, "pvr_after": 0, "opens": 2}, [], 0, id="another profile and Kodi opens a station"),
     pytest.param({"opens": 1}, [WINDOW], 0, id="there is no PVR client to open a channel"),
@@ -134,8 +136,8 @@ def test_the_login_screen_opens_once_in_a_session_and_again_in_the_next(helper_s
     pytest.param({"master": False, "pvr_after": 5, "stops_after": 1, "plays_after": 2, "video": True, "paused": True}, [], 2, id="a film that is paused"),
 ])
 def test_the_question_leads_back_into_the_profile_that_is_loaded_and_never_stops_what_starts_or_plays(helper_starts, kodi, done, looks):
-    """From the window alone only the master gets back into the loaded profile, the others need LogOff. That stops the player and the PVR, as a
-    choice in the window does, and Kodi 21.3 hangs for good when the PVR is still starting. A PVR that is ready opens its channel only after that."""
+    """From the window alone only the master gets back into the loaded profile, the others need LogOff. That stops the player and the PVR, and
+    Kodi 21.3 hangs for good when the PVR is still starting. A PVR that is ready opens its channel only after that."""
     kodi = Kodi(**kodi)
     helper_starts(kodi)
     assert (kodi.done, kodi.looks) == (done, looks)

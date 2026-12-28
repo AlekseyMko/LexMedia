@@ -8,7 +8,7 @@ from builder.template import fill
 
 HOME = Path(__file__).resolve().parents[1] / "kodi-skin/src/areas/home"
 ALBUMS_SHOWN = "!String.IsEmpty(Window(home).Property(lm.albums))"
-MUSIC_ENABLED = "!Skin.HasSetting(hide_music)"
+MUSIC_ENABLED = "!Skin.HasSetting(hide_music) + String.IsEqual(Window(home).Property(lm.profile.name),System.ProfileName)"
 
 
 def shown_when_empty(home):

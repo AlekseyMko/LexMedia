@@ -24,9 +24,26 @@ def library_of(name, number):
     return FakeKodi(movies=[film], songs=[song], sources=(f"/{name}/films/",))
 
 
+class Home(Properties):
+    """`changes` has what is written, with None for what is cleared."""
+
+    def __init__(self, changes):
+        super().__init__()
+        self.changes = changes
+
+    def setProperty(self, name, value):
+        super().setProperty(name, value)
+        self.changes.append((name, value))
+
+    def clearProperty(self, name):
+        super().clearProperty(name)
+        self.changes.append((name, None))
+
+
 class Kodi:
     def __init__(self, folder):
-        self.home, self.folder, self.skin, self.waits, self.meanwhile = Properties(), folder, LEXMEDIA, 0, None
+        self.changes, self.name = [], ""
+        self.home, self.folder, self.skin, self.waits, self.meanwhile = Home(self.changes), folder, LEXMEDIA, 0, None
         self.libraries = {name: library_of(name, number) for number, name in enumerate(("anna", "boris"), 1)}
         self.strings, self.log = {}, []
         self.loads("anna")
@@ -96,7 +113,8 @@ def helper(kodi, monkeypatch):
         xbmc.Monitor = type("Monitor", (), {"waitForAbort": lambda self, _=0: kodi.waited(), "abortRequested": lambda self: False})
         xbmc.getSkinDir = lambda: kodi.skin
         xbmc.getCondVisibility = lambda _: False
-        xbmc.getInfoLabel = lambda name: kodi.strings.get(name, "")
+        xbmc.getInfoLabel = lambda name: kodi.name or kodi.profile if name == "System.ProfileName" else kodi.strings.get(name, "")
+        xbmc.sleep = lambda milliseconds: kodi.changes.append(("sleep", milliseconds))
         xbmc.getLocalizedString = str
         xbmc.getLanguage = lambda _: "English"
         xbmc.executeJSONRPC = kodi.json_rpc
@@ -154,7 +172,8 @@ def test_nothing_of_the_profile_before_is_left(kodi, helper, skin):
     kodi.loads("boris")
     kodi.skin = skin
     helper.serves()
-    assert kodi.left_of("anna") == []
+    cards = [name for name in kodi.left_of("anna") if name.startswith(("lm.albums.", "lm.continue."))]  # none is seen, see test_home_of_another_profile
+    assert [name for name in kodi.left_of("anna") if name not in cards] == [] and (skin == ESTUARY or not cards)
     marks = ("albums", "albums.listed", "continue", "continue.listed", "genre.library", "tree.library", "tree.count", "mtree.count", "plist.count", "folder.at", "folder.page",
              "filters.movies", "tab.owner", "two.density", "last", "page.path", "page.songs", "pages", "held.movies", "p.id", "files.media")
     if skin == ESTUARY:

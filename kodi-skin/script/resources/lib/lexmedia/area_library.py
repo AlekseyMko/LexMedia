@@ -27,7 +27,7 @@ PLOT_WIDTH, SIDE_WIDTH = 720, 720
 STRETCH = 1.032
 CARD = {"rail": {"1": 170.67, "2": 264, "3": 264, "4": 264, "5": 357.33}, "wide": {"1": 177.33, "2": 274, "3": 274, "4": 274, "5": 370.67}}
 CARD_STRETCH = 1.015
-SEASONS = 30
+SEASONS = profile_marks.SEASONS
 WAIT_STEPS, WAIT_STEP_MS = 60, 25
 REPEAT_GAP_MS = 120
 FIRST_REPEAT_MS = (400, 950)
@@ -1317,7 +1317,7 @@ def write_seasons(at, put):
     """Writes the chips of the page that has the season at this place among all, and tells its chip."""
     size = seasons_on_page()
     shown, page, more = tag_music.paged(SEASON_CHIPS["rows"], at // size + 1, size)
-    put_rows("season", between_steps(shown, page, more), SEASONS, profile_marks.ROWS["season"], put)
+    put_rows("season", between_steps(shown, page, more), SEASONS, profile_marks.SEASON, put)
     return at - (page - 1) * size + (page > 1)
 
 
@@ -2345,7 +2345,6 @@ CAST, GENRES = 30, 40
 
 def put_rows(name, rows, limit, fields, write):
     """The twin of kodi.write_rows for a page, whose words may come too late: `write` ends it then. It clears every place without rows."""
-    write(f"{name}.written", limit)
     for at in range(limit):
         row = rows[at] if at < len(rows) else {}
         for field in fields:

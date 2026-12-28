@@ -134,7 +134,7 @@ def test_the_focus_waits_in_the_header_only_when_home_opens_for_the_first_time(s
     assert "SetFocus(5291)" in opens(skin_built, new) and not [action for action in opens(skin_built, *FRESH) if action.startswith("SetFocus")]
     header = ET.parse(skin_built / "xml/Includes_LexMedia_Shared.xml").find("include[@name='LM_Header_home']")
     ways = header.find("control[@id='5291']").findall("onfocus")
-    assert [way.text for way in ways] == ["ClearProperty(lm.row,home)", "ClearProperty(lm.home.row,home)", "SetProperty(lm.home.opened,1,home)"]
+    assert [way.text for way in ways] == ["ClearProperty(lm.row,home)", "ClearProperty(lm.home.row,home)", "ClearProperty(lm.home.moved,home)", "SetProperty(lm.home.opened,1,home)"]
     assert all(holds(way.get("condition"), "true", new) and not holds(way.get("condition"), "true", *FRESH) for way in ways)
 
 

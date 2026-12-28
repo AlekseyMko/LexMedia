@@ -29,15 +29,16 @@
 	<expression name="lm_home_after_loss">Skin.TimerIsRunning(lm_home_lost) + String.IsEmpty(System.CurrentControlID) + [ [[HOME_ROWS_LEFT]] | [$EXP[lm_home_empty] + Control.IsVisible(140)] ]</expression>
 	<variable name="LM_HomeNearest">
 		<description>Where the focus goes from a row, a bar or a button that has gone.</description>
-		<value condition="$EXP[lm_home_after_loss] +!String.IsEmpty(Window(home).Property(lm.continue))">101,0,absolute</value>
+		<value condition="$EXP[lm_home_after_loss] + [[part_is_there(101)]]">101,0,absolute</value>
 		<value>$VAR[LM_HomeBelow_110]</value>
 	</variable>
 	<variable name="LM_HomeFirst">
-		<value condition="!String.IsEmpty(Window(home).Property(lm.continue))">101,0,absolute</value>
+		<value condition="[[part_is_there(101)]]">101,0,absolute</value>
 		<value condition="$EXP[lm_home_empty]">[[FILES]]</value>
 		<value>$VAR[LM_HomeHeader]</value>
 	</variable>
-	<expression name="lm_home_first_known">Integer.IsGreater(Container(101).NumItems,0) | [ !String.IsEmpty(Window(home).Property(lm.continue.listed)) + String.IsEmpty(Window(home).Property(lm.continue)) + [ [[HOME_ROWS_FILLED]] | [$EXP[lm_home_empty] + Control.IsVisible(140)] ] ]</expression>
+	<expression name="lm_home_first">String.IsEmpty(Window(home).Property(lm.home.opened)) | [!String.IsEmpty(Window(home).Property(lm.profile.name)) + ![[[OURS]]]]</expression>
+	<expression name="lm_home_first_known">[[[OURS]] + Integer.IsGreater(Container(101).NumItems,0)] | [ !String.IsEmpty(Window(home).Property(lm.continue.listed)) + String.IsEmpty(Window(home).Property(lm.continue)) + [ [[HOME_ROWS_FILLED]] | [$EXP[lm_home_empty] + Control.IsVisible(140)] ] ]</expression>
 	<repeat way,own,steps="HOME_WAYS">
 	<repeat to_bar="(ends_in_bar(steps),) if steps and steps[-1][0] == 8000 else ()">
 	<expression name="lm_[[way]]_to_bar">[[to_bar]]</expression>

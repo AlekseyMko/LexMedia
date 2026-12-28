@@ -12,7 +12,7 @@ BACKDROPS = "special://profile/addon_data/script.lexmedia/backdrops/"
 ALBUM_BACKDROPS = BACKDROPS + "albums/"
 ONE_AT_A_TIME = threading.Lock()
 UNREADABLE = set()
-FIELDS = profile_marks.CARD
+FIELDS = ("label", "subtitle", "thumb", "dbtype", "dbid", "played", "path", "node.type")
 READ_AFTER_MS = 1100
 ALL = {"node.type": "target_folder"}
 HIDING ={"movies": "hide_movies", "cartoons": "hide_cartoons", "series": "hide_series"}
@@ -103,6 +103,7 @@ def refresh(what=""):
     if what == "all":
         scan_library()
         return
+    profile_marks.tell_name()
     if what != "marks":
         tell_titles()
     hidden = {name for name, flag in HIDING.items() if xbmc.getCondVisibility(f"Skin.HasSetting({flag})")}
