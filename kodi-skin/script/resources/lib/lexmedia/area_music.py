@@ -1903,11 +1903,11 @@ def kept_place(kept):
     """Where the kept song stands in Kodi's queue, -1 without it: files that were not there at the start are missing from the queue."""
     song = kept.files[kept.at], kept.numbers[kept.at] if kept.at < len(kept.numbers) else 0
     for place in dict.fromkeys((kept.first + kept.at, kept.at)):
-        if [file for file, _ in queue_songs(place, place + 1)] == [song[0]]:
+        if queue_songs(place, place + 1) == [song]:
             return place
     songs = queue_songs()
     same = [place for place, one in enumerate(songs) if one[0] == song[0]]
-    return next((place for place in same if songs[place] == song), same[0] if same else -1)
+    return min(same, key=lambda place: (songs[place] != song, abs(place - kept.first - kept.at)), default=-1)
 
 
 def enqueue(songs, after_current):

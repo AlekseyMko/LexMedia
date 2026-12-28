@@ -47,7 +47,7 @@ def room(heard, monkeypatch):  # noqa: F811
             return {}
         if method.startswith("Player.") and method != "Player.GetProperties":
             player.touched.append(method)
-            return "OK"
+            return call(method, params) if method == "Player.SetShuffle" else "OK"
         return call(method, params)
 
     def look():
@@ -206,6 +206,42 @@ def test_the_next_song_waits_when_a_phone_removed_the_waiting_one(room, plays):
     assert waiting(player) == ("12", "13")
     add(area, True)
     assert player.files[12:14] == [JAZZ[13], NEW] and saved(area) == (player.files, 12, 0)
+
+
+def test_shuffle_after_a_change_from_a_phone_begins_with_the_waiting_song(room):
+    area, player = room
+    player.has(NOTHING)
+    from_a_phone(player, "adds")
+    area.shuffle()
+    assert player.files[0] == JAZZ[12] and saved(area) == (player.files, 0, 73) and waiting(player) == ("0", "1")
+
+
+def test_of_two_the_same_the_song_that_waited_goes_on_waiting(room, monkeypatch):
+    area, player = room
+    player.files[2] = JAZZ[12]
+    area.keep()
+    player.has(FILM)
+    player.files.pop(5)
+    player.has(NOTHING)
+    assert waiting(player) == ("11", "12")
+    parked = []
+    monkeypatch.setattr(area, "park", lambda songs, at, seconds=0, paused=True: parked.append((at, seconds)))
+    area.resume()
+    area.resume_waiting("2")
+    assert parked == [(11, 73), (2, 0)]
+
+
+@pytest.mark.parametrize("songs, place", [
+    pytest.param([("a", 1), ("b", 2), ("c", 3), ("d", 4), ("b", 2), ("e", 5)], 4, id="the nearest of two the same"),
+    pytest.param([("a", 1), ("b", 2), ("c", 3), ("d", 4), ("b", 9), ("e", 5)], 1, id="its number before the nearest file"),
+    pytest.param([("a", 1), ("b", 1), ("b", 9), ("b", 2), ("b", 3), ("b", 4)], 3, id="its number before another part of the file in its old place"),
+    pytest.param([("a", 1), ("b", 7), ("c", 3), ("d", 4), ("b", 9), ("e", 5)], 4, id="the nearest file without its number"),
+    pytest.param([("a", 1), ("c", 3)], -1, id="gone")])
+def test_the_kept_song_is_found_where_it_most_likely_went(room, monkeypatch, songs, place):
+    area, _ = room
+    monkeypatch.setattr(area, "queue_songs", lambda start=0, end=None: songs[start:end])
+    files, numbers = ["a", "f", "c", "d", "g", "b"], [1, 6, 3, 4, 8, 2]
+    assert area.kept_place(area.playback.Kept(files, 5, 73, numbers)) == place
 
 
 def test_a_second_film_finds_the_song_that_was_heard_before_it(room):
