@@ -31,9 +31,12 @@ def directory(address, handle, query):
 
 def listed(place, name, options):
     page = found("PAGES", name)
-    if name in area_music.PAGES:
-        return same_list.made(place, lambda: page(options))
-    return page(options) if page else []
+    if name not in area_music.PAGES:
+        return page(options) if page else []
+    if name == "turn":
+        same_list.note("", [])
+        return page(options)
+    return same_list.made(place, lambda: page(options))
 
 
 def run(arguments):

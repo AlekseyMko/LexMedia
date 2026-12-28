@@ -54,16 +54,25 @@ def again(place):
 
 
 def made(place, make):
-    """The rows of a list that `make` has to read. A scan that is over at the end may have ended meanwhile, or before it, unknown to the interface of Kodi."""
+    """The rows of a list that `make` has to read. Once the scan is over nobody gets them, see above, and Kodi may not have heard of that end yet."""
     if told() is not None:
         tell(LOADING)
-    items = make()
-    if told() is not None:
-        over = not scan_runs()
-        tell(OLD if over else NOTHING)
-        items = [] if items and over else items
-    LAST.update(place="" if items is None else place, items=items)
+    items = [] if over() else make()
+    if over():
+        tell(OLD)
+        items = []
+    elif told() is not None:
+        tell(NOTHING)
+    note(place, items)
     return items
+
+
+def over():
+    return told() is not None and not scan_runs()
+
+
+def note(place, items):
+    LAST.update(place=place, items=items)
 
 
 def asks_for_more():

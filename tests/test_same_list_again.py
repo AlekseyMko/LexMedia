@@ -16,7 +16,7 @@ FILMS, TURN = ("plugin://script.lexmedia/folders", "?library=movies"), ("plugin:
 @pytest.fixture
 def lists(monkeypatch, tmp_path):
     """`asks(list)` is Kodi that wants a list: what it is given. `locked`: Kodi holds the lock of its interface, and whoever needs it does not come back in time."""
-    state = SimpleNamespace(told=[], made=0, locked=False, asked=[], scans=False, meanwhile=lambda: None)
+    state = SimpleNamespace(told=[], made=0, locked=False, asked=[], scans=False, meanwhile=lambda: None, turned=False)
 
     def page(options):
         assert not state.locked, "the interface was asked"
@@ -25,7 +25,7 @@ def lists(monkeypatch, tmp_path):
         return [("path", f"row {state.made}", True)]
 
     def turned(options):
-        return None
+        state.turned = True
 
     package = ModuleType("again_fixture")
     package.__path__ = [str(LIB)]
@@ -93,25 +93,29 @@ def test_another_list_opened_during_a_scan_has_its_own_rows(lists, other):
     assert lists.asks(other, locked=True) == ["row 2"]
 
 
-@pytest.mark.parametrize("known", [True, False])
 @pytest.mark.parametrize("ends", [True, False])
-def test_a_scan_that_ends_while_a_list_is_made(lists, ends, known):
-    """Kodi loads the list it shows twice more within that load, and all take the same rows from one object. What was read during the scan is old besides.
-    `known`: the scan still ran when the list was asked for; else it was over by then, but Kodi had not come to load its list for it."""
+def test_a_scan_that_ends_while_a_list_is_made(lists, ends):
+    """Kodi loads the list it shows twice more within that load, and all take the same rows from one object. What was read during the scan is old besides."""
     lists.same_list.scan_begun()
-    lists.scans, lists.meanwhile = known or not ends, lambda: setattr(lists, "scans", not ends)
+    lists.scans, lists.meanwhile = True, lambda: setattr(lists, "scans", not ends)
     assert lists.asks(ALBUMS) == ([] if ends else ["row 1"]) and lists.asked == ([ANEW] if ends else [])
     lists.meanwhile = lambda: None
     lists.same_list.scan_forgotten()
     assert lists.asks(ALBUMS) == ["row 2"]
 
 
-@pytest.mark.parametrize("ends", ["before", "after"])
-def test_the_list_that_was_open_is_not_given_again_within_the_load_of_another(lists, ends):
+def test_a_list_asked_for_after_the_end_is_not_read_at_all(lists):
+    """Kodi may not have heard of the end yet. Nobody would get the rows, and reading them takes a TV box seconds, while the load that counts waits for the same database."""
+    lists.same_list.scan_begun()
+    assert lists.asks(ALBUMS) == [] and not lists.made and lists.asked == [ANEW]
+    assert lists.asks(TURN) == [] and lists.told == [("end", ("succeeded", False))] and lists.turned, "but the press on Load more counts"
+
+
+def test_the_list_that_was_open_is_not_given_again_within_the_load_of_another(lists):
     """Kodi shows the old list until the new one is there, and loads the old one at the end of the scan: the new list would be given its rows."""
     lists.asks(ALBUMS)
     lists.same_list.scan_begun()
-    lists.scans, given = ends == "after", []
+    lists.scans, given = True, []
 
     def meanwhile():
         lists.scans, lists.meanwhile = False, lambda: None
