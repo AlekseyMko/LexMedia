@@ -1,1 +1,1 @@
-- **Ask for a profile** leaves out its question when something plays, or when Live TV is not ready 20 seconds after the start. Before, it stopped what played, or opened a window that did not lead back into your profile.
+- **Ask for a profile** no longer interrupts what plays, or a channel that Kodi opens by itself at its start. With TV or radio channels set up the question waits until they are ready, and stays away when that takes longer than 20 seconds.

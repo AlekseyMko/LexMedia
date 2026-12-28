@@ -15,13 +15,13 @@ STOP, STOPPED = "PlayerControl(Stop)", "Kodi tells that it has stopped"
 class Kodi:
     """One session: what the helper keeps on the Home window lives as long as Kodi. pvr_after: how many looks later the PVR is ready, None
     without a client; ends_after: how many looks later Kodi stops the helper. stops_after: how many looks after the stop Kodi tells of it, None
-    when nothing plays. plays_after: how many looks later something starts to play; video, paused: what it is and how."""
+    when nothing plays. plays_after: how many looks later something starts to play; video, paused: what it is and how. opens: the channel Kodi opens by itself, 1 for TV and 2 for radio."""
 
     def __init__(self, asks=True, skin="skin.lexmedia", login_screen=False, master=True, pvr_after=None, ends_after=1000, stops_after=None, runs_out=False, plays_after=0,
-                 video=False, paused=False):
+                 video=False, paused=False, opens=0):
         self.asks, self.skin, self.login_screen, self.master, self.pvr_after, self.ends_after = asks, skin, login_screen, master, pvr_after, ends_after
         self.stops_after, self.runs_out, self.told, self.meanwhile = stops_after, runs_out, None, None
-        self.plays_after, self.video, self.paused = plays_after, video, paused
+        self.plays_after, self.video, self.paused, self.opens = plays_after, video, paused, opens
         self.home, self.done, self.looks = Properties(), [], 0
 
     @property
@@ -55,6 +55,8 @@ class Kodi:
             self.told = self.player.onPlayBackEnded if self.runs_out else self.player.onPlayBackStopped
 
     def call(self, method, params):
+        if (method, params) == ("Settings.GetSettingValue", {"setting": "lookandfeel.startupaction"}):
+            return {"value": self.opens}
         assert (method, params) == ("PVR.GetProperties", {"properties": ["available"]})
         return {"available": self.looks >= self.pvr_after}
 
@@ -115,7 +117,12 @@ def test_the_login_screen_opens_once_in_a_session_and_again_in_the_next(helper_s
 
 
 @pytest.mark.parametrize(("kodi", "done", "looks"), [
-    pytest.param({"pvr_after": 3}, [WINDOW], 0, id="the master"),
+    pytest.param({}, [WINDOW], 0, id="the master without a PVR client"),
+    pytest.param({"pvr_after": 3}, [WINDOW], 3, id="the master while the PVR starts"),
+    pytest.param({"pvr_after": 1000}, [], 40, id="the master and the PVR never gets ready"),
+    pytest.param({"pvr_after": 0, "opens": 1}, [], 0, id="the master and Kodi opens a TV channel"),
+    pytest.param({"master": False, "pvr_after": 0, "opens": 2}, [], 0, id="another profile and Kodi opens a station"),
+    pytest.param({"opens": 1}, [WINDOW], 0, id="there is no PVR client to open a channel"),
     pytest.param({"master": False}, [LOG_OFF], 0, id="another profile without a PVR client"),
     pytest.param({"master": False, "pvr_after": 0}, [LOG_OFF], 0, id="another profile and the PVR is ready"),
     pytest.param({"master": False, "pvr_after": 3}, [LOG_OFF], 3, id="another profile while the PVR starts"),
@@ -127,8 +134,8 @@ def test_the_login_screen_opens_once_in_a_session_and_again_in_the_next(helper_s
     pytest.param({"master": False, "pvr_after": 5, "stops_after": 1, "plays_after": 2, "video": True, "paused": True}, [], 2, id="a film that is paused"),
 ])
 def test_the_question_leads_back_into_the_profile_that_is_loaded_and_never_stops_what_starts_or_plays(helper_starts, kodi, done, looks):
-    """From the window alone only the master gets back into the loaded profile, the others need LogOff. That stops the player and the PVR, and
-    Kodi 21.3 hangs for good when the PVR is still starting."""
+    """From the window alone only the master gets back into the loaded profile, the others need LogOff. That stops the player and the PVR, as a
+    choice in the window does, and Kodi 21.3 hangs for good when the PVR is still starting. A PVR that is ready opens its channel only after that."""
     kodi = Kodi(**kodi)
     helper_starts(kodi)
     assert (kodi.done, kodi.looks) == (done, looks)
