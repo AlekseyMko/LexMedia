@@ -1,0 +1,1 @@
+- **Ask for a profile** leaves out its question when something plays, or when Live TV is not ready 20 seconds after the start. Before, it stopped what played, or opened a window that did not lead back into your profile.

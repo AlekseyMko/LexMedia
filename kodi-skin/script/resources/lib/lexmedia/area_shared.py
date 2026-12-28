@@ -15,17 +15,28 @@ leaving, writing_way = threading.Lock(), threading.Lock()
 
 def ask_profile(_=""):
     """The question at the start of Kodi. Its login window alone does not lead back into the profile that is loaded, unless it is the master's;
-    System.LogOff does. But LogOff stops the PVR, and Kodi 21.3 hangs for good when the PVR is still starting."""
+    System.LogOff does. But LogOff stops the PVR, and Kodi 21.3 hangs for good when the PVR is still starting. A PVR that does not get ready, or
+    something that plays, leaves the question out."""
     if not xbmc.getCondVisibility("Skin.HasSetting(ask_profile) + !System.HasLoginScreen"):
         return
     monitor, master = xbmc.Monitor(), xbmcvfs.translatePath("special://profile/") == xbmcvfs.translatePath("special://masterprofile/")
-    for _ in range(0 if master else QUESTION_LOOKS):
+    for _ in range(QUESTION_LOOKS):
+        if something_plays():
+            return
+        if master:
+            xbmc.executebuiltin("ActivateWindow(loginscreen)")
+            return
         if not xbmc.getCondVisibility("System.HasPVRAddon") or area_livetv.pvr_ready():
             switch_profile()
             return
         if monitor.waitForAbort(QUESTION_LOOK_S):
             return
-    xbmc.executebuiltin("ActivateWindow(loginscreen)")
+
+
+def something_plays():
+    """The song that the helper brings back at the start does not count: it plays for a moment under this lock and is paused then."""
+    with area_music.SESSION_LOCK:
+        return xbmc.getCondVisibility("Player.HasVideo | Player.HasMedia + !Player.Paused")
 
 
 def switch_profile(_=""):
