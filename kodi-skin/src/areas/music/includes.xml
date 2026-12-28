@@ -137,6 +137,10 @@
 	<expression name="lm_station_plays">$EXP[lm_station_page] + PVR.IsPlayingRadio + String.IsEqual(MusicPlayer.ChannelName,Window(home).Property(lm.page.station))</expression>
 	<expression name="lm_page_plays">$EXP[lm_folder_plays] | $EXP[lm_station_plays]</expression>
 	<expression name="lm_page_runs">[$EXP[lm_page_plays]] + !Player.Paused</expression>
+	<variable name="LM_ListenWord">
+		<value condition="$EXP[lm_page_runs]">$LOCALIZE[31416]</value>
+		<value>$LOCALIZE[31404]</value>
+	</variable>
 	<expression name="lm_mini">Player.HasAudio</expression>
 	<expression name="lm_visualisation">Player.HasAudio + Visualisation.Enabled + !String.IsEmpty(Visualisation.Name)</expression>
 	<include name="LM_NowFades">
@@ -779,6 +783,30 @@
 			<left>{{COVER.beside}}</left>
 			<top>{{166}}</top>
 			<visible>$EXP[lm_station_page]</visible>
+			<control type="button" id="604">
+				<description>Its text is drawn below, with the icon. Here it only gives the width, and the buttons beside it come later, so that a press there is theirs.</description>
+				<width min="{{48}}" max="{{400}}">auto</width>
+				<height>{{48}}</height>
+				<font>lm_music_row</font>
+				<textcolor>00FFFFFF</textcolor>
+				<focusedcolor>00FFFFFF</focusedcolor>
+				<textoffsetx>{{32}}</textoffsetx>
+				<texturefocus/>
+				<texturenofocus/>
+				<label>$VAR[LM_ListenWord]</label>
+				<onfocus>ClearProperty(lm.menu,home)</onfocus>
+				<onup>9980</onup>
+				<ondown condition="String.StartsWith(Container.FolderPath,plugin://script.lexmedia/station)">noop</ondown>
+				<ondown>51</ondown>
+				<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
+				<onleft>9000</onleft>
+				<repeat lang,spoken="LANGUAGES">
+				<onright condition="[[spoken]] + !String.IsEmpty(Window(home).Property(lm.page.songs))">610[[lang]]</onright>
+				<onright condition="[[spoken]]">608[[lang]]</onright>
+				</repeat>
+				<onclick condition="$EXP[lm_page_runs]">ActivateWindow(MusicPlaylist)</onclick>
+				<onclick condition="![$EXP[lm_page_runs]]">LexMedia(music_listen)</onclick>
+			</control>
 			<repeat lang,spoken="LANGUAGES">
 			<set name="plays" value="text(said(31404, lang), 14, 0.1, bold=True) + 64"/><set name="runs" value="text(said(31416, lang), 14, 0.1, bold=True) + 64"/>
 			<control type="group">
@@ -916,25 +944,6 @@
 				</control>
 			</control>
 			</repeat>
-			<control type="button" id="604">
-				<width>{{175}}</width>
-				<height>{{48}}</height>
-				<texturefocus/>
-				<texturenofocus/>
-				<label/>
-				<onfocus>ClearProperty(lm.menu,home)</onfocus>
-				<onup>9980</onup>
-				<ondown condition="String.StartsWith(Container.FolderPath,plugin://script.lexmedia/station)">noop</ondown>
-				<ondown>51</ondown>
-				<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
-				<onleft>9000</onleft>
-				<repeat lang,spoken="LANGUAGES">
-				<onright condition="[[spoken]] + !String.IsEmpty(Window(home).Property(lm.page.songs))">610[[lang]]</onright>
-				<onright condition="[[spoken]]">608[[lang]]</onright>
-				</repeat>
-				<onclick condition="$EXP[lm_page_runs]">ActivateWindow(MusicPlaylist)</onclick>
-				<onclick condition="![$EXP[lm_page_runs]]">LexMedia(music_listen)</onclick>
-			</control>
 			</control>
 		</control>
 		<control type="label" id="5390">
