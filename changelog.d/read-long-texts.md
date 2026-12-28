@@ -1,0 +1,1 @@
+- A long description or File info that does not fit in the sheet from the right turns its pages with the wheel of the mouse over the text. The bar beside it is easier to take with the mouse and with a finger.

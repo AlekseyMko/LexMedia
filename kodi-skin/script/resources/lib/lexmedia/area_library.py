@@ -1612,6 +1612,12 @@ def file_info(item):
     open_sheet("file")
 
 
+def turn_page(way):
+    """A swipe in the sheet from the right. The finger has given the focus to what it is on: the bar, which it has drawn along already, or a row of another sheet stays as it is."""
+    if xbmc.getCondVisibility("Control.HasFocus(764)"):
+        xbmc.executebuiltin(f"Page{way}(761)")
+
+
 def mark(kind, ident, seen):
     if kind == "season":
         season = details("season", ident)
@@ -2838,4 +2844,4 @@ COMMANDS = {"context_ok": context_ok, "season_card": season_card, "season_focus"
             "playlists_tab": playlists_tab, "playlist_open": playlist_open, "playlist_play": playlist_play, "playlist_shuffle": playlist_shuffle,
             "playlist_edit": playlist_edit, "playlist_remove": playlist_remove, "playlist_move": playlist_move, "playlist_delete": playlist_delete,
             "tab": tab, "tab_sync": tab_sync, "filters_back": filters_back, "rail_out": rail_out, "menu_pick": menu_pick, "rate_step": rate_step, "rate_set": rate_set,
-            "rate_done": rate_done, "add_target": add_target, "pick": pick}
+            "rate_done": rate_done, "add_target": add_target, "pick": pick, "turn_page": turn_page}
