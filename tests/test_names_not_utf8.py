@@ -186,3 +186,10 @@ def test_a_film_with_such_a_name_is_played_by_its_number(library, file, does):  
     library.kodi.call.side_effect = lambda method, params: done.append(params) if method == "Player.Open" else {"moviedetails": {"file": file}}
     library.play_file(file, "movie", "7", True)
     assert done == [does]
+
+
+def test_the_card_of_a_playlist_with_such_a_name_can_be_read_and_opened():
+    from lexmedia import playlists
+    (one,) = playlists.listed(["Caf\udce9.m3u"])
+    card = playlists.card(one, 3, "en")
+    assert card["name"] == "Café" and card["file"] == "Caf\udce9.m3u"
