@@ -568,7 +568,8 @@ def test_the_pages_keep_their_place_while_play_begins(nav):
 @pytest.mark.parametrize("name", PAGES)
 def test_a_solid_strip_covers_what_goes_under_the_header(nav, name):
     state = State(nav, **PAGES[name])
-    strip, = (one for one in control(nav, 5000).findall("control[@type='image']") if one.findtext("texture") == "lexmedia/white.png")
+    strip, of_the_grid = (one for one in control(nav, 5000).findall("control[@type='image']") if one.findtext("texture") == "lexmedia/white.png")
+    assert of_the_grid.findtext("visible") == "Control.IsVisible(50) | Control.IsVisible(76)"
     assert strip.find("texture").get("colordiffuse") == "$VAR[LM_Profile_background]"
     assert [float(strip.findtext(side) or 0) / SCALE for side in ("left", "top", "width", "height")] == [72, 0, 1208, HEADER]
     assert shown(nav, strip, state) is (name not in ("artist", "folder"))
