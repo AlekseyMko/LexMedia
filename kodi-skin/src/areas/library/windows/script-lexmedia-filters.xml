@@ -55,9 +55,11 @@
 			</control>
 			<control type="list" id="50">
 				<animation effect="slide" end="0,{{20}}" time="0" condition="!String.IsEmpty(Window.Property(page))">Conditional</animation>
+				<set name="rows" value="rows_seen(88, 48, 688)"/>
+				<animation effect="slide" end="0,{{last_row_lift(88, 48, 688)}}" time="200" tween="cubic" easing="out" condition="Container(50).Position([[rows-1]])">Conditional</animation>
 				<top>{{88}}</top>
 				<width>{{432}}</width>
-				<height>{{600}}</height>
+				<height>{{48*rows}}</height>
 				<orientation>vertical</orientation>
 				<onup condition="!String.IsEmpty(Window.Property(page))">51</onup>
 				<onup condition="String.IsEmpty(Window.Property(page))">noop</onup>
@@ -123,6 +125,14 @@
 					[[piece("switch_image", x=432 - 12 - SWITCH[0], y=24 - SWITCH[1] / 2, on="!String.IsEmpty(ListItem.Property(checked))", ink=ink, seen=" + String.IsEqual(ListItem.Property(kind),exclude)")]]
 				</[[look]]layout>
 				</repeat>
+			</control>
+			<control type="image" id="52">
+				<description>The margin of the sheet, over the part of the last row that shows only when the list slides up</description>
+				<animation effect="slide" end="0,{{20}}" time="0" condition="!String.IsEmpty(Window.Property(page))">Conditional</animation>
+				<top>{{688}}</top>
+				<width>{{432}}</width>
+				<height>{{32}}</height>
+				<texture colordiffuse="lm_surface">lexmedia/white.png</texture>
 			</control>
 		</control>
 	</controls>

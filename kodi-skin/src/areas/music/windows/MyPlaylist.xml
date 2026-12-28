@@ -474,7 +474,8 @@
 						<left>{{106.6667}}</left>
 						<top>{{84}}</top>
 						<width>{{1066.6667}}</width>
-						<height>{{576}}</height>
+						<height>{{66 * rows_seen(84, 66, 660)}}</height>
+						<include>LM_QueueSlide</include>
 						<orientation>vertical</orientation>
 						<viewtype label="535">list</viewtype>
 						<animation effect="fade" start="100" end="0" time="0" condition="Integer.IsEqual(Container(50).NumItems,0)">Conditional</animation>
@@ -623,7 +624,7 @@
 						</repeat>
 					</control>
 					</repeat>
-					<repeat k="0..7">
+					<repeat k="0..8">
 					<repeat id,x,command="(5430,996.6667,'queue_remove'),(5410,1056.6667,'queue_move,-1'),(5420,1116.6667,'queue_move,1')">
 					<control type="button" id="[[id + k]]">
 						<description>The pointer's way to the round buttons drawn in a row: one over each place of the list, live for the row that shows there</description>
@@ -631,6 +632,7 @@
 						<top>{{84 + 66 * k + 8}}</top>
 						<width>{{48}}</width>
 						<height>{{48}}</height>
+						<include>LM_QueueSlide</include>
 						<texturefocus/>
 						<texturenofocus/>
 						<label/>
@@ -640,12 +642,12 @@
 						<onright>SetFocus(50)</onright>
 						<onfocus>SetProperty(lm.queue.open,1,home)</onfocus>
 						<onfocus>SetProperty(lm.queue.last,50,home)</onfocus>
-						<repeat p="(lambda k: [x for x in (0, 1, 2, 3, 4, 5, 6, 7) if x != k])(k)">
+						<repeat p="(lambda k: [x for x in (0, 1, 2, 3, 4, 5, 6, 7, 8) if x != k])(k)">
 						<onclick condition="Integer.IsEqual(Container(50).Position,[[p]])">Control.Move(50,[[k - p]])</onclick>
 						</repeat>
 						<onclick>SetFocus(50)</onclick>
 						<onclick>LexMedia([[command]])</onclick>
-						<visible>[[(lambda k: " | ".join(f"[Integer.IsEqual(Container(50).Position,{p}) + !String.IsEmpty(Container(50).ListItemNoWrap({k - p}).Label)]" for p in (0, 1, 2, 3, 4, 5, 6, 7)))(k)]]</visible>
+						<visible>[[(lambda k: " | ".join(f"[Integer.IsEqual(Container(50).Position,{p}) + !String.IsEmpty(Container(50).ListItemNoWrap({k - p}).Label)]" for p in (0, 1, 2, 3, 4, 5, 6, 7, 8)))(k)]]</visible>
 					</control>
 					</repeat>
 					</repeat>

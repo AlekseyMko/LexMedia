@@ -570,8 +570,9 @@
 
 	<repeat d="1..5">
 	<set name="w" value="size('square',d)[0]"/><set name="h" value="size('square',d)[1]"/>
+	<set name="step" value="h+10+56+16"/><set name="rows" value="rows_seen(52, step)"/>
 	<include name="LM_MusicGrid_[[d]]">
-		<description>The grid of albums and of stations: the cards of the shelves, two lines of title at density 1 and 2.</description>
+		<description>The grid of albums and of stations: the cards of the shelves, two lines of title at density 1 and 2. Its last row stands below the edge of the screen until the focus is there, as in the libraries of films.</description>
 		<param name="line">$INFO[ListItem.Property(subtitle)]</param>
 		<param name="marked">false</param>
 		<param name="id">50</param>
@@ -579,13 +580,15 @@
 			<left>{{72}}</left>
 			<top>{{52}}</top>
 			<width>{{1280-72}}</width>
-			<height>{{720-52}}</height>
+			<height>{{rows*step}}</height>
+			<animation effect="slide" end="0,{{last_row_lift(52, step)}}" time="200" tween="cubic" easing="out" condition="Container($PARAM[id]).Row([[rows-1]])">Conditional</animation>
+			<include content="LM_PlayerScroll"><param name="when">Container($PARAM[id]).Row([[rows-1]])</param></include>
 			<orientation>vertical</orientation>
 			<onfocus>ClearProperty(lm.menu,home)</onfocus>
 			<scrolltime tween="cubic" easing="out">200</scrolltime>
 			<preloaditems>2</preloaditems>
 			<repeat look="'item','focused'">
-			<[[look]]layout width="{{w+16}}" height="{{h+10+56+16}}" infoupdate="5000">
+			<[[look]]layout width="{{w+16}}" height="{{step}}" infoupdate="5000">
 				<control type="group">
 					<repeat f="(1,) if look == 'focused' else ()">
 					<animation effect="zoom" start="100" end="[[growth(w,h)]]" time="120" tween="cubic" easing="out" center="{{16+w/2}},{{16+h/2}}">Focus</animation>
@@ -672,6 +675,22 @@
 	</include>
 	</repeat>
 
+	<include name="LM_MusicGridEdge">
+		<description>Where the music grid begins: its rows end there when it slides up under the header.</description>
+		<param name="visible">true</param>
+		<definition>
+			<control type="image">
+				<left>{{MINI_LEFT}}</left>
+				<width>{{SCREEN[0] - MINI_LEFT}}</width>
+				<height>{{52}}</height>
+				<texture colordiffuse="lm_background">lexmedia/white.png</texture>
+				<visible>$PARAM[visible]</visible>
+			</control>
+		</definition>
+	</include>
+	<include name="LM_QueueSlide">
+		<animation effect="slide" end="0,{{last_row_lift(84, 66, 660)}}" time="200" tween="cubic" easing="out" condition="Container(50).Position([[rows_seen(84, 66, 660) - 1]])">Conditional</animation>
+	</include>
 	<include name="LM_MusicPageSlide">
 		<param name="when">true</param>
 		<definition>

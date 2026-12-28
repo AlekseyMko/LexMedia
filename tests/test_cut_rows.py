@@ -1,0 +1,95 @@
+"""A row that the edge of the screen cuts opens what it shows. Kodi finds the row under the pointer, but gives the focus only to rows that stand in the list
+whole, and takes the last of those instead. So every such list is as high as its rows, and slides up when the focus comes to the cut one."""
+import pytest
+from kodi_walk import decided, drawn
+
+SCREEN, PLAYER, HEADER = 720, 654, 52
+
+
+def rows_of(control):
+    return round(float(control.findtext("height")) / float(control.find("focusedlayout").get("height")), 3)
+
+
+def slid(root, control, row, player=False):
+    """How far down the row stands from where it is drawn at first, by the slides of the control and of what is around it."""
+    parents = {child: parent for parent in root.iter() for child in parent}
+    number, found, one = control.get("id"), 0, control
+    facts = {"true", f"Container({number}).Row({row})", f"Container({number}).Position({row})", *(("Player.HasAudio",) if player else ())}
+    while one is not None:
+        for slide in one.findall("animation[@effect='slide']"):
+            when = slide.get("condition").replace("$EXP[lm_player_space]", "true" if player else "false")
+            if f"Container({number})" in when and decided(when, facts.__contains__):
+                found += float(slide.get("end").split(",")[1])
+        one = parents.get(one)
+    return found
+
+
+def numbered(root, number):
+    return [one for one in root.iter("control") if one.get("id") == str(number)]
+
+
+GRIDS = [*(("MyMusicNav.xml", 50, density) for density in range(5)), *(("MyPVRChannels.xml", 50, density) for density in range(5)),
+         ("Custom_1140_LexMediaLibrary.xml", 70, 0), ("Custom_1143_LexMediaPlaylist.xml", 1350, 0)]
+
+
+@pytest.mark.parametrize("file, number, place", GRIDS)
+def test_every_row_that_is_seen_can_have_the_focus_and_then_stands_whole(skin_built, scale, file, number, place):
+    root = drawn(skin_built, file)
+    panel = numbered(root, number)[place]
+    top, step, rows = float(panel.findtext("top")) / scale, float(panel.find("focusedlayout").get("height")) / scale, rows_of(panel)
+    assert rows == int(rows), "the row at the edge does not count for Kodi"
+    assert top + rows * step >= SCREEN, "the picture ends above the edge of the screen"
+    assert slid(root, panel, 0) == slid(root, panel, 0, player=True) == 0
+    for player, edge in ((False, SCREEN), (True, PLAYER)):
+        for row in range(int(rows)):
+            upper = top + row * step + slid(root, panel, row, player) / scale
+            assert upper >= HEADER - 0.01 and upper + step <= edge + 0.01, (row, player)
+
+
+@pytest.mark.parametrize("file, number", [("MyMusicNav.xml", 76), ("MyFavourites.xml", 50)])
+def test_the_playlists_and_the_favourites_are_the_same_grid(skin_built, file, number):
+    panel = next(one for one in numbered(drawn(skin_built, file), number) if one.get("type") == "panel")
+    heights = [float(one.text) for one in panel.findall("height")][-5:]
+    assert heights == [float(one.findtext("height")) for one in numbered(drawn(skin_built, "MyPVRChannels.xml"), 50)[:5]]
+
+
+@pytest.mark.parametrize("file", ["MyMusicNav.xml", "MyPVRChannels.xml", "MyFavourites.xml", "Custom_1143_LexMediaPlaylist.xml"])
+def test_what_slides_up_goes_under_the_header(skin_built, scale, file):
+    root = drawn(skin_built, file)
+    order = list(root.iter("control"))
+    header = max(place for place, one in enumerate(order) if one.get("id") == "5291")
+    lists = [place for place, one in enumerate(order) if one.get("id") in ("50", "76", "1350")]
+    bands = [one for one in order[max(lists):header] if one.get("type") == "image" and one.findtext("top", "0") == "0" and float(one.findtext("height", "0")) >= HEADER * scale
+             and one.findtext("texture") == "lexmedia/white.png" and one.find("texture").get("colordiffuse") == "$VAR[LM_Profile_background]"]
+    assert bands
+
+
+def test_the_ninth_song_of_the_queue_is_played_by_a_press_on_it(skin_built, scale):
+    root = drawn(skin_built, "MyPlaylist.xml")
+    queue = next(one for one in numbered(root, 50) if one.get("type") == "list")
+    top, step = float(queue.findtext("top")) / scale, float(queue.find("focusedlayout").get("height")) / scale
+    assert rows_of(queue) == 9
+    assert [round(slid(root, queue, row) / scale, 2) for row in range(9)] == [0] * 8 + [-18]
+    assert top + 9 * step - 18 == pytest.approx(660), "the group of the queue stands at 60"
+    for first in (5410, 5420, 5430):
+        for row in range(9):
+            button = numbered(root, first + row)[0]
+            assert float(button.findtext("top")) / scale == pytest.approx(top + row * step + 8, abs=0.01)
+            moved = [slide.get("end") for slide in button.findall("animation[@effect='slide']")]
+            assert moved == [slide.get("end") for slide in queue.findall("animation[@effect='slide']")], "it goes along with its row"
+
+
+@pytest.mark.parametrize("page", [False, True])
+def test_the_last_filter_that_is_seen_is_the_one_a_press_takes(skin_built, scale, page):
+    root = drawn(skin_built, "script-lexmedia-filters.xml")
+    rows = next(one for one in numbered(root, 50) if one.get("type") == "list")
+    down, seen_to, title = (20, 708, 80) if page else (0, 688, 61)
+    top, step = float(rows.findtext("top")) / scale + down, float(rows.find("focusedlayout").get("height")) / scale
+    assert rows_of(rows) == 13
+    last = slid(root, rows, 12) / scale
+    assert [slid(root, rows, row) for row in range(12)] == [0] * 12
+    assert top + 13 * step + last == seen_to and top + last >= title
+    cover = numbered(root, 52)[0]
+    lower = [slide.get("end") for slide in cover.findall("animation") if slide.get("condition") == "!String.IsEmpty(Window.Property(page))"]
+    assert float(cover.findtext("top")) / scale == 688 and lower == [f"0,{20 * scale:g}"], "the picture ends where it did"
+    assert cover.find("texture").get("colordiffuse") == "$VAR[LM_Profile_surface]"

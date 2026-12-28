@@ -159,7 +159,10 @@
 				<left>{{72}}</left>
 				<top>{{52}}</top>
 				<width>{{1168}}</width>
-				<height>{{668}}</height>
+				<set name="rows" value="rows_seen(52, 100+16)"/>
+				<height>{{(100+16)*rows}}</height>
+				<animation effect="slide" end="0,{{last_row_lift(52, 100+16)}}" time="200" tween="cubic" easing="out" condition="Container(70).Row([[rows-1]])">Conditional</animation>
+				<include content="LM_PlayerScroll"><param name="when">Container(70).Row([[rows-1]])</param></include>
 				<orientation>vertical</orientation>
 				<visible>$EXP[lm_tab_genres]</visible>
 				<onup>302</onup>
