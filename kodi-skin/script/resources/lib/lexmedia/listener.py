@@ -70,11 +70,14 @@ class Listener(xbmc.Monitor):
             if method == "Playlist.OnAdd":
                 area_music.queue_grew()
             elif method == "Playlist.OnRemove":
-                area_music.queue_changed(area_music.SONG_WENT)
+                area_music.queue_changed(area_music.CHANGED)
             else:
                 area_music.queue_cleared()
         if sender == area_music.MARK:
-            area_music.mark_heard(json.loads(data))
+            if method == "Other.loaded":
+                area_music.queue_loaded()
+            else:
+                area_music.mark_heard(json.loads(data))
         if xbmc.getSkinDir() == SKIN and method in ("Player.OnAVStart", "Player.OnSeek", "Player.OnPause"):
             self.start(["music_keep"])
         if method == "Player.OnAVStart":
@@ -161,7 +164,7 @@ def attend(keys, stopped):
     keys.settle()
     parent_entry = parent_items.Keeper()
     away, returning = False, True
-    check = 0
+    check, words = 0, None
     while not listener.waitForAbort(HEARS_EVERY_S):  # Kodi hands the calls over only between two waits, which are 100 ms long by themselves
         now = time.monotonic()
         if now < check:
@@ -179,8 +182,8 @@ def attend(keys, stopped):
                 next_episode.forget()
             away = False
             area_library.stamp_tiles()
-            if area_music.WAITING["look"] and not area_music.WAITING["coming"]:
-                area_music.WAITING["look"] = False
+            before, words = words, area_music.WAITING["words"]
+            if before == words and area_music.changed_by_others():
                 listener.start(["queue_told"])
             if returning and not area_settings.skin_in_question():
                 returning = area_settings.theme_pending().exists()
