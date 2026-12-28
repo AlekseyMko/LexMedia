@@ -18,6 +18,7 @@ SHIPPED = b"""<keymap>
 </keymap>
 """
 RELOAD = "Action(reloadkeymaps)"
+KODIS = b"".join([b"<keymap>", *(b"<%s><touch><longpress>noop</longpress></touch></%s>" % (window, window) for window in (b"FullscreenVideo", b"VideoOSD")), b"</keymap>"])  # no key
 
 
 @pytest.fixture
@@ -90,14 +91,14 @@ def test_an_older_file_is_brought_up_to_date(kodi):
     assert found(kodi.file) == SHIPPED
 
 
-@pytest.mark.parametrize("change", [{"skin": "skin.estuary"}, {"kept": {"own_keys_asked"}}])
-def test_another_skin_or_the_switch_takes_them_away_and_they_come_back(kodi, change):
+@pytest.mark.parametrize("change, left", [({"skin": "skin.estuary"}, None), ({"kept": {"own_keys_asked"}}, KODIS)])
+def test_another_skin_or_the_switch_takes_them_away_and_they_come_back(kodi, change, left):
     keys = kodi.new()
     keys.settle()
     before = {name: getattr(kodi, name) for name in change}
     kodi.configure_mock(**change)
     keys.settle()
-    assert found(kodi.file) is None
+    assert found(kodi.file) == left
     kodi.configure_mock(**before)
     keys.settle()
     assert found(kodi.file) == SHIPPED
@@ -234,7 +235,7 @@ def test_the_helper_carries_the_keys_and_knows_every_released_file(skin_built):
 def test_kodis_own_keys_stay_until_the_viewer_has_said_yes(kodi):
     kodi.kept = set()
     kodi.new().settle()
-    assert found(kodi.file) is None and kodi.calls == []
+    assert found(kodi.file) == KODIS and kodi.calls == [RELOAD]
 
 
 def test_the_question_comes_once_when_the_viewer_rests_on_the_home_screen(kodi):
@@ -260,7 +261,7 @@ def test_the_answer_holds_and_back_is_a_no(kodi, answer, kept):
     assert kodi.kept == kept
     assert not kodi.new().to_ask()
     kodi.new().settle()
-    assert found(kodi.file) == (SHIPPED if answer else None)
+    assert found(kodi.file) == (SHIPPED if answer else KODIS)
 
 
 def test_kodi_that_ends_with_the_question_open_asks_again_at_the_next_start(kodi):
@@ -328,7 +329,7 @@ def test_a_copy_made_after_a_no_does_not_turn_the_switch(kodi):
     kodi.copied.write_bytes(OLD)
     keys = kodi.new()
     keys.settle()
-    assert not keys.to_ask() and found(kodi.file) is None and found(kodi.copied) == OLD
+    assert not keys.to_ask() and found(kodi.file) == KODIS and found(kodi.copied) == OLD
 
 
 def offers():
@@ -555,6 +556,35 @@ def test_a_choice_goes_with_the_skin_and_comes_back_with_it(kodi):
     kodi.skin = "skin.lexmedia"
     service.settle()
     assert does(kodi) == VOLUME and kodi.calls == [RELOAD] * 3
+
+
+TOUCH = {"FullscreenVideo": {"longpress": "noop"}, "VideoOSD": {"longpress": "noop"}}
+
+
+def touches(text):
+    return {window.tag: {one.tag: one.text for one in window.iterfind("touch/*")} for window in ET.fromstring(text) if window.find("touch") is not None}
+
+
+def test_a_long_press_on_a_film_does_nothing_with_the_keys_of_lexmedia(skin_built):
+    """Kodi takes a long press on a touch screen for the right button of the mouse, which leaves the full screen, and a film that is left ends."""
+    text = (skin_built.parent / "lexmedia.xml").read_text()
+    assert touches(text) == TOUCH
+    mouse = {window.tag for window in ET.fromstring(text) if window.findtext("mouse/rightclick") == "noop"}
+    assert mouse == set(TOUCH), "as with the mouse"
+
+
+@pytest.mark.parametrize("kept, strings, bound", [
+    (set(), {}, ""), ({"own_keys_asked"}, {}, ""), ({"own_keys_asked", "click_pauses"}, {}, ""), ({"ok_menu"}, {"player_arrows": "volume"}, ""), (set(), {}, '{"mute_toggle": 61517}')])
+def test_nor_with_the_keys_of_kodi_whatever_was_chosen(kodi, kept, strings, bound):
+    kodi.kept, kodi.strings = kept, strings
+    if bound:
+        kodi.bound.write_text(bound)
+    service = kodi.new()
+    service.settle()
+    assert touches(found(kodi.file)) == TOUCH
+    kodi.skin = "skin.estuary"
+    service.settle()
+    assert found(kodi.file) is None, "another skin has its own way with a long press"
 
 
 REMOTE = {"back": "escape", "select": "return", "up": "up", "down": "down", "title": "menu", "menu": "menu"}
