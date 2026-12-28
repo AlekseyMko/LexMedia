@@ -1,8 +1,9 @@
 """The shelves of the home screen."""
-from lexmedia import backdrops
+from lexmedia import backdrops, home_places
+from lexmedia.library import LIBRARIES as VIDEOS
 
 from ..layout import CAPTIONS, FOCUS_ROOM, MINI_HEIGHT
-from .shared import MENU_LIBRARIES, Button, Chip, Head, menu_libraries, order_when, orders
+from .shared import MENU_LIBRARIES, Button, Chip, Head, menu_libraries, order_when, orders, owner_of
 
 SHELF_HEADER = 32
 SHELF_HEADER_GAP = 6
@@ -20,27 +21,57 @@ CHIPS = {name: 111 + place for place, name in enumerate(MENU_LIBRARIES)}
 CHIP_ROW, REFRESH, MORE = 110, 116, 117
 ANY_CHIP = " | ".join(f"!Skin.HasSetting(hide_{name})" for name in CHIPS)
 HEADER = "$VAR[LM_HomeHeader]"  # what of the header can take the focus
-ROW_FLAGS = {102: "hide_cartoons", 103: "hide_movies", 104: "hide_music", 105: "hide_radio", 106: "hide_series"}
+PLACES = {102 + at: usual for at, usual in enumerate(home_places.USUAL)}
 FILES = 141
-ROWS = (101, 102, 103, 104, 105, 106)
+ROWS = (101, *PLACES)
 PARTS = (CHIP_ROW, *ROWS, FILES)
 # Kodi opens Home of a profile before the service has cleared what the helper wrote there for another one, see profile_marks.py.
 OURS = "String.IsEqual(Window(home).Property(lm.profile.name),System.ProfileName)"
 CONTINUE_READY = "!String.IsEmpty(Window(home).Property(lm.continue))"
 ALBUMS_READY = "!String.IsEmpty(Window(home).Property(lm.albums))"
 ALBUMS_LISTED = f"String.IsEqual(Window(home).Property(lm.albums.listed),1) + {OURS}"
+SHOWN = {owner_of(name): f"!Skin.HasSetting(hide_{name})" for name in MENU_LIBRARIES}
+SHOWN["music"] += f" + {OURS}"
+SHOWN["radio"] += " + PVR.HasRadioChannels"
+
+
+def says(row, word):
+    """Whether the string of a place says this, or nothing while this is usual there."""
+    string = home_places.string_of(row - 101)
+    same = f"String.IsEqual({string},{word})"
+    return f"[String.IsEmpty({string}) | {same}]" if PLACES[row] == word else same
+
+
+def stands(row, *libraries):
+    """Whether one of these libraries stands in a place, hidden or not."""
+    return f"[{' | '.join(says(row, word) for word, inside in home_places.ROWS.items() if {*libraries} & {*inside})}]"
+
+
+def any_shown(row, libraries, more=""):
+    """Whether one of these libraries stands in a place and is not hidden. more: what has to hold beside that; %s is the name of the library."""
+    return " | ".join(f"[{stands(row, library)} + {SHOWN[library]}{more.replace('%s', library)}]" for library in libraries)
+
+
+def fills(row):
+    """The row is empty, and a library in it holds titles that it has not asked Kodi for."""
+    held = "Window(home).Property(lm.held.%s)"
+    untold = any_shown(row, VIDEOS, f" + !String.IsEmpty({held}) + !String.Contains(Window(home).Property(lm.asked.{row}),{held})")
+    return f"[{untold}] + !Integer.IsGreater(Container({row}).NumItems,0) + !Container({row}).IsUpdating"
 
 
 def part_is_there(part):
     if part == FILES:
         return " + ".join([ALBUMS_LISTED, *(f"![ {part_is_there(row)} ]" for row in ROWS)])
     if part == 101:
-        return f"{CONTINUE_READY} + {row_shown(part)}"
+        return f"{CONTINUE_READY} + {OURS}"
     if part == CHIP_ROW:
         return "true"
-    if part == 104:
-        return f"{ALBUMS_READY} + {row_shown(part)}"
-    return f"[Integer.IsGreater(Container({part}).NumItems,0) | Container({part}).IsUpdating] + {row_shown(part)}"
+    return f"$EXP[lm_there_{part}]"
+
+
+def place_is_there(row):
+    counted = any_shown(row, [library for library in home_places.USUAL if library != "music"])
+    return f"[{any_shown(row, ['music'])} + {ALBUMS_READY}] | [[{counted}] + [Integer.IsGreater(Container({row}).NumItems,0) | Container({row}).IsUpdating]]"
 
 
 def target(part):
@@ -83,21 +114,35 @@ HEADS = {"home": Head(group=CHIP_ROW, default=0, below=f"SetFocus($VAR[LM_HomeBe
                       pill_focus=REMEMBERED)}
 
 
-def row_shown(part):
-    if part == 101:
-        return OURS
-    if part == 104:
-        return f"!Skin.HasSetting({ROW_FLAGS[part]}) + {OURS}"
-    flag = ROW_FLAGS.get(part)
-    enabled = f"!Skin.HasSetting({flag})" if flag else "true"
-    return f"{enabled} + PVR.HasRadioChannels" if part == 105 else enabled
+def videos(title, path, library):
+    """A row of posters, the newest first."""
+    return "poster", {"title": title, "shown": "$PARAM[fill]", "provider": "videos", "browse": "auto", "sortby": "dateadded", "order": "descending", "path": path, "titles": "true",
+                      "call": "LexMedia(ok,$INFO[ListItem.DBTYPE],$INFO[ListItem.DBID],open,$VAR[LM_PageName])", "all": f"LexMedia(library,{library})"}
 
 
-NAMES = {"shelf_height": shelf_height, "home_ways": home_ways, "HOME_WAYS": home_ways(), "ANY_CHIP": ANY_CHIP, "CHIP_ROW": CHIP_ROW, "REFRESH": REFRESH, "target": target, "row_shown": row_shown, "part_is_there": part_is_there, "PARTS": PARTS, "OURS": OURS, "CONTINUE_READY": CONTINUE_READY, "ALBUMS_READY": ALBUMS_READY,
-         "FILES": FILES, "BACKDROP_VERSION": backdrops.VERSION,
-         "HOME_ROW_GONE": " | ".join(f"[String.IsEqual(Window(home).Property(lm.home.row),{row}) + ![{part_is_there(row)}]]" for row in (*ROW_FLAGS, FILES)),
-         "HOME_ROW_LOST": " | ".join(f"[String.IsEqual(Window(home).Property(lm.row),{row}) + ![{part_is_there(row)}]]" for row in ROWS),
-         "HOME_ROWS_FILLED": " | ".join(f"[Integer.IsGreater(Container({row}).NumItems,0) + {row_shown(row)}]" for row in ROW_FLAGS),
+# {what a place can say: (the kind of its row, what it is given)}
+SHELVES = {"cartoons": videos("$LOCALIZE[31953]", "$VAR[LM_MoviePath_cartoons]", "cartoons"), "movies": videos("$LOCALIZE[31954]", "$VAR[LM_MoviePath_movies]", "movies"),
+           home_places.JOINED: videos("$VAR[LM_JoinedTitle]", "$VAR[LM_JoinedPath]", "$VAR[LM_JoinedLibrary]"), "shows": videos("$LOCALIZE[31955]", "$VAR[LM_MoviePath_shows]", "shows"),
+           "music": ("albums", {"title": "$LOCALIZE[31962]", "shown": ALBUMS_READY, "before": "SetProperty(lm.from,home,home)",
+                                "click": "ActivateWindow(Music,$ESCINFO[ListItem.Property(path)],return)", "all": "ActivateWindow(Music,plugin://script.lexmedia/albums,return)"}),
+           "radio": ("square", {"title": "$LOCALIZE[31963]", "provider": "pvr", "browse": "auto", "sortby": "", "order": "", "path": "pvr://channels/radio/*/", "before": "SetProperty(lm.from,home,home)",
+                                "click": "LexMedia(radio)", "then": "PlayMedia($ESCINFO[ListItem.FileNameAndPath])", "all": "ActivateWindow(RadioChannels,pvr://channels/radio/*/,return)"})}
+
+
+def one_shown(word):
+    """Whether a library of a row is not hidden."""
+    return " | ".join(f"[{SHOWN[library]}]" for library in home_places.ROWS[word])
+
+
+def any_row(rows, condition):
+    """Whether this holds for one of the rows; %s is its number."""
+    return " | ".join(f"[{condition.replace('%s', str(row))}]" for row in rows)
+
+
+NAMES = {"shelf_height": shelf_height, "home_ways": home_ways, "HOME_WAYS": home_ways(), "ANY_CHIP": ANY_CHIP, "CHIP_ROW": CHIP_ROW, "REFRESH": REFRESH, "target": target, "part_is_there": part_is_there, "place_is_there": place_is_there, "PARTS": PARTS, "OURS": OURS, "CONTINUE_READY": CONTINUE_READY,
+         "FILES": FILES, "BACKDROP_VERSION": backdrops.VERSION, "PLACES": tuple(PLACES), "USUAL": home_places.USUAL, "HOME_ROWS": ROWS, "SHELVES": tuple((word, kind, tuple(given.items())) for word, (kind, given) in SHELVES.items()), "VIDEOS": tuple(VIDEOS),
+         "says": says, "stands": stands, "one_shown": one_shown, "any_shown": any_shown, "any_row": any_row, "fills": fills,
+         "HOME_ROW_GONE": " | ".join(f"[String.IsEqual(Window(home).Property(lm.home.row),{row}) + ![{part_is_there(row)}]]" for row in (*ROWS, FILES)),
          "HOME_ROWS_LEFT": " | ".join(f"[{part_is_there(row)}]" for row in ROWS),
          "HOME_FOOTER": HOME_FOOTER, "HOME_PLAYER_OFFSET": HOME_PLAYER_OFFSET}
 

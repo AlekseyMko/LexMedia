@@ -178,7 +178,7 @@ def with_ready(timers):
     busy = " | ".join(f"[{condition}]" for condition in pending)
     ready = ("\t<timer>\n\t\t<name>lm_ready</name>\n"
              "\t\t<description>No first focus is still to come: a key now lands where the screen shows</description>\n"
-             f"\t\t<start>{settled}</start>\n\t\t<stop>{busy}</stop>\n"
+             "\t\t<start>!Skin.TimerIsRunning(lm_busy)</start>\n\t\t<stop>Skin.TimerIsRunning(lm_busy)</stop>\n"
              "\t\t<onstart>SetProperty(lm.ready,1,home)</onstart>\n"
              "\t\t<onstart>SetProperty(lm.signals,1,home)</onstart>\n\t</timer>\n"
              "\t<timer>\n\t\t<name>lm_busy</name>\n"
@@ -381,7 +381,7 @@ def build(out):
     for face, name in NOTO_FILES.items():
         stock_fonts = stock_fonts.replace(f"<filename>{name}</filename>", f"<filename>{FONT_FILES[face]}</filename>")
     (xml / "Font.xml").write_text(insert(stock_fonts, "\t</fontset>", font_entries(), -1))
-    timers = (fill(text, names()) if area == "shared" else text for area, text in area_files("timers.xml"))
+    timers = (fill(text, names()) if area in ("shared", "home") else text for area, text in area_files("timers.xml"))
     (xml / "Timers.xml").write_text(insert((xml / "Timers.xml").read_text(), "</timers>", calls.written(without_expressions(with_ready("".join(inside(text, "timers") for text in timers))))))
     windows = merged("window", ((area, {file.name: file for file in sorted((ROOT / f"src/areas/{area}/windows").glob("*.xml"))}) for area in AREAS))
     for area, text in filled_includes():

@@ -235,18 +235,15 @@ def test_kodi_takes_the_focus_from_an_empty_grid_and_the_skin_remembers_it(skin_
     assert not taken_from(timers, "lm_library_grid", "lm_library_lost", "ControlGroup(310).HasFocus", LIBRARY, filled(50)), "the viewer went to the head"
 
 
-def on_row(row):
-    return f"String.IsEqual(Window(home).Property(lm.row),{row})"
-
-
 @pytest.mark.parametrize("row", [101, 102, 103, 104, 105, 106])
 def test_kodi_takes_the_focus_from_a_row_that_goes_and_the_skin_remembers_it(skin_built, row):
-    timers = built_timers(skin_built)
+    lost = built_timers(skin_built)["lm_home_lost"]
     there = {101: (NO_ALBUMS,), 104: (CONTINUE_EMPTY,), 105: (*EMPTY, filled(105), RADIO)}.get(row, (*EMPTY, filled(row)))
-    assert holds(timers["lm_home_row"].findtext("start"), HOME, f"Control.HasFocus({row})")
-    assert taken_from(timers, "lm_home_row", "lm_home_lost", NOWHERE, HOME, on_row(row), *EMPTY)
-    assert not taken_from(timers, "lm_home_row", "lm_home_lost", NOWHERE, HOME, on_row(row), *there), "the viewer went to the chips"
-    assert not taken_from(timers, "lm_home_row", "lm_home_lost", NOWHERE, HOME, on_row(row), *EMPTY, NOT_LISTED), "Home has just opened"
+    assert holds(lost.findtext("start"), HOME, NOWHERE, left_on(row), *EMPTY)
+    assert not holds(lost.findtext("start"), HOME, left_on(row), *EMPTY), "Kodi gave the focus to another row"
+    assert not holds(lost.findtext("start"), HOME, NOWHERE, left_on(row), *there), "the pointer stands between two cards"
+    assert not holds(lost.findtext("start"), HOME, NOWHERE, left_on(row), *EMPTY, NOT_LISTED), "Home has just opened"
+    assert not holds(lost.findtext("stop"), HOME, NOWHERE, left_on(row), *there) and holds(lost.findtext("stop"), HOME, left_on(row), *EMPTY), "until something has the focus"
 
 
 @pytest.mark.parametrize("true, place", [

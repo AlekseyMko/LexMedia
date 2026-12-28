@@ -43,21 +43,24 @@ class Walk:
     chosen: the category of a page of Kodi's settings that had the focus last. Kodi marks it as focused in every picture while the focus is elsewhere."""
 
     def __init__(self, built, file, properties=(), facts=(), rows=()):
-        self.root = deepcopy(drawn(built, file)) if rows else drawn(built, file)
         self.properties, self.facts, self.done, self.at = dict(properties), {"true", *facts}, [], ""
+        self.last, self.chosen = {}, ""
+        self.refused = []  # controls that were asked to take the focus and cannot: Kodi takes it from the one before first, and then nothing has it
+        self.variables = variables(built)
+        self.root = self.read(built, file, rows)
         for group, children in dict(rows).items():
             self.root.find(f".//control[@id='{group}']").extend(children)
         self.numbered = {}
         for one in self.root.iter("control"):
             self.numbered.setdefault(one.get("id"), []).append(one)
         self.parents = {child: parent for parent in self.root.iter() for child in parent}
-        self.last, self.chosen = {}, ""
-        self.refused = []  # controls that were asked to take the focus and cannot: Kodi takes it from the one before first, and then nothing has it
-        self.variables = variables(built)
+
+    def read(self, built, file, rows):
+        return deepcopy(drawn(built, file)) if rows else drawn(built, file)
 
     def variable(self, name):
         """What a variable of the skin says now, as it is written there; one that names another variable says what that one says."""
-        text = next((value.text for value in self.variables[name].findall("value") if self.holds(value.get("condition"))), "")
+        text = next((value.text or "" for value in self.variables[name].findall("value") if self.holds(value.get("condition"))), "")
         return re.sub(r"\$VAR\[(\w+)\]", lambda found: self.variable(found[1]), text)
 
     def one(self, number):
@@ -81,6 +84,9 @@ class Walk:
     def fact(self, fact):
         if found := re.fullmatch(rf"String\.IsEmpty\({HOME}\)", fact):
             return not self.properties.get(found[1])
+        if found := re.fullmatch(rf"String\.(IsEqual|Contains)\({HOME},{HOME}\)", fact):
+            one, other = self.properties.get(found[2], ""), self.properties.get(found[3], "")
+            return one == other if found[1] == "IsEqual" else other in one
         if found := re.fullmatch(rf"String\.IsEqual\({HOME},(.*)\)", fact):
             return self.properties.get(found[1], "") == found[2]
         if found := re.fullmatch(r"String\.IsEmpty\((Skin\.String\(\w+\))\)", fact):

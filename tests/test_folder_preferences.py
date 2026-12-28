@@ -146,7 +146,7 @@ def test_native_home_recommendations_and_browser_share_the_same_scope(skin_built
     folder = skin_built / "xml"
     library = ET.parse(folder / "Includes_LexMedia_Library.xml")
     recommended = (folder / "Custom_1140_LexMediaLibrary.xml").read_text()
-    home = (folder / "Home.xml").read_text()
+    home = (folder / "Includes_LexMedia_Home.xml").read_text()
     for kind in ("movies", "cartoons", "shows"):
         assert f"lm.scope.{kind}" in ET.tostring(library.getroot(), encoding="unicode")
         assert f"$VAR[LM_Scope_{kind}]" in recommended

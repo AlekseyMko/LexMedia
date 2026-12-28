@@ -1,5 +1,5 @@
 <timers>
-	<set name="anchored" value="(50,51,55,60,70,75,76,101,102,103,104,105,106,910,920,1350,1400)"/>
+	<set name="anchored" value="(50,51,55,60,70,75,76,*HOME_ROWS,910,920,1350,1400)"/>
 	<set name="anchored_focus" value="' | '.join('Control.HasFocus(%d)' % id for id in anchored)"/>
 	<set name="anchored_item_changed" value="' | '.join('[Control.HasFocus(%d) + !String.IsEqual(Window.Property(lm.player.item),Container(%d).CurrentItem)]' % (id,id) for id in anchored)"/>
 	<repeat name="('lm_player_anchor','lm_idle_anchor')">
@@ -43,7 +43,7 @@
 		<onstart condition="!String.IsEmpty(Window(home).Property(lm.before.bar))">SetFocus($INFO[Window(home).Property(lm.before.bar)])</onstart>
 		<onstart condition="String.IsEmpty(Window(home).Property(lm.before.bar))">Action(Up)</onstart>
 	</timer>
-	<repeat row="101..106">
+	<repeat row="HOME_ROWS">
 	<timer>
 		<name>lm_home_came_[[row]]</name>
 		<description>Runs as long as the row is there. A row that comes pushes the rows below it down: the control with the focus is given it again, and Kodi scrolls to it</description>

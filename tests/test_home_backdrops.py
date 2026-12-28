@@ -220,6 +220,20 @@ def test_the_first_cards_of_the_rows_are_baked_first(oven, monkeypatch):
     assert len(oven.read) == len(set(oven.read)) == 100
 
 
+@pytest.mark.parametrize("stored, first", [
+    ({}, [3, 2, 1, "show"]), ({"home_place_1": "shows", "home_place_5": "cartoons"}, ["show", 2, 1, 3]), ({"home_place_1": "movies_cartoons", "home_place_2": "none"}, [2, 1, 3, "show"]),
+    ({"home_place_1": "none", "home_place_2": "podcasts"}, ["show"])])
+def test_the_pictures_of_the_rows_come_in_the_order_of_the_places(home, monkeypatch, stored, first):  # noqa: F811
+    held = {"movies": [2, 1], "cartoons": [3], "shows": ["show"]}
+    area = home.area
+    monkeypatch.setattr(area.xbmc, "getInfoLabel", lambda asked: stored.get(asked[len("Skin.String("):-1], ""))
+    monkeypatch.setattr(area.library_folders, "load", lambda: {})
+    monkeypatch.setattr(area, "row_fields", lambda *_: [])
+    monkeypatch.setattr(area.library, "question", lambda name, *_, **__: (name, {}, "tvshows" if name == "shows" else "movies"))
+    monkeypatch.setattr(area.kodi, "call", lambda name, asked: {"tvshows" if name == "shows" else "movies": [{"tvshowid" if name == "shows" else "movieid": one} for one in held[name]]})
+    assert area.first_videos() == [f"{'tvshow' if one == 'show' else 'movie'}-{one}" for one in first]
+
+
 def test_an_unreadable_picture_of_an_artist_gives_the_cover_and_is_not_read_again(oven):
     oven.albums, oven.fanart, oven.dead = [7, 8], {7: "band"}, {"band", "cover8"}
     oven.area.refresh()

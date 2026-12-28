@@ -553,7 +553,7 @@ def test_down_from_every_control_of_the_header_of_home_says_the_way_first(built)
 def test_every_way_of_home_is_used(skin_built):
     drawn = "".join(file.read_text() for file in (skin_built / "xml").glob("*.xml"))
     names = {node.get("name") for node in ET.parse(skin_built / "xml/Includes_LexMedia_Home.xml").getroot().findall("variable")}
-    assert not {name for name in names if f"$VAR[{name}]" not in drawn}
+    assert not {name for name in names if f"VAR[{name}]" not in drawn}  # $VAR or $ESCVAR
 
 
 def test_with_every_library_hidden_and_nothing_below_down_stays_in_the_header(skin_built):

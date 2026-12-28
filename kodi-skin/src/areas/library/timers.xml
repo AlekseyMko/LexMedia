@@ -31,7 +31,7 @@
 	</timer>
 	<timer>
 		<name>lm_library_grid</name>
-		<description>Runs while the grid has the focus. When its last title goes, Kodi gives the focus to the head in the same picture, as on Home, see lm_home_row</description>
+		<description>Runs while the grid has the focus. When its last title goes, Kodi gives the focus to the head in the same picture</description>
 		<start>Window.IsActive(1140) + !System.HasActiveModalDialog + Control.HasFocus(50)</start>
 		<stop>!Window.IsActive(1140) | [!System.HasActiveModalDialog + !Control.HasFocus(50)]</stop>
 		<onstop condition="Window.IsActive(1140) + !Integer.IsGreater(Container(50).NumItems,0)">Skin.TimerStart(lm_library_lost)</onstop>
