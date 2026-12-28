@@ -55,8 +55,10 @@ SESSION = {"stamp": None, "kept": None}  # the kept queue as it was read from th
 # emptied. echoes: how many of these Kodi has yet to tell of. coming: the kept queue is on its way into Kodi's. late: the files that were added
 # to the end of the queue since the last list began to go into it. filling: `clears` as it was when that list began, None once it is whole.
 # told: how many songs Kodi has told of since the queue was last emptied. ended: these numbers of the queues that others emptied since the last list
-# began. asked, heard: the numbers of the last marks of `heard_all`.
-WAITING = {"due": False, "cleared": False, "clears": 0, "echoes": 0, "coming": False, "late": [], "filling": None, "told": 0, "ended": [], "asked": 0, "heard": 0}
+# began. asked, heard: the numbers of the last marks of `heard_all`. changed: the most that Kodi has told of since the queue was last kept, SONG_CAME,
+# SONG_WENT or EMPTIED by others, 0 for nothing. look: the service has not looked at that yet.
+WAITING = {"due": False, "cleared": False, "clears": 0, "echoes": 0, "coming": False, "late": [], "filling": None, "told": 0, "ended": [], "asked": 0, "heard": 0, "changed": 0, "look": False}
+SONG_CAME, SONG_WENT, EMPTIED = 1, 2, 3
 
 
 def say():
@@ -1900,7 +1902,10 @@ def found_place(files, at):
 
 
 def kept_place(kept):
-    """Where the kept song stands in Kodi's queue, -1 without it: files that were not there at the start are missing from the queue."""
+    """Where the kept song stands in Kodi's queue, -1 without it: files that were not there at the start are missing from the queue. The same song in
+    a queue that others began anew is not the one that waited."""
+    if WAITING["changed"] == EMPTIED:
+        return -1
     song = kept.files[kept.at], kept.numbers[kept.at] if kept.at < len(kept.numbers) else 0
     for place in dict.fromkeys((kept.first + kept.at, kept.at)):
         if queue_songs(place, place + 1) == [song]:
@@ -2307,6 +2312,11 @@ def mark_heard(number):
 def queue_grew():
     """Kodi tells of every song that comes."""
     WAITING["told"] += 1
+    queue_changed(SONG_CAME)
+
+
+def queue_changed(how):
+    WAITING.update(changed=max(WAITING["changed"], how), look=True)
 
 
 def queue_cleared():
@@ -2318,6 +2328,21 @@ def queue_cleared():
     if not ours:
         another_queue()
         WAITING["ended"].append(length)
+        queue_changed(EMPTIED)
+        mark_waiting(-1)
+
+
+def queue_told(value=""):
+    """Others changed the queue that waits, so it is kept as it stands now. An emptied one is not: the kept queue comes back with Play. Songs that came
+    and are all of the kept queue, in its order, are that queue on its way back, and the disk with the others may come later."""
+    with SESSION_LOCK:
+        changed, kept = WAITING["changed"], read_session()
+        if not changed or WAITING["coming"] or not queue_waits():
+            return
+        if changed == SONG_CAME and kept and queue.is_part(queued(), kept.files):
+            return
+        mark_waiting(waiting_now(queue_size()))
+        keep("queue")
 
 
 def another_queue():
@@ -2331,6 +2356,7 @@ def clear_queue():
         size = queue_size()
         with ECHOES_LOCK:
             WAITING["echoes"] += size > 0
+        WAITING["changed"] = 0
         kodi.call("Playlist.Clear", {"playlistid": QUEUE})
 
 
@@ -2388,6 +2414,7 @@ def resume_last(step):
         listen(last["station"])
         kodi.wait_for(lambda: xbmc.getCondVisibility("Player.HasMedia"), STATION_STEPS)
         return
+    queue_told()
     length, kept = int(label("Playlist.Length(music)") or 0), read_session()
     here = kept_place(kept) if kept else waiting_place(length)
     if length and here >= 0:
@@ -2730,7 +2757,7 @@ def keep(value="", reset=False):
         seconds = 0
         if not plays:
             at = waiting_place(length) - first
-            if not reset and kept and 0 <= at < len(files) and kept.files[kept.at] == files[at]:
+            if not reset and WAITING["changed"] != EMPTIED and kept and 0 <= at < len(files) and kept.files[kept.at] == files[at]:
                 seconds = kept.seconds
         else:
             properties = kodi.call("Player.GetProperties", {"playerid": PLAYER, "properties": ["position", "time", "totaltime"]})
@@ -2758,6 +2785,7 @@ def keep(value="", reset=False):
                 return
             if kept != now_kept:
                 write_session(now_kept, kept)
+            WAITING["changed"] = 0
             if plays and itself:
                 remember_playing(seconds, total, files)
             elif plays or not xbmc.getCondVisibility("PVR.IsPlayingRadio") and read_last().get("kind") != "radio":
@@ -2884,5 +2912,5 @@ COMMANDS = {"music_restore": restore, "folder_covers": cover_folders, "radio": r
             "music_refresh": refresh, "music_load_anew": load_anew, "music_tab_sync": music_tab_sync, "music_wait": music_wait, "sleep_end": sleep_end,
             "music_close": close, "music_resume": resume, "music_repeat": repeat, "music_station": keep_station,
             "queue_clear": queue_clear, "queue_move": move_row, "queue_remove": queue_remove, "music_park": park_last, "music_ok": ok, "music_back": music_back,
-            "queue_select": queue_select, "music_resume_waiting": resume_waiting, "music_folder_play": play_folder,
+            "queue_select": queue_select, "queue_told": queue_told, "music_resume_waiting": resume_waiting, "music_folder_play": play_folder,
             "music_view": music_view, "music_tree": music_tree, "music_tree_ok": music_tree_ok, "music_tree_play": music_tree_play}

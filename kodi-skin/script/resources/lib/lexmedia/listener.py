@@ -66,9 +66,11 @@ class Listener(xbmc.Monitor):
     def onNotification(self, sender, method, data):
         if method in ("VideoLibrary.OnUpdate", "VideoLibrary.OnRemove"):
             area_library.invalidate_trees(items=method == "VideoLibrary.OnRemove")
-        if method in ("Playlist.OnAdd", "Playlist.OnClear") and json.loads(data).get("playlistid") == area_music.QUEUE:
+        if method in ("Playlist.OnAdd", "Playlist.OnRemove", "Playlist.OnClear") and json.loads(data).get("playlistid") == area_music.QUEUE:
             if method == "Playlist.OnAdd":
                 area_music.queue_grew()
+            elif method == "Playlist.OnRemove":
+                area_music.queue_changed(area_music.SONG_WENT)
             else:
                 area_music.queue_cleared()
         if sender == area_music.MARK:
@@ -177,6 +179,9 @@ def attend(keys, stopped):
                 next_episode.forget()
             away = False
             area_library.stamp_tiles()
+            if area_music.WAITING["look"] and not area_music.WAITING["coming"]:
+                area_music.WAITING["look"] = False
+                listener.start(["queue_told"])
             if returning and not area_settings.skin_in_question():
                 returning = area_settings.theme_pending().exists()
                 if returning:

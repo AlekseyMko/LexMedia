@@ -28,6 +28,12 @@ def behind(files, late):
     return len(files)
 
 
+def is_part(files, whole):
+    """Whether these are files of the whole queue in its order, with some of them missing."""
+    rest = iter(whole)
+    return all(file in rest for file in files)
+
+
 def outlived(ended, size, part):
     """Whether a part of this many songs is surely in none of the queues that ended, by how many songs had come into each. The first of them held `size`
     songs before the part. How many any other had of its own is not known, so it is sure only of one that got fewer than the part has."""
