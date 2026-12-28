@@ -270,7 +270,7 @@ def test_rows_that_have_gone_up_do_not_show_through_the_header(opened):
     strip, = (one for one in order if one.get("type") == "image" and one.findtext("texture") == "lexmedia/white.png" and walk.shown(one)
               and number_of(one, "height") == 56 and number_of(one, "width") == SCREEN[0] - 72)
     assert order.index(walk.one("55")) < order.index(strip) < order.index(walk.one(TAB))
-    assert not opened(ROWS).shown(strip)
+    assert opened(ROWS).shown(strip), "the grid slides up under the header as well"
 
 
 # Back as an action, from a gamepad or a phone; the key goes to the helper
