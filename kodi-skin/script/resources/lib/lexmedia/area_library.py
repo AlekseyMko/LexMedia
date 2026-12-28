@@ -180,9 +180,10 @@ VIDEO_ROOT = "sources://video/"
 TREE = 300
 STEPS = 2  # "Back" above the rows of a page and "Load more" below them
 ROWS_TAKEN = 120
-TREE_FIELDS = profile_marks.ROWS["tree"]
 TREE_PROPERTIES = ["title", "art", "playcount", "year", "runtime", "season", "episode", "showtitle"]
-TREES = {}
+TREES, TREE_WRITING = {}, threading.Lock()
+WRITINGS = {"tree": [], "mtree": []}  # (when, library, rows) of the last pages written, of which Kodi may still draw one
+DRAWN_WITHIN = 3  # seconds
 TREE_REVISION = ITEMS_REVISION = SEARCH_REVISION = 0
 TILES_CHANGED = threading.Event()
 
@@ -216,7 +217,7 @@ def stamp_tiles():
 
 
 def tree_state(name):
-    return TREES.setdefault(name, {"expanded": set(), "children": {}, "loading": set(), "rows": []})
+    return TREES.setdefault(name, {"expanded": set(), "children": {}, "loading": set(), "rows": [], "page": 1})
 
 
 def read_folder(path):
@@ -317,15 +318,40 @@ def focus_after_step(control, rows, onward):
         xbmc.executebuiltin(f"SetFocus({control},{row},absolute)")
 
 
-def write_tree(name):
-    state = tree_state(name)
-    rows = tree.rows(VIDEO_ROOT, state["expanded"], state["children"], state["loading"])
-    rows, page, more = tag_music.paged(rows, state.get("page", 1), TREE)
-    state.update(page=page, rows=between_steps(rows, page, more))
-    say = titles.texts(kodi.spoken())
-    kodi.write_rows("tree", [{**row, "depth": "0"} if row.get("turn") else shown(row, say) for row in state["rows"]], TREE_FIELDS)
-    kodi.home().setProperty("lm.tree.count", str(len(state["rows"])))
-    put("tree.library", name)
+def write_page(name, owner, state, rows, shown, turn):
+    """A page of a tree. Kodi draws it up to a second later, so every row has a stamp of its own, which a press sends along: it means the row that is seen."""
+    rows, page, more = tag_music.paged(rows, turn or state["page"], TREE)
+    writing = uuid.uuid4().hex
+    rows = [{"depth": "0", **row, "at": at, "stamp": f"{writing}.{at}"} for at, row in enumerate(between_steps(rows, page, more))]
+    state.update(page=page, rows=rows)
+    now, kept = time.monotonic(), WRITINGS[name]
+    old = sum(now - when > DRAWN_WITHIN for when, *_ in kept)
+    WRITINGS[name] = [*kept[max(0, old - 1):], (now, owner, rows)]
+    put("turning", "1" if turn else "")
+    kodi.write_rows(name, [row if row.get("turn") else {**shown(row), "stamp": row["stamp"]} for row in rows], profile_marks.ROWS[name])
+    kodi.home().setProperty(f"lm.{name}.count", str(len(rows)))
+
+
+def pressed_row(name, owner, stamp):
+    return next((row for _, library, rows in WRITINGS[name] if library == owner for row in rows if row["stamp"] == stamp), None)
+
+
+def write_tree(name, turn=0):
+    """Writes nothing for a library that has been left. lm.tree.library is emptied before the look at it: one that is opened in between finds itself not written and writes."""
+    with TREE_WRITING:
+        state = tree_state(name)
+        before = state["page"]
+        if turn == before:
+            return
+        put("tree.library", "")
+        if name != current_library():
+            return
+        put("tree.library", name)
+        say = titles.texts(kodi.spoken())
+        write_page("tree", name, state, tree.rows(VIDEO_ROOT, state["expanded"], state["children"], state["loading"]), lambda row: shown(row, say), turn)
+    if turn:
+        focus_after_step(55, state["rows"], turn > before)
+        xbmc.executebuiltin("ClearProperty(lm.turning,home)")
 
 
 def show_tree(keep=""):
@@ -355,23 +381,18 @@ def grouping(how="titles"):
         xbmc.executebuiltin(f"Skin.Reset(grouping_{name})")
 
 
-def tree_ok(at):
-    once(lambda: open_row(number(at)))
-
-
-def open_row(at):
+def tree_ok(stamp):
+    """The row is taken before `once` waits: the rows may be others by then."""
     name = current_library()
-    state = tree_state(name)
-    if at >= len(state["rows"]):
-        return
-    row = state["rows"][at]
+    row = pressed_row("tree", name, stamp)
+    once(lambda: row and open_row(name, row))
+
+
+def open_row(name, row):
     if row.get("turn"):
-        onward = row["turn"] > state["page"]
-        state["page"] = row["turn"]
-        write_tree(name)
-        focus_after_step(55, state["rows"], onward)
+        write_tree(name, row["turn"])
         return
-    item = row["item"]
+    state, item = tree_state(name), row["item"]
     if row["folder"]:
         path = row["path"]
         state["expanded"] = tree.toggled(state["expanded"], path)
@@ -381,19 +402,18 @@ def open_row(at):
             state["children"][path] = scoped_folder(read_folder(path), state["indexed"])
             state["loading"].discard(path)
         write_tree(name)
-        xbmc.executebuiltin(f"SetFocus(55,{at},absolute)")
+        if name == current_library():
+            xbmc.executebuiltin(f'SetFocus(55,{tree.nearest(state["rows"], path, row["at"])},absolute)')
     elif item.get("type") in ("movie", "episode") and item.get("id"):
         open_page(item["type"], str(item["id"]), name=page_name(item))
     else:
         xbmc.executebuiltin(f'PlayMedia({quoted(row["path"])})')
 
 
-def tree_play(position, action):
-    rows = tree_state(current_library())["rows"]
-    first = number(xbmc.getInfoLabel("Container(55).CurrentItem")) - 1 - number(xbmc.getInfoLabel("Container(55).Position"))
-    at = first + number(position)
-    if first >= 0 and 0 <= at < len(rows) and rows[at].get("folder"):
-        play_folder(rows[at]["path"], action == "shuffle")
+def tree_play(action, stamp):
+    row = pressed_row("tree", current_library(), stamp)
+    if row and row.get("folder"):
+        play_folder(row["path"], action == "shuffle")
 
 
 def play_folder(path, shuffled):
@@ -415,11 +435,9 @@ def ask_how_to_play(name, play):
 
 
 def tree_menu():
-    rows = tree_state(current_library())["rows"]
-    at = number(xbmc.getInfoLabel("Container(55).CurrentItem")) - 1
-    if not 0 <= at < len(rows) or rows[at].get("turn"):
+    row = pressed_row("tree", current_library(), xbmc.getInfoLabel("Container(55).ListItem.Property(stamp)"))
+    if not row or row.get("turn"):
         return
-    row = rows[at]
     item = row["item"]
     if row["folder"]:
         ask_how_to_play(row["name"], lambda shuffled: play_folder(row["path"], shuffled))

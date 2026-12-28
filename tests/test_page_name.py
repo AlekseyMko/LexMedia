@@ -139,9 +139,8 @@ def test_a_result_of_the_search_hands_its_name_over(area, opened, monkeypatch):
 
 @pytest.mark.parametrize("item, name", [({"type": "movie", "id": 1, "title": "Cat movie"}, "Cat movie"),
                                         ({"type": "episode", "id": 4, "title": "Cat episode", "showtitle": "Cat show"}, "Cat show")])
-def test_a_row_of_the_folders_hands_its_name_over(area, opened, monkeypatch, item, name):
-    monkeypatch.setattr(area.module, "tree_state", lambda _: {"rows": [{"item": item, "folder": False}]})
-    area.module.open_row(0)
+def test_a_row_of_the_folders_hands_its_name_over(area, opened, item, name):
+    area.module.open_row("movies", {"item": item, "folder": False})
     assert opened == [(item["type"], str(item["id"]), name)]
 
 

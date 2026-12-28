@@ -4,7 +4,7 @@ import xbmc
 import xbmcgui
 import xbmcvfs
 
-from . import area_livetv, area_music, area_settings, clock_menu, file_way, keys, kodi, letters, own_keys, parent_items, wrap
+from . import area_library, area_livetv, area_music, area_settings, clock_menu, file_way, keys, kodi, letters, own_keys, parent_items, wrap
 
 
 QUESTION_LOOKS, QUESTION_LOOK_S = 40, 0.5
@@ -74,6 +74,8 @@ def start(_=""):
     area_settings.theme_at_start()
     area_music.resume_session()
     area_livetv.start()
+    if xbmc.getCondVisibility(f"Window.IsActive({area_library.LIBRARY})"):
+        area_library.fill_tab()
     area_music.know_tree_again()
 
 

@@ -1136,7 +1136,6 @@ TREE_ROWS, TREE_TOP = 55, ""
 TREE_BUTTONS = 5600  # Play of the row in slot n is 5600+n, its Shuffle 5610+n
 TREE_CONTROLS = {str(TREE_ROWS), *map(str, range(TREE_BUTTONS, TREE_BUTTONS + 20))}
 TREE_VIEWS = {"tiles": (516, "Skin.Reset(music_tree)"), "tree": (517, "Skin.SetBool(music_tree)")}
-TREE_FIELDS = profile_marks.ROWS["mtree"]
 TREE_PROPERTIES = ["title", "artist", "album", "duration", "thumbnail", "art", "lastmodified"]
 TREE_LOCK, TREE_WRITING = threading.Lock(), threading.Lock()
 # key: what the folders were read for. stale: those read before that has changed. asked: those whose folder.jpg was looked for since.
@@ -1265,23 +1264,21 @@ def tree_shown(row):
             "facts": playback.clock_text(seconds) if seconds else ""}
 
 
-def write_music_tree(onward=None):
+def write_music_tree(turn=0):
     """The next writing waits until Kodi has these rows and the selection is on its row again: the number of the selected row belongs to the rows Kodi has.
-    `onward` tells that "Load more" or "Back" was chosen, which leads the focus itself."""
+    `turn` is the page that "Load more" or "Back" leads to, which leads the focus itself."""
     with TREE_WRITING:
         with TREE_LOCK:
-            state, was = TREE_STATE, selected_row()
+            state, was, before = TREE_STATE, selected_row(), TREE_STATE["page"]
+            if turn == before:
+                return
             path = state["rows"][was].get("path") if 0 <= was < len(state["rows"]) else None
-            rows = tree.rows(TREE_TOP, state["expanded"], state["children"], state["loading"])
-            rows, page, more = tag_music.paged(rows, state["page"], area_library.TREE)
-            rows = area_library.between_steps(rows, page, more)
-            state.update(page=page, rows=rows)
-            kodi.write_rows("mtree", [{**row, "depth": "0"} if row.get("turn") else tree_shown(row) for row in rows], TREE_FIELDS)
-            kodi.home().setProperty("lm.mtree.count", str(len(rows)))
-        if onward is not None:
-            area_library.focus_after_step(TREE_ROWS, rows, onward)
+            area_library.write_page("mtree", "music", state, tree.rows(TREE_TOP, state["expanded"], state["children"], state["loading"]), tree_shown, turn)
+        if turn:
+            area_library.focus_after_step(TREE_ROWS, state["rows"], turn > before)
+            xbmc.executebuiltin("ClearProperty(lm.turning,home)")
         elif path:
-            follow_row(path, was, rows)
+            follow_row(path, was, state["rows"])
 
 
 def selected_row():
@@ -1290,7 +1287,7 @@ def selected_row():
 
 def follow_row(path, was, rows):
     """The selection stays on its row when others have come or gone above it, wherever the focus is; of several with this path on the nearest."""
-    at = min((number for number, row in enumerate(rows) if row.get("path") == path), key=lambda number: abs(number - was), default=was)
+    at = tree.nearest(rows, path, was)
     if at != was and area_library.wait_for(f"Integer.IsEqual(Container({TREE_ROWS}).NumItems,{len(rows)})", area_library.ROWS_TAKEN):
         kodi.run(f"Control.Move({TREE_ROWS},{at - selected_row()})")
 
@@ -1318,16 +1315,13 @@ def know_tree_again():
         music_tree()
 
 
-def music_tree_ok(at):
-    """A held key is stopped in `ok`, which presses the row. The row is taken before anything waits: the rows may be others by then."""
-    row = drawn_row(area_library.number(at), "ListItem")
+def music_tree_ok(stamp):
+    """A held key is stopped in `ok`, which presses the row."""
+    row = area_library.pressed_row("mtree", "music", stamp)
     if row is None:
         return
     if row.get("turn"):
-        with TREE_LOCK:
-            onward = row["turn"] > TREE_STATE["page"]
-            TREE_STATE["page"] = row["turn"]
-        write_music_tree(onward)
+        write_music_tree(row["turn"])
         show_pictures(xbmc.Monitor())
     elif row["folder"]:
         with TREE_LOCK:
@@ -1363,32 +1357,17 @@ def numbered_songs(files):
     return [(file, number) for file in files for *_, number in sorted(known.get(os.path.normpath(file), [(0, 0, 0)]))]
 
 
-def tree_row(control):
-    """The row of the list or of one of its buttons; nothing for "Load more" and "Back"."""
-    at, item = selected_row(), "ListItem"
-    if int(control) != TREE_ROWS:
-        slot = (int(control) - TREE_BUTTONS) % 10
-        at, item = at + slot - int(label(f"Container({TREE_ROWS}).Position") or 0), f"ListItemPosition({slot})"
-    row = drawn_row(at, item)
-    return row if row and not row.get("turn") else None
-
-
-def drawn_row(at, item):
-    """The row the viewer sees there. Kodi has new rows at once and draws their names only once a second."""
-    rows, name = TREE_STATE["rows"], label(f"Container({TREE_ROWS}).{item}.Label")
-    at = min((number for number, row in enumerate(rows) if row["name"] == name), key=lambda number: abs(number - at), default=at)
-    return rows[at] if 0 <= at < len(rows) else None
-
-
-def music_tree_play(slot, how=""):
-    row = tree_row(TREE_BUTTONS + int(slot))
-    if row and row["folder"]:
+def music_tree_play(how, stamp):
+    row = area_library.pressed_row("mtree", "music", stamp)
+    if row and row.get("folder"):
         play_whole_folder(row["name"], row["path"], how)
 
 
 def tree_menu(button):
-    row = tree_row(button)
-    if not row:
+    """The menu of the row, asked for on it or on one of its buttons."""
+    place = "" if button == str(TREE_ROWS) else f"Position({int(button) % 10})"
+    row = area_library.pressed_row("mtree", "music", label(f"Container({TREE_ROWS}).ListItem{place}.Property(stamp)"))
+    if not row or row.get("turn"):
         return
     entry = row["item"]
     if row["folder"]:
