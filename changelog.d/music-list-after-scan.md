@@ -1,2 +1,2 @@
-- Kodi no longer ends when a scan of music does while a list of Music is open. The list stays where it is and gets the new albums; it could also turn empty before.
+- Kodi no longer crashes at the end of a music scan while a list of Music is open. The list stays where it is and gets the new albums; it could also turn empty before.
 - Music has a **Refresh** button in the header as the video libraries do, in place of the row in the menu of the three dots. It turns until the last of the chosen folders is scanned.

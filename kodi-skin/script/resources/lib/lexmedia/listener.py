@@ -46,9 +46,9 @@ class Listener(xbmc.Monitor):
                 self.art.request(time.monotonic())
         if library == "music":
             area_music.scan_ended()
-        if xbmc.getSkinDir() != SKIN:
-            if library == "music":
+            if xbmc.getSkinDir() != SKIN:
                 area_music.forget_scans()
+        if xbmc.getSkinDir() != SKIN:
             return
         if library == "video":
             self.start(["refresh", "scanned"])

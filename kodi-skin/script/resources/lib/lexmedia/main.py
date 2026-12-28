@@ -14,29 +14,31 @@ def found(attribute, name):
 
 
 def directory(address, handle, query):
-    held = same_list.again(address + query)
-    if held:
-        give(handle, *held)
-        xbmc.executebuiltin("Container.Refresh")  # Kodi drops it while it loads the list for the second time
-        return
-    name, options = urlsplit(address).path.strip("/"), dict(parse_qsl(query.lstrip("?")))
-    page = found("PAGES", name)
-    items = page(options) if page else []
+    place, name, options = address + query, urlsplit(address).path.strip("/"), dict(parse_qsl(query.lstrip("?")))
+    held, page, of_music = same_list.again(place), found("PAGES", name), name in area_music.PAGES
+    in_scan = held is None and of_music and scans_music()
+    items = held if held is not None else page(options) if page else []
     if items is None:
         same_list.note("")
         xbmcplugin.endOfDirectory(handle, succeeded=False)
         return
-    title = options.get("title") or options.get("name") or ""
-    give(handle, title, items)
-    if name in area_music.PAGES:
-        same_list.note(address + query, title, items)
-
-
-def give(handle, title, items):
-    if title:
+    scan_over = in_scan and not scans_music()
+    if scan_over:  # Kodi loads the list twice for that, within this load
+        items = []
+    if title := options.get("title") or options.get("name"):
         xbmcplugin.setPluginCategory(handle, title)
     xbmcplugin.addDirectoryItems(handle, items, len(items))
     xbmcplugin.endOfDirectory(handle, cacheToDisc=False)
+    if scan_over:
+        xbmc.sleep(50)
+    if held is not None or scan_over:
+        xbmc.executebuiltin("Container.Refresh")  # after the rows of before in case the second load does not come; Kodi drops this during one
+    elif of_music:
+        same_list.note(place, items)
+
+
+def scans_music():
+    return xbmc.getCondVisibility("Library.IsScanningMusic")
 
 
 def run(arguments):

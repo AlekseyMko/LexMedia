@@ -8,7 +8,7 @@ from pathlib import Path
 
 import xbmcvfs
 
-LAST = {"place": "", "name": "", "items": [], "given_again": False}
+LAST = {"place": "", "items": []}
 
 
 def scan_file():
@@ -23,13 +23,14 @@ def scan_runs(yes):
         scan_file().unlink(missing_ok=True)
 
 
-def note(place, name="", items=()):
-    LAST.update(place=place, name=name, items=items, given_again=False)
+def note(place, items=()):
+    LAST.update(place=place, items=items)
 
 
 def again(place):
-    """(name, items) of the list given last when this is the first load of the same one after it while a scan runs or has just ended, else None."""
-    if LAST["place"] != place or LAST["given_again"] or not scan_file().exists():
+    """The rows given last, once, if the same list is asked for again during a scan or just after it."""
+    if LAST["place"] != place or not scan_file().exists():
         return None
-    LAST["given_again"] = True
-    return LAST["name"], LAST["items"]
+    items = LAST["items"]
+    note("")
+    return items

@@ -245,8 +245,7 @@ def scanned_music(music_area, monkeypatch, tmp_path):
         state.done.append((params.get("directory"), state.waits))
         return state.starts
 
-    labels = {"Container.FolderPath": "plugin://script.lexmedia/albums?group=artists", "Skin.String(music_root)": "/my/music"}
-    monkeypatch.setattr(area, "label", lambda name: labels.get(name, ""))
+    monkeypatch.setattr(area, "label", lambda name: "/my/music" if name == "Skin.String(music_root)" else "")
     monkeypatch.setattr(area.library_folders, "selected", lambda name: state.roots)
     monkeypatch.setattr(area.kodi, "call", call)
     monkeypatch.setattr(area.kodi, "wait_for", lambda ready, steps=80: any(ready() or wait() for _ in range(steps)))
@@ -298,7 +297,6 @@ def test_the_next_chosen_folder_follows_at_once_when_no_list_is_open(scanned_mus
 def test_the_next_chosen_folder_does_not_wait_for_ever(scanned_music):
     """While Kodi draws nothing, its conditions stay what they were."""
     scanned_music.roots, scanned_music.steps = ("/first/", "/second/"), [{IN_MUSIC, BUSY, SCANS}]
-    scanned_music.area.library_folders.selected = lambda name: scanned_music.roots
     scanned_music.area.scan_selected_music(scanned_music.roots, 0)
     assert scanned_music.scan_ends() and scanned_music.done[-1][0] == "/second/"
 
@@ -318,7 +316,7 @@ def test_no_next_folder_is_scanned_when_kodi_ends(scanned_music, ends_at):
     scanned_music.roots, scanned_music.ends_at = ("/first/", "/second/"), ends_at
     scanned_music.area.refresh()
     scanned_music.steps = [{IN_MUSIC, BUSY}]
-    assert not scanned_music.scan_ends() and scanned_music.done == [("/first/", 0)]
+    assert scanned_music.scan_ends() and scanned_music.done == [("/first/", 0)], "and Home does nothing more either"
 
 
 def test_folders_chosen_anew_end_the_chain(scanned_music):
@@ -650,7 +648,7 @@ def test_a_list_that_cannot_be_opened_is_reported_to_kodi(monkeypatch):
     ended = []
     plugin = SimpleNamespace(addDirectoryItems=lambda *_: ended.append("items"), endOfDirectory=lambda handle, **how: ended.append(how))
     for name in ("xbmc", "xbmcgui", "xbmcvfs", "xbmcaddon"):
-        monkeypatch.setitem(sys.modules, name, SimpleNamespace(WindowXMLDialog=object, Monitor=object, Player=object))
+        monkeypatch.setitem(sys.modules, name, SimpleNamespace(WindowXMLDialog=object, Monitor=object, Player=object, getCondVisibility=lambda _: False))
     monkeypatch.setitem(sys.modules, "xbmcplugin", plugin)
     package = ModuleType("main_fixture")
     package.__path__ = [str(LIB)]

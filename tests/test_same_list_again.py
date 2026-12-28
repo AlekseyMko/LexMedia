@@ -1,5 +1,4 @@
-"""At the end of every scan of music Kodi 21 loads the open list twice. If the first load takes more than 100 ms, the second runs within it, and both can take the same
-rows from one object, which ends Kodi. It holds the lock of its interface for those 100 ms, so an answer in time asks the interface nothing."""
+"""The first load after a scan of music is answered at once and without the interface of Kodi: same_list says why."""
 import importlib
 import sys
 from types import ModuleType, SimpleNamespace
@@ -16,11 +15,12 @@ FILMS, TURN = ("plugin://script.lexmedia/folders", "?library=movies"), ("plugin:
 @pytest.fixture
 def lists(monkeypatch, tmp_path):
     """`asks(list)` is Kodi that wants a list: what it is given. `locked`: Kodi holds the lock of its interface, and whoever needs it does not come back in time."""
-    state = SimpleNamespace(told=[], made=0, locked=False, asked=[])
+    state = SimpleNamespace(told=[], made=0, locked=False, asked=[], scans=False, meanwhile=lambda: None)
 
     def page(options):
         assert not state.locked, "the interface was asked"
         state.made += 1
+        state.meanwhile()
         return [("path", f"row {state.made}", True)]
 
     def turned(options):
@@ -32,7 +32,12 @@ def lists(monkeypatch, tmp_path):
     pages = {"music": {"albums": page, "tagtracks": page, "turn": turned}, "library": {"folders": page}}
     for area in ("edit", "home", "library", "livetv", "music", "player", "settings", "shared"):
         monkeypatch.setitem(sys.modules, f"{package.__name__}.area_{area}", SimpleNamespace(PAGES=pages.get(area, {}), COMMANDS={}))
-    monkeypatch.setitem(sys.modules, "xbmc", SimpleNamespace(executebuiltin=state.asked.append))
+
+    def condition(asked):
+        assert not state.locked and asked == "Library.IsScanningMusic"
+        return state.scans
+
+    monkeypatch.setitem(sys.modules, "xbmc", SimpleNamespace(executebuiltin=state.asked.append, getCondVisibility=condition, sleep=state.asked.append))
     monkeypatch.setitem(sys.modules, "xbmcvfs", SimpleNamespace(translatePath=lambda path: str(tmp_path)))
     note = lambda what: lambda handle, *said, **how: state.told.append((what, *said, *how.items()))
     monkeypatch.setitem(sys.modules, "xbmcplugin", SimpleNamespace(setPluginCategory=note("name"), addDirectoryItems=note("rows"), endOfDirectory=note("end")))
@@ -43,7 +48,7 @@ def lists(monkeypatch, tmp_path):
         state.told, state.locked = [], locked
         state.asked.clear()
         main.directory(wanted[0], 1, wanted[1])
-        return [said[1][0][1] for said in state.told if said[0] == "rows"]
+        return [row[1] for said in state.told if said[0] == "rows" for row in said[1]]
 
     state.asks = asks
     yield state
@@ -82,6 +87,23 @@ def test_another_list_opened_while_a_scan_runs_has_its_own_rows(lists, other):
     assert lists.asks(other) == ["row 2"] and lists.asks(other, locked=True) == ["row 2"]
     lists.asks(other)
     assert lists.asks(ALBUMS) == ["row 4"]
+
+
+@pytest.mark.parametrize("ends", [True, False])
+def test_a_scan_that_ends_while_a_list_is_made(lists, ends):
+    """Kodi loads the list twice more within that load, and all three take the same rows from one object. What was read during the scan is old besides."""
+    lists.same_list.scan_runs(True)
+    lists.scans, lists.meanwhile = True, lambda: setattr(lists, "scans", not ends)
+    assert lists.asks(ALBUMS) == ([] if ends else ["row 1"])
+    assert lists.asked == ([50, "Container.Refresh"] if ends else [])
+    lists.meanwhile = lambda: None
+    if ends:
+        assert lists.asks(ALBUMS) == ["row 2"], "and not the empty ones once more"
+
+
+def test_a_scan_that_ends_while_the_tiles_of_films_are_made_is_nothing_to_them(lists):
+    lists.scans, lists.meanwhile = True, lambda: setattr(lists, "scans", False)
+    assert lists.asks(FILMS) == ["row 1"]
 
 
 def test_the_tiles_of_films_are_always_new(lists):
