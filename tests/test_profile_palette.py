@@ -91,6 +91,8 @@ def test_only_confirmed_skin_return_restores_once(settings, monkeypatch):
         observer.waitForAbort.side_effect = [False] * 5 + [True]
         monkeypatch.setattr(listener, "Listener", lambda: observer)
         monkeypatch.setattr(listener, "kodi", Mock())
+        monkeypatch.setattr(listener, "library_folders", Mock())
+        monkeypatch.setattr(listener, "profile_marks", Mock())
         monkeypatch.setattr(listener, "video_sleep", Mock())
         monkeypatch.setattr(listener.area_music, "scan_of_before", Mock())
         monkeypatch.setattr(listener, "time", Mock(monotonic=Mock(side_effect=range(5))))

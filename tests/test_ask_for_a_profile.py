@@ -1,5 +1,6 @@
 """Kodi starts the helper again with every profile that is loaded and with every update of it. The login screen belongs to the start of Kodi."""
 import sys
+import threading
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -14,20 +15,27 @@ STOP, STOPPED = "PlayerControl(Stop)", "Kodi tells that it has stopped"
 class Kodi:
     """One session: what the helper keeps on the Home window lives as long as Kodi. pvr_after: how many looks later the PVR is ready, None
     without a client; ends_after: how many looks later Kodi stops the helper. stops_after: how many looks after the stop Kodi tells of it, None
-    when nothing plays."""
+    when nothing plays. plays_after: how many looks later something starts to play; video, paused: what it is and how. opens: the channel Kodi opens by itself, 1 for TV and 2 for radio."""
 
-    def __init__(self, asks=True, skin="skin.lexmedia", login_screen=False, master=True, pvr_after=None, ends_after=1000, stops_after=None, runs_out=False):
+    def __init__(self, asks=True, skin="skin.lexmedia", login_screen=False, master=True, pvr_after=None, ends_after=1000, stops_after=None, runs_out=False, plays_after=0,
+                 video=False, paused=False, opens=0):
         self.asks, self.skin, self.login_screen, self.master, self.pvr_after, self.ends_after = asks, skin, login_screen, master, pvr_after, ends_after
         self.stops_after, self.runs_out, self.told, self.meanwhile = stops_after, runs_out, None, None
+        self.plays_after, self.video, self.paused, self.opens = plays_after, video, paused, opens
         self.home, self.done, self.looks = Properties(), [], 0
 
     @property
     def logins(self):
         return self.done.count(WINDOW) + self.done.count(LOG_OFF)
 
+    @property
+    def has_media(self):
+        return self.stops_after is not None and STOP not in self.done and self.looks >= self.plays_after
+
     def holds(self, condition):
-        facts = {"Skin.HasSetting(ask_profile)": self.asks, "System.HasLoginScreen": self.login_screen, "System.HasPVRAddon": self.pvr_after is not None}
-        return all(facts.get(fact.lstrip("!"), False) != fact.startswith("!") for fact in condition.split(" + "))
+        facts = {"Skin.HasSetting(ask_profile)": self.asks, "System.HasLoginScreen": self.login_screen, "System.HasPVRAddon": self.pvr_after is not None,
+                 "Player.HasMedia": self.has_media, "Player.HasVideo": self.has_media and self.video, "Player.Paused": self.has_media and self.paused}
+        return any(all(facts.get(fact.lstrip("!"), False) != fact.startswith("!") for fact in way.split(" + ")) for way in condition.split(" | "))
 
     def waits(self, seconds):
         """The service itself ends at its first look for a call."""
@@ -47,6 +55,8 @@ class Kodi:
             self.told = self.player.onPlayBackEnded if self.runs_out else self.player.onPlayBackStopped
 
     def call(self, method, params):
+        if (method, params) == ("Settings.GetSettingValue", {"setting": "lookandfeel.startupaction"}):
+            return {"value": self.opens}
         assert (method, params) == ("PVR.GetProperties", {"properties": ["available"]})
         return {"available": self.looks >= self.pvr_after}
 
@@ -72,7 +82,7 @@ def helper_starts(monkeypatch, tmp_path):
         xbmc = sys.modules["xbmc"]
         xbmc.Monitor = type("Monitor", (), {"waitForAbort": lambda self, seconds: kodi.waits(seconds)})
         # it has no stop(): that keeps Python's lock until Kodi is done
-        xbmc.Player = type("Player", (), {"__init__": lambda self: setattr(kodi, "player", self), "isPlaying": lambda self: kodi.stops_after is not None and STOP not in kodi.done})
+        xbmc.Player = type("Player", (), {"__init__": lambda self: setattr(kodi, "player", self), "isPlaying": lambda self: kodi.has_media})
         xbmc.getSkinDir = lambda: kodi.skin
         xbmc.getCondVisibility = kodi.holds
         xbmc.executebuiltin = kodi.builtin
@@ -82,12 +92,12 @@ def helper_starts(monkeypatch, tmp_path):
         from lexmedia import area_shared, listener, main
 
         monkeypatch.setattr(area_shared.kodi, "home", lambda: kodi.home)
-        for area, name in ((area_shared.area_settings, "theme_at_start"), (area_shared.library_folders, "publish"), (area_shared.area_music, "resume_session"), (area_shared.area_livetv, "start")):
+        for area, name in ((area_shared.area_settings, "theme_at_start"), (area_shared.area_music, "resume_session"), (area_shared.area_livetv, "start")):
             monkeypatch.setattr(area, name, lambda *_: None)
         monkeypatch.setattr(listener.own_keys, "Keys", Mock())
         monkeypatch.setattr(area_shared.kodi, "call", kodi.call)
         monkeypatch.setattr(listener.Listener, "start", lambda _, arguments: arguments[0] in ("start", "ask_profile") and main.run(arguments))
-        starts.music, starts.switch_profile = area_shared.area_music, area_shared.COMMANDS["switch_profile"]
+        starts.music, starts.switch_profile, starts.ask_profile = area_shared.area_music, area_shared.COMMANDS["switch_profile"], area_shared.COMMANDS["ask_profile"]
         if serves:
             listener.serve()
 
@@ -107,16 +117,27 @@ def test_the_login_screen_opens_once_in_a_session_and_again_in_the_next(helper_s
 
 
 @pytest.mark.parametrize(("kodi", "done", "looks"), [
-    pytest.param({"pvr_after": 3}, [WINDOW], 0, id="the master"),
+    pytest.param({}, [WINDOW], 0, id="the master without a PVR client"),
+    pytest.param({"pvr_after": 3}, [WINDOW], 3, id="the master while the PVR starts"),
+    pytest.param({"pvr_after": 1000}, [WINDOW], 40, id="the master and the PVR never gets ready"),
+    pytest.param({"pvr_after": 1000, "stops_after": 1, "plays_after": 40}, [], 40, id="the master, no PVR, and something starts at the last moment"),
+    pytest.param({"pvr_after": 1000, "opens": 1}, [], 0, id="the master, and Kodi would open a TV channel"),
+    pytest.param({"pvr_after": 0, "opens": 1}, [], 0, id="the master and Kodi opens a TV channel"),
+    pytest.param({"master": False, "pvr_after": 0, "opens": 2}, [], 0, id="another profile and Kodi opens a station"),
+    pytest.param({"opens": 1}, [WINDOW], 0, id="there is no PVR client to open a channel"),
     pytest.param({"master": False}, [LOG_OFF], 0, id="another profile without a PVR client"),
     pytest.param({"master": False, "pvr_after": 0}, [LOG_OFF], 0, id="another profile and the PVR is ready"),
     pytest.param({"master": False, "pvr_after": 3}, [LOG_OFF], 3, id="another profile while the PVR starts"),
-    pytest.param({"master": False, "pvr_after": 1000}, [WINDOW], 40, id="another profile and the PVR never gets ready"),
+    pytest.param({"master": False, "pvr_after": 1000}, [], 40, id="another profile and the PVR never gets ready"),
     pytest.param({"master": False, "pvr_after": 5, "ends_after": 2}, [], 2, id="Kodi ends before"),
+    pytest.param({"stops_after": 1}, [], 0, id="the master while something plays"),
+    pytest.param({"master": False, "stops_after": 1}, [], 0, id="another profile while something plays"),
+    pytest.param({"master": False, "pvr_after": 5, "stops_after": 1, "plays_after": 2}, [], 2, id="something starts before the PVR is ready"),
+    pytest.param({"master": False, "pvr_after": 5, "stops_after": 1, "plays_after": 2, "video": True, "paused": True}, [], 2, id="a film that is paused"),
 ])
-def test_the_question_leads_back_into_the_profile_that_is_loaded_and_never_stops_a_pvr_that_starts(helper_starts, kodi, done, looks):
-    """From the window alone only the master gets back into the loaded profile, the others need LogOff. That stops the PVR, and Kodi 21.3 hangs
-    for good when the PVR is still starting."""
+def test_the_question_leads_back_into_the_profile_that_is_loaded_and_never_stops_what_starts_or_plays(helper_starts, kodi, done, looks):
+    """From the window alone only the master gets back into the loaded profile, the others need LogOff. That stops the player and the PVR, and
+    Kodi 21.3 hangs for good when the PVR is still starting. A PVR that is ready opens its channel only after that."""
     kodi = Kodi(**kodi)
     helper_starts(kodi)
     assert (kodi.done, kodi.looks) == (done, looks)
@@ -148,10 +169,22 @@ def test_a_second_press_does_not_leave_before_the_stop_is_through(helper_starts)
 
 
 def test_the_question_at_the_start_waits_for_the_stop_too(helper_starts):
-    """Kodi can start with the last station."""
-    kodi = Kodi(master=False, stops_after=2)
+    """The helper can bring the last song back at the start, paused. That keeps nobody from the question."""
+    kodi = Kodi(master=False, stops_after=2, paused=True)
     helper_starts(kodi)
     assert kodi.done == [STOP, STOPPED, LOG_OFF]
+
+
+def test_the_song_that_comes_back_at_the_start_plays_for_a_moment_and_does_not_count(helper_starts):
+    kodi = Kodi(stops_after=1)
+    helper_starts(kodi, serves=False)
+    asking = threading.Thread(target=helper_starts.ask_profile)
+    with helper_starts.music.SESSION_LOCK:
+        asking.start()
+        asking.join(0.2)
+        kodi.paused = True
+    asking.join(5)
+    assert kodi.done == [WINDOW]
 
 
 def test_a_music_queue_put_away_between_two_starts_brings_no_question(helper_starts):

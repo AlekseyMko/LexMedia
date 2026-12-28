@@ -318,7 +318,7 @@ def test_licences_travel_with_the_skin(built):
 
 def test_home_first_focus_does_not_depend_on_a_row_with_content(built):
     tree = ET.parse(built / "xml/Home.xml").getroot()
-    first, opened_before = "String.IsEmpty(Window(home).Property(lm.home.opened))", "!String.IsEmpty(Window(home).Property(lm.home.opened)) + "
+    first, opened_before = "$EXP[lm_home_first]", "![$EXP[lm_home_first]] + "
     opening = [(way.get("condition"), way.text[9:-1]) for way in tree.findall("onload") if way.text.startswith("SetFocus(")]
     waits, = [to for condition, to in opening if condition == first]
     assert all(condition == first or condition.startswith(opened_before) for condition, _ in opening)

@@ -3,9 +3,10 @@ import re
 import xml.etree.ElementTree as ET
 
 import pytest
-from test_listening_bar_skin import holds
+from test_listening_bar_skin import holds as holds_alone
 from test_ready_signal import built_timers
 
+OURS = "String.IsEqual(Window(home).Property(lm.profile.name),System.ProfileName)"
 HOME, PICK = "Window.IsActive(home)", "SetProperty(lm.home.pick,1,home)"
 WAITS_FOR_NOTHING = "String.IsEmpty(Window(home).Property(lm.home.pick))"
 NEVER_LEFT = "String.IsEmpty(Window(home).Property(lm.home.row))"
@@ -16,6 +17,11 @@ ALBUMS_KNOWN = "String.IsEqual(Window(home).Property(lm.albums.listed),1)"
 RADIO = "PVR.HasRadioChannels"
 ALL_HIDDEN = tuple(f"Skin.HasSetting(hide_{name})" for name in ("cartoons", "movies", "music", "radio", "series"))
 MENU = "String.IsEqual(Window(home).Property(lm.menu),open)"
+
+
+def holds(condition, *true):
+    """In a window that holds the profile that is loaded, see test_home_of_another_profile."""
+    return holds_alone(condition, OURS, *true)
 
 
 def left_on(row):

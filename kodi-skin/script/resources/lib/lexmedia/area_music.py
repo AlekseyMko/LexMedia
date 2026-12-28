@@ -14,7 +14,7 @@ import xbmc
 import xbmcgui
 import xbmcvfs
 
-from . import area_library, category_paths, folders, kodi, library_folders, music, music_names, playback, profile_files, queue, same_list, startup, tag_music, tree, video_sleep, wrap
+from . import area_library, category_paths, folders, kodi, library_folders, music, music_names, playback, profile_files, profile_marks, queue, same_list, startup, tag_music, tree, video_sleep, wrap
 from .text import as_json, natural, quoted, raw
 
 PLAYER = 0
@@ -1133,7 +1133,7 @@ TREE_ROWS, TREE_TOP = 55, ""
 TREE_BUTTONS = 5600  # Play of the row in slot n is 5600+n, its Shuffle 5610+n
 TREE_CONTROLS = {str(TREE_ROWS), *map(str, range(TREE_BUTTONS, TREE_BUTTONS + 20))}
 TREE_VIEWS = {"tiles": (516, "Skin.Reset(music_tree)"), "tree": (517, "Skin.SetBool(music_tree)")}
-TREE_FIELDS = ("name", "depth", "folder", "open", "loading", "thumb", "second", "facts", "turn")
+TREE_FIELDS = profile_marks.ROWS["mtree"]
 TREE_PROPERTIES = ["title", "artist", "album", "duration", "thumbnail", "art", "lastmodified"]
 TREE_LOCK, TREE_WRITING = threading.Lock(), threading.Lock()
 # key: what the folders were read for. stale: those read before that has changed. asked: those whose folder.jpg was looked for since.

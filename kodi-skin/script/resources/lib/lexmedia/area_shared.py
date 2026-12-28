@@ -4,7 +4,7 @@ import xbmc
 import xbmcgui
 import xbmcvfs
 
-from . import area_livetv, area_music, area_settings, clock_menu, file_way, keys, kodi, letters, library_folders, own_keys, parent_items, wrap
+from . import area_livetv, area_music, area_settings, clock_menu, file_way, keys, kodi, letters, own_keys, parent_items, wrap
 
 
 QUESTION_LOOKS, QUESTION_LOOK_S = 40, 0.5
@@ -15,17 +15,33 @@ leaving, writing_way = threading.Lock(), threading.Lock()
 
 def ask_profile(_=""):
     """The question at the start of Kodi. Its login window alone does not lead back into the profile that is loaded, unless it is the master's;
-    System.LogOff does. But LogOff stops the PVR, and Kodi 21.3 hangs for good when the PVR is still starting."""
+    System.LogOff does. But LogOff stops the PVR, as does a choice in the window, and Kodi 21.3 hangs for good when the PVR is still starting. So the
+    question waits for the PVR, for the master too, and when that does not get ready only the master's window opens. Something that plays leaves the
+    question out, and so does the channel Kodi can open at its start: it does that only after the PVR has said that it is ready."""
     if not xbmc.getCondVisibility("Skin.HasSetting(ask_profile) + !System.HasLoginScreen"):
         return
     monitor, master = xbmc.Monitor(), xbmcvfs.translatePath("special://profile/") == xbmcvfs.translatePath("special://masterprofile/")
-    for _ in range(0 if master else QUESTION_LOOKS):
-        if not xbmc.getCondVisibility("System.HasPVRAddon") or area_livetv.pvr_ready():
-            switch_profile()
+    for _ in range(QUESTION_LOOKS):
+        pvr = xbmc.getCondVisibility("System.HasPVRAddon")
+        ready = not pvr or area_livetv.pvr_ready()
+        if something_plays() or pvr and area_settings.read_kodi("lookandfeel.startupaction", hidden="0") != "0":
             return
+        if ready:
+            break
         if monitor.waitForAbort(QUESTION_LOOK_S):
             return
-    xbmc.executebuiltin("ActivateWindow(loginscreen)")
+    if something_plays():
+        return
+    if master:
+        xbmc.executebuiltin("ActivateWindow(loginscreen)")
+    elif ready:
+        switch_profile()
+
+
+def something_plays():
+    """The song that the helper brings back at the start does not count: it plays for a moment under this lock and is paused then."""
+    with area_music.SESSION_LOCK:
+        return xbmc.getCondVisibility("Player.HasVideo | Player.HasMedia + !Player.Paused")
 
 
 def switch_profile(_=""):
@@ -56,7 +72,6 @@ def switch_profile(_=""):
 def start(_=""):
     """The service starts with Kodi, and again after every profile that is loaded and every update of the helper."""
     area_settings.theme_at_start()
-    library_folders.publish(kodi.home().setProperty)
     area_music.resume_session()
     area_livetv.start()
     area_music.know_tree_again()

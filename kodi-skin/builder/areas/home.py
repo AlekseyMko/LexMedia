@@ -24,15 +24,18 @@ ROW_FLAGS = {102: "hide_cartoons", 103: "hide_movies", 104: "hide_music", 105: "
 FILES = 141
 ROWS = (101, 102, 103, 104, 105, 106)
 PARTS = (CHIP_ROW, *ROWS, FILES)
+# Kodi opens Home of a profile before the service has cleared what the helper wrote there for another one, see profile_marks.py.
+OURS = "String.IsEqual(Window(home).Property(lm.profile.name),System.ProfileName)"
+CONTINUE_READY = "!String.IsEmpty(Window(home).Property(lm.continue))"
 ALBUMS_READY = "!String.IsEmpty(Window(home).Property(lm.albums))"
-ALBUMS_LISTED = "String.IsEqual(Window(home).Property(lm.albums.listed),1)"
+ALBUMS_LISTED = f"String.IsEqual(Window(home).Property(lm.albums.listed),1) + {OURS}"
 
 
 def part_is_there(part):
     if part == FILES:
         return " + ".join([ALBUMS_LISTED, *(f"![ {part_is_there(row)} ]" for row in ROWS)])
     if part == 101:
-        return "!String.IsEmpty(Window(home).Property(lm.continue))"
+        return f"{CONTINUE_READY} + {row_shown(part)}"
     if part == CHIP_ROW:
         return "true"
     if part == 104:
@@ -69,10 +72,10 @@ def home_chip(name):
                 then=then, focus=REMEMBERED)
 
 
-# As Home opens for the first time Kodi gives the focus to a row that still loads, and the row notes that. The focus waits in the header instead, see
-# lm_first_focus, and what the row noted goes when it comes there.
-FIRST_WAIT = tuple(("String.IsEmpty(Window(home).Property(lm.home.opened))", action)
-                   for action in ("ClearProperty(lm.row,home)", "ClearProperty(lm.home.row,home)", "SetProperty(lm.home.opened,1,home)"))
+# As Home of a profile opens for the first time Kodi gives the focus to a row that still loads, and the row notes that. The focus waits in the header
+# instead, see lm_first_focus, and what the row noted goes when it comes there, with what the profile before has left.
+FIRST_WAIT = tuple(("$EXP[lm_home_first]", action)
+                   for action in ("ClearProperty(lm.row,home)", "ClearProperty(lm.home.row,home)", "ClearProperty(lm.home.moved,home)", "SetProperty(lm.home.opened,1,home)"))
 HEADS = {"home": Head(group=CHIP_ROW, default=0, below=f"SetFocus($VAR[LM_HomeBelow_{CHIP_ROW}])", leave="SetProperty(lm.home.way,down,home)", remember_bar=f"$EXP[lm_HomeBelow_{CHIP_ROW}_to_bar]", waits=FIRST_WAIT,
                       sets=tuple((order_when(digits), tuple(home_chip(name) for name, *_ in menu_libraries(digits))) for digits in orders()),
                       buttons=(Button(REFRESH, "Refresh", "LexMedia(refresh,all)", focus=REMEMBERED, busy="Library.IsScanningVideo"),
@@ -81,12 +84,16 @@ HEADS = {"home": Head(group=CHIP_ROW, default=0, below=f"SetFocus($VAR[LM_HomeBe
 
 
 def row_shown(part):
+    if part == 101:
+        return OURS
+    if part == 104:
+        return f"!Skin.HasSetting({ROW_FLAGS[part]}) + {OURS}"
     flag = ROW_FLAGS.get(part)
     enabled = f"!Skin.HasSetting({flag})" if flag else "true"
     return f"{enabled} + PVR.HasRadioChannels" if part == 105 else enabled
 
 
-NAMES = {"shelf_height": shelf_height, "home_ways": home_ways, "HOME_WAYS": home_ways(), "ANY_CHIP": ANY_CHIP, "CHIP_ROW": CHIP_ROW, "REFRESH": REFRESH, "target": target, "row_shown": row_shown, "part_is_there": part_is_there, "PARTS": PARTS, "ALBUMS_READY": ALBUMS_READY,
+NAMES = {"shelf_height": shelf_height, "home_ways": home_ways, "HOME_WAYS": home_ways(), "ANY_CHIP": ANY_CHIP, "CHIP_ROW": CHIP_ROW, "REFRESH": REFRESH, "target": target, "row_shown": row_shown, "part_is_there": part_is_there, "PARTS": PARTS, "OURS": OURS, "CONTINUE_READY": CONTINUE_READY, "ALBUMS_READY": ALBUMS_READY,
          "FILES": FILES, "BACKDROP_VERSION": backdrops.VERSION,
          "HOME_ROW_GONE": " | ".join(f"[String.IsEqual(Window(home).Property(lm.home.row),{row}) + ![{part_is_there(row)}]]" for row in (*ROW_FLAGS, FILES)),
          "HOME_ROW_LOST": " | ".join(f"[String.IsEqual(Window(home).Property(lm.row),{row}) + ![{part_is_there(row)}]]" for row in ROWS),

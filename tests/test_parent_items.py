@@ -467,7 +467,7 @@ def test_the_service_looks_after_it_and_writes_nothing_as_it_ends(helper, tmp_pa
     monkeypatch.setattr(listener, "Listener", Watcher)
     monkeypatch.setattr(listener, "time", Mock(monotonic=count().__next__))
     monkeypatch.setattr(listener.own_keys, "Keys", lambda: Mock(to_ask=lambda: False))
-    monkeypatch.setattr(listener.kodi, "home", Mock())
+    monkeypatch.setattr(listener.kodi, "home", lambda: Mock(getProperty=lambda _: ""))
     from lexmedia import area_settings
     monkeypatch.setattr(area_settings, "theme_pending", lambda: Mock(exists=lambda: False))
     listener.serve()

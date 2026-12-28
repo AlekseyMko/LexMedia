@@ -1,0 +1,1 @@
+- **Ask for a profile** no longer interrupts what plays, or a channel that Kodi opens by itself at its start. With TV or radio channels set up the question waits until they are ready; if they are not after 20 seconds, only the master profile is still asked.
