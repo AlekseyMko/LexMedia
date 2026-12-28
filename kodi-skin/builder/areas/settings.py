@@ -1114,12 +1114,15 @@ def signs_xml(row):
 @cache
 def shares(name, whole):
     """(width of the name, width of the value) of a row with choices, so that in as few languages as possible one of them is cut. Together they may be wider
-    than the row, because the longest name and the longest value are hardly ever of the same language, but in no language do they overlap."""
+    than the row, because the longest name and the longest value are hardly ever of the same language, but in no language do they overlap.
+    A value may also have a name of Kodi, whose width is not known here: then the two share the row, and the value gets all that the name does not need."""
     item = entries()[name]
+    kodis = "labels" in item or "other_label" in item
     needed = [tuple(text_units(text, size) * 1.07 + 4 for text, size in ((item["title"][code], 16), (max((one[code] for one in options(item)), key=len), 14))) for code in languages.CODES]
     sizes = range(80, int(whole) + 1, 6)
-    fitting = [(names, values) for names in sizes for values in sizes if all(min(first, names) + min(second, values) <= whole for first, second in needed)]
-    return min(fitting, key=lambda pair: (sum(first > pair[0] or second > pair[1] for first, second in needed), -pair[0]))
+    fitting = [(names, values) for names in sizes for values in sizes
+               if (names + values <= whole if kodis else all(min(first, names) + min(second, values) <= whole for first, second in needed))]
+    return min(fitting, key=lambda pair: (sum(first > pair[0] or second > pair[1] for first, second in needed), -pair[1 if kodis else 0]))
 
 
 def key_xml(row, edge):

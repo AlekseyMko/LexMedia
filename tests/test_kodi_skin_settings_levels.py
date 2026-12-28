@@ -456,6 +456,25 @@ def test_name_and_value_of_a_choice_never_overlap():
                     assert all(min(words, name) + min(pages.text_units(one[code], 14), value) <= 454 for one in pages.options(row)), (row["id"], code)
 
 
+# Kodi's own names for values that our lists lack, at their longest in the languages of its add-ons (branch omega of xbmc/repo-resources)
+KODIS = {"startup_section": ("Radioprogrammübersicht", "Gestionnaire des fichiers", "ファイルマネージャー"), "language": ("Chinese (Traditional)", "Portuguese (Brazil)"), "audio_channel_limit": ("7.0",)}
+
+
+@pytest.mark.parametrize("name", KODIS)
+def test_the_names_of_kodi_fit_beside_the_name_of_the_row(drawn, name):
+    rows = {row["id"]: row for page in pages.tree() for row in pages.page_rows(page) if row.get("labels") or row.get("other_label")}
+    assert set(rows) == set(KODIS)
+    button = control(drawn, rows[name]["control"])
+    group = next(group for group in drawn.iter("control") if button in list(group))
+    value = next(one for one in group if one.findtext("label") == f"$VAR[LMV_{name}]")
+    start, width = (float(button.findtext(tag)) for tag in ("textoffsetx", "textwidth"))
+    left, room = (float(value.findtext(tag)) for tag in ("left", "width"))
+    assert pages.text_room(KODIS[name], 14) * SCALE <= room
+    assert start + width <= left, "the name of the row ends where the value begins, however long that is"
+    if name != "audio_channel_limit":  # its longest name and its longest value are both in Bulgarian and share what is there
+        assert pages.text_room([rows[name]["title"]], 16) * SCALE <= width
+
+
 def test_all_keys_are_reset_in_the_last_row(drawn):
     row = pages.page_rows("keyboard_shortcuts")[-1]
     assert row["title"]["de"] == "Alle zurücksetzen" and pressed(control(drawn, row["control"]), "onclick", {}) == ["LexMedia(keys_reset)"]
