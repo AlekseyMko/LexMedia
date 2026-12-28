@@ -266,19 +266,20 @@ def tag_add(_=""):
         LOCK.release()
 
 
-def tag_chip(at):
-    shown = tags.visible(TAGS["suggestions"], TAGS["tags"])
-    at = area_library.number(at)
-    grown = tags.added(TAGS["tags"], shown[at]) if at < len(shown) else None
-    if grown is not None:
-        TAGS["tags"] = grown
-        render_tags()
+def tag_chip(name):
+    """The name on the chip, not its place: Kodi draws the new labels up to a second after the list has changed."""
+    with LOCK:
+        grown = tags.added(TAGS["tags"], name) if name in TAGS["suggestions"] else None
+        if grown is not None:
+            TAGS["tags"] = grown
+            render_tags()
     refocus_add()
 
 
-def tag_remove(at):
-    TAGS["tags"] = tags.removed(TAGS["tags"], area_library.number(at))
-    render_tags()
+def tag_remove(name):
+    with LOCK:
+        TAGS["tags"] = tags.removed(TAGS["tags"], name)
+        render_tags()
     refocus_add()
 
 

@@ -468,7 +468,7 @@
 						<item>
 							<label>$INFO[Window(home).Property(lm.tagchip.[[n]].label)]</label>
 							<visible>!String.IsEmpty(Window(home).Property(lm.tagchip.[[n]].label))</visible>
-							<onclick>LexMedia(tag_chip,[[n]])</onclick>
+							<onclick>LexMedia(tag_chip,$INFO[Container(852).ListItem.Label])</onclick>
 							<onclick>SetFocus(851)</onclick>
 						</item>
 						</repeat>
@@ -522,7 +522,7 @@
 							<item>
 								<label>$INFO[Window(home).Property(lm.tagrow.[[n]].label)]</label>
 								<visible>!String.IsEmpty(Window(home).Property(lm.tagrow.[[n]].label))</visible>
-								<onclick>LexMedia(tag_remove,[[n]])</onclick>
+								<onclick>LexMedia(tag_remove,$INFO[Container(853).ListItem.Label])</onclick>
 								<onclick>SetFocus(851)</onclick>
 							</item>
 							</repeat>

@@ -1,0 +1,1 @@
+- In Edit details and Edit tags, quick presses one after another add and remove exactly the tags, genres, directors, writers and countries you pressed.

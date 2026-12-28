@@ -18,8 +18,8 @@ def added(tags, text):
     return [*tags, tag]
 
 
-def removed(tags, at):
-    return [one for number, one in enumerate(tags) if number != at]
+def removed(tags, name):
+    return [one for one in tags if one != name]
 
 
 def visible(suggestions, tags):
