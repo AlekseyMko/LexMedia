@@ -319,6 +319,14 @@ def test_home_that_opens_without_the_row_it_was_left_on_gives_the_focus_to_what_
     assert page.looks() == place
 
 
+@pytest.mark.parametrize("hidden, chip", [((), "112"), (("movies",), "111"), (AS_EVER, "116")])
+def test_home_that_was_left_on_a_library_of_the_header_has_the_focus_there_when_that_library_is_hidden(home, hidden, chip):
+    page = home(hidden=hidden, **{"lm.home.row": "110", "lm.home.opened": "1"})
+    page.at = "" if hidden else "112"
+    page.run([(way.get("condition"), way.text) for way in page.root.findall("onload")])
+    assert page.at == chip
+
+
 def test_a_row_that_still_loads_or_is_there_keeps_the_focus_as_home_opens_again(home):
     page = home(there=(101, 102))
     page.facts.add("Container(103).IsUpdating")

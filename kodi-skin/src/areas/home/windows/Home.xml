@@ -3,7 +3,7 @@
 	<defaultcontrol>5000</defaultcontrol>
 	<backgroundcolor>lm_background</backgroundcolor>
 	<onload condition="$EXP[lm_home_first]">SetFocus(5291)</onload>
-	<onload condition="![$EXP[lm_home_first]] + [$EXP[lm_header_lit]]">SetFocus($VAR[LM_HomeHeader])</onload>
+	<onload condition="![$EXP[lm_home_first]] + [$EXP[lm_header_lit] | [String.IsEmpty(System.CurrentControlID) + String.IsEqual(Window(home).Property(lm.home.row),[[CHIP_ROW]])]]">SetFocus($VAR[LM_HomeHeader])</onload>
 	<onload>ClearProperty(lm.continue.listed,home)</onload>
 	<onload>LexMedia(refresh)</onload>
 	<onload>ClearProperty(lm.return,home)</onload>
