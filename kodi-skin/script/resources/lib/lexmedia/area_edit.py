@@ -220,8 +220,7 @@ def tag_title(field):
 
 def render_tags():
     with TAGS_DRAWN:
-        shown = tags.visible(TAGS["suggestions"], TAGS["tags"])
-        kodi.write_rows("tagchip", [{"label": one} for one in shown[:tags.SUGGESTIONS]], ("label",))
+        kodi.write_rows("tagchip", [{"label": one, "chosen": "1" if tags.known(TAGS["tags"], one) else ""} for one in TAGS["suggestions"]], ("label", "chosen"))
         kodi.write_rows("tagrow", [{"label": one} for one in TAGS["tags"][:TAG_ROWS]], ("label",))
 
 
@@ -239,7 +238,7 @@ def open_tags(mode, kind, ident, field, current, button=0):
     library = []
     if field in ("genre", "label") and kind in ("movie", "tvshow"):
         library = tags.library_names(kind, field, kodi.call(*tags.library_call(kind, field)))
-    suggestions = tags.merged(load_recent().get(field, []), library, current)
+    suggestions = tags.merged(load_recent().get(field, []), library, current)[:tags.SUGGESTIONS]
     with TAGS_LOCK:
         TAGS.update(mode=mode, kind=kind, id=ident, field=field, button=button, tags=list(current), original=list(current), suggestions=suggestions, saving=False)
     kodi.home().setProperty("lm.tags.title", tag_title(field))
@@ -272,9 +271,9 @@ def tag_add(_=""):
 
 
 def tag_chip(name):
-    """The name on the chip, not its place: Kodi draws the new labels up to a second after the list has changed."""
+    """The name on the chip, not its place: for up to a second after the sheet has opened Kodi may still draw the names of the one before."""
     if name in TAGS["suggestions"]:
-        change_tags(tags.added, name)
+        change_tags(tags.toggled, name)
 
 
 def tag_remove(name):

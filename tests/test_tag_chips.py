@@ -1,9 +1,10 @@
-"""A press on a chip of a tag list means the name that is drawn on it. Kodi hides and shows the items of such a list at once but reads their labels anew only
+"""The chips of a tag list keep their places while the sheet is open, and a press on a chip or a row means the name that is drawn on it. Kodi hides and shows the items of such a list at once but reads their labels anew only
 about once a second (StaticProvider.cpp), and Container(n).ListItem.Label gives the label that is drawn, not the property it comes from."""
 import re
 import threading
 
 import pytest
+from kodi_walk import Walk, decided
 from test_cut_rows import rows_of
 from test_edit_unsaved import editor  # noqa: F401
 from test_kodi_skin_calls import arrives
@@ -32,6 +33,9 @@ class List:
 
     def seen(self):
         return [label for (name, _), label in zip(self.items, self.drawn) if self.properties.getProperty(name)]
+
+    def chosen(self):
+        return [label for (name, _), label in zip(self.items, self.drawn) if self.properties.getProperty(name.replace(".label", ".chosen"))]
 
     def said(self, info, place):
         if info == f"Container({self.number}).ListItem.Label":
@@ -68,7 +72,6 @@ def sheet(editor, skin_built, monkeypatch):  # noqa: F811
 def test_two_quick_presses_add_the_two_names_that_were_pressed(sheet):
     sheet.open()
     sheet.press(CHIPS, "Action")
-    assert sheet.lists[CHIPS].seen() == ["Action", "Comedy", "Drama"], "the labels are still the old ones"
     sheet.press(CHIPS, "Comedy")
     assert sheet.tags() == ["Action", "Comedy"]
     sheet.edit.tags_save()
@@ -82,21 +85,62 @@ def test_two_quick_presses_remove_the_two_names_that_were_pressed(sheet):
     assert sheet.tags() == ["Drama", "Horror"]
 
 
-@pytest.mark.parametrize("number, current, left", [(CHIPS, [], ["Action"]), (ROWS, SUGGESTED, ["Comedy", "Drama", "Horror"])])
-def test_a_second_press_on_the_same_name_changes_nothing_more(sheet, number, current, left):
-    sheet.open(current=current)
-    sheet.press(number, "Action")
-    sheet.press(number, "Action")
-    assert sheet.tags() == left
+def test_no_chip_changes_its_place_or_name_while_the_sheet_is_open(sheet):
+    many = [f"Name {number}" for number in range(20)]
+    sheet.open(many, ["Drama"])
+    first = [sheet.props.getProperty(f"lm.tagchip.{at}.label") for at in range(20)]
+    assert first == many[:12] + [""] * 8
+    sheet.typed = "Western"
+    for act in (lambda: sheet.press(CHIPS, "Name 0"), lambda: sheet.press(CHIPS, "Name 5"), lambda: sheet.press(CHIPS, "Name 0"), lambda: sheet.press(ROWS, "Drama"), sheet.edit.tag_add):
+        act()
+        assert [sheet.props.getProperty(f"lm.tagchip.{at}.label") for at in range(20)] == first
+    assert sheet.tags() == ["Name 5", "Western"]
 
 
-def test_a_press_after_the_labels_were_read_again_means_the_new_ones(sheet):
+def test_a_press_on_a_chip_chooses_it_and_the_next_one_takes_it_away(sheet):
+    sheet.open(current=["Kubrick"])
+    assert sheet.lists[CHIPS].chosen() == []
+    sheet.press(CHIPS, "Action")
+    assert sheet.tags() == ["Kubrick", "Action"] and sheet.lists[CHIPS].chosen() == ["Action"]
+    sheet.press(CHIPS, "Action")
+    assert sheet.tags() == ["Kubrick"] and sheet.lists[CHIPS].chosen() == []
+
+
+def test_a_second_press_on_the_same_row_changes_nothing_more(sheet):
+    sheet.open(current=SUGGESTED)
+    sheet.press(ROWS, "Action")
+    sheet.press(ROWS, "Action")
+    assert sheet.tags() == ["Comedy", "Drama", "Horror"]
+
+
+def test_the_mark_of_a_chip_follows_the_list(sheet):
+    """Names are the same without regard to case, as when one is typed."""
     sheet.open()
     sheet.press(CHIPS, "Action")
-    sheet.lists[CHIPS].read_labels()
-    assert sheet.lists[CHIPS].seen() == ["Comedy", "Drama", "Horror"]
+    sheet.typed = "comedy"
+    sheet.edit.tag_add()
+    assert sheet.tags() == ["Action", "comedy"] and sheet.lists[CHIPS].chosen() == ["Action", "Comedy"]
+    sheet.lists[ROWS].read_labels()
+    sheet.press(ROWS, "Action")
+    assert sheet.lists[CHIPS].chosen() == ["Comedy"]
     sheet.press(CHIPS, "Comedy")
-    assert sheet.tags() == ["Action", "Comedy"]
+    assert sheet.tags() == [] and sheet.lists[CHIPS].chosen() == []
+
+
+@pytest.mark.parametrize("look, rest, ink", [("item", "lm_surfaceHigh", "lm_text"), ("focused", "$VAR[LM_FocusFill]", "$VAR[LM_FocusInk]")])
+@pytest.mark.parametrize("place", [0, 5, 11])
+def test_a_chosen_chip_shows_a_check_at_once(skin_built, look, rest, ink, place):
+    """Kodi asks a condition for every picture, but reads the properties of an item only once a second."""
+    layout = window(skin_built, "Custom_1142_LexMediaSheet.xml").find(f".//control[@id='{CHIPS}']/{look}layout")
+    items = window(skin_built, "Custom_1142_LexMediaSheet.xml").findall(f".//control[@id='{CHIPS}']/content/item")
+    assert [item.findtext("property[@name='at']") for item in items] == [f"chip{number}" for number in range(12)]
+
+    def shown(*chosen):
+        known = {"true", f"String.IsEqual(ListItem.Property(at),chip{place})", *(f"String.IsEmpty(Window(home).Property(lm.tagchip.{at}.chosen))" for at in range(12) if at not in chosen)}
+        return [(re.sub(r"\$VAR\[LM_Profile_(\w+)\]", r"lm_\1", one.find("texture").get("colordiffuse")), one.findtext("texture").split("/")[-1])
+                for one in layout.findall("control[@type='image']") if decided(one.findtext("visible") or "true", known.__contains__)]
+    assert shown() == shown((place + 1) % 12) == [(rest, "box16.png"), (ink, "Add.png")]
+    assert shown(place) == [("lm_accentRest" if look == "item" else rest, "box16.png"), (ink, "Check.png")]
 
 
 def test_a_row_that_has_no_name_yet_does_nothing(sheet):
@@ -131,11 +175,36 @@ def test_every_name_can_be_added_and_removed(sheet, name):
     assert sheet.tags() == ["First"]
 
 
-def test_the_window_alone_gives_the_focus_to_add(sheet):
-    """The helper comes later, when the viewer may have gone on."""
+ADD, SAVE = "851", "855"
+
+
+@pytest.mark.parametrize("lists", [(CHIPS, ROWS), (CHIPS,), (ROWS,), ()])
+def test_up_and_down_lead_through_all_that_the_sheet_shows(skin_built, lists):
+    names = {CHIPS: "lm.tagchip.0.label", ROWS: "lm.tagrow.0.label"}
+    walk = Walk(skin_built, "Custom_1142_LexMediaSheet.xml", {"lm.sheet": "tags", **{names[one]: "Drama" for one in lists}})
+    way = [ADD, *lists, SAVE]
+    for tag, places in (("ondown", way), ("onup", way[::-1])):
+        walk.point(places[0])
+        assert [places[0], *(walk.key(tag).at for _ in places[1:])] == places
+
+
+def test_a_row_looks_focused_only_while_the_list_has_the_focus(skin_built):
+    """Kodi draws the row a list was left on with its layout for the focus, wherever the focus is."""
+    walk = Walk(skin_built, "Custom_1142_LexMediaSheet.xml", {"lm.sheet": "tags", "lm.tagchip.0.label": "Drama", "lm.tagrow.0.label": "Drama"})
+    row = walk.one(ROWS).find("focusedlayout")
+
+    def colours(focus):
+        walk.point(focus)
+        return {walk.value(one.findtext("textcolor") or one.find("texture").get("colordiffuse")) for one in row.findall("control") if walk.holds(one.findtext("visible"))}
+    assert colours(ROWS) == {walk.value("$VAR[LM_FocusFill]"), walk.value("$VAR[LM_FocusInk]")}
+    assert colours(CHIPS) == colours(ADD) == {walk.value("$VAR[LM_Profile_text]")}
+
+
+def test_only_the_cross_of_a_row_gives_the_focus_to_add_and_the_window_does_it(sheet):
+    """The helper comes later, when the viewer may have gone on. A chip keeps the focus, for the next one is beside it."""
     sheet.open(current=["Drama"])
-    for number, name in ((CHIPS, "Action"), (ROWS, "Drama")):
-        assert {ways[-1] for _, ways in sheet.lists[number].items} == {"SetFocus(851)"}
+    for number, name, ways in ((CHIPS, "Action", 1), (ROWS, "Drama", 2)):
+        assert {tuple(way for way in all_ways if not way.startswith("NotifyAll(")) for _, all_ways in sheet.lists[number].items} == {("SetFocus(851)",) * (ways - 1)}
         sheet.press(number, name)
     assert sheet.done == []
 
@@ -160,14 +229,14 @@ def while_drawn(sheet, monkeypatch):
     return act
 
 
-@pytest.mark.parametrize("number, current, chips, rows", [(CHIPS, [], ["Drama", "Horror"], ["Action", "Comedy"]), (ROWS, SUGGESTED, [], ["Drama", "Horror"])])
+@pytest.mark.parametrize("number, current, chips, rows", [(CHIPS, [], ["Action", "Comedy"], ["Action", "Comedy"]), (ROWS, SUGGESTED, [], ["Drama", "Horror"])])
 def test_two_presses_that_come_at_once_are_both_shown(sheet, while_drawn, number, current, chips, rows):
     sheet.open([] if current else SUGGESTED, current)
     while_drawn(lambda: sheet.press(number, "Action"), lambda: sheet.press(number, "Comedy"))
     for shown in sheet.lists.values():
         shown.read_labels()
     assert sheet.lists[ROWS].seen() == sheet.tags() == rows
-    assert sheet.lists[CHIPS].seen() == chips
+    assert sheet.lists[CHIPS].chosen() == chips
 
 
 def test_a_press_while_the_list_changes_is_not_lost(sheet, monkeypatch):

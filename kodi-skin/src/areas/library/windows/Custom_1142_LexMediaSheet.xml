@@ -408,8 +408,8 @@
 						<texturenofocus/>
 						<label>$LOCALIZE[31298]</label>
 						<onup>noop</onup>
-						<ondown condition="!String.IsEmpty(Window(home).Property(lm.tagchip.0.label))">SetFocus(852,0,absolute)</ondown>
-						<ondown condition="!String.IsEmpty(Window(home).Property(lm.tagrow.0.label))">SetFocus(853,0,absolute)</ondown>
+						<ondown condition="!String.IsEmpty(Window(home).Property(lm.tagchip.0.label))">852</ondown>
+						<ondown condition="!String.IsEmpty(Window(home).Property(lm.tagrow.0.label))">853</ondown>
 						<ondown>855</ondown>
 						<onleft>noop</onleft>
 						<onright>noop</onright>
@@ -434,24 +434,28 @@
 					<scrolltime tween="cubic" easing="out">200</scrolltime>
 					<visible>!String.IsEmpty(Window(home).Property(lm.tagchip.0.label))</visible>
 					<onup>851</onup>
-					<ondown condition="!String.IsEmpty(Window(home).Property(lm.tagrow.0.label))">SetFocus(853,0,absolute)</ondown>
+					<ondown condition="!String.IsEmpty(Window(home).Property(lm.tagrow.0.label))">853</ondown>
 					<ondown>855</ondown>
 					<onleft>noop</onleft>
 					<onright>noop</onright>
 					<repeat look="'item','focused'">
 					<[[look]]layout width="{{220}}" height="{{40}}">
+						<repeat c,icon,fill="('!','Add','lm_surfaceHigh'),('','Check','lm_accentRest')">
 						<control type="image">
 							<width>{{212}}</width>
 							<height>{{32}}</height>
-							<texture border="{{16}}" colordiffuse="[[ 'lm_surfaceHigh' if look == 'item' else '$VAR[LM_FocusFill]' ]]">lexmedia/xml/box16.png</texture>
+							<texture border="{{16}}" colordiffuse="[[ fill if look == 'item' else '$VAR[LM_FocusFill]' ]]">lexmedia/xml/box16.png</texture>
+							<visible>[[c]][$EXP[lm_chip_chosen]]</visible>
 						</control>
 						<control type="image">
 							<left>{{10}}</left>
 							<top>{{7}}</top>
 							<width>{{18}}</width>
 							<height>{{18}}</height>
-							<texture colordiffuse="[[ 'lm_text' if look == 'item' else '$VAR[LM_FocusInk]' ]]">lexmedia/icons/Add.png</texture>
+							<texture colordiffuse="[[ 'lm_text' if look == 'item' else '$VAR[LM_FocusInk]' ]]">lexmedia/icons/[[icon]].png</texture>
+							<visible>[[c]][$EXP[lm_chip_chosen]]</visible>
 						</control>
+						</repeat>
 						<control type="label">
 							<left>{{34}}</left>
 							<width>{{166}}</width>
@@ -467,9 +471,9 @@
 						<repeat n="0..11">
 						<item>
 							<label>$INFO[Window(home).Property(lm.tagchip.[[n]].label)]</label>
+							<property name="at">chip[[n]]</property>
 							<visible>!String.IsEmpty(Window(home).Property(lm.tagchip.[[n]].label))</visible>
 							<onclick>LexMedia(tag_chip,$INFO[Container(852).ListItem.Label])</onclick>
-							<onclick>SetFocus(851)</onclick>
 						</item>
 						</repeat>
 					</content>
@@ -485,7 +489,7 @@
 						<orientation>vertical</orientation>
 						<scrolltime tween="cubic" easing="out">200</scrolltime>
 						<visible>!String.IsEmpty(Window(home).Property(lm.tagrow.0.label))</visible>
-						<onup condition="!String.IsEmpty(Window(home).Property(lm.tagchip.0.label))">SetFocus(852,0,absolute)</onup>
+						<onup condition="!String.IsEmpty(Window(home).Property(lm.tagchip.0.label))">852</onup>
 						<onup>851</onup>
 						<ondown>855</ondown>
 						<onleft>noop</onleft>
@@ -497,6 +501,7 @@
 								<width>{{432}}</width>
 								<height>{{48}}</height>
 								<texture border="{{12}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/box12.png</texture>
+								<visible>Control.HasFocus(853)</visible>
 							</control>
 							</repeat>
 							<control type="label">
@@ -505,7 +510,7 @@
 								<height>{{48}}</height>
 								<aligny>center</aligny>
 								<font>lm_body</font>
-								<textcolor>[[ 'lm_text' if look == 'item' else '$VAR[LM_FocusInk]' ]]</textcolor>
+								<textcolor>[[ 'lm_text' if look == 'item' else '$VAR[LM_TagRowInk]' ]]</textcolor>
 								<label>$INFO[ListItem.Label]</label>
 							</control>
 							<control type="image">
@@ -513,7 +518,7 @@
 								<top>{{12}}</top>
 								<width>{{24}}</width>
 								<height>{{24}}</height>
-								<texture colordiffuse="[[ 'lm_text' if look == 'item' else '$VAR[LM_FocusInk]' ]]">lexmedia/icons/Close.png</texture>
+								<texture colordiffuse="[[ 'lm_text' if look == 'item' else '$VAR[LM_TagRowInk]' ]]">lexmedia/icons/Close.png</texture>
 							</control>
 						</[[look]]layout>
 						</repeat>
@@ -560,8 +565,8 @@
 						<texturefocus/>
 						<texturenofocus/>
 						<label>$LOCALIZE[[[label]]]</label>
-						<onup condition="!String.IsEmpty(Window(home).Property(lm.tagrow.0.label))">SetFocus(853,0,absolute)</onup>
-						<onup condition="!String.IsEmpty(Window(home).Property(lm.tagchip.0.label))">SetFocus(852,0,absolute)</onup>
+						<onup condition="!String.IsEmpty(Window(home).Property(lm.tagrow.0.label))">853</onup>
+						<onup condition="!String.IsEmpty(Window(home).Property(lm.tagchip.0.label))">852</onup>
 						<onup>851</onup>
 						<ondown>noop</ondown>
 						<onleft>[[ 'noop' if id == 854 else right ]]</onleft>
