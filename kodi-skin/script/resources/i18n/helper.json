@@ -4428,6 +4428,8 @@
     "delete_episode_title": "Delete episode file permanently?",
     "delete_movie": "Delete movie",
     "delete_episode": "Delete episode",
+    "delete_file": "This file will be deleted:",
+    "delete_others": "The movie has other versions. All of them leave the library, with your rating. Their files stay on the disk:",
     "deleted": "File deleted",
     "delete_failed": "Couldn't delete file",
     "units": [
@@ -4483,6 +4485,8 @@
     "delete_episode_title": "Удалить файл эпизода безвозвратно?",
     "delete_movie": "Удалить фильм",
     "delete_episode": "Удалить эпизод",
+    "delete_file": "Удалится файл:",
+    "delete_others": "У фильма есть другие версии. Из медиатеки пропадут все, вместе с оценкой. Их файлы останутся на диске:",
     "deleted": "Файл удалён",
     "delete_failed": "Не удалось удалить файл",
     "units": [
@@ -4538,6 +4542,8 @@
     "delete_episode_title": "Epizod faylı həmişəlik silinsin?",
     "delete_movie": "Filmi sil",
     "delete_episode": "Epizodu sil",
+    "delete_file": "Bu fayl silinəcək:",
+    "delete_others": "Filmin başqa versiyaları da var. Hamısı qiymətlə birlikdə kitabxanadan çıxarılacaq. Onların faylları diskdə qalacaq:",
     "deleted": "Fayl silindi",
     "delete_failed": "Fayl silinmədi",
     "units": [
@@ -4593,6 +4599,8 @@
     "delete_episode_title": "Да се изтрие ли окончателно файлът на епизода?",
     "delete_movie": "Изтриване на филм",
     "delete_episode": "Изтриване на епизод",
+    "delete_file": "Ще бъде изтрит файлът:",
+    "delete_others": "Филмът има и други версии. Всички те ще бъдат премахнати от библиотеката заедно с оценката. Файловете им ще останат на диска:",
     "deleted": "Файлът е изтрит",
     "delete_failed": "Файлът не можа да бъде изтрит",
     "units": [
@@ -4648,6 +4656,8 @@
     "delete_episode_title": "Trvale odstranit soubor epizody?",
     "delete_movie": "Odstranit film",
     "delete_episode": "Odstranit epizodu",
+    "delete_file": "Odstraní se soubor:",
+    "delete_others": "Film má i další verze. Z knihovny zmizí všechny, i s hodnocením. Jejich soubory zůstanou na disku:",
     "deleted": "Soubor odstraněn",
     "delete_failed": "Soubor se nepodařilo odstranit",
     "units": [
@@ -4703,6 +4713,8 @@
     "delete_episode_title": "Slet episodefilen permanent?",
     "delete_movie": "Slet film",
     "delete_episode": "Slet episode",
+    "delete_file": "Denne fil slettes:",
+    "delete_others": "Filmen har andre versioner. De fjernes alle fra biblioteket sammen med din vurdering. Deres filer bliver på disken:",
     "deleted": "Fil slettet",
     "delete_failed": "Filen kunne ikke slettes",
     "units": [
@@ -4758,6 +4770,8 @@
     "delete_episode_title": "Episodendatei endgültig löschen?",
     "delete_movie": "Film löschen",
     "delete_episode": "Episode löschen",
+    "delete_file": "Diese Datei wird gelöscht:",
+    "delete_others": "Der Film hat weitere Versionen. Alle werden samt Bewertung aus der Bibliothek entfernt. Ihre Dateien bleiben auf der Festplatte:",
     "deleted": "Datei gelöscht",
     "delete_failed": "Datei konnte nicht gelöscht werden",
     "units": [
@@ -4813,6 +4827,8 @@
     "delete_episode_title": "¿Eliminar permanentemente el archivo del episodio?",
     "delete_movie": "Eliminar película",
     "delete_episode": "Eliminar episodio",
+    "delete_file": "Se eliminará este archivo:",
+    "delete_others": "La película tiene otras versiones. Todas se quitarán de la biblioteca, junto con la valoración. Sus archivos seguirán en el disco:",
     "deleted": "Archivo eliminado",
     "delete_failed": "No se pudo eliminar el archivo",
     "units": [
@@ -4868,6 +4884,8 @@
     "delete_episode_title": "Supprimer définitivement le fichier de l’épisode ?",
     "delete_movie": "Supprimer le film",
     "delete_episode": "Supprimer l’épisode",
+    "delete_file": "Ce fichier sera supprimé :",
+    "delete_others": "Le film a d’autres versions. Elles seront toutes retirées de la médiathèque, avec la note. Leurs fichiers resteront sur le disque :",
     "deleted": "Fichier supprimé",
     "delete_failed": "Impossible de supprimer le fichier",
     "units": [
@@ -4923,6 +4941,8 @@
     "delete_episode_title": "Végleg törlöd az epizódfájlt?",
     "delete_movie": "Film törlése",
     "delete_episode": "Epizód törlése",
+    "delete_file": "Ez a fájl törlődik:",
+    "delete_others": "A filmnek más verziói is vannak. Az értékeléssel együtt mind kikerül a médiatárból. A fájljaik a lemezen maradnak:",
     "deleted": "Fájl törölve",
     "delete_failed": "A fájl törlése sikertelen",
     "units": [
@@ -4978,6 +4998,8 @@
     "delete_episode_title": "Eliminare definitivamente il file dell’episodio?",
     "delete_movie": "Elimina film",
     "delete_episode": "Elimina episodio",
+    "delete_file": "Verrà eliminato questo file:",
+    "delete_others": "Il film ha altre versioni. Verranno rimosse tutte dalla libreria, insieme al voto. I loro file resteranno sul disco:",
     "deleted": "File eliminato",
     "delete_failed": "Impossibile eliminare il file",
     "units": [
@@ -5033,6 +5055,8 @@
     "delete_episode_title": "エピソードのファイルを完全に削除しますか？",
     "delete_movie": "映画を削除",
     "delete_episode": "エピソードを削除",
+    "delete_file": "次のファイルを削除します：",
+    "delete_others": "この映画には他のバージョンがあります。すべてのバージョンが評価とともにライブラリから削除されます。他のバージョンのファイルはディスクに残ります：",
     "deleted": "ファイルを削除しました",
     "delete_failed": "ファイルを削除できませんでした",
     "units": [
@@ -5088,6 +5112,8 @@
     "delete_episode_title": "Бөлім файлы біржола жойылсын ба?",
     "delete_movie": "Фильмді жою",
     "delete_episode": "Бөлімді жою",
+    "delete_file": "Мына файл жойылады:",
+    "delete_others": "Фильмнің басқа нұсқалары бар. Олардың бәрі бағамен бірге кітапханадан шығарылады. Файлдары дискіде қалады:",
     "deleted": "Файл жойылды",
     "delete_failed": "Файлды жою мүмкін болмады",
     "units": [
@@ -5143,6 +5169,8 @@
     "delete_episode_title": "에피소드 파일을 영구 삭제할까요?",
     "delete_movie": "영화 삭제",
     "delete_episode": "에피소드 삭제",
+    "delete_file": "다음 파일이 삭제됩니다:",
+    "delete_others": "이 영화에는 다른 버전이 있습니다. 모든 버전이 평점과 함께 라이브러리에서 제거됩니다. 다른 버전의 파일은 디스크에 남습니다:",
     "deleted": "파일 삭제됨",
     "delete_failed": "파일을 삭제할 수 없습니다",
     "units": [
@@ -5198,6 +5226,8 @@
     "delete_episode_title": "Slette episodefilen permanent?",
     "delete_movie": "Slett film",
     "delete_episode": "Slett episode",
+    "delete_file": "Denne filen slettes:",
+    "delete_others": "Filmen har andre versjoner. Alle fjernes fra biblioteket sammen med vurderingen din. Filene deres blir værende på disken:",
     "deleted": "Fil slettet",
     "delete_failed": "Kunne ikke slette filen",
     "units": [
@@ -5253,6 +5283,8 @@
     "delete_episode_title": "Afleveringsbestand definitief verwijderen?",
     "delete_movie": "Film verwijderen",
     "delete_episode": "Aflevering verwijderen",
+    "delete_file": "Dit bestand wordt verwijderd:",
+    "delete_others": "De film heeft andere versies. Ze verdwijnen allemaal uit de bibliotheek, samen met de beoordeling. Hun bestanden blijven op de schijf staan:",
     "deleted": "Bestand verwijderd",
     "delete_failed": "Bestand kon niet worden verwijderd",
     "units": [
@@ -5308,6 +5340,8 @@
     "delete_episode_title": "Trwale usunąć plik odcinka?",
     "delete_movie": "Usuń film",
     "delete_episode": "Usuń odcinek",
+    "delete_file": "Ten plik zostanie usunięty:",
+    "delete_others": "Film ma inne wersje. Wszystkie znikną z biblioteki razem z oceną. Ich pliki pozostaną na dysku:",
     "deleted": "Usunięto plik",
     "delete_failed": "Nie udało się usunąć pliku",
     "units": [
@@ -5363,6 +5397,8 @@
     "delete_episode_title": "Excluir permanentemente o arquivo do episódio?",
     "delete_movie": "Excluir filme",
     "delete_episode": "Excluir episódio",
+    "delete_file": "Este arquivo será excluído:",
+    "delete_others": "O filme tem outras versões. Todas sairão da biblioteca, junto com a avaliação. Os arquivos delas continuarão no disco:",
     "deleted": "Arquivo excluído",
     "delete_failed": "Não foi possível excluir o arquivo",
     "units": [
@@ -5418,6 +5454,8 @@
     "delete_episode_title": "Eliminar definitivamente o ficheiro do episódio?",
     "delete_movie": "Eliminar filme",
     "delete_episode": "Eliminar episódio",
+    "delete_file": "Este ficheiro será eliminado:",
+    "delete_others": "O filme tem outras versões. Todas sairão da biblioteca, juntamente com a classificação. Os ficheiros delas continuarão no disco:",
     "deleted": "Ficheiro eliminado",
     "delete_failed": "Não foi possível eliminar o ficheiro",
     "units": [
@@ -5473,6 +5511,8 @@
     "delete_episode_title": "Ta bort avsnittsfilen permanent?",
     "delete_movie": "Ta bort film",
     "delete_episode": "Ta bort avsnitt",
+    "delete_file": "Den här filen tas bort:",
+    "delete_others": "Filmen har andra versioner. Alla försvinner från biblioteket tillsammans med betyget. Deras filer blir kvar på disken:",
     "deleted": "Filen togs bort",
     "delete_failed": "Det gick inte att ta bort filen",
     "units": [
@@ -5528,6 +5568,8 @@
     "delete_episode_title": "Bölüm dosyası kalıcı olarak silinsin mi?",
     "delete_movie": "Filmi sil",
     "delete_episode": "Bölümü sil",
+    "delete_file": "Şu dosya silinecek:",
+    "delete_others": "Filmin başka sürümleri de var. Hepsi puanla birlikte kitaplıktan kaldırılacak. Onların dosyaları diskte kalacak:",
     "deleted": "Dosya silindi",
     "delete_failed": "Dosya silinemedi",
     "units": [
@@ -5583,6 +5625,8 @@
     "delete_episode_title": "Qism fayli butunlay o‘chirilsinmi?",
     "delete_movie": "Filmni o‘chirish",
     "delete_episode": "Qismni o‘chirish",
+    "delete_file": "Quyidagi fayl o‘chiriladi:",
+    "delete_others": "Filmning boshqa versiyalari ham bor. Ularning hammasi baho bilan birga kutubxonadan olib tashlanadi. Ularning fayllari diskda qoladi:",
     "deleted": "Fayl o‘chirildi",
     "delete_failed": "Faylni o‘chirib bo‘lmadi",
     "units": [
@@ -5638,6 +5682,8 @@
     "delete_episode_title": "永久删除此集文件？",
     "delete_movie": "删除电影",
     "delete_episode": "删除此集",
+    "delete_file": "将删除此文件：",
+    "delete_others": "这部电影还有其他版本。所有版本都会连同评分一起从媒体库中移除。其他版本的文件会保留在磁盘上：",
     "deleted": "文件已删除",
     "delete_failed": "无法删除文件",
     "units": [
@@ -5693,6 +5739,8 @@
     "delete_episode_title": "永久刪除此集檔案？",
     "delete_movie": "刪除電影",
     "delete_episode": "刪除此集",
+    "delete_file": "將刪除此檔案：",
+    "delete_others": "這部電影還有其他版本。所有版本都會連同評分一起從媒體庫中移除。其他版本的檔案會保留在磁碟上：",
     "deleted": "檔案已刪除",
     "delete_failed": "無法刪除檔案",
     "units": [

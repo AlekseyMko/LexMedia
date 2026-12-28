@@ -100,6 +100,92 @@ def test_nothing_is_deleted_when_kodi_does_not_say_what_the_file_holds(area):
     assert not removed(area)
 
 
+FILM, OTHER_CUT = "/films/Dusk/Dusk.mkv", "/films/Dusk/Dusk directors cut.mkv"
+
+
+def delete_film(area, *answers):
+    """`answers` are what Kodi says of the versions of the film, each time it is asked."""
+    told = iter(answers)
+
+    def call(method, params):
+        if method == "Files.GetDirectory":
+            assert params["directory"] == "videodb://movies/videoversions/0/?mediaid=12"
+            return next(told)
+        return {"value": True} if method == "Settings.GetSettingValue" else "OK"
+    area.kodi.call.side_effect = call
+    area.delete_item("movie", 12, {"file": FILM, "title": "Dusk"}, area.menu.texts("en"))
+    return any(args[0] == "VideoLibrary.RemoveMovie" for args, _ in area.kodi.call.call_args_list)
+
+
+def files(*paths):
+    return {"files": [{"file": path} for path in paths]}
+
+
+def questions(area):
+    return [asked.args for asked in area.xbmcgui.Dialog().yesno.call_args_list]
+
+
+def of_one(area):
+    return area.menu.texts("en")["delete_movie_title"], "Dusk.mkv\n/films/Dusk"
+
+
+def of_more(area, *others):
+    say = area.menu.texts("en")
+    return say["delete_movie"], "\n".join([say["delete_file"], "Dusk.mkv", "/films/Dusk", "", say["delete_others"], *others])
+
+
+def test_a_film_with_one_version_is_deleted_as_ever(area):
+    assert delete_film(area, files(FILM), files(FILM))
+    area.xbmcvfs.delete.assert_called_once_with(FILM)
+    assert questions(area) == [of_one(area)]
+
+
+def test_the_question_names_what_leaves_the_library_with_the_file(area):
+    old = "/films/Dusk/Dusk old.mkv"
+    assert delete_film(area, files(old, OTHER_CUT, FILM), files(FILM, OTHER_CUT, old))
+    area.xbmcvfs.delete.assert_called_once_with(FILM)
+    assert questions(area) == [of_more(area, "Dusk directors cut.mkv", "Dusk old.mkv")]
+
+
+def test_a_film_with_more_versions_stays_after_cancel(area):
+    area.xbmcgui.Dialog().yesno.return_value = False
+    assert not delete_film(area, files(FILM, OTHER_CUT))
+    area.xbmcvfs.delete.assert_not_called()
+    area.playlist_notice.assert_not_called()
+
+
+@pytest.mark.parametrize("sure", [True, False])
+def test_the_question_comes_again_when_the_versions_changed_under_it(area, sure):
+    area.xbmcgui.Dialog().yesno.side_effect = [True, sure]
+    assert delete_film(area, files(FILM), files(FILM, OTHER_CUT), files(FILM, OTHER_CUT)) is sure
+    assert area.xbmcvfs.delete.called is sure
+    assert questions(area) == [of_one(area), of_more(area, "Dusk directors cut.mkv")]
+
+
+@pytest.mark.parametrize("path, others, told", [
+    ("/films/Dusk/HD/Dusk.mkv", ["/films/Dusk/4K/Dusk.mkv"], ["4K/Dusk.mkv"]),
+    ("/films/Dusk/Dusk.mkv", ["/films/Dusk 4K/BDMV/index.bdmv", "/films/Dusk HD/BDMV/index.bdmv"], ["Dusk 4K/BDMV/index.bdmv", "Dusk HD/BDMV/index.bdmv"]),
+    ("/films/Dusk/Dusk.mkv", ["stack:///films/Dusk/Dusk,, old cd1.avi , /films/Dusk/Dusk,, old cd2.avi"], ["Dusk, old cd1.avi"]),
+    (r"C:\Films\Dusk.mkv", [r"C:\Films\Dusk cut.mkv"], ["Dusk cut.mkv"]),
+    (r"C:\Films\Dusk.mkv", [r"D:\Films\Dusk.mkv", "smb://nas/films/Dusk.mkv"], [r"D:\Films\Dusk.mkv", "smb://nas/films/Dusk.mkv"]),
+    ("/films/Dusk.mkv", ["/archive/Dusk.mkv"], ["/archive/Dusk.mkv"]),
+    (r"C:\Films\Dusk.mkv", [r"C:\Archive\Dusk.mkv"], [r"C:\Archive\Dusk.mkv"]),
+    (r"\\nas\films\Dusk.mkv", [r"\\attic\films\Dusk.mkv"], [r"\\attic\films\Dusk.mkv"]),
+    ("/films/Dusk.mkv", ["smb://user:secret@nas/films/Dusk.mkv", "stack://ftp://user:secret@nas/Dusk cd1.avi , ftp://user:secret@nas/Dusk cd2.avi"],
+     ["smb://nas/films/Dusk.mkv", "ftp://nas/Dusk cd1.avi"])])
+def test_versions_are_named_so_that_they_differ(area, path, others, told):
+    assert area.names_beside(path, others) == told
+
+
+@pytest.mark.parametrize("answer", [{}, files(), files(OTHER_CUT), files(OTHER_CUT, "/films/Dusk/Dusk old.mkv")])
+@pytest.mark.parametrize("before", [[], [files(FILM)]])
+def test_a_film_stays_when_kodi_does_not_name_its_file(area, before, answer):
+    assert not delete_film(area, *before, answer)
+    area.xbmcvfs.delete.assert_not_called()
+    assert area.xbmcgui.Dialog().yesno.called is bool(before)
+    area.playlist_notice.assert_called_once_with("Dusk", area.menu.texts("en")["delete_failed"])
+
+
 def test_a_file_of_two_episodes_stands_once_in_a_queue(area, monkeypatch):
     monkeypatch.setattr(area.library, "scoped_episodes", lambda *_, **more: [dict(one) for one in TWO])
     monkeypatch.setattr(area.library_folders, "load", lambda: {})

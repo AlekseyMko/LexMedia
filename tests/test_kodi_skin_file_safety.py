@@ -58,8 +58,8 @@ def test_file_delete_cancel_keeps_file(area, path):
 @pytest.mark.parametrize("permission", [True, False])
 def test_file_delete_rechecks_after_confirmation(area, permission):
     settings = iter([True, permission])
-    area.kodi.call.side_effect = lambda method, _: {"value": next(settings)} if method == "Settings.GetSettingValue" else "OK"
     path = r"C:\Synthetic\movie.mp4"
+    area.kodi.call.side_effect = lambda method, _: {"value": next(settings)} if method == "Settings.GetSettingValue" else {"files": [{"file": path}]} if method == "Files.GetDirectory" else "OK"
     area.delete_item("movie", 12, {"file": path}, area.menu.texts("en"))
     if permission:
         area.xbmcvfs.delete.assert_called_once_with(path)
