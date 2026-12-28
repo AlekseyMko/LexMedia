@@ -1,0 +1,1 @@
+- OK on another song in the queue, and **Play** on a page or in the menu of a song, start a song of a music add-on. Kodi no longer waits behind the busy circle until "Playback failed", with an empty queue.

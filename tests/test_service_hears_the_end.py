@@ -57,6 +57,8 @@ def test_a_stop_at_any_moment_of_the_start_ends_the_helper(kodi, monkeypatch, mo
         """Loading the modules takes a while on a slow device."""
 
         def __getattr__(self, name):
+            if name == "odd_names":
+                return SimpleNamespace(let_in=lambda: None)
             sys.modules["lexmedia"] = loaded
             if moment == "while the modules load":
                 kodi.tell()

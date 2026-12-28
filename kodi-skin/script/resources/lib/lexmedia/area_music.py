@@ -15,7 +15,7 @@ import xbmcgui
 import xbmcvfs
 
 from . import area_library, category_paths, folders, kodi, library_folders, music, music_names, playback, profile_files, queue, same_list, startup, tag_music, tree, video_sleep, wrap
-from .text import natural, quoted
+from .text import as_json, natural, quoted, raw
 
 PLAYER = 0
 QUEUE = 0
@@ -38,6 +38,8 @@ DATA = "special://profile/addon_data/script.lexmedia/"
 BLURS = 40
 PLAY_STEPS = 200
 STATION_STEPS = 40
+LOOKUP_STEPS = 2400  # a minute; Kodi itself gives an add-on all the time it takes
+ADDRESSES = 5  # as many as Kodi follows when an add-on names an address of an add-on
 MARK = "script.lexmedia.queue"  # the sender of the helper's own words among those of Kodi
 TAB, PLAY, LISTEN = 512, 601, 604
 ALL_TRACKS = tag_music.address("tracks")
@@ -85,7 +87,7 @@ def give_focus(control):
     def there():
         if label("System.CurrentControlID") == str(control):
             return True
-        xbmc.executebuiltin(f"SetFocus({control})", True)
+        xbmc.executebuiltin(f"SetFocus({control})")
         return False
     wait_for(there)
 
@@ -102,7 +104,7 @@ def read_json(name):
 
 
 def write_json(name, value):
-    profile_files.replace_contents(data_file(name), json.dumps(value, ensure_ascii=False).encode())
+    profile_files.replace_contents(data_file(name), as_json(json.dumps(value, ensure_ascii=False)))
 
 
 def music_sources():
@@ -862,7 +864,7 @@ def queue_up(files, shuffled=False, source="", first=0, song_ids=None, folder=""
             kodi.call("Player.Stop", {"playerid": PLAYER})
         clear_queue()
         clears, WAITING["ended"] = WAITING["clears"], []
-        place, added = queue.begun(lambda part: kodi.call("Playlist.Add", {"playlistid": QUEUE, "item": part}), queue_size, items, first, FIRST_BATCH)
+        place, added = queue.begun(into_queue, queue_size, items, first, FIRST_BATCH)
         if source:
             remember_source(source, folder, song="" if folder else files[0])
         else:
@@ -888,6 +890,19 @@ def queue_up(files, shuffled=False, source="", first=0, song_ids=None, folder=""
     keep("queue")
 
 
+def into_queue(items, position=None):
+    """At this place, or at the end. JSON-RPC takes no name that is not UTF-8, so such songs go in as Kodi's Python can."""
+    for odd, part in itertools.groupby(items, lambda item: raw(item.get("file", "")) != item.get("file", "")):
+        part = list(part)
+        if odd:
+            put(part, position)
+        else:
+            request = {"playlistid": QUEUE, "item": part}
+            kodi.call(*(("Playlist.Add", request) if position is None else ("Playlist.Insert", {**request, "position": position})))
+        if position is not None:
+            position += len(part)
+
+
 def place_before(late, size):
     """Where the next part of a list goes: before the songs that were added to its end meanwhile, None for the end of the queue. When one of them
     plays, or is the next to play while Kodi looks for the part, the rest follows them: Kodi loses the place of the song that plays when a part goes
@@ -906,11 +921,8 @@ def add_part(items, clears, size, late=()):
     then, they stand in that one and go away again. The songs look the same whether they came before or after it, so what Kodi tells decides. Until it
     tells, nothing is removed: a song too many is better than one of the other music gone. Kodi does not tell of a queue without songs that it empties.
     Then songs of others are a start when music plays, and else a phone has only queued them."""
-    place, request = place_before(late, size), {"playlistid": QUEUE, "item": items}
-    if place is None:
-        kodi.call("Playlist.Add", request)
-    else:
-        kodi.call("Playlist.Insert", {**request, "position": place})
+    place = place_before(late, size)
+    into_queue(items, place)
     now = queue_size()
     if now != size + len(items) or WAITING["clears"] != clears:  # Kodi leaves out a local file that is gone, or has not told of another queue yet
         items = [item for item in items if "songid" in item or "://" in item["file"] or xbmcvfs.exists(item["file"])]
@@ -1067,14 +1079,20 @@ def play_first():
 
 
 def press_row(row, button):
-    """OK on a row of the page, and the focus goes back to `button`."""
+    """OK on a row of the page, and the focus goes back to `button`. While an add-on looks up the address of its song a dialog would get the focus
+    instead of the page, and one address may lead to the next."""
     kodi.call("Player.SetShuffle", {"playerid": PLAYER, "shuffle": False})
     remember_page()
     tell(starting="1")
-    xbmc.executebuiltin(f"SetFocus({ROWS},{row},absolute)", True)
+    xbmc.executebuiltin(f"SetFocus({ROWS},{row},absolute)")
     end_filling()
-    xbmc.executebuiltin("Action(Select)", True)
-    give_focus(button)
+    kodi.run("Action(Select)", LOOKUP_STEPS)
+    for _ in range(ADDRESSES):
+        if not kodi.wait_for(lambda: not dialog_seen(), LOOKUP_STEPS):
+            break
+        give_focus(button)
+        if not dialog_seen():
+            break
     kodi.home().clearProperty("lm.starting")
 
 
@@ -1126,7 +1144,7 @@ def music_view(mode):
     if mode not in TREE_VIEWS:
         return
     button, setting = TREE_VIEWS[mode]
-    xbmc.executebuiltin(setting, True)
+    xbmc.executebuiltin(setting)
     xbmc.executebuiltin("Container.Refresh")
     give_focus(button)
 
@@ -1271,7 +1289,7 @@ def follow_row(path, was, rows):
     """The selection stays on its row when others have come or gone above it, wherever the focus is; of several with this path on the nearest."""
     at = min((number for number, row in enumerate(rows) if row.get("path") == path), key=lambda number: abs(number - was), default=was)
     if at != was and area_library.wait_for(f"Integer.IsEqual(Container({TREE_ROWS}).NumItems,{len(rows)})", area_library.ROWS_TAKEN):
-        xbmc.executebuiltin(f"Control.Move({TREE_ROWS},{at - selected_row()})", True)
+        kodi.run(f"Control.Move({TREE_ROWS},{at - selected_row()})")
 
 
 def music_tree(_=""):
@@ -1516,6 +1534,12 @@ def station_view():
     return ROWS if xbmc.getCondVisibility("Control.IsVisible(51)") else GRID
 
 
+def switch_stations(view):
+    """Whether the stations are shown in this view now."""
+    xbmc.executebuiltin(f"Container.SetViewMode({view})")
+    return wait_for(lambda: station_view() == view)
+
+
 PREVIEW_LOCK = threading.Lock()
 
 
@@ -1554,10 +1578,9 @@ def radio_view(value):
     previous = station_view()
     index = max(0, int(label(f"Container({previous}).CurrentItem") or 1) - 1)
     if previous != target:
-        xbmc.executebuiltin(f"Container.SetViewMode({target})", True)
-        if not wait_for(lambda: station_view() == target):
+        if not switch_stations(target):
             return
-        xbmc.executebuiltin("Skin.SetBool(radio_list)" if target == ROWS else "Skin.Reset(radio_list)", True)
+        xbmc.executebuiltin("Skin.SetBool(radio_list)" if target == ROWS else "Skin.Reset(radio_list)")
     xbmc.executebuiltin(f"SetFocus({target},{index},absolute)")
 
 
@@ -1628,8 +1651,9 @@ def draw_visual(addon):
     wait_for(lambda: not dialog_seen())
     kodi.call("Settings.SetSettingValue", {"setting": VISUAL, "value": addon})
     kodi.save_kodi()
-    for step in ("SetHidden", "SetVisible"):
-        xbmc.executebuiltin(f"Control.{step}({VISUAL_CONTROL})", True)
+    xbmc.executebuiltin(f"Control.SetHidden({VISUAL_CONTROL})")
+    wait_for(lambda: not xbmc.getCondVisibility(f"Control.IsVisible({VISUAL_CONTROL})"))
+    xbmc.executebuiltin(f"Control.SetVisible({VISUAL_CONTROL})")
 
 
 def open_sheet(kind):
@@ -1752,8 +1776,7 @@ def put(songs, position):
     if all(song.get("songid") for song in songs) and (
             len({song["file"] for song in songs}) < len(songs)
             or len(songs) == 1 and (not xbmc.getCondVisibility("Playlist.IsRandom(music)") or shares_file(songs[0]["file"]))):
-        items = [{"songid": song["songid"]} for song in songs]
-        kodi.call(*(("Playlist.Add", {"playlistid": QUEUE, "item": items}) if position is None else ("Playlist.Insert", {"playlistid": QUEUE, "position": position, "item": items})))
+        into_queue([{"songid": song["songid"]} for song in songs], position)
         return
     playlist = xbmc.PlayList(xbmc.PLAYLIST_MUSIC)
     for number, song in enumerate(songs):
@@ -1768,7 +1791,7 @@ def put(songs, position):
                 tag.setDbId(song["songid"], "song")
         if song.get("cover"):
             item.setArt({"thumb": song["cover"]})
-        playlist.add(song["file"], item, -1 if position is None else position + number)
+        playlist.add(raw(song["file"]), item, -1 if position is None else position + number)
 
 
 def park(songs, at, seconds=0, paused=True):
@@ -1795,7 +1818,7 @@ def open_at(songs, at, path, seconds, paused):
             clear_queue()
             if all(song.keys() == {"file"} for song in songs):
                 files, kept = [song["file"] for song in songs], read_session()
-                kodi.call("Playlist.Add", {"playlistid": QUEUE, "item": queue_items(files, kept.numbers if kept and kept.files == files else ())})
+                into_queue(queue_items(files, kept.numbers if kept and kept.files == files else ()))
                 at = found_place(files, at)
                 if at < 0:
                     xbmc.log("script.lexmedia: none of the kept songs is there", xbmc.LOGWARNING)
@@ -2001,7 +2024,7 @@ def queue_remove(button="50"):
         return
     step = min(row, left - 1) - (int(label(f"Container({QUEUE_LIST}).CurrentItem") or 1) - 1)
     if step:
-        xbmc.executebuiltin(f"Control.Move({QUEUE_LIST},{step})", True)
+        xbmc.executebuiltin(f"Control.Move({QUEUE_LIST},{step})")
     if button != str(QUEUE_LIST):
         give_focus(button)
 
@@ -2131,7 +2154,7 @@ def select_row():
         if xbmc.getCondVisibility("Player.HasAudio"):
             kodi.call("Player.SetShuffle", {"playerid": PLAYER, "shuffle": False})
         else:
-            xbmc.executebuiltin("PlayerControl(RandomOff)", True)
+            xbmc.executebuiltin("PlayerControl(RandomOff)")
     if song:
         remember_page(label(f"Container({control}).ListItem.FileNameAndPath"))
         end_filling()
@@ -2168,11 +2191,11 @@ def rearrange(**change):
     field, descending = music.sort_of(label("Skin.String(music_sort)"))
     field, descending = change.get("field", field), change.get("descending", descending)
     order = f"{field},{'desc' if descending else 'asc'}"
-    xbmc.executebuiltin(f'Skin.SetString(music_sort,"{order}")', True)
+    xbmc.executebuiltin(f'Skin.SetString(music_sort,"{order}")')
     later = to_first_page(tag_music.options(label("Container.FolderPath")))
     tracks = label("Container.FolderPath").startswith(tag_music.SONGS)
     if later and tracks:
-        xbmc.executebuiltin(f"SetFocus({ROWS},1,absolute)", True)
+        xbmc.executebuiltin(f"SetFocus({ROWS},1,absolute)")
     xbmc.executebuiltin("Container.Refresh")
     if tracks:
         give_focus(SORT_CHIPS[field])
@@ -2192,7 +2215,7 @@ def radio_sort_apply(value=""):
         return
     view = ROWS if xbmc.getCondVisibility("Skin.HasSetting(radio_list)") else GRID
     if view != station_view():
-        xbmc.executebuiltin(f"Container.SetViewMode({view})", True)
+        switch_stations(view)
     if label("Container.SortMethod") != wanted_name:
         xbmc.executebuiltin(f"Container.SetSortMethod({method})")
         wait_for(lambda: label("Container.SortMethod") == wanted_name)
@@ -2217,9 +2240,9 @@ def music_tab(name):
     path = tag_music.address(name) if name in tag_music.GROUPS else music.ALBUMS
     if name == "playlists":
         area_library.playlists_tab("music")
-        xbmc.executebuiltin("Skin.SetString(music_tab,playlists)", True)
+        xbmc.executebuiltin("Skin.SetString(music_tab,playlists)")
     else:
-        xbmc.executebuiltin("Skin.Reset(music_tab)", True)
+        xbmc.executebuiltin("Skin.Reset(music_tab)")
     if label("Container.FolderPath").rstrip("/") != path:
         to_first_page(tag_music.options(path))
         tell(music_tab_chosen="1")
@@ -2383,7 +2406,7 @@ def select_queue_row():
         if row >= 0:
             resume_waiting(str(row))
             return
-    xbmc.executebuiltin("Action(Select)", True)
+    xbmc.executebuiltin("Action(Select)")
 
 
 def pick(value=""):
@@ -2567,7 +2590,7 @@ def read_last():
 
 def write_last(**last):
     if last != read_last():
-        profile_files.replace_contents(last_file(), json.dumps(last, ensure_ascii=False).encode())
+        profile_files.replace_contents(last_file(), as_json(json.dumps(last, ensure_ascii=False)))
         if kodi.home().getProperty("lm.now.path") == "idle":
             kodi.home().clearProperty("lm.now.path")
     publish_last()
@@ -2680,7 +2703,7 @@ def write_session(kept, before=None):
         profile_files.replace_contents(place_file(), playback.place(kept).encode())
     else:
         kept = kept._replace(queue=uuid.uuid4().hex)
-        profile_files.replace_contents(session_file(), playback.session(kept).encode())
+        profile_files.replace_contents(session_file(), as_json(playback.session(kept)))
     SESSION.update(stamp=session_stamp(), kept=kept)
 
 
@@ -2818,7 +2841,7 @@ def resume_session():
 
 def blur(picture):
     folder = Path(xbmcvfs.translatePath(DATA)) / "blurs"
-    file = folder / f"{hashlib.sha1(picture.encode()).hexdigest()}.png"
+    file = folder / f"{hashlib.sha1(as_json(picture)).hexdigest()}.png"
     if not file.exists():
         try:
             made = music.blurred(kodi.read(picture))

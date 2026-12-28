@@ -519,9 +519,9 @@ def keys_reset(*_):
         if not change_keys(bound={}, player_arrows="", **dict.fromkeys(own_keys.SWITCHES, False)):
             return
         for name in shortcuts.ACTIONS:
-            xbmc.executebuiltin(f"Skin.Reset(key_{name})", True)
+            mirror(f"key_{name}", "")
             for other in languages.CODES[1:]:
-                xbmc.executebuiltin(f"Skin.Reset(key_{name}_{languages.slug(other)})", True)
+                mirror(f"key_{name}_{languages.slug(other)}", "")
 
 
 def manage_libraries(_=""):

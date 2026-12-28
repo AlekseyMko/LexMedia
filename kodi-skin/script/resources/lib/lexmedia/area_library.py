@@ -10,7 +10,7 @@ import threading
 import time
 import uuid
 from pathlib import Path
-from urllib.parse import quote, unquote, urlencode
+from urllib.parse import urlencode
 
 import xbmc
 import xbmcgui
@@ -19,7 +19,7 @@ import xbmcvfs
 from . import area_home, category_paths, continue_watching, folders, kodi, library, library_folders, menu, music, music_names, panel, playlists, queue, search, tag_music, titles, tree, video_scan, wrap
 from .category_paths import file_folder, file_name, first_file, normalized_path
 from .profile_files import replace_contents
-from .text import natural, quoted, without_prefix
+from .text import from_address, in_address, natural, quoted, raw, without_prefix
 
 PAGE, SEARCH, LIBRARY = 1141, 1107, 1140
 DATA = "special://profile/addon_data/script.lexmedia/"
@@ -169,7 +169,7 @@ def opened(name=""):
         return
     bring_tab()
     put("lettered", "")
-    xbmc.executebuiltin("SetFocus(60,0,absolute)", True)
+    xbmc.executebuiltin("SetFocus(60,0,absolute)")
     xbmc.executebuiltin("SetFocus(301)")
     fill_tab()
 
@@ -438,6 +438,7 @@ ALL_TITLES = {"movie": ("VideoLibrary.GetMovies", "movies"), "tvshow": ("VideoLi
 ONE_FOR_ALL = 20
 UNWATCHED, WATCHED = "4", "5"  # Kodi's numbers of the overlay of an item
 FOLDER_STEPS = 200
+LIST_STEPS = 400  # the list below may be that of an add-on
 FOLDER_LOCK = threading.Lock()
 
 
@@ -446,7 +447,7 @@ def enter_folder(at="", name="", source="", page=1):
     put("folder.name", name)
     put("folder.source", source)
     put_page(page)
-    put("folder.at", quote(at, safe=""))
+    put("folder.at", in_address(at))
 
 
 def put_page(page):
@@ -502,7 +503,7 @@ def folder_tiles(options):
     node = held.nearest(wanted)
     tiles, page, more = tag_music.paged(held.tiles(node), number(options.get("page")) or 1, TILES)
     items = tile_items(name, held, tiles)
-    if folder_asked(name, quote(asked, safe=""), options.get("page", ""), options.get("stamp", "")) == folder_wanted():
+    if folder_asked(name, in_address(asked), options.get("page", ""), options.get("stamp", "")) == folder_wanted():
         if asked and (node != wanted or node == held.first):
             enter_folder(**folder_place(held, node))
         put("folder.shown", json.dumps({"for": folder_wanted(), "above": folder_above(held, node)}))
@@ -553,7 +554,7 @@ def folder_tile(name, held, tile, details):
     at = held.address(tile.node)
     pictures = folders.quarters(tile.titles, {title: poster(details[title.number]) for title in tile.titles})
     quarters = {f"q{number}": picture for number, picture in enumerate(pictures, 1)}
-    return plain_tile(tile.name, f"{FOLDERS}?{urlencode({'library': name, 'at': at})}", folder="1", at=quote(at, safe=""), source=held.address(tile.node[:1]), **quarters)
+    return plain_tile(tile.name, f"{FOLDERS}?{urlencode({'library': name, 'at': at}, errors='surrogateescape')}", folder="1", at=in_address(at), source=held.address(tile.node[:1]), **quarters)
 
 
 def title_tile(tile, details):
@@ -601,7 +602,7 @@ def open_tile():
         put_page(page)
         tile = int(page > 1) + (TILES if page < before else 0)
     elif tile_property("folder"):
-        enter_folder(unquote(tile_property("at")), xbmc.getInfoLabel("Container(50).ListItem.Label"), tile_property("source"))
+        enter_folder(from_address(tile_property("at")), xbmc.getInfoLabel("Container(50).ListItem.Label"), tile_property("source"))
     else:
         return
     focus_tile(tile)
@@ -613,7 +614,7 @@ def folder_ok(_=""):
 
 def place_above():
     held = held_folders(current_library())
-    return folder_above(held, held.nearest(held.node(unquote(place("folder.at")), place("folder.source"))))
+    return folder_above(held, held.nearest(held.node(from_address(place("folder.at")), place("folder.source"))))
 
 
 def folder_up(_=""):
@@ -635,7 +636,7 @@ def play_below(at, source, shuffled):
 
 
 def folder_play(how="ordered"):
-    play_below(unquote(place("folder.at")), place("folder.source"), how == "shuffled")
+    play_below(from_address(place("folder.at")), place("folder.source"), how == "shuffled")
 
 
 def folder_view(how):
@@ -647,7 +648,7 @@ def folder_view(how):
 def tile_menu():
     """The menu of a tile that is no title. Whether the tile is one."""
     if tile_property("folder"):
-        at, source = unquote(tile_property("at")), tile_property("source")
+        at, source = from_address(tile_property("at")), tile_property("source")
         ask_how_to_play(xbmc.getInfoLabel("Container(50).ListItem.Label"), lambda shuffled: play_below(at, source, shuffled))
         return True
     return bool(tile_property("turn"))
@@ -699,7 +700,10 @@ def two_lines(_=""):
 def instead(address):
     """Kodi's own address of a library or a show: our window takes its place."""
     if "/titles/" in address and number(address.rstrip("/").rsplit("/", 1)[-1]):
-        xbmc.executebuiltin("Action(Back)", True)
+        shown = xbmc.getInfoLabel("Container.FolderPath")
+        xbmc.executebuiltin("Action(Back)")
+        # Kodi empties the list before it leaves the window
+        kodi.wait_for(lambda: xbmc.getInfoLabel("Container.FolderPath") not in ("", shown) or not xbmc.getCondVisibility("Window.IsActive(videos)"), LIST_STEPS)
         open_page("tvshow", address.rstrip("/").rsplit("/", 1)[-1])
         return
     if address.startswith("videodb://movies/") or address.startswith("videodb://tvshows/"):
@@ -954,7 +958,7 @@ def play_page(_=""):
     if place("p.kind") == "tvshow" and not place("p.file"):
         once(lambda: xbmc.executebuiltin(f'Notification("{place("p.name").replace(chr(34), "")}","{titles.texts(kodi.spoken())["no_episodes"]}",3000)'))
         return
-    once(lambda: place("p.file") and xbmc.executebuiltin(f'PlayMedia({quoted(place("p.file"))},resume)'))
+    once(lambda: place("p.file") and play_file(place("p.file"), place("p.kind"), place("p.id"), True))
 
 
 def remember_focus():
@@ -971,7 +975,15 @@ def play_title(kind, ident, resume):
     if item.get("file"):
         put("return", "1")
         remember_focus()
-        xbmc.executebuiltin(f'PlayMedia({quoted(item["file"])},{"resume" if resume else "noresume"})')
+        play_file(item["file"], kind, ident, resume)
+
+
+def play_file(file, kind, ident, resume):
+    """A builtin takes no name that is not UTF-8, so such a film or episode is played by its number."""
+    if raw(file) == file:
+        xbmc.executebuiltin(f'PlayMedia({quoted(file)},{"resume" if resume else "noresume"})')
+    elif kind in ("movie", "episode"):
+        kodi.call("Player.Open", {"item": {f"{kind}id": number(ident)}, "options": {"resume": resume}})
 
 
 # pages of a film, a show, a person and a collection
@@ -1445,7 +1457,7 @@ def episode_menu(slot, ident=""):
     visible = xbmc.getInfoLabel(f"Container(860).ListItemPosition({slot}).DBID")
     if not visible or ident and ident != visible or not page_is_open():
         return
-    xbmc.executebuiltin(f"SetFocus(860,{slot})", True)
+    xbmc.executebuiltin(f"SetFocus(860,{slot})")
     if wait_for(f"Control.HasFocus(860) + String.IsEqual(Container(860).ListItem.DBID,{number(visible)})"):
         menu_command("", "episode", visible)
 
@@ -2750,7 +2762,7 @@ def result(row):
 def clear(_=""):
     """Kodi 21 crashes on setText. Input.SendText posts the change asynchronously."""
     with SEARCH_LOCK:
-        xbmc.executebuiltin("SetFocus(2)", True)
+        xbmc.executebuiltin("SetFocus(2)")
         if wait_for("Control.HasFocus(2)"):
             kodi.call("Input.SendText", {"text": "", "done": False})
             if kodi.wait_for(lambda: not typed_text() or not search_active()):

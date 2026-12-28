@@ -1,0 +1,2 @@
+- Kodi no longer hangs when you switch the profile or quit just as a film or an episode ends, or right after you changed a shortcut.
+- **Reset all** of the shortcuts is done at once.

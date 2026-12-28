@@ -109,10 +109,11 @@ def change(bound=None, **chosen):
             return False
         for name in sorted(name for name in after if after[name] != now[name]):
             if name == ARROWS:
-                xbmc.executebuiltin(f"Skin.SetString({name},{after[name]})", True)
+                xbmc.executebuiltin(f"Skin.SetString({name},{after[name]})")
             else:
-                xbmc.executebuiltin(f"Skin.SetBool({name})" if after[name] else f"Skin.Reset({name})", True)
+                xbmc.executebuiltin(f"Skin.SetBool({name})" if after[name] else f"Skin.Reset({name})")
         tell()
+        kodi.wait_for(lambda: choices() == after)  # the next change, and the look of the service, start from them
         return True
 
 

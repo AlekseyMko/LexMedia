@@ -82,6 +82,9 @@ class Tree:
         return self.labels.get(name, "")
 
     def builtin(self, command, *_):
+        if command.startswith("SetProperty("):
+            self.home.setProperty(*command[len("SetProperty("):].split(",")[:2])
+            return
         self.done.append(command)
         if command.startswith("Control.Move(55,"):
             self.at += int(command[len("Control.Move(55,"):-1])

@@ -8,7 +8,7 @@ from test_helper_python_3_8 import Properties
 
 WINDOW, LOG_OFF = "ActivateWindow(loginscreen)", "System.LogOff"
 LOOK_S, STOP_LOOK_S = 0.5, 0.025
-STOP, STOPPED = "the player is told to stop", "Kodi tells that it has stopped"
+STOP, STOPPED = "PlayerControl(Stop)", "Kodi tells that it has stopped"
 
 
 class Kodi:
@@ -41,9 +41,10 @@ class Kodi:
             self.told()
         return self.looks >= self.ends_after
 
-    def stop(self, player):
-        self.done.append(STOP)
-        self.told = player.onPlayBackEnded if self.runs_out else player.onPlayBackStopped
+    def builtin(self, command):
+        self.done.append(command)
+        if command == STOP:
+            self.told = self.player.onPlayBackEnded if self.runs_out else self.player.onPlayBackStopped
 
     def call(self, method, params):
         assert (method, params) == ("PVR.GetProperties", {"properties": ["available"]})
@@ -70,10 +71,11 @@ def helper_starts(monkeypatch, tmp_path):
             monkeypatch.setitem(sys.modules, name, Mock())
         xbmc = sys.modules["xbmc"]
         xbmc.Monitor = type("Monitor", (), {"waitForAbort": lambda self, seconds: kodi.waits(seconds)})
-        xbmc.Player = type("Player", (), {"isPlaying": lambda self: kodi.stops_after is not None and STOP not in kodi.done, "stop": lambda self: kodi.stop(self)})
+        # it has no stop(): that keeps Python's lock until Kodi is done
+        xbmc.Player = type("Player", (), {"__init__": lambda self: setattr(kodi, "player", self), "isPlaying": lambda self: kodi.stops_after is not None and STOP not in kodi.done})
         xbmc.getSkinDir = lambda: kodi.skin
         xbmc.getCondVisibility = kodi.holds
-        xbmc.executebuiltin = kodi.done.append
+        xbmc.executebuiltin = kodi.builtin
         sys.modules["xbmcgui"].WindowXMLDialog = object
         folder = tmp_path if kodi.master else tmp_path / "profiles/second"
         sys.modules["xbmcvfs"].translatePath = lambda path: str(tmp_path if path.startswith("special://masterprofile/") else folder)

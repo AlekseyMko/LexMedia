@@ -109,6 +109,9 @@ class Kodi:
         if name == "ClearProperty":
             self.clearProperty(value.split(",")[0])
             return
+        if name == "SetProperty":
+            self.setProperty(*value.split(",")[:2])
+            return
         self.done.append(command)
         if name == "ActivateWindow" and value == "1133":
             self.coming.update({} if self.slow_window else {value: LATE})

@@ -113,7 +113,7 @@ CLOSED = ("Dialog.Close(1152)", True)
 
 
 def drawn(wanted):
-    return [("musicplayer.visualisation", wanted), "save_kodi", ("Control.SetHidden(7000)", True), ("Control.SetVisible(7000)", True)]
+    return [("musicplayer.visualisation", wanted), "save_kodi", ("Control.SetHidden(7000)", False), ("Control.SetVisible(7000)", False)]
 
 
 @pytest.mark.parametrize("wanted", [WAVEFORM, ""])

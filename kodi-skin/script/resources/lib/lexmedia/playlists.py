@@ -1,5 +1,6 @@
 """Kodi's playlists: which files are shown, the lines of an .m3u, and the rows of a playlist's page."""
 from . import languages, music, titles
+from .text import readable
 from .translations import HELPER
 
 SUFFIXES = (".m3u", ".m3u8", ".xsp")
@@ -12,7 +13,7 @@ def texts(language):
 
 
 def listed(names):
-    found = [{"file": name, "name": name.rsplit(".", 1)[0], "smart": name.endswith(".xsp")} for name in names if name.endswith(SUFFIXES)]
+    found = [{"file": name, "name": readable(name.rsplit(".", 1)[0]), "smart": name.endswith(".xsp")} for name in names if name.endswith(SUFFIXES)]
     return sorted(found, key=lambda one: one["name"].casefold())
 
 
