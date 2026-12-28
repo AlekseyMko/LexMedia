@@ -8,6 +8,7 @@ from types import ModuleType, SimpleNamespace
 
 import pytest
 from builder.template import SCALE
+from test_helper_python_3_8 import Properties
 from test_kodi_skin_next_episode import window
 from test_kodi_skin_queue_edits import LIB, music_area  # noqa: F401 - a fixture
 from test_listening_bar_skin import FACT
@@ -281,6 +282,7 @@ def helper(monkeypatch):
         monkeypatch.setitem(sys.modules, f"{package.__name__}.area_{area}", fake)
     monkeypatch.setitem(sys.modules, "xbmc", ModuleType("xbmc"))
     monkeypatch.setitem(sys.modules, "xbmcplugin", plugin)
+    monkeypatch.setitem(sys.modules, "xbmcgui", SimpleNamespace(Window=lambda _: Properties()))
     monkeypatch.setitem(sys.modules, "xbmcvfs", SimpleNamespace(translatePath=lambda path: "/nowhere"))
     yield importlib.import_module(f"{package.__name__}.main"), told
     sys.modules.pop(f"{package.__name__}.main")

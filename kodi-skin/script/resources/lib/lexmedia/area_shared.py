@@ -4,7 +4,7 @@ import xbmc
 import xbmcgui
 import xbmcvfs
 
-from . import area_livetv, area_music, area_settings, clock_menu, file_way, keys, kodi, letters, library_folders, own_keys, parent_items, wrap
+from . import area_livetv, area_music, area_settings, clock_menu, file_way, keys, kodi, letters, own_keys, parent_items, wrap
 
 
 QUESTION_LOOKS, QUESTION_LOOK_S = 40, 0.5
@@ -56,7 +56,6 @@ def switch_profile(_=""):
 def start(_=""):
     """The service starts with Kodi, and again after every profile that is loaded and every update of the helper."""
     area_settings.theme_at_start()
-    library_folders.publish(kodi.home().setProperty)
     area_music.resume_session()
     area_livetv.start()
     area_music.know_tree_again()

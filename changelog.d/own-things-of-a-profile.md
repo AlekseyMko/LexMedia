@@ -1,0 +1,2 @@
+- After you switch the profile, the libraries, Home, Music and the search show nothing of the profile before: not its filters, its new albums, its folders or the page it left open. Its filters no longer overwrite yours.
+- The folders chosen in Manage libraries count at once when you change the skin to LexMedia, not only after Kodi starts again.

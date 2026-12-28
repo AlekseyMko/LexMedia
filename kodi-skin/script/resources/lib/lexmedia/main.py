@@ -4,7 +4,7 @@ from urllib.parse import parse_qsl, urlsplit
 import xbmc
 import xbmcplugin
 
-from . import area_edit, area_home, area_library, area_livetv, area_music, area_player, area_settings, area_shared, same_list
+from . import area_edit, area_home, area_library, area_livetv, area_music, area_player, area_settings, area_shared, profile_marks, same_list
 
 AREAS = (area_home, area_player, area_library, area_edit, area_music, area_livetv, area_settings, area_shared)
 
@@ -17,6 +17,7 @@ def directory(address, handle, query):
     place, name, options = address + query, urlsplit(address).path.strip("/"), dict(parse_qsl(query.lstrip("?"), errors="surrogateescape"))
     items = same_list.again(place)
     if items is None:
+        profile_marks.forget_another()
         items = listed(place, name, options)
     if items is None:
         xbmcplugin.endOfDirectory(handle, succeeded=False)

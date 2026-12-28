@@ -89,12 +89,22 @@ def close_dialog(window, at_once=False):
 
 def write_rows(name, rows, fields):
     """Rows as properties lm.<name>.<row>.<field> of Home, read by the <item> entries of a list; what is left of more rows before is cleared."""
-    place, marker = home(), f"lm.{name}.written"
-    for at in range(max(len(rows), int(place.getProperty(marker) or 0))):
+    place = home()
+    for at in range(max(len(rows), rows_written(name)[0])):
         row = rows[at] if at < len(rows) else {}
         for field in fields:
             place.setProperty(f"lm.{name}.{at}.{field}", str(row.get(field) or ""))
-    place.setProperty(marker, str(len(rows)))
+    place.setProperty(f"lm.{name}.written", f"{len(rows)}|{','.join(fields)}")
+
+
+def rows_written(name):
+    """(how many, their fields)"""
+    count, _, fields = home().getProperty(f"lm.{name}.written").partition("|")
+    return int(count or 0), fields.split(",")
+
+
+def forget_rows(name):
+    write_rows(name, [], rows_written(name)[1])
 
 
 def save_kodi():

@@ -120,6 +120,7 @@ def helper(monkeypatch, tmp_path):
         xbmc.executebuiltin = kodi.builtin
         xbmc.executeJSONRPC = lambda text: kodi.json_rpc(text)
         sys.modules["xbmcgui"].WindowXMLDialog = object
+        sys.modules["xbmcgui"].Window = lambda _: Mock(getProperty=lambda _: "1")  # it has run before
         sys.modules["xbmcvfs"].translatePath = lambda _: str(tmp_path)
         from lexmedia import area_settings, listener
 

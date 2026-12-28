@@ -88,17 +88,19 @@ def apply_filters(name, chosen):
     put(f"chosen.{name}", json.dumps(chosen) if library.count(chosen) else "")
     put(f"where.{name}", library.fragment(chosen))
     put(f"filters.{name}", library.count(chosen))
-    kept = {other: chosen_filters(other) for other in library.LIBRARIES}
-    kept[name] = chosen
+    kept = {**kept_filters(), name: chosen}
     replace_contents(filters_file(), json.dumps({other: found for other, found in kept.items() if library.count(found)}, ensure_ascii=False).encode())
 
 
-def filters_back(_=""):
+def kept_filters():
     try:
-        text = filters_file().read_text(encoding="utf-8")
-    except OSError:
-        text = ""
-    for name, chosen in library.saved_filters(text).items():
+        return library.saved_filters(filters_file().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def filters_back(_=""):
+    for name, chosen in kept_filters().items():
         put(f"chosen.{name}", json.dumps(chosen) if library.count(chosen) else "")
         put(f"where.{name}", library.fragment(chosen))
         put(f"filters.{name}", library.count(chosen))

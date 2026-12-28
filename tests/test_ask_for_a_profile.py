@@ -82,7 +82,7 @@ def helper_starts(monkeypatch, tmp_path):
         from lexmedia import area_shared, listener, main
 
         monkeypatch.setattr(area_shared.kodi, "home", lambda: kodi.home)
-        for area, name in ((area_shared.area_settings, "theme_at_start"), (area_shared.library_folders, "publish"), (area_shared.area_music, "resume_session"), (area_shared.area_livetv, "start")):
+        for area, name in ((area_shared.area_settings, "theme_at_start"), (area_shared.area_music, "resume_session"), (area_shared.area_livetv, "start")):
             monkeypatch.setattr(area, name, lambda *_: None)
         monkeypatch.setattr(listener.own_keys, "Keys", Mock())
         monkeypatch.setattr(area_shared.kodi, "call", kodi.call)
