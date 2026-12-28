@@ -1864,10 +1864,12 @@ def other_versions(ident, path):
 
 
 def names_beside(path, others):
-    """The others by their place below the folder that all of them share: names alone can be the same."""
-    firsts = [first_file(file) for file in others]
-    shared = file_folder(os.path.commonprefix([path, *firsts]))
-    return [file[len(shared):] for file in firsts]
+    """The others by their place below the folder that all of them share, or whole when that is only a disk: names alone can be the same."""
+    files = [folders.address_of(file) for file in others]
+    shared = file_folder(os.path.commonprefix([path, *files]))
+    if not ntpath.splitdrive(shared)[1].strip("/\\"):
+        return files
+    return [file[len(shared):] for file in files]
 
 
 def delete_item(kind, ident, item, say):
