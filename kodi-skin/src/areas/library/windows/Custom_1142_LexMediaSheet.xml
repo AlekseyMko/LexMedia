@@ -15,7 +15,7 @@
 	</repeat>
 	</repeat>
 	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),grouping)">SetFocus(741)</onload>
-	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),more)">SetFocus(751)</onload>
+	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),more)">SetFocus(752)</onload>
 	<onload condition="$EXP[lm_sheet_reads]">SetFocus(760)</onload>
 	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),home)">SetFocus(791)</onload>
 	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),clock)">SetFocus(871)</onload>
@@ -174,16 +174,9 @@
 				<itemgap>0</itemgap>
 				<visible>String.IsEqual(Window(home).Property(lm.sheet),more)</visible>
 				<include content="LM_SheetRow">
-					<param name="id">751</param>
-					<param name="up">noop</param>
-					<param name="down">752</param>
-					<param name="label">$LOCALIZE[31952]</param>
-					<param name="click">UpdateLibrary(video)</param>
-				</include>
-				<include content="LM_SheetRow">
 					<param name="id">752</param>
-					<param name="up">751</param>
-					<param name="down">752</param>
+					<param name="up">noop</param>
+					<param name="down">noop</param>
 					<param name="label">$LOCALIZE[31280]</param>
 					<param name="click">LexMedia(manage_libraries)</param>
 				</include>

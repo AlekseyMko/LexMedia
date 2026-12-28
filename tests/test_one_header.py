@@ -27,8 +27,9 @@ MAIN = {
                ("305", "SetProperty(lm.sheet,grouping,home)", SHEET)],
               [("311", "NotifyAll(script.lexmedia,folder_view|tiles)", "noop", "310", "312"),
                ("312", "NotifyAll(script.lexmedia,folder_view|tree)", "noop", "311", "306"),
-               ("306", "NotifyAll(script.lexmedia,shuffle|library)", "noop", "312", "307"),
-               ("307", "SetProperty(lm.sheet,more,home)", SHEET, "306", "5290")]),
+               ("306", "NotifyAll(script.lexmedia,shuffle|library)", "noop", "312", "317"),
+               ("317", "NotifyAll(script.lexmedia,library_refresh)", "noop", "306", "307"),
+               ("307", "SetProperty(lm.sheet,more,home)", SHEET, "317", "5290")]),
     "music": ("519", "512", MUSIC, "$EXP[lm_bar] + $EXP[lm_music_tree_bare]",
               [("511", MUSIC_SHEET.format("library"), "noop"), ("512", MUSIC_SHEET.format("tab"), "noop"),
                ("513", MUSIC_SHEET.format("sort"), "noop"), ("510", MUSIC_SHEET.format("sort"), "noop")],
@@ -533,7 +534,7 @@ def test_the_other_headers_have_nothing_of_home(built, page):
     head, left, right = parts(built, page)
     assert not [use for use in head.iter("include") if use.get("condition")]
     for use in [*left.findall("include"), *right.findall("include[@content='LM_RoundButton']")]:
-        assert not {param.get("name") for param in use.findall("param")} & {"focus", "leave", "spinner", "arrow", "end", "end_border"}
+        assert not {param.get("name") for param in use.findall("param")} & {"focus", "leave", "arrow", "end", "end_border"}
 
 
 def test_down_from_every_control_of_the_header_of_home_says_the_way_first(built):

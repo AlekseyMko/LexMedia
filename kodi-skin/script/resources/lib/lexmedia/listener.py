@@ -9,7 +9,7 @@ import traceback
 
 import xbmc
 
-from . import area_library, area_music, artcache, calls, kodi, main, own_keys, video_sleep
+from . import area_library, area_music, artcache, calls, kodi, main, own_keys, video_scan, video_sleep
 
 SKIN = "skin.lexmedia"
 STOP_WITHIN_S = 4
@@ -32,9 +32,14 @@ class Listener(xbmc.Monitor):
         self.art = artcache.Schedule()
         self.worker = None
 
+    def onScanStarted(self, library):
+        if library == "video":
+            video_scan.begun()
+
     def onScanFinished(self, library):
         if library == "video":
             area_library.invalidate_trees()
+            self.start(["videos_scanned", video_scan.ended()])
             if art_enabled():
                 self.art.request(time.monotonic())
         if xbmc.getSkinDir() != SKIN:
@@ -47,6 +52,8 @@ class Listener(xbmc.Monitor):
     def onCleanFinished(self, library):
         if library == "video":
             area_library.invalidate_trees()
+            if not video_scan.KODI["busy"]:  # else it belongs to a scan, whose end comes next
+                self.start(["videos_scanned"])
             if xbmc.getSkinDir() == SKIN:
                 self.start(["refresh", "scanned"])
 
@@ -123,6 +130,7 @@ def attend(keys, stopped):
 
     kodi.ask_one_at_a_time()
     next_episode.forget()
+    video_scan.keep([])
     video_sleep.film_runs()
     listener = Listener()
     if stopped():

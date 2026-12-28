@@ -4,6 +4,8 @@ Kodi joins songs with their artists. So a song without one is counted but not re
 import re
 import string
 
+from lexmedia.category_paths import file_folder
+
 NOCASE = str.maketrans(string.ascii_uppercase, string.ascii_lowercase)
 JOINED = {"artist", "artistid"}
 CHANGES = ("librarylastupdated", "librarylastcleaned", "artistlinksupdated", "songslastadded", "albumsmodified", "artistsmodified")
@@ -39,9 +41,9 @@ class FakeKodi:
     leaves it as "Composer". `composed` are songs with a composer: (songid, artistid, name). Kodi links a song without an artist tag to artist 1,
     "[Missing Tag]", and gives that name only with the artists, not with the song."""
 
-    def __init__(self, movies=(), shows=(), episodes=(), stations=(), songs=(), credited=(), sources=("/media/music/",), role="Artist", artist_pictures=None, composed=()):
+    def __init__(self, movies=(), shows=(), episodes=(), stations=(), songs=(), credited=(), sources=("/media/music/",), role="Artist", artist_pictures=None, composed=(), music_videos=()):
         self.video = {"Movie": movies, "TVShow": shows, "Episode": episodes}
-        self.stations, self.songs, self.credited, self.sources = stations, songs, credited, sources
+        self.stations, self.songs, self.credited, self.sources, self.music_videos = stations, songs, credited, sources, music_videos
         self.changes = dict.fromkeys([*CHANGES, "songsmodified"], "2026-01-01 10:00:00")
         self.asked = []
         self.role, self.artist_pictures, self.composed = role, artist_pictures or {}, composed
@@ -78,7 +80,9 @@ class FakeKodi:
         field, value = rule["field"], rule["value"]
         if field == "role":
             return rule["operator"] == "is" and value == self.role and any(item["artistid"] in song.get("artistid", []) for song in self.songs)
-        if field in ("path", "filename"):
+        if field == "path" and kind in ("movies", "tvshows", "episodes", "musicvideos"):
+            texts = [file_folder(item["file"])]
+        elif field in ("path", "filename"):
             songs = [item] if kind == "songs" else self.songs_of(f"{kind[:-1]}id", item[f"{kind[:-1]}id"])
             if kind == "artists":
                 songs = songs + [song for song in self.songs if (song["songid"], item["artistid"], item["artist"]) in self.composed]
@@ -87,9 +91,8 @@ class FakeKodi:
             text = item["title" if kind == "albums" else field]
             texts = text if isinstance(text, list) else [text]
         compare = {"contains": lambda text: like(value.translate(NOCASE), text.translate(NOCASE)), "startswith": lambda text: like(value.translate(NOCASE) + "%", text.translate(NOCASE)) if set("%_") & set(value) else text.translate(NOCASE).startswith(value.translate(NOCASE)),
-                   "isnot": lambda text: text.translate(NOCASE) != value.translate(NOCASE),
-                   "is": lambda text: text.translate(NOCASE) == value.translate(NOCASE), "lessthan": lambda text: text < value, "greaterthan": lambda text: text > value}[rule["operator"]]
-        return any(compare(text) for text in texts)
+                   **dict.fromkeys(("is", "isnot"), lambda text: text.translate(NOCASE) == value.translate(NOCASE)), "lessthan": lambda text: text < value, "greaterthan": lambda text: text > value}[rule["operator"]]
+        return any(compare(text) for text in texts) is not (rule["operator"] == "isnot")
 
     def listed(self, kind, items, params):
         rule = params.get("filter") or {}
@@ -137,6 +140,8 @@ class FakeKodi:
             found = [item for item in items if item[field] == params[field] and (kind != "Song" or item.get("artist"))]
             return {f"{kind.lower()}details": self.answered(found[0], params, f"{kind.lower()}s")} if found else {}
         kind = name[3:-1]
+        if kind == "MusicVideo":
+            return self.listed("musicvideos", list(self.music_videos), params)
         return self.listed(f"{kind.lower()}s", kinds[kind]() if kind in kinds else list(self.video[kind]), params)
 
     def call_each(self, method, many):
