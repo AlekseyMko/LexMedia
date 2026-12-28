@@ -440,14 +440,15 @@ def word(name):
 
 
 def typed_colour(title, shown):
-    """The colour of the code that somebody types, None when they leave."""
+    """The colour of the code that somebody types, None when they leave or when it is the one that was shown."""
+    before = palette.colour(shown)
     while True:
         typed = xbmcgui.Dialog().input(title, shown)
         if typed == "":
             return None
         code = palette.colour(typed)
         if code is not None:
-            return code
+            return None if code == before else code
         xbmcgui.Dialog().ok(title, word("bad_code"))
         shown = typed
 

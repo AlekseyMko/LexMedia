@@ -1,4 +1,5 @@
 """The levels of the settings: what stands in the left and the right column, where the remote leads, and the lists of values."""
+import json
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -434,6 +435,7 @@ def test_a_choice_shows_what_kodi_has_and_checks_nothing_else(drawn):
         opener = control(drawn, pages.above(f"pick_{name}"))
         ours = {value: pages.text_label(pages.spoken_option(option)) for option in pages.options(item) for value in [item["values"][option["value"]]]}
         before = next(iter(ours))
+        assert not set(ours) & set(item.get("labels", {})), "a name that never shows"
         for held, kodis in {"": "", **KODI_OFFERS[name]}.items():
             values = {string: pages.settingmap.to_original(item, held)}
             text = next(one.text for one in variables[f"LMV_{name}"] if holds(one.get("condition", "true"), values))
@@ -489,19 +491,48 @@ def test_a_typed_code_sets_a_colour_of_the_subtitles(helper, monkeypatch):
 
 @pytest.mark.parametrize("theme", tokens()["themes"]["palettes"])
 def test_a_colour_whose_code_is_left_as_it_was_stays_the_same(helper, monkeypatch, theme):
+    """Nothing is saved, and the theme that is in use stays."""
     six = {role: tokens()["themes"]["palettes"][theme][role] for role in helper.palette.SIX}
-    offered, kept, applied = [], Mock(), Mock()
-    monkeypatch.setattr(helper, "xbmcgui", Mock(Dialog=lambda: Mock(input=lambda title, shown: offered.append(shown) or shown)))
-    monkeypatch.setattr(helper, "saved_six", lambda: six)
-    monkeypatch.setattr(helper, "apply_custom", kept)
-    monkeypatch.setattr(helper, "apply", applied)
+    answers = typing(helper, monkeypatch, six)
     for role, value in six.items():
-        helper.custom_code(role)
-        assert kept.call_args.args[0] == six, role
         monkeypatch.setattr(helper, "skin_string", lambda _, held=value: held)
-        helper.colour_code("subtitle_text_color")
-        assert applied.call_args.args[1] == value, role
-        assert offered[-2:] == ["#" + (value[2:] if value.startswith("FF") else value)] * 2
+        for typed in ([None], [value], [f"#{value.lower()}"], ["no colour", value], *([[value[2:].lower()]] if value.startswith("FF") else [])):
+            for command, name in ((helper.custom_code, role), (helper.colour_code, "subtitle_text_color")):
+                answers.offered, answers.typed = [], list(typed)
+                command(name)
+                assert answers.offered[0] == "#" + (value[2:] if value.startswith("FF") else value) and not answers.typed
+                assert [act for act in ("replace_contents", "write_kodi", "mirror", "apply") if getattr(helper, act).called] == [], (role, typed)
+                helper.xbmc.executebuiltin.assert_not_called()
+
+
+@pytest.mark.parametrize("typed, wanted", [("#FFFFFF", "FFFFFFFF"), ("20ffffff", "20FFFFFF"), ("#1FFF8000", "1FFF8000")])
+def test_a_colour_whose_code_is_changed_is_set(helper, monkeypatch, typed, wanted):
+    six = {role: tokens()["themes"]["palettes"]["oled"][role] for role in helper.palette.SIX}
+    answers = typing(helper, monkeypatch, six)
+    monkeypatch.setattr(helper, "skin_string", lambda _: six["outline"])
+    answers.typed = [typed, typed]
+    helper.custom_code("outline")
+    assert json.loads(helper.replace_contents.call_args.args[1]) == {**six, "outline": wanted}
+    helper.write_kodi.assert_called_once_with(helper.COLOURS, "custom")
+    helper.colour_code("subtitle_text_color")
+    assert helper.apply.call_args.args[1] == wanted
+
+
+def typing(helper, monkeypatch, six):
+    """These six as the own colours while another theme is in use. typed: the answers of the keyboard, None for OK on what it offers; offered: what it did."""
+    answers = Mock(offered=[], typed=[])
+
+    def keyboard(title, shown):
+        answers.offered.append(shown)
+        typed = answers.typed.pop(0)
+        return shown if typed is None else typed
+
+    monkeypatch.setattr(helper, "xbmcgui", Mock(Dialog=lambda: Mock(input=keyboard)))
+    monkeypatch.setattr(helper, "saved_six", lambda: six)
+    monkeypatch.setattr(helper, "read_kodi", lambda _: "SKINDEFAULT")
+    for name in ("replace_contents", "saved_path", "apply"):
+        monkeypatch.setattr(helper, name, Mock())
+    return answers
 
 
 def test_the_contrast_is_written_as_the_language_does():
@@ -585,9 +616,10 @@ def test_the_categories_of_kodi_are_those_of_the_level_that_is_chosen(helper, mo
     seen, asked = {}, []
     monkeypatch.setattr(helper, "xbmcvfs", Mock(translatePath=lambda _: str(tmp_path / "guisettings.xml")))
     monkeypatch.setattr(helper.kodi, "home", lambda: Mock(setProperty=seen.__setitem__))
-    monkeypatch.setattr(helper.kodi, "call", lambda method, params: asked.append(params) or ({"categories": [{"label": "One"}, {"label": "Two"}]} if params["section"] == "player" else {}))
+    monkeypatch.setattr(helper.kodi, "call", lambda method, params: asked.append((method, params)) or ({"categories": [{"label": "One"}, {"label": "Two"}]} if params["section"] == "player" else {}))
     helper.kodi_pages()
-    assert {one["level"] for one in asked} == {"advanced"} and len(asked) == 7
+    sections = ("player", "media", "pvr", "services", "interface", "system", "games")
+    assert asked == [("Settings.GetCategories", {"section": section, "level": "advanced"}) for section in sections], "with their settings Kodi could write some of them"
     assert [seen[f"lm.kodi.playersettings.{row}"] for row in (1, 2, 3)] == ["One", "Two", ""] and seen["lm.kodi.gamesettings.1"] == ""
 
 
