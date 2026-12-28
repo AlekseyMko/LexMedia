@@ -2443,7 +2443,7 @@ def scan():
 
 def ask_for_scan(where):
     """The file of the scan is there before it: a short one is over before Kodi tells of its start."""
-    same_list.tell(same_list.NOTHING)
+    same_list.scan_begun()
     return kodi.call("AudioLibrary.Scan", {**where, "showdialogs": False}) == "OK"
 
 
@@ -2485,8 +2485,8 @@ def music_scanned():
     """Whether another scan runs or follows. The next chosen folder waits until the open list is loaded, or its scan could end within that load, see same_list."""
     home, monitor = kodi.home(), xbmc.Monitor()
     pending = home.getProperty(NEXT_SCAN)
-    load_anew()
     kodi.wait_for(lambda: not same_list.scan_runs())  # Kodi tells of the end first, and a scan asked for before that only stops the old one
+    load_anew()
     if monitor.abortRequested():
         return True
     if SCAN_RUNS.is_set() or home.getProperty(NEXT_SCAN) != pending:  # somebody else scans, or Refresh was pressed again
@@ -2503,10 +2503,15 @@ def load_anew(_=""):
     """The service has seen the end of the scan, or a list asks: the open one is loaded once more if it shows what was before, see same_list.
     Kodi drops a Container.Refresh during a load, and at the end of a scan it has loads of its own to come."""
     with LOADS:
-        if same_list.told() is None or not loads_over(at_once=same_list.scan_runs()):
+        if same_list.told() is None:
             return
+        before = None
+        while before != (runs := same_list.scan_runs()):
+            before = runs
+            if not loads_over(at_once=runs):
+                return
         old = same_list.told() == same_list.OLD
-        if not same_list.scan_runs():
+        if not runs:
             same_list.scan_forgotten()
         elif old:
             same_list.tell(same_list.FRESH)

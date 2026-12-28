@@ -1,6 +1,7 @@
 import importlib
 import json
 import sys
+import threading
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 
@@ -229,12 +230,13 @@ BUSY, IN_MUSIC, SCANS = "Window.IsActive(busydialog)", "Window.IsActive(music)",
 def scanned_music(music_area, monkeypatch, tmp_path):
     """`steps`: what holds after each wait, the last of them from then on. `done`: the scans and what Kodi is asked for, with the number of waits before it."""
     area, _ = music_area
-    state = SimpleNamespace(area=area, done=[], steps=[{IN_MUSIC}], waits=0, ends_at=None, roots=(), starts="OK", at_a_wait=lambda: None)
+    state = SimpleNamespace(area=area, done=[], steps=[{IN_MUSIC}], waits=0, slept=0, ends_at=None, roots=(), starts="OK", at_a_wait=lambda: None)
     ended = lambda: state.ends_at is not None and state.waits >= state.ends_at
     held = lambda: (tmp_path / "lexmedia-music-scan").exists()
 
     def wait(seconds=0):
         state.waits += 1
+        state.slept += seconds
         state.at_a_wait()
         if len(state.steps) > 1:
             state.steps.pop(0)
@@ -301,7 +303,7 @@ def test_the_next_chosen_folder_waits_until_kodi_has_put_the_last_scan_away(scan
     scanned_music.roots = ("/first/", "/second/")
     scanned_music.area.refresh()
     scanned_music.steps = [{SCANS}, {SCANS}, set()]
-    assert scanned_music.scan_ends() and scanned_music.done[-1] == ("/second/", 2)
+    assert scanned_music.scan_ends() and scanned_music.done[-1] == ("/second/", 3), "and half a second for the loads of its end"
 
 
 def test_the_next_chosen_folder_does_not_wait_for_ever(scanned_music):
@@ -343,6 +345,46 @@ def test_a_list_that_shows_what_was_is_loaded_once_more_when_kodi_has_done_with_
     for _ in range(2):
         scanned_music.area.COMMANDS["music_load_anew"]("")
     assert scanned_music.done == [("Container.Refresh", 3)] and not scanned_music.held() and scanned_music.waits == 4, "and nothing is asked before that load is over"
+
+
+@pytest.mark.parametrize("listed", ["old", ""])
+def test_the_file_stays_until_kodi_has_loaded_its_list_for_the_end(scanned_music, listed):
+    """Kodi tells of the end before it asks for those loads, and its condition changes last."""
+    scanned_music.area.scan_begun()
+    scanned_music.area.same_list.tell(listed)
+    answers, there = [True, False], []
+    scanned_music.area.same_list.scan_runs = lambda: answers.pop(0) if answers else False
+    scanned_music.at_a_wait = lambda: there.append(scanned_music.held())
+    scanned_music.area.load_anew()
+    assert there and there[0] and scanned_music.slept >= .5 and not scanned_music.held()
+    assert [what for what, _ in scanned_music.done] == (["Container.Refresh"] if listed else [])
+
+
+def test_the_file_goes_with_the_scan_when_no_list_is_open(scanned_music):
+    """Else the next list, whenever it is opened, would be taken for one that was made too soon."""
+    scanned_music.area.scan_begun()
+    scanned_music.steps = [{SCANS}, {SCANS}, set()]
+    assert not scanned_music.scan_ends() and not scanned_music.held()
+
+
+def test_refresh_pressed_while_a_list_waits_for_its_rows_forgets_nothing(scanned_music):
+    scanned_music.area.scan_begun()
+    scanned_music.area.same_list.tell("old")
+    scanned_music.area.refresh()
+    scanned_music.area.load_anew()
+    assert [what for what, _ in scanned_music.done] == ["/my/music/", "Container.Refresh"]
+
+
+def test_two_that_ask_wait_for_each_other(scanned_music):
+    scanned_music.area.scan_begun()
+    scanned_music.area.same_list.tell("old")
+    other = threading.Thread(target=scanned_music.area.load_anew)
+    with scanned_music.area.LOADS:
+        other.start()
+        other.join(.05)
+        assert other.is_alive() and not scanned_music.done
+    other.join(5)
+    assert len(scanned_music.done) == 1
 
 
 def test_a_list_opened_again_during_a_scan_is_loaded_once_more_at_once(scanned_music):

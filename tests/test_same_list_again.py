@@ -111,6 +111,14 @@ def test_a_list_asked_for_after_the_end_is_not_read_at_all(lists):
     assert lists.asks(TURN) == [] and lists.told == [("end", ("succeeded", False))] and lists.turned, "but the press on Load more counts"
 
 
+def test_a_list_that_was_not_read_always_asks(lists):
+    """The service can put the file away between the first look at it and the last."""
+    lists.same_list.scan_begun()
+    looks = [True, False]
+    lists.same_list.over = lambda: looks.pop(0)
+    assert lists.asks(ALBUMS) == [] and lists.asked == [ANEW]
+
+
 def test_the_list_that_was_open_is_not_given_again_within_the_load_of_another(lists):
     """Kodi shows the old list until the new one is there, and loads the old one at the end of the scan: the new list would be given its rows."""
     lists.asks(ALBUMS)

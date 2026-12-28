@@ -33,7 +33,7 @@ def tell(what):
 
 
 def scan_begun():
-    """As Kodi tells the service. A short scan is over by then, and its list loaded, so what was told stays."""
+    """As Kodi tells the service, and before the helper asks for a scan. What was told stays: a short scan is over by then, and a list may still wait for its rows."""
     scan_file().touch()
 
 
@@ -57,8 +57,9 @@ def made(place, make):
     """The rows of a list that `make` has to read. Once the scan is over nobody gets them, see above, and Kodi may not have heard of that end yet."""
     if told() is not None:
         tell(LOADING)
-    items = [] if over() else make()
-    if over():
+    late = over()
+    items = [] if late else make()
+    if late or over():
         tell(OLD)
         items = []
     elif told() is not None:
