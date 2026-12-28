@@ -145,7 +145,7 @@ def attend(keys, stopped):
         return
     library_folders.publish(kodi.home().setProperty)
     if not kodi.home().getProperty("lm.filters.loaded"):  # a library that is open already asked for them while nobody listened
-        listener.start(["filters_back"])
+        guarded(["filters_back"])
     kodi.home().setProperty(LISTENING, "1")
     started_before = kodi.home().getProperty(KODI_STARTED)
     kodi.home().setProperty(KODI_STARTED, "1")

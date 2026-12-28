@@ -16,7 +16,7 @@ import xbmc
 import xbmcgui
 import xbmcvfs
 
-from . import area_home, category_paths, continue_watching, folders, kodi, library, library_folders, menu, music, music_names, panel, playlists, queue, search, tag_music, titles, tree, video_scan, wrap
+from . import area_home, category_paths, continue_watching, folders, kodi, library, library_folders, menu, music, music_names, panel, playlists, profile_marks, queue, search, tag_music, titles, tree, video_scan, wrap
 from .category_paths import file_folder, file_name, first_file, normalized_path
 from .profile_files import replace_contents
 from .text import from_address, in_address, natural, quoted, raw, without_prefix
@@ -180,7 +180,7 @@ VIDEO_ROOT = "sources://video/"
 TREE = 300
 STEPS = 2  # "Back" above the rows of a page and "Load more" below them
 ROWS_TAKEN = 120
-TREE_FIELDS = ("name", "depth", "folder", "open", "loading", "thumb", "wide", "second", "facts", "watched", "turn")
+TREE_FIELDS = profile_marks.ROWS["tree"]
 TREE_PROPERTIES = ["title", "art", "playcount", "year", "runtime", "season", "episode", "showtitle"]
 TREES = {}
 TREE_REVISION = ITEMS_REVISION = SEARCH_REVISION = 0
@@ -1317,7 +1317,7 @@ def write_seasons(at, put):
     """Writes the chips of the page that has the season at this place among all, and tells its chip."""
     size = seasons_on_page()
     shown, page, more = tag_music.paged(SEASON_CHIPS["rows"], at // size + 1, size)
-    put_rows("season", between_steps(shown, page, more), SEASONS, ("name", "number", "id", "state", "card", "turn"), put)
+    put_rows("season", between_steps(shown, page, more), SEASONS, profile_marks.ROWS["season"], put)
     return at - (page - 1) * size + (page > 1)
 
 
@@ -1995,7 +1995,7 @@ def playlist_cards(kind=""):
 
 def playlists_tab(kind=""):
     rows = playlist_cards(kind)
-    kodi.write_rows("plist", rows[:PLAYLIST_CARDS], ("name", "subtitle", "file", "smart", "count"))
+    kodi.write_rows("plist", rows[:PLAYLIST_CARDS], profile_marks.ROWS["plist"])
     kodi.home().setProperty("lm.plist.count", str(len(rows)))
 
 
@@ -2345,6 +2345,7 @@ CAST, GENRES = 30, 40
 
 def put_rows(name, rows, limit, fields, write):
     """The twin of kodi.write_rows for a page, whose words may come too late: `write` ends it then. It clears every place without rows."""
+    write(f"{name}.written", limit)
     for at in range(limit):
         row = rows[at] if at < len(rows) else {}
         for field in fields:
@@ -2370,7 +2371,7 @@ def describe_similar(item, kind, put):
 def genres(_=""):
     name = current_library()
     tiles = library.genre_tiles(library.items(kodi.call, name, ["genre", "art"], library_folders.load()))
-    kodi.write_rows("genre", [{"name": one["label"], "colour": "C7" + one["colour"][2:], "thumb": one["picture"]} for one in tiles[:GENRES]], ("name", "colour", "thumb"))
+    kodi.write_rows("genre", [{"name": one["label"], "colour": "C7" + one["colour"][2:], "thumb": one["picture"]} for one in tiles[:GENRES]], profile_marks.ROWS["genre"])
     put("genre.library", name)
 
 
@@ -2647,7 +2648,7 @@ def music_place(item, say):
     return " • ".join(part for part in (", ".join(item.get("artist", [])), item.get("album", ""), say["lib_music"]) if part)
 
 
-RESULT = ("name", "facts", "head", "first", "plot", "shape", "icon", "where", "kind", "ident", "thumb", "count", "digits", "seen", "played", "page")
+RESULT = profile_marks.ROWS["r"]
 
 
 def find(moment=""):

@@ -6,13 +6,13 @@ from pathlib import Path
 import xbmc
 import xbmcvfs
 
-from . import area_music, backdrops, continue_watching, kodi, library, library_folders, video_scan
+from . import area_music, backdrops, continue_watching, kodi, library, library_folders, profile_marks, video_scan
 
 BACKDROPS = "special://profile/addon_data/script.lexmedia/backdrops/"
 ALBUM_BACKDROPS = BACKDROPS + "albums/"
 ONE_AT_A_TIME = threading.Lock()
 UNREADABLE = set()
-FIELDS = ("label", "subtitle", "thumb", "dbtype", "dbid", "played", "path", "node.type")
+FIELDS = profile_marks.CARD
 READ_AFTER_MS = 1100
 ALL = {"node.type": "target_folder"}
 HIDING ={"movies": "hide_movies", "cartoons": "hide_cartoons", "series": "hide_series"}

@@ -17,7 +17,6 @@ def directory(address, handle, query):
     place, name, options = address + query, urlsplit(address).path.strip("/"), dict(parse_qsl(query.lstrip("?"), errors="surrogateescape"))
     items = same_list.again(place)
     if items is None:
-        profile_marks.forget_another()
         items = listed(place, name, options)
     if items is None:
         xbmcplugin.endOfDirectory(handle, succeeded=False)
@@ -32,12 +31,17 @@ def directory(address, handle, query):
 
 def listed(place, name, options):
     page = found("PAGES", name)
-    if name not in area_music.PAGES:
-        return page(options) if page else []
+    if page is None:
+        return []
     if name == "turn":
         same_list.note("", [])
         return page(options)
-    return same_list.made(place, lambda: page(options))
+
+    def make():
+        profile_marks.wait_for_service()
+        return page(options)
+
+    return same_list.made(place, make) if name in area_music.PAGES else make()
 
 
 def run(arguments):

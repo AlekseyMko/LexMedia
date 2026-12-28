@@ -11,7 +11,7 @@ from fake_kodi_library import FakeKodi
 from test_helper_python_3_8 import Properties
 
 LEXMEDIA, ESTUARY = "skin.lexmedia", "skin.estuary"
-RUNS = ("refresh", "filters_back")
+RUNS = ("refresh",)
 FILMS, SHOWS = {"genre": ["anna drama"]}, {"genre": ["boris comedy"]}
 
 
@@ -26,7 +26,7 @@ def library_of(name, number):
 
 class Kodi:
     def __init__(self, folder):
-        self.home, self.folder, self.skin, self.at_wait = Properties(), folder, LEXMEDIA, None
+        self.home, self.folder, self.skin, self.waits, self.meanwhile = Properties(), folder, LEXMEDIA, 0, None
         self.libraries = {name: library_of(name, number) for number, name in enumerate(("anna", "boris"), 1)}
         self.strings, self.log = {}, []
         self.loads("anna")
@@ -38,6 +38,13 @@ class Kodi:
     @property
     def data(self):
         return self.folder / self.profile / "addon_data/script.lexmedia"
+
+    def waited(self, _=0):
+        """Without `meanwhile` Kodi ends at the first wait."""
+        self.waits += 1
+        if self.meanwhile:
+            self.meanwhile()
+        return not self.meanwhile
 
     def translated(self, path):
         return str(self.folder / self.profile) + "/" + path.partition("special://profile/")[2]
@@ -86,7 +93,7 @@ def helper(kodi, monkeypatch):
         for name in ("xbmc", "xbmcaddon", "xbmcgui", "xbmcplugin", "xbmcvfs"):
             monkeypatch.setitem(sys.modules, name, Mock())
         xbmc, gui = sys.modules["xbmc"], sys.modules["xbmcgui"]
-        xbmc.Monitor = type("Monitor", (), {"waitForAbort": lambda self, _=0: True, "abortRequested": lambda self: False})
+        xbmc.Monitor = type("Monitor", (), {"waitForAbort": lambda self, _=0: kodi.waited(), "abortRequested": lambda self: False})
         xbmc.getSkinDir = lambda: kodi.skin
         xbmc.getCondVisibility = lambda _: False
         xbmc.getInfoLabel = lambda name: kodi.strings.get(name, "")
@@ -96,12 +103,12 @@ def helper(kodi, monkeypatch):
         gui.Window = lambda _: kodi.home
         gui.WindowXMLDialog = object
         sys.modules["xbmcvfs"].translatePath = kodi.translated
-        from lexmedia import area_home, area_library, area_music, listener, main
+        from lexmedia import area_home, area_library, area_music, area_shared, listener, main, profile_marks
 
         monkeypatch.setattr(listener.own_keys, "Keys", Mock())
-        monkeypatch.setattr(area_library.wrap, "faces", lambda: {"Regular": area_library.wrap.Face({})})  # the build measures the letters
+        monkeypatch.setattr(area_library.wrap, "faces", lambda: dict.fromkeys(("Regular", "Bold"), area_library.wrap.Face({})))  # the build measures the letters
         monkeypatch.setattr(listener.Listener, "start", lambda _, arguments: arguments[0] in RUNS and main.run(arguments))
-        return SimpleNamespace(home=area_home, library=area_library, music=area_music, listener=listener, main=main)
+        return SimpleNamespace(home=area_home, library=area_library, music=area_music, shared=area_shared, listener=listener, main=main, marks=profile_marks)
 
     def serves():
         helper = loaded()
@@ -113,9 +120,15 @@ def helper(kodi, monkeypatch):
         del sys.modules[name]
 
 
-def used(helper):
-    """What a viewer leaves behind on the Home window: the tabs of the libraries, a page, folders and Music."""
+def used(kodi, helper):
+    """What a viewer leaves behind on the Home window: the tabs of the libraries, a page, folders, Files and Music."""
     library, music = helper.library, helper.music
+    library.SEASON_CHIPS.update(show="7", rows=[{"name": f"anna season {number}", "number": str(number), "id": str(number)} for number in range(3)])
+    library.write_seasons(0, library.put)
+    library.put("p.id", "7")
+    kodi.strings["Container.FolderPath"] = "/anna/films/2020/"
+    helper.shared.write_file_way()
+    kodi.strings.clear()
     library.apply_filters("movies", FILMS)
     library.genres()
     library.playlists_tab()
@@ -130,20 +143,20 @@ def used(helper):
     music.music_tree()
     music.start_page("/anna/music/", "anna music")
     music.remember_source("anna album", "/anna/music/", "/anna/music/song.mp3")
-    music.tell(left_music="/anna/music/", left_radio="/anna/recordings/", station_open="/anna/recordings/", session="/anna/music/song.mp3", last="music", last_title="song")
+    music.tell(page_artist="anna", page_cover="/anna/cover.jpg", page_text="anna", page_station="anna", page_q1="/anna/1.jpg", page_songs="1", left_music="/anna/music/", left_radio="/anna/recordings/", station_open="/anna/recordings/", session="/anna/music/song.mp3", last="music", last_title="song")
 
 
 @pytest.mark.parametrize("skin", [LEXMEDIA, ESTUARY])
 def test_nothing_of_the_profile_before_is_left(kodi, helper, skin):
-    used(helper.serves())
+    used(kodi, helper.serves())
     before = kodi.left_of("anna")
-    assert {"lm.albums.0.label", "lm.continue.0.label", "lm.genre.0.name", "lm.tree.0.name", "lm.mtree.0.name", "lm.plist.0.name", "lm.pages.home", "lm.chosen.movies"} <= set(before)
+    assert {"lm.season.2.name", "lm.files.path", "lm.files.way", "lm.page.artist","lm.albums.0.label", "lm.continue.0.label", "lm.genre.0.name", "lm.tree.0.name", "lm.mtree.0.name", "lm.plist.0.name", "lm.pages.home", "lm.chosen.movies"} <= set(before)
     kodi.loads("boris")
     kodi.skin = skin
     helper.serves()
     assert kodi.left_of("anna") == []
     marks = ("albums", "albums.listed", "continue", "continue.listed", "genre.library", "tree.library", "tree.count", "mtree.count", "plist.count", "folder.at", "folder.page",
-             "filters.movies", "tab.owner", "two.density", "last", "page.path", "pages", "held.movies")
+             "filters.movies", "tab.owner", "two.density", "last", "page.path", "page.songs", "pages", "held.movies", "p.id", "files.media")
     if skin == ESTUARY:
         assert [name for name in marks if kodi.home.get(f"lm.{name}")] == []
     else:
@@ -151,7 +164,7 @@ def test_nothing_of_the_profile_before_is_left(kodi, helper, skin):
 
 
 def test_an_update_of_the_helper_leaves_the_open_library_as_it_is(kodi, helper):
-    used(helper.serves())
+    used(kodi, helper.serves())
     kodi.skin = ESTUARY  # so that nothing is written anew
     before = dict(kodi.home)
     helper.serves()
@@ -195,22 +208,54 @@ def test_a_library_that_was_open_before_the_service_gets_the_filters_of_its_prof
     assert "boris" in kodi.home["lm.where.shows"] and kodi.home["lm.filters.shows"] == "1"
 
 
-def test_a_list_made_before_the_service_is_there_belongs_to_the_new_profile(kodi, helper):
-    """The lists of Music and of the folders run in a script of their own."""
-    used(helper.serves())
+ALBUMS, FOLDERS = "plugin://script.lexmedia/albums", "plugin://script.lexmedia/folders"
+
+
+@pytest.fixture
+def lists(kodi, helper):
+    """The lists of Music and of the folders, which run in a script of their own. The profile has just been loaded and the service is not there."""
+    used(kodi, helper.serves())
     kodi.loads("boris")
-    lists, seen = helper.loaded(), []
+    lists = helper.loaded()
+    lists.seen, kodi.waits, kodi.meanwhile = [], 0, lambda: None
 
     def page(_):
-        seen.append((lists.library.place("left.music"), lists.music.known_covers()))
+        lists.seen.append(lists.library.place("left.music"))
         lists.music.hand_over([{"label": "boris music", "path": "/boris/music/", "cover": ""}])
         return []
 
-    lists.main.area_music.PAGES["albums"] = page
-    lists.main.directory("plugin://script.lexmedia/albums", 1, "")
-    assert seen == [("", {})]
+    lists.main.area_music.PAGES["albums"] = lists.main.area_library.PAGES["folders"] = page
+    return lists
+
+
+@pytest.mark.parametrize("address", [ALBUMS, FOLDERS])
+def test_a_list_waits_until_the_service_has_cleared_the_window(kodi, helper, lists, address):
+    kodi.meanwhile = lambda: kodi.waits == 3 and lists.marks.forget_another()
+    lists.main.directory(address, 1, "")
+    assert (lists.seen, kodi.waits) == ([""], 3)
+    kodi.meanwhile = None
     helper.serves()
     assert "boris music" in kodi.home["lm.mtree.first"], "the service has taken it away again"
+
+
+def test_a_list_never_clears_the_window_and_waits_once_for_a_service_that_does_not_come(kodi, lists):
+    lists.main.directory(ALBUMS, 1, "")
+    assert (lists.seen, kodi.waits) == (["/anna/music/"], lists.marks.SERVICE_STEPS) and lists.marks.SERVICE_STEPS * lists.main.area_music.kodi.WAIT_STEP_MS <= 5000
+    lists.main.directory(FOLDERS, 1, "")
+    assert len(lists.seen) == 2 and kodi.waits == lists.marks.SERVICE_STEPS
+
+
+@pytest.mark.parametrize("owner", ["", "own"])
+def test_a_list_waits_for_nobody_else(kodi, lists, owner):
+    kodi.home["lm.profile"] = owner and lists.marks.loaded()
+    lists.main.directory(ALBUMS, 1, "")
+    assert len(lists.seen) == 1 and kodi.waits == 0
+
+
+def test_a_list_that_is_not_read_after_a_scan_does_not_wait(kodi, lists):
+    lists.main.same_list.scan_begun()
+    lists.main.directory(ALBUMS, 1, "")
+    assert lists.seen == [] and kodi.waits == 0
 
 
 def test_during_a_scan_a_list_that_is_there_already_asks_nothing_of_the_interface(kodi, helper, monkeypatch):
