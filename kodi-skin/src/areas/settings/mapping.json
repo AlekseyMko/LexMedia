@@ -243,6 +243,7 @@
     "zh": "resource.language.zh_cn",
     "zh_hant": "resource.language.zh_tw"
    },
+   "other_label": "$INFO[System.Language]",
    "note": "every language Kodi has a pack for, in the order of the original's language list (Kazakh has no Kodi pack); a pack that is not installed is fetched from Kodi's repository when it is chosen"
   },
   "startup_section": {
@@ -253,6 +254,18 @@
     "DISCOVER": "10000",
     "LIBRARIES": "10025",
     "LIVE_TV": "10700"
+   },
+   "labels": {
+    "10702": "$LOCALIZE[19273]",
+    "10705": "$LOCALIZE[19183]",
+    "10707": "$LOCALIZE[19274]",
+    "10001": "$LOCALIZE[0]",
+    "10002": "$LOCALIZE[1]",
+    "10502": "$LOCALIZE[2]",
+    "10003": "$LOCALIZE[7]",
+    "10004": "$LOCALIZE[5]",
+    "12600": "$LOCALIZE[8]",
+    "10060": "$LOCALIZE[1036]"
    },
    "status": "nearest",
    "note": "Kodi's startup windows are a fixed list (Home, Videos, the TV and radio channels and guides among them); Search and Explore are not in it. Live TV (beta) opens the TV channels, and Home when there are none once the PVR is ready"

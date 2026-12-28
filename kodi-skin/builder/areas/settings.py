@@ -707,8 +707,11 @@ def value_variables():
             kind = row["kind"]
             if kind == "choice":
                 values = [(choice_state(row, option), text_label(spoken_option(option))) for option in options(row)]
-                default = values[0][1] if row["how"] == "kodi" else ""
-                values += [(f"String.IsEqual(Skin.String(k_{row['id']}),{key})", word) for key, word in row.get("labels", {}).items()]
+                default = ""
+                if row["how"] == "kodi":
+                    default, source = values[0][1], f"Skin.String(k_{row['id']})"
+                    values += [(f"String.IsEqual({source},{key})", word) for key, word in row.get("labels", {}).items()]
+                    values.append((f"!String.IsEmpty({source})", row.get("other_label", f"$INFO[{source}]")))
                 body = "".join(f'\t\t<value condition="{escape(cond)}">{escape(text)}</value>\n' for cond, text in values)
                 if default:
                     body += f"\t\t<value>{escape(default)}</value>\n"

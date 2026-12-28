@@ -417,6 +417,33 @@ def test_the_texts_below_a_list_and_beside_a_value(drawn):
         assert pages.text_label(pages.HELP[name]) in [node.findtext("label") for node in inside.iter("control") if node.get("type") == "textbox"]
 
 
+KODI_OFFERS = {  # {value: what Kodi's own page of settings calls it, by the number of the text or as it is}
+    "audio_channel_limit": {"1": "2.0", "2": "2.1", "3": "3.0", "4": "3.1", "5": "4.0", "6": "4.1", "7": "5.0", "8": "5.1", "9": "7.0", "10": "7.1"},
+    "startup_section": {"10000": 513, "10700": 19180, "10702": 19273, "10705": 19183, "10707": 19274, "10001": 0, "10002": 1, "10502": 2, "10025": 3, "10003": 7, "10004": 5,
+                        "12600": 8, "10060": 1036, "10024": "$INFO[Skin.String(k_startup_section)]"},  # the last one is a window that Kodi does not offer
+    "language": {**dict.fromkeys(pages.entries()["language"]["values"].values(), ""), "resource.language.fi_fi": "$INFO[System.Language]", "resource.language.sr_rs": "$INFO[System.Language]"},
+    "sub_ass_override": {"0": 13106, "1": 39156, "2": 39157, "3": 39158}}
+
+
+def test_a_choice_shows_what_kodi_has_and_checks_nothing_else(drawn):
+    variables = {one.get("name"): one for one in ET.fromstring(f"<includes>{pages.value_variables()}</includes>")}
+    choices = {name: item for name, item in pages.entries().items() if item["how"] == "kodi" and item["kind"] == "choice" and pages.shown(item)}
+    assert set(choices) == set(KODI_OFFERS)
+    for name, item in choices.items():
+        rows, string = pages.page_rows(f"pick_{name}"), f"Skin.String(k_{name})"
+        opener = control(drawn, pages.above(f"pick_{name}"))
+        ours = {value: pages.text_label(pages.spoken_option(option)) for option in pages.options(item) for value in [item["values"][option["value"]]]}
+        before = next(iter(ours))
+        for held, kodis in {"": "", **KODI_OFFERS[name]}.items():
+            values = {string: pages.settingmap.to_original(item, held)}
+            text = next(one.text for one in variables[f"LMV_{name}"] if holds(one.get("condition", "true"), values))
+            checked = [number for number, row in enumerate(rows) if holds(row["state"], values)]
+            wanted = held or before  # empty until the helper has read Kodi's settings
+            assert text == ours.get(wanted, f"$LOCALIZE[{kodis}]" if isinstance(kodis, int) else kodis), (name, held)
+            assert checked == [number for number, value in enumerate(ours) if value == wanted], (name, held)
+            assert pressed(opener, "onclick", values)[-1] == f"SetFocus({rows[(checked or [0])[0]]['control']})", (name, held)
+
+
 def test_name_and_value_of_a_choice_never_overlap():
     for page in pages.tree():
         for row in pages.page_rows(page):

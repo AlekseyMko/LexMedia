@@ -300,6 +300,23 @@ def started(monkeypatch, area_settings):
     return start
 
 
+@pytest.mark.parametrize("name, held", [
+    *(("audio_channel_limit", layout) for layout in (2, 3, 4, 5, 6, 7, 9)),
+    *(("startup_section", window) for window in (10001, 10002, 10003, 10004, 10060, 10502, 10702, 10705, 10707, 12600, 10024)),
+    ("language", "resource.language.fi_fi")])
+def test_a_value_that_our_list_lacks_is_told_as_it_is_and_nothing_is_written(monkeypatch, area_settings, started, name, held):
+    """Kodi writes settings itself when it is asked for the options of a category: the sound device when it is gone, a start window that it does not know."""
+    asked, answer = [], Settings.call
+    monkeypatch.setattr(Settings, "call", lambda self, method, params: asked.append(method) or answer(self, method, params))
+    kodi, _ = started({entry(name)["setting"]: held})
+    assert kodi.strings == {f"k_{name}": str(held)}
+    assert set(asked) == {"Settings.GetSettingValue"} and kodi.held == {entry(name)["setting"]: held}
+    given = next(iter(entry(name)["values"]))
+    area_settings.xbmc.getCondVisibility.return_value = True
+    area_settings.set_value(name, given)
+    assert kodi.strings[f"k_{name}"] == given
+
+
 def absent(properties):
     return {name[len("lm.absent."):] for name, value in properties.items() if name.startswith("lm.absent.") and value}
 
