@@ -38,6 +38,8 @@ DATA = "special://profile/addon_data/script.lexmedia/"
 BLURS = 40
 PLAY_STEPS = 200
 STATION_STEPS = 40
+LOOKUP_STEPS = 2400  # a minute; Kodi itself gives an add-on all the time it takes
+ADDRESSES = 5  # as many as Kodi follows when an add-on names an address of an add-on
 MARK = "script.lexmedia.queue"  # the sender of the helper's own words among those of Kodi
 TAB, PLAY, LISTEN = 512, 601, 604
 ALL_TRACKS = tag_music.address("tracks")
@@ -85,7 +87,7 @@ def give_focus(control):
     def there():
         if label("System.CurrentControlID") == str(control):
             return True
-        xbmc.executebuiltin(f"SetFocus({control})", True)
+        xbmc.executebuiltin(f"SetFocus({control})")
         return False
     wait_for(there)
 
@@ -1077,14 +1079,20 @@ def play_first():
 
 
 def press_row(row, button):
-    """OK on a row of the page, and the focus goes back to `button`."""
+    """OK on a row of the page, and the focus goes back to `button`. While an add-on looks up the address of its song a dialog would get the focus
+    instead of the page, and one address may lead to the next."""
     kodi.call("Player.SetShuffle", {"playerid": PLAYER, "shuffle": False})
     remember_page()
     tell(starting="1")
-    xbmc.executebuiltin(f"SetFocus({ROWS},{row},absolute)", True)
+    xbmc.executebuiltin(f"SetFocus({ROWS},{row},absolute)")
     end_filling()
-    xbmc.executebuiltin("Action(Select)", True)
-    give_focus(button)
+    kodi.run("Action(Select)", LOOKUP_STEPS)
+    for _ in range(ADDRESSES):
+        if not kodi.wait_for(lambda: not dialog_seen(), LOOKUP_STEPS):
+            break
+        give_focus(button)
+        if not dialog_seen():
+            break
     kodi.home().clearProperty("lm.starting")
 
 
@@ -1136,7 +1144,7 @@ def music_view(mode):
     if mode not in TREE_VIEWS:
         return
     button, setting = TREE_VIEWS[mode]
-    xbmc.executebuiltin(setting, True)
+    xbmc.executebuiltin(setting)
     xbmc.executebuiltin("Container.Refresh")
     give_focus(button)
 
@@ -1281,7 +1289,7 @@ def follow_row(path, was, rows):
     """The selection stays on its row when others have come or gone above it, wherever the focus is; of several with this path on the nearest."""
     at = min((number for number, row in enumerate(rows) if row.get("path") == path), key=lambda number: abs(number - was), default=was)
     if at != was and area_library.wait_for(f"Integer.IsEqual(Container({TREE_ROWS}).NumItems,{len(rows)})", area_library.ROWS_TAKEN):
-        xbmc.executebuiltin(f"Control.Move({TREE_ROWS},{at - selected_row()})", True)
+        kodi.run(f"Control.Move({TREE_ROWS},{at - selected_row()})")
 
 
 def music_tree(_=""):
@@ -1526,6 +1534,12 @@ def station_view():
     return ROWS if xbmc.getCondVisibility("Control.IsVisible(51)") else GRID
 
 
+def switch_stations(view):
+    """Whether the stations are shown in this view now."""
+    xbmc.executebuiltin(f"Container.SetViewMode({view})")
+    return wait_for(lambda: station_view() == view)
+
+
 PREVIEW_LOCK = threading.Lock()
 
 
@@ -1564,10 +1578,9 @@ def radio_view(value):
     previous = station_view()
     index = max(0, int(label(f"Container({previous}).CurrentItem") or 1) - 1)
     if previous != target:
-        xbmc.executebuiltin(f"Container.SetViewMode({target})", True)
-        if not wait_for(lambda: station_view() == target):
+        if not switch_stations(target):
             return
-        xbmc.executebuiltin("Skin.SetBool(radio_list)" if target == ROWS else "Skin.Reset(radio_list)", True)
+        xbmc.executebuiltin("Skin.SetBool(radio_list)" if target == ROWS else "Skin.Reset(radio_list)")
     xbmc.executebuiltin(f"SetFocus({target},{index},absolute)")
 
 
@@ -1638,8 +1651,9 @@ def draw_visual(addon):
     wait_for(lambda: not dialog_seen())
     kodi.call("Settings.SetSettingValue", {"setting": VISUAL, "value": addon})
     kodi.save_kodi()
-    for step in ("SetHidden", "SetVisible"):
-        xbmc.executebuiltin(f"Control.{step}({VISUAL_CONTROL})", True)
+    xbmc.executebuiltin(f"Control.SetHidden({VISUAL_CONTROL})")
+    wait_for(lambda: not xbmc.getCondVisibility(f"Control.IsVisible({VISUAL_CONTROL})"))
+    xbmc.executebuiltin(f"Control.SetVisible({VISUAL_CONTROL})")
 
 
 def open_sheet(kind):
@@ -2010,7 +2024,7 @@ def queue_remove(button="50"):
         return
     step = min(row, left - 1) - (int(label(f"Container({QUEUE_LIST}).CurrentItem") or 1) - 1)
     if step:
-        xbmc.executebuiltin(f"Control.Move({QUEUE_LIST},{step})", True)
+        xbmc.executebuiltin(f"Control.Move({QUEUE_LIST},{step})")
     if button != str(QUEUE_LIST):
         give_focus(button)
 
@@ -2140,7 +2154,7 @@ def select_row():
         if xbmc.getCondVisibility("Player.HasAudio"):
             kodi.call("Player.SetShuffle", {"playerid": PLAYER, "shuffle": False})
         else:
-            xbmc.executebuiltin("PlayerControl(RandomOff)", True)
+            xbmc.executebuiltin("PlayerControl(RandomOff)")
     if song:
         remember_page(label(f"Container({control}).ListItem.FileNameAndPath"))
         end_filling()
@@ -2177,11 +2191,11 @@ def rearrange(**change):
     field, descending = music.sort_of(label("Skin.String(music_sort)"))
     field, descending = change.get("field", field), change.get("descending", descending)
     order = f"{field},{'desc' if descending else 'asc'}"
-    xbmc.executebuiltin(f'Skin.SetString(music_sort,"{order}")', True)
+    xbmc.executebuiltin(f'Skin.SetString(music_sort,"{order}")')
     later = to_first_page(tag_music.options(label("Container.FolderPath")))
     tracks = label("Container.FolderPath").startswith(tag_music.SONGS)
     if later and tracks:
-        xbmc.executebuiltin(f"SetFocus({ROWS},1,absolute)", True)
+        xbmc.executebuiltin(f"SetFocus({ROWS},1,absolute)")
     xbmc.executebuiltin("Container.Refresh")
     if tracks:
         give_focus(SORT_CHIPS[field])
@@ -2201,7 +2215,7 @@ def radio_sort_apply(value=""):
         return
     view = ROWS if xbmc.getCondVisibility("Skin.HasSetting(radio_list)") else GRID
     if view != station_view():
-        xbmc.executebuiltin(f"Container.SetViewMode({view})", True)
+        switch_stations(view)
     if label("Container.SortMethod") != wanted_name:
         xbmc.executebuiltin(f"Container.SetSortMethod({method})")
         wait_for(lambda: label("Container.SortMethod") == wanted_name)
@@ -2226,9 +2240,9 @@ def music_tab(name):
     path = tag_music.address(name) if name in tag_music.GROUPS else music.ALBUMS
     if name == "playlists":
         area_library.playlists_tab("music")
-        xbmc.executebuiltin("Skin.SetString(music_tab,playlists)", True)
+        xbmc.executebuiltin("Skin.SetString(music_tab,playlists)")
     else:
-        xbmc.executebuiltin("Skin.Reset(music_tab)", True)
+        xbmc.executebuiltin("Skin.Reset(music_tab)")
     if label("Container.FolderPath").rstrip("/") != path:
         to_first_page(tag_music.options(path))
         tell(music_tab_chosen="1")
@@ -2392,7 +2406,7 @@ def select_queue_row():
         if row >= 0:
             resume_waiting(str(row))
             return
-    xbmc.executebuiltin("Action(Select)", True)
+    xbmc.executebuiltin("Action(Select)")
 
 
 def pick(value=""):
