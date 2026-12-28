@@ -745,8 +745,9 @@ def test_turning_outside_a_music_list_changes_nothing(turning):
 def test_a_list_that_cannot_be_opened_is_reported_to_kodi(monkeypatch):
     ended = []
     plugin = SimpleNamespace(addDirectoryItems=lambda *_: ended.append("items"), endOfDirectory=lambda handle, **how: ended.append(how))
+    window = SimpleNamespace(getProperty=lambda _: "", setProperty=lambda *_: None)
     for name in ("xbmc", "xbmcgui", "xbmcvfs", "xbmcaddon"):
-        monkeypatch.setitem(sys.modules, name, SimpleNamespace(WindowXMLDialog=object, Monitor=object, Player=object, translatePath=lambda _: "/nowhere"))
+        monkeypatch.setitem(sys.modules, name, SimpleNamespace(WindowXMLDialog=object, Monitor=object, Player=object, translatePath=lambda _: "/nowhere", Window=lambda _: window))
     monkeypatch.setitem(sys.modules, "xbmcplugin", plugin)
     package = ModuleType("main_fixture")
     package.__path__ = [str(LIB)]

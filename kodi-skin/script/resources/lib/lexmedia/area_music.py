@@ -14,7 +14,7 @@ import xbmc
 import xbmcgui
 import xbmcvfs
 
-from . import area_library, category_paths, folders, kodi, library_folders, music, music_names, playback, profile_files, queue, same_list, startup, tag_music, tree, video_sleep, wrap
+from . import area_library, category_paths, folders, kodi, library_folders, music, music_names, playback, profile_files, profile_marks, queue, same_list, startup, tag_music, tree, video_sleep, wrap
 from .text import as_json, natural, quoted, raw
 
 PLAYER = 0
@@ -1133,7 +1133,7 @@ TREE_ROWS, TREE_TOP = 55, ""
 TREE_BUTTONS = 5600  # Play of the row in slot n is 5600+n, its Shuffle 5610+n
 TREE_CONTROLS = {str(TREE_ROWS), *map(str, range(TREE_BUTTONS, TREE_BUTTONS + 20))}
 TREE_VIEWS = {"tiles": (516, "Skin.Reset(music_tree)"), "tree": (517, "Skin.SetBool(music_tree)")}
-TREE_FIELDS = ("name", "depth", "folder", "open", "loading", "thumb", "second", "facts", "turn")
+TREE_FIELDS = profile_marks.ROWS["mtree"]
 TREE_PROPERTIES = ["title", "artist", "album", "duration", "thumbnail", "art", "lastmodified"]
 TREE_LOCK, TREE_WRITING = threading.Lock(), threading.Lock()
 # key: what the folders were read for. stale: those read before that has changed. asked: those whose folder.jpg was looked for since.
@@ -1429,12 +1429,12 @@ def mix():
 
 
 def shuffle_waiting():
-    """The same without a player: Kodi has no current song then, so the waiting one is found again. While a station plays Kodi shuffles nothing."""
-    if xbmc.getCondVisibility("PVR.IsPlayingRadio"):
+    """The same without a player: Kodi has no current song then, so the waiting one is found again. While a station or a film plays Kodi shuffles nothing."""
+    if xbmc.getCondVisibility("Player.HasMedia"):
         return
     with SESSION_LOCK:
         songs = queue_songs()
-        song, on = songs[waiting_place(len(songs))], not xbmc.getCondVisibility("Playlist.IsRandom(music)")
+        song, on = songs[waiting_now(len(songs))], not xbmc.getCondVisibility("Playlist.IsRandom(music)")
         kodi.call("Player.SetShuffle", {"playerid": PLAYER, "shuffle": on})
         if not wait_for(lambda: xbmc.getCondVisibility("Playlist.IsRandom(music)") == on):
             return
@@ -1870,7 +1870,7 @@ def music_plays():
 
 
 def queue_waits():
-    """The music queue is there but not what plays: a station does, or nothing."""
+    """The music queue is there but not what plays: a station or a film does, or nothing."""
     return not music_plays() and int(label("Playlist.Length(music)") or 0) > 0
 
 
@@ -1903,11 +1903,11 @@ def kept_place(kept):
     """Where the kept song stands in Kodi's queue, -1 without it: files that were not there at the start are missing from the queue."""
     song = kept.files[kept.at], kept.numbers[kept.at] if kept.at < len(kept.numbers) else 0
     for place in dict.fromkeys((kept.first + kept.at, kept.at)):
-        if [file for file, _ in queue_songs(place, place + 1)] == [song[0]]:
+        if queue_songs(place, place + 1) == [song]:
             return place
     songs = queue_songs()
     same = [place for place, one in enumerate(songs) if one[0] == song[0]]
-    return next((place for place in same if songs[place] == song), same[0] if same else -1)
+    return min(same, key=lambda place: (songs[place] != song, abs(place - kept.first - kept.at)), default=-1)
 
 
 def enqueue(songs, after_current):
@@ -1923,18 +1923,13 @@ def enqueue(songs, after_current):
 
 
 def add_songs(songs, after_current):
-    """With nothing playing the songs wait paused on the first. In a shuffled queue that a list still goes into they go in with the others: Kodi mixes
-    all of them again with every part."""
-    if xbmc.getCondVisibility("PVR.IsPlayingRadio") or queue_waits():
-        waiting = int(label("Playlist.Length(music)") or 0)
-        at = label("Window(home).Property(lm.queue.at)")
-        if not waiting:
-            put(songs, None)
-            mark_waiting(0)
-        elif after_current and at.isdigit():
-            put(songs, int(at) + 1)
-        else:
-            put(songs, None)
+    """With nothing playing the songs wait paused on the first, and under a station or a film in the queue alone. In a shuffled queue that a list still
+    goes into they go in with the others: Kodi mixes all of them again with every part."""
+    if not music_plays() and (queue_waits() or xbmc.getCondVisibility("Player.HasMedia")):
+        length = int(label("Playlist.Length(music)") or 0)
+        at = waiting_now(length) if length else 0
+        put(songs, at + 1 if length and after_current else None)
+        mark_waiting(at)
         keep("queue")
         return
     if not xbmc.getCondVisibility("Player.HasAudio") or label("Playlist.Length(music)") in ("", "0"):
@@ -1981,12 +1976,12 @@ def remove_row(row):
     if not 0 <= row < length:
         return
     if queue_waits():
-        at = waiting_place(length)
+        at = waiting_now(length)
         removing_waiting = row == at
         removed = kodi.call("Playlist.Remove", {"playlistid": QUEUE, "position": row})
         if removed == "OK":
             at = queue.remaining_place(length, row, at)
-            mark_waiting(at)
+        mark_waiting(at)
         keep("queue", reset=removing_waiting and removed == "OK")
         return
     current = current_place()
@@ -2035,7 +2030,7 @@ def move_row(delta, button="50"):
     target = row + int(delta)
     if 0 <= row < length and 0 <= target < length:
         waits = queue_waits()
-        at = waiting_place(length) if waits else None
+        at = waiting_now(length) if waits else None
         xbmc.executebuiltin("Action(MoveItemUp)" if target < row else "Action(MoveItemDown)", True)
         if int(label(f"Container({QUEUE_LIST}).CurrentItem") or 0) != target + 1:
             return
@@ -2286,13 +2281,12 @@ def sleep_end(value=""):
 
 
 def music_wait(value=""):
-    """A station plays or nothing does: the place of the waiting queue is the one the session kept. A station that starts looks like music for a moment."""
+    """A station or a film plays or nothing does: the place of the waiting queue is the one the session kept. A station that starts looks like music for a moment."""
     kodi.wait_for(lambda: not music_plays(), STATION_STEPS)
     with SESSION_LOCK:
         if music_plays():
             return
-        kept = read_session()
-        mark_waiting(max(0, kept_place(kept) if kept else 0) if queue_waits() else -1)
+        mark_waiting(waiting_now(int(label("Playlist.Length(music)") or 0)) if queue_waits() else -1)
     if kodi.wait_for(music_plays, STATION_STEPS):  # only the pause between two songs
         return
     with SESSION_LOCK:
@@ -2353,6 +2347,13 @@ def goes_on(kept, files, at, seconds, length):
 def waiting_place(length):
     value = kodi.home().getProperty("lm.queue.at")
     return min(int(value) if value.isdigit() else 0, length - 1)
+
+
+def waiting_now(length):
+    """Where the kept song stands now, for a phone may have changed the queue. When it took that song out, the next one is in its place."""
+    kept = read_session()
+    place = kept_place(kept) if kept else -1
+    return place if place >= 0 else waiting_place(length)
 
 
 def queue_has_come():

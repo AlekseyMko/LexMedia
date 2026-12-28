@@ -37,6 +37,7 @@ def kodi(monkeypatch, tmp_path):
 
     monkeypatch.setitem(sys.modules, "xbmc", Mock(Monitor=Monitor, getSkinDir=lambda: "skin.estuary", getCondVisibility=lambda _: False))
     sys.modules["xbmcgui"].WindowXMLDialog = object
+    sys.modules["xbmcgui"].Window = lambda _: Mock(getProperty=lambda _: "")
     sys.modules["xbmcvfs"].translatePath = lambda _: str(tmp_path)
     from lexmedia import listener
 

@@ -1,4 +1,5 @@
 """The levels of the settings: what stands in the left and the right column, where the remote leads, and the lists of values."""
+import json
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -12,6 +13,7 @@ sys.path[:0] = [str(SKIN), str(SKIN / "script/resources/lib")]
 
 from builder.areas import settings as pages  # noqa: E402
 from builder.template import SCALE
+from builder.tokens import tokens
 from kodi_walk import decided
 from test_kodi_skin_next_episode import window
 
@@ -416,6 +418,34 @@ def test_the_texts_below_a_list_and_beside_a_value(drawn):
         assert pages.text_label(pages.HELP[name]) in [node.findtext("label") for node in inside.iter("control") if node.get("type") == "textbox"]
 
 
+KODI_OFFERS = {  # {value: what Kodi's own page of settings calls it, by the number of the text or as it is}
+    "audio_channel_limit": {"1": "2.0", "2": "2.1", "3": "3.0", "4": "3.1", "5": "4.0", "6": "4.1", "7": "5.0", "8": "5.1", "9": "7.0", "10": "7.1"},
+    "startup_section": {"10000": 513, "10700": 19180, "10702": 19273, "10705": 19183, "10707": 19274, "10001": 0, "10002": 1, "10502": 2, "10025": 3, "10003": 7, "10004": 5,
+                        "12600": 8, "10060": 1036, "10024": "$INFO[Skin.String(k_startup_section)]"},  # the last one is a window that Kodi does not offer
+    "language": {**dict.fromkeys(pages.entries()["language"]["values"].values(), ""), "resource.language.fi_fi": "$INFO[System.Language]", "resource.language.sr_rs": "$INFO[System.Language]"},
+    "sub_ass_override": {"0": 13106, "1": 39156, "2": 39157, "3": 39158}}
+
+
+def test_a_choice_shows_what_kodi_has_and_checks_nothing_else(drawn):
+    variables = {one.get("name"): one for one in ET.fromstring(f"<includes>{pages.value_variables()}</includes>")}
+    choices = {name: item for name, item in pages.entries().items() if item["how"] == "kodi" and item["kind"] == "choice" and pages.shown(item)}
+    assert set(choices) == set(KODI_OFFERS)
+    for name, item in choices.items():
+        rows, string = pages.page_rows(f"pick_{name}"), f"Skin.String(k_{name})"
+        opener = control(drawn, pages.above(f"pick_{name}"))
+        ours = {value: pages.text_label(pages.spoken_option(option)) for option in pages.options(item) for value in [item["values"][option["value"]]]}
+        before = next(iter(ours))
+        assert not set(ours) & set(item.get("labels", {})), "a name that never shows"
+        for held, kodis in {"": "", **KODI_OFFERS[name]}.items():
+            values = {string: pages.settingmap.to_original(item, held)}
+            text = next(one.text for one in variables[f"LMV_{name}"] if holds(one.get("condition", "true"), values))
+            checked = [number for number, row in enumerate(rows) if holds(row["state"], values)]
+            wanted = held or before  # empty until the helper has read Kodi's settings
+            assert text == ours.get(wanted, f"$LOCALIZE[{kodis}]" if isinstance(kodis, int) else kodis), (name, held)
+            assert checked == [number for number, value in enumerate(ours) if value == wanted], (name, held)
+            assert pressed(opener, "onclick", values)[-1] == f"SetFocus({rows[(checked or [0])[0]]['control']})", (name, held)
+
+
 def test_name_and_value_of_a_choice_never_overlap():
     for page in pages.tree():
         for row in pages.page_rows(page):
@@ -424,6 +454,25 @@ def test_name_and_value_of_a_choice_never_overlap():
                 for code in pages.languages.CODES:
                     words = pages.text_units(row["title"][code], 16)
                     assert all(min(words, name) + min(pages.text_units(one[code], 14), value) <= 454 for one in pages.options(row)), (row["id"], code)
+
+
+# Kodi's own names for values that our lists lack, at their longest in the languages of its add-ons (branch omega of xbmc/repo-resources)
+KODIS = {"startup_section": ("Radioprogrammübersicht", "Gestionnaire des fichiers", "ファイルマネージャー"), "language": ("Chinese (Traditional)", "Portuguese (Brazil)"), "audio_channel_limit": ("7.0",)}
+
+
+@pytest.mark.parametrize("name", KODIS)
+def test_the_names_of_kodi_fit_beside_the_name_of_the_row(drawn, name):
+    rows = {row["id"]: row for page in pages.tree() for row in pages.page_rows(page) if row.get("labels") or row.get("other_label")}
+    assert set(rows) == set(KODIS)
+    button = control(drawn, rows[name]["control"])
+    group = next(group for group in drawn.iter("control") if button in list(group))
+    value = next(one for one in group if one.findtext("label") == f"$VAR[LMV_{name}]")
+    start, width = (float(button.findtext(tag)) for tag in ("textoffsetx", "textwidth"))
+    left, room = (float(value.findtext(tag)) for tag in ("left", "width"))
+    assert pages.text_room(KODIS[name], 14) * SCALE <= room
+    assert start + width <= left, "the name of the row ends where the value begins, however long that is"
+    if name != "audio_channel_limit":  # its longest name and its longest value are both in Bulgarian and share what is there
+        assert pages.text_room([rows[name]["title"]], 16) * SCALE <= width
 
 
 def test_all_keys_are_reset_in_the_last_row(drawn):
@@ -457,6 +506,52 @@ def test_a_typed_code_sets_a_colour_of_the_subtitles(helper, monkeypatch):
     helper.colour_code("subtitle_text_color")
     helper.colour_code("subtitle_font_size")
     assert [call.args[1] for call in applied.call_args_list] == ["FF12AB34"]
+
+
+@pytest.mark.parametrize("theme", tokens()["themes"]["palettes"])
+def test_a_colour_whose_code_is_left_as_it_was_stays_the_same(helper, monkeypatch, theme):
+    """Nothing is saved, and the theme that is in use stays."""
+    six = {role: tokens()["themes"]["palettes"][theme][role] for role in helper.palette.SIX}
+    answers = typing(helper, monkeypatch, six)
+    for role, value in six.items():
+        monkeypatch.setattr(helper, "skin_string", lambda _, held=value: held)
+        for typed in ([None], [value], [f"#{value.lower()}"], ["no colour", value], *([[value[2:].lower()]] if value.startswith("FF") else [])):
+            for command, name in ((helper.custom_code, role), (helper.colour_code, "subtitle_text_color")):
+                answers.offered, answers.typed = [], list(typed)
+                command(name)
+                assert answers.offered[0] == "#" + (value[2:] if value.startswith("FF") else value) and not answers.typed
+                assert [act for act in ("replace_contents", "write_kodi", "mirror", "apply") if getattr(helper, act).called] == [], (role, typed)
+                helper.xbmc.executebuiltin.assert_not_called()
+
+
+@pytest.mark.parametrize("typed, wanted", [("#FFFFFF", "FFFFFFFF"), ("20ffffff", "20FFFFFF"), ("#1FFF8000", "1FFF8000")])
+def test_a_colour_whose_code_is_changed_is_set(helper, monkeypatch, typed, wanted):
+    six = {role: tokens()["themes"]["palettes"]["oled"][role] for role in helper.palette.SIX}
+    answers = typing(helper, monkeypatch, six)
+    monkeypatch.setattr(helper, "skin_string", lambda _: six["outline"])
+    answers.typed = [typed, typed]
+    helper.custom_code("outline")
+    assert json.loads(helper.replace_contents.call_args.args[1]) == {**six, "outline": wanted}
+    helper.write_kodi.assert_called_once_with(helper.COLOURS, "custom")
+    helper.colour_code("subtitle_text_color")
+    assert helper.apply.call_args.args[1] == wanted
+
+
+def typing(helper, monkeypatch, six):
+    """These six as the own colours while another theme is in use. typed: the answers of the keyboard, None for OK on what it offers; offered: what it did."""
+    answers = Mock(offered=[], typed=[])
+
+    def keyboard(title, shown):
+        answers.offered.append(shown)
+        typed = answers.typed.pop(0)
+        return shown if typed is None else typed
+
+    monkeypatch.setattr(helper, "xbmcgui", Mock(Dialog=lambda: Mock(input=keyboard)))
+    monkeypatch.setattr(helper, "saved_six", lambda: six)
+    monkeypatch.setattr(helper, "read_kodi", lambda _: "SKINDEFAULT")
+    for name in ("replace_contents", "saved_path", "apply"):
+        monkeypatch.setattr(helper, name, Mock())
+    return answers
 
 
 def test_the_contrast_is_written_as_the_language_does():
@@ -540,9 +635,10 @@ def test_the_categories_of_kodi_are_those_of_the_level_that_is_chosen(helper, mo
     seen, asked = {}, []
     monkeypatch.setattr(helper, "xbmcvfs", Mock(translatePath=lambda _: str(tmp_path / "guisettings.xml")))
     monkeypatch.setattr(helper.kodi, "home", lambda: Mock(setProperty=seen.__setitem__))
-    monkeypatch.setattr(helper.kodi, "call", lambda method, params: asked.append(params) or ({"categories": [{"label": "One"}, {"label": "Two"}]} if params["section"] == "player" else {}))
+    monkeypatch.setattr(helper.kodi, "call", lambda method, params: asked.append((method, params)) or ({"categories": [{"label": "One"}, {"label": "Two"}]} if params["section"] == "player" else {}))
     helper.kodi_pages()
-    assert {one["level"] for one in asked} == {"advanced"} and len(asked) == 7
+    sections = ("player", "media", "pvr", "services", "interface", "system", "games")
+    assert asked == [("Settings.GetCategories", {"section": section, "level": "advanced"}) for section in sections], "with their settings Kodi could write some of them"
     assert [seen[f"lm.kodi.playersettings.{row}"] for row in (1, 2, 3)] == ["One", "Two", ""] and seen["lm.kodi.gamesettings.1"] == ""
 
 

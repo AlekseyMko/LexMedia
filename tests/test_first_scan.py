@@ -7,10 +7,9 @@ import pytest
 from builder.areas.library import FILLED_LISTS, ROWS_OF
 from fake_kodi_library import FakeKodi
 from test_helper_python_3_8 import Properties
-from test_home_focus_after_menu import filled, loading
+from test_home_focus_after_menu import filled, holds, loading
 from test_home_refresh import home, music_area  # noqa: F401
 from test_kodi_skin_next_episode import window
-from test_listening_bar_skin import holds
 from test_ready_signal import built_timers
 
 HOME, LIBRARY = "Window.IsActive(home)", "Window.IsActive(1140)"

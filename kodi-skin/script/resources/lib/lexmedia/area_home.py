@@ -6,7 +6,7 @@ from pathlib import Path
 import xbmc
 import xbmcvfs
 
-from . import area_music, backdrops, continue_watching, kodi, library, library_folders, video_scan
+from . import area_music, backdrops, continue_watching, kodi, library, library_folders, profile_marks, video_scan
 
 BACKDROPS = "special://profile/addon_data/script.lexmedia/backdrops/"
 ALBUM_BACKDROPS = BACKDROPS + "albums/"
@@ -103,6 +103,7 @@ def refresh(what=""):
     if what == "all":
         scan_library()
         return
+    profile_marks.tell_name()
     if what != "marks":
         tell_titles()
     hidden = {name for name, flag in HIDING.items() if xbmc.getCondVisibility(f"Skin.HasSetting({flag})")}

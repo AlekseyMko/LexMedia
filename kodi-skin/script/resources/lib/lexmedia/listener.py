@@ -9,7 +9,7 @@ import traceback
 
 import xbmc
 
-from . import area_library, area_music, artcache, calls, kodi, main, own_keys, video_scan, video_sleep
+from . import area_library, area_music, artcache, calls, kodi, library_folders, main, own_keys, profile_marks, video_scan, video_sleep
 
 SKIN = "skin.lexmedia"
 STOP_WITHIN_S = 4
@@ -80,6 +80,8 @@ class Listener(xbmc.Monitor):
         if xbmc.getSkinDir() == SKIN and method == "Player.OnStop":
             ran_out = json.loads(data).get("end")
             self.start(["film_over", "1" if ran_out else ""])
+            if kodi.home().getProperty("lm.queue.at"):
+                self.start(["music_wait"])
             if kodi.home().getProperty("lm.queue.tail"):
                 kodi.home().clearProperty("lm.queue.tail")
                 if ran_out:
@@ -135,6 +137,7 @@ def attend(keys, stopped):
     from . import area_settings, next_episode, parent_items
 
     kodi.ask_one_at_a_time()
+    profile_marks.forget_another()
     next_episode.forget()
     video_scan.keep([])
     video_sleep.film_runs()
@@ -142,6 +145,9 @@ def attend(keys, stopped):
     area_music.scan_of_before()
     if stopped():
         return
+    library_folders.publish(kodi.home().setProperty)
+    if not kodi.home().getProperty("lm.filters.loaded"):  # a library that is open already asked for them while nobody listened
+        guarded(["filters_back"])
     kodi.home().setProperty(LISTENING, "1")
     started_before = kodi.home().getProperty(KODI_STARTED)
     kodi.home().setProperty(KODI_STARTED, "1")

@@ -4,6 +4,7 @@ import sys
 from types import ModuleType, SimpleNamespace
 
 import pytest
+from test_helper_python_3_8 import Properties
 from test_home_refresh import home, music_area  # noqa: F401
 from test_kodi_skin_queue_edits import LIB
 
@@ -39,6 +40,13 @@ def lists(monkeypatch, tmp_path):
         return state.scans
 
     monkeypatch.setitem(sys.modules, "xbmc", SimpleNamespace(executebuiltin=state.asked.append, getCondVisibility=condition))
+    class Home(Properties):
+        def getProperty(self, name):
+            assert not state.locked, "the interface was asked"
+            return super().getProperty(name)
+
+    window = Home()
+    monkeypatch.setitem(sys.modules, "xbmcgui", SimpleNamespace(Window=lambda _: window))
     monkeypatch.setitem(sys.modules, "xbmcvfs", SimpleNamespace(translatePath=lambda path: str(tmp_path)))
     note = lambda what: lambda handle, *said, **how: state.told.append((what, *said, *how.items()))
     monkeypatch.setitem(sys.modules, "xbmcplugin", SimpleNamespace(setPluginCategory=note("name"), addDirectoryItems=note("rows"), endOfDirectory=note("end")))

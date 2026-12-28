@@ -16,7 +16,7 @@ import xbmc
 import xbmcgui
 import xbmcvfs
 
-from . import area_home, category_paths, continue_watching, folders, kodi, library, library_folders, menu, music, music_names, panel, playlists, queue, search, tag_music, titles, tree, video_scan, wrap
+from . import area_home, category_paths, continue_watching, folders, kodi, library, library_folders, menu, music, music_names, panel, playlists, profile_marks, queue, search, tag_music, titles, tree, video_scan, wrap
 from .category_paths import file_folder, file_name, first_file, normalized_path
 from .profile_files import replace_contents
 from .text import from_address, in_address, natural, quoted, raw, without_prefix
@@ -27,7 +27,7 @@ PLOT_WIDTH, SIDE_WIDTH = 720, 720
 STRETCH = 1.032
 CARD = {"rail": {"1": 170.67, "2": 264, "3": 264, "4": 264, "5": 357.33}, "wide": {"1": 177.33, "2": 274, "3": 274, "4": 274, "5": 370.67}}
 CARD_STRETCH = 1.015
-SEASONS = 30
+SEASONS = profile_marks.SEASONS
 WAIT_STEPS, WAIT_STEP_MS = 60, 25
 REPEAT_GAP_MS = 120
 FIRST_REPEAT_MS = (400, 950)
@@ -88,17 +88,19 @@ def apply_filters(name, chosen):
     put(f"chosen.{name}", json.dumps(chosen) if library.count(chosen) else "")
     put(f"where.{name}", library.fragment(chosen))
     put(f"filters.{name}", library.count(chosen))
-    kept = {other: chosen_filters(other) for other in library.LIBRARIES}
-    kept[name] = chosen
+    kept = {**kept_filters(), name: chosen}
     replace_contents(filters_file(), json.dumps({other: found for other, found in kept.items() if library.count(found)}, ensure_ascii=False).encode())
 
 
-def filters_back(_=""):
+def kept_filters():
     try:
-        text = filters_file().read_text(encoding="utf-8")
-    except OSError:
-        text = ""
-    for name, chosen in library.saved_filters(text).items():
+        return library.saved_filters(filters_file().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def filters_back(_=""):
+    for name, chosen in kept_filters().items():
         put(f"chosen.{name}", json.dumps(chosen) if library.count(chosen) else "")
         put(f"where.{name}", library.fragment(chosen))
         put(f"filters.{name}", library.count(chosen))
@@ -178,7 +180,7 @@ VIDEO_ROOT = "sources://video/"
 TREE = 300
 STEPS = 2  # "Back" above the rows of a page and "Load more" below them
 ROWS_TAKEN = 120
-TREE_FIELDS = ("name", "depth", "folder", "open", "loading", "thumb", "wide", "second", "facts", "watched", "turn")
+TREE_FIELDS = profile_marks.ROWS["tree"]
 TREE_PROPERTIES = ["title", "art", "playcount", "year", "runtime", "season", "episode", "showtitle"]
 TREES = {}
 TREE_REVISION = ITEMS_REVISION = SEARCH_REVISION = 0
@@ -1315,7 +1317,7 @@ def write_seasons(at, put):
     """Writes the chips of the page that has the season at this place among all, and tells its chip."""
     size = seasons_on_page()
     shown, page, more = tag_music.paged(SEASON_CHIPS["rows"], at // size + 1, size)
-    put_rows("season", between_steps(shown, page, more), SEASONS, ("name", "number", "id", "state", "card", "turn"), put)
+    put_rows("season", between_steps(shown, page, more), SEASONS, profile_marks.SEASON, put)
     return at - (page - 1) * size + (page > 1)
 
 
@@ -2020,7 +2022,7 @@ def playlist_cards(kind=""):
 
 def playlists_tab(kind=""):
     rows = playlist_cards(kind)
-    kodi.write_rows("plist", rows[:PLAYLIST_CARDS], ("name", "subtitle", "file", "smart", "count"))
+    kodi.write_rows("plist", rows[:PLAYLIST_CARDS], profile_marks.ROWS["plist"])
     kodi.home().setProperty("lm.plist.count", str(len(rows)))
 
 
@@ -2395,7 +2397,7 @@ def describe_similar(item, kind, put):
 def genres(_=""):
     name = current_library()
     tiles = library.genre_tiles(library.items(kodi.call, name, ["genre", "art"], library_folders.load()))
-    kodi.write_rows("genre", [{"name": one["label"], "colour": "C7" + one["colour"][2:], "thumb": one["picture"]} for one in tiles[:GENRES]], ("name", "colour", "thumb"))
+    kodi.write_rows("genre", [{"name": one["label"], "colour": "C7" + one["colour"][2:], "thumb": one["picture"]} for one in tiles[:GENRES]], profile_marks.ROWS["genre"])
     put("genre.library", name)
 
 
@@ -2672,7 +2674,7 @@ def music_place(item, say):
     return " • ".join(part for part in (", ".join(item.get("artist", [])), item.get("album", ""), say["lib_music"]) if part)
 
 
-RESULT = ("name", "facts", "head", "first", "plot", "shape", "icon", "where", "kind", "ident", "thumb", "count", "digits", "seen", "played", "page")
+RESULT = profile_marks.ROWS["r"]
 
 
 def find(moment=""):

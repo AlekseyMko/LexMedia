@@ -4,7 +4,7 @@ from urllib.parse import parse_qsl, urlsplit
 import xbmc
 import xbmcplugin
 
-from . import area_edit, area_home, area_library, area_livetv, area_music, area_player, area_settings, area_shared, same_list
+from . import area_edit, area_home, area_library, area_livetv, area_music, area_player, area_settings, area_shared, profile_marks, same_list
 
 AREAS = (area_home, area_player, area_library, area_edit, area_music, area_livetv, area_settings, area_shared)
 
@@ -31,12 +31,17 @@ def directory(address, handle, query):
 
 def listed(place, name, options):
     page = found("PAGES", name)
-    if name not in area_music.PAGES:
-        return page(options) if page else []
+    if page is None:
+        return []
     if name == "turn":
         same_list.note("", [])
         return page(options)
-    return same_list.made(place, lambda: page(options))
+
+    def make():
+        profile_marks.wait_for_service()
+        return page(options)
+
+    return same_list.made(place, make) if name in area_music.PAGES else make()
 
 
 def run(arguments):
