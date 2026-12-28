@@ -331,6 +331,7 @@ HEADS = {
                    buttons=(Button(1401, "Check", "LexMedia(edit_save)", busy="!String.IsEmpty(Window(home).Property(lm.ed.saving))",
                                    enabled="!String.IsEmpty(Window(home).Property(lm.ed.dirty)) + String.IsEmpty(Window(home).Property(lm.ed.saving))"),)),
     "playlist": Head(name="$INFO[Window(home).Property(lm.pl.name)]", back=Back(), below="SetFocus($VAR[LM_PlaylistButton])"),
+    "video_info": Head(name="$INFO[ListItem.Title]", back=Back(click="Action(close)", left="noop"), below="SetFocus(8)"),
     "search": Head(below="SetFocus($VAR[LM_Below_search])", left="2", up="2", right="noop", before_pill="3", remember_bar="$EXP[lm_search_to_bar]",
                    leave="SetProperty(lm.before.bar,2,home)", leave_when="$EXP[lm_search_to_bar]", waits=(("true", "ClearProperty(lm.menu,home)"),))}
 
