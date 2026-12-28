@@ -126,13 +126,20 @@
 				</[[look]]layout>
 				</repeat>
 			</control>
-			<control type="image" id="52">
-				<description>The margin of the sheet, over the part of the last row that shows only when the list slides up</description>
+			<control type="button" id="52">
+				<description>The margin of the sheet, over the part of the last row that shows only when the list slides up. It takes the press there, which is beside the rows</description>
 				<animation effect="slide" end="0,{{20}}" time="0" condition="!String.IsEmpty(Window.Property(page))">Conditional</animation>
 				<top>{{688}}</top>
 				<width>{{432}}</width>
 				<height>{{32}}</height>
-				<texture colordiffuse="lm_surface">lexmedia/white.png</texture>
+				<texturefocus colordiffuse="lm_surface">lexmedia/white.png</texturefocus>
+				<texturenofocus colordiffuse="lm_surface">lexmedia/white.png</texturenofocus>
+				<label/>
+				<onup>50</onup>
+				<ondown>50</ondown>
+				<onleft>50</onleft>
+				<onright>50</onright>
+				<onclick>noop</onclick>
 			</control>
 		</control>
 	</controls>

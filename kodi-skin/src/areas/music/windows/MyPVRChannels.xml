@@ -26,7 +26,7 @@
 				<include condition="$EXP[lm_density_[[d]]]">LM_StationsView_[[d]]</include>
 				</repeat>
 				<include>LM_StationsList</include>
-				<include content="LM_MusicGridEdge"><param name="visible">Control.IsVisible(50)</param></include>
+				<include content="LM_HeaderStrip"><param name="visible">Control.IsVisible(50)</param></include>
 				<include>LM_Header_radio</include>
 			</control>
 			<include>LM_TvChannels</include>

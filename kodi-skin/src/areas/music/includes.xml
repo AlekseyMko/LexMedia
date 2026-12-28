@@ -679,19 +679,6 @@
 	</include>
 	</repeat>
 
-	<include name="LM_MusicGridEdge">
-		<description>Where the music grid begins: its rows end there when it slides up under the header.</description>
-		<param name="visible">true</param>
-		<definition>
-			<control type="image">
-				<left>{{MINI_LEFT}}</left>
-				<width>{{SCREEN[0] - MINI_LEFT}}</width>
-				<height>{{52}}</height>
-				<texture colordiffuse="lm_background">lexmedia/white.png</texture>
-				<visible>$PARAM[visible]</visible>
-			</control>
-		</definition>
-	</include>
 	<include name="LM_QueueSlide">
 		<animation effect="slide" end="0,{{last_row_lift(84, 66, 660)}}" time="200" tween="cubic" easing="out" condition="Container(50).Position([[rows_seen(84, 66, 660) - 1]])">Conditional</animation>
 	</include>
