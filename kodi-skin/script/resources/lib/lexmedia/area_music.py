@@ -2482,13 +2482,10 @@ def scan_of_before():
 
 
 def music_scanned():
-    """Whether another scan runs or follows. The next chosen folder waits until the open list is loaded: a scan that ends within a load has Kodi load it again there,
-    see same_list."""
+    """Whether another scan runs or follows. The next chosen folder waits until the open list is loaded, or its scan could end within that load, see same_list."""
     home, monitor = kodi.home(), xbmc.Monitor()
     pending = home.getProperty(NEXT_SCAN)
-    if load_anew():
-        monitor.waitForAbort(LOADS_BEGIN_S)
-        list_loaded()
+    load_anew()
     kodi.wait_for(lambda: not same_list.scan_runs())  # Kodi tells of the end first, and a scan asked for before that only stops the old one
     if monitor.abortRequested():
         return True
@@ -2502,18 +2499,12 @@ def music_scanned():
     return False
 
 
-def list_loaded():
-    return kodi.wait_for(lambda: not xbmc.getCondVisibility("Window.IsActive(busydialog)"), LOADS_STEPS)
-
-
 def load_anew(_=""):
-    """The service has seen the end of the scan, or a list asks: whether the open one is loaded once more, as it shows what was before, see same_list.
+    """The service has seen the end of the scan, or a list asks: the open one is loaded once more if it shows what was before, see same_list.
     Kodi drops a Container.Refresh during a load, and at the end of a scan it has loads of its own to come."""
     with LOADS:
-        if not same_list.scan_runs():
-            xbmc.Monitor().waitForAbort(LOADS_BEGIN_S)
-        if not list_loaded():
-            return False
+        if same_list.told() is None or not loads_over(at_once=same_list.scan_runs()):
+            return
         old = same_list.told() == same_list.OLD
         if not same_list.scan_runs():
             same_list.scan_forgotten()
@@ -2521,8 +2512,13 @@ def load_anew(_=""):
             same_list.tell(same_list.FRESH)
         if old and xbmc.getCondVisibility("Window.IsActive(music)"):
             xbmc.executebuiltin("Container.Refresh")
-            return True
-        return False
+            loads_over()
+
+
+def loads_over(at_once=False):
+    if not at_once:
+        xbmc.Monitor().waitForAbort(LOADS_BEGIN_S)
+    return kodi.wait_for(lambda: not xbmc.getCondVisibility("Window.IsActive(busydialog)"), LOADS_STEPS)
 
 
 def now(value=""):

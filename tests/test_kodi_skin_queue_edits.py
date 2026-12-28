@@ -342,7 +342,7 @@ def test_a_list_that_shows_what_was_is_loaded_once_more_when_kodi_has_done_with_
     scanned_music.steps = [{IN_MUSIC}, {IN_MUSIC, BUSY}, {IN_MUSIC, BUSY}, {IN_MUSIC}]
     for _ in range(2):
         scanned_music.area.COMMANDS["music_load_anew"]("")
-    assert scanned_music.done == [("Container.Refresh", 3)] and not scanned_music.held(), "and that load is on its own"
+    assert scanned_music.done == [("Container.Refresh", 3)] and not scanned_music.held() and scanned_music.waits == 4, "and nothing is asked before that load is over"
 
 
 def test_a_list_opened_again_during_a_scan_is_loaded_once_more_at_once(scanned_music):
