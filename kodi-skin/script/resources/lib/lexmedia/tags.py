@@ -18,13 +18,12 @@ def added(tags, text):
     return [*tags, tag]
 
 
-def removed(tags, at):
-    return [one for number, one in enumerate(tags) if number != at]
+def removed(tags, name):
+    return [one for one in tags if one != name]
 
 
-def visible(suggestions, tags):
-    applied = {one.lower() for one in tags}
-    return [one for one in suggestions if one.lower() not in applied][:SUGGESTIONS]
+def toggled(tags, name):
+    return added(tags, name) or [one for one in tags if one.lower() != name.lower()]
 
 
 def merged(recent, library, existing):
@@ -59,7 +58,7 @@ def library_call(kind, field):
 
 def library_names(kind, field, answer):
     key = "tags" if field == "label" else "genres"
-    return [one["label"] for one in answer.get(key, [])]
+    return clean(one["label"] for one in answer.get(key, []))
 
 
 def quick_call(kind, ident, tags):

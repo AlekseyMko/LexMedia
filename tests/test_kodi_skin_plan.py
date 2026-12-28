@@ -257,9 +257,10 @@ def test_e2_tags_and_quick_tag():
     assert edit.save_call("movie", 7, values, dict(values, label=["kids", "Lab"], collection="Alien")) == ("VideoLibrary.SetMovieDetails", {"movieid": 7, "tag": ["kids", "Lab"], "set": "Alien"})
     assert edit.save_call("movie", 7, values, dict(values, label=[" kids "])) is None
     assert tags.added(["Kids"], " kids ") is None and tags.added(["Kids"], " war ") == ["Kids", "war"] and tags.added([], "  ") is None
-    assert tags.removed(["a", "b"], 0) == ["b"]
+    assert tags.removed(["a", "b"], "a") == ["b"]
     assert tags.merged(["new", "Kids"], ["drama", "kids", "Drama"], ["kids"]) == ["new", "drama"]
-    assert tags.visible([str(n) for n in range(30)], ["0"]) == [str(n) for n in range(1, 13)]
+    assert tags.toggled(["a", "B"], "b") == ["a"] and tags.toggled(["a"], "b") == ["a", "b"]
+    assert tags.library_names("movie", "genre", {"genres": [{"label": " Drama "}, {"label": ""}]}) == ["Drama"]
     assert tags.recent({"label": ["a", "b"]}, "label", ["B", "c"]) == {"label": ["B", "c", "a"]}
     assert len(tags.recent({}, "genre", [str(n) for n in range(30)])["genre"]) == 20
     assert tags.same(["a", "b"], [" b", "a", ""]) and not tags.same(["a"], ["a", "c"])

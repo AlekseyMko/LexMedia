@@ -800,6 +800,7 @@
 	</repeat>
 	</repeat>
 	</repeat>
+	<expression name="lm_chip_chosen">[[" | ".join(f"[String.IsEqual(ListItem.Property(at),chip{n}) + !String.IsEmpty(Window(home).Property(lm.tagchip.{n}.chosen))]" for n in range(12))]]</expression>
 	<expression name="lm_sheet_reads">String.IsEqual(Window(home).Property(lm.sheet),text) | String.IsEqual(Window(home).Property(lm.sheet),file)</expression>
 	<variable name="LM_SheetText">
 		<value condition="String.IsEqual(Window(home).Property(lm.sheet),file)">$INFO[Window(home).Property(lm.file.text)]</value>
@@ -1581,10 +1582,12 @@
 		<value condition="$EXP[lm_page_show] + !String.IsEmpty(Window(home).Property(lm.season))">videodb://tvshows/titles/$INFO[Window(home).Property(lm.p.id)]/$INFO[Window(home).Property(lm.season)]/</value>
 		<value>videodb://musicvideos/titles/</value>
 	</variable>
-	<variable name="LM_FilterInk">
-		<value condition="Control.HasFocus(50)">$VAR[LM_FocusInk]</value>
+	<repeat name,id="('Filter',50),('TagRow',853)">
+	<variable name="LM_[[name]]Ink">
+		<value condition="Control.HasFocus([[id]])">$VAR[LM_FocusInk]</value>
 		<value>lm_text</value>
 	</variable>
+	</repeat>
 	<variable name="LM_FilterMuted">
 		<value condition="Control.HasFocus(50) + !$EXP[lm_pointer]">lm_onFocusSoft</value>
 		<value>lm_textMuted</value>

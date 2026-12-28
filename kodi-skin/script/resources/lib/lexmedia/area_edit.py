@@ -18,14 +18,14 @@ SECTION_FIRST = {"basic": 1420, "tags": 1430, "artwork": 1440}
 BUTTON_IDS = (1420, 1421, 1422, 1423, 1424, 1425, 1426, 1427, 1430, 1431, 1432, 1433, 1434, 1435, 1436, 1440, 1441, 1442)
 TAG_ROWS = 60
 RECENT_FILE = "special://profile/addon_data/script.lexmedia/recent_tags.json"
-TAGS = {"mode": "", "field": "", "kind": "", "id": 0, "tags": [], "original": [], "suggestions": []}
+TAGS = {"mode": "", "field": "", "kind": "", "id": 0, "tags": [], "original": [], "suggestions": [], "saving": False}
 KIND_METHOD = {"movie": "GetMovieDetails", "episode": "GetEpisodeDetails", "tvshow": "GetTVShowDetails", "season": "GetSeasonDetails"}
 LEFT_WAIT_STEPS = 80
 FOCUS_STEPS = 10
 BAR, BAR_BUTTONS, LYRICS = 8100, range(8000, 8009), 8007
 ART = {"field": "", "type": "", "urls": []}
 EDIT = {"kind": "", "id": 0, "original": {}, "values": {}, "buttons": {}, "art": {}, "written": False}
-LOCK = threading.Lock()
+LOCK, TAGS_LOCK, TAGS_DRAWN = threading.Lock(), threading.Lock(), threading.Lock()
 
 
 def put(name, value):
@@ -219,17 +219,28 @@ def tag_title(field):
 
 
 def render_tags():
-    shown = tags.visible(TAGS["suggestions"], TAGS["tags"])
-    kodi.write_rows("tagchip", [{"label": one} for one in shown[:tags.SUGGESTIONS]], ("label",))
-    kodi.write_rows("tagrow", [{"label": one} for one in TAGS["tags"][:TAG_ROWS]], ("label",))
+    with TAGS_DRAWN:
+        kodi.write_rows("tagchip", [{"label": one, "chosen": "1" if tags.known(TAGS["tags"], one) else ""} for one in TAGS["suggestions"]], ("label", "chosen"))
+        kodi.write_rows("tagrow", [{"label": one} for one in TAGS["tags"][:TAG_ROWS]], ("label",))
+
+
+def change_tags(change, name):
+    """Kodi takes a new property only between two pictures, so the drawing lasts. The list has changed before it: Save may be pressed meanwhile."""
+    with TAGS_LOCK:
+        changed = change(TAGS["tags"], name)
+        if changed is None or TAGS["saving"]:
+            return
+        TAGS["tags"] = changed
+    render_tags()
 
 
 def open_tags(mode, kind, ident, field, current, button=0):
     library = []
     if field in ("genre", "label") and kind in ("movie", "tvshow"):
         library = tags.library_names(kind, field, kodi.call(*tags.library_call(kind, field)))
-    TAGS.update(mode=mode, kind=kind, id=ident, field=field, button=button, tags=list(current), original=list(current),
-                suggestions=tags.merged(load_recent().get(field, []), library, current))
+    suggestions = tags.merged(load_recent().get(field, []), library, current)[:tags.SUGGESTIONS]
+    with TAGS_LOCK:
+        TAGS.update(mode=mode, kind=kind, id=ident, field=field, button=button, tags=list(current), original=list(current), suggestions=suggestions, saving=False)
     kodi.home().setProperty("lm.tags.title", tag_title(field))
     kodi.home().clearProperty("lm.tags.saving")
     render_tags()
@@ -246,40 +257,27 @@ def quick_tag(kind, ident):
     open_tags("quick", kind, ident, "label", tags.clean(item.get("tag", [])))
 
 
-def refocus_add():
-    xbmc.executebuiltin("SetFocus(851)")
-
-
 def tag_add(_=""):
-    if not TAGS["mode"] or not LOCK.acquire(blocking=False):
+    if not TAGS["mode"] or TAGS["saving"] or not LOCK.acquire(blocking=False):
         return
     try:
         keyboard = xbmc.Keyboard("", say()["addTag"])
         keyboard.doModal()
-        if keyboard.isConfirmed():
-            grown = tags.added(TAGS["tags"], keyboard.getText())
-            if grown is not None:
-                TAGS["tags"] = grown
-                render_tags()
-        refocus_add()
     finally:
         LOCK.release()
+    xbmc.executebuiltin("SetFocus(851)")
+    if keyboard.isConfirmed():
+        change_tags(tags.added, keyboard.getText())
 
 
-def tag_chip(at):
-    shown = tags.visible(TAGS["suggestions"], TAGS["tags"])
-    at = area_library.number(at)
-    grown = tags.added(TAGS["tags"], shown[at]) if at < len(shown) else None
-    if grown is not None:
-        TAGS["tags"] = grown
-        render_tags()
-    refocus_add()
+def tag_chip(name):
+    """The name on the chip, not its place: for up to a second after the sheet has opened Kodi may still draw the names of the one before."""
+    if name in TAGS["suggestions"]:
+        change_tags(tags.toggled, name)
 
 
-def tag_remove(at):
-    TAGS["tags"] = tags.removed(TAGS["tags"], area_library.number(at))
-    render_tags()
-    refocus_add()
+def tag_remove(name):
+    change_tags(tags.removed, name)
 
 
 def tags_cancel(_=""):
@@ -302,6 +300,8 @@ def tags_save(_=""):
         xbmc.executebuiltin(f"Dialog.Close({SHEET})")
         return
     text = say()
+    with TAGS_LOCK:
+        TAGS["saving"] = True
     kodi.home().setProperty("lm.tags.saving", "1")
     result, error = kodi.ask(*tags.quick_call(TAGS["kind"], TAGS["id"], TAGS["tags"]))
     kodi.home().clearProperty("lm.tags.saving")
@@ -310,6 +310,7 @@ def tags_save(_=""):
         record_recent("label", [one for one in TAGS["tags"] if one not in TAGS["original"]])
     area_library.playlist_notice("", text["metadataUpdated" if done else "metadataUpdateFailed"])
     if not done:
+        TAGS["saving"] = False
         return
     tags_cancel()
     xbmc.executebuiltin(f"Dialog.Close({SHEET})")
