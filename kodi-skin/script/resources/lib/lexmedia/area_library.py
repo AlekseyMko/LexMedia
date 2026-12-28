@@ -19,7 +19,7 @@ import xbmcvfs
 from . import area_home, category_paths, continue_watching, folders, kodi, library, library_folders, menu, music, music_names, panel, playlists, queue, search, tag_music, titles, tree, video_scan, wrap
 from .category_paths import file_folder, file_name, first_file, normalized_path
 from .profile_files import replace_contents
-from .text import from_address, in_address, natural, quoted, raw, readable, without_prefix
+from .text import from_address, in_address, natural, quoted, raw, without_prefix
 
 PAGE, SEARCH, LIBRARY = 1141, 1107, 1140
 DATA = "special://profile/addon_data/script.lexmedia/"
@@ -573,7 +573,7 @@ def title_tile(tile, details):
         episodes, seen = details.get("episode", 0), details.get("watchedepisodes", 0)
         item.setProperties({"totalepisodes": str(episodes), "watchedepisodes": str(seen), "unwatchedepisodes": str(episodes - seen), "inprogressepisodes": "0"})
     else:
-        tag.setFilenameAndPath(raw(details.get("file", "")))
+        tag.setFilenameAndPath(details.get("file", ""))
         resume = details.get("resume", {})
         if resume.get("position"):
             tag.setResumePoint(resume["position"], resume["total"])
@@ -954,7 +954,7 @@ def play_page(_=""):
     if place("p.kind") == "tvshow" and not place("p.file"):
         once(lambda: xbmc.executebuiltin(f'Notification("{place("p.name").replace(chr(34), "")}","{titles.texts(kodi.spoken())["no_episodes"]}",3000)'))
         return
-    once(lambda: place("p.file") and xbmc.executebuiltin(f'PlayMedia({quoted(place("p.file"))},resume)'))
+    once(lambda: place("p.file") and play_file(place("p.file"), place("p.kind"), place("p.id"), True))
 
 
 def remember_focus():
@@ -971,7 +971,15 @@ def play_title(kind, ident, resume):
     if item.get("file"):
         put("return", "1")
         remember_focus()
-        xbmc.executebuiltin(f'PlayMedia({quoted(item["file"])},{"resume" if resume else "noresume"})')
+        play_file(item["file"], kind, ident, resume)
+
+
+def play_file(file, kind, ident, resume):
+    """A builtin takes no name that is not UTF-8, so such a film or episode is played by its number."""
+    if raw(file) == file:
+        xbmc.executebuiltin(f'PlayMedia({quoted(file)},{"resume" if resume else "noresume"})')
+    elif kind in ("movie", "episode"):
+        kodi.call("Player.Open", {"item": {f"{kind}id": number(ident)}, "options": {"resume": resume}})
 
 
 # pages of a film, a show, a person and a collection
@@ -1794,7 +1802,7 @@ def fix_match(kind, ident, item):
     tag = shown.getVideoInfoTag()
     tag.setDbId(ident)
     tag.setMediaType(kind)
-    tag.setPath(raw(item.get("file", "")))
+    tag.setPath(item.get("file", ""))
     shown.setIsFolder(kind == "tvshow")
     state = {"ended": False, "choice": False, "failed": False}
     before = (item.get("title"), item.get("year"))
@@ -1856,7 +1864,7 @@ def delete_item(kind, ident, item, say):
         return
     folder, name = ntpath.split(path)
     lines = [f"{titles.episode_code(one['season'], one['episode'], kodi.spoken())}  {one['title']}" for one in held] if len(held) > 1 else []
-    if not xbmcgui.Dialog().yesno(say[f"delete_{kind}_title"], readable("\n".join([*lines, name, folder])), nolabel=say["cancel"], yeslabel=say[f"delete_{kind}"]):
+    if not xbmcgui.Dialog().yesno(say[f"delete_{kind}_title"], "\n".join([*lines, name, folder]), nolabel=say["cancel"], yeslabel=say[f"delete_{kind}"]):
         return
     if not file_deletion_allowed() or not xbmcvfs.delete(path) or not all([kodi.call(*menu.remove_call(kind, number)) == "OK" for number in numbers]):
         playlist_notice(title, say["delete_failed"])

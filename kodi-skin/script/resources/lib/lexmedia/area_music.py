@@ -862,7 +862,7 @@ def queue_up(files, shuffled=False, source="", first=0, song_ids=None, folder=""
             kodi.call("Player.Stop", {"playerid": PLAYER})
         clear_queue()
         clears, WAITING["ended"] = WAITING["clears"], []
-        place, added = queue.begun(lambda part: kodi.call("Playlist.Add", {"playlistid": QUEUE, "item": part}), queue_size, items, first, FIRST_BATCH)
+        place, added = queue.begun(into_queue, queue_size, items, first, FIRST_BATCH)
         if source:
             remember_source(source, folder, song="" if folder else files[0])
         else:
@@ -888,6 +888,19 @@ def queue_up(files, shuffled=False, source="", first=0, song_ids=None, folder=""
     keep("queue")
 
 
+def into_queue(items, position=None):
+    """At this place, or at the end. JSON-RPC takes no name that is not UTF-8, so such songs go in as Kodi's Python can."""
+    for odd, part in itertools.groupby(items, lambda item: raw(item.get("file", "")) != item.get("file", "")):
+        part = list(part)
+        if odd:
+            put(part, position)
+        else:
+            request = {"playlistid": QUEUE, "item": part}
+            kodi.call(*(("Playlist.Add", request) if position is None else ("Playlist.Insert", {**request, "position": position})))
+        if position is not None:
+            position += len(part)
+
+
 def place_before(late, size):
     """Where the next part of a list goes: before the songs that were added to its end meanwhile, None for the end of the queue. When one of them
     plays, or is the next to play while Kodi looks for the part, the rest follows them: Kodi loses the place of the song that plays when a part goes
@@ -906,11 +919,8 @@ def add_part(items, clears, size, late=()):
     then, they stand in that one and go away again. The songs look the same whether they came before or after it, so what Kodi tells decides. Until it
     tells, nothing is removed: a song too many is better than one of the other music gone. Kodi does not tell of a queue without songs that it empties.
     Then songs of others are a start when music plays, and else a phone has only queued them."""
-    place, request = place_before(late, size), {"playlistid": QUEUE, "item": items}
-    if place is None:
-        kodi.call("Playlist.Add", request)
-    else:
-        kodi.call("Playlist.Insert", {**request, "position": place})
+    place = place_before(late, size)
+    into_queue(items, place)
     now = queue_size()
     if now != size + len(items) or WAITING["clears"] != clears:  # Kodi leaves out a local file that is gone, or has not told of another queue yet
         items = [item for item in items if "songid" in item or "://" in item["file"] or xbmcvfs.exists(item["file"])]
@@ -1752,8 +1762,7 @@ def put(songs, position):
     if all(song.get("songid") for song in songs) and (
             len({song["file"] for song in songs}) < len(songs)
             or len(songs) == 1 and (not xbmc.getCondVisibility("Playlist.IsRandom(music)") or shares_file(songs[0]["file"]))):
-        items = [{"songid": song["songid"]} for song in songs]
-        kodi.call(*(("Playlist.Add", {"playlistid": QUEUE, "item": items}) if position is None else ("Playlist.Insert", {"playlistid": QUEUE, "position": position, "item": items})))
+        into_queue([{"songid": song["songid"]} for song in songs], position)
         return
     playlist = xbmc.PlayList(xbmc.PLAYLIST_MUSIC)
     for number, song in enumerate(songs):
@@ -1795,7 +1804,7 @@ def open_at(songs, at, path, seconds, paused):
             clear_queue()
             if all(song.keys() == {"file"} for song in songs):
                 files, kept = [song["file"] for song in songs], read_session()
-                kodi.call("Playlist.Add", {"playlistid": QUEUE, "item": queue_items(files, kept.numbers if kept and kept.files == files else ())})
+                into_queue(queue_items(files, kept.numbers if kept and kept.files == files else ()))
                 at = found_place(files, at)
                 if at < 0:
                     xbmc.log("script.lexmedia: none of the kept songs is there", xbmc.LOGWARNING)
