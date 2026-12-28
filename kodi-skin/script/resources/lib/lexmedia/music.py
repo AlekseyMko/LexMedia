@@ -217,9 +217,12 @@ def sheet(kind, say, sort="", station="", asleep=0, hidden=lambda flag: False, a
     if kind == "visual":
         current = visuals["current"]
         return visuals["title"], [row(say["off"], "", "visual:", not current), *(row(name, "", f"visual:{addon}", addon == current) for addon, name in visuals["held"]),
-                                  *([row(visuals["configure"], "Settings", "visual_settings")] if visuals["configure"] else [])]
+                                  *([row(visuals["configure"], "Settings", "visual_settings")] if visuals["configure"] else []),
+                                  *([row(visuals["more"], "Add", "open:visual_more")] if visuals["to_get"] else [])]
+    if kind == "visual_more":
+        return visuals["title"], [row(name, "", f"visual_get:{addon}") for addon, name in visuals["to_get"]]
     if kind == "now":
-        visual = [row(visuals["title"], "GraphicEq", "open:visual", detail=dict(visuals["held"]).get(visuals["current"], say["off"]))] if visuals and visuals["held"] else []
+        visual = [row(visuals["title"], "GraphicEq", "open:visual", detail=dict(visuals["held"]).get(visuals["current"], say["off"]))] if visuals and (visuals["held"] or visuals["to_get"]) else []
         return station, [*([row(say["about"], "Info", "page")] if station else
                            [row(say["album"], "Album", "folder"), row(say["file"], "Info", "info")]), *visual, row(say["timer"], "Timer", "open:sleep")]
     if kind == "track":
