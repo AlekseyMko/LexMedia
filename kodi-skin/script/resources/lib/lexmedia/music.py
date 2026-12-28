@@ -5,6 +5,7 @@ import re
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 from . import category_paths, languages
+from .text import readable
 from .translations import HELPER
 
 ALBUMS = "plugin://script.lexmedia/albums"
@@ -81,6 +82,7 @@ def on_share(path):
 
 
 def path_title(path):
+    path = readable(path)
     if "://" not in path:
         folder = path.rstrip("/\\")
         return os.path.basename(folder) or folder

@@ -15,7 +15,7 @@ import xbmcgui
 import xbmcvfs
 
 from . import area_library, category_paths, folders, kodi, library_folders, music, music_names, playback, profile_files, queue, same_list, startup, tag_music, tree, video_sleep, wrap
-from .text import natural, quoted
+from .text import as_json, natural, quoted, raw
 
 PLAYER = 0
 QUEUE = 0
@@ -102,7 +102,7 @@ def read_json(name):
 
 
 def write_json(name, value):
-    profile_files.replace_contents(data_file(name), json.dumps(value, ensure_ascii=False).encode())
+    profile_files.replace_contents(data_file(name), as_json(json.dumps(value, ensure_ascii=False)))
 
 
 def music_sources():
@@ -862,7 +862,7 @@ def queue_up(files, shuffled=False, source="", first=0, song_ids=None, folder=""
             kodi.call("Player.Stop", {"playerid": PLAYER})
         clear_queue()
         clears, WAITING["ended"] = WAITING["clears"], []
-        place, added = queue.begun(lambda part: kodi.call("Playlist.Add", {"playlistid": QUEUE, "item": part}), queue_size, items, first, FIRST_BATCH)
+        place, added = queue.begun(into_queue, queue_size, items, first, FIRST_BATCH)
         if source:
             remember_source(source, folder, song="" if folder else files[0])
         else:
@@ -888,6 +888,19 @@ def queue_up(files, shuffled=False, source="", first=0, song_ids=None, folder=""
     keep("queue")
 
 
+def into_queue(items, position=None):
+    """At this place, or at the end. JSON-RPC takes no name that is not UTF-8, so such songs go in as Kodi's Python can."""
+    for odd, part in itertools.groupby(items, lambda item: raw(item.get("file", "")) != item.get("file", "")):
+        part = list(part)
+        if odd:
+            put(part, position)
+        else:
+            request = {"playlistid": QUEUE, "item": part}
+            kodi.call(*(("Playlist.Add", request) if position is None else ("Playlist.Insert", {**request, "position": position})))
+        if position is not None:
+            position += len(part)
+
+
 def place_before(late, size):
     """Where the next part of a list goes: before the songs that were added to its end meanwhile, None for the end of the queue. When one of them
     plays, or is the next to play while Kodi looks for the part, the rest follows them: Kodi loses the place of the song that plays when a part goes
@@ -906,11 +919,8 @@ def add_part(items, clears, size, late=()):
     then, they stand in that one and go away again. The songs look the same whether they came before or after it, so what Kodi tells decides. Until it
     tells, nothing is removed: a song too many is better than one of the other music gone. Kodi does not tell of a queue without songs that it empties.
     Then songs of others are a start when music plays, and else a phone has only queued them."""
-    place, request = place_before(late, size), {"playlistid": QUEUE, "item": items}
-    if place is None:
-        kodi.call("Playlist.Add", request)
-    else:
-        kodi.call("Playlist.Insert", {**request, "position": place})
+    place = place_before(late, size)
+    into_queue(items, place)
     now = queue_size()
     if now != size + len(items) or WAITING["clears"] != clears:  # Kodi leaves out a local file that is gone, or has not told of another queue yet
         items = [item for item in items if "songid" in item or "://" in item["file"] or xbmcvfs.exists(item["file"])]
@@ -1752,8 +1762,7 @@ def put(songs, position):
     if all(song.get("songid") for song in songs) and (
             len({song["file"] for song in songs}) < len(songs)
             or len(songs) == 1 and (not xbmc.getCondVisibility("Playlist.IsRandom(music)") or shares_file(songs[0]["file"]))):
-        items = [{"songid": song["songid"]} for song in songs]
-        kodi.call(*(("Playlist.Add", {"playlistid": QUEUE, "item": items}) if position is None else ("Playlist.Insert", {"playlistid": QUEUE, "position": position, "item": items})))
+        into_queue([{"songid": song["songid"]} for song in songs], position)
         return
     playlist = xbmc.PlayList(xbmc.PLAYLIST_MUSIC)
     for number, song in enumerate(songs):
@@ -1768,7 +1777,7 @@ def put(songs, position):
                 tag.setDbId(song["songid"], "song")
         if song.get("cover"):
             item.setArt({"thumb": song["cover"]})
-        playlist.add(song["file"], item, -1 if position is None else position + number)
+        playlist.add(raw(song["file"]), item, -1 if position is None else position + number)
 
 
 def park(songs, at, seconds=0, paused=True):
@@ -1795,7 +1804,7 @@ def open_at(songs, at, path, seconds, paused):
             clear_queue()
             if all(song.keys() == {"file"} for song in songs):
                 files, kept = [song["file"] for song in songs], read_session()
-                kodi.call("Playlist.Add", {"playlistid": QUEUE, "item": queue_items(files, kept.numbers if kept and kept.files == files else ())})
+                into_queue(queue_items(files, kept.numbers if kept and kept.files == files else ()))
                 at = found_place(files, at)
                 if at < 0:
                     xbmc.log("script.lexmedia: none of the kept songs is there", xbmc.LOGWARNING)
@@ -2567,7 +2576,7 @@ def read_last():
 
 def write_last(**last):
     if last != read_last():
-        profile_files.replace_contents(last_file(), json.dumps(last, ensure_ascii=False).encode())
+        profile_files.replace_contents(last_file(), as_json(json.dumps(last, ensure_ascii=False)))
         if kodi.home().getProperty("lm.now.path") == "idle":
             kodi.home().clearProperty("lm.now.path")
     publish_last()
@@ -2680,7 +2689,7 @@ def write_session(kept, before=None):
         profile_files.replace_contents(place_file(), playback.place(kept).encode())
     else:
         kept = kept._replace(queue=uuid.uuid4().hex)
-        profile_files.replace_contents(session_file(), playback.session(kept).encode())
+        profile_files.replace_contents(session_file(), as_json(playback.session(kept)))
     SESSION.update(stamp=session_stamp(), kept=kept)
 
 
@@ -2818,7 +2827,7 @@ def resume_session():
 
 def blur(picture):
     folder = Path(xbmcvfs.translatePath(DATA)) / "blurs"
-    file = folder / f"{hashlib.sha1(picture.encode()).hexdigest()}.png"
+    file = folder / f"{hashlib.sha1(as_json(picture)).hexdigest()}.png"
     if not file.exists():
         try:
             made = music.blurred(kodi.read(picture))
