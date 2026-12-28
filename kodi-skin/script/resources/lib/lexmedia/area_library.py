@@ -1856,15 +1856,18 @@ def file_deletion_allowed():
     return isinstance(setting, dict) and setting.get("value") is True
 
 
-def only_version(ident, path, title, say):
-    """Kodi takes a film out of the library with all its versions, and its versions are only listed by this folder."""
+def other_versions(ident, path):
+    """The other files of a film: Kodi takes them out of the library together with this one. None when Kodi does not name this one."""
     found = kodi.call("Files.GetDirectory", {"directory": f"videodb://movies/videoversions/0/?mediaid={ident}", "media": "video", "properties": ["file"]}).get("files", [])
-    files = [one["file"] for one in found]
-    if path not in files:
-        playlist_notice(title, say["delete_failed"])
-    elif len(files) > 1:
-        xbmcgui.Dialog().ok(say["delete_movie"], "\n".join([say["delete_versions"], *map(file_name, files)]))
-    return files == [path]
+    files = sorted(one["file"] for one in found)
+    return [file for file in files if file != path] if path in files else None
+
+
+def names_beside(path, others):
+    """The others by their place below the folder that all of them share: names alone can be the same."""
+    firsts = [first_file(file) for file in others]
+    shared = file_folder(os.path.commonprefix([path, *firsts]))
+    return [file[len(shared):] for file in firsts]
 
 
 def delete_item(kind, ident, item, say):
@@ -1877,14 +1880,21 @@ def delete_item(kind, ident, item, say):
     if ident not in numbers:  # Kodi did not say what else the file holds
         playlist_notice(title, say["delete_failed"])
         return
-    if kind == "movie" and not only_version(ident, path, title, say):
-        return
     folder, name = ntpath.split(path)
     lines = [f"{titles.episode_code(one['season'], one['episode'], kodi.spoken())}  {one['title']}" for one in held] if len(held) > 1 else []
-    if not xbmcgui.Dialog().yesno(say[f"delete_{kind}_title"], "\n".join([*lines, name, folder]), nolabel=say["cancel"], yeslabel=say[f"delete_{kind}"]):
-        return
-    if kind == "movie" and not only_version(ident, path, title, say):
-        return
+    asked = None
+    while True:
+        others = other_versions(ident, path) if kind == "movie" else []
+        if others is None:
+            playlist_notice(title, say["delete_failed"])
+            return
+        if others == asked:
+            break
+        asked, heading, told = others, say[f"delete_{kind}_title"], [*lines, name, folder]
+        if others:
+            heading, told = say["delete_movie"], [say["delete_file"], name, folder, "", say["delete_others"], *names_beside(path, others)]
+        if not xbmcgui.Dialog().yesno(heading, "\n".join(told), nolabel=say["cancel"], yeslabel=say[f"delete_{kind}"]):
+            return
     if not file_deletion_allowed() or not xbmcvfs.delete(path) or not all([kodi.call(*menu.remove_call(kind, number)) == "OK" for number in numbers]):
         playlist_notice(title, say["delete_failed"])
         return

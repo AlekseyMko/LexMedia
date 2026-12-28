@@ -121,20 +121,54 @@ def files(*paths):
     return {"files": [{"file": path} for path in paths]}
 
 
-def test_a_film_with_one_version_is_deleted(area):
+def questions(area):
+    return [asked.args for asked in area.xbmcgui.Dialog().yesno.call_args_list]
+
+
+def of_one(area):
+    return area.menu.texts("en")["delete_movie_title"], "Dusk.mkv\n/films/Dusk"
+
+
+def of_more(area, *others):
+    say = area.menu.texts("en")
+    return say["delete_movie"], "\n".join([say["delete_file"], "Dusk.mkv", "/films/Dusk", "", say["delete_others"], *others])
+
+
+def test_a_film_with_one_version_is_deleted_as_ever(area):
     assert delete_film(area, files(FILM), files(FILM))
     area.xbmcvfs.delete.assert_called_once_with(FILM)
+    assert questions(area) == [of_one(area)]
 
 
-@pytest.mark.parametrize("answers, asked", [([files(FILM, OTHER_CUT)], False), ([files(FILM), files(FILM, OTHER_CUT)], True)])
-def test_a_film_with_more_versions_stays_and_the_viewer_learns_why(area, answers, asked):
-    assert not delete_film(area, *answers)
+def test_the_question_names_what_leaves_the_library_with_the_file(area):
+    assert delete_film(area, files(OTHER_CUT, FILM), files(FILM, OTHER_CUT))
+    area.xbmcvfs.delete.assert_called_once_with(FILM)
+    assert questions(area) == [of_more(area, "Dusk directors cut.mkv")]
+
+
+def test_a_film_with_more_versions_stays_after_cancel(area):
+    area.xbmcgui.Dialog().yesno.return_value = False
+    assert not delete_film(area, files(FILM, OTHER_CUT))
     area.xbmcvfs.delete.assert_not_called()
-    assert area.xbmcgui.Dialog().yesno.called is asked
-    title, said = area.xbmcgui.Dialog().ok.call_args.args
-    assert title == area.menu.texts("en")["delete_movie"]
-    assert said.split("\n") == [area.menu.texts("en")["delete_versions"], "Dusk.mkv", "Dusk directors cut.mkv"]
     area.playlist_notice.assert_not_called()
+
+
+@pytest.mark.parametrize("sure", [True, False])
+def test_the_question_comes_again_when_the_versions_changed_under_it(area, sure):
+    area.xbmcgui.Dialog().yesno.side_effect = [True, sure]
+    assert delete_film(area, files(FILM), files(FILM, OTHER_CUT), files(FILM, OTHER_CUT)) is sure
+    assert area.xbmcvfs.delete.called is sure
+    assert questions(area) == [of_one(area), of_more(area, "Dusk directors cut.mkv")]
+
+
+@pytest.mark.parametrize("path, others, told", [
+    ("/films/Dusk/HD/Dusk.mkv", ["/films/Dusk/4K/Dusk.mkv"], ["4K/Dusk.mkv"]),
+    ("/films/Dusk/Dusk.mkv", ["/films/Dusk 4K/BDMV/index.bdmv", "/films/Dusk HD/BDMV/index.bdmv"], ["Dusk 4K/BDMV/index.bdmv", "Dusk HD/BDMV/index.bdmv"]),
+    ("/films/Dusk/Dusk.mkv", ["stack:///films/Dusk/Dusk,, old cd1.avi , /films/Dusk/Dusk,, old cd2.avi"], ["Dusk, old cd1.avi"]),
+    (r"C:\Films\Dusk.mkv", [r"C:\Films\Dusk cut.mkv"], ["Dusk cut.mkv"]),
+    (r"C:\Films\Dusk.mkv", [r"D:\Films\Dusk.mkv", "smb://nas/films/Dusk.mkv"], [r"D:\Films\Dusk.mkv", "smb://nas/films/Dusk.mkv"])])
+def test_versions_are_named_so_that_they_differ(area, path, others, told):
+    assert area.names_beside(path, others) == told
 
 
 @pytest.mark.parametrize("answer", [{}, files(), files(OTHER_CUT), files(OTHER_CUT, "/films/Dusk/Dusk old.mkv")])

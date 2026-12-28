@@ -4428,7 +4428,8 @@
     "delete_episode_title": "Delete episode file permanently?",
     "delete_movie": "Delete movie",
     "delete_episode": "Delete episode",
-    "delete_versions": "This movie has more than one version.Deleting one would remove all of them from the library.",
+    "delete_file": "This file will be deleted:",
+    "delete_others": "The movie has other versions. All of them leave the library, with your rating. Their files stay on the disk and come back at the next library update:",
     "deleted": "File deleted",
     "delete_failed": "Couldn't delete file",
     "units": [
@@ -4484,7 +4485,8 @@
     "delete_episode_title": "Удалить файл эпизода безвозвратно?",
     "delete_movie": "Удалить фильм",
     "delete_episode": "Удалить эпизод",
-    "delete_versions": "У фильма несколько версий. Если удалить одну, из библиотеки пропадут все.",
+    "delete_file": "Удалится файл:",
+    "delete_others": "У фильма есть другие версии. Из библиотеки пропадут все, вместе с оценкой. Их файлы останутся на диске и вернутся в библиотеку при следующем обновлении:",
     "deleted": "Файл удалён",
     "delete_failed": "Не удалось удалить файл",
     "units": [
