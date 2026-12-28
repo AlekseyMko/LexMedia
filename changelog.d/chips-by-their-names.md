@@ -1,1 +1,2 @@
 - In Edit details and Edit tags, quick presses one after another add and remove exactly the tags, genres, directors, writers and countries you pressed, also when Save, Add tag or another field follows at once. The focus no longer jumps back to Add tag when you have already moved on.
+- While Edit tags saves, the list takes no more changes. Before, a tag pressed then was not saved but still offered as one used last.

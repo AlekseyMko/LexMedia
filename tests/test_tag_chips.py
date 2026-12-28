@@ -212,6 +212,71 @@ def test_what_is_pressed_in_the_editor_right_after_save_is_done(sheet, while_dra
     assert len(sheet.asked) == 1 and (sheet.edit.TAGS["mode"], sheet.edit.TAGS["field"]) == ("editor", "genre")
 
 
+@pytest.fixture
+def quick(sheet, monkeypatch):
+    """Edit tags, whose Save writes to the library. `meanwhile` happens during the write, `answer` is what Kodi says to it."""
+    edit = sheet.edit
+    sheet.open()
+    monkeypatch.setattr(edit, "load_recent", lambda: {"label": SUGGESTED})
+    monkeypatch.setattr(edit.area_library, "changed", lambda **_: None)
+    sheet.written, sheet.recent, sheet.meanwhile, sheet.answer = [], [], lambda: None, ("OK", "")
+
+    def ask(method, given):
+        sheet.written.append(given["tag"])
+        sheet.meanwhile()
+        return sheet.answer
+
+    monkeypatch.setattr(edit.kodi, "ask", ask)
+    monkeypatch.setattr(edit, "record_recent", lambda field, added: sheet.recent.append(added))
+    edit.open_tags("quick", "movie", 7, "label", ["Drama"])
+    for shown in sheet.lists.values():
+        shown.read_labels()
+    sheet.press(CHIPS, "Action")
+    return sheet
+
+
+@pytest.mark.parametrize("change", [lambda sheet: sheet.press(CHIPS, "Comedy"), lambda sheet: sheet.press(ROWS, "Drama"), lambda sheet: sheet.edit.tag_add()],
+                         ids=["chip", "row", "typed"])
+@pytest.mark.parametrize("answer", [("OK", ""), ({}, "locked")], ids=["saved", "failed"])
+def test_nothing_changes_while_save_writes(quick, change, answer):
+    quick.typed, quick.answer, quick.meanwhile = "Western", answer, lambda: change(quick)
+    quick.edit.tags_save()
+    assert quick.written == [["Drama", "Action"]] and quick.tags() == ["Drama", "Action"]
+    assert "SetFocus(851)" not in quick.done, "no keyboard was opened"
+    assert quick.recent == ([["Action"]] if answer[0] == "OK" else [])
+
+
+def test_after_a_save_that_failed_the_sheet_goes_on(quick):
+    quick.answer = {}, "locked"
+    quick.edit.tags_save()
+    quick.press(CHIPS, "Comedy")
+    quick.answer = "OK", ""
+    quick.edit.tags_save()
+    assert quick.written[-1] == ["Drama", "Action", "Comedy"] and quick.recent == [["Action", "Comedy"]]
+
+
+def test_after_a_save_the_next_sheet_takes_changes(quick):
+    quick.edit.tags_save()
+    quick.edit.open_tags("quick", "movie", 8, "label", [])
+    quick.press(CHIPS, "Comedy")
+    assert quick.tags() == ["Comedy"]
+
+
+def test_a_press_from_the_sheet_before_does_not_change_the_next_one(sheet, monkeypatch):
+    sheet.open()
+    following, added = threading.Thread(target=lambda: sheet.edit.open_tags("editor", "movie", 7, "genre", ["Drama"], 1430)), sheet.edit.tags.added
+
+    def slow(now, name):
+        following.start()
+        following.join(0.3)
+        return added(now, name)
+
+    monkeypatch.setattr(sheet.edit.tags, "added", slow)
+    sheet.press(CHIPS, "Action")
+    following.join()
+    assert (sheet.edit.TAGS["field"], sheet.tags()) == ("genre", ["Drama"])
+
+
 def test_the_last_row_that_is_seen_is_the_one_a_press_takes(skin_built, scale):
     page = window(skin_built, "Custom_1142_LexMediaSheet.xml")
     rows, buttons = page.find(f".//control[@id='{ROWS}']"), page.find(".//control[@id='8540']")

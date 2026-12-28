@@ -18,7 +18,7 @@ SECTION_FIRST = {"basic": 1420, "tags": 1430, "artwork": 1440}
 BUTTON_IDS = (1420, 1421, 1422, 1423, 1424, 1425, 1426, 1427, 1430, 1431, 1432, 1433, 1434, 1435, 1436, 1440, 1441, 1442)
 TAG_ROWS = 60
 RECENT_FILE = "special://profile/addon_data/script.lexmedia/recent_tags.json"
-TAGS = {"mode": "", "field": "", "kind": "", "id": 0, "tags": [], "original": [], "suggestions": []}
+TAGS = {"mode": "", "field": "", "kind": "", "id": 0, "tags": [], "original": [], "suggestions": [], "saving": False}
 KIND_METHOD = {"movie": "GetMovieDetails", "episode": "GetEpisodeDetails", "tvshow": "GetTVShowDetails", "season": "GetSeasonDetails"}
 LEFT_WAIT_STEPS = 80
 FOCUS_STEPS = 10
@@ -229,7 +229,7 @@ def change_tags(change, name):
     """Kodi takes a new property only between two pictures, so the drawing lasts. The list has changed before it: Save may be pressed meanwhile."""
     with TAGS_LOCK:
         changed = change(TAGS["tags"], name)
-        if changed is None:
+        if changed is None or TAGS["saving"]:
             return
         TAGS["tags"] = changed
     render_tags()
@@ -239,8 +239,9 @@ def open_tags(mode, kind, ident, field, current, button=0):
     library = []
     if field in ("genre", "label") and kind in ("movie", "tvshow"):
         library = tags.library_names(kind, field, kodi.call(*tags.library_call(kind, field)))
-    TAGS.update(mode=mode, kind=kind, id=ident, field=field, button=button, tags=list(current), original=list(current),
-                suggestions=tags.merged(load_recent().get(field, []), library, current))
+    suggestions = tags.merged(load_recent().get(field, []), library, current)
+    with TAGS_LOCK:
+        TAGS.update(mode=mode, kind=kind, id=ident, field=field, button=button, tags=list(current), original=list(current), suggestions=suggestions, saving=False)
     kodi.home().setProperty("lm.tags.title", tag_title(field))
     kodi.home().clearProperty("lm.tags.saving")
     render_tags()
@@ -258,7 +259,7 @@ def quick_tag(kind, ident):
 
 
 def tag_add(_=""):
-    if not TAGS["mode"] or not LOCK.acquire(blocking=False):
+    if not TAGS["mode"] or TAGS["saving"] or not LOCK.acquire(blocking=False):
         return
     try:
         keyboard = xbmc.Keyboard("", say()["addTag"])
@@ -300,6 +301,8 @@ def tags_save(_=""):
         xbmc.executebuiltin(f"Dialog.Close({SHEET})")
         return
     text = say()
+    with TAGS_LOCK:
+        TAGS["saving"] = True
     kodi.home().setProperty("lm.tags.saving", "1")
     result, error = kodi.ask(*tags.quick_call(TAGS["kind"], TAGS["id"], TAGS["tags"]))
     kodi.home().clearProperty("lm.tags.saving")
@@ -308,6 +311,7 @@ def tags_save(_=""):
         record_recent("label", [one for one in TAGS["tags"] if one not in TAGS["original"]])
     area_library.playlist_notice("", text["metadataUpdated" if done else "metadataUpdateFailed"])
     if not done:
+        TAGS["saving"] = False
         return
     tags_cancel()
     xbmc.executebuiltin(f"Dialog.Close({SHEET})")
