@@ -2,8 +2,9 @@
 helper on one object, both can take the same rows from it, and that ends Kodi. It also holds the lock of its interface for those 100 ms, so a script that asks the
 interface anything, a property or a condition, never answers in time.
 
-So the first load is given the rows the viewer sees already. Kodi keeps the Python of a list for the next one, and with it what is noted here. The second load, on its
-own then, brings the new rows. A list that is still being made when the scan ends has those loads within its own; it is given no rows, and is loaded anew when all is over.
+So from the start of a scan the same list is given the rows the viewer sees already, at once: Kodi keeps the Python of a list for the next one, and with it what is noted
+here. The service has the list loaded anew when Kodi has done with those loads. A list that is still being made when the scan ends has them within its own load. It is
+given no rows, and is loaded anew as well.
 
 Several scripts and the service have to know of each other, so what goes on is in a file. It is there from the start of a scan until the service has seen its end."""
 from pathlib import Path
@@ -12,7 +13,8 @@ import xbmc
 import xbmcvfs
 
 LAST = {"place": "", "items": []}
-NOTHING, LOADING, GIVEN = "", "loading", "given"  # since the start of the scan: a list is being made, or was given its rows of before
+NOTHING, LOADING, OLD, FRESH = "", "loading", "old", "fresh"  # a list is being made; the open one shows what was; the next one is to be made whatever is noted here
+LOAD_ANEW = "NotifyAll(script.lexmedia,music_load_anew)"
 
 
 def scan_file():
@@ -30,12 +32,8 @@ def tell(what):
     scan_file().write_text(what)
 
 
-def scan_asked():
-    tell(NOTHING)
-
-
 def scan_begun():
-    """As Kodi tells the service. A short scan is over by then, and its first load too, so what was told stays."""
+    """As Kodi tells the service. A short scan is over by then, and its list loaded, so what was told stays."""
     scan_file().touch()
 
 
@@ -47,27 +45,26 @@ def scan_runs():
     return xbmc.getCondVisibility("Library.IsScanningMusic")
 
 
-def note(place, items):
-    LAST.update(place=place, items=items)
-
-
 def again(place):
-    """The rows given last, for the first load of the same list since the start of a scan. Nothing here may ask the interface."""
-    if LAST["place"] != place or told() != NOTHING:
+    """The rows given last, for the same list. Nothing here may ask the interface."""
+    if LAST["place"] != place or told() not in (NOTHING, OLD):
         return None
-    tell(GIVEN)
+    tell(OLD)
     return LAST["items"]
 
 
-def load_begins():
-    before = told()
-    if before not in (None, GIVEN) or before == GIVEN and scan_runs():
+def made(place, make):
+    """The rows of a list that `make` has to read. A scan that is over at the end may have ended meanwhile, or before it, unknown to the interface of Kodi."""
+    if told() is not None:
         tell(LOADING)
+    items = make()
+    if told() is not None:
+        over = not scan_runs()
+        tell(OLD if over else NOTHING)
+        items = [] if items and over else items
+    LAST.update(place="" if items is None else place, items=items)
+    return items
 
 
-def read_too_soon():
-    """At the end of a load: whether the scan ended meanwhile, so that Kodi may have loaded its list within this load."""
-    if told() in (None, GIVEN):
-        return False
-    tell(NOTHING)
-    return not scan_runs()
+def asks_for_more():
+    return told() == OLD

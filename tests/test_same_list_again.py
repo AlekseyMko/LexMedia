@@ -9,6 +9,7 @@ from test_kodi_skin_queue_edits import LIB
 
 ALBUMS, ARTISTS, TRACKS = (("plugin://script.lexmedia/albums", "?group=albums&title=All"), ("plugin://script.lexmedia/albums", "?group=artists"),
                            ("plugin://script.lexmedia/tagtracks", "?group=tracks"))
+ANEW = "NotifyAll(script.lexmedia,music_load_anew)"
 FILMS, TURN = ("plugin://script.lexmedia/folders", "?library=movies"), ("plugin://script.lexmedia/turn", "?before=2")
 
 
@@ -56,39 +57,30 @@ def lists(monkeypatch, tmp_path):
         sys.modules.pop(name)
 
 
-def test_the_two_loads_after_a_scan_have_the_rows_of_before_and_then_the_new_ones(lists):
+def test_during_a_scan_and_after_it_the_open_list_has_the_rows_of_before(lists):
     assert lists.asks(ALBUMS) == ["row 1"]
     before = lists.told
-    lists.same_list.scan_asked()
-    assert lists.asks(ALBUMS, locked=True) == ["row 1"] and lists.told == before, "with its name, and Kodi may not keep it"
-    assert lists.asked == ["Container.Refresh"], "should the second load not come"
+    lists.same_list.scan_begun()
+    for _ in range(3):
+        assert lists.asks(ALBUMS, locked=True) == ["row 1"] and lists.told == before, "with its name, and Kodi may not keep it"
+        assert lists.asked == [ANEW]
+    lists.same_list.scan_forgotten()
     assert lists.asks(ALBUMS) == ["row 2"] and not lists.asked
-    assert lists.asks(ALBUMS) == ["row 3"] and not lists.asked, "and the one that was asked for"
 
 
-def test_it_is_so_after_every_scan(lists):
-    lists.asks(ALBUMS)
-    for number in (1, 2, 3):
-        lists.same_list.scan_asked()
-        lists.same_list.scan_begun()
-        assert lists.asks(ALBUMS, locked=True) == [f"row {number}"] and lists.asks(ALBUMS) == [f"row {number + 1}"]
-
-
-def test_a_scan_told_of_late_does_not_begin_anew(lists):
-    """A short scan is over, and its first load answered, before the service has heard of its start."""
-    lists.asks(ALBUMS)
-    lists.same_list.scan_asked()
+def test_the_service_can_have_it_made_anew_during_the_scan(lists):
     lists.asks(ALBUMS)
     lists.same_list.scan_begun()
-    assert lists.asks(ALBUMS) == ["row 2"]
+    lists.scans = True
+    assert lists.asks(ALBUMS) == ["row 1"]
+    lists.same_list.tell(lists.same_list.FRESH)
+    assert lists.asks(ALBUMS) == ["row 2"] and not lists.asked
+    assert lists.asks(ALBUMS, locked=True) == ["row 2"] and lists.asked == [ANEW], "and is ready for the end"
 
 
 def test_without_a_scan_every_load_is_a_new_one(lists):
     lists.asks(ALBUMS)
-    assert lists.asks(ALBUMS) == ["row 2"]
-    lists.same_list.scan_begun()
-    lists.same_list.scan_forgotten()
-    assert lists.asks(ALBUMS) == ["row 3"] and not lists.asked
+    assert lists.asks(ALBUMS) == ["row 2"] and not lists.asked
 
 
 @pytest.mark.parametrize("other", [ARTISTS, TRACKS])
@@ -96,19 +88,9 @@ def test_another_list_opened_during_a_scan_has_its_own_rows(lists, other):
     lists.asks(ALBUMS)
     lists.same_list.scan_begun()
     lists.scans = True
-    assert lists.asks(other) == ["row 2"]
+    assert lists.asks(other) == ["row 2"] and not lists.asked
     lists.scans = False
-    assert lists.asks(other, locked=True) == ["row 2"] and lists.asks(other) == ["row 3"]
-    assert lists.asks(ALBUMS) == ["row 4"]
-
-
-def test_a_list_opened_twice_during_a_scan_is_ready_for_its_end(lists):
-    lists.asks(ALBUMS)
-    lists.same_list.scan_begun()
-    lists.scans = True
-    assert lists.asks(ALBUMS) == ["row 1"] and lists.asks(ALBUMS) == ["row 2"]
-    lists.scans = False
-    assert lists.asks(ALBUMS, locked=True) == ["row 2"] and lists.asks(ALBUMS) == ["row 3"]
+    assert lists.asks(other, locked=True) == ["row 2"]
 
 
 @pytest.mark.parametrize("known", [True, False])
@@ -118,12 +100,10 @@ def test_a_scan_that_ends_while_a_list_is_made(lists, ends, known):
     `known`: the scan still ran when the list was asked for; else it was over by then, but Kodi had not come to load its list for it."""
     lists.same_list.scan_begun()
     lists.scans, lists.meanwhile = known or not ends, lambda: setattr(lists, "scans", not ends)
-    assert lists.asks(ALBUMS) == ([] if ends else ["row 1"])
-    assert lists.asked == (["NotifyAll(script.lexmedia,music_load_anew)"] if ends else []), "Kodi drops a Container.Refresh during a load, so the service asks once it is over"
+    assert lists.asks(ALBUMS) == ([] if ends else ["row 1"]) and lists.asked == ([ANEW] if ends else [])
     lists.meanwhile = lambda: None
-    if ends:
-        lists.same_list.scan_forgotten()
-        assert lists.asks(ALBUMS) == ["row 2"] and not lists.asked
+    lists.same_list.scan_forgotten()
+    assert lists.asks(ALBUMS) == ["row 2"]
 
 
 @pytest.mark.parametrize("ends", ["before", "after"])
@@ -138,7 +118,7 @@ def test_the_list_that_was_open_is_not_given_again_within_the_load_of_another(li
         given.append(lists.asks(ALBUMS))
 
     lists.meanwhile = meanwhile
-    assert lists.asks(ARTISTS) == [] and given == [[]] and lists.asked[-1] == "NotifyAll(script.lexmedia,music_load_anew)"
+    assert lists.asks(ARTISTS) == [] and given == [[]] and lists.asked[-1] == ANEW
 
 
 def test_a_scan_that_ends_while_the_tiles_of_films_are_made_is_nothing_to_them(lists):

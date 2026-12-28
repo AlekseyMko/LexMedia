@@ -15,8 +15,9 @@ def found(attribute, name):
 
 def directory(address, handle, query):
     place, name, options = address + query, urlsplit(address).path.strip("/"), dict(parse_qsl(query.lstrip("?")))
-    held = same_list.again(place)
-    items = made(place, name, options) if held is None else held
+    items = same_list.again(place)
+    if items is None:
+        items = listed(place, name, options)
     if items is None:
         xbmcplugin.endOfDirectory(handle, succeeded=False)
         return
@@ -24,21 +25,15 @@ def directory(address, handle, query):
         xbmcplugin.setPluginCategory(handle, title)
     xbmcplugin.addDirectoryItems(handle, items, len(items))
     xbmcplugin.endOfDirectory(handle, cacheToDisc=False)
-    if held is not None:
-        xbmc.executebuiltin("Container.Refresh")  # in case the second load does not come; Kodi drops this during one
+    if name in area_music.PAGES and same_list.asks_for_more():
+        xbmc.executebuiltin(same_list.LOAD_ANEW)
 
 
-def made(place, name, options):
+def listed(place, name, options):
     page = found("PAGES", name)
-    if name not in area_music.PAGES:
-        return page(options) if page else []
-    same_list.load_begins()
-    items = page(options)
-    if same_list.read_too_soon() and items:
-        items = []
-        xbmc.executebuiltin("NotifyAll(script.lexmedia,music_load_anew)")
-    same_list.note("" if items is None else place, items)
-    return items
+    if name in area_music.PAGES:
+        return same_list.made(place, lambda: page(options))
+    return page(options) if page else []
 
 
 def run(arguments):

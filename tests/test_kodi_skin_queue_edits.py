@@ -269,6 +269,7 @@ def test_music_refresh_asks_for_a_scan_and_not_for_the_list(scanned_music, alrea
         scanned_music.steps = [{IN_MUSIC, SCANS}]
     scanned_music.area.refresh()
     assert scanned_music.done == ([] if already else [("/my/music/", 0)])
+    scanned_music.steps = [{IN_MUSIC}]
     assert not scanned_music.scan_ends() and len(scanned_music.done) == (not already) and not scanned_music.held()
 
 
@@ -279,19 +280,20 @@ def test_music_refresh_without_a_scan_loads_the_list_at_once(scanned_music, root
     assert scanned_music.done[-1] == ("Container.Refresh", 0) and not scanned_music.held()
 
 
-def test_the_next_chosen_folder_waits_until_the_open_list_is_loaded(scanned_music):
+def test_the_next_chosen_folder_waits_until_the_open_list_is_loaded_anew(scanned_music):
     """A scan that ends meanwhile has the list loaded once more within that."""
     scanned_music.roots = ("/first/", "/second/")
     scanned_music.area.refresh()
-    scanned_music.steps = [{IN_MUSIC}, {IN_MUSIC, BUSY}, {IN_MUSIC, BUSY}, {IN_MUSIC}]
-    assert scanned_music.scan_ends() and scanned_music.done == [("/first/", 0), ("/second/", 3)] and scanned_music.held()
-    assert not scanned_music.scan_ends() and len(scanned_music.done) == 2 and not scanned_music.held() and not scanned_music.next()
+    scanned_music.steps = [{IN_MUSIC}, {IN_MUSIC, BUSY}, {IN_MUSIC, BUSY}, {IN_MUSIC}, {IN_MUSIC, BUSY}, {IN_MUSIC}]
+    scanned_music.area.same_list.tell("old")
+    assert scanned_music.scan_ends() and scanned_music.done == [("/first/", 0), ("Container.Refresh", 3), ("/second/", 5)] and scanned_music.held()
+    assert not scanned_music.scan_ends() and len(scanned_music.done) == 3 and not scanned_music.held() and not scanned_music.next()
 
 
-def test_the_next_chosen_folder_follows_at_once_when_no_list_is_open(scanned_music):
-    scanned_music.roots, scanned_music.steps = ("/first/", "/second/"), [set()]
+def test_a_list_that_is_not_of_the_helper_is_not_loaded_again(scanned_music):
+    scanned_music.roots = ("/first/", "/second/")
     scanned_music.area.refresh()
-    assert scanned_music.scan_ends() and scanned_music.done == [("/first/", 0), ("/second/", 0)]
+    assert scanned_music.scan_ends() and [what for what, _ in scanned_music.done] == ["/first/", "/second/"]
 
 
 def test_the_next_chosen_folder_waits_until_kodi_has_put_the_last_scan_away(scanned_music):
@@ -314,7 +316,13 @@ def test_what_began_while_the_list_was_loaded_is_left_alone(scanned_music, meanw
     scanned_music.roots = ("/first/", "/second/", "/third/")
     scanned_music.area.refresh()
     before = scanned_music.next()
-    scanned_music.at_a_wait = scanned_music.area.refresh if meanwhile == "pressed again" else scanned_music.area.scan_begun
+
+    def begins():
+        if SCANS not in scanned_music.steps[0]:
+            (scanned_music.area.refresh if meanwhile == "pressed again" else scanned_music.area.scan_begun)()
+            scanned_music.steps = [{IN_MUSIC, SCANS}]
+
+    scanned_music.at_a_wait = begins
     assert scanned_music.scan_ends() and {what for what, _ in scanned_music.done} == {"/first/"} and scanned_music.held()
     assert (scanned_music.next() != before) is (meanwhile == "pressed again"), "its end goes on"
 
@@ -327,20 +335,33 @@ def test_no_next_folder_is_scanned_when_kodi_ends(scanned_music, ends_at):
     assert scanned_music.scan_ends() and scanned_music.done == [("/first/", 0)], "and Home does nothing more either"
 
 
-def test_a_list_read_too_soon_is_loaded_once_more_when_kodi_has_done_with_it(scanned_music):
+def test_a_list_that_shows_what_was_is_loaded_once_more_when_kodi_has_done_with_it(scanned_music):
+    """Two lists can ask, and the end of the scan is told besides."""
     scanned_music.area.scan_begun()
-    scanned_music.steps = [{IN_MUSIC, BUSY}, {IN_MUSIC, BUSY}, {IN_MUSIC}]
-    scanned_music.area.COMMANDS["music_load_anew"]("")
-    assert scanned_music.done == [("Container.Refresh", 2)] and not scanned_music.held(), "and it is a load of its own"
+    scanned_music.area.same_list.tell("old")
+    scanned_music.steps = [{IN_MUSIC}, {IN_MUSIC, BUSY}, {IN_MUSIC, BUSY}, {IN_MUSIC}]
+    for _ in range(2):
+        scanned_music.area.COMMANDS["music_load_anew"]("")
+    assert scanned_music.done == [("Container.Refresh", 3)] and not scanned_music.held(), "and that load is on its own"
 
 
-@pytest.mark.parametrize("now", [{IN_MUSIC, SCANS}, set()])
-def test_a_list_read_too_soon_is_left_alone(scanned_music, now):
-    """The end of another scan loads it, or the viewer has left Music."""
+def test_a_list_opened_again_during_a_scan_is_loaded_once_more_at_once(scanned_music):
+    """The viewer may have chosen another order."""
     scanned_music.area.scan_begun()
-    scanned_music.steps = [now]
+    scanned_music.area.same_list.tell("old")
+    scanned_music.steps = [{IN_MUSIC, SCANS}]
     scanned_music.area.COMMANDS["music_load_anew"]("")
-    assert not scanned_music.done and scanned_music.held()
+    assert scanned_music.done == [("Container.Refresh", 0)] and scanned_music.area.same_list.told() == "fresh"
+
+
+@pytest.mark.parametrize("runs", [False, True])
+def test_a_list_that_was_left_is_not_loaded(scanned_music, runs):
+    """It is made when the viewer comes back."""
+    scanned_music.area.scan_begun()
+    scanned_music.area.same_list.tell("old")
+    scanned_music.steps = [{SCANS} if runs else set()]
+    scanned_music.area.COMMANDS["music_load_anew"]("")
+    assert not scanned_music.done and scanned_music.area.same_list.told() == ("fresh" if runs else None)
 
 
 @pytest.mark.parametrize("runs", [False, True])

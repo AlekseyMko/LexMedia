@@ -37,7 +37,7 @@ def home(music_area, monkeypatch):  # noqa: F811
     monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda condition: running(condition) or condition in state.flags)
     monkeypatch.setattr(area.xbmc, "executebuiltin", lambda command, *_: begin("video", command))
     monkeypatch.setattr(area.xbmc, "getInfoLabel", lambda name: "")
-    monkeypatch.setattr(area.xbmc, "Monitor", lambda: SimpleNamespace(abortRequested=lambda: False), raising=False)
+    monkeypatch.setattr(area.xbmc, "Monitor", lambda: SimpleNamespace(abortRequested=lambda: False, waitForAbort=lambda _=0: False), raising=False)
     monkeypatch.setattr(area.xbmc, "getSkinDir", lambda: state.skin, raising=False)
     monkeypatch.setattr(music.library_folders, "selected", lambda name: state.roots)
     monkeypatch.setattr(area.backdrops, "bake", lambda *_: (0, 0, []))

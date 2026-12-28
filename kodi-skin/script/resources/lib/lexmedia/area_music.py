@@ -32,7 +32,7 @@ WAIT_STEPS, WAIT_STEP_MS = 60, 50
 DIALOG_STEP_S = 0.25  # Kodi answers between two pictures, and steady questions a few pictures apart make it draw ever fewer
 NEXT_SCAN = "lm.music.scan.next"  # the chosen folders and the place of the next one, while they are scanned one after the other
 SCAN_RUNS = threading.Event()  # as Kodi tells the service; its conditions stay what they were while it draws nothing
-LOADS_BEGIN_S, LOADS_STEPS = 0.5, 600  # Kodi has begun to load the open list by then, and has 15 s for it
+LOADS, LOADS_BEGIN_S, LOADS_STEPS = threading.Lock(), 0.5, 600  # Kodi has begun to load the open list by then, and has 15 s for it
 READING_WAITS = 100  # of three seconds each
 DATA = "special://profile/addon_data/script.lexmedia/"
 BLURS = 40
@@ -2443,7 +2443,7 @@ def scan():
 
 def ask_for_scan(where):
     """The file of the scan is there before it: a short one is over before Kodi tells of its start."""
-    same_list.scan_asked()
+    same_list.tell(same_list.NOTHING)
     return kodi.call("AudioLibrary.Scan", {**where, "showdialogs": False}) == "OK"
 
 
@@ -2482,11 +2482,11 @@ def scan_of_before():
 
 
 def music_scanned():
-    """Whether another scan runs or follows. The next chosen folder waits until the open list is loaded: at the end of a scan Kodi would load it again within that load,
+    """Whether another scan runs or follows. The next chosen folder waits until the open list is loaded: a scan that ends within a load has Kodi load it again there,
     see same_list."""
     home, monitor = kodi.home(), xbmc.Monitor()
     pending = home.getProperty(NEXT_SCAN)
-    if in_music():
+    if load_anew():
         monitor.waitForAbort(LOADS_BEGIN_S)
         list_loaded()
     kodi.wait_for(lambda: not same_list.scan_runs())  # Kodi tells of the end first, and a scan asked for before that only stops the old one
@@ -2498,12 +2498,8 @@ def music_scanned():
     roots = library_folders.selected("music")
     if pending and key == scan_selection_key(roots) and scan_selected_music(roots, int(position)):
         return True
-    forget_scans()
+    home.clearProperty(NEXT_SCAN)
     return False
-
-
-def in_music():
-    return xbmc.getCondVisibility("Window.IsActive(music)")
 
 
 def list_loaded():
@@ -2511,10 +2507,22 @@ def list_loaded():
 
 
 def load_anew(_=""):
-    """For a list that was read too soon, see same_list. The end of another scan loads it by itself."""
-    if list_loaded() and in_music() and not same_list.scan_runs():
-        same_list.scan_forgotten()
-        xbmc.executebuiltin("Container.Refresh")
+    """The service has seen the end of the scan, or a list asks: whether the open one is loaded once more, as it shows what was before, see same_list.
+    Kodi drops a Container.Refresh during a load, and at the end of a scan it has loads of its own to come."""
+    with LOADS:
+        if not same_list.scan_runs():
+            xbmc.Monitor().waitForAbort(LOADS_BEGIN_S)
+        if not list_loaded():
+            return False
+        old = same_list.told() == same_list.OLD
+        if not same_list.scan_runs():
+            same_list.scan_forgotten()
+        elif old:
+            same_list.tell(same_list.FRESH)
+        if old and xbmc.getCondVisibility("Window.IsActive(music)"):
+            xbmc.executebuiltin("Container.Refresh")
+            return True
+        return False
 
 
 def now(value=""):
