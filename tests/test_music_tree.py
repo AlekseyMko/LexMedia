@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 import pytest
-from drawn_tree import stamp
+from drawn_tree import label_of_a_row
 
 ROCK, JAZZ = "/music/Rock/", "/music/Jazz/"
 LIVE = f"{ROCK}Live/"
@@ -73,7 +73,6 @@ class Tree:
         area.xbmcvfs.exists = lambda path: False
         self.guard, library.once = library.once, lambda act: act()
         library.WAIT_STEPS = 1
-        library.DRAWN["mtree"], self.screen = library.DrawnRows("mtree"), self.home  # Kodi draws at once, or only at `draw`
         area.queue_up = lambda files, **asked: self.queued.append((files, asked))
         area.open_music = self.opened.append
         area.remember_source = lambda *given, **_: self.home.setProperty("source", "|".join(given))
@@ -81,17 +80,14 @@ class Tree:
     def label(self, name):
         if name == "Container(55).CurrentItem" and self.at is not None:
             return str(self.at + 1)
-        return stamp(name, "lm.mtree", self.screen) or self.labels.get(name, "")
-
-    def draw(self):
-        self.screen = dict(self.home)
-        self.library.COMMANDS["tree_drawn"]("mtree", self.rows("stamp")[-1])
+        return label_of_a_row(name,"lm.mtree", self.home, self.at, self.at) or self.labels.get(name, "")
 
     def builtin(self, command, *_):
-        if command.startswith("NotifyAll(script.lexmedia,tree_drawn|"):
-            return
         if command.startswith("SetProperty("):
             self.home.setProperty(*command[len("SetProperty("):].split(",")[:2])
+            return
+        if command == "ClearProperty(lm.turning,home)":
+            self.home.clearProperty("lm.turning")
             return
         self.done.append(command)
         if command.startswith("Control.Move(55,"):
@@ -122,8 +118,11 @@ class Tree:
     def rows(self, field="name"):
         return [self.home.getProperty(f"lm.mtree.{at}.{field}") for at in range(int(self.home.getProperty("lm.mtree.count") or 0))]
 
+    def stamp_of(self, name):
+        return self.rows("stamp")[self.rows().index(name)]
+
     def press(self, name):
-        self.area.music_tree_ok(str(self.rows().index(name)))
+        self.area.music_tree_ok(self.stamp_of(name))
 
 
 def test_the_first_level_is_the_list_of_tiles_and_reads_nothing(tree):
@@ -138,41 +137,6 @@ def test_the_first_rows_do_not_wait_for_the_library(tree):
     tree.area.music_names.stamp = lambda *_: seen.append(tree.rows()) or b"1"
     tree.show()
     assert seen == [["Jazz", "Rock"]]
-
-
-def test_ok_is_about_the_row_that_is_drawn(tree):
-    """Kodi has new rows at once and draws them only once a second."""
-    tree.disk[ROCK].append(folder(f"{ROCK}Jazz/"))
-    tree.show(["Rock", ROCK, "", ""], ["Jazz", JAZZ, "", ""])
-    tree.draw()
-    tree.press("Rock")
-    assert tree.rows()[:3] == ["Rock", "Alpha", "Jazz"]
-    tree.area.music_tree_ok("1")
-    assert tree.read == [ROCK, JAZZ] and tree.rows()[-2:] == ["Jazz", "x.mp3"]
-
-
-def test_the_button_and_the_menu_are_about_the_row_that_is_drawn(tree):
-    tree.show(["Rock", ROCK, "", ""], ["Jazz", JAZZ, "", ""])
-    tree.draw()
-    tree.press("Rock")
-    tree.at, tree.labels["Container(55).Position"] = 0, "0"
-    tree.area.music_tree_play("1", "ordered")
-    assert tree.opened[0]["item"]["directory"] == JAZZ
-    tree.at = 1
-    assert menu(tree, "55", 2)[1]["file"] == JAZZ
-
-
-def test_a_press_on_a_row_that_has_just_moved_there_does_nothing(tree, monkeypatch):
-    tree.show(["Rock", ROCK, "", ""], ["Jazz", JAZZ, "", ""])
-    tree.draw()
-    tree.press("Rock")
-    tree.draw()
-    monkeypatch.setattr(tree.library, "TREE_REST", 60)
-    tree.press("Alpha")
-    assert tree.read == [ROCK]
-    monkeypatch.setattr(tree.library, "TREE_REST", 0)
-    tree.press("Alpha")
-    assert tree.read == [ROCK, f"{ROCK}Alpha/"]
 
 
 def test_kodi_that_ends_stops_the_reading(tree):
@@ -318,7 +282,7 @@ def test_ok_on_a_remote_opens_the_folder(tree):
     def kodi(command, *_):
         tree.done.append(command)
         if command == "Action(Select)":
-            tree.area.music_tree_ok("1")
+            tree.press("Rock")
     tree.area.xbmc.executebuiltin = kodi
     tree.area.ok()
     assert tree.rows()[2:4] == ["Alpha", "Live"]
@@ -346,8 +310,7 @@ def test_ok_on_a_song_plays_its_folder_from_that_song_on(tree):
 def test_the_buttons_of_a_folder_row_play_all_of_it(tree, how, shuffled):
     tree.first()
     tree.area.music_tree()
-    tree.labels.update({"Container(55).CurrentItem": "1", "Container(55).Position": "0"})
-    tree.area.music_tree_play("1", how)
+    tree.area.music_tree_play(how, tree.stamp_of("Rock"))
     assert tree.opened == [{"item": {"directory": ROCK, "recursive": True, "media": "music"}, "options": {"shuffled": shuffled}}]
     assert tree.home.getProperty("source") == f"Rock|{ROCK}"
 
@@ -356,7 +319,7 @@ def menu(tree, button, item):
     shown = []
     tree.area.kodi.show_sheet = lambda *given, **_: shown.append(given)
     tree.at = item - 1
-    tree.labels.update({"System.CurrentControlID": button, "Container(55).Position": "0",
+    tree.labels.update({"System.CurrentControlID": button,
                         "Container(51).ListItem.FileNameAndPath": "/wrong.mp3", "Container(51).ListItem.DBID": "9"})
     tree.area.open_menu("row")
     return shown, {name: tree.home.getProperty(f"lm.menu.{name}") for name in ("file", "kind", "title", "folder", "song", "artist", "cover")}
@@ -394,15 +357,6 @@ def test_a_long_tree_goes_on_with_load_more_and_a_step_has_no_menu(tree):
     assert menu(tree, "55", 301)[0] == []
     tree.press("Load more")
     assert tree.rows()[0] == "Back" and len(tree.rows()) == 22
-
-
-def test_a_second_press_on_load_more_goes_no_page_further(tree):
-    many(tree)
-    tree.draw()
-    tree.press("Load more")
-    done = list(tree.done)
-    tree.area.music_tree_ok("300")
-    assert len(tree.rows()) == 22 and tree.done == done
 
 
 def test_ok_on_a_song_of_the_second_page_still_plays_the_whole_folder(tree):
@@ -486,7 +440,7 @@ def held(tree, path):
 
 
 def pressed(tree, at):
-    thread = Thread(target=tree.area.music_tree_ok, args=(str(at),), daemon=True)
+    thread = Thread(target=tree.area.music_tree_ok, args=(tree.rows("stamp")[at],), daemon=True)
     thread.start()
     return thread
 

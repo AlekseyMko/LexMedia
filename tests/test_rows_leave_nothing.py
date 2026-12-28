@@ -40,7 +40,7 @@ def test_the_playlists_show_no_collection(lists):
 def test_an_empty_list_after_a_full_one_keeps_nothing(area, monkeypatch):
     module = area.module
     monkeypatch.setattr(module, "current_library", lambda: "movies")
-    monkeypatch.setattr(module, "tree_state", lambda name: {"expanded": set(), "children": area.children, "loading": set()})
+    monkeypatch.setattr(module, "tree_state", lambda name: {"expanded": set(), "children": area.children, "loading": set(), "page": 1})
     for write, name, full, empty in (
         (lambda: module.write_tree("movies"), "tree", {module.VIDEO_ROOT: [{"label": "Films", "file": "/films/", "filetype": "directory"}]}, {}),
         (lambda: module.describe_cast({"cast": area.children}, module.put), "cast", [{"name": "Someone", "role": "Captain", "thumbnail": "face.jpg"}], []),

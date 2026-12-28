@@ -4,7 +4,6 @@ from pathlib import Path
 from types import ModuleType, SimpleNamespace
 
 import pytest
-from drawn_tree import on_screen
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "kodi-skin/script/resources/lib"))
 
@@ -162,7 +161,7 @@ def test_video_shuffle_activates_kodis_shuffle_mode_on_every_entry_point(area, r
         area.start_playlist(files, False, shuffled=True)
     elif entry == "folder":
         monkeypatch.setattr(area, "current_library", lambda: "movies")
-        on_screen(area, monkeypatch, [{"folder": True, "name": "Video", "path": "/fixtures/Video/", "item": {}}], {"Container(55).CurrentItem": "1"})
+        monkeypatch.setitem(area.WRITINGS, "tree", [("movies", [{"folder": True, "name": "Video", "path": "/fixtures/Video/", "item": {}, "stamp": "1"}])])
         monkeypatch.setattr(area, "tree_state", lambda name: {"media_paths": set(files) | {"/other/movie.mkv"}})
         monkeypatch.setattr(area.xbmcgui, "Dialog", lambda: SimpleNamespace(contextmenu=lambda _: 1), raising=False)
         area.tree_menu()

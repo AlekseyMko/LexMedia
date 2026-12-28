@@ -4,7 +4,7 @@ from collections import Counter
 from types import SimpleNamespace
 
 import pytest
-from drawn_tree import stamp
+from drawn_tree import label_of_a_row
 from test_home_focus_after_menu import value
 from test_kodi_skin_next_episode import window
 from test_listening_bar_skin import holds
@@ -189,23 +189,22 @@ def folders(area, monkeypatch):
     monkeypatch.setattr(module, "once", lambda act: act())
     monkeypatch.setattr(module, "current_library", lambda: "movies")
     roots = [{"label": name, "file": f"/{name}/", "filetype": "directory"} for name in ("films", "more")]
-    monkeypatch.setattr(module, "TREES", {"movies": {"expanded": set(), "loading": set(), "rows": [], "indexed": set(), "children": {module.VIDEO_ROOT: roots}}})
+    monkeypatch.setattr(module, "TREES", {})
+    module.tree_state("movies").update(indexed=set(), children={module.VIDEO_ROOT: roots})
+    monkeypatch.setattr(module.xbmc, "executebuiltin", lambda command: command == "ClearProperty(lm.turning,home)" or area.builtins.append(command))
     monkeypatch.setattr(module, "read_folder", lambda path: [{"label": f"Film {number}", "file": f"/films/{number}.mkv", "filetype": "file"} for number in range(area.long)])
     monkeypatch.setattr(module, "scoped_folder", lambda entries, indexed: entries)
-    monkeypatch.setitem(module.DRAWN, "tree", module.DrawnRows("tree"))
-    area.labels = {}
-    monkeypatch.setattr(module.xbmc, "getInfoLabel", lambda label: stamp(label, "tree", area.props) or area.labels.get(label, ""), raising=False)
+    area.ok = lambda row: module.COMMANDS["tree_ok"](area.props[f"tree.{row}.stamp"])
     module.write_tree("movies")
     return area
 
 
 def test_the_folder_view_shows_all_rows_page_by_page(folders):
-    ok = folders.module.COMMANDS["tree_ok"]
-    ok("0")
-    found = walk(folders, "tree", lambda row: ok(str(row)))
+    folders.ok(0)
+    found = walk(folders, "tree", folders.ok)
     assert sum(map(without_steps, found), []) == ["films", *(f"Film {number}" for number in range(LONG)), "more"]
     assert len(found) == 5
-    ok("0")
+    folders.ok(0)
     assert names(folders, "tree") == ["films", "more"], "a folder that closes on the first page"
 
 
@@ -215,7 +214,7 @@ def test_the_folder_view_opens_on_its_first_page(folders, monkeypatch):
     monkeypatch.setattr(module, "source_paths", lambda name: [])
     monkeypatch.setattr(module, "video_sources", lambda indexed: sources)
     module.COMMANDS["tree"]()
-    module.COMMANDS["tree_ok"]("300")
+    folders.ok(300)
     assert names(folders, "tree")[:2] == ["Back", "Folder 300"]
     module.COMMANDS["tree"]()
     assert names(folders, "tree")[0] == "Folder 0"
@@ -223,16 +222,15 @@ def test_the_folder_view_opens_on_its_first_page(folders, monkeypatch):
 
 def test_ok_and_the_menu_on_a_later_page_of_the_folder_view_mean_the_row_that_is_seen(folders, monkeypatch):
     module = folders.module
-    ok = module.COMMANDS["tree_ok"]
-    ok("0")
-    ok("300")
+    folders.ok(0)
+    folders.ok(300)
     row = names(folders, "tree").index("Film 400")
-    ok(str(row))
+    folders.ok(row)
     assert folders.builtins[-1] == 'PlayMedia("/films/400.mkv")'
     asked = []
     monkeypatch.setattr(module.xbmcgui, "Dialog", lambda: SimpleNamespace(contextmenu=lambda entries: asked.append(entries) or -1), raising=False)
     for at in (row, 0):
-        folders.labels["Container(55).CurrentItem"] = str(at + 1)
+        monkeypatch.setattr(module.xbmc, "getInfoLabel", lambda label: label_of_a_row(label, "tree", folders.props, at), raising=False)
         module.tree_menu()
     assert len(asked) == 1, "Back has no menu"
 

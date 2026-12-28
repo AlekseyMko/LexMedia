@@ -111,7 +111,7 @@ def test_a_row_shows_what_the_helper_wrote_and_tells_it_which_one_was_pressed(op
         fields = ["stamp", "depth", "folder", "open", "loading", "second", "facts", *(["turn"] if number in (0, 300, 301) else [])]
         assert [(one.get("name"), one.text) for one in item.findall("property")] == [(field, held(field)) for field in fields]
         assert item.findtext("visible") == f"!String.IsEmpty(Window(home).Property(lm.mtree.{number}.name))"
-        assert item.findtext("onclick") == f"NotifyAll(script.lexmedia,music_tree_ok|{number})"
+        assert item.findtext("onclick") == "NotifyAll(script.lexmedia,music_tree_ok\ufdd0$ESCINFO[Container(55).ListItem.Property(stamp)])"
 
 
 @pytest.fixture(scope="module")
@@ -234,7 +234,7 @@ def test_the_buttons_of_a_row_stand_in_it_and_play_its_folder(opened, slot):
     for number, how in ((f"560{slot}", "ordered"), (f"561{slot}", "shuffled")):
         button = walk.parents[walk.parents[walk.one(number)]]
         assert number_of(button, "top") + number_of(button, "height") / 2 == number_of(rows, "top") + 64 * slot + 30
-        assert opened(TREE, ROWS).click(number).done == [f"NotifyAll(script.lexmedia,music_tree_play|{slot}|{how})"]
+        assert opened(TREE, ROWS).click(number).done == [f"NotifyAll(script.lexmedia,music_tree_play\ufdd0{how}\ufdd0$ESCINFO[Container(55).ListItemPosition({slot}).Property(stamp)])"]
         song = opened(TREE, ROWS, f"String.IsEmpty(Container(55).ListItemPosition({slot}).Property(folder))")
         assert not song.shown(song.one(number)), "a song has none"
 

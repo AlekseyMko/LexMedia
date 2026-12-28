@@ -4,7 +4,6 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 import pytest
-from drawn_tree import on_screen
 
 
 def test_the_view_of_the_titles_is_in_the_sheet_of_the_grouping(monkeypatch):
@@ -38,19 +37,18 @@ def test_view_choice_changes_only_the_current_library(monkeypatch, library):
 
 
 @pytest.mark.parametrize("shuffle", [True, False])
-def test_folder_action_uses_clicked_visible_row_and_rejects_files(monkeypatch, shuffle):
+def test_folder_action_uses_the_pressed_row_and_rejects_files(monkeypatch, shuffle):
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "kodi-skin/script/resources/lib"))
     with patch.dict(sys.modules, {name: Mock() for name in ("xbmc", "xbmcgui", "xbmcvfs")}):
         from lexmedia import area_library as area
 
-        rows = [{"folder": n != 9, "path": f"/videos/{n}/"} for n in range(12)]
+        rows = [{"folder": n != 9, "path": f"/videos/{n}/", "stamp": f"w.{n}"} for n in range(12)]
         monkeypatch.setattr(area, "current_library", lambda: "shows")
+        monkeypatch.setitem(area.WRITINGS, "tree", [("shows", rows)])
         monkeypatch.setattr(area, "tree_state", lambda name: {"media_paths": {"/videos/8/episode.mkv", "/videos/80/other.mkv"}})
         monkeypatch.setattr(area.kodi, "call", lambda method, params: {})
-        monkeypatch.setattr(area, "xbmc", Mock())
-        on_screen(area, monkeypatch, rows, {"Container(55).CurrentItem": "11", "Container(55).Position": "4"})
         start = Mock()
         monkeypatch.setattr(area, "start_playlist", start)
-        for position in ("3", "6", "2"):
-            area.COMMANDS["tree_play"](position, "shuffle" if shuffle else "play")
+        for row in (9, 12, 8):
+            area.COMMANDS["tree_play"]("shuffle" if shuffle else "play", f"w.{row}")
         start.assert_called_once_with(["/videos/8/episode.mkv"], False, shuffled=shuffle)

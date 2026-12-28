@@ -249,7 +249,7 @@ def test_the_next_writing_of_the_tree_finds_the_selection_on_its_row(tree, keys)
     tree.area.xbmc.executebuiltin = builtin
     tree.area.xbmc.Monitor = lambda: SimpleNamespace(abortRequested=lambda: False, waitForAbort=picture)
     tree.show(["Rock", "/music/Rock/", "", ""], ["Jazz", "/music/Jazz/", "", ""])
-    assert tree.at == keys and not [command for command in told if ",tree_drawn|" not in command] and len(pictures) < 5
+    assert tree.at == keys and not told and len(pictures) < 5
 
 
 @pytest.mark.parametrize("reads", [0, 30])

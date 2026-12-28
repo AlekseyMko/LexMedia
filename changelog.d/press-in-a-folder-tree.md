@@ -1,1 +1,2 @@
-- In the folder trees of films, series and music, a press right after a folder has opened is about the row that is seen: OK, Play, Shuffle and the menu. When the rows have just moved and another one stands under the press, nothing happens. Before, a quick press could open, play or bring the menu of a neighbouring row.
+- In the folder trees of films, series and music, OK, Play, Shuffle and the menu are about the row you see, also right after a folder has opened. Before, a quick press could open, play or bring the menu of a neighbouring row.
+- Two quick presses on Load more or Back in these trees turn one page.

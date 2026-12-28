@@ -40,7 +40,7 @@ def test_the_folder_view_writes_only_its_own_rows(area, monkeypatch, written):
     monkeypatch.setattr(module, "TREES", {})
     module.tree_state("movies")["children"] = {module.VIDEO_ROOT: [{"label": "Films", "file": "/films/", "filetype": "directory"}]}
     module.write_tree("movies")
-    assert area.props["tree.0.name"] == "Films" and written["tree"] <= len(module.TREE_FIELDS) + 3
+    assert area.props["tree.0.name"] == "Films" and written["tree"] <= len(module.profile_marks.ROWS["tree"]) + 4
 
 
 @pytest.mark.parametrize("what, counted", [("", True), ("scanned", True), ("list", True), ("marks", False)])
