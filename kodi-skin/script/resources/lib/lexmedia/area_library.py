@@ -1863,7 +1863,7 @@ def only_version(ident, path, title, say):
     if path not in files:
         playlist_notice(title, say["delete_failed"])
     elif len(files) > 1:
-        xbmcgui.Dialog().ok(say["delete_movie_title"], "\n".join([say["delete_versions"], *map(file_name, files)]))
+        xbmcgui.Dialog().ok(say["delete_movie"], "\n".join([say["delete_versions"], *map(file_name, files)]))
     return files == [path]
 
 

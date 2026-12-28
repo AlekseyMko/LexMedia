@@ -132,7 +132,7 @@ def test_a_film_with_more_versions_stays_and_the_viewer_learns_why(area, answers
     area.xbmcvfs.delete.assert_not_called()
     assert area.xbmcgui.Dialog().yesno.called is asked
     title, said = area.xbmcgui.Dialog().ok.call_args.args
-    assert title == area.menu.texts("en")["delete_movie_title"]
+    assert title == area.menu.texts("en")["delete_movie"]
     assert said.split("\n") == [area.menu.texts("en")["delete_versions"], "Dusk.mkv", "Dusk directors cut.mkv"]
     area.playlist_notice.assert_not_called()
 

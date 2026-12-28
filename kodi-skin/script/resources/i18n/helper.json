@@ -4428,7 +4428,7 @@
     "delete_episode_title": "Delete episode file permanently?",
     "delete_movie": "Delete movie",
     "delete_episode": "Delete episode",
-    "delete_versions": "This film has more than one version. Deleting one would remove all of them from the library.",
+    "delete_versions": "This movie has more than one version.Deleting one would remove all of them from the library.",
     "deleted": "File deleted",
     "delete_failed": "Couldn't delete file",
     "units": [
