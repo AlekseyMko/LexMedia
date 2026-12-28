@@ -1,4 +1,3 @@
 - In Edit details and Edit tags, the suggested tags, genres and other names keep their places. A press on one chooses it and shows a check, the next press takes it away again, and the focus stays there for the next one. Before, the names moved up after each press, so a quick second press could add another name.
-- A press on Save, Add tag or another field right after a change of the tags is no longer lost.
 - While Edit tags saves, the list takes no more changes. Before, a tag pressed then was not saved but still offered as one used last.
 - With a remote or the keys, Up and Down now reach the suggested names and the list below them. Before, Down on Add tag went straight to Save.

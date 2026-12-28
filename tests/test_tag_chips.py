@@ -188,6 +188,18 @@ def test_up_and_down_lead_through_all_that_the_sheet_shows(skin_built, lists):
         assert [places[0], *(walk.key(tag).at for _ in places[1:])] == places
 
 
+@pytest.mark.parametrize("sheet_open, lists, wanted", [("tags", (CHIPS, ROWS), [CHIPS, ROWS]), ("tags", (CHIPS,), [CHIPS]), ("tags", (ROWS,), [ROWS]), ("tags", (), []), ("rate", (CHIPS, ROWS), None)])
+def test_a_new_sheet_starts_at_the_first_chip_and_the_first_row(skin_built, sheet_open, lists, wanted):
+    """Kodi keeps the item that was chosen in a list as its window closes, and chooses it again in the next one."""
+    names = {CHIPS: "lm.tagchip.0.label", ROWS: "lm.tagrow.0.label"}
+    walk = Walk(skin_built, "Custom_1142_LexMediaSheet.xml", {"lm.sheet": sheet_open, **{names[one]: "Drama" for one in lists}})
+    done = walk.due([(way.get("condition"), way.text) for way in walk.root.findall("onload")])
+    if wanted is None:
+        assert not [way for way in done if re.match(r"SetFocus\(85\d", way)]
+    else:
+        assert done == [*(f"SetFocus({one},0,absolute)" for one in wanted), f"SetFocus({ADD})"]
+
+
 def test_a_row_looks_focused_only_while_the_list_has_the_focus(skin_built):
     """Kodi draws the row a list was left on with its layout for the focus, wherever the focus is."""
     walk = Walk(skin_built, "Custom_1142_LexMediaSheet.xml", {"lm.sheet": "tags", "lm.tagchip.0.label": "Drama", "lm.tagrow.0.label": "Drama"})
