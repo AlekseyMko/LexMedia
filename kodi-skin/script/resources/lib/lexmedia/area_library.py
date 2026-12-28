@@ -2772,13 +2772,16 @@ def season_card(chip):
         xbmc.executebuiltin(f"SetFocus({821 + chip})")
 
 
-POINTER_GONE_MS = 100
+POINTER_SETTLES_MS = 100
 
 
 def season_focus(chip):
-    """A season chip got the focus while the pointer showed. The pointer only passes, but Kodi hides it one picture after a key, so the first key looks the same."""
-    xbmc.sleep(POINTER_GONE_MS)
-    if xbmc.getCondVisibility("Window.IsVisible(99)") or number(xbmc.getInfoLabel("System.CurrentControlID")) != 821 + number(chip):
+    """A season chip got the focus: a key or a finger chooses the season, the pointer only passes. Kodi shows the pointer one picture after its first movement and
+    hides it one after a key, so this waits before it looks. A chip that a held key has passed by then is left alone."""
+    xbmc.sleep(POINTER_SETTLES_MS)
+    if number(xbmc.getInfoLabel("System.CurrentControlID")) != 821 + number(chip) or place("season.at") == chip:
+        return
+    if xbmc.getCondVisibility("Window.IsVisible(99)") and place("season.at"):  # after "Load more" no season is chosen
         return
     put("season.at", chip)
     put("season", place(f"season.{chip}.number"))

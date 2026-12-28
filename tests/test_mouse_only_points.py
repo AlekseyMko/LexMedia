@@ -1,6 +1,5 @@
 """The mouse that moves over the letters of a library or over the seasons of a show changes nothing. A click does, and so do the keys and a finger."""
 import xml.etree.ElementTree as ET
-from types import SimpleNamespace
 
 import pytest
 from kodi_walk import Walk, decided, drawn
@@ -26,11 +25,11 @@ def ends(one):
     return left, top, left + width, top + height
 
 
-def filters(skin_built, walk):
-    """Whether the first step along the letters is taken for one now: the timer that starts to filter."""
+def filters(skin_built, walk, letter):
+    """Whether the first step along the letters is taken for one now that the list stands on this letter: the timer that starts to filter."""
     timer = next(one for one in ET.parse(skin_built / "xml/Timers.xml").iter("timer") if one.findtext("name") == "lm_letter")
-    walk.facts.discard("String.IsEqual(Container(60).ListItem.Label,#)")
-    return decided(timer.findtext("start"), walk.fact)
+    label = f"String.IsEqual(Container(60).ListItem.Label,{letter})"
+    return decided(timer.findtext("start"), lambda fact: fact == label or walk.fact(fact))
 
 
 def test_the_pointer_finds_a_button_over_each_letter_and_never_the_list(skin_built, library):
@@ -43,9 +42,13 @@ def test_the_pointer_finds_a_button_over_each_letter_and_never_the_list(skin_bui
     assert all(order.index(button) > order.index(bar) for button in buttons), "Kodi asks the last one drawn first"
     row = (bottom - top) / len(LETTERS)
     for place, button in enumerate(buttons):
-        assert ends(button) == pytest.approx((left, top + place * row, right, top + (place + 1) * row), abs=0.01)
-    group = next(one for one in library().above(buttons[0]) if one.find("animation") is not None)
-    assert all(group in library().above(button) for button in buttons)
+        x, y, wide, high = (float(button.find("hitrect").get(side)) for side in "xywh")
+        assert (x, y, x + wide, y + high) == pytest.approx((left, top + place * row, right, top + (place + 1) * row), abs=0.01), "without a gap that leads to the list"
+        circle = ends(button)
+        assert circle[2] - circle[0] == circle[3] - circle[1], "round"
+        assert circle[0] + circle[2] == pytest.approx(left + right, abs=1) and circle[1] + circle[3] == pytest.approx(y + y + high, abs=1), "around its letter"
+    group = next(one for one in root.iter("control") if buttons[0] in list(one))
+    assert [one for one in group.findall("control")] == buttons, "one control for each letter"
     assert [(slide.get("end"), slide.get("condition")) for slide in group.findall("animation")] == [(slide.get("end"), slide.get("condition")) for slide in bar.findall("animation")]
 
 
@@ -55,9 +58,9 @@ def test_the_pointer_over_the_letters_filters_nothing_and_a_click_does(skin_buil
     before = walk.properties.get("lm.lettered")
     for place in (3, 12, 26):
         walk.point(str(OVER + place))
-        assert walk.properties.get("lm.lettered") == before and walk.at != "60" and not filters(skin_built, walk)
+        assert walk.properties.get("lm.lettered") == before and walk.at != "60" and not filters(skin_built, walk, LETTERS[place])
     walk.facts.discard(POINTER)
-    assert not filters(skin_built, walk), "nor when the pointer has rested so long that Kodi hides it"
+    assert not filters(skin_built, walk, "L"),"nor when the pointer has rested so long that Kodi hides it"
     button = walk.one(str(OVER + 12))
     assert [way.text for way in button.findall("onclick")] == ["SetFocus(60,12,absolute)", "SetProperty(lm.lettered,1,home)"]
     walk.click(str(OVER + 12))
@@ -65,20 +68,27 @@ def test_the_pointer_over_the_letters_filters_nothing_and_a_click_does(skin_buil
 
 
 def test_the_letter_under_the_pointer_is_marked(library):
-    walk = library({}, POINTER)
-    walk.point(str(OVER + 12))
-    group = next(iter(walk.above(walk.one(str(OVER + 12)))))
-    marks = [one for one in group.findall("control") if one.get("type") == "image" and walk.shown(one)]
-    assert len(marks) == 1 and marks[0].find("texture").get("colordiffuse") == "$VAR[LM_FocusFill]"
-    assert walk.one(str(OVER + 12)).findtext("label") == LETTERS[12]
+    button = library({}, POINTER).one(str(OVER + 12))
+    assert (button.findtext("texturefocus"), button.find("texturefocus").get("colordiffuse")) == ("lexmedia/circle.png", "$VAR[LM_FocusFill]")
+    assert not button.findtext("texturenofocus") and button.findtext("textcolor") == "00FFFFFF"
+    assert button.findtext("label") == LETTERS[12]
 
 
-@pytest.mark.parametrize("key, to", [("onup", "60"), ("ondown", "60"), ("onright", "60")])
-def test_the_keys_go_on_from_the_letters(skin_built, library, key, to):
+@pytest.mark.parametrize("over, key, letter", [("M", "onup", "L"), ("M", "ondown", "N"), ("M", "onright", "M"), ("#", "ondown", "A"), ("A", "onup", "#"), ("#", "onup", "#"), ("Z", "ondown", "Z")])
+def test_the_keys_go_on_from_the_letter_under_the_pointer(skin_built, library, over, key, letter):
     walk = library()
-    walk.point(str(OVER + 5))
-    assert walk.key(key).at == to
-    assert filters(skin_built, walk), "the first step with a key starts to filter, as before"
+    walk.point(str(OVER + LETTERS.index(over)))
+    way, = [way.text for way in walk.one(walk.at).findall(key) if walk.holds(way.get("condition"))]
+    assert way == f"SetFocus(60,{LETTERS.index(letter)},absolute)"
+    assert walk.key(key).at == "60"
+    assert filters(skin_built, walk, letter) is (letter != "#"), "the first step with a key starts to filter, and # alone does not"
+
+
+def test_down_from_the_last_letter_leads_to_the_player(library):
+    walk = library({}, "Player.HasAudio")
+    bar, pointed = (walk.one(number) for number in ("60", str(OVER + 26)))
+    to_bar = lambda one: [(way.get("condition"), way.text) for way in one.findall("ondown") if way.get("condition")]
+    assert to_bar(pointed) == to_bar(bar) != []
 
 
 def test_left_and_back_leave_the_letters_as_they_do_from_the_list(library):
@@ -107,32 +117,29 @@ def chosen(walk):
     return walk.properties.get("lm.season.at"), walk.properties.get("lm.season")
 
 
-def test_the_pointer_over_the_seasons_changes_nothing_and_a_click_does(page):
-    walk = page({}, POINTER)
+@pytest.mark.parametrize("facts", [(POINTER,), ()])
+def test_a_season_that_gets_the_focus_is_left_to_the_helper_and_a_click_chooses_it(page, facts):
+    """As the focus comes, the skin cannot tell a key from the mouse: Kodi shows the pointer one picture after its first movement, and hides it one after a key."""
+    walk = page({}, *facts)
     for number in ("822", "823"):
         walk.point(number)
-        assert chosen(walk) == ("0", "1")
-        assert not [call for call in walk.done if "season_card" in call]
+        assert chosen(walk) == ("0", "1") and walk.done[-1] == f"NotifyAll(script.lexmedia,season_focus|{int(number) - 821})"
     walk.click("823")
     assert chosen(walk) == ("2", "3") and walk.properties["lm.season.of"] == "7"
-    assert [call for call in walk.done if "season_card" in call] == ["NotifyAll(script.lexmedia,season_card|2)"]
+    cards = lambda: [call for call in walk.done if "season_card" in call]
+    assert cards() == ["NotifyAll(script.lexmedia,season_card|2)"]
+    before = len(walk.done)
+    walk.click()
+    assert len(walk.done) == before, "it is not opened twice"
 
 
-def test_a_key_and_a_finger_choose_the_season_that_gets_the_focus(page):
-    """Kodi hides the pointer for a key, and a finger has none."""
+def test_down_from_a_season_leads_to_its_own_episodes_before_the_helper_has_looked(page):
     walk = page()
     walk.point("821")
     walk.key("onright")
-    assert walk.at == "822" and chosen(walk) == ("1", "2") and walk.done == ["NotifyAll(script.lexmedia,season_card|1)"]
-    walk.click()
-    assert chosen(walk) == ("1", "2") and len(walk.done) == 1, "a tap gives the focus and clicks: the season is not opened twice"
-
-
-def test_the_season_after_load_more_is_chosen_though_the_mouse_did_it(page):
-    """The helper takes the mark away and gives the focus to the first new season. The pointer is still there."""
-    walk = page({"lm.season.at": ""}, POINTER)
-    walk.focus("822")
-    assert chosen(walk) == ("1", "2")
+    walk.facts.add("Integer.IsGreater(Container(860).NumItems,0)")
+    walk.key("ondown")
+    assert walk.at == "860" and chosen(walk) == ("1", "2")
 
 
 @pytest.fixture
@@ -148,17 +155,35 @@ def helper(show, monkeypatch):  # noqa: F811
 SEASONS_OF_HELPER = {"p.id": "7", "season.at": "0", "season": "1", "season.2.number": "3"}
 
 
-def test_the_first_key_after_the_mouse_still_chooses(page, helper):
-    """Kodi takes the pointer away only with the next picture, so to the skin the first key looks like the mouse. It asks the helper, which looks again."""
-    walk = page({}, POINTER)
-    walk.point("823")
-    assert walk.done == ["NotifyAll(script.lexmedia,season_focus|2)"]
+def looks(helper):
     helper.module.COMMANDS["season_focus"]("2")
-    assert helper.props["season.at"] == "0", "the pointer is there: it only passes"
+    return helper.props["season.at"], helper.props["season"]
+
+
+def test_the_helper_chooses_the_season_of_a_key_or_a_finger(helper):
+    helper.pointer = False
+    assert looks(helper) == ("2", "3") and helper.props["season.of"] == "7"
+    assert helper.builtins == ["SetFocus(860,0,absolute)", "SetFocus(823)"]
+    assert looks(helper) == ("2", "3") and len(helper.builtins) == 2, "a season that a click has chosen meanwhile is not opened again"
+
+
+def test_the_first_movement_of_a_hidden_pointer_chooses_nothing(helper, monkeypatch):
+    """The pointer is not there as the season gets the focus, but in the next picture. The helper waits for that before it looks."""
+    helper.pointer, waited = False, []
+
+    def sleep(ms):
+        waited.append(ms)
+        helper.pointer = True
+    monkeypatch.setattr(helper.module.xbmc, "sleep", sleep)
+    assert looks(helper) == ("0", "1") and sum(waited) >= 50 and not helper.builtins
+
+
+def test_a_season_that_is_passed_with_a_held_key_is_not_loaded(helper):
     helper.pointer, helper.focus = False, "824"
-    helper.module.COMMANDS["season_focus"]("2")
-    assert helper.props["season.at"] == "0", "the focus has gone on"
-    helper.focus = "823"
-    helper.module.COMMANDS["season_focus"]("2")
-    assert (helper.props["season.at"], helper.props["season"], helper.props["season.of"]) == ("2", "3", "7")
-    assert helper.builtins[-2:] == ["SetFocus(860,0,absolute)", "SetFocus(823)"]
+    assert looks(helper) == ("0", "1") and not helper.builtins
+
+
+def test_the_season_after_load_more_is_chosen_though_the_mouse_did_it(helper):
+    """The helper has taken the mark away and given the focus to the first new season. The pointer is still there."""
+    helper.props["season.at"] = ""
+    assert looks(helper) == ("2", "3")
