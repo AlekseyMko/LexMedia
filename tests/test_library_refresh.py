@@ -15,6 +15,7 @@ from fake_kodi_library import FakeKodi
 from kodi_walk import Walk
 from test_helper_python_3_8 import Properties, areas  # noqa: F401
 from test_home_refresh import home, music_area  # noqa: F401
+from test_music_tree_skin import FOLDERS as MUSIC_TAB
 
 FILMS, CARTOONS, SHOWS, MIXED = "/films/", "smb://nas/drawn & more/", "/shows/", "/mixed/"
 SOURCES = (FILMS, CARTOONS, SHOWS)
@@ -396,17 +397,18 @@ def test_the_button_of_a_library_asks_for_the_one_that_is_shown(areas, monkeypat
 
 # the button
 
-VIDEO, VIDEO_FOLDER, DOTS = "317", "316", "752"
+VIDEO, VIDEO_FOLDER, MUSIC, DOTS = "317", "316", "518", "752"
 SCANS_VIDEO, SCANS_MUSIC = "Library.IsScanningVideo", "Library.IsScanningMusic"
 FOLDER = {"Skin.String(library_tab)": "folders", "lm.folder.at": "/films/", "lm.folder.name": "Films"}
 
 
 def turning(skin_built, number, waiting, *facts, **properties):
     """Whether the button turns; it is one picture in any case, and the button takes the focus all the time."""
+    file, here = ("MyMusicNav.xml", (*MUSIC_TAB, "Window.IsActive(music)")) if number == MUSIC else ("Custom_1140_LexMediaLibrary.xml", ("Window.IsActive(1140)",))
     names = [f"String.Contains(Window(home).Property(lm.scan),{name})" for name in waiting.split(",") if name]
     found = set()
     for at in ("", number):
-        walk = Walk(skin_built, "Custom_1140_LexMediaLibrary.xml", {"lm.scan": waiting, **properties}, ("Window.IsActive(1140)", *names, *facts))
+        walk = Walk(skin_built, file, {"lm.scan": waiting, **properties}, (*here, *names, *facts))
         button = walk.one(number)
         assert walk.can_focus(button)
         walk.at = at
@@ -432,6 +434,11 @@ def test_the_button_turns_while_its_library_waits_or_is_scanned(skin_built, numb
     assert not turns("", SCANS_MUSIC)
 
 
+def test_the_button_of_music_turns_until_the_last_chosen_folder_is_scanned(skin_built):
+    assert turning(skin_built, MUSIC, "", SCANS_MUSIC) and turning(skin_built, MUSIC, "", **{"lm.music.scan.next": "key:1"})
+    assert not turning(skin_built, MUSIC, "movies", SCANS_VIDEO)
+
+
 def test_the_dots_of_a_library_lead_to_its_folders_alone(skin_built):
     walk = Walk(skin_built, "Custom_1142_LexMediaSheet.xml", {"lm.sheet": "more"})
     walk.run([(way.get("condition"), way.text) for way in walk.root.findall("onload")])
@@ -448,8 +455,9 @@ def test_a_helper_that_starts_anew_waits_for_no_scan_of_before(areas, monkeypatc
     props = Properties({"lm.scan": "movies,shows"})
     monkeypatch.setattr(listener.kodi, "home", lambda: props)
     monkeypatch.setattr(listener, "Listener", lambda: None)
+    monkeypatch.setattr(listener.area_music, "forget_scans", lambda: props.update(forgotten="music"))
     listener.attend(None, lambda: True)
-    assert not props.get("lm.scan")
+    assert not props.get("lm.scan") and props["forgotten"] == "music"
 
 
 def test_the_progress_of_kodi_leaves_the_buttons_of_the_header_free(skin_built):

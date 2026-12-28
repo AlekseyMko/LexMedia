@@ -222,49 +222,117 @@ def test_station_and_plugin_pages_restore_as_before(music_area, monkeypatch, own
     assert builtins == [f'ActivateWindow(Music,"{path}",return)']
 
 
-@pytest.mark.parametrize("already_scanning,navigate_away",[(False, False), (True, False), (False, True)])
-def test_music_refresh_scans_configured_root_and_refreshes_only_the_same_tagged_page(music_area, monkeypatch, already_scanning, navigate_away):
+BUSY, IN_MUSIC, SCANS = "Window.IsActive(busydialog)", "Window.IsActive(music)", "Library.IsScanningMusic"
+
+
+@pytest.fixture
+def scanned_music(music_area, monkeypatch, tmp_path):
+    """`steps`: what holds after each wait, the last of them from then on. `done`: the scans and what Kodi is asked for, with the number of waits before it."""
     area, _ = music_area
-    path = "plugin://script.lexmedia/albums?group=artists"
-    state = {"scanning": already_scanning, "path": path}
-    calls = []
+    state = SimpleNamespace(area=area, done=[], steps=[{IN_MUSIC}], waits=0, ends_at=None, roots=(), starts="OK", at_a_wait=lambda: None)
+    ended = lambda: state.ends_at is not None and state.waits >= state.ends_at
+    held = lambda: (tmp_path / "lexmedia-music-scan").exists()
+
+    def wait(seconds=0):
+        state.waits += 1
+        state.at_a_wait()
+        if len(state.steps) > 1:
+            state.steps.pop(0)
+        return ended()
 
     def call(method, params):
-        calls.append((method, params))
-        assert method == "AudioLibrary.Scan"
-        state["scanning"] = True
-        return "OK"
+        assert held(), "a scan can be over before Kodi has told of its start"
+        state.done.append((params.get("directory"), state.waits))
+        return state.starts
 
-    def builtin(command, *_):
-        assert not state["scanning"]
-        calls.append((command, {}))
-
+    labels = {"Container.FolderPath": "plugin://script.lexmedia/albums?group=artists", "Skin.String(music_root)": "/my/music"}
+    monkeypatch.setattr(area, "label", lambda name: labels.get(name, ""))
+    monkeypatch.setattr(area.library_folders, "selected", lambda name: state.roots)
     monkeypatch.setattr(area.kodi, "call", call)
-    monkeypatch.setattr(area, "label", lambda name: state["path"] if name == "Container.FolderPath" else "/my/music" if name == "Skin.String(music_root)" else "")
-    monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda condition: state["scanning"] if condition == "Library.IsScanningMusic" else condition == "Window.IsActive(music)")
-    monkeypatch.setattr(area.xbmc, "executebuiltin", builtin)
-    area.refresh()
-    expected = [] if already_scanning else [("AudioLibrary.Scan", {"directory": "/my/music/", "showdialogs": False})]
-    assert calls == expected
-    state["scanning"] = False
-    if navigate_away:
-        state["path"] = "/fixtures/Music/Classic Rock/"
-    area.music_scanned()
-    area.music_scanned()
-    if not navigate_away:
-        expected.append(("Container.Refresh", {}))
-    assert calls == expected
+    monkeypatch.setattr(area, "wait_for", lambda ready, steps=60: any(ready() or wait() for _ in range(steps)))
+    monkeypatch.setattr(area.xbmc, "Monitor", lambda: SimpleNamespace(waitForAbort=wait, abortRequested=ended))
+    monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda condition: condition in state.steps[0])
+    monkeypatch.setattr(area.xbmc, "executebuiltin", lambda command, *_: state.done.append((command, state.waits)))
+
+    def scan_ends():
+        area.scan_begun()
+        area.scan_ended()
+        return area.music_scanned()
+
+    state.scan_ends, state.held, state.next = scan_ends, held, lambda: area.kodi.home().getProperty("lm.music.scan.next")
+    return state
 
 
-def test_folder_refresh_scans_and_refreshes_the_list_at_once(music_area, monkeypatch):
-    area, _ = music_area
-    calls = []
-    labels = {"Container.FolderPath": area.music.ALBUMS, "Skin.String(music_root)": "/my/music"}
-    monkeypatch.setattr(area, "label", lambda name: labels[name])
-    monkeypatch.setattr(area.kodi, "call", lambda method, params: calls.append((method, params)) or "OK")
-    monkeypatch.setattr(area.xbmc, "executebuiltin", lambda command, *_: calls.append((command, {})))
-    area.refresh()
-    assert calls == [("AudioLibrary.Scan", {"directory": "/my/music/", "showdialogs": False}), ("Container.Refresh", {})]
+@pytest.mark.parametrize("already", [False, True])
+def test_music_refresh_asks_for_a_scan_and_not_for_the_list(scanned_music, already):
+    """Kodi loads the open list itself at the end of every scan."""
+    if already:
+        scanned_music.steps = [{IN_MUSIC, SCANS}]
+    scanned_music.area.refresh()
+    assert scanned_music.done == ([] if already else [("/my/music/", 0)])
+    assert not scanned_music.scan_ends() and len(scanned_music.done) == (not already) and not scanned_music.held()
+
+
+@pytest.mark.parametrize("roots", [(), ("/gone/", "/away/")])
+def test_music_refresh_without_a_scan_loads_the_list_at_once(scanned_music, roots):
+    scanned_music.roots, scanned_music.starts = roots, {}
+    scanned_music.area.refresh()
+    assert scanned_music.done[-1] == ("Container.Refresh", 0) and not scanned_music.held()
+
+
+def test_the_next_chosen_folder_waits_until_the_open_list_is_loaded(scanned_music):
+    """A scan that ends meanwhile has the list loaded once more within that."""
+    scanned_music.roots = ("/first/", "/second/")
+    scanned_music.area.refresh()
+    scanned_music.steps = [{IN_MUSIC}, {IN_MUSIC, BUSY}, {IN_MUSIC, BUSY}, {IN_MUSIC}]
+    assert scanned_music.scan_ends() and scanned_music.done == [("/first/", 0), ("/second/", 3)] and scanned_music.held()
+    assert not scanned_music.scan_ends() and len(scanned_music.done) == 2 and not scanned_music.held() and not scanned_music.next()
+
+
+def test_the_next_chosen_folder_follows_at_once_when_no_list_is_open(scanned_music):
+    scanned_music.roots, scanned_music.steps = ("/first/", "/second/"), [set()]
+    scanned_music.area.refresh()
+    assert scanned_music.scan_ends() and scanned_music.done == [("/first/", 0), ("/second/", 0)]
+
+
+def test_the_next_chosen_folder_does_not_wait_for_ever(scanned_music):
+    """While Kodi draws nothing, its conditions stay what they were."""
+    scanned_music.roots, scanned_music.steps = ("/first/", "/second/"), [{IN_MUSIC, BUSY, SCANS}]
+    scanned_music.area.library_folders.selected = lambda name: scanned_music.roots
+    scanned_music.area.scan_selected_music(scanned_music.roots, 0)
+    assert scanned_music.scan_ends() and scanned_music.done[-1][0] == "/second/"
+
+
+@pytest.mark.parametrize("meanwhile", ["pressed again", "somebody else"])
+def test_what_began_while_the_list_was_loaded_is_left_alone(scanned_music, meanwhile):
+    scanned_music.roots = ("/first/", "/second/", "/third/")
+    scanned_music.area.refresh()
+    home, before = scanned_music.area.kodi.home(), scanned_music.next()
+    scanned_music.at_a_wait = lambda: home.setProperty("lm.music.scan.next", "another:1") if meanwhile == "pressed again" else scanned_music.area.scan_begun()
+    assert scanned_music.scan_ends() and scanned_music.done == [("/first/", 0)] and scanned_music.held()
+    assert scanned_music.next() == ("another:1" if meanwhile == "pressed again" else before), "its end goes on"
+
+
+@pytest.mark.parametrize("ends_at", [1, 2])
+def test_no_next_folder_is_scanned_when_kodi_ends(scanned_music, ends_at):
+    scanned_music.roots, scanned_music.ends_at = ("/first/", "/second/"), ends_at
+    scanned_music.area.refresh()
+    scanned_music.steps = [{IN_MUSIC, BUSY}]
+    assert not scanned_music.scan_ends() and scanned_music.done == [("/first/", 0)]
+
+
+def test_folders_chosen_anew_end_the_chain(scanned_music):
+    scanned_music.roots = ("/first/", "/second/")
+    scanned_music.area.refresh()
+    scanned_music.roots = ("/first/", "/new/")
+    assert not scanned_music.scan_ends() and scanned_music.done == [("/first/", 0)] and not scanned_music.next() and not scanned_music.held()
+
+
+def test_a_helper_that_starts_anew_knows_of_no_scan(scanned_music):
+    scanned_music.area.scan_begun()
+    scanned_music.area.kodi.home().setProperty("lm.music.scan.next", "key:1")
+    scanned_music.area.forget_scans()
+    assert not scanned_music.held() and not scanned_music.next()
 
 
 def test_listener_dispatches_music_scan_finished(music_area, monkeypatch):
