@@ -279,7 +279,7 @@ def helper(monkeypatch):
         fake = ModuleType(area)
         fake.PAGES, fake.COMMANDS = {name: lambda options: [] for name in ("albums", "tagtracks", "station")}, {}
         monkeypatch.setitem(sys.modules, f"{package.__name__}.area_{area}", fake)
-    monkeypatch.setitem(sys.modules, "xbmc", SimpleNamespace(getCondVisibility=lambda _: False))
+    monkeypatch.setitem(sys.modules, "xbmc", ModuleType("xbmc"))
     monkeypatch.setitem(sys.modules, "xbmcplugin", plugin)
     monkeypatch.setitem(sys.modules, "xbmcvfs", SimpleNamespace(translatePath=lambda path: "/nowhere"))
     yield importlib.import_module(f"{package.__name__}.main"), told

@@ -454,10 +454,11 @@ def test_a_helper_that_starts_anew_waits_for_no_scan_of_before(areas, monkeypatc
     listener = importlib.import_module("lexmedia.listener")
     props = Properties({"lm.scan": "movies,shows"})
     monkeypatch.setattr(listener.kodi, "home", lambda: props)
-    monkeypatch.setattr(listener, "Listener", lambda: None)
-    monkeypatch.setattr(listener.area_music, "forget_scans", lambda: props.update(forgotten="music"))
+    heard = []
+    monkeypatch.setattr(listener, "Listener", lambda: heard.append("listens"))
+    monkeypatch.setattr(listener.area_music, "scan_of_before", lambda: heard.append("asks"))
     listener.attend(None, lambda: True)
-    assert not props.get("lm.scan") and props["forgotten"] == "music"
+    assert not props.get("lm.scan") and heard == ["listens", "asks"], "else the end of a scan could come between the two"
 
 
 def test_the_progress_of_kodi_leaves_the_buttons_of_the_header_free(skin_built):

@@ -137,9 +137,9 @@ def attend(keys, stopped):
     kodi.ask_one_at_a_time()
     next_episode.forget()
     video_scan.keep([])
-    area_music.forget_scans()
     video_sleep.film_runs()
     listener = Listener()
+    area_music.scan_of_before()
     if stopped():
         return
     kodi.home().setProperty(LISTENING, "1")

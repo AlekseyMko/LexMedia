@@ -202,7 +202,7 @@ def with_covers(tiles):
 
 def cover_folders(_=""):
     """Looks for the covers again when what they depend on has changed, and loads the list on screen once more if that gave others."""
-    if xbmc.getCondVisibility("Library.IsScanningMusic"):  # the library changes with every album, and Kodi loads the list again at the end
+    if same_list.scan_runs():  # the library changes with every album, and Kodi loads the list again at the end
         return
     home, monitor = kodi.home(), xbmc.Monitor()  # Kodi tells of its end only the monitors there are at that moment
     with COVERING:
@@ -215,7 +215,7 @@ def cover_folders(_=""):
             return
         home.setProperty("lm.folders.covers", json.dumps(found))
         home.setProperty("lm.folders.stamp", stamp)
-    if found != before:
+    if found != before and not same_list.scan_runs():
         reload_folders(monitor)
 
 
@@ -2432,7 +2432,7 @@ def refresh(value=""):
 def scan():
     """Kodi looks for new music in the chosen folders, one after the other, or in all that its library already has. A scan that runs already goes on alone.
     Returns whether a scan runs now."""
-    if xbmc.getCondVisibility("Library.IsScanningMusic"):
+    if same_list.scan_runs():
         return True
     roots, directory = library_folders.selected("music"), label("Skin.String(music_root)")
     if scan_selected_music(roots, 0) if roots else ask_for_scan({"directory": music.slash(directory)} if directory else {}):
@@ -2443,7 +2443,7 @@ def scan():
 
 def ask_for_scan(where):
     """The file of the scan is there before it: a short one is over before Kodi tells of its start."""
-    same_list.scan_runs(True)
+    same_list.scan_asked()
     return kodi.call("AudioLibrary.Scan", {**where, "showdialogs": False}) == "OK"
 
 
@@ -2454,7 +2454,7 @@ def scan_selection_key(roots):
 def scan_selected_music(roots, start):
     key = scan_selection_key(roots)
     for index in range(start, len(roots)):
-        kodi.home().setProperty(NEXT_SCAN, f"{key}:{index + 1}")
+        kodi.home().setProperty(NEXT_SCAN, f"{key}:{index + 1}:{uuid.uuid4().hex}")
         if ask_for_scan({"directory": roots[index]}):
             return True
     return False
@@ -2462,7 +2462,7 @@ def scan_selected_music(roots, start):
 
 def scan_begun():
     SCAN_RUNS.set()
-    same_list.scan_runs(True)
+    same_list.scan_begun()
 
 
 def scan_ended():
@@ -2471,31 +2471,50 @@ def scan_ended():
 
 def forget_scans():
     kodi.home().clearProperty(NEXT_SCAN)
-    same_list.scan_runs(False)
+    same_list.scan_forgotten()
+
+
+def scan_of_before():
+    """At the start of the service. Kodi begins the scan of its own start before that, and tells the service of its end alone."""
+    forget_scans()
+    if same_list.scan_runs():
+        scan_begun()
 
 
 def music_scanned():
     """Whether another scan runs or follows. The next chosen folder waits until the open list is loaded: at the end of a scan Kodi would load it again within that load,
     see same_list."""
-    home = kodi.home()
+    home, monitor = kodi.home(), xbmc.Monitor()
     pending = home.getProperty(NEXT_SCAN)
-    in_music = xbmc.getCondVisibility("Window.IsActive(music)")
-    if in_music:
-        monitor = xbmc.Monitor()
+    if in_music():
         monitor.waitForAbort(LOADS_BEGIN_S)
-        kodi.wait_for(lambda: not xbmc.getCondVisibility("Window.IsActive(busydialog)"), LOADS_STEPS)
-        if monitor.abortRequested():
-            return True
+        list_loaded()
+    kodi.wait_for(lambda: not same_list.scan_runs())  # Kodi tells of the end first, and a scan asked for before that only stops the old one
+    if monitor.abortRequested():
+        return True
     if SCAN_RUNS.is_set() or home.getProperty(NEXT_SCAN) != pending:  # somebody else scans, or Refresh was pressed again
         return True
-    key, _, position = pending.partition(":")
+    key, position, _ = pending.split(":") if pending else ("", "", "")
     roots = library_folders.selected("music")
-    if position.isdigit() and key == scan_selection_key(roots) and scan_selected_music(roots, int(position)):
+    if pending and key == scan_selection_key(roots) and scan_selected_music(roots, int(position)):
         return True
-    if in_music and same_list.wants_loading():
-        xbmc.executebuiltin("Container.Refresh")
     forget_scans()
     return False
+
+
+def in_music():
+    return xbmc.getCondVisibility("Window.IsActive(music)")
+
+
+def list_loaded():
+    return kodi.wait_for(lambda: not xbmc.getCondVisibility("Window.IsActive(busydialog)"), LOADS_STEPS)
+
+
+def load_anew(_=""):
+    """For a list that was read too soon, see same_list. The end of another scan loads it by itself."""
+    if list_loaded() and in_music() and not same_list.scan_runs():
+        same_list.scan_forgotten()
+        xbmc.executebuiltin("Container.Refresh")
 
 
 def now(value=""):
@@ -2829,7 +2848,7 @@ def switch(name):
 COMMANDS = {"music_restore": restore, "folder_covers": cover_folders, "radio": radio, "switch": switch, "radio_sort_apply": radio_sort_apply,"music_page": page, "music_play": play, "music_all": play_all, "music_shuffle": shuffle, "music_listen": listen, "music_about": about,
             "music_sheet": open_sheet, "music_menu": open_menu, "music_pick": pick, "music_now": now, "music_keep": keep,
             "radio_view": radio_view, "radio_back": radio_back, "radio_preview": radio_preview,
-            "music_refresh": refresh, "music_tab_sync": music_tab_sync, "music_wait": music_wait, "sleep_end": sleep_end,
+            "music_refresh": refresh, "music_load_anew": load_anew, "music_tab_sync": music_tab_sync, "music_wait": music_wait, "sleep_end": sleep_end,
             "music_close": close, "music_resume": resume, "music_repeat": repeat, "music_station": keep_station,
             "queue_clear": queue_clear, "queue_move": move_row, "queue_remove": queue_remove, "music_park": park_last, "music_ok": ok, "music_back": music_back,
             "queue_select": queue_select, "music_resume_waiting": resume_waiting, "music_folder_play": play_folder,
