@@ -1,0 +1,3 @@
+- Songs added to an empty music queue while a film or a TV channel plays wait in the queue, and the film goes on.
+- A music queue changed while a film or a TV channel plays keeps the song that waits, which later goes on from about where it stopped. "Play next" puts songs right after that song.
+- Songs that a phone adds to a waiting music queue or removes from it no longer make another song wait after the next change in LexMedia.
