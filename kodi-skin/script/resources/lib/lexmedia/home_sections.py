@@ -71,7 +71,7 @@ def choices():
     return places.free(MENU["rows"], MENU["shown"]) if MENU["level"] == NEW else places.offered(MENU["rows"][MENU["place"]], MENU["shown"])
 
 
-def write_page():
+def write_section():
     say, rows, home = languages.said(TEXT, kodi.spoken()), MENU["rows"], kodi.home()
     here = () if MENU["level"] == NEW else rows[MENU["place"]]
     last = places.is_last(rows, MENU["shown"])
@@ -92,7 +92,7 @@ def write_page():
 def to_page(level):
     """The focus begins on a library that is in the section: a second OK in haste brings no other one in."""
     MENU["level"] = level
-    go("section", places.LIBRARY + next((at for at, row in enumerate(write_page()) if row["on"]), 0))
+    go("section", places.LIBRARY + next((at for at, row in enumerate(write_section()) if row["on"]), 0))
 
 
 def menu(_=""):
@@ -130,7 +130,7 @@ def press(at):
         to_list(len(places.USUAL))
     else:
         MENU["rows"] = places.pressed(MENU["rows"], MENU["shown"], MENU["place"], library)
-        write_page()
+        write_section()
 
 
 def open_row():
