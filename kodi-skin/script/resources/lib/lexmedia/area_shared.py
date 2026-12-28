@@ -46,7 +46,7 @@ def switch_profile(_=""):
     try:
         player = Player()
         if player.isPlaying():
-            player.stop()
+            xbmc.executebuiltin("PlayerControl(Stop)")  # player.stop() keeps Python's lock until Kodi is done
             kodi.wait_for(stopped.is_set, STOP_STEPS)
         xbmc.executebuiltin("System.LogOff")
     finally:
