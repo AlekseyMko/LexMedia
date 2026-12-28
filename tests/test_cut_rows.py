@@ -85,8 +85,10 @@ def test_a_grid_that_a_finger_has_pulled_to_its_top_stands_there_whole(skin_buil
     def moves(*facts):
         return [way.text for way in timer.findall("onstop") if holds(way.get("condition"), *facts)]
     assert holds(timer.findtext("start"), here, further) and not holds(timer.findtext("start"), here)
-    assert not holds(timer.findtext("stop"), here, further) and holds(timer.findtext("stop"), here)
-    assert not holds(timer.findtext("stop"), here, dialog), "under a dialog Kodi looks for the list there"
+    filled = f"Integer.IsGreater(Container({number}).NumItems,0)"
+    assert not holds(timer.findtext("stop"), here, filled, further) and holds(timer.findtext("stop"), here, filled)
+    assert not holds(timer.findtext("stop"), here), "a list that Kodi reads again is empty for a moment, and keeps its place"
+    assert not holds(timer.findtext("stop"), here, filled, dialog), "under a dialog Kodi looks for the list there"
     assert moves(here, focus, idle) == [f"SetFocus({number},0,absolute)"]
     assert moves(here, focus) == moves(here, focus, idle, first) == moves(here, idle) == moves(focus, idle) == []
 
