@@ -89,11 +89,11 @@ def close_dialog(window, at_once=False):
 
 def write_rows(name, rows, fields):
     """Rows as properties lm.<name>.<row>.<field> of Home, read by the <item> entries of a list; what is left of more rows before is cleared. Kodi may read a row in
-    the middle of it, so one whose last field is a stamp has none until all of it is written."""
-    place, marker = home(), f"lm.{name}.written"
+    the middle of it, so a "stamp", whatever its place among the fields, is emptied first and written last."""
+    place, marker, fields = home(), f"lm.{name}.written", sorted(fields, key="stamp".__eq__)
     for at in range(max(len(rows), int(place.getProperty(marker) or 0))):
         row = rows[at] if at < len(rows) else {}
-        if fields[-1] == "stamp":
+        if "stamp" in fields:
             place.setProperty(f"lm.{name}.{at}.stamp", "")
         for field in fields:
             place.setProperty(f"lm.{name}.{at}.{field}", str(row.get(field) or ""))

@@ -23,10 +23,12 @@ HOME = re.compile(r"Window\(home\)\.Property\(lm\.([\w.]+)\)")
 class Kodi:
     """at: the selected row, first: the uppermost one that is seen, screen: the rows as they are drawn. meanwhile: what happens while the first
     press waits, one after the other. met: the folders that were opened, played or got their menu, shuffled: whether those that were played were, led: where the
-    helper has put the focus."""
+    helper has put the focus. skin: its settings, now: the seconds the helper reads."""
 
     def __init__(self, area, built, library, run, heard):
-        self.props, self.library, self.run, self.heard = area.props, library, run, heard
+        self.props, self.run, self.heard, self.now = area.props, run, heard, 1000.0
+        self.skin = {"library": library, "library_tab": "folders", "tab_movies": "folders", "tab_shows": "folders", "folder_tree": "1", "music_tree": "1"}
+        self.active = "Music" if library == "music" else "1140"
         self.name = "mtree" if library == "music" else "tree"
         file, section = WINDOWS[self.name]
         from builder import assemble
@@ -64,7 +66,9 @@ class Kodi:
         if what in ("String.IsEqual", "Integer.IsEqual"):
             label, _, value = inside.rpartition(",")
             return self.label(label) == value
-        return fact in ("true", f"Control.HasFocus({self.focus})")
+        if what == "Skin.HasSetting" and inside.endswith("_tree"):
+            return inside in self.skin
+        return fact in ("true", f"Control.HasFocus({self.focus})", f"Window.IsActive({self.active})")
 
     def holds(self, condition):
         return decided(condition, self.fact)
@@ -81,6 +85,8 @@ class Kodi:
             self.props[values[0][3:]] = values[1]
         if name == "ClearProperty":
             self.props.pop(values[0][3:], None)
+        if name == "Skin.SetString":
+            self.skin[values[0]] = values[1]
 
     def wait(self, _=0):
         if self.meanwhile and threading.current_thread() is self.first_press:
@@ -161,7 +167,9 @@ def opened(area, skin_built, monkeypatch):
                                "Monitor": lambda: SimpleNamespace(waitForAbort=kodi.wait, abortRequested=lambda: False)}.items():
             monkeypatch.setattr(module.xbmc, name, stand_in, raising=False)
         monkeypatch.setattr(module, "once", lambda act: act())
-        monkeypatch.setattr(module, "skin_string", lambda name: kodi.library if name == "library" else "")
+        monkeypatch.setattr(module, "skin_string", lambda name: kodi.skin.get(name, ""))
+        monkeypatch.setattr(module, "flag", kodi.skin.__contains__)
+        monkeypatch.setattr(module.time, "monotonic", lambda: kodi.now)
         monkeypatch.setattr(module, "source_paths", lambda name: [])
         monkeypatch.setattr(module, "video_sources", lambda indexed: [entry(*one) for one in shown.items()])
         monkeypatch.setattr(module, "scoped_folder", lambda entries, indexed: entries)
@@ -225,13 +233,29 @@ def test_a_row_without_a_stamp_that_the_helper_knows_does_nothing(opened, librar
     assert not kodi.met
 
 
+@pytest.fixture
+def starts_anew(area, monkeypatch):
+    """The helper forgets all it knew and starts as the listener starts it."""
+    from lexmedia import area_shared
+    empty = {"expanded": set(), "children": {}, "loading": set(), "rows": [], "page": 1, "key": None, "stale": set(), "asked": set(), "pictures": {}}
+
+    def forgets():
+        monkeypatch.setattr(area.module, "WRITINGS", {name: [] for name in area.module.WRITINGS})
+        monkeypatch.setattr(area.module, "TREES", {})
+        monkeypatch.setattr(area.music, "TREE_STATE", empty)
+    monkeypatch.setattr(area_shared.area_settings, "theme_at_start", lambda: None)
+    monkeypatch.setattr(area_shared.area_music, "resume_session", lambda: None)
+    monkeypatch.setattr(area_shared.area_livetv, "start", lambda: None)
+    return forgets
+
+
 @LIBRARIES
-def test_a_helper_that_starts_anew_never_takes_its_rows_for_those_of_the_one_before(opened, area, monkeypatch, library):
+def test_a_helper_that_starts_anew_never_takes_its_rows_for_those_of_the_one_before(opened, starts_anew, area, monkeypatch, library):
     monkeypatch.setattr(area.module.time, "time", lambda: 1000.0)
     kodi = opened(library)
-    monkeypatch.setattr(area.module, "WRITINGS", {name: [] for name in area.module.WRITINGS})
+    starts_anew()
     kodi.press("play", 1)
-    kodi.run(["music_tree" if library == "music" else "tree"])
+    kodi.run(["start"])
     kodi.press("play", 1)
     assert not kodi.met
     kodi.draw()
@@ -239,24 +263,145 @@ def test_a_helper_that_starts_anew_never_takes_its_rows_for_those_of_the_one_bef
     assert kodi.met == ["/b/"]
 
 
+def test_a_helper_that_starts_anew_reads_no_library_that_is_not_on_screen(opened, starts_anew, area, monkeypatch):
+    kodi = opened("movies")
+    kodi.active = "home"
+    starts_anew()
+    monkeypatch.setattr(area.module, "source_paths", lambda name: pytest.fail("a library is read"))
+    kodi.run(["start"])
+
+
+@pytest.fixture
+def slow(area, monkeypatch):
+    """Opens the series, which are read while `during` happens; answers with the libraries that were read."""
+    def slow(kodi, during=lambda: None):
+        reads = []
+        monkeypatch.setattr(area.module, "source_paths", lambda name: (reads.append(name), during()) and [])
+        monkeypatch.setattr(area.module, "video_sources", lambda indexed: [entry("Series", "/series/")])
+        kodi.run(["opened", "shows"])
+        return reads
+    return slow
+
+
 @WAYS
-def test_the_rows_of_another_library_that_are_still_drawn_do_nothing(opened, area, monkeypatch, way):
-    kodi, asked, answer = opened("movies"), threading.Event(), threading.Event()
-    monkeypatch.setattr(area.module, "source_paths", lambda name: asked.set() or answer.wait(10) and [])
-    monkeypatch.setattr(area.module, "video_sources", lambda indexed: [entry("Series", "/series/")])
-    kodi.library = "shows"
-    thread = threading.Thread(target=kodi.run, args=(["tree"],), daemon=True)
-    thread.start()
-    assert asked.wait(5)
-    try:
+def test_the_rows_of_another_library_that_are_still_drawn_do_nothing(opened, slow, way):
+    kodi = opened("movies")
+
+    def pressed():
         kodi.press(way, 0)
         assert not kodi.met and kodi.written() == [*SHOWS]
-    finally:
-        answer.set()
-        thread.join(5)
+    assert slow(kodi, pressed) == ["shows"]
     kodi.draw()
     kodi.press(way, 0)
     assert kodi.met == ["/series/"]
+
+
+@WAYS
+def test_a_library_that_was_left_while_it_was_read_waits_until_it_is_opened_again(opened, slow, way):
+    kodi = opened("movies")
+    reads = slow(kodi, lambda: kodi.run(["opened", "movies"]))
+    kodi.draw()
+    kodi.press(way, 1)
+    assert kodi.names() == [*SHOWS] and kodi.met == ["/b/"]
+    kodi.run(["opened", "shows"])
+    kodi.draw()
+    assert kodi.names() == ["Series"] and reads == ["shows"]
+
+
+@pytest.fixture
+def reading(opened, area, monkeypatch):
+    """The tree of the films, where a pressed folder is read until `answers` is called."""
+    kodi, answer, inside = opened("movies"), threading.Event(), area.module.read_folder
+    monkeypatch.setattr(area.module, "read_folder", lambda path: answer.wait(10) and inside(path))
+    press = threading.Thread(target=kodi.press, args=("ok", 0))
+    press.start()
+    press.join()
+    assert kodi.props["tree.0.loading"]
+
+    def answers():
+        answer.set()
+        kodi.ended()
+    kodi.answers = answers
+    return kodi
+
+
+@WAYS
+def test_a_folder_that_was_read_after_its_library_was_left_is_open_when_that_comes_back(reading, slow, way):
+    slow(reading)
+    reading.answers()
+    reading.draw()
+    assert reading.names() == ["Series"] and not reading.led
+    reading.met.clear()
+    reading.press(way, 0)
+    assert reading.met == ["/series/"]
+    reading.run(["opened", "movies"])
+    assert reading.written() == OPEN and not reading.props["tree.0.loading"]
+
+
+def test_a_folder_that_was_read_while_another_library_was_opened_and_left_is_open(reading, slow):
+    slow(reading,lambda: (reading.answers(), reading.run(["opened", "movies"])))
+    assert reading.written() == OPEN and not reading.props["tree.0.loading"]
+
+
+@WAYS
+def test_the_library_that_comes_back_as_another_begins_to_be_written_is_written_after_it(opened, slow, area, monkeypatch, way):
+    kodi, back = opened("movies"), []
+
+    def skin_string(name):
+        said = kodi.skin.get(name, "")
+        if name == "library" and said == "shows" and area.module.TREE_WRITING.locked() and not back:
+            back.append(threading.Thread(target=kodi.run, args=(["opened", "movies"],)))
+            back[0].start()
+            back[0].join(.1)
+        return said
+    monkeypatch.setattr(area.module, "skin_string", skin_string)
+    slow(kodi)
+    back[0].join(5)
+    kodi.draw()
+    kodi.press(way, 1)
+    assert kodi.names() == [*SHOWS] and kodi.met == ["/b/"]
+
+
+def test_a_writing_under_way_is_not_begun_again(opened, slow, area, monkeypatch):
+    kodi, write_rows, writings, again = opened("movies"), area.module.kodi.write_rows, [], []
+
+    def writes(*rows):
+        writings.append(rows)
+        if not again:
+            again.append(threading.Thread(target=kodi.run, args=(["tab_sync"],)))
+            again[0].start()
+            again[0].join(.1)
+        write_rows(*rows)
+    monkeypatch.setattr(area.module.kodi, "write_rows", writes)
+    slow(kodi)
+    again[0].join(5)
+    assert len(writings) == 1
+
+
+@LIBRARIES
+@pytest.mark.parametrize("waited", [0, 60])
+def test_the_rows_on_screen_answer_through_many_writings_and_after_a_long_rest(opened, area, library, waited):
+    """A refresh of music writes anew for each of the open folders."""
+    folders = {f"Show {number}": f"/{number}/" for number in range(20)}
+    kodi = opened(library, folders)
+    kodi.first, kodi.at, kodi.now = 15, 17,kodi.now + waited
+    if library == "music":
+        area.music.TREE_STATE.update(expanded={*folders.values()}, key=None)
+        kodi.run(["music_tree"])
+    else:
+        for _ in range(20):
+            kodi.run(["tree"])
+    kodi.press("play", 19)
+    assert kodi.met == ["/19/"] and len(area.module.WRITINGS[kodi.name]) > 20
+
+
+@LIBRARIES
+def test_the_rows_of_long_ago_are_let_go(opened, area, library):
+    kodi = opened(library)
+    for _ in range(5):
+        kodi.now += 60
+        kodi.run(["music_tree" if library == "music" else "tree"])
+    assert len(area.module.WRITINGS[kodi.name]) == 2
 
 
 def pages(opened, library, page):
@@ -362,7 +507,8 @@ def test_the_row_is_taken_before_the_guard_against_a_held_key_waits(opened, area
     kodi = opened("movies")
 
     def others_come(act):
-        for _ in range(20):
+        for _ in range(3):
+            kodi.now += 60
             area.module.write_tree("movies")
         act()
     monkeypatch.setattr(area.module, "once", others_come)

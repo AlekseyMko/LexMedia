@@ -44,7 +44,7 @@ def test_folder_action_uses_the_pressed_row_and_rejects_files(monkeypatch, shuff
 
         rows = [{"folder": n != 9, "path": f"/videos/{n}/", "stamp": f"w.{n}"} for n in range(12)]
         monkeypatch.setattr(area, "current_library", lambda: "shows")
-        monkeypatch.setitem(area.WRITINGS, "tree", [("shows", rows)])
+        monkeypatch.setitem(area.WRITINGS, "tree", [(0, "shows", rows)])
         monkeypatch.setattr(area, "tree_state", lambda name: {"media_paths": {"/videos/8/episode.mkv", "/videos/80/other.mkv"}})
         monkeypatch.setattr(area.kodi, "call", lambda method, params: {})
         start = Mock()

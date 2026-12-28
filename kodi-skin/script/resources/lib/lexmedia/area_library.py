@@ -182,7 +182,8 @@ STEPS = 2  # "Back" above the rows of a page and "Load more" below them
 ROWS_TAKEN = 120
 TREE_PROPERTIES = ["title", "art", "playcount", "year", "runtime", "season", "episode", "showtitle"]
 TREES, TREE_WRITING = {}, threading.Lock()
-WRITINGS = {"tree": [], "mtree": []}  # (library, rows) of the last pages written, of which Kodi may still draw one
+WRITINGS = {"tree": [], "mtree": []}  # (when, library, rows) of the last pages written, of which Kodi may still draw one
+DRAWN_WITHIN = 3  # seconds
 TREE_REVISION = ITEMS_REVISION = SEARCH_REVISION = 0
 TILES_CHANGED = threading.Event()
 
@@ -323,25 +324,31 @@ def write_page(name, owner, state, rows, shown, turn):
     writing = uuid.uuid4().hex
     rows = [{"depth": "0", **row, "at": at, "stamp": f"{writing}.{at}"} for at, row in enumerate(between_steps(rows, page, more))]
     state.update(page=page, rows=rows)
-    WRITINGS[name] = [*WRITINGS[name][-9:], (owner, rows)]
+    now, kept = time.monotonic(), WRITINGS[name]
+    old = sum(now - when > DRAWN_WITHIN for when, *_ in kept)
+    WRITINGS[name] = [*kept[max(0, old - 1):], (now, owner, rows)]
     put("turning", "1" if turn else "")
     kodi.write_rows(name, [row if row.get("turn") else {**shown(row), "stamp": row["stamp"]} for row in rows], profile_marks.ROWS[name])
     kodi.home().setProperty(f"lm.{name}.count", str(len(rows)))
 
 
 def pressed_row(name, owner, stamp):
-    return next((row for library, rows in WRITINGS[name] if library == owner for row in rows if row["stamp"] == stamp), None)
+    return next((row for _, library, rows in WRITINGS[name] if library == owner for row in rows if row["stamp"] == stamp), None)
 
 
 def write_tree(name, turn=0):
+    """Writes nothing for a library that has been left. tree.library is emptied before the look at it: one that is opened in between finds itself not written and writes."""
     with TREE_WRITING:
         state = tree_state(name)
         before = state["page"]
         if turn == before:
             return
+        put("tree.library", "")
+        if name != current_library():
+            return
+        put("tree.library", name)
         say = titles.texts(kodi.spoken())
         write_page("tree", name, state, tree.rows(VIDEO_ROOT, state["expanded"], state["children"], state["loading"]), lambda row: shown(row, say), turn)
-        put("tree.library", name)
     if turn:
         focus_after_step(55, state["rows"], turn > before)
         xbmc.executebuiltin("ClearProperty(lm.turning,home)")
@@ -395,7 +402,8 @@ def open_row(name, row):
             state["children"][path] = scoped_folder(read_folder(path), state["indexed"])
             state["loading"].discard(path)
         write_tree(name)
-        xbmc.executebuiltin(f'SetFocus(55,{tree.nearest(state["rows"], path, row["at"])},absolute)')
+        if name == current_library():
+            xbmc.executebuiltin(f'SetFocus(55,{tree.nearest(state["rows"], path, row["at"])},absolute)')
     elif item.get("type") in ("movie", "episode") and item.get("id"):
         open_page(item["type"], str(item["id"]), name=page_name(item))
     else:

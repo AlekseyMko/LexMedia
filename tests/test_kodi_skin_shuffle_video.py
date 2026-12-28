@@ -161,7 +161,7 @@ def test_video_shuffle_activates_kodis_shuffle_mode_on_every_entry_point(area, r
         area.start_playlist(files, False, shuffled=True)
     elif entry == "folder":
         monkeypatch.setattr(area, "current_library", lambda: "movies")
-        monkeypatch.setitem(area.WRITINGS, "tree", [("movies", [{"folder": True, "name": "Video", "path": "/fixtures/Video/", "item": {}, "stamp": "1"}])])
+        monkeypatch.setitem(area.WRITINGS, "tree", [(0, "movies", [{"folder": True, "name": "Video", "path": "/fixtures/Video/", "item": {}, "stamp": "1"}])])
         monkeypatch.setattr(area, "tree_state", lambda name: {"media_paths": set(files) | {"/other/movie.mkv"}})
         monkeypatch.setattr(area.xbmcgui, "Dialog", lambda: SimpleNamespace(contextmenu=lambda _: 1), raising=False)
         area.tree_menu()

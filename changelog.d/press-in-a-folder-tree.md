@@ -1,2 +1,3 @@
-- In the folder trees of films, series and music, OK, Play, Shuffle and the menu are about the row you see, also right after a folder has opened. Before, a quick press could open, play or bring the menu of a neighbouring row.
+- In the folder trees of films, series and music, OK, Play and Shuffle act on the row you see, also right after a folder has opened. Before, a quick press could act on a neighbouring row. The menu is about that row too, unless the list changes just as you ask for it.
 - Two quick presses on Load more or Back in these trees turn one page.
+- When you leave a library while its folders are still being read, they no longer take the place of the ones on screen.
