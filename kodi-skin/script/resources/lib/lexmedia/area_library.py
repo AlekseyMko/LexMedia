@@ -337,7 +337,7 @@ def pressed_row(name, owner, stamp):
 
 
 def write_tree(name, turn=0):
-    """Writes nothing for a library that has been left. tree.library is emptied before the look at it: one that is opened in between finds itself not written and writes."""
+    """Writes nothing for a library that has been left. lm.tree.library is emptied before the look at it: one that is opened in between finds itself not written and writes."""
     with TREE_WRITING:
         state = tree_state(name)
         before = state["page"]
