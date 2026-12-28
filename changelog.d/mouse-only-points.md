@@ -1,0 +1,1 @@
+- The mouse no longer filters a library when it rests on the letters, and no longer changes the season when it crosses the seasons of a show. A click does. The keys of a remote and touch work as before.

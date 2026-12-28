@@ -315,7 +315,7 @@ def test_a_step_between_the_seasons_shows_no_season_of_its_own(skin_built):
     assert not [way for way in does("onfocus") if "lm.season" in way or "season_card" in way]
     assert len([way for way in does("onfocus", season) if "lm.season" in way or "season_card" in way]) == 4
     assert "NotifyAll(script.lexmedia,season_step|0)" in does("onclick")
-    assert does("onclick", season) == ["noop"]
+    assert does("onclick", season) == [way for way in does("onfocus", season) if "lm.season" in way or "season_card" in way], "a click on a season does what a key does on the way to it"
 
 
 def test_a_step_between_the_seasons_does_not_grow_under_the_focus(skin_built):

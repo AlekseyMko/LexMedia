@@ -1181,11 +1181,14 @@
 					<onfocus>ClearProperty(lm.menu,home)</onfocus>
 					<onfocus>SetProperty(lm.row,episodes,home)</onfocus>
 					<set name="season" value="f'String.IsEmpty(Window(home).Property(lm.season.{n}.turn))'"/>
-					<onfocus condition="[[season]] + !String.IsEqual(Window(home).Property(lm.season.at),[[n]])">LexMedia(season_card,[[n]])</onfocus>
-					<onfocus condition="[[season]]">SetProperty(lm.season.at,[[n]],home)</onfocus>
-					<onfocus condition="[[season]]">SetProperty(lm.season,$INFO[Window(home).Property(lm.season.[[n]].number)],home)</onfocus>
-					<onfocus condition="[[season]]">SetProperty(lm.season.of,$INFO[Window(home).Property(lm.p.id)],home)</onfocus>
-					<onclick>noop</onclick>
+					<set name="other" value="f'!String.IsEqual(Window(home).Property(lm.season.at),{n})'"/><set name="none" value="'String.IsEmpty(Window(home).Property(lm.season.at))'"/>
+					<repeat way,when="('onfocus',season + ' + [!$EXP[lm_pointer] | ' + none + ']'),('onclick',season)">
+					<[[way]] condition="[[when]] + [[other]]">LexMedia(season_card,[[n]])</[[way]]>
+					<[[way]] condition="[[when]]">SetProperty(lm.season.at,[[n]],home)</[[way]]>
+					<[[way]] condition="[[when]]">SetProperty(lm.season,$INFO[Window(home).Property(lm.season.[[n]].number)],home)</[[way]]>
+					<[[way]] condition="[[when]]">SetProperty(lm.season.of,$INFO[Window(home).Property(lm.p.id)],home)</[[way]]>
+					</repeat>
+					<onfocus condition="[[season]] + $EXP[lm_pointer] + ![[none]] + [[other]]">LexMedia(season_focus,[[n]])</onfocus>
 					<onclick condition="![[season]]">LexMedia(season_step,[[n]])</onclick>
 				</control>
 				<control type="group" id="[[id]]02">
