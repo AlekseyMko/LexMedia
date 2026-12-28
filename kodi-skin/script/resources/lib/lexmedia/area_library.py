@@ -169,7 +169,7 @@ def opened(name=""):
         return
     bring_tab()
     put("lettered", "")
-    xbmc.executebuiltin("SetFocus(60,0,absolute)", True)
+    xbmc.executebuiltin("SetFocus(60,0,absolute)")
     xbmc.executebuiltin("SetFocus(301)")
     fill_tab()
 
@@ -438,6 +438,7 @@ ALL_TITLES = {"movie": ("VideoLibrary.GetMovies", "movies"), "tvshow": ("VideoLi
 ONE_FOR_ALL = 20
 UNWATCHED, WATCHED = "4", "5"  # Kodi's numbers of the overlay of an item
 FOLDER_STEPS = 200
+LIST_STEPS = 400  # the list below may be that of an add-on
 FOLDER_LOCK = threading.Lock()
 
 
@@ -699,7 +700,10 @@ def two_lines(_=""):
 def instead(address):
     """Kodi's own address of a library or a show: our window takes its place."""
     if "/titles/" in address and number(address.rstrip("/").rsplit("/", 1)[-1]):
-        xbmc.executebuiltin("Action(Back)", True)
+        shown = xbmc.getInfoLabel("Container.FolderPath")
+        xbmc.executebuiltin("Action(Back)")
+        # Kodi empties the list before it leaves the window
+        kodi.wait_for(lambda: xbmc.getInfoLabel("Container.FolderPath") not in ("", shown) or not xbmc.getCondVisibility("Window.IsActive(videos)"), LIST_STEPS)
         open_page("tvshow", address.rstrip("/").rsplit("/", 1)[-1])
         return
     if address.startswith("videodb://movies/") or address.startswith("videodb://tvshows/"):
@@ -1445,7 +1449,7 @@ def episode_menu(slot, ident=""):
     visible = xbmc.getInfoLabel(f"Container(860).ListItemPosition({slot}).DBID")
     if not visible or ident and ident != visible or not page_is_open():
         return
-    xbmc.executebuiltin(f"SetFocus(860,{slot})", True)
+    xbmc.executebuiltin(f"SetFocus(860,{slot})")
     if wait_for(f"Control.HasFocus(860) + String.IsEqual(Container(860).ListItem.DBID,{number(visible)})"):
         menu_command("", "episode", visible)
 
@@ -2750,7 +2754,7 @@ def result(row):
 def clear(_=""):
     """Kodi 21 crashes on setText. Input.SendText posts the change asynchronously."""
     with SEARCH_LOCK:
-        xbmc.executebuiltin("SetFocus(2)", True)
+        xbmc.executebuiltin("SetFocus(2)")
         if wait_for("Control.HasFocus(2)"):
             kodi.call("Input.SendText", {"text": "", "done": False})
             if kodi.wait_for(lambda: not typed_text() or not search_active()):

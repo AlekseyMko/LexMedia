@@ -86,7 +86,7 @@ def test_episode_dot_resolves_clicked_visible_item_before_menu(monkeypatch, clic
         monkeypatch.setattr(area, "menu_command", dialog)
         area.episode_menu("2", clicked)
         if clicked == "349":
-            kodi.executebuiltin.assert_called_once_with("SetFocus(860,2)", True)
+            kodi.executebuiltin.assert_called_once_with("SetFocus(860,2)")
         else:
             kodi.executebuiltin.assert_not_called()
         if opened:

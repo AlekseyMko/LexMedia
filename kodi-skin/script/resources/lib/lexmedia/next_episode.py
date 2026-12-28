@@ -189,7 +189,10 @@ def open_show(_=""):
 
 def open_home(_=""):
     """Kodi opens no window under a page like this one, so the page goes first."""
-    leave(lambda: xbmc.executebuiltin("ActivateWindow(Home)", True))
+    def home():
+        xbmc.executebuiltin("ActivateWindow(Home)")
+        kodi.wait_for(lambda: xbmc.getCondVisibility("Window.IsActive(Home)"))
+    leave(home)
 
 
 def leave(onward):
@@ -205,7 +208,8 @@ def leave(onward):
         area_library.wait_for(f"Window.IsActive({COVER}) | Player.HasVideo", kodi.WAIT_STEPS)
         # the film may have taken the page away in the moment it was called off
         if starts and xbmc.getCondVisibility("!Player.HasVideo") or not stays():
-            xbmc.executebuiltin(f"Dialog.Close({WINDOW},true)", True)
+            xbmc.executebuiltin(f"Dialog.Close({WINDOW},true)")
+            kodi.wait_for(lambda: not xbmc.getCondVisibility(f"Window.IsActive({WINDOW})"))
             onward()
     finally:
         put("ready", "")

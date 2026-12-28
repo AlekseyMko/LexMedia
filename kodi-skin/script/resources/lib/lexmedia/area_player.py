@@ -48,7 +48,9 @@ def previous(_=""):
 def toggle_setting(name):
     place = int(xbmc.getInfoLabel(f"Container({PANEL_LIST}).CurrentItem") or 1) - 1
     if name == "info":
-        xbmc.executebuiltin("Skin.ToggleSetting(playback_info)", True)
+        before = xbmc.getCondVisibility("Skin.HasSetting(playback_info)")
+        xbmc.executebuiltin("Skin.ToggleSetting(playback_info)")
+        kodi.wait_for(lambda: xbmc.getCondVisibility("Skin.HasSetting(playback_info)") != before)
     else:
         held_back = prompt.held_back()
         area_settings.toggle("auto_play_next_episode")

@@ -70,7 +70,8 @@ def files(value=""):
     if window == "Music":
         xbmc.executebuiltin("SetProperty(lm.music.files,1,home)")
     if xbmc.getCondVisibility(f"Window.IsActive({window})"):
-        xbmc.executebuiltin(f"Container.Update({path},replace)", True)
+        xbmc.executebuiltin(f"Container.Update({path},replace)")
+        kodi.wait_for(lambda: xbmc.getInfoLabel("Container.FolderPath") == path)
         xbmc.executebuiltin(f"SetFocus({focus})")
     else:
         xbmc.executebuiltin(f"ActivateWindow({window},{path},return)")

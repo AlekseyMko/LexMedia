@@ -65,9 +65,7 @@ def test_files_chooser_opens_kodi_source_roots(monkeypatch, choice, active, expe
         monkeypatch.setattr(area_shared, "xbmcgui", gui, raising=False)
         area_shared.COMMANDS["files"]()
         gui.Dialog.return_value.select.assert_called_once()
-        assert [call.args for call in engine.executebuiltin.call_args_list] == [
-            (action, True) if action.startswith("Container.Update(") else (action,) for action in expected
-        ]
+        assert [call.args for call in engine.executebuiltin.call_args_list] == [(action,) for action in expected]
 
 
 @pytest.mark.parametrize("path,ident", [("library/windows/MyVideoNav.xml", "50"),

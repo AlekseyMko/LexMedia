@@ -297,7 +297,8 @@ def close(at_once=False):
     put(".open", "")
     refocus()
     if xbmc.getCondVisibility(f"Window.IsActive({WINDOW})"):
-        xbmc.executebuiltin(f"Dialog.Close({WINDOW}{',true' if at_once else ''})", True)
+        xbmc.executebuiltin(f"Dialog.Close({WINDOW}{',true' if at_once else ''})")
+        kodi.wait_for(lambda: not xbmc.getCondVisibility(f"Window.IsActive({WINDOW})"))
 
 
 def film_gone(_=""):
@@ -312,7 +313,8 @@ def withdraw(_="", at_once=False, when=lambda: True):
             return
         refocus()
         if get("") == "next" and get(".film") != playing_file() and xbmc.getCondVisibility(f"Window.IsActive(videoosd) + !Window.IsActive({SHEET})"):
-            xbmc.executebuiltin("Dialog.Close(videoosd,true)", True)  # the skin draws it no more, until the kind of the button is forgotten
+            xbmc.executebuiltin("Dialog.Close(videoosd,true)")  # the skin draws it no more, until the kind of the button is forgotten
+            kodi.wait_for(lambda: not xbmc.getCondVisibility("Window.IsActive(videoosd)"))
         for name in ("", ".token", ".film", ".text", ".episode", ".counts", ".at_end", ".stop"):
             put(name, "")
         close(at_once)
