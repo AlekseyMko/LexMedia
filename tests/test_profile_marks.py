@@ -20,7 +20,7 @@ OF_NO_PROFILE = (
     "chapter", "chapter.name", "chapter.path", "film.away", "film.path", "film.runs", "film.seen", "fit", "near_end.path", "next_ahead.path", "parking", "starting",
     "prompt", "prompt.*", "queue.at", "queue.last", "queue.open", "queue.place", "queue.tail", "sleep.minutes", "sleep.token", "sleep.until",
     # where the focus is or was, what is open, and which way leads back
-    "albums.seen", "at", "bar.in", "before.bar", "from", "hold", "home.moved", "home.opened", "home.pick", "home.row", "home.way", "library.menu", "lettered", "lyrics", "lyrics.open",
+    "albums.seen", "at", "bar.in", "before.bar", "from", "hold", "home.anew", "home.moved", "home.opened", "home.pick", "home.row", "home.way", "library.menu", "lettered", "lyrics", "lyrics.open",
     "manager.list", "menu", "menu.button", "menu.from", "menu.last", "menu.last.in", "music.files", "music.tab.chosen", "music.turned", "np.queue", "panel", "panel.back", "panel.row",
     "result.at", "return", "row", "search.focus", "settings.*", "kodi.at.*", "kodi.category", "sheet", "sheet.settling",
     # what the service or a call is doing now
@@ -34,7 +34,7 @@ WRITTEN_BEFORE_IT_IS_SHOWN = (
     # before the number of their row, which profile_marks forgets, see test_home_of_another_profile
     "albums.*.*", "continue.*.*",
     # as the page, the sheet or the dialog opens
-    "art.*", "tagchip.*.*", "tagrow.*.*", "tags.*", "ed.*", "cast.*.*", "file.text", "file.title", "held", "number", "pick.*", "pl.*", "rate.*", "panel.*.*", "sheet.*.*", "sheet.station", "sheet.title",
+    "art.*", "tagchip.*.*", "tagrow.*.*", "tags.*", "ed.*", "cast.*.*", "file.text", "file.title", "held", "number", "pick.*", "pl.*", "rate.*", "panel.*.*", "section.*", "sections.*", "sheet.*.*", "sheet.station", "sheet.title",
     "menu.album", "menu.artist", "menu.cover", "menu.file", "menu.folder", "menu.kind", "menu.row", "menu.song", "menu.title", "letter.*",
     "next.*.count", "next.episode", "next.fanart", "next.file", "next.info", "next.label", "next.open", "next.play", "next.plot", "next.ready", "next.season", "next.show.ident", "next.show.name",
     "next.still", "next.title",

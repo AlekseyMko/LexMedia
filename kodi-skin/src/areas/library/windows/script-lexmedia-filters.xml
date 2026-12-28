@@ -20,38 +20,11 @@
 			</control>
 			<control type="group">
 				<visible>!String.IsEmpty(Window.Property(page))</visible>
-				<control type="button" id="51">
-					<top>{{32}}</top>
-					<width>{{48}}</width>
-					<height>{{48}}</height>
-					<texturefocus colordiffuse="$VAR[LM_FocusFill]">lexmedia/circle.png</texturefocus>
-					<texturenofocus/>
-					<label/>
-					<onup>noop</onup>
-					<ondown>SetFocus(50,0,absolute)</ondown>
-					<onleft>noop</onleft>
-					<onright>noop</onright>
-				</control>
-				<repeat c,ink="('!','lm_text'),('','$VAR[LM_FocusInk]')">
-				<control type="image">
-					<left>{{14}}</left>
-					<top>{{46}}</top>
-					<width>{{20}}</width>
-					<height>{{20}}</height>
-					<texture colordiffuse="[[ink]]">lexmedia/icons/ArrowBack.png</texture>
-					<visible>[[c]]Control.HasFocus(51)</visible>
-				</control>
-				</repeat>
-				<control type="label">
-					<left>{{48}}</left>
-					<top>{{32}}</top>
-					<width>{{380}}</width>
-					<height>{{48}}</height>
-					<aligny>center</aligny>
-					<font>lm_section</font>
-					<textcolor>lm_text</textcolor>
-					<label>$INFO[Window.Property(title)]</label>
-				</control>
+				<include content="LM_SheetBack">
+					<param name="id">51</param>
+					<param name="down">SetFocus(50,0,absolute)</param>
+					<param name="title">$INFO[Window.Property(title)]</param>
+				</include>
 			</control>
 			<control type="list" id="50">
 				<animation effect="slide" end="0,{{20}}" time="0" condition="!String.IsEmpty(Window.Property(page))">Conditional</animation>

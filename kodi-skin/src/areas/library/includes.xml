@@ -431,7 +431,7 @@
 		</definition>
 	</include>
 	<include name="LM_SheetRow">
-		<description>A row of a side panel: 432 by 48 dp, 4 dp between them. close: what is done first, noop for a row that leaves the sheet open. asks: when the editor below has to ask about its changes before the row does anything. The caller may nest what stands at the right end.</description>
+		<description>A row of a side panel: 432 by 48 dp, 4 dp between them, or as high as height, slot and check_top say. close: what is done first, noop for a row that leaves the sheet open. asks: when the editor below has to ask about its changes before the row does anything. deeper: whether the row stands on a level below the first one, where Back does what back says and goes to head, the arrow of that level; Kodi closes the panel after an action alone. The caller may nest what stands at the right end.</description>
 		<param name="asks">false</param>
 		<param name="close">Dialog.Close(1142)</param>
 		<param name="icon">-</param>
@@ -440,14 +440,22 @@
 		<param name="then">noop</param>
 		<param name="enable">true</param>
 		<param name="inset">{{16}}</param>
+		<param name="width">{{432}}</param>
+		<param name="height">{{48}}</param>
+		<param name="slot">{{52}}</param>
+		<param name="check_top">{{12}}</param>
+		<param name="right">noop</param>
+		<param name="deeper">false</param>
+		<param name="back">noop</param>
+		<param name="head">noop</param>
 		<definition>
 			<control type="group" id="$PARAM[id]0">
 				<width>{{432}}</width>
-				<height>{{52}}</height>
+				<height>$PARAM[slot]</height>
 				<visible>$PARAM[visible]</visible>
 				<control type="button" id="$PARAM[id]">
-					<width>{{432}}</width>
-					<height>{{48}}</height>
+					<width>$PARAM[width]</width>
+					<height>$PARAM[height]</height>
 					<enable>$PARAM[enable]</enable>
 					<font>lm_body</font>
 					<textcolor>lm_text</textcolor>
@@ -461,7 +469,9 @@
 					<onup>$PARAM[up]</onup>
 					<ondown>$PARAM[down]</ondown>
 					<onleft>noop</onleft>
-					<onright>noop</onright>
+					<onright>$PARAM[right]</onright>
+					<onback condition="$PARAM[deeper]">$PARAM[back]</onback>
+					<onback condition="$PARAM[deeper]">$PARAM[head]</onback>
 					<onclick condition="$PARAM[asks]">LexMedia(edit_leave,sheet)</onclick>
 					<onclick condition="![$PARAM[asks]]">$PARAM[close]</onclick>
 					<onclick condition="![$PARAM[asks]]">$PARAM[click]</onclick>
@@ -479,13 +489,76 @@
 				</control>
 				<control type="image">
 					<left>{{394}}</left>
-					<top>{{12}}</top>
+					<top>$PARAM[check_top]</top>
 					<width>{{24}}</width>
 					<height>{{24}}</height>
 					<texture colordiffuse="[[colour]]">lexmedia/icons/Check.png</texture>
 					<visible>[[c]]Control.HasFocus($PARAM[id]) + [$PARAM[checked]]</visible>
 				</control>
 				</repeat>
+			</control>
+		</definition>
+	</include>
+	<include name="LM_SheetLines">
+		<description>Two lines on a row of a side panel that is 60 dp high: the name and what is said of it. They stand there only with a second line, else the name is the label of the button.</description>
+		<definition>
+			<repeat c,ink,soft="('!','lm_text','lm_textMuted'),('','$VAR[LM_FocusInk]','$VAR[LM_SetMuted]')">
+			<repeat field,y,h,font,colour="('name',8,24,'lm_body',ink),('detail',32,20,'lm_caption',soft)">
+			<control type="label">
+				<left>{{16}}</left>
+				<top>{{y}}</top>
+				<width>$PARAM[width]</width>
+				<height>{{h}}</height>
+				<aligny>center</aligny>
+				<font>[[font]]</font>
+				<textcolor>[[colour]]</textcolor>
+				<label>$INFO[Window(home).Property($PARAM[row].[[field]])]</label>
+				<visible>[[c]]Control.HasFocus($PARAM[id]) + !String.IsEmpty(Window(home).Property($PARAM[row].detail))</visible>
+			</control>
+			</repeat>
+			</repeat>
+		</definition>
+	</include>
+	<include name="LM_SheetBack">
+		<description>The head of a level below the first one of a side panel: the arrow that leads back, and the name of the level. deeper: as in LM_SheetRow, for a panel without a window of its own in the helper.</description>
+		<param name="deeper">false</param>
+		<param name="click">noop</param>
+		<param name="font">lm_section</param>
+		<definition>
+			<control type="button" id="$PARAM[id]">
+				<top>{{32}}</top>
+				<width>{{48}}</width>
+				<height>{{48}}</height>
+				<texturefocus colordiffuse="$VAR[LM_FocusFill]">lexmedia/circle.png</texturefocus>
+				<texturenofocus/>
+				<label/>
+				<onup>noop</onup>
+				<ondown>$PARAM[down]</ondown>
+				<onleft>noop</onleft>
+				<onright>noop</onright>
+				<onback condition="$PARAM[deeper]">$PARAM[click]</onback>
+				<onback condition="$PARAM[deeper]">$PARAM[down]</onback>
+				<onclick>$PARAM[click]</onclick>
+			</control>
+			<repeat c,ink="('!','lm_text'),('','$VAR[LM_FocusInk]')">
+			<control type="image">
+				<left>{{14}}</left>
+				<top>{{46}}</top>
+				<width>{{20}}</width>
+				<height>{{20}}</height>
+				<texture colordiffuse="[[ink]]">lexmedia/icons/ArrowBack.png</texture>
+				<visible>[[c]]Control.HasFocus($PARAM[id])</visible>
+			</control>
+			</repeat>
+			<control type="label">
+				<left>{{48}}</left>
+				<top>{{32}}</top>
+				<width>{{380}}</width>
+				<height>{{48}}</height>
+				<aligny>center</aligny>
+				<font>$PARAM[font]</font>
+				<textcolor>lm_text</textcolor>
+				<label>$PARAM[title]</label>
 			</control>
 		</definition>
 	</include>
@@ -807,6 +880,7 @@
 		<value>$INFO[Window(home).Property(lm.p.plot.whole)]</value>
 	</variable>
 	<variable name="LM_SheetTitle">
+		<value condition="String.IsEqual(Window(home).Property(lm.sheet),sections)">$LOCALIZE[31966]</value>
 		<value condition="String.IsEqual(Window(home).Property(lm.sheet),clock)">$LOCALIZE[31190]</value>
 		<value condition="String.IsEqual(Window(home).Property(lm.sheet),library)">$LOCALIZE[31200]</value>
 		<value condition="String.IsEqual(Window(home).Property(lm.sheet),tab)">$LOCALIZE[31219]</value>

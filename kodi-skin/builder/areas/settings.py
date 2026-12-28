@@ -1202,26 +1202,36 @@ def order_row_xml(page, row, place, rows, position):
     return (f'<control type="group">\n<width>{units(WIDTH)}</width>\n<height>{units(ROW)}</height>\n'
             + image(0, 0, wide, ROW, tex("st_row_" + position), "lm_surface", border=20) + image(16, (ROW - 22) / 2, 22, 22, picture_of(row), "lm_textMuted")
             + label(TITLE_ICON, 0, wide - TITLE_ICON - 16, ROW, "lm_body", "lm_text", label_of(row))
-            + order_arrow_xml(page, row, place, rows, -1, "ArrowUp", wide + ROUND_GAP) + order_arrow_xml(page, row, place, rows, 1, "ArrowDown", WIDTH - ROUND) + "</control>\n")
+            + order_arrow_xml(page, row, place, rows, -1, wide + ROUND_GAP) + order_arrow_xml(page, row, place, rows, 1, WIDTH - ROUND) + "</control>\n")
 
 
-def order_arrow_xml(page, row, place, rows, step, icon, left):
-    top, picture = (ROW - ROUND) / 2, f"lexmedia/icons/{icon}.png"
+def round_arrow(left, top, step, control="", moves="", there=""):
+    """The round arrow that moves a row up (-1) or down (1). Without a control, or while `there` does not hold, it leads nowhere and is dimmed."""
+    picture, when, never = f"lexmedia/icons/Arrow{'Up' if step < 0 else 'Down'}.png", f"{there} + " if there else "", f"!{bracket(there)}" if there else ""
 
-    def sign(ink, when=""):
-        return image(left + 12, top + 12, 24, 24, picture, ink, when)
+    def sign(ink, seen=""):
+        return image(left + 12, top + 12, 24, 24, picture, ink, seen)
+    dimmed = image(left, top, ROUND, ROUND, "lexmedia/circle.png", "lm_surfaceHigh", never) + sign("lm_textFaint", never) if there or not control else ""
+    if not control:
+        return dimmed
+    return (f'{dimmed}<control type="button" id="{control}">\n<left>{units(left)}</left>\n<top>{units(top)}</top>\n<width>{units(ROUND)}</width>\n<height>{units(ROUND)}</height>\n'
+            f'<texturefocus colordiffuse="$VAR[LM_FocusFill]">lexmedia/circle.png</texturefocus>\n<texturenofocus colordiffuse="lm_surfaceHigh">lexmedia/circle.png</texturenofocus>\n<label/>\n'
+            + (f"<visible>{escape(there)}</visible>\n" if there else "") + moves + "</control>\n"
+            + sign("lm_text", f"{when}!Control.HasFocus({control})") + sign("$VAR[LM_FocusInk]", f"Control.HasFocus({control})"))
+
+
+def order_arrow_xml(page, row, place, rows, step, left):
+    top = (ROW - ROUND) / 2
     if not moves_on(place, step):
-        return image(left, top, ROUND, ROUND, "lexmedia/circle.png", "lm_surfaceHigh") + sign("lm_textFaint")
+        return round_arrow(left, top, step)
     control, beside_it, target = order_arrow(place, step), order_arrow(place, -step), order_arrow(place + step, step)
     here, leave, alone = way_to(level_of(page)), ways_up(page), beside_it == control
     below = actions_xml("ondown", [order_arrow(place + 1, step)]) if place + 1 < len(rows) else ways("ondown", rows, place, 1, "noop")
     moves = (clicked(page, row | {"control": target}) + actions_xml("onclick", [*swapped(place, place + step), f"SetFocus({target})"])
              + actions_xml("onup", [here, order_arrow(place - 1, step) if place else ARROW]) + actions_xml("ondown", [here]) + below
              + actions_xml("onleft", leave if alone or step < 0 else [here, beside_it]) + actions_xml("onright", ["noop"] if alone or step > 0 else [here, beside_it])
-             + actions_xml("onback", leave))
-    return (f'<control type="button" id="{control}">\n<left>{units(left)}</left>\n<top>{units(top)}</top>\n<width>{units(ROUND)}</width>\n<height>{units(ROUND)}</height>\n'
-            f'<texturefocus colordiffuse="$VAR[LM_FocusFill]">lexmedia/circle.png</texturefocus>\n<texturenofocus colordiffuse="lm_surfaceHigh">lexmedia/circle.png</texturenofocus>\n<label/>\n'
-            + moves + entered(page, beside(row), control) + "</control>\n" + sign("lm_text", f"!Control.HasFocus({control})") + sign("$VAR[LM_FocusInk]", f"Control.HasFocus({control})"))
+             + actions_xml("onback", leave) + entered(page, beside(row), control))
+    return round_arrow(left, top, step, control, moves)
 
 
 def state_of(row):
@@ -1684,7 +1694,7 @@ def files():
             ROOT / "script/resources/i18n/choices.json": script_choices()}
 
 
-NAMES = {"surface_xml": surface_xml, "level_expressions": level_expressions, "place_expressions": place_expressions, "setting_variables": value_variables,
+NAMES = {"ROUND": ROUND, "ROUND_GAP": ROUND_GAP, "surface_xml": surface_xml, "level_expressions": level_expressions, "place_expressions": place_expressions, "setting_variables": value_variables,
          "page_window": page_window, "menu_strip": menu_strip, "has_desktop": has_desktop, "own_label": lambda name: text_label(own(name))}
 HEADS = {"settings": settings_head(text_label(page_title("hub")), str(WAY_IN), arrow=False, right=str(LIST), up=str(LIST)),
          "settings_page": settings_head("$VAR[LM_SettingsTitle]", str(WAY_IN)),

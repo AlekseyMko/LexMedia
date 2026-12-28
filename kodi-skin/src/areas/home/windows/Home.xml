@@ -10,7 +10,8 @@
 	<onunload>ClearProperty(lm.menu,home)</onunload>
 	<onunload>ClearProperty(lm.home.pick,home)</onunload>
 	<onunload condition="ControlGroup(9000).HasFocus">SetProperty(lm.home.pick,1,home)</onunload>
-	<animation effect="fade" start="0" end="100" time="220">WindowOpen</animation>
+	<onload>ClearProperty(lm.home.anew,home)</onload>
+	<animation effect="fade" start="0" end="100" time="220" condition="String.IsEmpty(Window(home).Property(lm.home.anew))">WindowOpen</animation>
 	<controls>
 		<control type="image">
 			<width>{{1280}}</width>

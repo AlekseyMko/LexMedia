@@ -1,0 +1,310 @@
+"""The menu "Sections" of Home, run by the helper: what each level says, where the focus goes, and what Kodi is told as the menu closes."""
+import json
+import re
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+from unittest.mock import Mock
+
+import pytest
+
+LIB = Path(__file__).resolve().parents[1] / "kodi-skin/script/resources/lib"
+WORDS = {31951: "Мультфильмы", 31956: "Фильмы", 31957: "Музыка", 31958: "Радио", 31959: "Сериалы"}
+HIDE = {"cartoons": "hide_cartoons", "movies": "hide_movies", "music": "hide_music", "radio": "hide_radio", "shows": "hide_series"}
+THREE = ("movies_cartoons", "shows", "music", "none", "none")
+AS_EVER = ("cartoons", "movies", "music", "radio", "shows")
+LAST = "На главной должен остаться хотя бы один раздел"
+ANEW = {"method": "GUI.ActivateWindow", "params": {"window": "home"}}
+FIRST, ADD, LIBRARY = 801, 806, 831
+
+
+def moves(name):
+    return f"Перенести из раздела «{name}»"
+
+
+class Kodi:
+    """Kodi with the strings of the skin, the libraries that are hidden, the sheet and the focus."""
+
+    def __init__(self, stored=(), hidden=(), stations=True, language="Russian"):
+        self.strings = {f"home_place_{place}": word for place, word in enumerate(stored, 1)}
+        self.hidden, self.stations, self.language = set(hidden), stations, language
+        self.properties, self.told, self.asked, self.log = {"lm.sheet": "home"}, [], [], []
+        self.focus, self.sheet, self.window = 793, True, "home"
+
+    def holds(self, condition):
+        known = {"PVR.HasRadioChannels": self.stations, "Window.IsVisible(1142) | Window.IsVisible(1152)": self.sheet, "Window.IsActive(home)": self.window == "home"}
+        if condition in known:
+            return known[condition]
+        return all(self.holds(part) if part in known else self.not_hidden(part) for part in condition.split(" + "))
+
+    def not_hidden(self, part):
+        flag = re.fullmatch(r"!Skin\.HasSetting\((\w+)\)", part)[1]
+        assert flag in HIDE.values()
+        return flag not in {HIDE[name] for name in self.hidden}
+
+    def builtin(self, action, *wait):
+        assert not wait
+        name, _, inside = action[:-1].partition("(")
+        first, _, rest = inside.partition(",")
+        if name == "SetProperty":
+            self.properties[first] = rest.partition(",")[0]
+        elif name == "SetFocus":
+            assert self.sheet
+            self.focus = int(first)
+        else:
+            assert name == "Skin.SetString"
+            self.strings[first] = rest
+            self.told.append((first, rest))
+
+    def json_rpc(self, text):
+        call = json.loads(text)
+        self.asked.append({"method": call["method"], "params": call["params"]})
+        assert not self.sheet, "Kodi opens no window under a dialog"
+        return json.dumps({"id": 1, "result": "OK"})
+
+    def lines(self, kind, *fields):
+        """What the rows of a level show: (name, second line, tick)"""
+        found = []
+        for at in range(5):
+            row = {field: self.properties.get(f"lm.{kind}.{at}.{field}", "") for field in ("name", "label", "detail", "on")}
+            if row["name"]:
+                assert row["label"] == ("" if row["detail"] else row["name"])
+                found.append((row["name"], row["detail"], row["on"]) if kind == "section" else (row["name"], row["detail"]))
+        return found
+
+    @property
+    def level(self):
+        return self.properties["lm.sheet"]
+
+    def close(self):
+        self.sheet = False
+        self.run("sections_done")
+
+    def stored(self):
+        return tuple(self.strings.get(f"home_place_{place}", "") for place in range(1, 6))
+
+
+@pytest.fixture
+def opened(monkeypatch, tmp_path):
+    def start(*given, enter=True, **more):
+        monkeypatch.syspath_prepend(str(LIB))
+        for name in [name for name in sys.modules if name.partition(".")[0] == "lexmedia"]:
+            monkeypatch.delitem(sys.modules, name)
+        for name in ("xbmc", "xbmcaddon", "xbmcgui", "xbmcplugin", "xbmcvfs"):
+            monkeypatch.setitem(sys.modules, name, Mock())
+        made, engine, gui = Kodi(*given, **more), sys.modules["xbmc"], sys.modules["xbmcgui"]
+        gui.WindowXMLDialog = object
+        gui.Window = lambda _: Mock(setProperty=made.properties.__setitem__, getProperty=lambda name: made.properties.get(name, ""), clearProperty=lambda name: made.properties.pop(name, None))
+        sys.modules["xbmcvfs"].translatePath = lambda path: str(tmp_path / path.replace("special://profile/", ""))
+        engine.executeJSONRPC, engine.executebuiltin, engine.getCondVisibility = made.json_rpc, made.builtin, made.holds
+        engine.getInfoLabel = lambda name: made.strings.get(re.fullmatch(r"Skin\.String\((\w+)\)", name)[1], "")
+        engine.getLocalizedString, engine.getLanguage = WORDS.__getitem__, lambda _: made.language
+        engine.Monitor = lambda: Mock(waitForAbort=lambda _: False)
+        from lexmedia import main
+        made.run = lambda *arguments: main.run([str(one) for one in arguments])
+        made.profile = tmp_path
+        if enter:
+            made.run("sections")
+        return made
+    return start
+
+
+def test_the_list_says_the_sections_from_the_top(opened):
+    kodi = opened(THREE)
+    assert kodi.level == "sections" and kodi.focus == FIRST
+    assert kodi.lines("sections") == [("Фильмы", "Фильмы, Мультфильмы"), ("Сериалы", ""), ("Музыка", "")]
+    assert kodi.properties["lm.sections.add"] == "1"
+
+
+def test_every_library_in_a_section_of_its_own_leaves_nothing_to_add(opened):
+    kodi = opened()
+    assert kodi.lines("sections") == [(name, "") for name in ("Мультфильмы", "Фильмы", "Музыка", "Радио", "Сериалы")]
+    assert kodi.properties["lm.sections.add"] == ""
+
+
+def test_a_hidden_library_is_named_nowhere(opened):
+    kodi = opened(THREE, hidden=("movies", "music"), stations=False)
+    assert kodi.lines("sections") == [("Мультфильмы", ""), ("Сериалы", "")] and kodi.properties["lm.sections.add"] == ""
+    kodi.run("sections_open", 0)
+    assert kodi.lines("section") == [("Мультфильмы", "", "1")]
+    assert "Фильмы" not in kodi.properties.values() and "Радио" not in kodi.properties.values()
+
+
+def test_with_no_section_to_see_the_focus_is_on_the_row_that_adds_one(opened):
+    kodi = opened(("movies", "none", "none", "none", "none"), hidden=("movies",))
+    assert kodi.lines("sections") == [] and kodi.focus == ADD
+
+
+def test_an_arrow_moves_a_section_and_the_list_says_so_at_once(opened):
+    kodi = opened()
+    kodi.run("sections_move", 3, 1)
+    assert [name for name, _ in kodi.lines("sections")] == ["Мультфильмы", "Фильмы", "Музыка", "Сериалы", "Радио"]
+    kodi.run("sections_move", 1, -1)
+    assert [name for name, _ in kodi.lines("sections")][:2] == ["Фильмы", "Мультфильмы"]
+    assert kodi.focus == FIRST, "the skin moves it, at the press"
+    assert kodi.told == kodi.asked == []
+
+
+def test_a_section_says_where_a_library_would_come_from_and_takes_it(opened):
+    kodi = opened()
+    kodi.run("sections_open", 1)
+    assert (kodi.level, kodi.properties["lm.section.title"], kodi.focus) == ("section", "Раздел «Фильмы»", LIBRARY)
+    assert kodi.lines("section") == [("Фильмы", "", "1"), ("Мультфильмы", moves("Мультфильмы"), "")] and kodi.properties["lm.section.delete"] == "1"
+    kodi.run("sections_press", 1)
+    assert kodi.lines("section") == [("Фильмы", "", "1"), ("Мультфильмы", "", "1")]
+    kodi.run("sections_back")
+    assert (kodi.level, kodi.focus) == ("sections", FIRST), "the section above it has gone"
+    assert kodi.lines("sections")[0] == ("Фильмы", "Фильмы, Мультфильмы") and len(kodi.lines("sections")) == 4
+
+
+def test_a_page_begins_on_a_library_of_the_section(opened):
+    """A second OK right after the one that opened it must not bring another library in."""
+    kodi = opened()
+    kodi.run("sections_open", 0)
+    assert kodi.lines("section") == [("Фильмы", moves("Фильмы"), ""), ("Мультфильмы", "", "1")] and kodi.focus == LIBRARY + 1
+
+
+def test_a_section_takes_its_new_name_at_once(opened):
+    kodi = opened(THREE)
+    kodi.run("sections_open", 0)
+    kodi.run("sections_press", 0)
+    assert kodi.properties["lm.section.title"] == "Раздел «Мультфильмы»" and kodi.lines("section") == [("Фильмы", "", ""), ("Мультфильмы", "", "1")]
+    kodi.run("sections_press", 1)
+    assert kodi.lines("section") == [("Фильмы", "", ""), ("Мультфильмы", "", "1")], "the only one stays"
+
+
+@pytest.mark.parametrize("at, focus", [(0, FIRST), (1, FIRST + 1), (2, FIRST + 1)])
+def test_a_deleted_section_leads_back_to_the_one_that_stands_there_now(opened, at, focus):
+    kodi = opened(THREE)
+    kodi.run("sections_open", at)
+    kodi.run("sections_delete")
+    assert (kodi.level, kodi.focus) == ("sections", focus) and len(kodi.lines("sections")) == 2
+
+
+def test_the_last_section_cannot_go_and_says_why(opened):
+    kodi = opened(("shows", "none", "none", "none", "none"))
+    kodi.run("sections_open", 0)
+    assert kodi.lines("section") == [("Сериалы", LAST, "1")] and kodi.properties["lm.section.delete"] == ""
+    kodi.run("sections_press", 0)
+    kodi.run("sections_delete")
+    assert kodi.lines("section") == [("Сериалы", LAST, "1")] and kodi.level == "section"
+
+
+def test_one_of_two_libraries_can_leave_the_last_section(opened):
+    kodi = opened(("movies_cartoons", "none", "none", "none", "none"))
+    kodi.run("sections_open", 0)
+    assert [detail for _, detail, _ in kodi.lines("section")] == ["", ""]
+    kodi.run("sections_press", 1)
+    assert kodi.lines("section") == [("Фильмы", LAST, "1"), ("Мультфильмы", "", "")]
+
+
+def test_a_new_section_is_made_with_one_press_and_stands_at_the_end(opened):
+    kodi = opened(THREE)
+    kodi.run("sections_new")
+    assert (kodi.level, kodi.properties["lm.section.title"], kodi.properties["lm.section.delete"], kodi.focus) == ("section", "Новый раздел", "", LIBRARY)
+    assert kodi.lines("section") == [("Мультфильмы", moves("Фильмы"), ""), ("Фильмы", moves("Фильмы"), ""), ("Радио", "", "")]
+    kodi.run("sections_press", 0)
+    assert kodi.lines("sections") == [("Фильмы", ""), ("Сериалы", ""), ("Музыка", ""), ("Мультфильмы", "")] and (kodi.level, kodi.focus) == ("sections", FIRST + 3)
+
+
+def test_back_from_a_new_section_leads_to_the_row_that_adds_one(opened):
+    kodi = opened(THREE)
+    kodi.run("sections_new")
+    kodi.run("sections_back")
+    assert (kodi.level, kodi.focus) == ("sections", ADD) and len(kodi.lines("sections")) == 3
+
+
+@pytest.mark.parametrize("level, late", [
+    (("sections_open", 0), ("sections_open", 1)), (("sections_open", 0), ("sections_move", 0, 1)), (("sections_open", 0), ("sections_new",)), (("sections_new",), ("sections_delete",)),
+    (("sections_back",), ("sections_press", 0)), (("sections_back",), ("sections_delete",))])
+def test_a_press_that_comes_after_the_level_has_changed_does_nothing(opened, level, late):
+    kodi = opened(THREE)
+    kodi.run(*level)
+    before = dict(kodi.properties)
+    kodi.run(*late)
+    assert kodi.properties == before
+
+
+def test_the_menu_closes_without_a_change_and_kodi_hears_nothing(opened):
+    kodi = opened()
+    kodi.run("sections_move", 0, 1)
+    kodi.run("sections_move", 1, -1)
+    kodi.close()
+    assert kodi.told == kodi.asked == [] and kodi.stored() == ("",) * 5
+
+
+def test_a_change_is_stored_once_in_all_five_strings_and_home_is_loaded_anew(opened):
+    kodi = opened()
+    kodi.run("sections_open", 1)
+    kodi.run("sections_press", 1)
+    kodi.close()
+    assert kodi.told == [(f"home_place_{place}", word) for place, word in enumerate(("none", "movies_cartoons", "music", "radio", "shows"), 1)]
+    assert kodi.asked == [ANEW] and kodi.properties["lm.home.anew"] == "1"
+    kodi.sheet = True
+    kodi.run("sections")
+    kodi.close()
+    assert len(kodi.told) == 5 and kodi.asked == [ANEW], "nothing has changed since"
+
+
+def test_a_menu_that_is_open_again_puts_the_new_home_off_until_it_closes(opened):
+    kodi = opened()
+    kodi.run("sections_move", 0, 1)
+    kodi.run("sections_done")
+    assert kodi.stored()[:2] == ("movies", "cartoons") and kodi.asked == []
+    kodi.run("sections")
+    kodi.close()
+    assert kodi.asked == [ANEW]
+
+
+def test_another_window_is_left_alone_for_home_loads_itself_when_it_opens(opened):
+    kodi = opened()
+    kodi.run("sections_move", 0, 1)
+    kodi.window = "settings"
+    kodi.close()
+    assert kodi.stored()[:2] == ("movies", "cartoons") and kodi.asked == []
+
+
+def test_a_hidden_library_comes_back_to_its_place(opened):
+    kodi = opened(hidden=("movies", "music"))
+    kodi.run("sections_move", 0, 1)
+    kodi.close()
+    assert kodi.stored() == ("radio", "movies", "music", "cartoons", "shows")
+
+
+def test_broken_strings_are_mended_only_with_a_change(opened):
+    kodi = opened(("shows", "podcasts", "", "", "shows"))
+    kodi.close()
+    assert kodi.told == []
+    kodi.sheet = True
+    kodi.run("sections")
+    kodi.run("sections_move", 0, 1)
+    kodi.close()
+    assert kodi.stored() == ("music", "none", "shows", "radio", "none")
+
+
+def test_english_words(opened):
+    kodi = opened(THREE, language="English (UK)")
+    kodi.run("sections_new")
+    assert kodi.properties["lm.section.title"] == "New section" and kodi.lines("section")[0][1] == 'Move from the section "Фильмы"'
+
+
+# a fresh install
+
+SETTINGS = "addon_data/skin.lexmedia/settings.xml"
+
+
+def test_a_profile_that_never_had_the_skin_gets_the_three_sections_before_it_is_loaded(opened):
+    """Kodi writes this file half a second after the skin has been loaded for the first time, whatever its version, and reads it as it loads the skin."""
+    kodi = opened(enter=False)
+    kodi.run("sections_first")
+    root = ET.parse(kodi.profile / SETTINGS).getroot()
+    assert root.tag == "settings" and [(one.tag, one.attrib, one.text) for one in root] == [("setting", {"id": f"home_place_{place}", "type": "string"}, word) for place, word in enumerate(THREE, 1)]
+
+
+def test_a_profile_that_had_the_skin_keeps_what_it_has(opened):
+    kodi = opened(enter=False)
+    file = kodi.profile / SETTINGS
+    file.parent.mkdir(parents=True)
+    file.write_text("<settings/>")
+    kodi.run("sections_first")
+    assert file.read_text() == "<settings/>"
