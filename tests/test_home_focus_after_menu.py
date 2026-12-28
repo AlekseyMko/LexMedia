@@ -19,9 +19,15 @@ ALL_HIDDEN = tuple(f"Skin.HasSetting(hide_{name})" for name in ("cartoons", "mov
 MENU = "String.IsEqual(Window(home).Property(lm.menu),open)"
 
 
+def stored(*places):
+    """The facts of what the profile keeps for the five places of the rows, from the top; "" for nothing."""
+    names = [f"Skin.String(home_place_{at + 1})" for at in range(5)]
+    return tuple(f"String.IsEqual({name},{said})" if said else f"String.IsEmpty({name})" for name, said in zip(names, places or [""] * 5))
+
+
 def holds(condition, *true):
-    """In a window that holds the profile that is loaded, see test_home_of_another_profile."""
-    return holds_alone(condition, OURS, *true)
+    """In a window that holds the profile that is loaded, see test_home_of_another_profile. The rows stand as ever unless a fact says what is stored."""
+    return holds_alone(condition, OURS, *(() if any("home_place" in fact for fact in true) else stored()), *true)
 
 
 def left_on(row):

@@ -43,7 +43,7 @@
 			<include content="LM_Row_continue_[[d]]" condition="$EXP[lm_density_[[d]]]">
 				<param name="group">5101</param>
 				<param name="shown">[[CONTINUE_READY]]</param>
-				<param name="flag">[[row_shown(101)]]</param>
+				<param name="flag">[[OURS]]</param>
 				<param name="id">101</param>
 				<param name="title">$LOCALIZE[31950]</param>
 				<param name="up">SetFocus($VAR[LM_HomeAbove_101])</param>
@@ -54,29 +54,15 @@
 				<param name="titles">true</param>
 			</include>
 			</repeat>
-			<repeat shape,id,title,up,down,window,provider,target,sortby,order,path,click,then="('poster',102,'$LOCALIZE[31953]',110,103,'Videos','videos','$VAR[LM_MoviePath_cartoons]','dateadded','descending','$VAR[LM_MoviePath_cartoons]','LexMedia(ok,$INFO[ListItem.DBTYPE],$INFO[ListItem.DBID],open,$VAR[LM_PageName])','noop'),('poster',103,'$LOCALIZE[31954]',102,104,'Videos','videos','$VAR[LM_MoviePath_movies]','dateadded','descending','$VAR[LM_MoviePath_movies]','LexMedia(ok,$INFO[ListItem.DBTYPE],$INFO[ListItem.DBID],open,$VAR[LM_PageName])','noop'),('albums',104,'$LOCALIZE[31962]',103,105,'Music','music','plugin://script.lexmedia/albums','','','','ActivateWindow(Music,$ESCINFO[ListItem.Property(path)],return)','noop'),('square',105,'$LOCALIZE[31963]',104,106,'RadioChannels','pvr','pvr://channels/radio/*/','','','pvr://channels/radio/*/','LexMedia(radio)','PlayMedia($ESCINFO[ListItem.FileNameAndPath])'),('poster',106,'$LOCALIZE[31955]',105,106,'Videos','videos','$VAR[LM_MoviePath_shows]','dateadded','descending','$VAR[LM_MoviePath_shows]','LexMedia(ok,$INFO[ListItem.DBTYPE],$INFO[ListItem.DBID],open,$VAR[LM_PageName])','noop')">
-			<repeat d="1..5">
-			<include content="LM_Row_[[shape]]_[[d]]" condition="$EXP[lm_density_[[d]]]">
-				<param name="group">[[id + 5000]]</param>
-				<param name="id">[[id]]</param>
-				<param name="title">[[title]]</param>
-				<param name="up">SetFocus($VAR[LM_HomeAbove_[[id]]])</param>
-				<param name="down">SetFocus($VAR[LM_HomeBelow_[[id]]])</param>
-				<param name="to_bar">$EXP[lm_HomeBelow_[[id]]_to_bar]</param>
-				<param name="flag">[[row_shown(id)]]</param>
-				<param name="shown">[[{104: ALBUMS_READY, 105: "false"}.get(id, f"$EXP[lm_fill_{id}]")]]</param>
-				<param name="before">[["SetProperty(lm.from,home,home)" if id in (104, 105) else "noop"]]</param>
-				<param name="window">[[window]]</param>
-				<param name="provider">[[provider]]</param>
-				<param name="target">[[target]]</param>
-				<param name="browse">auto</param>
-				<param name="sortby">[[sortby]]</param>
-				<param name="order">[[order]]</param>
-				<param name="path">[[path]]</param>
-				<param name="[["call" if "LexMedia(ok" in click else "click"]]">[[click]]</param>
-				<param name="titles">[["true" if "LexMedia(ok" in click else "false"]]</param>
-				<param name="then">[[then]]</param>
-				<param name="all">[[{102: "LexMedia(library,cartoons)", 103: "LexMedia(library,movies)", 106: "LexMedia(library,shows)"}.get(id, "ActivateWindow(" + window + "," + target + ",return)")]]</param>
+			<repeat row="PLACES">
+			<repeat word="[word for word, *_ in SHELVES]">
+			<include content="LM_Shelf_[[word]]" condition="[[says(row, word)]]">
+				<param name="group">[[row + 5000]]</param>
+				<param name="id">[[row]]</param>
+				<param name="up">SetFocus($VAR[LM_HomeAbove_[[row]]])</param>
+				<param name="down">SetFocus($VAR[LM_HomeBelow_[[row]]])</param>
+				<param name="to_bar">$EXP[lm_HomeBelow_[[row]]_to_bar]</param>
+				<param name="fill">$EXP[lm_fill_[[row]]]</param>
 			</include>
 			</repeat>
 			</repeat>

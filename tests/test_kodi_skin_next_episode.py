@@ -1493,9 +1493,9 @@ def includes_of(built):
     return {node.get("name"): node for file in (built / "xml").glob("Includes*.xml") for node in ET.parse(file).getroot().findall("include") if node.get("name")}
 
 
-def window(built, name):
+def window(built, name, loads=lambda condition: True):
     """The window with its includes in place, as Kodi has it once it has read the skin. Kodi fills <nested/> among the controls of an include and right
-    inside one of them, and leaves a deeper one alone."""
+    inside one of them, and leaves a deeper one alone. loads: whether an include with this condition is read, all of them when nothing is said."""
     includes = includes_of(built)
 
     def filled(text, given):
@@ -1509,6 +1509,8 @@ def window(built, name):
         for one in node:
             if one.tag == "nested":
                 out += nested if depth < 2 else []
+            elif one.tag == "include" and one.get("condition") and not loads(filled(one.get("condition"), given)):
+                continue
             elif one.tag == "include" and (body := brought(one, given)) is not None:
                 own = {**{param.get("name"): param.text for param in body.findall("param")}, **{param.get("name"): filled(param.text, given) for param in one.findall("param")}}
                 inside = resolved([child for child in one if child.tag != "param"], given, nested, depth)
