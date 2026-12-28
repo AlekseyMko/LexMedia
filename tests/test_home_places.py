@@ -120,10 +120,6 @@ def test_every_place_shows_its_library(home, layout):
             assert sorting(page, row) == {"radio": ("pvr", "", "", "20", "auto")}.get(word, ("videos", "dateadded", "descending", "20", "auto"))
 
 
-def test_without_anything_stored_the_rows_are_those_of_before(home):
-    assert list(home().words.values()) == ["cartoons", "movies", "music", "radio", "shows"]
-
-
 @pytest.mark.parametrize("layout", LAYOUTS)
 def test_a_place_goes_with_its_library(home, layout):
     page = home(LAYOUTS[layout])
@@ -235,6 +231,18 @@ def test_a_row_of_two_libraries_asks_again_for_the_second_one_and_not_for_a_hidd
     assert not page.time_comes("lm_home_fill")
     page.hides()
     assert page.time_comes("lm_home_fill") and not page.time_comes("lm_home_fill")
+
+
+@pytest.mark.parametrize("hidden, asks", [((), [102, 103, 106]), (("cartoons",), [103, 106]), (("movies",), [102, 106]), (("shows",), [102, 103]), (("cartoons", "movies", "shows"), [])])
+def test_with_nothing_stored_a_hidden_library_is_not_asked_for(home, hidden, asks):
+    page = home(there=(101,), hidden=hidden, **{f"lm.held.{name}": "5-1.5" for name in ("cartoons", "movies", "shows")})
+    assert page.time_comes("lm_home_fill") == bool(asks)
+    assert sorted(name for name in page.properties if name.startswith("lm.asked.")) == [f"lm.asked.{row}" for row in asks]
+
+
+def test_the_stations_keep_their_address_in_a_place_that_held_an_empty_row_of_films(home):
+    page = home(("radio", "movies", "music", "cartoons", "shows"), **{"lm.asked.102": "5-1.5"})
+    assert page.shelf(102) == expected(page, "radio")
 
 
 @pytest.mark.parametrize("layout, gone, left, place", [

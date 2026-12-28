@@ -28,7 +28,6 @@
 	<expression name="lm_fill_[[row]]">[[fills(row)]]</expression>
 	</repeat>
 	<expression name="lm_home_row_back">[[any_row(PLACES, 'String.IsEqual(Window(home).Property(lm.home.row),%s) + Integer.IsGreater(Container(%s).NumItems,0) + $EXP[lm_shown_%s]')]]</expression>
-	<expression name="lm_home_row_coming">[[any_row(PLACES, 'String.IsEqual(Window(home).Property(lm.home.row),%s) + Container(%s).IsUpdating')]]</expression>
 	<variable name="LM_HomeHeld">
 		<value>[[''.join('$INFO[Window(home).Property(lm.held.%s)]' % name for name in VIDEOS)]]</value>
 	</variable>
@@ -49,6 +48,7 @@
 	<expression name="lm_home_from_above">String.IsEqual(Window(home).Property(lm.home.way),down)</expression>
 	<expression name="lm_home_empty">[[part_is_there(FILES)]]</expression>
 	<expression name="lm_home_files_gone">Control.HasFocus([[FILES]]) + ![$EXP[lm_home_empty]]<repeat row="PLACES"> + ![$EXP[lm_shown_[[row]]] + Container([[row]]).IsUpdating]</repeat></expression>
+	<expression name="lm_home_focus_gone">[!Player.HasAudio + [Control.HasFocus(8000) | Control.HasFocus(8001) | Control.HasFocus(8002) | Control.HasFocus(8003)]] | [Control.HasFocus(101) + String.IsEmpty(Window(home).Property(lm.continue)) + !Integer.IsGreater(Container(101).NumItems,0) + !Container(101).IsUpdating] | [$EXP[lm_home_files_gone]]</expression>
 	<expression name="lm_home_row_gone">!String.IsEmpty(Window(home).Property(lm.continue.listed)) + [ [[HOME_ROW_GONE]] ]</expression>
 	<expression name="lm_home_row_lost">!String.IsEmpty(Window(home).Property(lm.continue.listed)) + [ [[HOME_ROW_LOST]] ]</expression>
 	<expression name="lm_home_after_loss">Skin.TimerIsRunning(lm_home_lost) + String.IsEmpty(System.CurrentControlID) + [ [[HOME_ROWS_LEFT]] | [$EXP[lm_home_empty] + Control.IsVisible(140)] ]</expression>
@@ -240,7 +240,7 @@
 				</content>
 				</repeat>
 				<repeat f="(1,) if not filled else ()">
-				<content target="$PARAM[provider]" sortby="$PARAM[sortby]" sortorder="$PARAM[order]" limit="20" browse="auto">$PARAM[path]$INFO[Window(home).Property(lm.asked.$PARAM[id]),&amp;asked=,]</content>
+				<content target="$PARAM[provider]" sortby="$PARAM[sortby]" sortorder="$PARAM[order]" limit="20" browse="$PARAM[browse]">$PARAM[path]<repeat videos="(1,) if name == 'poster' else ()">$INFO[Window(home).Property(lm.asked.$PARAM[id]),&amp;asked=,]</repeat></content>
 				</repeat>
 			</control>
 		</control>

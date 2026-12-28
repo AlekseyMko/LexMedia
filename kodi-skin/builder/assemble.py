@@ -178,7 +178,7 @@ def with_ready(timers):
     busy = " | ".join(f"[{condition}]" for condition in pending)
     ready = ("\t<timer>\n\t\t<name>lm_ready</name>\n"
              "\t\t<description>No first focus is still to come: a key now lands where the screen shows</description>\n"
-             f"\t\t<start>{settled}</start>\n\t\t<stop>{busy}</stop>\n"
+             "\t\t<start>!Skin.TimerIsRunning(lm_busy)</start>\n\t\t<stop>Skin.TimerIsRunning(lm_busy)</stop>\n"
              "\t\t<onstart>SetProperty(lm.ready,1,home)</onstart>\n"
              "\t\t<onstart>SetProperty(lm.signals,1,home)</onstart>\n\t</timer>\n"
              "\t<timer>\n\t\t<name>lm_busy</name>\n"

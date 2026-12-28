@@ -19,7 +19,7 @@
 		<name>lm_home_back</name>
 		<description>Home picked in the side menu, or left through it, shows the row it was left on as soon as that row is there. When it has gone, the first one. A viewer who has unfolded the menu by then stays there: SetFocus(open103) goes nowhere. A condition would still see the menu folded when the key comes in the same picture</description>
 		<start>Window.IsActive(home) + !String.IsEmpty(Window(home).Property(lm.home.pick)) + [String.IsEqual(Window(home).Property(lm.menu),open) | $EXP[lm_home_row_gone] | String.IsEmpty(Window(home).Property(lm.home.row)) | [String.IsEqual(Window(home).Property(lm.home.row),141) + $EXP[lm_home_empty]] | String.IsEqual(Window(home).Property(lm.home.row),101) | String.IsEqual(Window(home).Property(lm.home.row),110) | $EXP[lm_home_row_back]]</start>
-		<pending>start | [Window.IsActive(home) + !String.IsEmpty(Window(home).Property(lm.home.pick)) + $EXP[lm_home_row_coming]]</pending>
+		<pending>Window.IsActive(home) + !String.IsEmpty(Window(home).Property(lm.home.pick))</pending>
 		<stop>String.IsEmpty(Window(home).Property(lm.home.pick))</stop>
 		<onstart>SetFocus($INFO[Window(home).Property(lm.menu)]$VAR[LM_HomeBack])</onstart>
 		<onstart>ClearProperty(lm.home.pick,home)</onstart>
@@ -39,9 +39,9 @@
 	<timer>
 		<name>lm_home_focus</name>
 		<description>Focus never stays on a row, a bar or a button that has gone</description>
-		<start>Window.IsActive(home) + [ [!Player.HasAudio + [Control.HasFocus(8000) | Control.HasFocus(8001) | Control.HasFocus(8002) | Control.HasFocus(8003)]] | [Control.HasFocus(101) + String.IsEmpty(Window(home).Property(lm.continue)) + !Integer.IsGreater(Container(101).NumItems,0) + !Container(101).IsUpdating] | [$EXP[lm_home_files_gone]] | [$EXP[lm_home_after_loss]]]</start>
-		<stop>!Window.IsActive(home) | ![ [!Player.HasAudio + [Control.HasFocus(8000) | Control.HasFocus(8001) | Control.HasFocus(8002) | Control.HasFocus(8003)]] | [Control.HasFocus(101) + String.IsEmpty(Window(home).Property(lm.continue)) + !Integer.IsGreater(Container(101).NumItems,0) + !Container(101).IsUpdating] | [$EXP[lm_home_files_gone]] | [$EXP[lm_home_after_loss]]]</stop>
-		<pending>start | [Skin.TimerIsRunning(lm_home_lost) + String.IsEmpty(System.CurrentControlID)]</pending>
+		<start>Window.IsActive(home) + [$EXP[lm_home_focus_gone] | $EXP[lm_home_after_loss]]</start>
+		<stop>!Window.IsActive(home) | ![$EXP[lm_home_focus_gone] | $EXP[lm_home_after_loss]]</stop>
+		<pending>[Window.IsActive(home) + $EXP[lm_home_focus_gone]] | [Skin.TimerIsRunning(lm_home_lost) + String.IsEmpty(System.CurrentControlID)]</pending>
 		<onstart>SetFocus($VAR[LM_HomeNearest])</onstart>
 	</timer>
 	<timer>

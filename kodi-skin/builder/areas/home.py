@@ -116,7 +116,7 @@ HEADS = {"home": Head(group=CHIP_ROW, default=0, below=f"SetFocus($VAR[LM_HomeBe
 
 def videos(title, path, library):
     """A row of posters, the newest first."""
-    return "poster", {"title": title, "shown": "$PARAM[fill]", "provider": "videos", "sortby": "dateadded", "order": "descending", "path": path, "titles": "true",
+    return "poster", {"title": title, "shown": "$PARAM[fill]", "provider": "videos", "browse": "auto", "sortby": "dateadded", "order": "descending", "path": path, "titles": "true",
                       "call": "LexMedia(ok,$INFO[ListItem.DBTYPE],$INFO[ListItem.DBID],open,$VAR[LM_PageName])", "all": f"LexMedia(library,{library})"}
 
 
@@ -125,7 +125,7 @@ SHELVES = {"cartoons": videos("$LOCALIZE[31953]", "$VAR[LM_MoviePath_cartoons]",
            home_places.JOINED: videos("$VAR[LM_JoinedTitle]", "$VAR[LM_JoinedPath]", "$VAR[LM_JoinedLibrary]"), "shows": videos("$LOCALIZE[31955]", "$VAR[LM_MoviePath_shows]", "shows"),
            "music": ("albums", {"title": "$LOCALIZE[31962]", "shown": ALBUMS_READY, "before": "SetProperty(lm.from,home,home)",
                                 "click": "ActivateWindow(Music,$ESCINFO[ListItem.Property(path)],return)", "all": "ActivateWindow(Music,plugin://script.lexmedia/albums,return)"}),
-           "radio": ("square", {"title": "$LOCALIZE[31963]", "provider": "pvr", "sortby": "", "order": "", "path": "pvr://channels/radio/*/", "before": "SetProperty(lm.from,home,home)",
+           "radio": ("square", {"title": "$LOCALIZE[31963]", "provider": "pvr", "browse": "auto", "sortby": "", "order": "", "path": "pvr://channels/radio/*/", "before": "SetProperty(lm.from,home,home)",
                                 "click": "LexMedia(radio)", "then": "PlayMedia($ESCINFO[ListItem.FileNameAndPath])", "all": "ActivateWindow(RadioChannels,pvr://channels/radio/*/,return)"})}
 
 

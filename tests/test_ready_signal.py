@@ -35,22 +35,67 @@ def test_every_timer_that_moves_focus_says_when_it_is_pending():
             assert timer.findtext("pending") or name in EXEMPT, name
 
 
-def test_ready_and_busy_follow_every_pending_condition(skin_built):
+def test_busy_follows_every_pending_condition(skin_built):
     from builder.assemble import without_expressions
 
     built = built_timers(skin_built)
     sources = source_timers()
     pending = [without_expressions(pending_condition(sources[name])) for name in built if name in sources and sources[name].findtext("pending")]
     pending.append(SHEET)
-    settled = " + ".join(f"![{condition}]" for condition in pending)
-    busy = " | ".join(f"[{condition}]" for condition in pending)
-    ready, cleared = built["lm_ready"], built["lm_busy"]
-    assert (ready.findtext("start"), ready.findtext("stop")) == (settled, busy)
-    assert (cleared.findtext("start"), cleared.findtext("stop")) == (busy, settled)
-    assert [action.text for action in ready.findall("onstart")] == ["SetProperty(lm.ready,1,home)", "SetProperty(lm.signals,1,home)"]
-    assert [action.text for action in cleared.findall("onstart")] == ["ClearProperty(lm.ready,home)"]
-    assert not ready.findall("onstop") and not cleared.findall("onstop")
+    cleared = built["lm_busy"]
+    assert cleared.findtext("start") == " | ".join(f"[{condition}]" for condition in pending)
+    assert cleared.findtext("stop") == " + ".join(f"![{condition}]" for condition in pending)
 
+
+class Looks:
+    """The two timers as Kodi runs them: at every look it goes through the timers by their names, and starts or stops each."""
+
+    def __init__(self, built):
+        self.timers = {name: built[name] for name in sorted(("lm_ready", "lm_busy"))}
+        self.runs, self.properties = set(), {}
+
+    def look(self, *settling):
+        """What lm.ready says after a look. settling: the properties that say that a focus is still to come."""
+        from kodi_walk import decided
+
+        def fact(asked):
+            if found := re.fullmatch(r"Skin\.TimerIsRunning\((\w+)\)", asked):
+                return found[1] in self.runs
+            if found := re.fullmatch(r"String\.IsEmpty\(Window\(home\)\.Property\(([\w.]+)\)\)", asked):
+                return found[1] not in settling
+            return False
+
+        for name, timer in self.timers.items():
+            if name in self.runs:
+                if decided(timer.findtext("stop"), fact):
+                    self.runs.remove(name)
+                    assert not timer.findall("onstop"), "Kodi drops the timers without it when the skin loads anew"
+            elif decided(timer.findtext("start"), fact):
+                self.runs.add(name)
+                for action in timer.findall("onstart"):
+                    done, name_of, value = re.fullmatch(r"(Set|Clear)Property\(([\w.]+)(?:,(\w+))?,home\)", action.text).groups()
+                    self.properties.update({name_of: value}) if done == "Set" else self.properties.pop(name_of, None)
+        return self.properties.get("lm.ready")
+
+    def load_anew(self):
+        self.runs = set()
+
+
+def test_the_page_is_ready_from_the_look_at_which_no_focus_is_to_come_until_one_is(skin_built):
+    kodi, comes = Looks(built_timers(skin_built)), ("lm.sheet.settling",)
+    assert [kodi.look(*comes), kodi.look(*comes)] == [None, None], "Kodi starts with a focus to come"
+    assert [kodi.look(), kodi.look()] == ["1", "1"] and kodi.properties["lm.signals"] == "1"
+    assert [kodi.look(*comes), kodi.look(*comes), kodi.look()] == [None, None, "1"]
+    kodi.load_anew()
+    assert [kodi.look(*comes), kodi.look()] == [None, "1"], "the skin was loaded anew with the property still set"
+
+
+def test_a_page_counts_as_not_ready_as_long_as_home_waits_for_the_row_it_was_left_on():
+    from test_listening_bar_skin import holds
+
+    waits = pending_condition(source_timers()["lm_home_back"])
+    assert holds(waits, "Window.IsActive(home)")
+    assert not holds(waits) and not holds(waits, "Window.IsActive(home)", "String.IsEmpty(Window(home).Property(lm.home.pick))")
 
 def test_pending_markers_do_not_reach_kodi(skin_built):
     assert "<pending>" not in (skin_built / "xml/Timers.xml").read_text()
