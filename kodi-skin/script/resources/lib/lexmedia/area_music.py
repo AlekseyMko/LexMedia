@@ -15,7 +15,7 @@ import xbmcgui
 import xbmcvfs
 
 from . import area_library, category_paths, folders, kodi, library_folders, music, music_names, playback, profile_files, queue, same_list, startup, tag_music, tree, video_sleep, wrap
-from .text import natural, quoted
+from .text import as_json, natural, quoted, raw
 
 PLAYER = 0
 QUEUE = 0
@@ -102,7 +102,7 @@ def read_json(name):
 
 
 def write_json(name, value):
-    profile_files.replace_contents(data_file(name), json.dumps(value, ensure_ascii=False).encode())
+    profile_files.replace_contents(data_file(name), as_json(json.dumps(value, ensure_ascii=False)))
 
 
 def music_sources():
@@ -1768,7 +1768,7 @@ def put(songs, position):
                 tag.setDbId(song["songid"], "song")
         if song.get("cover"):
             item.setArt({"thumb": song["cover"]})
-        playlist.add(song["file"], item, -1 if position is None else position + number)
+        playlist.add(raw(song["file"]), item, -1 if position is None else position + number)
 
 
 def park(songs, at, seconds=0, paused=True):
@@ -2567,7 +2567,7 @@ def read_last():
 
 def write_last(**last):
     if last != read_last():
-        profile_files.replace_contents(last_file(), json.dumps(last, ensure_ascii=False).encode())
+        profile_files.replace_contents(last_file(), as_json(json.dumps(last, ensure_ascii=False)))
         if kodi.home().getProperty("lm.now.path") == "idle":
             kodi.home().clearProperty("lm.now.path")
     publish_last()
@@ -2680,7 +2680,7 @@ def write_session(kept, before=None):
         profile_files.replace_contents(place_file(), playback.place(kept).encode())
     else:
         kept = kept._replace(queue=uuid.uuid4().hex)
-        profile_files.replace_contents(session_file(), playback.session(kept).encode())
+        profile_files.replace_contents(session_file(), as_json(playback.session(kept)))
     SESSION.update(stamp=session_stamp(), kept=kept)
 
 
@@ -2818,7 +2818,7 @@ def resume_session():
 
 def blur(picture):
     folder = Path(xbmcvfs.translatePath(DATA)) / "blurs"
-    file = folder / f"{hashlib.sha1(picture.encode()).hexdigest()}.png"
+    file = folder / f"{hashlib.sha1(as_json(picture)).hexdigest()}.png"
     if not file.exists():
         try:
             made = music.blurred(kodi.read(picture))

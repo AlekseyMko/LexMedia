@@ -1,0 +1,1 @@
+- Kodi no longer closes when a folder or a file has a name that is not UTF-8, as old disks and shares can have. Folders in Music shows it with a readable name, and it opens and plays.

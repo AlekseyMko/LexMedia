@@ -1,8 +1,7 @@
 import json
 import ntpath
-from urllib.parse import quote, unquote
 
-from .text import without_prefix
+from .text import from_address, in_address, without_prefix
 
 
 CARTOON_TAG = "Cartoons"
@@ -27,7 +26,7 @@ def roots(paths):
     out = []
     for path in paths:
         if path.startswith("multipath://"):
-            out.extend(roots(unquote(part) for part in without_prefix(path, "multipath://").split("/") if part))
+            out.extend(roots(from_address(part) for part in without_prefix(path, "multipath://").split("/") if part))
         elif path:
             out.append(path.rstrip("/\\") + separator(path))
     return list(dict.fromkeys(out))
@@ -35,7 +34,7 @@ def roots(paths):
 
 def joined(folders):
     """One address for several folders, which `roots` and Kodi take apart."""
-    return folders[0] if len(folders) == 1 else "multipath://" + "".join(f"{quote(folder, safe='')}/" for folder in folders)
+    return folders[0] if len(folders) == 1 else "multipath://" + "".join(f"{in_address(folder)}/" for folder in folders)
 
 
 def normalized_path(path):

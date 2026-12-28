@@ -5,6 +5,7 @@ from urllib.parse import quote
 
 from . import category_paths, music
 from .profile_files import replace_contents
+from .text import readable
 
 
 def profile():
@@ -72,7 +73,7 @@ def choose(name, sources, dialog, title, home, legacy="", language="en"):
             paths.setdefault(path, music.path_title(path) or path)
         options = list(paths)
         counts = Counter(paths.values())
-        labels = [label if counts[label] == 1 else path for path, label in paths.items()]
+        labels = [label if counts[label] == 1 else readable(path) for path, label in paths.items()]
         if options:
             selected_paths = set(pending)
             preselect = [i for i, path in enumerate(options) if path in selected_paths]

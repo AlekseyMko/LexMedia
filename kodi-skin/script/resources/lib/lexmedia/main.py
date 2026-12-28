@@ -14,7 +14,7 @@ def found(attribute, name):
 
 
 def directory(address, handle, query):
-    place, name, options = address + query, urlsplit(address).path.strip("/"), dict(parse_qsl(query.lstrip("?")))
+    place, name, options = address + query, urlsplit(address).path.strip("/"), dict(parse_qsl(query.lstrip("?"), errors="surrogateescape"))
     items = same_list.again(place)
     if items is None:
         items = listed(place, name, options)

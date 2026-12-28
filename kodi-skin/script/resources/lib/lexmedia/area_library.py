@@ -10,7 +10,7 @@ import threading
 import time
 import uuid
 from pathlib import Path
-from urllib.parse import quote, unquote, urlencode
+from urllib.parse import urlencode
 
 import xbmc
 import xbmcgui
@@ -19,7 +19,7 @@ import xbmcvfs
 from . import area_home, category_paths, continue_watching, folders, kodi, library, library_folders, menu, music, music_names, panel, playlists, queue, search, tag_music, titles, tree, video_scan, wrap
 from .category_paths import file_folder, file_name, first_file, normalized_path
 from .profile_files import replace_contents
-from .text import natural, quoted, without_prefix
+from .text import from_address, in_address, natural, quoted, raw, readable, without_prefix
 
 PAGE, SEARCH, LIBRARY = 1141, 1107, 1140
 DATA = "special://profile/addon_data/script.lexmedia/"
@@ -446,7 +446,7 @@ def enter_folder(at="", name="", source="", page=1):
     put("folder.name", name)
     put("folder.source", source)
     put_page(page)
-    put("folder.at", quote(at, safe=""))
+    put("folder.at", in_address(at))
 
 
 def put_page(page):
@@ -502,7 +502,7 @@ def folder_tiles(options):
     node = held.nearest(wanted)
     tiles, page, more = tag_music.paged(held.tiles(node), number(options.get("page")) or 1, TILES)
     items = tile_items(name, held, tiles)
-    if folder_asked(name, quote(asked, safe=""), options.get("page", ""), options.get("stamp", "")) == folder_wanted():
+    if folder_asked(name, in_address(asked), options.get("page", ""), options.get("stamp", "")) == folder_wanted():
         if asked and (node != wanted or node == held.first):
             enter_folder(**folder_place(held, node))
         put("folder.shown", json.dumps({"for": folder_wanted(), "above": folder_above(held, node)}))
@@ -553,7 +553,7 @@ def folder_tile(name, held, tile, details):
     at = held.address(tile.node)
     pictures = folders.quarters(tile.titles, {title: poster(details[title.number]) for title in tile.titles})
     quarters = {f"q{number}": picture for number, picture in enumerate(pictures, 1)}
-    return plain_tile(tile.name, f"{FOLDERS}?{urlencode({'library': name, 'at': at})}", folder="1", at=quote(at, safe=""), source=held.address(tile.node[:1]), **quarters)
+    return plain_tile(tile.name, f"{FOLDERS}?{urlencode({'library': name, 'at': at}, errors='surrogateescape')}", folder="1", at=in_address(at), source=held.address(tile.node[:1]), **quarters)
 
 
 def title_tile(tile, details):
@@ -573,7 +573,7 @@ def title_tile(tile, details):
         episodes, seen = details.get("episode", 0), details.get("watchedepisodes", 0)
         item.setProperties({"totalepisodes": str(episodes), "watchedepisodes": str(seen), "unwatchedepisodes": str(episodes - seen), "inprogressepisodes": "0"})
     else:
-        tag.setFilenameAndPath(details.get("file", ""))
+        tag.setFilenameAndPath(raw(details.get("file", "")))
         resume = details.get("resume", {})
         if resume.get("position"):
             tag.setResumePoint(resume["position"], resume["total"])
@@ -601,7 +601,7 @@ def open_tile():
         put_page(page)
         tile = int(page > 1) + (TILES if page < before else 0)
     elif tile_property("folder"):
-        enter_folder(unquote(tile_property("at")), xbmc.getInfoLabel("Container(50).ListItem.Label"), tile_property("source"))
+        enter_folder(from_address(tile_property("at")), xbmc.getInfoLabel("Container(50).ListItem.Label"), tile_property("source"))
     else:
         return
     focus_tile(tile)
@@ -613,7 +613,7 @@ def folder_ok(_=""):
 
 def place_above():
     held = held_folders(current_library())
-    return folder_above(held, held.nearest(held.node(unquote(place("folder.at")), place("folder.source"))))
+    return folder_above(held, held.nearest(held.node(from_address(place("folder.at")), place("folder.source"))))
 
 
 def folder_up(_=""):
@@ -635,7 +635,7 @@ def play_below(at, source, shuffled):
 
 
 def folder_play(how="ordered"):
-    play_below(unquote(place("folder.at")), place("folder.source"), how == "shuffled")
+    play_below(from_address(place("folder.at")), place("folder.source"), how == "shuffled")
 
 
 def folder_view(how):
@@ -647,7 +647,7 @@ def folder_view(how):
 def tile_menu():
     """The menu of a tile that is no title. Whether the tile is one."""
     if tile_property("folder"):
-        at, source = unquote(tile_property("at")), tile_property("source")
+        at, source = from_address(tile_property("at")), tile_property("source")
         ask_how_to_play(xbmc.getInfoLabel("Container(50).ListItem.Label"), lambda shuffled: play_below(at, source, shuffled))
         return True
     return bool(tile_property("turn"))
@@ -1794,7 +1794,7 @@ def fix_match(kind, ident, item):
     tag = shown.getVideoInfoTag()
     tag.setDbId(ident)
     tag.setMediaType(kind)
-    tag.setPath(item.get("file", ""))
+    tag.setPath(raw(item.get("file", "")))
     shown.setIsFolder(kind == "tvshow")
     state = {"ended": False, "choice": False, "failed": False}
     before = (item.get("title"), item.get("year"))
@@ -1856,7 +1856,7 @@ def delete_item(kind, ident, item, say):
         return
     folder, name = ntpath.split(path)
     lines = [f"{titles.episode_code(one['season'], one['episode'], kodi.spoken())}  {one['title']}" for one in held] if len(held) > 1 else []
-    if not xbmcgui.Dialog().yesno(say[f"delete_{kind}_title"], "\n".join([*lines, name, folder]), nolabel=say["cancel"], yeslabel=say[f"delete_{kind}"]):
+    if not xbmcgui.Dialog().yesno(say[f"delete_{kind}_title"], readable("\n".join([*lines, name, folder])), nolabel=say["cancel"], yeslabel=say[f"delete_{kind}"]):
         return
     if not file_deletion_allowed() or not xbmcvfs.delete(path) or not all([kodi.call(*menu.remove_call(kind, number)) == "OK" for number in numbers]):
         playlist_notice(title, say["delete_failed"])
