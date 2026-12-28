@@ -2494,7 +2494,7 @@ def music_scanned():
     if xbmc.getCondVisibility("Window.IsActive(music)"):
         if monitor.waitForAbort(LOADS_BEGIN_S):
             return False
-        wait_for(lambda: not xbmc.getCondVisibility("Window.IsActive(busydialog)"), LOADS_STEPS)
+        kodi.wait_for(lambda: not xbmc.getCondVisibility("Window.IsActive(busydialog)"), LOADS_STEPS)
         if monitor.abortRequested():
             return False
     if SCANS["run"] or home.getProperty(NEXT_SCAN) != pending:  # somebody else scans, or Refresh was pressed again

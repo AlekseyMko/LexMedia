@@ -249,7 +249,7 @@ def scanned_music(music_area, monkeypatch, tmp_path):
     monkeypatch.setattr(area, "label", lambda name: labels.get(name, ""))
     monkeypatch.setattr(area.library_folders, "selected", lambda name: state.roots)
     monkeypatch.setattr(area.kodi, "call", call)
-    monkeypatch.setattr(area, "wait_for", lambda ready, steps=60: any(ready() or wait() for _ in range(steps)))
+    monkeypatch.setattr(area.kodi, "wait_for", lambda ready, steps=80: any(ready() or wait() for _ in range(steps)))
     monkeypatch.setattr(area.xbmc, "Monitor", lambda: SimpleNamespace(waitForAbort=wait, abortRequested=ended))
     monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda condition: condition in state.steps[0])
     monkeypatch.setattr(area.xbmc, "executebuiltin", lambda command, *_: state.done.append((command, state.waits)))
