@@ -205,7 +205,7 @@ class Kodi:
 
 
 @pytest.fixture
-def kodi(monkeypatch):
+def kodi(monkeypatch, tmp_path):
     state = Kodi()
     package = ModuleType(PACKAGE)
     package.__path__ = [str(LIB)]
@@ -217,6 +217,7 @@ def kodi(monkeypatch):
     monkeypatch.setitem(sys.modules, "xbmcgui", SimpleNamespace(Window=lambda _: state, WindowXMLDialog=object))
     for name in ("xbmcvfs", "xbmcaddon", "xbmcplugin"):
         monkeypatch.setitem(sys.modules, name, ModuleType(name))
+    sys.modules["xbmcvfs"].translatePath = lambda _: str(tmp_path)
     state.module = lambda name: importlib.import_module(f"{PACKAGE}.{name}")
     monkeypatch.setattr(state.module("wrap"), "faces", lambda: dict.fromkeys(("Regular", "Bold"), state.module("wrap").Face({})))
     monkeypatch.setattr(state.module("prompt"), "time", SimpleNamespace(monotonic=lambda: state.now))

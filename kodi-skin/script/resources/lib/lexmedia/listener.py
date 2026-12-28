@@ -35,6 +35,8 @@ class Listener(xbmc.Monitor):
     def onScanStarted(self, library):
         if library == "video":
             video_scan.begun()
+        if library == "music":
+            area_music.scan_begun()
 
     def onScanFinished(self, library):
         if library == "video":
@@ -42,6 +44,10 @@ class Listener(xbmc.Monitor):
             self.start(["videos_scanned", video_scan.ended()])
             if art_enabled():
                 self.art.request(time.monotonic())
+        if library == "music":
+            area_music.scan_ended()
+            if xbmc.getSkinDir() != SKIN:
+                area_music.forget_scans()
         if xbmc.getSkinDir() != SKIN:
             return
         if library == "video":
@@ -133,6 +139,7 @@ def attend(keys, stopped):
     video_scan.keep([])
     video_sleep.film_runs()
     listener = Listener()
+    area_music.scan_of_before()
     if stopped():
         return
     kodi.home().setProperty(LISTENING, "1")

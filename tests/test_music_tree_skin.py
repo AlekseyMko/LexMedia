@@ -13,7 +13,7 @@ from test_page_header import number_of
 WINDOW, PLUGIN = "MyMusicNav.xml", "plugin://script.lexmedia/"
 HERE, TREE, BAR, NO_JUMPS = "Window.IsActive(music)", "Skin.HasSetting(music_tree)", "Player.HasAudio", "Skin.HasSetting(no_quick_jumps)"
 ROWS, FIRST_ROW, FURTHER = "Integer.IsGreater(Container(55).NumItems,0)", "Integer.IsEqual(Container(55).CurrentItem,1)", "Integer.IsGreater(Container(55).CurrentItem,1)"
-TILES_BUTTON, TREE_BUTTON, SHUFFLE, DOTS, PILL = "516", "517", "514", "515", "5290"
+TILES_BUTTON, TREE_BUTTON, SHUFFLE, REFRESH, DOTS, PILL = "516", "517", "514", "518", "515", "5290"
 TAB, NOTHING = "512", "$LOCALIZE[31418]"
 OF_PAGE = "ControlGroup(5210).HasFocus"  # of the header with the arrow, which is hidden on the first level
 SLOTS = range(10)
@@ -55,11 +55,11 @@ def test_the_two_views_stand_before_shuffle(opened, place, facts):
     while walk.key("onright").at != row[-1]:
         assert seen(walk)
         row.append(walk.at)
-    assert row[-5:] == [TILES_BUTTON, TREE_BUTTON, SHUFFLE, DOTS, PILL] and not walk.refused
+    assert row[-6:] == [TILES_BUTTON, TREE_BUTTON, SHUFFLE, REFRESH, DOTS, PILL] and not walk.refused
     back = [walk.at]
-    while walk.key("onleft").at in row[-5:]:
+    while walk.key("onleft").at in row[-6:]:
         back.append(walk.at)
-    assert back == row[:-6:-1]
+    assert back == row[:-7:-1]
 
 
 @pytest.mark.parametrize("place", [*OTHER_TABS, INSIDE])
@@ -203,7 +203,7 @@ def test_the_ways_between_the_tree_and_the_header(opened):
     walk = opened(TREE, ROWS, FIRST_ROW).point("55")
     assert walk.properties["lm.at"] == "tree"
     assert walk.key("onup").at == TAB and seen(walk) and walk.properties["lm.at"] == "header"
-    for number in ("511", TAB, "513", TILES_BUTTON, TREE_BUTTON, SHUFFLE, DOTS, PILL):
+    for number in ("511", TAB, "513", TILES_BUTTON, TREE_BUTTON, SHUFFLE, REFRESH, DOTS, PILL):
         walk = opened(TREE, ROWS).point(number).key("ondown")
         assert walk.at == "55" and seen(walk), number
 

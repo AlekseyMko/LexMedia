@@ -281,6 +281,7 @@ def helper(monkeypatch):
         monkeypatch.setitem(sys.modules, f"{package.__name__}.area_{area}", fake)
     monkeypatch.setitem(sys.modules, "xbmc", ModuleType("xbmc"))
     monkeypatch.setitem(sys.modules, "xbmcplugin", plugin)
+    monkeypatch.setitem(sys.modules, "xbmcvfs", SimpleNamespace(translatePath=lambda path: "/nowhere"))
     yield importlib.import_module(f"{package.__name__}.main"), told
     sys.modules.pop(f"{package.__name__}.main")
 
@@ -464,7 +465,7 @@ def test_the_menu_of_all_tracks_has_what_its_two_menus_had():
         say = music.texts(language)
         item = {row["choice"]: (row["label"], row["glyph"]) for row in music.sheet("track", say)[1]}
         rows = music.sheet("more", say, manage="Manage", tracks=True)[1]
-        assert [row["choice"] for row in rows] == ["queue:next", "queue:end", "refresh", "run:NotifyAll(script.lexmedia,manage_libraries)"]
+        assert [row["choice"] for row in rows] == ["queue:next", "queue:end", "run:NotifyAll(script.lexmedia,manage_libraries)"]
         assert {row["choice"]: (row["label"], row["glyph"]) for row in rows[:2]} == {choice: item[choice] for choice in ("queue:next", "queue:end")}
 
 
@@ -552,7 +553,7 @@ def test_the_page_comes_down_again_for_its_cover_and_for_the_arrow(nav, focus, u
 
 
 def test_the_chips_of_all_tracks_bring_its_cover_back(nav):
-    for focus in ("512", "514", "515"):
+    for focus in ("512", "514", "518", "515"):
         assert list_top(nav, State(nav, ALL_TRACKS, focus=focus, items=500, item=20, position=9)) == LIST
 
 

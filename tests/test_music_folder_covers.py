@@ -173,6 +173,15 @@ def test_a_scan_reads_the_library_once_at_its_end(library):
     assert covered(area, [tile("One")])[0]["whole"] == "6.jpg"
 
 
+def test_a_scan_that_began_meanwhile_loads_the_list_itself(library, monkeypatch):
+    area, kodi = library
+    area.with_covers([tile("One")])
+    read = area.folder_covers
+    monkeypatch.setattr(area, "folder_covers", lambda places: kodi["true"].add("Library.IsScanningMusic") or read(places))
+    area.cover_folders()
+    assert whole_library_read(kodi) and "Container.Refresh" not in kodi["done"]
+
+
 def test_kodi_that_ends_stops_the_reading_and_nothing_is_kept(library, monkeypatch):
     area, kodi = library
     area.with_covers([tile("One")])
