@@ -108,7 +108,7 @@ def test_a_row_shows_what_the_helper_wrote_and_tells_it_which_one_was_pressed(op
             return f"$INFO[Window(home).Property(lm.mtree.{number}.{field})]"
         item = items[number]
         assert (item.findtext("label"), item.findtext("thumb")) == (held("name"), held("thumb"))
-        fields = ["depth", "folder", "open", "loading", "second", "facts", *(["turn"] if number in (0, 300, 301) else [])]
+        fields = ["stamp", "depth", "folder", "open", "loading", "second", "facts", *(["turn"] if number in (0, 300, 301) else [])]
         assert [(one.get("name"), one.text) for one in item.findall("property")] == [(field, held(field)) for field in fields]
         assert item.findtext("visible") == f"!String.IsEmpty(Window(home).Property(lm.mtree.{number}.name))"
         assert item.findtext("onclick") == f"NotifyAll(script.lexmedia,music_tree_ok|{number})"

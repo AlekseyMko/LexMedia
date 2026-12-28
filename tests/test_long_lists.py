@@ -4,6 +4,7 @@ from collections import Counter
 from types import SimpleNamespace
 
 import pytest
+from drawn_tree import stamp
 from test_home_focus_after_menu import value
 from test_kodi_skin_next_episode import window
 from test_listening_bar_skin import holds
@@ -191,6 +192,9 @@ def folders(area, monkeypatch):
     monkeypatch.setattr(module, "TREES", {"movies": {"expanded": set(), "loading": set(), "rows": [], "indexed": set(), "children": {module.VIDEO_ROOT: roots}}})
     monkeypatch.setattr(module, "read_folder", lambda path: [{"label": f"Film {number}", "file": f"/films/{number}.mkv", "filetype": "file"} for number in range(area.long)])
     monkeypatch.setattr(module, "scoped_folder", lambda entries, indexed: entries)
+    monkeypatch.setitem(module.DRAWN, "tree", module.DrawnRows("tree"))
+    area.labels = {}
+    monkeypatch.setattr(module.xbmc, "getInfoLabel", lambda label: stamp(label, "tree", area.props) or area.labels.get(label, ""), raising=False)
     module.write_tree("movies")
     return area
 
@@ -227,10 +231,9 @@ def test_ok_and_the_menu_on_a_later_page_of_the_folder_view_mean_the_row_that_is
     assert folders.builtins[-1] == 'PlayMedia("/films/400.mkv")'
     asked = []
     monkeypatch.setattr(module.xbmcgui, "Dialog", lambda: SimpleNamespace(contextmenu=lambda entries: asked.append(entries) or -1), raising=False)
-    monkeypatch.setattr(module.xbmc, "getInfoLabel", lambda name: str(row + 1), raising=False)
-    module.tree_menu()
-    monkeypatch.setattr(module.xbmc, "getInfoLabel", lambda name: "1", raising=False)
-    module.tree_menu()
+    for at in (row, 0):
+        folders.labels["Container(55).CurrentItem"] = str(at + 1)
+        module.tree_menu()
     assert len(asked) == 1, "Back has no menu"
 
 

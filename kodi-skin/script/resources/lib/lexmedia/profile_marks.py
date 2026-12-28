@@ -10,8 +10,8 @@ SEASONS, SEASON = 30, ("number", "id", "state", "card", "turn", "name")  # by it
 # A row of a list shows as soon as its name is written, and Kodi reads the rest of it up to a second later. So all of it goes, or a row of this profile would come
 # with a picture of another. The cards of Home are not here: they show by the number of the row, which area_home.show_row writes that second later.
 ROWS = {"genre": ("name", "colour", "thumb"), "plist": ("name", "subtitle", "file", "smart", "count"),
-        "tree": ("name", "depth", "folder", "open", "loading", "thumb", "wide", "second", "facts", "watched", "turn"),
-        "mtree": ("name", "depth", "folder", "open", "loading", "thumb", "second", "facts", "turn"),
+        "tree": ("name", "stamp", "depth", "folder", "open", "loading", "thumb", "wide", "second", "facts", "watched", "turn"),
+        "mtree": ("name", "stamp", "depth", "folder", "open", "loading", "thumb", "second", "facts", "turn"),
         "r": ("name", "facts", "head", "first", "plot", "shape", "icon", "where", "kind", "ident", "thumb", "count", "digits", "seen", "played", "page")}
 NAMES = (*(f"{kind}.{name}" for kind in ("chosen", "where", "filters", "held", "pages") for name in library.LIBRARIES), "filters.loaded", "pages", "pages.home", "pages.search",
          "albums", "albums.listed", "continue", "continue.listed", "genre.library", "plist.count", "tree.library", "tree.count", "tab.owner",

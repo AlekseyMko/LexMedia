@@ -212,7 +212,7 @@ TREE_ITEMS = """<repeat n="0..301">
 					<item>
 						<label>$INFO[Window(home).Property(lm.[[tree.rows]].[[n]].name)]</label>
 						<thumb>$INFO[Window(home).Property(lm.[[tree.rows]].[[n]].thumb)]</thumb>
-						<repeat field="tree.fields + (('turn',) if n in (0, 300, 301) else ())">
+						<repeat field="('stamp',) + tree.fields + (('turn',) if n in (0, 300, 301) else ())">
 						<property name="[[field]]">$INFO[Window(home).Property(lm.[[tree.rows]].[[n]].[[field]])]</property>
 						</repeat>
 						<visible>!String.IsEmpty(Window(home).Property(lm.[[tree.rows]].[[n]].name))</visible>

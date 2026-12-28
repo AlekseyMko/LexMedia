@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 import pytest
+from drawn_tree import stamp
 
 ROCK, JAZZ = "/music/Rock/", "/music/Jazz/"
 LIVE = f"{ROCK}Live/"
@@ -72,6 +73,7 @@ class Tree:
         area.xbmcvfs.exists = lambda path: False
         self.guard, library.once = library.once, lambda act: act()
         library.WAIT_STEPS = 1
+        library.DRAWN["mtree"], self.screen = library.DrawnRows("mtree"), self.home  # Kodi draws at once, or only at `draw`
         area.queue_up = lambda files, **asked: self.queued.append((files, asked))
         area.open_music = self.opened.append
         area.remember_source = lambda *given, **_: self.home.setProperty("source", "|".join(given))
@@ -79,9 +81,15 @@ class Tree:
     def label(self, name):
         if name == "Container(55).CurrentItem" and self.at is not None:
             return str(self.at + 1)
-        return self.labels.get(name, "")
+        return stamp(name, "lm.mtree", self.screen) or self.labels.get(name, "")
+
+    def draw(self):
+        self.screen = dict(self.home)
+        self.library.COMMANDS["tree_drawn"]("mtree", self.rows("stamp")[-1])
 
     def builtin(self, command, *_):
+        if command.startswith("NotifyAll(script.lexmedia,tree_drawn|"):
+            return
         if command.startswith("SetProperty("):
             self.home.setProperty(*command[len("SetProperty("):].split(",")[:2])
             return
@@ -132,24 +140,39 @@ def test_the_first_rows_do_not_wait_for_the_library(tree):
     assert seen == [["Jazz", "Rock"]]
 
 
-def test_ok_is_about_the_row_whose_name_is_drawn(tree):
-    """Kodi has new rows at once and draws their names only once a second."""
+def test_ok_is_about_the_row_that_is_drawn(tree):
+    """Kodi has new rows at once and draws them only once a second."""
+    tree.disk[ROCK].append(folder(f"{ROCK}Jazz/"))
     tree.show(["Rock", ROCK, "", ""], ["Jazz", JAZZ, "", ""])
+    tree.draw()
     tree.press("Rock")
-    tree.labels["Container(55).ListItem.Label"] = "Jazz"
+    assert tree.rows()[:3] == ["Rock", "Alpha", "Jazz"]
     tree.area.music_tree_ok("1")
     assert tree.read == [ROCK, JAZZ] and tree.rows()[-2:] == ["Jazz", "x.mp3"]
 
 
-def test_the_button_and_the_menu_are_about_the_row_whose_name_is_drawn(tree):
+def test_the_button_and_the_menu_are_about_the_row_that_is_drawn(tree):
     tree.show(["Rock", ROCK, "", ""], ["Jazz", JAZZ, "", ""])
+    tree.draw()
     tree.press("Rock")
-    tree.at = 0
-    tree.labels.update({"Container(55).Position": "0", "Container(55).ListItemPosition(1).Label": "Jazz"})
+    tree.at, tree.labels["Container(55).Position"] = 0, "0"
     tree.area.music_tree_play("1", "ordered")
     assert tree.opened[0]["item"]["directory"] == JAZZ
-    tree.at, tree.labels["Container(55).ListItem.Label"] = 1, "Jazz"
+    tree.at = 1
     assert menu(tree, "55", 2)[1]["file"] == JAZZ
+
+
+def test_a_press_on_a_row_that_has_just_moved_there_does_nothing(tree, monkeypatch):
+    tree.show(["Rock", ROCK, "", ""], ["Jazz", JAZZ, "", ""])
+    tree.draw()
+    tree.press("Rock")
+    tree.draw()
+    monkeypatch.setattr(tree.library, "TREE_REST", 60)
+    tree.press("Alpha")
+    assert tree.read == [ROCK]
+    monkeypatch.setattr(tree.library, "TREE_REST", 0)
+    tree.press("Alpha")
+    assert tree.read == [ROCK, f"{ROCK}Alpha/"]
 
 
 def test_kodi_that_ends_stops_the_reading(tree):
@@ -371,6 +394,15 @@ def test_a_long_tree_goes_on_with_load_more_and_a_step_has_no_menu(tree):
     assert menu(tree, "55", 301)[0] == []
     tree.press("Load more")
     assert tree.rows()[0] == "Back" and len(tree.rows()) == 22
+
+
+def test_a_second_press_on_load_more_goes_no_page_further(tree):
+    many(tree)
+    tree.draw()
+    tree.press("Load more")
+    done = list(tree.done)
+    tree.area.music_tree_ok("300")
+    assert len(tree.rows()) == 22 and tree.done == done
 
 
 def test_ok_on_a_song_of_the_second_page_still_plays_the_whole_folder(tree):

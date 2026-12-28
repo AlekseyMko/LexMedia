@@ -4,6 +4,7 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 import pytest
+from drawn_tree import on_screen
 
 
 def test_the_view_of_the_titles_is_in_the_sheet_of_the_grouping(monkeypatch):
@@ -44,10 +45,10 @@ def test_folder_action_uses_clicked_visible_row_and_rejects_files(monkeypatch, s
 
         rows = [{"folder": n != 9, "path": f"/videos/{n}/"} for n in range(12)]
         monkeypatch.setattr(area, "current_library", lambda: "shows")
-        monkeypatch.setattr(area, "tree_state", lambda name: {"rows": rows, "media_paths": {"/videos/8/episode.mkv", "/videos/80/other.mkv"}})
+        monkeypatch.setattr(area, "tree_state", lambda name: {"media_paths": {"/videos/8/episode.mkv", "/videos/80/other.mkv"}})
         monkeypatch.setattr(area.kodi, "call", lambda method, params: {})
-        labels = {"Container(55).CurrentItem": "11", "Container(55).Position": "4"}
-        monkeypatch.setattr(area, "xbmc", Mock(getInfoLabel=labels.get))
+        monkeypatch.setattr(area, "xbmc", Mock())
+        on_screen(area, monkeypatch, rows, {"Container(55).CurrentItem": "11", "Container(55).Position": "4"})
         start = Mock()
         monkeypatch.setattr(area, "start_playlist", start)
         for position in ("3", "6", "2"):
