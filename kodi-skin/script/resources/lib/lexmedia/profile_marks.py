@@ -12,7 +12,7 @@ SEASONS, SEASON = 30, ("number", "id", "state", "card", "turn", "name")  # by it
 ROWS = {"genre": ("name", "colour", "thumb"), "plist": ("name", "subtitle", "file", "smart", "count"),
         "tree": ("name", "depth", "folder", "open", "loading", "thumb", "wide", "second", "facts", "watched", "turn"),
         "mtree": ("name", "depth", "folder", "open", "loading", "thumb", "second", "facts", "turn"),
-        "r":("name", "facts", "head", "first", "plot", "shape", "icon", "where", "kind", "ident", "thumb", "count", "digits", "seen", "played", "page")}
+        "r": ("name", "facts", "head", "first", "plot", "shape", "icon", "where", "kind", "ident", "thumb", "count", "digits", "seen", "played", "page")}
 NAMES = (*(f"{kind}.{name}" for kind in ("chosen", "where", "filters", "held", "pages") for name in library.LIBRARIES), "filters.loaded", "pages", "pages.home", "pages.search",
          "albums", "albums.listed", "continue", "continue.listed", "genre.library", "plist.count", "tree.library", "tree.count", "tab.owner",
          "two.density", "two.rail", "two.wide", "folder.name", "folder.source", "folder.at", "folder.page", "folder.shown", "p.id", "season", "season.of", "season.at",

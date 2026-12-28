@@ -15,9 +15,9 @@ leaving, writing_way = threading.Lock(), threading.Lock()
 
 def ask_profile(_=""):
     """The question at the start of Kodi. Its login window alone does not lead back into the profile that is loaded, unless it is the master's;
-    System.LogOff does. But LogOff stops the PVR, and Kodi 21.3 hangs for good when the PVR is still starting. So the question waits for the PVR, and
-    when that does not get ready only the master's window opens. Something that plays leaves the question out, and so does the channel Kodi can open
-    at its start: it does that only after the PVR has said that it is ready."""
+    System.LogOff does. But LogOff stops the PVR, as does a choice in the window, and Kodi 21.3 hangs for good when the PVR is still starting. So the
+    question waits for the PVR, for the master too, and when that does not get ready only the master's window opens. Something that plays leaves the
+    question out, and so does the channel Kodi can open at its start: it does that only after the PVR has said that it is ready."""
     if not xbmc.getCondVisibility("Skin.HasSetting(ask_profile) + !System.HasLoginScreen"):
         return
     monitor, master = xbmc.Monitor(), xbmcvfs.translatePath("special://profile/") == xbmcvfs.translatePath("special://masterprofile/")

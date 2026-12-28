@@ -6,7 +6,7 @@ import pytest
 import test_empty_library
 import test_home_focus_after_menu
 from test_empty_library import FRESH, opens
-from test_home_focus_after_menu import ALBUMS_KNOWN, CONTINUE_EMPTY, HOME, NO_ALBUMS, OURS, filled, left_on, value
+from test_home_focus_after_menu import ALBUMS_KNOWN, CONTINUE_EMPTY, HOME, NO_ALBUMS, NOT_LISTED, OURS, filled, left_on, value
 from test_kodi_skin_next_episode import window
 from test_listening_bar_skin import holds
 from test_profile_switch import helper, kodi  # noqa: F401
@@ -47,6 +47,7 @@ def test_the_first_focus_waits_for_the_rows_as_at_the_start_of_kodi(skin_built):
     timer, known = built_timers(skin_built)["lm_first_focus"], (HOME, *FRESH, WAITS, filled(101))
     assert not holds(timer.findtext("start"), *known) and holds(pending_condition(source_timers()["lm_first_focus"]), *known)
     assert holds(timer.findtext("start"), *known, OURS) and value(skin_built, "Home", "LM_HomeFirst", OURS) == "101,0,absolute"
+    assert not holds(timer.findtext("start"), *known, OURS, CONTINUE_EMPTY, NOT_LISTED), "Kodi has counted the cards before the row was hidden, and the new ones are still to come"
 
 
 def test_home_of_another_profile_opens_like_the_first_one(skin_built):
