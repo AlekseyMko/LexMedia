@@ -477,11 +477,11 @@
 				<control type="group" id="8530">
 					<top>{{272}}</top>
 					<width>{{432}}</width>
-					<height>{{372}}</height>
+					<height>{{7 * 52}}</height>
 					<animation effect="slide" start="0,0" end="0,{{-124}}" time="0" condition="String.IsEmpty(Window(home).Property(lm.tagchip.0.label))">Conditional</animation>
 					<control type="list" id="853">
 						<width>{{432}}</width>
-						<height>{{372}}</height>
+						<height>{{7 * 52}}</height>
 						<orientation>vertical</orientation>
 						<scrolltime tween="cubic" easing="out">200</scrolltime>
 						<visible>!String.IsEmpty(Window(home).Property(lm.tagrow.0.label))</visible>

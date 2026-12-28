@@ -4,6 +4,7 @@ import re
 import threading
 
 import pytest
+from test_cut_rows import rows_of
 from test_edit_unsaved import editor  # noqa: F401
 from test_kodi_skin_calls import arrives
 from test_kodi_skin_next_episode import window
@@ -87,7 +88,6 @@ def test_a_second_press_on_the_same_name_changes_nothing_more(sheet, number, cur
     sheet.press(number, "Action")
     sheet.press(number, "Action")
     assert sheet.tags() == left
-    assert sheet.done == ["SetFocus(851)"] * 2
 
 
 def test_a_press_after_the_labels_were_read_again_means_the_new_ones(sheet):
@@ -131,23 +131,90 @@ def test_every_name_can_be_added_and_removed(sheet, name):
     assert sheet.tags() == ["First"]
 
 
-def test_two_presses_that_come_at_once_are_both_shown(sheet, monkeypatch):
-    """Each call of the helper runs in a thread of its own."""
-    sheet.open()
-    second = sheet.lists[CHIPS].press("Comedy")
-    other = threading.Thread(target=lambda: sheet.edit.COMMANDS[second[0]](*second[1:]))
-    write_rows = sheet.edit.kodi.write_rows
+def test_the_window_alone_gives_the_focus_to_add(sheet):
+    """The helper comes later, when the viewer may have gone on."""
+    sheet.open(current=["Drama"])
+    for number, name in ((CHIPS, "Action"), (ROWS, "Drama")):
+        assert {ways[-1] for _, ways in sheet.lists[number].items} == {"SetFocus(851)"}
+        sheet.press(number, name)
+    assert sheet.done == []
 
-    def interrupted(*rows):
-        if not other.ident:
-            other.start()
-            other.join(0.3)
-        write_rows(*rows)
 
-    monkeypatch.setattr(sheet.edit.kodi, "write_rows", interrupted)
-    sheet.press(CHIPS, "Action")
-    other.join()
+@pytest.fixture
+def while_drawn(sheet, monkeypatch):
+    """Does the first and, while the helper draws the change, the others. Each call of the helper runs in a thread of its own."""
+    def act(first, *others):
+        threads, write_rows = [threading.Thread(target=other) for other in others], sheet.edit.kodi.write_rows
+
+        def slow(name, *rows):
+            if name == "tagrow" and not threads[0].ident:
+                for thread in threads:
+                    thread.start()
+                    thread.join(0.3)
+            write_rows(name, *rows)
+
+        monkeypatch.setattr(sheet.edit.kodi, "write_rows", slow)
+        first()
+        for thread in threads:
+            thread.join()
+    return act
+
+
+@pytest.mark.parametrize("number, current, chips, rows", [(CHIPS, [], ["Drama", "Horror"], ["Action", "Comedy"]), (ROWS, SUGGESTED, [], ["Drama", "Horror"])])
+def test_two_presses_that_come_at_once_are_both_shown(sheet, while_drawn, number, current, chips, rows):
+    sheet.open([] if current else SUGGESTED, current)
+    while_drawn(lambda: sheet.press(number, "Action"), lambda: sheet.press(number, "Comedy"))
     for shown in sheet.lists.values():
         shown.read_labels()
-    assert sheet.lists[ROWS].seen() == sheet.tags() == ["Action", "Comedy"]
-    assert sheet.lists[CHIPS].seen() == ["Drama", "Horror"]
+    assert sheet.lists[ROWS].seen() == sheet.tags() == rows
+    assert sheet.lists[CHIPS].seen() == chips
+
+
+def test_a_press_while_the_list_changes_is_not_lost(sheet, monkeypatch):
+    sheet.open()
+    second, added = threading.Thread(target=lambda: sheet.press(CHIPS, "Comedy")), sheet.edit.tags.added
+
+    def slow(now, name):
+        if not second.ident:
+            second.start()
+            second.join(0.3)
+        return added(now, name)
+
+    monkeypatch.setattr(sheet.edit.tags, "added", slow)
+    sheet.press(CHIPS, "Action")
+    second.join()
+    assert sheet.tags() == ["Action", "Comedy"]
+
+
+@pytest.mark.parametrize("number, current, kept", [(CHIPS, [], ["Action", "Comedy"]), (ROWS, SUGGESTED, ["Drama", "Horror"])])
+def test_save_right_after_two_presses_keeps_both(sheet, while_drawn, number, current, kept):
+    sheet.open(current=current)
+    while_drawn(lambda: sheet.press(number, "Action"), lambda: sheet.press(number, "Comedy"), sheet.edit.tags_save)
+    assert sheet.edit.EDIT["values"]["director"] == kept
+
+
+@pytest.mark.parametrize("number, current, kept", [(CHIPS, [], ["Action", "Western"]), (ROWS, ["Action"], ["Western"])])
+def test_add_right_after_a_press_opens_the_keyboard(sheet, while_drawn, number, current, kept):
+    sheet.open(current=current)
+    sheet.typed = "Western"
+    while_drawn(lambda: sheet.press(number, "Action"), sheet.edit.tag_add)
+    assert sheet.tags() == kept
+
+
+@pytest.mark.parametrize("change", [lambda sheet: sheet.press(CHIPS, "Action"), lambda sheet: sheet.press(ROWS, "Drama"), lambda sheet: sheet.edit.tag_add()],
+                         ids=["chip", "row", "typed"])
+def test_what_is_pressed_in_the_editor_right_after_save_is_done(sheet, while_drawn, change):
+    sheet.open(current=["Drama", "Kubrick"])
+    sheet.typed = "Western"
+    sheet.edit.EDIT["values"]["director"] = ["Kubrick"]
+    genre = next(button for button, field in sheet.edit.EDIT["buttons"].items() if field == "genre")
+    while_drawn(lambda: change(sheet), sheet.edit.tags_save, sheet.edit.edit_leave, lambda: sheet.edit.edit_field(genre))
+    assert len(sheet.asked) == 1 and (sheet.edit.TAGS["mode"], sheet.edit.TAGS["field"]) == ("editor", "genre")
+
+
+def test_the_last_row_that_is_seen_is_the_one_a_press_takes(skin_built, scale):
+    page = window(skin_built, "Custom_1142_LexMediaSheet.xml")
+    rows, buttons = page.find(f".//control[@id='{ROWS}']"), page.find(".//control[@id='8540']")
+    around = page.find(".//control[@id='8530']")
+    assert rows_of(rows) == 7 and float(rows.findtext("height")) >= 7 * float(rows.find("focusedlayout").get("height"))
+    assert float(around.findtext("top")) + float(rows.findtext("height")) <= float(buttons.findtext("top")) == 656 * scale

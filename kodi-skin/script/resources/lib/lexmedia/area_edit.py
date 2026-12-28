@@ -25,7 +25,7 @@ FOCUS_STEPS = 10
 BAR, BAR_BUTTONS, LYRICS = 8100, range(8000, 8009), 8007
 ART = {"field": "", "type": "", "urls": []}
 EDIT = {"kind": "", "id": 0, "original": {}, "values": {}, "buttons": {}, "art": {}, "written": False}
-LOCK = threading.Lock()
+LOCK, TAGS_LOCK, TAGS_DRAWN = threading.Lock(), threading.Lock(), threading.Lock()
 
 
 def put(name, value):
@@ -219,9 +219,20 @@ def tag_title(field):
 
 
 def render_tags():
-    shown = tags.visible(TAGS["suggestions"], TAGS["tags"])
-    kodi.write_rows("tagchip", [{"label": one} for one in shown[:tags.SUGGESTIONS]], ("label",))
-    kodi.write_rows("tagrow", [{"label": one} for one in TAGS["tags"][:TAG_ROWS]], ("label",))
+    with TAGS_DRAWN:
+        shown = tags.visible(TAGS["suggestions"], TAGS["tags"])
+        kodi.write_rows("tagchip", [{"label": one} for one in shown[:tags.SUGGESTIONS]], ("label",))
+        kodi.write_rows("tagrow", [{"label": one} for one in TAGS["tags"][:TAG_ROWS]], ("label",))
+
+
+def change_tags(change, name):
+    """Kodi takes a new property only between two pictures, so the drawing lasts. The list has changed before it: Save may be pressed meanwhile."""
+    with TAGS_LOCK:
+        changed = change(TAGS["tags"], name)
+        if changed is None:
+            return
+        TAGS["tags"] = changed
+    render_tags()
 
 
 def open_tags(mode, kind, ident, field, current, button=0):
@@ -246,41 +257,27 @@ def quick_tag(kind, ident):
     open_tags("quick", kind, ident, "label", tags.clean(item.get("tag", [])))
 
 
-def refocus_add():
-    xbmc.executebuiltin("SetFocus(851)")
-
-
 def tag_add(_=""):
     if not TAGS["mode"] or not LOCK.acquire(blocking=False):
         return
     try:
         keyboard = xbmc.Keyboard("", say()["addTag"])
         keyboard.doModal()
-        if keyboard.isConfirmed():
-            grown = tags.added(TAGS["tags"], keyboard.getText())
-            if grown is not None:
-                TAGS["tags"] = grown
-                render_tags()
-        refocus_add()
     finally:
         LOCK.release()
+    xbmc.executebuiltin("SetFocus(851)")
+    if keyboard.isConfirmed():
+        change_tags(tags.added, keyboard.getText())
 
 
 def tag_chip(name):
     """The name on the chip, not its place: Kodi draws the new labels up to a second after the list has changed."""
-    with LOCK:
-        grown = tags.added(TAGS["tags"], name) if name in TAGS["suggestions"] else None
-        if grown is not None:
-            TAGS["tags"] = grown
-            render_tags()
-    refocus_add()
+    if name in TAGS["suggestions"]:
+        change_tags(tags.added, name)
 
 
 def tag_remove(name):
-    with LOCK:
-        TAGS["tags"] = tags.removed(TAGS["tags"], name)
-        render_tags()
-    refocus_add()
+    change_tags(tags.removed, name)
 
 
 def tags_cancel(_=""):
