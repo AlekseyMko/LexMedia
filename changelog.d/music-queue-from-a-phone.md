@@ -1,0 +1,1 @@
+- When a remote app on a phone changes the waiting music queue, the music bar names the song that waits now, and Play starts that queue. Before, the old queue came back over the songs from the phone.

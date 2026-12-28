@@ -52,6 +52,13 @@ def only(kept, stays):
     return Kept([kept.files[place] for place in places], at, kept.seconds if here == kept.at else 0, numbers, kept.first + here - at, kept.queue)
 
 
+def others_in_file(kept):
+    """The library's numbers of the other songs of the queue in the file of the kept one: those of a cue sheet share it. Any other number may be the
+    song itself, for a library built anew gives new ones."""
+    own = kept.numbers[kept.at] if kept.at < len(kept.numbers) else 0
+    return {number for file, number in zip(kept.files, kept.numbers) if file == kept.files[kept.at]} - {own, 0}
+
+
 def session(kept):
     return json.dumps({**kept._asdict(), "files": kept.files[:QUEUE_MAX]}, ensure_ascii=False)
 
