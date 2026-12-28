@@ -39,6 +39,7 @@ BLURS = 40
 PLAY_STEPS = 200
 STATION_STEPS = 40
 LOOKUP_STEPS = 2400  # a minute; Kodi itself gives an add-on all the time it takes
+ADDRESSES = 5  # as many as Kodi follows when an add-on names an address of an add-on
 MARK = "script.lexmedia.queue"  # the sender of the helper's own words among those of Kodi
 TAB, PLAY, LISTEN = 512, 601, 604
 ALL_TRACKS = tag_music.address("tracks")
@@ -1068,16 +1069,20 @@ def play_first():
 
 
 def press_row(row, button):
-    """OK on a row of the page, and the focus goes back to `button`. Kodi does what is posted in turn, so the mark comes after Select. While an
-    add-on looks up the address of its song Kodi goes on with what is posted, behind a dialog that would get the focus instead of the page."""
+    """OK on a row of the page, and the focus goes back to `button`. While an add-on looks up the address of its song a dialog would get the focus
+    instead of the page, and one address may lead to the next."""
     kodi.call("Player.SetShuffle", {"playerid": PLAYER, "shuffle": False})
     remember_page()
     tell(starting="1")
+    xbmc.executebuiltin(f"SetFocus({ROWS},{row},absolute)")
     end_filling()
-    for command in (f"SetFocus({ROWS},{row},absolute)", "Action(Select)", "SetProperty(lm.starting,pressed,home)"):
-        xbmc.executebuiltin(command)
-    kodi.wait_for(lambda: kodi.home().getProperty("lm.starting") == "pressed" and not xbmc.getCondVisibility("System.HasActiveModalDialog"), LOOKUP_STEPS)
-    give_focus(button)
+    kodi.run("Action(Select)", LOOKUP_STEPS)
+    for _ in range(ADDRESSES):
+        if not kodi.wait_for(lambda: not dialog_seen(), LOOKUP_STEPS):
+            break
+        give_focus(button)
+        if not dialog_seen():
+            break
     kodi.home().clearProperty("lm.starting")
 
 
@@ -1274,8 +1279,7 @@ def follow_row(path, was, rows):
     """The selection stays on its row when others have come or gone above it, wherever the focus is; of several with this path on the nearest."""
     at = min((number for number, row in enumerate(rows) if row.get("path") == path), key=lambda number: abs(number - was), default=was)
     if at != was and area_library.wait_for(f"Integer.IsEqual(Container({TREE_ROWS}).NumItems,{len(rows)})", area_library.ROWS_TAKEN):
-        xbmc.executebuiltin(f"Control.Move({TREE_ROWS},{at - selected_row()})")
-        kodi.wait_for(lambda: selected_row() == at)
+        kodi.run(f"Control.Move({TREE_ROWS},{at - selected_row()})")
 
 
 def music_tree(_=""):
@@ -1520,6 +1524,12 @@ def station_view():
     return ROWS if xbmc.getCondVisibility("Control.IsVisible(51)") else GRID
 
 
+def switch_stations(view):
+    """Whether the stations are shown in this view now."""
+    xbmc.executebuiltin(f"Container.SetViewMode({view})")
+    return wait_for(lambda: station_view() == view)
+
+
 PREVIEW_LOCK = threading.Lock()
 
 
@@ -1558,8 +1568,7 @@ def radio_view(value):
     previous = station_view()
     index = max(0, int(label(f"Container({previous}).CurrentItem") or 1) - 1)
     if previous != target:
-        xbmc.executebuiltin(f"Container.SetViewMode({target})")
-        if not wait_for(lambda: station_view() == target):
+        if not switch_stations(target):
             return
         xbmc.executebuiltin("Skin.SetBool(radio_list)" if target == ROWS else "Skin.Reset(radio_list)")
     xbmc.executebuiltin(f"SetFocus({target},{index},absolute)")
@@ -2197,8 +2206,7 @@ def radio_sort_apply(value=""):
         return
     view = ROWS if xbmc.getCondVisibility("Skin.HasSetting(radio_list)") else GRID
     if view != station_view():
-        xbmc.executebuiltin(f"Container.SetViewMode({view})")
-        wait_for(lambda: station_view() == view)
+        switch_stations(view)
     if label("Container.SortMethod") != wanted_name:
         xbmc.executebuiltin(f"Container.SetSortMethod({method})")
         wait_for(lambda: label("Container.SortMethod") == wanted_name)

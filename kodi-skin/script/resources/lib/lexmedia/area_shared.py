@@ -70,8 +70,8 @@ def files(value=""):
     if window == "Music":
         xbmc.executebuiltin("SetProperty(lm.music.files,1,home)")
     if xbmc.getCondVisibility(f"Window.IsActive({window})"):
-        xbmc.executebuiltin(f"Container.Update({path},replace)")
-        kodi.wait_for(lambda: xbmc.getInfoLabel("Container.FolderPath") == path)
+        kodi.run(f"Container.Update({path},replace)")
+        kodi.wait_for(lambda: not xbmc.getCondVisibility("System.HasVisibleModalDialog"))  # one gets the focus while Kodi still reads the folder
         xbmc.executebuiltin(f"SetFocus({focus})")
     else:
         xbmc.executebuiltin(f"ActivateWindow({window},{path},return)")

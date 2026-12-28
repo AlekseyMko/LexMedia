@@ -11,36 +11,47 @@ from test_kodi_skin_file_safety import area  # noqa: F401
 from test_kodi_skin_next_episode import episode, kodi, on_the_page  # noqa: F401
 from test_kodi_skin_queue_edits import music_area  # noqa: F401
 from test_kodi_skin_shortcuts import settings  # noqa: F401
-from test_music_tree import opened_tree, tree  # noqa: F401
+from test_music_tree import Home, opened_tree, tree  # noqa: F401
 
 LIB = Path(__file__).resolve().parents[1] / "kodi-skin/script/resources/lib/lexmedia"
 
 # Each comes at once after a press or the opening of a window, Kodi does it in its next picture without Python, and the next line reads what it has changed.
-WAITED_FOR = {
-    ("area_library", "skin_set"), ("area_library", "grouping_to_tab"), ("area_library", "opened"), ("area_library", "folder_view"), ("area_library", "info"),
-    ("area_library", "page_restore"), ("area_library", "menu_command"),
-    ("area_music", "move_row"), ("area_music", "radio_choose"), ("area_music", "sleep_timer"), ("area_music", "pick")}
+WAITED_FOR = [
+    ("area_library", "folder_view", '"Skin.SetBool(folder_tree)" if how == "tree" else "Skin.Reset(folder_tree)"'),
+    ("area_library", "grouping_to_tab", '"Skin.SetBool(folder_tree)"'),
+    ("area_library", "info", '"Dialog.Close(movieinformation,true)"'),
+    ("area_library", "menu_command", 'f"SetFocus({source})"'),
+    ("area_library", "opened", 'f"Skin.SetString(library,{name})"'),
+    ("area_library", "page_restore", 'f"Skin.SetString(library,{owner})"'),
+    ("area_library", "skin_set", 'f"Skin.SetString({name},{value})" if value else f"Skin.Reset({name})"'),
+    ("area_music", "move_row", '"Action(MoveItemUp)" if target < row else "Action(MoveItemDown)"'),
+    ("area_music", "pick", 'f"Dialog.Close({SHEET})"'),
+    ("area_music", "radio_choose", '"Skin.SetString(radio_order,descending)" if descending else "Skin.Reset(radio_order)"'),
+    ("area_music", "radio_choose", 'f"Skin.SetString(radio_sort,{field})"'),
+    ("area_music", "sleep_timer", 'f"CancelAlarm({music.SLEEP_ALARM},true)"'),
+    ("area_music", "sleep_timer", "music.sleep_alarm(int(minutes), token)")]
 
 
-def waiting_calls():
-    for path in sorted(LIB.glob("**/*.py")):
-        for function in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-            if isinstance(function, ast.FunctionDef):
-                for call in ast.walk(function):
-                    if isinstance(call, ast.Call) and getattr(call.func, "attr", "") == "executebuiltin" and len(call.args) + len(call.keywords) > 1:
-                        yield path.stem, function.name
+def waiting_calls(name, source):
+    for function in ast.walk(ast.parse(source)):
+        if isinstance(function, ast.FunctionDef):
+            for call in ast.walk(function):
+                if isinstance(call, ast.Call) and getattr(call.func, "attr", "") == "executebuiltin" and len(call.args) + len(call.keywords) > 1:
+                    yield name, function.name, ast.get_source_segment(source, call.args[0])
 
 
 def test_only_the_calls_that_were_looked_at_wait_for_kodi():
-    assert set(waiting_calls()) == WAITED_FOR
+    assert sorted(found for path in LIB.glob("**/*.py") for found in waiting_calls(path.stem, path.read_text(encoding="utf-8"))) == WAITED_FOR
 
 
 class Screen:
-    """The Music page. Kodi does what it was told at its next picture. A song of an add-on takes it some pictures, behind a dialog that gets every SetFocus."""
+    """The Music page. Kodi does what it was told at its next picture. A song of an add-on takes it some pictures for each address it looks up, behind a
+    dialog that gets every SetFocus. Between two addresses there is a picture without the dialog, and Kodi does nothing it was told."""
 
-    def __init__(self, area, player, focus, looks_up=0):
-        self.area, self.player, self.focus, self.looks_up = area, player, focus, looks_up
+    def __init__(self, area, player, focus):
+        self.area, self.player, self.focus, self.looks_up = area, player, focus, []
         self.row, self.busy, self.pictures, self.told, self.played, self.shown = 0, 0, 0, [], [], []
+        self.ahead, self.between = [], False
 
     def builtin(self, command, wait=False):
         assert not wait, f"{command} keeps Python's lock"
@@ -51,8 +62,9 @@ class Screen:
 
     def picture(self, _=0):
         self.pictures += 1
-        self.busy = max(0, self.busy - 1)
-        while self.told:
+        self.busy = self.ahead.pop(0) if self.between else max(0, self.busy - 1)
+        self.between = bool(self.ahead) and not self.busy
+        while self.told and not self.between:
             name, _, value = self.told.pop(0)[:-1].partition("(")
             if name == "SetFocus" and not self.busy:
                 self.focus, _, row = value.partition(",")
@@ -61,22 +73,24 @@ class Screen:
                 self.player.setProperty(*value.split(",")[:2])
             elif name == "Action":
                 self.played.append((self.focus, self.row))
-                self.busy = self.looks_up
+                self.ahead = [*self.looks_up]
+                self.busy = self.ahead.pop(0) if self.ahead else 0
         self.shown.append((self.focus, bool(self.player.getProperty("lm.starting"))))
         return False
 
 
 @pytest.fixture
 def screen(music_area, monkeypatch):
+    from lexmedia import kodi
     area, player = music_area
-
-    def wait_for(ready, steps=80):
-        return any(ready() or screen.picture() for _ in range(steps))
     screen = Screen(area, player, "601")
+    monkeypatch.setattr(kodi, "xbmc", area.xbmc)
+    monkeypatch.setattr(kodi, "home", lambda: player)
+    for name in ("run", "wait_for"):
+        monkeypatch.setattr(area.kodi, name, getattr(kodi, name), raising=False)
     monkeypatch.setattr(area, "label", screen.label)
-    monkeypatch.setattr(area.kodi, "wait_for", wait_for)
     monkeypatch.setattr(area.xbmc, "Monitor", lambda: SimpleNamespace(waitForAbort=screen.picture))
-    monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda condition: condition == "System.HasActiveModalDialog" and screen.busy > 0)
+    monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda condition: condition in ("System.HasActiveModalDialog", "System.HasVisibleModalDialog") and screen.busy > 0)
     monkeypatch.setattr(area.xbmc, "executebuiltin", screen.builtin)
     return screen
 
@@ -89,7 +103,7 @@ def test_ok_on_a_song_of_the_queue_leaves_kodi_free_to_ask_the_add_on_of_the_son
 
 
 @pytest.mark.parametrize("button", ["601", "51"])
-@pytest.mark.parametrize("looks_up", [0, 1, 40, 900])
+@pytest.mark.parametrize("looks_up", [[], [1], [40], [900], [40, 900], [900] * 5], ids=str)
 def test_play_presses_the_row_and_the_focus_comes_back_however_long_the_add_on_takes(screen, button, looks_up):
     screen.focus, screen.looks_up = button, looks_up
     screen.area.press_row(3, button)
@@ -99,9 +113,17 @@ def test_play_presses_the_row_and_the_focus_comes_back_however_long_the_add_on_t
 
 
 def test_play_gives_up_on_an_add_on_that_never_answers(screen):
-    screen.looks_up = 10 ** 6
+    screen.looks_up = [10 ** 6]
     screen.area.press_row(3, "601")
     assert not screen.player.getProperty("lm.starting") and screen.pictures < 5000
+
+
+def test_a_command_that_is_waited_for_is_done_and_leaves_no_mark(screen):
+    marks = dict(screen.player.properties)
+    assert screen.area.kodi.run("SetFocus(51,3,absolute)") and (screen.focus, screen.row) == ("51", 3)
+    assert screen.player.properties == marks
+    screen.picture = lambda _: False
+    assert not screen.area.kodi.run("SetFocus(601)"), "Kodi does nothing more"
 
 
 def later(kodi, monkeypatch, does=lambda command: None):
@@ -207,60 +229,76 @@ def test_reset_all_forgets_only_the_buttons_that_were_set(skin):
     assert not any(area.skin_string(name) for name in names)
 
 
-def test_the_next_writing_of_the_tree_finds_the_selection_on_its_row(tree):
+@pytest.mark.parametrize("keys", [0, 1])
+def test_the_next_writing_of_the_tree_finds_the_selection_on_its_row(tree, keys):
+    """A key in the same picture moves the selection on, and nobody may wait for the row it has left."""
     opened_tree(tree)
-    tree.at, told = 1, []
+    tree.at, told, pictures = 1, [], []
 
     def builtin(command, wait=False):
         assert not wait, f"{command} keeps Python's lock"
         told.append(command)
 
     def picture(_):
+        pictures.append(len(told))
+        moves = any(command.startswith("Control.Move(") for command in told)
         while told:
             tree.builtin(told.pop(0))
+        tree.at += keys if moves else 0
         return False
     tree.area.xbmc.executebuiltin = builtin
     tree.area.xbmc.Monitor = lambda: SimpleNamespace(abortRequested=lambda: False, waitForAbort=picture)
     tree.show(["Rock", "/music/Rock/", "", ""], ["Jazz", "/music/Jazz/", "", ""])
-    assert tree.at == 0 and not told
+    assert tree.at == keys and not told and len(pictures) < 5
 
 
+@pytest.mark.parametrize("reads", [0, 30])
 @pytest.mark.parametrize("shown_first", ["sources://music/", "/music/Rock/"])
-def test_files_gives_the_focus_to_the_list_once_the_folder_is_open(shown_first):
+def test_files_gives_the_focus_to_the_list_once_the_folder_is_open(shown_first, reads):
+    """While Kodi reads the folder a dialog gets the focus."""
     with patch.dict(sys.modules, {name: Mock() for name in ("xbmc", "xbmcaddon", "xbmcgui", "xbmcvfs")}):
         sys.modules["xbmcgui"].WindowXMLDialog = object
         from lexmedia import area_shared
-        xbmc, folder, focused = area_shared.xbmc, [shown_first], []
+        xbmc, state, focused, home = area_shared.xbmc, {"folder": shown_first, "reads": 0}, [], Home()
 
         def change(command):
-            if command.startswith("Container.Update("):
-                folder[:] = [command[len("Container.Update("):].partition(",")[0]]
+            name, _, value = command[:-1].partition("(")
+            if name == "Container.Update":
+                state.update(folder=value.partition(",")[0], reads=reads)
+            elif command == "SetFocus(52)":
+                focused.append((state["folder"], state["reads"]))
+            elif name == "SetProperty":
+                home.setProperty(*value.split(",")[:2])
         kodi = Skin(change, xbmc)
-        xbmc.getCondVisibility.side_effect = lambda condition: condition == "Window.IsActive(Music)"
-        xbmc.getInfoLabel.side_effect = lambda name: folder[0] if name == "Container.FolderPath" else ""
+        does = kodi.picture
+        kodi.picture = lambda _=0: (state.update(reads=max(0, state["reads"] - 1)), does())[1]
+        area_shared.kodi.home = lambda: home
+        xbmc.getCondVisibility.side_effect = lambda condition: condition == "Window.IsActive(Music)" or condition == "System.HasVisibleModalDialog" and state["reads"] > 0
+        xbmc.getInfoLabel.side_effect = lambda name: state["folder"] if name == "Container.FolderPath" else ""
         area_shared.xbmcgui.Dialog.return_value.select.return_value = 1
-        builtin = xbmc.executebuiltin
-        xbmc.executebuiltin = lambda command, wait=False: (builtin(command, wait), focused.append(folder[0]) if command == "SetFocus(52)" else None)
         area_shared.files()
         kodi.picture()
-        assert focused == ["sources://music/"]
+        assert focused == [("sources://music/", 0)]
 
 
-@pytest.mark.parametrize("back_to", ["another window", "the folder above"])
-def test_the_page_of_a_show_opens_after_kodi_has_gone_back_from_its_own_list(area, monkeypatch, back_to):
-    """The folder above may be the list of an add-on, which needs Python to load."""
+@pytest.mark.parametrize("then", [
+    pytest.param([{"path": ""}, {"videos": False}], id="another window"),
+    pytest.param([{"path": "plugin://plugin.video.sample/"}], id="the folder above"),
+    pytest.param([{}] * 200 + [{"path": "plugin://plugin.video.sample/"}], id="the folder above, of a slow add-on")])
+def test_the_page_of_a_show_opens_after_kodi_has_gone_back_from_its_own_list(area, monkeypatch, then):
+    """The folder above may be the list of an add-on, which needs Python to load. Kodi empties the list before it leaves the window."""
     address, opened = "videodb://tvshows/titles/5/", []
-    window = {"path": address, "videos": True}
-
-    def change(command):
-        window.update({"path": "", "videos": False} if back_to == "another window" else {"path": "plugin://plugin.video.sample/"})
-    Skin(change, area.xbmc)
+    window, coming = {"path": address, "videos": True}, []
+    kodi = Skin(lambda command: coming.extend(then), area.xbmc)
+    does = kodi.picture
+    pictures = []
+    kodi.picture = lambda _=0: (pictures.append(1), window.update(coming.pop(0) if coming else {}), does())[2]
     area.xbmc.getInfoLabel = lambda name: window["path"]
     area.xbmc.getCondVisibility = lambda condition: condition == "Window.IsActive(videos)" and window["videos"]
     monkeypatch.setattr(area.kodi, "xbmc", area.xbmc)
-    monkeypatch.setattr(area, "open_page", lambda kind, ident: opened.append((kind, ident, window["path"])))
+    monkeypatch.setattr(area, "open_page", lambda kind, ident: opened.append((kind, ident, len(coming))))
     area.instead(address)
-    assert opened == [("tvshow", "5", window["path"])] and window["path"] != address
+    assert opened == [("tvshow", "5", 0)] and len(pictures) == len(then) + 1
 
 
 @pytest.fixture

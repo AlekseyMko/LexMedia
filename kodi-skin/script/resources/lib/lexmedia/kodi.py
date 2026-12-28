@@ -2,6 +2,7 @@
 import json
 import threading
 import time
+import uuid
 from urllib.parse import quote
 
 import xbmc
@@ -67,6 +68,23 @@ def wait_for(ready, steps=WAIT_STEPS):
         if monitor.waitForAbort(WAIT_STEP_MS / 1000):
             return False
     return False
+
+
+def run(command, steps=WAIT_STEPS):
+    """Tells Kodi and waits until it is done, for executebuiltin(command, True) keeps Python's lock and Kodi hangs when it needs that meanwhile. Kodi does what
+    is posted in turn, so the mark comes after the command, or while Kodi keeps drawing a dialog in the midst of it."""
+    mark = f"lm.done.{uuid.uuid4().hex}"
+    for each in (command, f"SetProperty({mark},1,home)"):
+        xbmc.executebuiltin(each)
+    done = wait_for(lambda: home().getProperty(mark), steps)
+    home().clearProperty(mark)
+    return done
+
+
+def close_dialog(window, at_once=False):
+    """One that fades out counts as closed already."""
+    xbmc.executebuiltin(f"Dialog.Close({window}{',true' if at_once else ''})")
+    wait_for(lambda: not xbmc.getCondVisibility(f"Window.IsActive({window})"))
 
 
 def write_rows(name, rows, fields):
