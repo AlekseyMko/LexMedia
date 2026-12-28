@@ -1,0 +1,1 @@
+- **Enter hex colour** now starts with the opacity of a colour that is not solid, so confirming the code without a change no longer makes Border or Secondary text solid.

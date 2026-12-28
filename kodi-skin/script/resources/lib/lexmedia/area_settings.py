@@ -456,7 +456,7 @@ def custom_code(role="", *_):
     if role not in palette.SIX:
         return
     title = palette.ROLE_NAMES[role].get(kodi.spoken()) or palette.ROLE_NAMES[role]["en"]
-    code = typed_colour(title, palette.display((saved_six() or starting_six())[role]).split(" ")[0])
+    code = typed_colour(title, palette.code((saved_six() or starting_six())[role]))
     if code is not None:
         custom_colour(role, code)
 
@@ -465,7 +465,7 @@ def colour_code(name="", *_):
     entry = entries().get(name)
     if entry is None or entry["kind"] != "colour":
         return
-    code = typed_colour(settingmap_title(entry), palette.display(current_original(entry) or "FFFFFFFF").split(" ")[0])
+    code = typed_colour(settingmap_title(entry), palette.code(current_original(entry) or "FFFFFFFF"))
     if code is not None:
         apply(entry, code)
 

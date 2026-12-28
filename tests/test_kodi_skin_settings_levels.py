@@ -12,6 +12,7 @@ sys.path[:0] = [str(SKIN), str(SKIN / "script/resources/lib")]
 
 from builder.areas import settings as pages  # noqa: E402
 from builder.template import SCALE
+from builder.tokens import tokens
 from kodi_walk import decided
 from test_kodi_skin_next_episode import window
 
@@ -457,6 +458,23 @@ def test_a_typed_code_sets_a_colour_of_the_subtitles(helper, monkeypatch):
     helper.colour_code("subtitle_text_color")
     helper.colour_code("subtitle_font_size")
     assert [call.args[1] for call in applied.call_args_list] == ["FF12AB34"]
+
+
+@pytest.mark.parametrize("theme", tokens()["themes"]["palettes"])
+def test_a_colour_whose_code_is_left_as_it_was_stays_the_same(helper, monkeypatch, theme):
+    six = {role: tokens()["themes"]["palettes"][theme][role] for role in helper.palette.SIX}
+    offered, kept, applied = [], Mock(), Mock()
+    monkeypatch.setattr(helper, "xbmcgui", Mock(Dialog=lambda: Mock(input=lambda title, shown: offered.append(shown) or shown)))
+    monkeypatch.setattr(helper, "saved_six", lambda: six)
+    monkeypatch.setattr(helper, "apply_custom", kept)
+    monkeypatch.setattr(helper, "apply", applied)
+    for role, value in six.items():
+        helper.custom_code(role)
+        assert kept.call_args.args[0] == six, role
+        monkeypatch.setattr(helper, "skin_string", lambda _, held=value: held)
+        helper.colour_code("subtitle_text_color")
+        assert applied.call_args.args[1] == value, role
+        assert offered[-2:] == ["#" + (value[2:] if value.startswith("FF") else value)] * 2
 
 
 def test_the_contrast_is_written_as_the_language_does():
