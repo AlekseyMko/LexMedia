@@ -159,7 +159,10 @@
 				<left>{{72}}</left>
 				<top>{{52}}</top>
 				<width>{{1168}}</width>
-				<height>{{668}}</height>
+				<set name="rows" value="rows_seen(52, 100+16)"/>
+				<height>{{(100+16)*rows}}</height>
+				<animation effect="slide" end="0,{{last_row_lift(52, 100+16)}}" time="200" tween="cubic" easing="out" condition="Container(70).Row([[rows-1]])">Conditional</animation>
+				<include content="LM_PlayerScroll"><param name="when">Container(70).Row([[rows-1]])</param></include>
 				<orientation>vertical</orientation>
 				<visible>$EXP[lm_tab_genres]</visible>
 				<onup>302</onup>
@@ -268,7 +271,7 @@
 				<visible>$EXP[lm_rail]</visible>
 			</control>
 			<control type="list" id="60">
-				<include content="LM_PlayerScroll"><param name="when">Integer.IsGreater(Container(60).Position,24)</param><param name="offset">{{-37}}</param></include>
+				<include content="LM_PlayerScroll"><param name="when">[[LAST_LETTERS]]</param><param name="offset">{{-37}}</param></include>
 				<left>{{1208}}</left>
 				<top>{{78+2/3}}</top>
 				<width>{{24}}</width>
@@ -325,6 +328,40 @@
 					</item>
 					</repeat>
 				</content>
+			</control>
+			<control type="group">
+				<include content="LM_PlayerScroll"><param name="when">[[LAST_LETTERS]]</param><param name="offset">{{-37}}</param></include>
+				<visible>$EXP[lm_rail]</visible>
+				<repeat k,letter="[*enumerate(LETTERS)]">
+				<control type="button" id="[[OVER_LETTERS + k]]">
+					<description>The pointer's way to a letter. The list filters by the letter that has its focus, so the pointer must not get to it, nor find a gap between two of these.</description>
+					<left>{{1208+1}}</left>
+					<top>{{78+2/3 + 612/27*k + (612/27-22)/2}}</top>
+					<width>{{22}}</width>
+					<height>{{22}}</height>
+					<hitrect x="{{1208}}" y="{{78+2/3 + 612/27*k}}" w="{{24}}" h="{{612/27}}"/>
+					<align>center</align>
+					<aligny>center</aligny>
+					<font>lm_letter_strong</font>
+					<textcolor>00FFFFFF</textcolor>
+					<focusedcolor>$VAR[LM_FocusInk]</focusedcolor>
+					<texturefocus colordiffuse="$VAR[LM_FocusFill]">lexmedia/circle.png</texturefocus>
+					<texturenofocus/>
+					<label>[[letter]]</label>
+					<onup>SetFocus(60,[[max(k-1, 0)]],absolute)</onup>
+					<repeat last="(1,) if k == len(LETTERS) - 1 else ()">
+					<include content="LM_DownToMiniPlayer"/>
+					</repeat>
+					<ondown>SetFocus(60,[[min(k+1, len(LETTERS)-1)]],absolute)</ondown>
+					<onleft>LexMedia(rail_out)</onleft>
+					<onright>SetFocus(60,[[k]],absolute)</onright>
+					<include content="LM_PageBack"/>
+					<onfocus>ClearProperty(lm.menu,home)</onfocus>
+					<onfocus>SetProperty(lm.at,rail,home)</onfocus>
+					<onclick>SetFocus(60,[[k]],absolute)</onclick>
+					<onclick>SetProperty(lm.lettered,1,home)</onclick>
+				</control>
+				</repeat>
 			</control>
 			<control type="group">
 				<visible>[$EXP[lm_tab_browse] | $EXP[lm_tab_collections]] + !Container(50).IsUpdating + !Integer.IsGreater(Container(50).NumItems,0) + !$EXP[lm_all_hidden]</visible>

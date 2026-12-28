@@ -1,0 +1,2 @@
+- The mouse no longer filters a library when it rests on the letters. A click on a letter does.
+- The mouse no longer changes the season when it crosses the seasons of a show. A click does. On Android, where Kodi shows no pointer, a season is still chosen when the mouse rests on it.

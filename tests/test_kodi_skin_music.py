@@ -138,7 +138,7 @@ def test_back_from_the_queue_leads_to_where_it_was_opened(skin_built):
     window = ET.parse(skin_built / "xml/MyPlaylist.xml").getroot()
     controls = {control.get("id"): control for control in window.iter("control")}
     queue = ("911", "26", "21", "913", "50", "813", "811", "812")
-    assert all([include.text for include in controls[number].findall("include")] == ["LM_QueueBack"] and controls[number].find("onback") is None for number in queue)
+    assert all("LM_QueueBack" in [include.text for include in controls[number].findall("include")] and controls[number].find("onback") is None for number in queue)
     back = next(include for path in (skin_built / "xml").glob("*.xml") for include in ET.parse(path).getroot().findall("include") if include.get("name") == "LM_QueueBack")
     unmarked = "String.IsEmpty(Window(home).Property(lm.np.queue))"
     assert [(way.get("condition"), way.text) for way in back.iter("onback")] == [(unmarked, "708"), ("!" + unmarked, "Action(PreviousMenu)"), ("!" + unmarked, "SetFocus($VAR[LM_QueueFrom])")]

@@ -26,6 +26,8 @@ ABOVE = {(columns, column): chip for columns, chips in ((6, (301, 303, 304, 305,
          for column, chip in enumerate(chips)}  # the control of the header that stands over a column of the grid
 SEASONS = 30
 RESULTS = 48
+OVER_LETTERS = 6000  # the first of the buttons that take the pointer over the letters
+LAST_LETTERS = " | ".join(["Integer.IsGreater(Container(60).Position,24)", *(f"Control.HasFocus({OVER_LETTERS + place})" for place in range(25, len(letters.BAR)))])  # the bar goes up for those behind the player
 
 FONTS = {"lm_card": ("titleSmall", 1.015, {"line": 30}), "lm_text": ("bodyMedium", 1.032, {"line": 30}),
          "lm_small": ("bodySmall", 1.06, {"line": 24}), "lm_strong": ("labelLarge", 1.013, {"drawn": "Bold"}),
@@ -389,7 +391,7 @@ NAMES = {"TREES": TREES, "tree_list": tree_list,"HERO_TOP": HERO_TOP,"CLOCK_MENU
          "FILTERED": any_library("!String.IsEmpty(Window(home).Property(lm.filters.%s))"),
          "sorted_by": sorted_by, "one_line": one_line, "dense": dense, "card": card, "grid_card": grid_card, "step": step, "grid_step": grid_step, "grid_slide": grid_slide, "face": face, "growth_of": growth, "COLUMNS": COLUMNS, "TITLE_LINES": TITLE_LINES, "PLOT_LINES": PLOT_LINES,
          "LIST_ROW_PITCH": LIST_ROW_PITCH, "LIST_ROW_TOP": LIST_ROW_TOP, "LIST_ROW_HEIGHT": LIST_ROW_HEIGHT, "LETTER_FILTER_HEIGHT": LETTER_FILTER_HEIGHT,
-         "LETTERS": tuple(letters.BAR), "LIBRARIES": LIBRARIES, "SORTS": SORTS, "ABOVE": ABOVE, "TABS": TABS, "SEASONS": SEASONS,
+         "LETTERS": tuple(letters.BAR), "OVER_LETTERS": OVER_LETTERS, "LAST_LETTERS": LAST_LETTERS, "LIBRARIES": LIBRARIES, "SORTS": SORTS, "ABOVE": ABOVE, "TABS": TABS, "SEASONS": SEASONS,
          "RESULTS": RESULTS, "RAIL": RAIL, "ENDS": {0: "", 1: "_rail"}}
 
 

@@ -313,9 +313,10 @@ def test_a_step_between_the_seasons_shows_no_season_of_its_own(skin_built):
 
     season = "String.IsEmpty(Window(home).Property(lm.season.0.turn))"
     assert not [way for way in does("onfocus") if "lm.season" in way or "season_card" in way]
-    assert len([way for way in does("onfocus", season) if "lm.season" in way or "season_card" in way]) == 4
+    assert not [way for way in does("onfocus") + does("ondown") if "season_focus" in way or "lm.season" in way]
+    assert "NotifyAll(script.lexmedia,season_focus|0)" in does("onfocus", season)
     assert "NotifyAll(script.lexmedia,season_step|0)" in does("onclick")
-    assert does("onclick", season) == ["noop"]
+    assert len(does("onclick", season)) == 4 and not [way for way in does("onclick", season) if "season_step" in way]
 
 
 def test_a_step_between_the_seasons_does_not_grow_under_the_focus(skin_built):

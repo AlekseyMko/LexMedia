@@ -54,8 +54,12 @@ WINDOW = "FullscreenVideo"
 REMOTE = {"back": "escape", "select": "return", "up": "up", "down": "down", "title": "menu", "menu": "menu"}
 
 
+# For Kodi a long press on a touch screen is the right button of the mouse, which leaves the full screen, and a film that is left ends.
+TOUCH_ONLY = "<keymap>" + "".join(f"<{window}><touch><longpress>noop</longpress></touch></{window}>" for window in (WINDOW, "VideoOSD")) + "</keymap>"
+
+
 def keymap(usual, ok, arrows, click, bound):
-    """The file for userdata/keymaps, None when the keys of Kodi stay as they are.
+    """The file for userdata/keymaps. With the keys of Kodi it holds what was chosen, and a long press that does not end the film.
 
     usual: the keys of LexMedia as bytes, None for those of Kodi. ok ("menu", "pause") and arrows (a key of UP_DOWN): what OK, Up and Down do, "" for the usual.
     """
@@ -65,9 +69,9 @@ def keymap(usual, ok, arrows, click, bound):
     if arrows in UP_DOWN:
         keys.update(zip(("up", "down"), UP_DOWN[arrows]))
     codes = [(code, ACTIONS[name]) for name, code in bound.items() if name in ACTIONS]
-    if not (keys or codes or click):
+    if usual and not (keys or codes or click):
         return usual
-    root = ET.fromstring(usual) if usual else ET.Element("keymap")
+    root = ET.fromstring(usual or TOUCH_ONLY)
     for device, chosen in (("keyboard", keys), ("remote", for_remote(keys)), ("mouse", {"leftclick": "PlayPause"} if click else {})):
         for key, action in chosen.items():
             section = part(part(root, WINDOW), device)

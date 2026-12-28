@@ -25,6 +25,16 @@
 		<onstart>ClearProperty(lm.player.anchor)</onstart>
 		<onstart>ClearProperty(lm.player.item)</onstart>
 	</timer>
+	<set name="grids" value="'[Window.IsActive(1140) | Window.IsActive(music) | Window.IsActive(radiochannels) | Window.IsActive(favouritesbrowser)]'"/>
+	<repeat id="(50,70,76)">
+	<timer>
+		<name>lm_grid_top_[[id]]</name>
+		<description>A finger has pulled a grid down to its top. It takes the focus along to the last row of the page, for which the grid stays up with its first row under the header. For Kodi a finger does not end the idle time as a key and the mouse do, so the focus of those stays</description>
+		<start>[[grids]] + !System.HasActiveModalDialog + Container([[id]]).HasPrevious</start>
+		<stop>![[grids]] | [!System.HasActiveModalDialog + Integer.IsGreater(Container([[id]]).NumItems,0) + !Container([[id]]).HasPrevious]</stop>
+		<onstop condition="[[grids]] + !System.HasActiveModalDialog + Control.HasFocus([[id]]) + !Container([[id]]).Row(0) + System.IdleTime(2)">SetFocus([[id]],0,absolute)</onstop>
+	</timer>
+	</repeat>
 	<timer>
 		<name>lm_bar_gone</name>
 		<description>Focus never stays on the bar of what plays once it has gone; it returns to where it came from</description>

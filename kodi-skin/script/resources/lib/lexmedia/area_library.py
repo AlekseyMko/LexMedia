@@ -2784,7 +2784,24 @@ def season_card(chip):
         xbmc.executebuiltin(f"SetFocus({821 + chip})")
 
 
-COMMANDS = {"context_ok": context_ok, "season_card": season_card, "season_step": season_step, "ok": ok, "episode_ok": episode_ok, "episode_hold": episode_hold, "play_page": play_page, "opened": opened, "page_done": page_done, "page_restore": page_restore, "genre": genre, "genres": genres, "sort": sort, "order": order, "filters": filters,
+POINTER_SETTLES_MS = 100
+
+
+def season_focus(chip):
+    """A season chip got the focus: a key or a finger chooses the season, the pointer only passes. Kodi shows the pointer one picture after its first movement and
+    hides it one after a key, so this waits before it looks. A chip that a held key has passed by then is left alone."""
+    xbmc.sleep(POINTER_SETTLES_MS)
+    if number(xbmc.getInfoLabel("System.CurrentControlID")) != 821 + number(chip) or place("season.at") == chip:
+        return
+    if xbmc.getCondVisibility("Window.IsVisible(99)") and place("season.at"):  # after "Load more" no season is chosen
+        return
+    put("season.at", chip)
+    put("season", place(f"season.{chip}.number"))
+    put("season.of", place("p.id"))
+    season_card(chip)
+
+
+COMMANDS = {"context_ok": context_ok, "season_card": season_card, "season_focus": season_focus, "season_step": season_step, "ok": ok, "episode_ok": episode_ok, "episode_hold": episode_hold, "play_page": play_page, "opened": opened, "page_done": page_done, "page_restore": page_restore, "genre": genre, "genres": genres, "sort": sort, "order": order, "filters": filters,
             "shuffle": shuffle, "open": open_page, "person": lambda name, role="": open_page("person", name, role), "back": back, "describe_again": describe_again,
             "play": play, "menu": menu_command, "episode_menu": episode_menu, "watched": watched, "lines": two_lines, "instead": instead, "info": info, "library": open_library, "library_refresh": lambda _="": video_scan.scan(current_library()), "switch_library": switch_library,
             "find": find, "music_names": build_names, "only": only, "result": result, "clear": clear, "tree": show_tree, "tree_ok": tree_ok, "tree_play": tree_play, "grouping": grouping, "library_view": library_view,

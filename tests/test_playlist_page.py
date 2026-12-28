@@ -165,17 +165,17 @@ def test_what_the_sheet_asks_for_waits_until_it_is_closed(playlist, monkeypatch,
 # the list
 
 def test_the_list_begins_below_the_cover_and_its_last_row_is_clear_of_the_bar(page):
-    """Kodi moves the focus over the rows that are whole: (490 - 100) / 100 + 1 = 4 of them. The last one ends at 230 + 4 * 100 - 4 = 626, above the bar at 654, so
-    nothing has to slide for it. A fifth one shows its beginning."""
+    """The fourth row ends at 230 + 4 * 100 - 4 = 626, above the bar at 654, so nothing has to slide for it. The edge of the screen cuts the fifth one. It belongs to
+    the list all the same, because a press on a row that does not fit goes to the one before it, and the page slides up for it."""
     rows = control(page, 1350)
     top, height = place(page, rows, State(page))[1], float(rows.findtext("height")) / SCALE
     row = float(rows.find("itemlayout").get("height")) / SCALE
-    assert (top, top + height, row) == (LIST, SCREEN, ROW)
+    assert (top, height, row) == (LIST, 5 * ROW, ROW)
     assert (place(page, rows, State(page))[0], float(rows.findtext("width")) / SCALE) == (88, 1144), "below the cover and as wide as the header"
-    whole = int((height - row) / row) + 1
-    assert whole == 4 and top + whole * row - 4 == 626 <= BAR
-    for position in range(whole):
+    for position in range(4):
         assert place(page, rows, State(page, position=position, true=("Player.HasAudio",)))[1] == LIST
+    assert place(page, rows, State(page, position=4))[1] + 5 * row == SCREEN
+    assert place(page, rows, State(page, position=4, true=("Player.HasAudio",)))[1] + 5 * row == BAR
 
 
 def test_the_buttons_of_the_pointer_stand_on_the_rows(page):

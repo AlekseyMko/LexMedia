@@ -127,7 +127,8 @@ def test_reset_leaves_the_usual_keys_and_other_maps(settings, own):
     other.parent.mkdir(parents=True)
     other.write_text("<keymap/>")
     area.keys_reset()
-    assert does(master) == (OURS if own else {}) and keyfile(master).exists() == own
+    assert does(master) == (OURS if own else {}) and does(master, "mouse") == {}
+    assert own or does(master, "touch") == {"longpress": "noop"}
     assert not statefile(profile).exists() and flags == ({"own_keys"} if own else set()) and area.skin_string("player_arrows") == ""
     assert other.read_text() == "<keymap/>"
 

@@ -1,0 +1,1 @@
+- A long press on a touch screen no longer ends the film, neither with the keys of LexMedia nor with those of Kodi.

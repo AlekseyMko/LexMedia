@@ -7,6 +7,9 @@
       <rightclick>noop</rightclick>
       <middleclick>noop</middleclick>
     </mouse>
+    <touch>
+      <longpress>noop</longpress>
+    </touch>
     <keyboard>
       <backspace>Stop</backspace>
       <browser_back>Stop</browser_back>
@@ -26,6 +29,9 @@
       <rightclick>noop</rightclick>
       <middleclick>noop</middleclick>
     </mouse>
+    <touch>
+      <longpress>noop</longpress>
+    </touch>
     <keyboard>
       <browser_back>SetFocus(9990)</browser_back>
       <browser_back mod="longpress">Close</browser_back>

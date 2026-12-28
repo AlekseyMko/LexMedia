@@ -221,13 +221,7 @@
 				</control>
 				</repeat>
 			</control>
-			<control type="image">
-				<left>{{MINI_LEFT}}</left>
-				<width>{{SCREEN[0] - MINI_LEFT}}</width>
-				<height>{{HEADER.under}}</height>
-				<texture colordiffuse="lm_background">lexmedia/white.png</texture>
-				<visible>$EXP[lm_page_of_songs] | [$EXP[lm_music_tree]]</visible>
-			</control>
+			<include content="LM_HeaderStrip"><param name="visible">$EXP[lm_page_of_songs] | [$EXP[lm_music_tree]] | Control.IsVisible(50) | Control.IsVisible(76)</param></include>
 			<control type="group">
 				<visible>$EXP[lm_albums_root]</visible>
 				<include>LM_Header_music</include>

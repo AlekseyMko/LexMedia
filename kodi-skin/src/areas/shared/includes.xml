@@ -1583,6 +1583,19 @@
 			</include>
 		</definition>
 	</include>
+	<include name="LM_HeaderStrip">
+		<description>Behind the header, over rows that slide up beneath it and end there without a fade.</description>
+		<param name="visible">true</param>
+		<definition>
+			<control type="image">
+				<left>{{MINI_LEFT}}</left>
+				<width>{{SCREEN[0] - MINI_LEFT}}</width>
+				<height>{{HEADER.under}}</height>
+				<texture colordiffuse="lm_background">lexmedia/white.png</texture>
+				<visible>$PARAM[visible]</visible>
+			</control>
+		</definition>
+	</include>
 	<include name="LM_HeaderShade">
 		<description>Behind the header, over content that has been scrolled beneath it: solid as far as the header goes, because a list that makes room for the player bar slides there with its edge, then fading. when: something has been scrolled there.</description>
 		<definition>

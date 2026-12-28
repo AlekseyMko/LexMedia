@@ -30,6 +30,7 @@
 				<param name="icon">Star</param>
 				<param name="label">$LOCALIZE[31945]</param>
 			</include>
+			<include content="LM_HeaderStrip"/>
 			<include>LM_Header_favourites</include>
 		</control>
 		<include content="LM_SideMenu">

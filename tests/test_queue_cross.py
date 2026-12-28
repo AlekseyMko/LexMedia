@@ -53,7 +53,7 @@ def test_a_row_draws_a_cross_left_of_its_arrows_and_never_dims_it(window, scale)
         assert {round(float(one.findtext("width")) / scale) for one in rows.find(look).iter("control") if one.get("type") == "label"} == {700}
 
 
-@pytest.mark.parametrize("place", range(8))
+@pytest.mark.parametrize("place", range(9))
 def test_the_pointer_has_a_cross_over_each_place_of_the_list(window, scale, place):
     controls = {one.get("id"): one for one in window.iter("control")}
     cross, up = controls[str(5430 + place)], controls[str(5410 + place)]
@@ -64,7 +64,7 @@ def test_the_pointer_has_a_cross_over_each_place_of_the_list(window, scale, plac
 
 
 @pytest.mark.parametrize("first, command", [(5430, "queue_remove"), (5410, "queue_move|-1"), (5420, "queue_move|1")])
-@pytest.mark.parametrize("place, selected", [(3, 3), (3, 1), (0, 7)])
+@pytest.mark.parametrize("place, selected", [(3, 3), (3, 1), (0, 7), (8, 2), (1, 8)])
 def test_one_click_or_tap_acts_on_the_row_it_hits(window, first, command, place, selected):
     """Kodi picks the actions whose conditions hold before it does the first of them."""
     button = next(one for one in window.iter("control") if one.get("id") == str(first + place))
@@ -76,4 +76,4 @@ def test_an_empty_queue_shows_no_row(window):
     """Kodi puts an entry of its own into an empty list. The list only fades, because one that hides would lose the focus."""
     rows = next(one for one in window.iter("control") if one.get("id") == "50")
     message = next(one for one in window.iter("control") if one.findtext("label") == "$LOCALIZE[31413]")
-    assert [(one.get("effect"), one.get("end"), one.get("time"), one.get("condition")) for one in rows.findall("animation")] == [("fade", "0", "0", message.findtext("visible"))]
+    assert [(one.get("effect"), one.get("end"), one.get("time"), one.get("condition")) for one in rows.findall("animation[@effect='fade']")] == [("fade", "0", "0", message.findtext("visible"))]
