@@ -142,8 +142,7 @@ def any_row(rows, condition):
 NAMES = {"shelf_height": shelf_height, "home_ways": home_ways, "HOME_WAYS": home_ways(), "ANY_CHIP": ANY_CHIP, "CHIP_ROW": CHIP_ROW, "REFRESH": REFRESH, "target": target, "part_is_there": part_is_there, "place_is_there": place_is_there, "PARTS": PARTS, "OURS": OURS, "CONTINUE_READY": CONTINUE_READY,
          "FILES": FILES, "BACKDROP_VERSION": backdrops.VERSION, "PLACES": tuple(PLACES), "USUAL": home_places.USUAL, "HOME_ROWS": ROWS, "SHELVES": tuple((word, kind, tuple(given.items())) for word, (kind, given) in SHELVES.items()), "VIDEOS": tuple(VIDEOS),
          "says": says, "stands": stands, "one_shown": one_shown, "any_shown": any_shown, "any_row": any_row, "fills": fills,
-         "HOME_ROW_GONE": " | ".join(f"[String.IsEqual(Window(home).Property(lm.home.row),{row}) + ![{part_is_there(row)}]]" for row in (*PLACES, FILES)),
-         "HOME_ROW_LOST": " | ".join(f"[String.IsEqual(Window(home).Property(lm.row),{row}) + ![{part_is_there(row)}]]" for row in ROWS),
+         "HOME_ROW_GONE": " | ".join(f"[String.IsEqual(Window(home).Property(lm.home.row),{row}) + ![{part_is_there(row)}]]" for row in (*ROWS, FILES)),
          "HOME_ROWS_LEFT": " | ".join(f"[{part_is_there(row)}]" for row in ROWS),
          "HOME_FOOTER": HOME_FOOTER, "HOME_PLAYER_OFFSET": HOME_PLAYER_OFFSET}
 

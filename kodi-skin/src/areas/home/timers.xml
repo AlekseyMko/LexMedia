@@ -25,15 +25,9 @@
 		<onstart>ClearProperty(lm.home.pick,home)</onstart>
 	</timer>
 	<timer>
-		<name>lm_home_row</name>
-		<description>Runs while a row has the focus. When the row goes, Kodi gives the focus to another row in the same picture, and to nothing when there is none</description>
-		<start>Window.IsActive(home) + !System.HasActiveModalDialog + [ [[any_row(HOME_ROWS, 'Control.HasFocus(%s)')]] ]</start>
-		<stop>!Window.IsActive(home) | [!System.HasActiveModalDialog + ![ [[any_row(HOME_ROWS, 'Control.HasFocus(%s)')]] ]]</stop>
-		<onstop condition="Window.IsActive(home) + $EXP[lm_home_row_lost]">Skin.TimerStart(lm_home_lost)</onstop>
-	</timer>
-	<timer>
 		<name>lm_home_lost</name>
-		<description>Runs while nothing has the focus because its row has gone, see lm_home_focus</description>
+		<description>Runs while nothing has the focus because its row has gone, see lm_home_focus. When a row goes, Kodi gives the focus to another row in the same picture, and to nothing when there is none. A row that went while another window was open has it no more as Home opens again</description>
+		<start>Window.IsActive(home) + !System.HasActiveModalDialog + String.IsEmpty(System.CurrentControlID) + $EXP[lm_home_row_gone]</start>
 		<stop>!Window.IsActive(home) | [!System.HasActiveModalDialog + !String.IsEmpty(System.CurrentControlID)]</stop>
 	</timer>
 	<timer>

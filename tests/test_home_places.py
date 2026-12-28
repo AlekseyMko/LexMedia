@@ -46,7 +46,7 @@ class Home(Walk):
         self.stored = (("Skin.String(density)", density), *((f"Skin.String(home_place_{at + 1})", said) for at, said in enumerate(places)))
         super().__init__(built, "Home.xml", {"lm.profile.name": "System.ProfileName", "lm.albums.listed": "1", "lm.continue.listed": "1", **dict(self.stored), **properties})
         self.words = {row: said or usual for row, said, usual in zip(PLACES, places, AS_EVER)}
-        self.timers = built_timers(built)
+        self.timers, self.runs = built_timers(built), set()
         self.has(*there).hides(*hidden)
 
     def read(self, built, file, rows):
@@ -89,10 +89,46 @@ class Home(Walk):
     def time_comes(self, name):
         """What a timer does when it starts now, and whether it does."""
         timer = self.timers[name]
-        if self.holds(timer.findtext("start")):
+        if timer.find("start") is not None and self.holds(timer.findtext("start")):
             self.run([(way.get("condition"), way.text) for way in timer.findall("onstart")])
             return True
         return False
+
+    def fact(self, fact):
+        if found := re.fullmatch(r"Skin\.TimerIsRunning\((\w+)\)", fact):
+            return found[1] in self.runs
+        return super().fact(fact)
+
+    def look(self):
+        """What Kodi does twice a second: it goes through the timers by their names, and starts or stops each."""
+        for name in sorted(name for name in self.timers if name.startswith(("lm_home_", "lm_first_"))):
+            timer = self.timers[name]
+            if name not in self.runs:
+                self.runs |= {name} if self.time_comes(name) else set()
+            elif self.holds(timer.findtext("stop")):
+                self.runs.remove(name)
+                self.run([(way.get("condition"), way.text) for way in timer.findall("onstop")])
+            for action in [action for action in self.done if action.startswith("Skin.TimerStart(")]:
+                self.done.remove(action)
+                self.runs.add(action[len("Skin.TimerStart("):-1])
+        return self
+
+    def looks(self):
+        for _ in range(4):
+            self.look()
+        return self.at
+
+    def comes_back_to(self, row):
+        """Home opens again: Kodi gives the focus back to the row that had it, or to nothing when that row cannot have it."""
+        self.properties["lm.home.row"], self.at = str(row), ""
+        if self.one(row) is not None and self.holds(self.holds_items(row)):
+            self.focus(str(row))
+        return self
+
+    def holds_items(self, row):
+        """Kodi gives no focus to a list without items, unless they are still to come."""
+        written = {101: "lm.continue"}.get(row, "lm.albums" if self.words.get(row) == "music" else None)
+        return f"!String.IsEmpty(Window(home).Property({written}))" if written else f"Integer.IsGreater(Container({row}).NumItems,0) | Container({row}).IsUpdating"
 
 
 @pytest.fixture
@@ -250,14 +286,86 @@ def test_the_stations_keep_their_address_in_a_place_that_held_an_empty_row_of_fi
     ("films and cartoons in one row", 102, (103,), "103"), ("films and cartoons in one row", 104, (101, 102), "101")])
 def test_the_focus_goes_from_a_row_that_has_gone_to_what_is_left(home, layout, gone, left, place):
     page = home(LAYOUTS[layout], there=(*left, gone)).point(gone)
-    row = page.timers["lm_home_row"]
-    lost = row.find("onstop")
-    assert page.holds(row.findtext("start")) and not page.holds(lost.get("condition"))
-    page.has(*left)
-    assert page.holds(lost.get("condition")), "the skin remembers that the row has gone"
+    assert page.looks() == str(gone)
+    page.has(*left).at = ""
+    assert page.looks() == place
+
+
+NONE_LEFT = ("", "none", "", "", "")
+OTHER = ("", "radio", "", "none", "")
+
+
+@pytest.mark.parametrize("places, hidden, row, left, place", [
+    pytest.param(AS_EVER, ("movies",), 103, (102, 104, 106), "102", id="its library is hidden"),
+    pytest.param(AS_EVER, ("movies",), 103, (101, 102, 106), "101", id="its library is hidden, there is something to continue"),
+    pytest.param(AS_EVER, ("movies",), 103, (), "141", id="its library is hidden and nothing else is there"),
+    pytest.param(AS_EVER, AS_EVER, 103, (), "141", id="every library is hidden"),
+    pytest.param(AS_EVER, ("music",), 104, (106,), "106", id="the albums are hidden"),
+    pytest.param(NONE_LEFT, (), 103, (102, 106), "102", id="nothing stands in its place any more"),
+    pytest.param(OTHER, ("radio",), 103, (102, 106), "102", id="a hidden library stands in its place now"),
+    pytest.param(OTHER, (), 103, (102, 106), "102", id="a library without titles stands in its place now"),
+    pytest.param(SECTIONS, ("movies", "cartoons"), 102, (103, 104), "103", id="both libraries of its row are hidden"),
+    pytest.param(AS_EVER, (), 103, (106,), "106", id="its last title has gone"),
+    pytest.param(AS_EVER, (), 101, (104,), "104", id="nothing is left to continue"),
+])
+@pytest.mark.parametrize("another_window", [None, "title"])
+def test_home_that_opens_without_the_row_it_was_left_on_gives_the_focus_to_what_is_left(home, places, hidden, row, left, place, another_window):
+    page = home(places, there=left, hidden=hidden, **({"lm.row": another_window} if another_window else {"lm.row": str(row)}))
+    page.properties.pop("lm.continue.listed")
+    page.comes_back_to(row)
+    assert page.at == "", "Kodi leaves the focus nowhere"
+    assert page.looks() == "", "Home has just opened, and nothing is known of its rows"
+    page.properties["lm.continue.listed"] = "1"
+    assert page.looks() == place
+
+
+def test_a_row_that_still_loads_or_is_there_keeps_the_focus_as_home_opens_again(home):
+    page = home(there=(101, 102))
+    page.facts.add("Container(103).IsUpdating")
+    assert page.comes_back_to(103).looks() == "103"
     page.at = ""
-    page.facts.add("Skin.TimerIsRunning(lm_home_lost)")
-    assert page.time_comes("lm_home_focus") and page.at == place
+    assert page.looks() == "", "the pointer stands beside a row that still loads"
+    assert page.has(101, 102, 103).looks() == "", "the pointer stands between two cards"
+
+
+def test_home_that_opens_for_the_first_time_keeps_the_focus_in_the_header_until_its_place_is_known(home):
+    page = home(there=(102,), hidden=("movies",), **{"lm.home.row": "103", "lm.row": "103"})
+    page.focus("5291")
+    assert page.at == "5291" and "lm.home.row" not in page.properties
+    page.properties.pop("lm.continue.listed")
+    assert page.looks() == "5291"
+    page.at = ""
+    page.properties["lm.continue.listed"] = "1"
+    assert page.looks() == "", "Home was not left on any row"
+
+
+@pytest.mark.parametrize("at", ["112", "116", "102", "9001"])
+def test_a_viewer_who_has_moved_or_opened_the_menu_keeps_the_focus(home, at):
+    page = home(there=(101, 102), hidden=("cartoons",) if at == "116" else ("movies",)).comes_back_to(103)
+    page.at = at
+    assert page.look().at == at and "lm_home_lost" not in page.runs
+    assert page.looks() == at
+
+
+def test_a_dialog_over_home_keeps_the_focus_and_home_gets_it_afterwards(home):
+    dialog = "System.HasActiveModalDialog"
+    page = home(there=(102,), hidden=("movies",)).comes_back_to(103)
+    page.facts.add(dialog)
+    assert page.looks() == "", "Kodi would look for the row in the dialog"
+    page.facts.discard(dialog)
+    page.look()
+    assert page.at == "" and "lm_home_lost" in page.runs
+    page.facts.add(dialog)
+    assert page.looks() == "", "it opened just before the focus moved"
+    page.facts.discard(dialog)
+    assert page.looks() == "102"
+
+
+def test_another_window_keeps_the_focus_when_a_library_is_hidden_there(home):
+    page = home(there=(102,), hidden=("movies",)).comes_back_to(103)
+    page.facts.discard("Window.IsActive(home)")
+    assert page.look().at == "" and "lm_home_lost" not in page.runs
+    assert page.looks() == ""
 
 
 @pytest.mark.parametrize("layout", LAYOUTS)

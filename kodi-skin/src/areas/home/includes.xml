@@ -50,8 +50,7 @@
 	<expression name="lm_home_files_gone">Control.HasFocus([[FILES]]) + ![$EXP[lm_home_empty]]<repeat row="PLACES"> + ![$EXP[lm_shown_[[row]]] + Container([[row]]).IsUpdating]</repeat></expression>
 	<expression name="lm_home_focus_gone">[!Player.HasAudio + [Control.HasFocus(8000) | Control.HasFocus(8001) | Control.HasFocus(8002) | Control.HasFocus(8003)]] | [Control.HasFocus(101) + String.IsEmpty(Window(home).Property(lm.continue)) + !Integer.IsGreater(Container(101).NumItems,0) + !Container(101).IsUpdating] | [$EXP[lm_home_files_gone]]</expression>
 	<expression name="lm_home_row_gone">!String.IsEmpty(Window(home).Property(lm.continue.listed)) + [ [[HOME_ROW_GONE]] ]</expression>
-	<expression name="lm_home_row_lost">!String.IsEmpty(Window(home).Property(lm.continue.listed)) + [ [[HOME_ROW_LOST]] ]</expression>
-	<expression name="lm_home_after_loss">Skin.TimerIsRunning(lm_home_lost) + String.IsEmpty(System.CurrentControlID) + [ [[HOME_ROWS_LEFT]] | [$EXP[lm_home_empty] + Control.IsVisible(140)] ]</expression>
+	<expression name="lm_home_after_loss">Skin.TimerIsRunning(lm_home_lost) + !System.HasActiveModalDialog + String.IsEmpty(System.CurrentControlID) + [ [[HOME_ROWS_LEFT]] | [$EXP[lm_home_empty] + Control.IsVisible(140)] ]</expression>
 	<variable name="LM_HomeNearest">
 		<description>Where the focus goes from a row, a bar or a button that has gone.</description>
 		<value condition="$EXP[lm_home_after_loss] + [[part_is_there(101)]]">101,0,absolute</value>
