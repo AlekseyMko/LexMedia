@@ -222,73 +222,49 @@ def test_station_and_plugin_pages_restore_as_before(music_area, monkeypatch, own
     assert builtins == [f'ActivateWindow(Music,"{path}",return)']
 
 
-ARTISTS, FOLDERS = "plugin://script.lexmedia/albums?group=artists", "plugin://script.lexmedia/albums"
-MODAL, IN_MUSIC, SCANS = "System.HasActiveModalDialog", "Window.IsActive(music)", "Library.IsScanningMusic"
-
-
-@pytest.fixture
-def scanned_music(music_area, monkeypatch):
-    """`steps`: what holds after each wait, the last of them from then on. `done`: the scans and what Kodi is asked for, with the number of waits before it."""
+@pytest.mark.parametrize("already_scanning,navigate_away",[(False, False), (True, False), (False, True)])
+def test_music_refresh_scans_configured_root_and_refreshes_only_the_same_tagged_page(music_area, monkeypatch, already_scanning, navigate_away):
     area, _ = music_area
-    state = SimpleNamespace(area=area, done=[], steps=[{IN_MUSIC}], waits=0, ends_at=None, roots=(), starts="OK")
-
-    def wait(seconds):
-        state.waits += 1
-        state.steps[1:] and state.steps.pop(0)
-        return state.waits == state.ends_at
+    path = "plugin://script.lexmedia/albums?group=artists"
+    state = {"scanning": already_scanning, "path": path}
+    calls = []
 
     def call(method, params):
-        state.done.append((params.get("directory"), state.waits))
-        return state.starts
+        calls.append((method, params))
+        assert method == "AudioLibrary.Scan"
+        state["scanning"] = True
+        return "OK"
 
-    labels = {"Container.FolderPath": ARTISTS, "Skin.String(music_root)": "/my/music"}
-    monkeypatch.setattr(area, "label", lambda name: labels.get(name, ""))
-    monkeypatch.setattr(area.library_folders, "selected", lambda name: state.roots)
+    def builtin(command, *_):
+        assert not state["scanning"]
+        calls.append((command, {}))
+
     monkeypatch.setattr(area.kodi, "call", call)
-    monkeypatch.setattr(area.xbmc, "Monitor", lambda: SimpleNamespace(waitForAbort=wait))
-    monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda condition: condition in state.steps[0])
-    monkeypatch.setattr(area.xbmc, "executebuiltin", lambda command, *_: state.done.append((command, state.waits)))
-    return state
+    monkeypatch.setattr(area, "label", lambda name: state["path"] if name == "Container.FolderPath" else "/my/music" if name == "Skin.String(music_root)" else "")
+    monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda condition: state["scanning"] if condition == "Library.IsScanningMusic" else condition == "Window.IsActive(music)")
+    monkeypatch.setattr(area.xbmc, "executebuiltin", builtin)
+    area.refresh()
+    expected = [] if already_scanning else [("AudioLibrary.Scan", {"directory": "/my/music/", "showdialogs": False})]
+    assert calls == expected
+    state["scanning"] = False
+    if navigate_away:
+        state["path"] = "/fixtures/Music/Classic Rock/"
+    area.music_scanned()
+    area.music_scanned()
+    if not navigate_away:
+        expected.append(("Container.Refresh", {}))
+    assert calls == expected
 
 
-@pytest.mark.parametrize("already", [False, True])
-def test_music_refresh_asks_for_a_scan_and_not_for_the_list(scanned_music, already):
-    """Kodi loads the open list itself at the end of a scan. Another load of it meanwhile leaves it empty or ends Kodi."""
-    if already:
-        scanned_music.steps = [{IN_MUSIC, SCANS}]
-    scanned_music.area.refresh()
-    assert scanned_music.done == ([] if already else [("/my/music/", 0)])
-
-
-@pytest.mark.parametrize("roots", [(), ("/gone/", "/away/")])
-def test_music_refresh_without_a_scan_loads_the_list_at_once(scanned_music, roots):
-    scanned_music.roots, scanned_music.starts = roots, {}
-    scanned_music.area.refresh()
-    assert scanned_music.done[-1] == ("Container.Refresh", 0)
-
-
-def test_the_open_list_is_loaded_once_more_when_kodi_is_done_with_it(scanned_music):
-    """Kodi loads it twice at the end of a scan, one within the other, and what is left of the two may be nothing. While it loads for long its busy circle is modal."""
-    scanned_music.steps = [{IN_MUSIC}, {IN_MUSIC, MODAL}, {IN_MUSIC, MODAL}, {IN_MUSIC}]
-    assert not scanned_music.area.music_scanned()
-    assert scanned_music.done == [("Container.Refresh", 3)]
-
-
-def test_the_open_list_is_not_loaded_between_two_chosen_folders(scanned_music):
-    scanned_music.roots = ("/first/", "/second/")
-    scanned_music.area.refresh()
-    assert scanned_music.area.music_scanned() and scanned_music.done == [("/first/", 0), ("/second/", 0)]
-    scanned_music.area.music_scanned()
-    assert [what for what, _ in scanned_music.done] == ["/first/", "/second/", "Container.Refresh"]
-
-
-@pytest.mark.parametrize("steps, ends_at", [([set()], None), ([{IN_MUSIC}, set()], None), ([{IN_MUSIC}, {IN_MUSIC, MODAL}, {MODAL}, set()], None), ([{IN_MUSIC}], 1), ([{IN_MUSIC, MODAL}], 5),
-                                            ([{IN_MUSIC}, {IN_MUSIC, SCANS}], None), ([{IN_MUSIC}, {IN_MUSIC, MODAL}, {IN_MUSIC, SCANS}], None)],
-                         ids=["elsewhere", "left at once", "left from a menu", "Kodi ends", "Kodi ends under a menu", "another scan", "another scan after a load"])
-def test_no_list_is_loaded_when_music_is_left_or_kodi_ends_or_scans_again(scanned_music, steps, ends_at):
-    scanned_music.steps, scanned_music.ends_at = steps, ends_at
-    assert not scanned_music.area.music_scanned()
-    assert not scanned_music.done and scanned_music.waits <= (ends_at or 100)
+def test_folder_refresh_scans_and_refreshes_the_list_at_once(music_area, monkeypatch):
+    area, _ = music_area
+    calls = []
+    labels = {"Container.FolderPath": area.music.ALBUMS, "Skin.String(music_root)": "/my/music"}
+    monkeypatch.setattr(area, "label", lambda name: labels[name])
+    monkeypatch.setattr(area.kodi, "call", lambda method, params: calls.append((method, params)) or "OK")
+    monkeypatch.setattr(area.xbmc, "executebuiltin", lambda command, *_: calls.append((command, {})))
+    area.refresh()
+    assert calls == [("AudioLibrary.Scan", {"directory": "/my/music/", "showdialogs": False}), ("Container.Refresh", {})]
 
 
 def test_listener_dispatches_music_scan_finished(music_area, monkeypatch):

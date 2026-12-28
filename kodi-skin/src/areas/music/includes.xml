@@ -679,7 +679,7 @@
 		</definition>
 	</include>
 	<expression name="lm_album_page">![$EXP[lm_collection]] + !String.IsEmpty(Window(home).Property(lm.page.artist))</expression>
-	<expression name="lm_page_down">String.IsEmpty(Window(home).Property(lm.starting)) + [Integer.IsGreater(Container(51).CurrentItem,[[ROWS_BEFORE]]) | Integer.IsGreater(Container(51).Position,[[ROWS_BEFORE - 1]])] + !ControlGroup(5200).HasFocus + ![Control.HasFocus(9980) + !$EXP[lm_pointer]] + ![$EXP[lm_tracks_root] + [ControlGroup(519).HasFocus | Control.HasFocus(514) | Control.HasFocus(518) | Control.HasFocus(515)]]</expression>
+	<expression name="lm_page_down">String.IsEmpty(Window(home).Property(lm.starting)) + [Integer.IsGreater(Container(51).CurrentItem,[[ROWS_BEFORE]]) | Integer.IsGreater(Container(51).Position,[[ROWS_BEFORE - 1]])] + !ControlGroup(5200).HasFocus + ![Control.HasFocus(9980) + !$EXP[lm_pointer]] + ![$EXP[lm_tracks_root] + [ControlGroup(519).HasFocus | Control.HasFocus(514) | Control.HasFocus(515)]]</expression>
 
 	<include name="LM_MusicHead">
 		<control type="group">

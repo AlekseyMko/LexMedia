@@ -35,7 +35,7 @@ def test_default_music_and_radio_preserve_kodi_sources_and_radio_subfolders(musi
     assert area.station_roots() == ("/music-one/Radio/", "smb://nas/music/Radio/")
 
 
-def test_refresh_scans_each_selected_music_folder(music_area, monkeypatch):
+def test_refresh_scans_each_selected_music_folder_before_refreshing_tagged_page(music_area, monkeypatch):
     area, _ = music_area
     roots = ("/music/chosen/", "smb://nas/music/")
     path = area.tag_music.address("artists")
@@ -53,15 +53,15 @@ def test_refresh_scans_each_selected_music_folder(music_area, monkeypatch):
     monkeypatch.setattr(area.kodi, "call", call)
     monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda condition: scanning[0] if condition == "Library.IsScanningMusic" else condition == "Window.IsActive(music)")
     monkeypatch.setattr(area.xbmc, "executebuiltin", lambda command, *_: builtins.append(command))
-    monkeypatch.setattr(area.xbmc, "Monitor", lambda: SimpleNamespace(waitForAbort=lambda seconds: False))
     area.refresh()
     assert scans == [{"directory": roots[0], "showdialogs": False}]
     scanning[0] = False
-    assert area.music_scanned()
+    area.music_scanned()
     assert scans == [{"directory": root, "showdialogs": False} for root in roots]
     assert builtins == []
     scanning[0] = False
-    assert not area.music_scanned() and builtins == ["Container.Refresh"]
+    area.music_scanned()
+    assert builtins == ["Container.Refresh"]
 
 
 def test_refresh_does_not_scan_newly_selected_roots_during_an_existing_scan(music_area, monkeypatch):
