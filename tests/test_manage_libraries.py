@@ -1060,7 +1060,7 @@ def test_with_all_places_taken_add_library_is_dimmed_and_says_so(page):
     walk = page(own=FULL)
     assert not walk.can_focus(walk.one(ADD)) and len(walk.names()) == 12
     texts = [walk.value(one.findtext("label")) for one in walk.parents[walk.one(ADD)].findall("control[@type='label']") if walk.shown(one)]
-    assert [all_strings()[text[10:-1]]["en"] for text in texts] == ["Add library", "8 is the most"]
+    assert [all_strings()[text[10:-1]]["en"] for text in texts] == ["Add library", "Up to 8 can be added"]
     from lexmedia import libraries
     assert len(libraries.SLOTS) == 8
     walk.point(row(11))
@@ -1081,7 +1081,7 @@ def test_a_library_is_deleted_only_after_a_yes(page):
     walk.answers = [False, True]
     walk.click().focus(DELETE)
     walk.click()
-    assert walk.asked == [("Удалить медиатеку?", "Медиатека «Для вечера» исчезнет, её названия вернутся в «Сериалы». Файлы и теги не изменятся.", "222", "117")]
+    assert walk.asked == [("Удалить медиатеку?", "Всё из медиатеки «Для вечера» снова появится в «Сериалы». Файлы, теги и жанры не изменятся.", "222", "117")]
     assert len(walk.own) == 2 and walk.at == DELETE
     walk.click()
     assert [*walk.own] == ["own1"] and walk.at == row(4) and walk.properties["lm.settings.at"] == "1" and walk.beside()[0][0] == CHOICE and walk.refused == []
