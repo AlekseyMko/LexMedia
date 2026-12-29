@@ -310,10 +310,11 @@ def test_the_page_says_so_when_every_library_of_videos_is_hidden(skin_built, sta
 
 # an empty library
 
-NOTHING, NO_TAG, NO_FOLDER, ELSEWHERE = (f"$LOCALIZE[{number}]" for number in (31231, 31237, 31238, 31239))
+NOTHING, NO_TAG, NO_FOLDER, ELSEWHERE, NO_GENRE = (f"$LOCALIZE[{number}]" for number in (31231, 31237, 31238, 31239, 31243))
 
 
 @pytest.mark.parametrize("own, held, name, text", [
+    ((("movies", "genres", "Animation"),), (), "own1", NO_GENRE), ((("shows", "genres", "Animation"),), ("own1",), "shows", ELSEWHERE),
     ((), ("shows",), "", NOTHING), ((), (), "shows", NOTHING), ((KIDS, ANIME), (), "own1", NO_TAG), ((KIDS, ANIME), (), "own2", NO_FOLDER), ((KIDS, ANIME), ("own1",), "", ELSEWHERE),
     ((KIDS, ANIME), ("own2",), "", NOTHING), ((KIDS, ANIME), ("own2",), "shows", ELSEWHERE), ((KIDS, ANIME), ("own1",), "shows", NOTHING),
     ((KIDS, ANIME), (), "movies", NOTHING)])

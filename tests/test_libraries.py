@@ -17,6 +17,7 @@ HIDE = {"movies": "hide_movies", "music": "hide_music", "radio": "hide_radio", "
 MENU = ("no_menu_libraries", "menu_favourites", "no_menu_live_tv")
 ORDERS = ["", "junk", *("".join(order) for order in permutations("1234"))]
 NAMES = ["Für Kinder", "Kids, Fun (2)", "1984", "[B]Bold[/B]", "a]b[c", "🎬 Kino", "Мультфильмы", 'say "hi"', "back\\slash\\", "x" * 3000]
+GENRES = ["Animation", "Kids", "мультфильм", "Sci-Fi & Fantasy", "Drama", "Cartoons", "War"]
 
 
 def subsets(of):
@@ -191,7 +192,7 @@ def test_own_ones_that_the_order_does_not_know_stand_behind_the_built_in_one_of_
 
 def anything(random, depth=0):
     """A value of any kind, often one that a state could hold."""
-    known = [*USUAL, *libraries.SLOTS, "own9", "podcasts", "kind", "by", "values", "name", "tags", "folders", "/films/", "smb://user:secret@nas/x/", "", None, 1, True]
+    known = [*USUAL, *libraries.SLOTS, "own9", "podcasts", "kind", "by", "values", "name", "genres", "tags", "folders", "/films/", "smb://user:secret@nas/x/", "", None, 1, True]
     if depth > 3 or random.random() < .5:
         return random.choice(known)
     many = random.randrange(6)
@@ -206,12 +207,12 @@ def a_state(random):
     for _ in range(random.randrange(25)):
         name, own = random.choice(state["order"]), random.choice([None, *state["own"]])
         values = random.sample(["/films/", "/films/kids/", "/kids/"], 2) if own and state["own"][own]["by"] == "folders" else random.sample(NAMES, 2)
-        by = random.choice(["tags", "folders"])
+        by = random.choice(["genres", "tags", "folders"])
         state = random.choice([
             lambda: libraries.move(name, state, random.choice([-1, 1])) if libraries.kind(name, state) else state,
             lambda: libraries.move_entry(name, state, random.choice([-1, 1])) if name not in state["hidden"] else state,
             lambda: libraries.set_hidden(name, state, random.random() < .6), lambda: libraries.set_in_menu(name, state, random.random() < .5),
-            lambda: libraries.add(random.choice(["movies", "shows"]), by, random.choice(NAMES) if by == "tags" else "/films/kids/", state),
+            lambda: libraries.add(random.choice(["movies", "shows"]), by, "/films/kids/" if by == "folders" else random.choice(NAMES), state),
             lambda: libraries.set_values(own, state, values) if own else state, lambda: libraries.rename(own, state, random.choice(["", *NAMES])) if own else state,
             lambda: libraries.delete(own, state) if own else state])()
     return state
@@ -229,7 +230,7 @@ def test_anything_becomes_a_sound_state_and_a_sound_one_stays():
         assert sorted(libraries.listed({**state, "hidden": []})) == sorted([*USUAL, *state["own"]]), found
         assert len({*state["order"]}) == len(state["order"]) and not {*libraries.SLOTS} - {*state["own"], *state.get("aside", {})} & {*state["order"], *state["hidden"], *state["no_menu"]}
         assert {*state["hidden"]} & {*USUAL} <= {*libraries.in_order(state)}
-        assert all(one["values"] and one["kind"] in ("movies", "shows") and one["by"] in ("tags", "folders") and isinstance(one["name"], str) for one in state["own"].values())
+        assert all(one["values"] and one["kind"] in ("movies", "shows") and one["by"] in ("genres", "tags", "folders") and isinstance(one["name"], str) for one in state["own"].values())
         assert libraries.sound(state) == state == libraries.sound(json.loads(json.dumps(state)))
 
 
@@ -260,7 +261,8 @@ def test_libraries_stands_in_for_all_of_them_and_they_come_back_as_they_were():
 
 
 @pytest.mark.parametrize(("by", "values", "name"), [
-    ("tags", ["Anime"], "Anime"), ("tags", ["Anime", "Kids"], "Anime, Kids"), ("folders", ["/usb/Für Kinder/"], "Für Kinder"), ("folders", ["smb://nas/a/", "/b/c/"], "a, c")])
+    ("tags", ["Anime"], "Anime"), ("tags", ["based on novel or book", "Kids"], "Based on novel or book, Kids"), ("genres", ["мультфильм", "семейный"], "Мультфильм, семейный"), ("genres", ["3D"], "3D"),
+    ("folders", ["/usb/Für Kinder/"], "Für Kinder"), ("folders", ["smb://nas/a/", "/b/c/"], "a, c")])
 def test_a_library_is_named_by_the_viewer_or_after_what_it_holds(by, values, name):
     state = with_own(("shows", by, values))
     assert libraries.name_of("own1", state) == name
@@ -351,17 +353,27 @@ def test_the_rules_of_an_own_library_and_of_the_built_in_one_beside_it():
     assert libraries.rules("shows", state, {}) == category_paths.excluded(["/anime/"])[0]
 
 
+def test_a_library_of_genres_holds_what_has_one_of_them_and_takes_it_out_of_the_built_in_one():
+    """Kodi asks "is" for any of the values and "isnot" for none of them, and an episode for the genres of its show."""
+    state = with_own(("shows", "genres", ["Animation", "Family"]))
+    assert libraries.rules("own1", state, {}) == {"field": "genre", "operator": "is", "value": ["Animation", "Family"]}
+    assert libraries.rules("shows", state, {}) == {"field": "genre", "operator": "isnot", "value": ["Animation", "Family"]}
+    for genres, where in ((["Drama", "Family"], "own1"), (["Animation", "Family"], "own1"), (["Drama"], "shows"), ([], "shows")):
+        assert [name for name in ("shows", "own1") if holds(libraries.rules(name, state, {}), {"path": "/", "tags": ["Animation"], "genres": genres})] == [where]
+
+
 def titles(random):
     folders = [*ROOTS, "/other/", "/films/kids2/", "/films/Ünder, Süß [x]/", "D:\\Videos2\\"]
-    return [{"path": random.choice(folders) + random.choice(["", "1984/", "Ä/"]), "tags": random.sample(["Cartoons", "Kids", *NAMES[:8]], random.randrange(4))} for _ in range(40)]
+    return [{"path": random.choice(folders) + random.choice(["", "1984/", "Ä/"]), "tags": random.sample(["Cartoons", "Kids", *NAMES[:8]], random.randrange(4)),
+             "genres": random.sample(GENRES, random.randrange(4))} for _ in range(40)]
 
 
 def some_libraries(random):
     kind = random.choice(["movies", "shows"])
     state = usual()
     for _ in range(random.randrange(1, 6)):
-        by = random.choice(["tags", "folders"])
-        values = random.sample(["Cartoons", "Kids", *NAMES[:8]] if by == "tags" else ROOTS, random.randrange(1, 4))
+        by = random.choice(["genres", "tags", "folders"])
+        values = random.sample({"genres": GENRES, "tags": ["Cartoons", "Kids", *NAMES[:8]], "folders": ROOTS}[by], random.randrange(1, 4))
         state = with_own((random.choice([kind, kind, "movies", "shows"]), by, values), state=state)
     return kind, state
 
@@ -486,7 +498,7 @@ def test_places_have_no_gaps_and_an_own_library_brings_its_name():
 
 @pytest.mark.parametrize("name", NAMES)
 def test_a_rule_with_any_name_has_nothing_that_ends_an_address_or_a_command(name):
-    for by, value in (("tags", name), ("folders", f"/films/{name}/")):
+    for by, value in (("genres", name), ("tags", name), ("folders", f"/films/{name}/")):
         state = with_own(("movies", by, [value]))
         for slot in ("own1", "movies"):
             text = libraries.printed(state, {})[f"rule_{slot}"]

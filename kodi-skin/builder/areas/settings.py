@@ -419,6 +419,7 @@ OPENER = "lm.settings.opener"  # the control that leads to the form
 OF_LIBRARY = "$VAR[LM_Chosen_id]"
 HAS_ROOM = "String.IsEmpty(Window(home).Property(lm.libs.full))"
 NOT_MADE = "String.IsEmpty(Window(home).Property(lm.form.slot))"
+MADE_OF = {"genres": (135, "TheaterComedy"), "tags": (31297, "Label"), "folders": (31227, "Folder")}  # what an own library can be made of: its name and its icon
 
 
 def of_library(place, field):
@@ -442,7 +443,7 @@ def stands_open(place):
 def chosen_expressions():
     """lm_chosen_BY: what the library on the page beside the list is made of. lm_chosen_hidden: whether it is hidden."""
     out = ""
-    for name, when in (*((by, f"String.IsEqual(%s,{by})") for by in ("tags", "folders", "built_in")), ("hidden", "!String.IsEmpty(%s)")):
+    for name, when in (*((by, f"String.IsEqual(%s,{by})") for by in (*MADE_OF, "built_in")), ("hidden", "!String.IsEmpty(%s)")):
         places = " | ".join(f"[{chosen(place)} + {when % of_library(place, 'hidden' if name == 'hidden' else 'by')}]" for place in range(libraries.VISIBLE))
         out += f'\t<expression name="lm_chosen_{name}">{places}</expression>\n'
     return out
@@ -460,30 +461,30 @@ def form_opens(opener, *slot):
 def library_page_rows():
     """Of an own library, and what a built-in one has of it. kept: only the group around a row hides with it, for Kodi refuses the focus to a control that was hidden in
     the last picture, and a click on another library leads to a row that was."""
-    tags, folders, first = "$EXP[lm_chosen_tags]", "$EXP[lm_chosen_folders]", first_control("library_page")
-    rows = [{"id": "own_name", "label": "$LOCALIZE[31986]", "icon": "edit", "shape": "text", "value": "$VAR[LM_Chosen_name]", "visible": f"{tags} | {folders}", "click": f"LexMedia(library_name,{OF_LIBRARY})"},
-            {"id": "own_tags", "label": "$LOCALIZE[31297]", "icon": "label", "shape": "choice", "value": "$VAR[LM_Chosen_holds]", "visible": tags, "click": form_opens(first + 1, OF_LIBRARY), "deeper": True},
-            {"id": "own_folders", "label": "$LOCALIZE[31227]", "icon": "folder", "shape": "choice", "value": "$VAR[LM_Chosen_holds]", "visible": folders, "click": form_opens(first + 2, OF_LIBRARY), "deeper": True},
-            {"id": "folders", "label": "$LOCALIZE[31227]", "icon": "folder", "shape": "text", "value": "$VAR[LM_Chosen_holds]", "visible": "$EXP[lm_chosen_built_in]", "click": f"LexMedia(library_folders,{OF_LIBRARY})"},
+    is_own, holds = " | ".join(f"$EXP[lm_chosen_{by}]" for by in MADE_OF), "$VAR[LM_Chosen_holds]"
+    rows = [{"id": "own_name", "label": "$LOCALIZE[31986]", "icon": "edit", "shape": "text", "value": "$VAR[LM_Chosen_name]", "visible": is_own, "click": f"LexMedia(library_name,{OF_LIBRARY})"},
+            *({"id": f"own_{by}", "label": f"$LOCALIZE[{words}]", "icon_picture": f"lexmedia/icons/{icon}.png", "shape": "choice", "value": holds, "visible": f"$EXP[lm_chosen_{by}]",
+               "click": form_opens(control, OF_LIBRARY), "deeper": True} for control, (by, (words, icon)) in enumerate(MADE_OF.items(), first_control("library_page") + 1)),
+            {"id": "folders", "label": "$LOCALIZE[31227]", "icon": "folder", "shape": "text", "value": holds, "visible": "$EXP[lm_chosen_built_in]", "click": f"LexMedia(library_folders,{OF_LIBRARY})"},
             {"id": "library_shown", "title": own("shown"), "icon": "visibility", "shape": "switch", "state": "![$EXP[lm_chosen_hidden]]", "click": f"LexMedia(library_shown,{OF_LIBRARY})"},
-            {"id": "own_delete", "label": "$LOCALIZE[31983]", "icon": "delete", "shape": "action", "section": 2, "visible": f"{tags} | {folders}", "click": f"LexMedia(library_delete,{OF_LIBRARY})"}]
+            {"id": "own_delete", "label": "$LOCALIZE[31983]", "icon": "delete", "shape": "action", "section": 2, "visible": is_own, "click": f"LexMedia(library_delete,{OF_LIBRARY})"}]
     return [{"section": 1, "room": 300, "kept": True} | row for row in rows]
 
 
 def landing(place):
     """OK on a library: to the first row of its page."""
     first, by = first_control("library_page"), of_library(place, "by")
-    return [f"SetProperty(lm.settings.library,{libraries.ROW + place},home)", way_to(2), (f"String.IsEqual({by},tags) | String.IsEqual({by},folders)", f"SetFocus({first})"),
-            (f"String.IsEqual({by},built_in)", f"SetFocus({first + 3})"), (f"String.IsEmpty({by})", f"SetFocus({first + 4})")]
+    return [f"SetProperty(lm.settings.library,{libraries.ROW + place},home)", way_to(2), (" | ".join(f"String.IsEqual({by},{one})" for one in MADE_OF), f"SetFocus({first})"),
+            (f"String.IsEqual({by},built_in)", f"SetFocus({first + 4})"), (f"String.IsEmpty({by})", f"SetFocus({first + 5})")]
 
 
 def library_form_rows():
     def choice(what, value, label, icon):
         return {"id": f"form_{value}", "label": f"$LOCALIZE[{label}]", "icon_picture": f"lexmedia/icons/{icon}.png", "shape": "radio", "enabled": NOT_MADE,
                 "state": f"String.IsEqual(Window(home).Property(lm.form.{what}),{value})", "click": f"LexMedia(library_set,{what},{value})"}
-    return [*({"section": 1, "heading": "$LOCALIZE[31984]"} | choice("kind", kind, home_places.NAMES[kind], libraries.ICONS[kind]) for kind in libraries.WITH_RULES),
-            {"section": 2, "heading": "$LOCALIZE[31985]"} | choice("by", "tags", 31297, "Label"),
-            {"section": 2, "down": libraries.TICKS} | choice("by", "folders", 31227, "Folder")]
+    rows = [*({"section": 1, "heading": "$LOCALIZE[31984]"} | choice("kind", kind, home_places.NAMES[kind], libraries.ICONS[kind]) for kind in libraries.WITH_RULES),
+            *({"section": 2, "heading": "$LOCALIZE[31985]"} | choice("by", by, *of) for by, of in MADE_OF.items())]
+    return [*rows[:-1], rows[-1] | {"down": libraries.TICKS}]
 
 
 def library_rows():
@@ -1360,9 +1361,10 @@ def page_xml(page):
     return group_xml(whole) if page == "hub" else column_xml(page, level_of(page), 50, whole)
 
 
-TICK_ROWS = 6  # as many as fit below the choices of the form
+TICK_ROWS = 5  # as many as fit below the choices of the form
 TICK_TOP = 720 + GAP - TICK_ROWS * (ROW + GAP)
 TICKS_CLEAR = (720 - MINI_HEIGHT - TICK_TOP + GAP) // (ROW + GAP)  # as many of them end above the player bar
+COUNT_WIDTH = 48  # five digits
 
 
 def above_the_bar():
@@ -1373,23 +1375,24 @@ def above_the_bar():
 
 
 def ticks_xml(choices):
-    """The tags or the folders of the form. Which of them are ticked the helper says in one property of Home, for the conditions of a row look there in every picture and
+    """The genres, tags or folders of the form. Which of them are ticked the helper says in one property of Home, for the conditions of a row look there in every picture and
     at the properties of its item only once a second. No text of a row may come from Home: Kodi keeps it until the item changes."""
     rows, focus, stamp = libraries.TICKS, f"Control.HasFocus({libraries.TICKS})", "ListItem.Property(stamp)"
     detail, shape = "ListItem.Property(detail)", "ListItem.Property(shape)"
     ticked = f"[!String.IsEmpty({stamp}) + String.Contains(Window(home).Property(lm.ticks),{stamp})]"
     leaves, stays = f"!{ticked} + !String.IsEmpty({detail})", f"{ticked} + !String.IsEmpty(Window(home).Property(lm.ticks.last))"
-    other = f"String.IsEqual({shape},other)"
+    other, count_left = f"String.IsEqual({shape},other)", SIGN_LEFT - 12 - COUNT_WIDTH
 
     def line(text, ink, when):
-        return label(TITLE, 30, SIGN_LEFT - TITLE - 12, 20, "lm_caption", ink, text, extra=f"<visible>{escape(when)}</visible>\n")
+        return label(TITLE, 30, count_left - TITLE - 8, 20, "lm_caption", ink, text, extra=f"<visible>{escape(when)}</visible>\n")
 
     def look(ink, muted, fill, when):
         signs = {"dialogs/tick_on": ticked, "dialogs/tick_off": f"!{ticked} + !{other} + String.IsEmpty(ListItem.Property(turn))"}
         return group_xml(f"<visible>{when}</visible>\n", image(0, 0, WIDTH, ROW, tex("st_row_mid"), fill, f"String.IsEmpty({shape})", border=20), image(0, 0, WIDTH, ROW, tex("st_row_last"), fill, other, border=20),
                          image(0, 0, WIDTH, ROW, f"$INFO[{shape},lexmedia/xml/st_row_,.png]", fill, f"!String.IsEmpty({shape}) + !{other}", border=20),
-                         label(TITLE, 0, SIGN_LEFT - TITLE - 12, ROW, "lm_body", ink, "$INFO[ListItem.Label]", extra=lifted(f"[{leaves}] | [{stays}]")),
+                         label(TITLE, 0, count_left - TITLE - 8, ROW, "lm_body", ink, "$INFO[ListItem.Label]", extra=lifted(f"[{leaves}] | [{stays}]")),
                          line(f"$INFO[{detail}]", muted, leaves), line("$LOCALIZE[31988]", muted, stays),
+                         label(count_left, 0, COUNT_WIDTH, ROW, "lm_caption", muted, "$INFO[ListItem.Property(count)]", align="right"),
                          *(image(SIGN_LEFT, (ROW - SIGN) / 2, SIGN, SIGN, tex(name), ink, shown) for name, shown in signs.items()),
                          image(SIGN_LEFT, (ROW - SIGN) / 2, SIGN, SIGN, "lexmedia/icons/Add.png", ink, other))
 
@@ -1398,12 +1401,12 @@ def ticks_xml(choices):
     keys = (actions_xml("onup", [way_to(level_of("library_form"))]) + ways("onup", choices, len(choices), -1, ARROW) + '<include content="LM_DownToMiniPlayer"/>\n<ondown>noop</ondown>\n'
             + up_a_level("library_form") + "<onright>noop</onright>\n" + entered("library_form", "", rows))
     heads = "".join(label(16, TICK_TOP - HEAD_GAP - HEAD_LINE, WIDTH - 16, HEAD_LINE, "lm_set_head", "lm_textMuted", f"$LOCALIZE[{words}]",
-                          extra=f"<visible>String.IsEqual(Window(home).Property(lm.form.by),{by})</visible>\n") for by, words in (("tags", 31297), ("folders", 31227)))
+                          extra=f"<visible>String.IsEqual(Window(home).Property(lm.form.by),{by})</visible>\n") for by, (words, _) in MADE_OF.items())
     return (heads + label(16, TICK_TOP, WIDTH - 32, ROW, "lm_body", "lm_textMuted", "$INFO[Window(home).Property(lm.form.nothing)]")
             + f'<control type="list" id="{rows}">\n<top>{units(TICK_TOP)}</top>\n<width>{units(WIDTH)}</width>\n<height>{units(TICK_ROWS * (ROW + GAP))}</height>\n<orientation>vertical</orientation>\n'
               f'<visible>!String.IsEmpty(Window(home).Property(lm.tick.0.name))</visible>\n<scrolltime tween="cubic" easing="out">{SCROLL_MS}</scrolltime>\n{keys}'
               f"<itemlayout {size}>\n{plain('true')}</itemlayout>\n<focusedlayout {size}>\n{plain(f'!{focus}')}{picked(focus)}</focusedlayout>\n"
-              f'<content>\n{paged_items(rows, "tick", ("detail", "shape"), "library_tick")}</content>\n</control>\n')
+              f'<content>\n{paged_items(rows, "tick", ("detail", "count", "shape"), "library_tick")}</content>\n</control>\n')
 
 
 def text_xml(name, level, text):

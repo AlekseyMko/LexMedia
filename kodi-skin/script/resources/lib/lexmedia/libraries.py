@@ -14,7 +14,9 @@ ICONS = {JOINED: "VideoLibrary", "movies": "Movie", "music": "MusicNote", "radio
 HIDES = {"movies": "hide_movies", "music": "hide_music", "radio": "hide_radio", "shows": "hide_series"}
 SWITCHES = (*HIDES.values(), "no_menu_libraries", "menu_favourites", "no_menu_live_tv")
 WITH_RULES = ("movies", "shows")
-# Controls of the page Manage libraries: the first library, the first row of the form, its list of tags or folders, what has the focus until that is written, "Add library".
+FIELDS = {"genres": "genre", "tags": "tag"}  # what an own library can be made of beside folders, as Kodi's rules and titles name it
+BY = (*FIELDS, "folders")
+# Controls of the page Manage libraries: the first library, the first row of the form, its list of ticks, what has the focus until that is written, "Add library".
 ROW, FORM, TICKS, WAITS = 5401, 6011, 5460, 5461
 ADD = ROW + VISIBLE
 
@@ -30,7 +32,7 @@ def sound_own(found):
     for slot, one in found.items():
         if not isinstance(one, dict):
             continue
-        if slot not in SLOTS or one.get("kind") not in WITH_RULES or one.get("by") not in ("tags", "folders"):
+        if slot not in SLOTS or one.get("kind") not in WITH_RULES or one.get("by") not in BY:
             aside[slot] = one
             continue
         values, name = sound_values(one["by"], one.get("values")), one.get("name")
@@ -124,14 +126,15 @@ def menu(state):
 
 
 def said(by, values):
-    """The tags or the folders in words."""
-    return ", ".join(values if by == "tags" else [music.path_title(path) or path for path in values])
+    """The genres, the tags or the folders in words."""
+    return ", ".join(values if by in FIELDS else [music.path_title(path) or path for path in values])
 
 
 def name_of(slot, state):
-    """The name of an own library: the one it was given, else what it holds."""
+    """The name of an own library: the one it was given, else what it holds. Many scrapers write genres and tags in small letters."""
     one = state["own"][slot]
-    return one["name"] or said(one["by"], one["values"])
+    holds = said(one["by"], one["values"])
+    return one["name"] or (holds[0].upper() + holds[1:] if one["by"] in FIELDS else holds)
 
 
 def free_slot(state):
@@ -207,16 +210,17 @@ def delete(slot, state):
     return sound({**state, "own": {other: one for other, one in state["own"].items() if other != slot}})
 
 
-def tags(operator, one):
-    return {"field": "tag", "operator": operator, "value": one["values"]}
+def written_in(operator, one):
+    """Kodi takes "is" for any of the values and "isnot" for none of them, and asks for those of the show at an episode."""
+    return {"field": FIELDS[one["by"]], "operator": operator, "value": one["values"]}
 
 
 def inside(one):
-    return tags("is", one) if one["by"] == "tags" else category_paths.within(one["values"])
+    return written_in("is", one) if one["by"] in FIELDS else category_paths.within(one["values"])
 
 
 def outside(one):
-    return [tags("isnot", one)] if one["by"] == "tags" else category_paths.excluded(one["values"])
+    return [written_in("isnot", one)] if one["by"] in FIELDS else category_paths.excluded(one["values"])
 
 
 def rules(name, state, folders):

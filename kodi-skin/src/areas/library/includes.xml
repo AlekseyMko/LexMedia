@@ -164,6 +164,7 @@
 		<value condition="$EXP[lm_tab_genres]">$LOCALIZE[31236]</value>
 		<value condition="$EXP[lm_lettered]">$LOCALIZE[31234] $INFO[Container(60).ListItem.Label]</value>
 		<value condition="$EXP[lm_filtered]">$LOCALIZE[31232]</value>
+		<value condition="[[OWN_BY['genres'] ]]">$LOCALIZE[31243]</value>
 		<value condition="[[OWN_BY['tags'] ]]">$LOCALIZE[31237]</value>
 		<value condition="[[OWN_BY['folders'] ]]">$LOCALIZE[31238]</value>
 		<value condition="[[ALL_ELSEWHERE]]">$LOCALIZE[31239]</value>
