@@ -3,7 +3,7 @@ import json
 from dataclasses import dataclass
 
 import numpy as np
-from lexmedia import home_places, libraries, order
+from lexmedia import cartoons, home_places, libraries, order
 
 from .. import layout, shapes
 from ..template import fill
@@ -335,7 +335,7 @@ PLACE_NAMES = (*((place, LIBRARY_NAMES) for _, place in CHIP_PLACES),
 
 # see Startup.xml
 NEVER_TOLD = " + ".join(["String.IsEmpty(Skin.String(entry_1))", f"[String.IsEmpty(Skin.String(library_order)) | String.IsEqual(Skin.String(library_order),{order.DEFAULT})]",
-                         *(f"!Skin.HasSetting({name})" for name in libraries.SWITCHES)])
+                         *(f"!Skin.HasSetting({name})" for name in (*libraries.SWITCHES, cartoons.HIDES))])
 NO_SECTIONS = " + ".join(f"String.IsEmpty({home_places.string_of(home_places.setting(place))})" for place in range(1, home_places.COUNT + 1))
 
 

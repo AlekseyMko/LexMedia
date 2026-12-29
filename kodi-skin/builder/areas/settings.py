@@ -454,8 +454,8 @@ def chosen_variables():
 
 
 def form_opens(opener, *slot):
-    """OK on a row that leads to the form. The helper writes it first and then gives it the focus, unless the viewer has left what waits here."""
-    return [f"SetProperty({OPENER},{opener},home)", "SetProperty(lm.form.opening,1,home)", way_to(2), f"SetFocus({libraries.WAITS})", f"LexMedia({','.join(('library_open', *slot))})"]
+    """OK on a row that leads to the form. The helper writes it first and then gives it the focus, unless another key or click has said its own way meanwhile."""
+    return [f"SetProperty({OPENER},{opener},home)", way_to(libraries.TO_FORM), f"SetFocus({libraries.WAITS})", f"LexMedia({','.join(('library_open', *slot))})"]
 
 
 def library_page_rows():
@@ -1457,7 +1457,7 @@ def library_ways_xml():
 
     def to(name):
         return [(f"!String.IsEmpty({name})", f"SetFocus($INFO[{name}])"), (f"String.IsEmpty({name})", f"SetFocus({libraries.ROW})")]
-    return (crossing_xml(PAGE_UP, to(CHOSEN)) + crossing_xml(FORM_UP, ["ClearProperty(lm.form.opening,home)", (from_page, way_to(level_of("library_page"))), *to(opener)])
+    return (crossing_xml(PAGE_UP, to(CHOSEN)) + crossing_xml(FORM_UP, [(from_page, way_to(level_of("library_page"))), *to(opener)])
             + unseen_button(libraries.WAITS, 1, 1, OUT_OF_REACH, *(actions_xml(tag, ["noop"]) for tag in ("onup", "ondown", "onright")), up_a_level("library_form")))
 
 

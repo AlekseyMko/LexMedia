@@ -19,6 +19,7 @@ BY = (*FIELDS, "folders")
 # Controls of the page Manage libraries: the first library, the first row of the form, its list of ticks, what has the focus until that is written, "Add library".
 ROW, FORM, TICKS, WAITS = 5401, 6011, 5460, 5461
 ADD = ROW + VISIBLE
+TO_FORM = "form"  # what lm.settings.way says from OK on what leads to the form until the form has the focus
 
 
 def sound_values(by, values):

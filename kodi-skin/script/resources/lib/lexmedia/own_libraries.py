@@ -1,6 +1,7 @@
 """The own libraries on the page Manage libraries: the form that makes one and changes its genres, tags or folders, its name, its end. The first tick of the form makes
 the library, and every other one is stored at once. What can be done with a library is in `libraries`."""
 from collections import Counter
+from string import ascii_lowercase, ascii_uppercase
 from threading import Lock
 
 import xbmc
@@ -15,8 +16,9 @@ EMPTY = {"slot": "", "kind": "movies", "by": "", "page": 1}
 # shown: which list its rows belong to; waits: whether that is not counted yet; asks: the list that the folder picker was opened from; of: what COUNTS holds for it is of
 # this state of Kodi's library.
 FORM = {**EMPTY, "opened": 0, "shown": (), "rows": [], "waits": False, "asks": (), "of": ()}
-COUNTS = {}  # {(kind, by): {genre or tag: how many titles have it}, the most first}, None while Kodi is asked
+COUNTS = {}  # {(kind, by): {genre or tag: how many titles have it}, see `counted`}, None while Kodi is asked
 OPENINGS = [0]
+SMALL = str.maketrans(ascii_uppercase, ascii_lowercase)
 ONE_AT_A_TIME, ASKING = Lock(), Lock()  # two quick presses are two changes, but one question
 
 
@@ -40,24 +42,57 @@ def count_anew():
     OPENINGS[0] += 1
 
 
-def count(kind, by):
-    """The titles of a large library take Kodi half a second on a weak box, so no press waits for this one. Numbers from before a change of the library are dropped."""
-    of, field, (method, key) = FORM["of"], libraries.FIELDS[by], library.METHODS[kind]
-    numbers = Counter(name for title in kodi.call(method, {"properties": [field]}).get(key, []) for name in title.get(field, []) if name.strip())
+def alike(name):
+    """Kodi looks genres and tags up by any case of Latin letters, and only of those, while every title may spell them in its own way."""
+    return name.translate(SMALL)
+
+
+def counted(kind, by):
+    """{genre or tag, as most titles spell it: how many have it}, the most first. None after an error of Kodi."""
+    field, (method, key) = libraries.FIELDS[by], library.METHODS[kind]
+    answer, error = kodi.ask(method, {"properties": [field]})
+    if error:
+        return None
+    spelled, numbers, names = Counter(), Counter(), {}
+    for title in answer.get(key, []):
+        held = [name for name in title.get(field, []) if name.strip()]
+        spelled.update(held)
+        numbers.update({alike(name) for name in held})
+    for name, _ in spelled.most_common():
+        names.setdefault(alike(name), name)
+    return {names[one]: numbers[one] for one in sorted(names, key=lambda one: (-numbers[one], natural(names[one])))}
+
+
+def answered(kind, by, of, numbers):
+    """Whether the form that stands there has waited for them. Those from before a change of the library are dropped, and without any the next look asks again."""
     with ONE_AT_A_TIME:
         if of != FORM["of"]:
-            return
-        COUNTS[kind, by] = {name: numbers[name] for name in sorted(numbers, key=lambda name: (-numbers[name], natural(name)))}
+            return False
+        if numbers is None:
+            COUNTS.pop((kind, by), None)
+            return False
+        COUNTS[kind, by] = numbers
         missed = FORM["shown"][1:] == (kind, by)
         if missed:
             write()
+        return missed
+
+
+def count(kind, by):
+    """The titles of a large library take Kodi half a second on a weak box, so no press waits for this one."""
+    of, numbers = FORM["of"], None
+    try:
+        numbers = counted(kind, by)
+    finally:
+        missed = answered(kind, by, of, numbers)
     if missed and FORM["slot"]:
         enter()
 
 
 def counted_rows(numbers, values):
-    """What Kodi has and, at the end, what only the library has."""
-    return [{"name": name, "value": name, "count": numbers.get(name, "")} for name in dict.fromkeys([*numbers, *values])]
+    """What Kodi has and, at the end, what only the library has. A row stands for what the library calls it."""
+    held = {alike(value): value for value in values}
+    return [*({"name": name, "value": held.pop(alike(name), name), "count": number} for name, number in numbers.items()), *({"name": value, "value": value} for value in held.values())]
 
 
 def folder_rows(kind, values, state, folders):
@@ -133,8 +168,9 @@ def open_form(slot=""):
 
 
 def enter():
-    """The form of a library begins at its first tick, a new one at the kind of titles. The skin takes the mark away when the viewer leaves meanwhile."""
-    if not place("form.opening"):
+    """The form of a library begins at its first tick, a new one at the kind of titles. Whoever has left meanwhile stays out: every key and click says another way, and so
+    does the end of the settings, while a pointer that only moves says none."""
+    if place("settings.way") != libraries.TO_FORM:
         return
     put("settings.2", "library_form")
     if FORM["slot"]:
@@ -144,7 +180,8 @@ def enter():
     else:
         way = str(libraries.FORM)
         kodi.wait_for(lambda: xbmc.getCondVisibility(f"Control.IsEnabled({way})"))
-    if place("form.opening"):
+    if place("settings.way") == libraries.TO_FORM:
+        put("settings.way", "2")
         xbmc.executebuiltin(f"SetFocus({way})")
 
 
