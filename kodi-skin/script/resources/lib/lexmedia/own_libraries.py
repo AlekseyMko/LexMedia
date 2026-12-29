@@ -80,13 +80,23 @@ def write(turn=0):
         COUNTS[kind, by] = None
         xbmc.executebuiltin(f"NotifyAll(script.lexmedia,library_count|{kind}|{by})")
     rows = [] if waits else folder_rows(kind, values, state, folders) if by == "folders" else counted_rows(COUNTS[kind, by], values)
-    FORM.update(shown=(FORM["opened"], kind, by), waits=waits)
+    shown = (FORM["opened"], kind, by)
+    if shown != FORM["shown"]:
+        to_top()
+    FORM.update(shown=shown, waits=waits)
     put("form.kind", kind)
     put("form.by", "" if waits and not one["by"] else by)
     put("form.slot", FORM["slot"])
     put("form.nothing", "" if waits or rows else texts()[f"no_{by}_{kind}"])
     area_library.write_page("tick", FORM["shown"], FORM, rows, lambda row: {**row, "shape": shape(row)}, turn)
     show_ticks(values)
+
+
+def to_top():
+    """Kodi keeps the place of a list that gets other rows. It moves on from the first row to the last one, so this comes before the rows change."""
+    at = xbmc.getInfoLabel(f"Container({libraries.TICKS}).CurrentItem")
+    if at.isdigit() and int(at) > 1:
+        kodi.run(f"Control.Move({libraries.TICKS},{1 - int(at)})")
 
 
 def shape(row):

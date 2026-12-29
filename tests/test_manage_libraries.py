@@ -67,6 +67,8 @@ class Page(Walk):
         if name == f"Container({TICKS}).ListItemAbsolute(0).Property(stamp)":
             self.draw()
             return self.rows[0]["stamp"]
+        if name == f"Container({TICKS}).CurrentItem":
+            return str(self.item + 1) if self.rows else "0"
         return str(self.strings.get(re.fullmatch(r"Skin\.String\((\w+)\)", name)[1], ""))
 
     def value(self, text):
@@ -84,6 +86,9 @@ class Page(Walk):
                 self.item = int(given[1]) if len(given) > 1 else self.item
         elif name in ("SetProperty", "ClearProperty"):
             self.properties.update({given[0]: given[1]}) if name == "SetProperty" else self.properties.pop(given[0], None)
+        elif name == "Control.Move":
+            assert given[0] == TICKS
+            self.item = (self.item + int(given[1])) % len(self.rows)
         elif name == "Skin.Reset":
             self.strings.pop(given[0], None)
         elif name in ("Skin.SetString", "Skin.SetBool"):
@@ -556,6 +561,24 @@ def test_what_kodi_lacks_by_now_stands_at_the_end_without_a_number(page):
     walk.click().focus(GENRES)
     walk.click()
     assert walk.listed()[-2:] == [("Боевик", "1"), ("Gone", "")] and walk.ticks() == {"Gone": "", "драма": ""} and walk.item == 1
+
+
+def test_every_list_of_ticks_begins_at_its_top(page):
+    """Kodi keeps the place of a list that gets other rows, and the first ones are the useful ones."""
+    walk = page(ADD, titles=LIBRARY)
+    walk.click().draw().focus(TICKS)
+    for number in (BY_TAGS, BY_GENRES, SHOWS):
+        walk.item = 3
+        walk.click(number).draw()
+        assert walk.item == 0
+    walk.click(MOVIES).draw().press("Боевик")
+    assert walk.item == 3 and walk.goes("left") == [row(2)]
+    walk.point(ADD).settle()
+    assert walk.item == 0
+    walk.click().click(BY_FOLDERS).draw()
+    walk.answers = ["/usb/Rare/"]
+    walk.press("Выбрать другую папку")
+    assert walk.item == 3 and walk.own["own2"]["values"] == ["/usb/Rare/"], "not under the hand of the viewer"
 
 
 def test_kodi_is_asked_once_for_the_number_of_titles(page):
