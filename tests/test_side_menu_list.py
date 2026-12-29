@@ -265,9 +265,17 @@ def test_the_look_says_what_applies_and_leads_to_two_values(side):
 @pytest.mark.parametrize("at", [UNFOLDS, ICONS, BACK])
 def test_back_leads_one_level_up_from_everywhere(side, at):
     walk = side(LOOK).click().point(at)
+    ways = [way.text for way in walk.one(at).findall("onback") if walk.holds(way.get("condition")) and way.text.isdigit()]
+    assert ways == ["1063"], "Kodi still shows the level when it goes there, so a value would keep the focus"
     assert walk.goes("back") == [LOOK] and walk.done == []
     walk.key("onback")
     assert walk.done == ["closed"], "Back on the list, as in the sections"
+
+
+def test_a_look_that_only_a_newer_version_knows_counts_as_the_usual_one(side):
+    walk = side(LOOK)
+    walk.properties["Skin.String(menu_look)"] = "newer"
+    assert [walk.value(one.findtext("label")) for one in walk.one(f"{LOOK}0").findall("control[@type='label']") if walk.shown(one)] == ["$LOCALIZE[31947]"] and walk.click().at == UNFOLDS
 
 
 def test_the_pointer_closes_it_beside(side):
