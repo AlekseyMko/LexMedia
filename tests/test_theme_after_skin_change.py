@@ -104,7 +104,8 @@ def helper(monkeypatch, tmp_path):
 
         class Monitor:
             def __init__(self):
-                kodi.notify = lambda *told: self.onNotification(*told)
+                if hasattr(self, "onNotification"):  # the service, not one that only waits
+                    kodi.notify = self.onNotification
 
             def waitForAbort(self, _):
                 step = next(ahead, None)

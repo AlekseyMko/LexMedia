@@ -27,6 +27,13 @@ class Kodi:
         self.marks, self.on_screen, self.calls = {}, (), []
         for name, value in (settings or {}).items():
             self.strings[name] = value
+        if settings and skin == LEXMEDIA:
+            self.saves()
+
+    def saves(self):
+        """Half a second after the last change."""
+        said = "".join(f'<setting id="{name}" type="{"bool" if value is True else "string"}">{"true" if value is True else value}</setting>' for name, value in self.strings.items())
+        self.settings_file(f"<settings>{said}</settings>")
 
     def label(self, name):
         found = self.strings.get(re.fullmatch(r"Skin\.String\((\w+)\)", name)[1], "")
@@ -241,6 +248,13 @@ def test_new_folders_of_a_built_in_library_count_the_titles_too(helper):
     assert kodi.calls == HELD
 
 
+def test_the_helper_knows_the_commands_that_are_named_here(helper):
+    helper()
+    sys.modules["xbmc"].Monitor = type("Monitor", (), {})
+    from lexmedia import area_home, listener, main
+    assert main.found("COMMANDS", "count_titles") is area_home.count_titles and all(main.found("COMMANDS", name) for name in listener.IN_TURN)
+
+
 def test_after_an_update_home_that_came_first_gets_its_rows(helper):
     kodi = helper()
     kodi.opens_home()
@@ -375,6 +389,46 @@ def test_under_another_skin_the_list_comes_from_the_file_of_the_settings_and_no_
     assert kodi.waiting == [] and kodi.strings == {"hide_radio": True}
 
 
+@pytest.mark.parametrize("skin", [LEXMEDIA, ESTUARY])
+@pytest.mark.parametrize(("text", "digits", "on"), [(SETTINGS, "4321", {"hide_movies"}), (None, "", set())])
+def test_after_a_change_of_the_profile_the_list_is_not_that_of_the_profile_before(helper, skin, text, digits, on):
+    """Kodi starts the service before it loads the skin with the settings of the new profile, and tells those of the one before until then."""
+    kodi = helper(skin=skin)
+    kodi.strings.update(library_order="2134", hide_radio=True, menu_favourites=True)
+    if text:
+        kodi.settings_file(text)
+    usual = kodi.libraries.from_settings(digits, on)
+    assert kodi.list.now()[0] == usual
+    kodi.list.publish()
+    assert kodi.held() == usual
+
+
+@pytest.mark.parametrize("torn", ["", SETTINGS[:120], SETTINGS[:-4]])
+def test_settings_that_kodi_is_writing_now_are_read_when_they_are_whole(helper, torn):
+    """Kodi empties the file and writes it anew. Taken for a file without settings it would show every hidden library for good."""
+    kodi = helper()
+    kodi.settings_file(torn)
+    pictures = []
+
+    def picture(_):
+        pictures.append(1)
+        if len(pictures) == 2:
+            kodi.settings_file(SETTINGS)
+        return Kodi.picture(kodi)
+    sys.modules["xbmc"].Monitor = lambda: SimpleNamespace(waitForAbort=picture)
+    kodi.list.publish()
+    assert kodi.held() == kodi.libraries.from_settings("4321", {"hide_movies"})
+
+
+def test_a_setting_that_is_not_utf_8_hides_no_other_one(helper):
+    """A folder on Linux may have such a name."""
+    kodi = helper()
+    kodi.settings_file(SETTINGS)
+    kodi.settings_file().write_bytes(SETTINGS.encode().replace(b">shows<", b">/songs/\xe4/<"))
+    kodi.list.publish()
+    assert kodi.held() == kodi.libraries.from_settings("4321", {"hide_movies"})
+
+
 def test_settings_that_are_broken_change_nothing(helper):
     kodi = helper(skin=ESTUARY)
     kodi.settings_file("<settings>")
@@ -481,33 +535,32 @@ def test_the_folder_picker_of_the_settings_prints_the_new_rules(helper, monkeypa
     assert "shows" in kodi.strings["rule_shows"]
 
 
-@pytest.mark.parametrize(("skins", "calls"), [([LEXMEDIA] * 4, 0), ([ESTUARY] * 4, 0), ([LEXMEDIA, ESTUARY, ESTUARY, LEXMEDIA, LEXMEDIA], 1)])
+@pytest.mark.parametrize(("skins", "calls"), [([LEXMEDIA] * 4, 1), ([ESTUARY] * 4, 1), ([LEXMEDIA, ESTUARY, ESTUARY, LEXMEDIA, LEXMEDIA], 2)])
 def test_the_service_prints_at_its_start_and_when_the_skin_comes_back(helper, monkeypatch, skins, calls):
-    """After a change of the skin Kodi has the settings of the new one only once it is loaded. Its answer to a notification comes behind that."""
+    """After a change of the skin or of the profile Kodi has the settings of the new one only once the skin is loaded. Its answer to a notification comes behind that."""
     kodi = helper()
     kodi.skin, looks = skins[0], iter(skins)
     monkeypatch.setitem(sys.modules, "xbmcplugin", Mock())
     sys.modules["xbmcgui"].WindowXMLDialog = object
     sys.modules["xbmc"].Monitor = object
     from lexmedia import area_settings, listener, main, next_episode, parent_items
-    begun, asked = [], []
+    done = []
 
     def waits(_):
         kodi.skin = next(looks, None)
         return kodi.skin is None
 
-    monkeypatch.setattr(listener, "Listener", lambda: SimpleNamespace(start=lambda _: None, waitForAbort=waits, art=SimpleNamespace(due=None), worker=None, running=[]))
+    monkeypatch.setattr(listener, "Listener", lambda: done.append("hears") or SimpleNamespace(start=lambda _: None, waitForAbort=waits, art=SimpleNamespace(due=None), worker=None, running=[]))
     monkeypatch.setattr(listener, "time", SimpleNamespace(monotonic=iter(range(0, 1000, 10)).__next__))
-    monkeypatch.setattr(listener, "guarded", begun.append)
+    monkeypatch.setattr(listener, "guarded", lambda arguments: done.append(arguments[0]))
     for name in ("kodi", "profile_marks", "video_scan", "video_sleep", "area_music", "area_library", "library_folders"):
         monkeypatch.setattr(listener, name, Mock())
     listener.area_music.WAITING = {"words": None}
     monkeypatch.setattr(next_episode, "forget", Mock())
     monkeypatch.setattr(parent_items, "Keeper", Mock())
-    for name, does in (("expect_theme_reset", lambda: None), ("ask_after_queue", asked.append), ("skin_in_question", lambda: True)):
+    for name, does in (("expect_theme_reset", lambda: None), ("ask_after_queue", lambda command: done.append(f"asks for {command}")), ("skin_in_question", lambda: True)):
         monkeypatch.setattr(area_settings, name, does)
     listener.attend(Mock(), lambda: False)
-    assert ["libraries"] in begun and main.found("COMMANDS", "libraries") is kodi.list.publish
-    assert asked == ["libraries"] * calls
-    if skins[0] == ESTUARY:
-        assert begun.index(["sections_first"]) < begun.index(["libraries"])
+    assert "libraries" not in done and done.count("asks for libraries") == calls and main.found("COMMANDS", "libraries") is kodi.list.publish
+    first = [step for step in done if step in ("hears", "sections_first", "asks for libraries")]
+    assert first[:first.index("asks for libraries")] == ["hears", *(["sections_first"] if skins[0] == ESTUARY else [])]

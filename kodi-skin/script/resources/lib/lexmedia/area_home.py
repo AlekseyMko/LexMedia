@@ -142,7 +142,7 @@ def refresh(what=""):
 
 
 PAGES = {}
-COMMANDS = {"refresh": refresh, "count_titles": count_titles,"music_scanned": music_scanned, "videos_scanned": video_scan.scanned,
+COMMANDS = {"refresh": refresh, "count_titles": count_titles, "music_scanned": music_scanned, "videos_scanned": video_scan.scanned,
             "sections": home_sections.menu, "sections_move": home_sections.move, "sections_open": home_sections.open_section, "sections_new": home_sections.new_section,
             "sections_press": home_sections.press, "sections_delete": home_sections.delete, "sections_back": home_sections.back, "sections_done": home_sections.done,
             "sections_first": home_sections.first, "libraries": library_list.publish}

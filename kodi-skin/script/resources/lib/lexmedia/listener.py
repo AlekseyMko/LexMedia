@@ -161,7 +161,7 @@ def attend(keys, stopped):
     if xbmc.getSkinDir() != SKIN:
         guarded(["sections_first"])
     library_folders.publish(kodi.home().setProperty)
-    guarded(["libraries"])
+    area_settings.ask_after_queue("libraries")  # after a change of the profile Kodi has yet to load the skin with the settings of the new one
     if not kodi.home().getProperty("lm.filters.loaded"):  # a library that is open already asked for them while nobody listened
         guarded(["filters_back"])
     kodi.home().setProperty(LISTENING, "1")

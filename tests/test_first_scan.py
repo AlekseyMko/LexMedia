@@ -103,8 +103,9 @@ def test_an_own_library_and_every_row_of_home_tell_their_titles_too(held):
     assert not after["own1"] and after["movies"] and after[102] == after["movies"] + said["cartoons"]
 
 
-def test_many_quick_changes_of_the_list_are_counted_twice_at_most_and_the_last_one_counts(home, held, monkeypatch):  # noqa: F811
-    """Each change asks from a thread of its own while Kodi still counts for the first one."""
+@pytest.mark.parametrize("first", ["count_titles", "tell_titles"])
+def test_many_quick_changes_of_the_list_are_counted_twice_at_most_and_the_last_one_counts(home, held, monkeypatch, first):  # noqa: F811
+    """Each change asks from a thread of its own while Kodi still counts for the first one, or for a scan."""
     kids = held.libraries.add("movies", "tags", "Kids", held.libraries.sound({}))
     held.list, held.films = kids, [["Kids"], ["Drama"]]
     begun, on, counts, call = Event(), Event(), [], home.area.kodi.call
@@ -115,7 +116,7 @@ def test_many_quick_changes_of_the_list_are_counted_twice_at_most_and_the_last_o
         on.wait(5)
         return call(method, params)
     monkeypatch.setattr(home.area.kodi, "call", slow)
-    calls = [Thread(target=home.area.count_titles) for _ in range(6)]
+    calls = [Thread(target=getattr(home.area, name)) for name in (first, *["count_titles"] * 5)]
     calls[0].start()
     begun.wait(5)
     held.list = held.libraries.set_values("own1", kids, ["Drama", "Kids"])
