@@ -99,11 +99,12 @@ def test_only_confirmed_skin_return_restores_once(settings, monkeypatch):
         monkeypatch.setattr(listener.xbmc, "getSkinDir", Mock(side_effect=[
             "skin.estuary", "skin.estuary", "skin.lexmedia", "skin.estuary", "skin.lexmedia", "skin.lexmedia", "skin.lexmedia"]))
         monkeypatch.setattr(settings, "skin_in_question", Mock(side_effect=[True, True, False, False]))
-        ask = Mock(side_effect=lambda _: settings.theme_pending().unlink())
-        monkeypatch.setattr(settings, "ask_after_queue", ask)
+        asked = []
+        monkeypatch.setattr(settings, "ask_after_queue", lambda command: asked.append(command) or (command == "restore_theme" and settings.theme_pending().unlink()))
+        monkeypatch.setattr(listener, "guarded", Mock())
         monkeypatch.setattr(listener.own_keys, "Keys", Mock())
         listener.serve()
-        ask.assert_called_once_with("restore_theme")
+        assert [command for command in asked if command != "libraries"] == ["restore_theme"]
 
 
 def test_custom_palette_is_profile_local(settings, tmp_path, monkeypatch):

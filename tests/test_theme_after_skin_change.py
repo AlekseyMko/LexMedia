@@ -122,11 +122,12 @@ def helper(monkeypatch, tmp_path):
         sys.modules["xbmcgui"].WindowXMLDialog = object
         sys.modules["xbmcgui"].Window = lambda _: Mock(getProperty=lambda _: "1")  # it has run before
         sys.modules["xbmcvfs"].translatePath = lambda _: str(tmp_path)
-        from lexmedia import area_settings, listener
+        from lexmedia import area_home, area_settings, listener
 
+        monkeypatch.setitem(area_home.COMMANDS, "libraries", lambda *_: None)  # test_library_list has it
         monkeypatch.setattr(area_settings, "desktop_theme", lambda: "dark")
         monkeypatch.setattr(listener, "time", Mock(monotonic=count().__next__))
-        commands = {**area_settings.COMMANDS, "start": area_settings.theme_at_start, "refresh": lambda: None, "key_offer": lambda: run.asked.append(area_settings.theme_pending().exists())}
+        commands = {**area_settings.COMMANDS, "start": area_settings.theme_at_start, "refresh": lambda: None, "libraries": lambda: None, "key_offer": lambda: run.asked.append(area_settings.theme_pending().exists())}
         monkeypatch.setattr(listener.Listener, "start", lambda _, arguments: commands[arguments[0]]())
         run.settings, run.keys, run.asked = area_settings, Mock(), []
         monkeypatch.setattr(listener.own_keys, "Keys", lambda: run.keys)

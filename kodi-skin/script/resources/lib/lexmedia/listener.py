@@ -153,6 +153,7 @@ def attend(keys, stopped):
     if xbmc.getSkinDir() != SKIN:
         guarded(["sections_first"])
     library_folders.publish(kodi.home().setProperty)
+    guarded(["libraries"])
     if not kodi.home().getProperty("lm.filters.loaded"):  # a library that is open already asked for them while nobody listened
         guarded(["filters_back"])
     kodi.home().setProperty(LISTENING, "1")
@@ -182,6 +183,7 @@ def attend(keys, stopped):
         else:
             if away:
                 next_episode.forget()
+                area_settings.ask_after_queue("libraries")  # until its load is through Kodi answers with the settings of the skin before
             away = False
             area_library.stamp_tiles()
             before, words = words, area_music.WAITING["words"]

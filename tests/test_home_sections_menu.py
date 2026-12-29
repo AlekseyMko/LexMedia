@@ -340,7 +340,10 @@ def test_a_profile_that_never_had_the_skin_gets_the_three_sections_before_it_is_
     kodi = opened(enter=False)
     kodi.run("sections_first")
     root = ET.parse(kodi.profile / SETTINGS).getroot()
-    assert root.tag == "settings" and [(one.tag, one.attrib, one.text) for one in root] == [("setting", {"id": f"home_place_{place}", "type": "string"}, word) for place, word in enumerate(THREE, 1)]
+    said = {one.attrib["id"]: one.text for one in root}
+    assert root.tag == "settings" and {(one.tag, one.attrib["type"]) for one in root} == {("setting", "string")} and len(said) == len(root)
+    assert {name: word for name, word in said.items() if name.startswith("home_")} == {f"home_place_{place}": word for place, word in enumerate(THREE, 1)}
+    assert [said[f"lib_{place}"] for place in range(1, 6)] == [*AS_EVER] and "rule_movies" in said  # all of them in test_library_list
 
 
 def test_a_profile_that_had_the_skin_keeps_what_it_has(opened):
