@@ -9,7 +9,6 @@ from lexmedia.category_paths import file_folder, first_file
 NOCASE = str.maketrans(string.ascii_uppercase, string.ascii_lowercase)
 JOINED = {"artist", "artistid"}
 CHANGES = ("librarylastupdated", "librarylastcleaned", "artistlinksupdated", "songslastadded", "albumsmodified", "artistsmodified")
-ALWAYS = {"label", "movieid", "tvshowid", "episodeid", "channelid", "songid"}
 SCOPE = (("/media/music/",), ())
 
 
@@ -107,6 +106,8 @@ class FakeKodi:
         else:
             text = item["title" if kind == "albums" else field]
             texts = text if isinstance(text, list) else [text]
+        if rule["operator"] == "between":
+            return any(values[0] <= text <= values[1] for text in texts)
         compare = {"contains": lambda value, text: like(value.translate(NOCASE), text.translate(NOCASE)), "startswith": lambda value, text: like(value.translate(NOCASE) + "%", text.translate(NOCASE)) if set("%_") & set(value) else text.translate(NOCASE).startswith(value.translate(NOCASE)),
                    **dict.fromkeys(("is", "isnot"), lambda value, text: text.translate(NOCASE) == value.translate(NOCASE)), "lessthan": lambda value, text: text < value, "greaterthan": lambda value, text: text > value}[rule["operator"]]
         return any(compare(value, text) for value in values for text in texts) is not (rule["operator"] == "isnot")
@@ -129,8 +130,9 @@ class FakeKodi:
         return {kind: [self.answered(item, params, kind) for item in found[start:end] if item.get("artist") or not joined], "limits": {"start": start, "end": end, "total": len(found)}}
 
     @staticmethod
-    def answered(item, params, kind=""):
-        kept = {*ALWAYS, *params.get("properties", ()), *{"artists": ("artistid", "artist"), "albums": ("albumid", "label")}.get(kind, ())}
+    def answered(item, params, kind):
+        """The number of the item itself comes unasked, that of its show only with the fields."""
+        kept = {"label", f"{kind[:-1]}id", *params.get("properties", ()), *(["artist"] if kind == "artists" else [])}
         return {name: value for name, value in item.items() if name in kept}
 
     def call(self, method, params):
@@ -149,9 +151,9 @@ class FakeKodi:
         if method == "AudioLibrary.GetRoles":
             return {"roles": [{"roleid": 1, "label": self.role}, *([{"roleid": 2, "label": "Composer"}] if self.composed else [])]}
         if method == "PVR.GetChannels":
-            return {"channels": [self.answered(item, params) for item in self.stations]}
+            return {"channels": [self.answered(item, params, "channels") for item in self.stations]}
         if method == "VideoLibrary.GetInProgressTVShows":
-            return {"tvshows": [self.answered(show, params) for show in self.video["TVShow"] if self.is_begun(show)]}
+            return {"tvshows": [self.answered(show, params, "tvshows") for show in self.video["TVShow"] if self.is_begun(show)]}
         if method == "VideoLibrary.GetSeasons":
             episodes = self.listed("episodes", self.video["Episode"], {"tvshowid": params["tvshowid"], "properties": ["season", "playcount"]})["episodes"]
             return {"seasons": [{"seasonid": params["tvshowid"] * 100 + season, "season": season, "title": "", "episode": len(of_season), "watchedepisodes": sum(map(bool, of_season))}

@@ -464,6 +464,7 @@ def test_the_service_looks_after_it_and_writes_nothing_as_it_ends(helper, tmp_pa
             kodi.work()
             return False
 
+    monkeypatch.setitem(kodi.commands, "libraries", lambda: None)  # test_library_list has it
     monkeypatch.setattr(listener, "Listener", Watcher)
     monkeypatch.setattr(listener, "time", Mock(monotonic=count().__next__))
     monkeypatch.setattr(listener.own_keys, "Keys", lambda: Mock(to_ask=lambda: False))

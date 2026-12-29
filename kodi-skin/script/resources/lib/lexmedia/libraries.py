@@ -1,6 +1,6 @@
 """The libraries and the other entries of the side menu, without Kodi. A state is what libraries.json holds: {"order": every entry from the top,
 "hidden": the libraries that are nowhere, "no_menu": the entries that only the side menu leaves out, "own": {slot: {"kind", "by", "values", "name"}}},
-the own ones in the order of making. Every change gives a new state."""
+the own ones in the order of making, and "aside" what only a newer version can read of them. Every change gives a new state."""
 from . import category_paths, music, order
 from .text import in_address
 
@@ -23,14 +23,18 @@ def sound_values(by, values):
 
 
 def sound_own(found):
-    """The own libraries that can be read, each without the values that cannot."""
-    own = {}
-    for slot, one in found.items() if isinstance(found, dict) else ():
-        if slot in SLOTS and isinstance(one, dict) and one.get("kind") in WITH_RULES and one.get("by") in ("tags", "folders"):
-            values, name = sound_values(one["by"], one.get("values")), one.get("name")
-            if values:
-                own[slot] = {"kind": one["kind"], "by": one["by"], "values": values, "name": name.strip() if isinstance(name, str) else ""}
-    return own
+    """(the own libraries that can be read, each without the values that cannot, those of a newer version as they are)."""
+    own, aside = {}, {}
+    for slot, one in found.items():
+        if not isinstance(one, dict):
+            continue
+        if slot not in SLOTS or one.get("kind") not in WITH_RULES or one.get("by") not in ("tags", "folders"):
+            aside[slot] = one
+            continue
+        values, name = sound_values(one["by"], one.get("values")), one.get("name")
+        if values:
+            own[slot] = {**one, "values": values, "name": name.strip() if isinstance(name, str) else ""}
+    return own, aside
 
 
 def behind(entries, entry, before, passed):
@@ -42,24 +46,28 @@ def behind(entries, entry, before, passed):
 
 
 def sound(state):
-    """What can be read of a state, whatever was given, with every entry in its order once."""
+    """What can be read of a state, whatever was given, with every entry in its order once. What a newer version has written goes along unseen: its fields, its entries
+    in the lists, and its own libraries, which stand under "aside" until a version reads them."""
     state = state if isinstance(state, dict) else {}
-    lists = {name: state[name] if isinstance(state.get(name), list) else [] for name in ("order", "hidden", "no_menu")}
-    own = sound_own(state.get("own"))
+    lists = {name: [entry for entry in state[name] if isinstance(entry, str)] if isinstance(state.get(name), list) else [] for name in ("order", "hidden", "no_menu")}
+    found, unread = (state[name] if isinstance(state.get(name), dict) else {} for name in ("own", "aside"))
+    own, aside = sound_own({**found, **unread, **found})
     known = [*USUAL, *(slot for slot in SLOTS if slot in own)]
-    entries = list(dict.fromkeys(entry for entry in lists["order"] if entry in known))
+    newer = {entry for entries in lists.values() for entry in entries if entry not in known and (entry in aside or entry not in SLOTS)}
+    entries = list(dict.fromkeys(entry for entry in lists["order"] if entry in known or entry in newer))
     if JOINED not in entries:
         entries.insert(0, JOINED)
     for before, entry in zip(USUAL, USUAL[1:]):
         if entry not in entries:
-            entries = behind(entries, entry, before, SLOTS)
+            entries = behind(entries, entry, before, newer.union(SLOTS))
     made = []
     for slot, one in own.items():
         if slot not in entries:
             entries = behind(entries, slot, one["kind"], [other for other in made if own[other]["kind"] == one["kind"]])
         made.append(slot)
-    return {"order": entries, "hidden": [entry for entry in known if entry in lists["hidden"] and (entry in KINDS or entry in own)],
-            "no_menu": [entry for entry in known if entry in lists["no_menu"]], "own": own}
+    hidden, no_menu = ([*(entry for entry in known if entry in lists[name]), *dict.fromkeys(entry for entry in lists[name] if entry in newer)] for name in ("hidden", "no_menu"))
+    return {**{name: value for name, value in state.items() if name != "aside"}, "order": entries, "hidden": [entry for entry in hidden if entry not in USUAL or entry in KINDS],
+            "no_menu": no_menu, "own": own, **({"aside": aside} if aside else {})}
 
 
 def from_settings(digits, on, state=None):
@@ -72,8 +80,8 @@ def from_settings(digits, on, state=None):
         wanted = stood
     places = iter(wanted)
     out = {JOINED: "no_menu_libraries" not in on, "favourites": "menu_favourites" not in on, "live_tv": "no_menu_live_tv" in on}
-    return sound({"order": [next(places) if entry in KINDS else entry for entry in state["order"]], "own": state["own"],
-                  "hidden": [*(name for name, flag in HIDES.items() if flag in on), *(name for name in state["hidden"] if name in state["own"])],
+    return sound({**state, "order": [next(places) if entry in KINDS else entry for entry in state["order"]],
+                  "hidden": [*(name for name, flag in HIDES.items() if flag in on), *(name for name in state["hidden"] if name not in HIDES)],
                   "no_menu": [*(entry for entry, left_out in out.items() if left_out), *(entry for entry in state["no_menu"] if entry not in out)]})
 
 
@@ -108,7 +116,7 @@ def visible_of(wanted, state):
 
 def listed(state):
     """What the viewer can put in order: a hidden library is not among them."""
-    return [entry for entry in state["order"] if entry not in state["hidden"]]
+    return [entry for entry in state["order"] if (entry in USUAL or entry in state["own"]) and entry not in state["hidden"]]
 
 
 def menu(state):
@@ -124,7 +132,7 @@ def name_of(slot, state):
 
 
 def free_slot(state):
-    return next((slot for slot in SLOTS if slot not in state["own"]), "")
+    return next((slot for slot in SLOTS if slot not in {**state["own"], **state.get("aside", {})}), "")
 
 
 def is_full(state):
@@ -179,7 +187,8 @@ def set_in_menu(entry, state, inside):
 
 def add(kind, by, value, state):
     """In the free slot, which is the last of "own" then. Without one, or with a value that cannot be, the state stays as it is."""
-    return sound({**state, "own": {**state["own"], free_slot(state): {"kind": kind, "by": by, "values": [value]}}})
+    slot = free_slot(state)
+    return sound({**state, "own": {**state["own"], slot: {"kind": kind, "by": by, "values": [value]}}}) if slot else state
 
 
 def changed(slot, state, **new):
@@ -205,7 +214,7 @@ def tags(operator, one):
 
 
 def inside(one):
-    return tags("is", one) if one["by"] == "tags" else category_paths.included(one["values"])
+    return tags("is", one) if one["by"] == "tags" else category_paths.within(one["values"])
 
 
 def outside(one):
@@ -247,6 +256,11 @@ def rules(name, state, folders):
     if "cartoons" in state["hidden"] and kind(name, state) == "movies" and name in own and name not in state["hidden"]:
         without += outside_cartoons(folders)
     return category_paths.group("and", [*([held] if held else []), *without])
+
+
+def holdings(state):
+    """What of a state decides where the titles are: an arrow, a name and the side menu change none of it."""
+    return state["hidden"], {slot: {**one, "name": ""} for slot, one in state["own"].items()}
 
 
 def any_of(names, state, folders):

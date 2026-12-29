@@ -36,12 +36,25 @@ def save(state):
     replace_contents(stored(), as_json(json.dumps(state, ensure_ascii=False)))
 
 
-def settings():
-    """The order and the switches an older version kept. Kodi has those of the skin that is on, the others are in its file."""
-    if xbmc.getSkinDir() == SKIN:
-        return xbmc.getInfoLabel("Skin.String(library_order)"), [name for name in libraries.SWITCHES if xbmc.getCondVisibility(f"Skin.HasSetting({name})")]
+def kept_settings():
+    """The settings of the skin in the file of the profile. Kodi does not mind a name that is not UTF-8 there."""
     file = file_contents(skin_settings())
-    said = {one.get("id"): one.text for one in ET.fromstring(file)} if file else {}
+    return {} if file is None else {one.get("id"): one.text for one in ET.fromstring(file.decode(errors="replace"))}
+
+
+def is_whole():
+    try:
+        kept_settings()
+    except ET.ParseError:
+        return False
+    return True
+
+
+def settings():
+    """The order and the switches an older version kept, from the file: after a change of the profile Kodi starts the service before it has loaded the settings of the new
+    one, and tells those of the profile before. It writes the file half a second after a change and empties it for that, so one that is not whole is looked at again."""
+    kodi.wait_for(is_whole)
+    said = kept_settings()
     return said.get("library_order") or "", [name for name in libraries.SWITCHES if said.get(name) == "true"]
 
 
@@ -51,10 +64,12 @@ def now():
 
 
 def held():
-    """The list, made of those settings when there is none. From then on they are only written."""
+    """The list, made of those settings when there is none. From then on they are only written. The last broken one is kept beside it."""
     state = load()
     if state is None:
         state = libraries.from_settings(*settings())
+        if stored().exists():
+            stored().replace(stored().with_name("libraries.json.broken"))
         save(state)
     return state
 
@@ -104,10 +119,13 @@ def publish(_=""):
 
 
 def moved():
-    """Titles may stand in other libraries now. The lists of Kodi follow the strings; what the helper has read of a library is read again when it is shown."""
+    """Titles stand in other libraries now. The lists of Kodi follow the strings; what the helper has read of a library is read again when it is shown. How many titles
+    each one holds tells an empty library why it is empty; Home counts them with its rows, see show_on_home."""
     from . import area_library
     area_library.invalidate_trees()
     kodi.home().setProperty("lm.genre.library", "")
+    if not xbmc.getCondVisibility("Window.IsActive(home)"):
+        xbmc.executebuiltin("NotifyAll(script.lexmedia,count_titles)")
 
 
 def change(how, *given, **named):
@@ -118,6 +136,6 @@ def change(how, *given, **named):
         if state != before:
             save(state)
         written = write(state)
-    if state != before:
+    if libraries.holdings(state) != libraries.holdings(before):
         moved()
     show_on_home(written)
