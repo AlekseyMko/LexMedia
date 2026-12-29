@@ -149,9 +149,10 @@ def test_s4_order_of_the_libraries():
 
 
 @piece("S4")
-def test_s4_chips_exist_for_every_order(skin_built):
+def test_s4_a_chip_exists_for_every_place(skin_built):
     head = ET.parse(skin_built / "xml/Includes_LexMedia_Shared.xml").find("include[@name='LM_Header_home']")
-    assert len({use.get("condition") for use in head.find("control[@type='grouplist']").findall("include")}) == 24
+    said = ET.tostring(head, encoding="unicode")
+    assert all(f"Skin.String(lib_{place})" in said for place in range(1, 14)) and "library_order" not in said
 
 
 @piece("S5")
