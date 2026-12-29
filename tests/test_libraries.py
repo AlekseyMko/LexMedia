@@ -123,8 +123,60 @@ def test_what_is_whole_stays_when_something_beside_it_is_broken():
                              "own": {"own1": kids, "own2": {**kids, "kind": "music"}, "own3": {**kids, "by": "genre"}, "own4": {**kids, "values": []}, "own5": {**kids, "values": [3, "", " ", "Kids", "Kids"], "name": 5},
                                      "own6": {"kind": "shows", "by": "folders", "values": ["/shows", "smb://user:secret@nas/shows/", "/shows/"]}, "own9": kids, "movies": kids}})
     assert found["own"] == {"own1": kids, "own5": {**kids, "name": ""}, "own6": {"kind": "shows", "by": "folders", "values": ["/shows/"], "name": ""}}
-    assert found["hidden"] == ["own1"] and found["no_menu"] == ["search", "own1"]
-    assert found["order"] == ["libraries", "cartoons", "movies", "own5", "files", "music", "own1", "radio", "shows", "own6", "live_tv", "favourites", "search"]
+    assert found["aside"] == {"own2": {**kids, "kind": "music"}, "own3": {**kids, "by": "genre"}, "own9": kids, "movies": kids}
+    assert found["hidden"] == ["own1", "own3", "podcasts"] and found["no_menu"] == ["search", "own1", "settings"]
+    assert found["order"] == ["libraries", "cartoons", "movies", "own5", "files", "music", "podcasts", "own1", "own3", "own9", "radio", "shows", "own6", "live_tv", "favourites", "search"]
+
+
+# --- what a newer version has written
+
+NEWER = {"version": 2, "order": ["libraries", "podcasts", "cartoons", "own9", "movies", "own1", "own2", "music", "radio", "shows", "live_tv", "favourites", "search", "files"],
+         "hidden": ["movies", "own9"], "no_menu": ["favourites", "podcasts"], "looks": {"own9": "wide"},
+         "own": {"own1": {"kind": "movies", "by": "tags", "values": ["Kids"], "name": "", "icon": "Bear"}, "own2": {"kind": "podcasts", "by": "tags", "values": ["News"], "name": ""},
+                 "own3": {"kind": "movies", "by": "actors", "values": ["Chaplin"]}, "own9": {"kind": "shows", "by": "tags", "values": ["Anime"], "name": ""}}}
+
+
+def as_newer(state):
+    """All that a newer version finds of its own in a state: it reads what stands aside as `sound` does."""
+    own = {**state["own"], **state.get("aside", {})}
+    return {**{name: state.get(name) for name in ("version", "looks")}, "podcasts": [name for name in ("order", "hidden", "no_menu") if "podcasts" in state[name]],
+            "own9": [name for name in ("order", "hidden", "no_menu") if "own9" in state[name]], "place": state["order"].index("own9"),
+            "own": {slot: own[slot] for slot in ("own2", "own3", "own9")}, "icon": own["own1"].get("icon")}
+
+
+CHANGES = {"nothing": lambda state: state, "move": lambda state: libraries.move("shows", state, -1), "move_entry": lambda state: libraries.move_entry("files", state, -1),
+           "move_row": lambda state: libraries.move_row(2, state, 1), "hide": lambda state: libraries.toggled("music", state, "hidden"), "menu": lambda state: libraries.toggled("search", state, "no_menu"),
+           "rename": lambda state: libraries.rename("own1", state, "Mine"), "values": lambda state: libraries.set_values("own1", state, ["Fun"]), "add": lambda state: libraries.add("shows", "tags", "Late", state),
+           "delete": lambda state: libraries.delete("own4", libraries.add("movies", "tags", "x", state)), "settings": lambda state: libraries.from_settings("4321", {"hide_radio"}, state)}
+
+
+@pytest.mark.parametrize("change", CHANGES)
+def test_what_a_newer_version_has_written_is_still_there_after_a_change(change):
+    before = libraries.sound(copy.deepcopy(NEWER))
+    after = json.loads(json.dumps(CHANGES[change](before)))
+    assert libraries.sound(after) == after and as_newer(after) == as_newer(before)
+    assert as_newer(before) == {"version": 2, "looks": {"own9": "wide"}, "podcasts": ["order", "no_menu"], "own9": ["order", "hidden"], "place": 3,
+                                "own": {slot: NEWER["own"][slot] for slot in ("own2", "own3", "own9")}, "icon": "Bear"}
+
+
+def test_what_a_newer_version_has_written_is_shown_nowhere_and_nothing_takes_its_slot():
+    state = libraries.sound(NEWER)
+    known = {name: value for name, value in NEWER.items() if name in ("order", "hidden", "no_menu")}
+    plain = libraries.sound({**{name: [one for one in value if one not in ("podcasts", "own2", "own9")] for name, value in known.items()}, "own": {"own1": NEWER["own"]["own1"]}})
+    assert libraries.printed(state, {}) == libraries.printed(plain, {}) and "own9" not in libraries.listed(state) and "podcasts" not in libraries.listed(state)
+    assert libraries.free_slot(state) == "own4" and [*libraries.add("movies", "tags", "x", state)["own"]] == ["own1", "own4"]
+
+
+def test_a_newer_version_takes_back_what_stood_aside(monkeypatch):
+    state = libraries.sound(NEWER)
+    monkeypatch.setattr(libraries, "SLOTS", (*libraries.SLOTS, "own9"))
+    again = libraries.sound(state)
+    assert [*again["own"]] == ["own1", "own9"] and [*again["aside"]] == ["own2", "own3"] and again["order"] == state["order"] and "own9" in again["hidden"]
+
+
+def test_a_library_that_is_deleted_leaves_nothing_for_the_next_one_in_its_slot():
+    state = libraries.set_in_menu("own1", libraries.set_hidden("own1", with_own(("movies", "tags", ["Kids"])), True), False)
+    assert libraries.delete("own1", state) == usual()
 
 
 def test_folders_of_a_joined_source_are_taken_apart():
@@ -177,8 +229,9 @@ def test_anything_becomes_a_sound_state_and_a_sound_one_stays():
             found = copy.deepcopy(a_state(random))
             found[random.choice([*found])] = anything(random)
         state = libraries.sound(found)
-        assert sorted(state["order"]) == sorted([*USUAL, *state["own"]]), found
-        assert {*state["hidden"]} <= {*libraries.in_order(state)} and {*state["no_menu"]} <= {*state["order"]}
+        assert sorted(libraries.listed({**state, "hidden": []})) == sorted([*USUAL, *state["own"]]), found
+        assert len({*state["order"]}) == len(state["order"]) and not {*libraries.SLOTS} - {*state["own"], *state.get("aside", {})} & {*state["order"], *state["hidden"], *state["no_menu"]}
+        assert {*state["hidden"]} & {*USUAL} <= {*libraries.in_order(state)}
         assert all(one["values"] and one["kind"] in ("movies", "shows") and one["by"] in ("tags", "folders") and isinstance(one["name"], str) for one in state["own"].values())
         assert libraries.sound(state) == state == libraries.sound(json.loads(json.dumps(state)))
 
