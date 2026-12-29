@@ -182,7 +182,8 @@ def test_ten_rows_stand_in_the_middle_and_more_go_on_under_a_fade(skin_built):
     parent = Menu(skin_built, full()).parents[around]
     fades = [one for one in parent.findall("control[@type='image']") if "fade_down" in (one.findtext("texture") or "")]
     assert [(one.findtext("visible"), one.find("texture").get("flipy"), float(one.findtext("top")) / SCALE) for one in fades] == [
-        ("Container(9100).HasPrevious", "false", top), ("Container(9100).HasNext", "true", top + height - 24)]
+        (f"Container(9100).{more} + !ControlGroup(9100).HasFocus", flip, at) for more, flip, at in (("HasPrevious", "false", top), ("HasNext", "true", top + height - 24))], \
+        "the row with the focus stands at the edge while the list scrolls, and is not to be covered"
 
 
 # --- the chips of Home

@@ -865,7 +865,7 @@
 					<height>{{24}}</height>
 					<animation effect="zoom" start="100,100" end="[[round(4800/224, 2)]],100" center="0,0" time="0" condition="![$EXP[lm_menu_open]]">Conditional</animation>
 					<texture flipy="[[flip]]" colordiffuse="lm_background">lexmedia/fade_down.png</texture>
-					<visible>Container(9100).Has[[side]]</visible>
+					<visible>Container(9100).Has[[side]] + !ControlGroup(9100).HasFocus</visible>
 				</control>
 				</repeat>
 				<set name="pw" value="widest(31943, 14, 0.1) + 72"/>
