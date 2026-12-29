@@ -149,7 +149,7 @@ def test_only_the_strings_that_differ_are_written_and_done_when_it_is_over(helpe
     kodi.list.publish()
     kodi.told = []
     kodi.list.change(kodi.libraries.set_hidden, "shows", hidden=True)
-    assert sorted(kodi.told) == ["entry_4", "entry_4_icon", "entry_5", "entry_5_icon", "entry_6", "entry_6_icon", "entry_7", "entry_7_icon", "hide_series", "lib_4", "lib_4_icon", "row_4_kind", "row_4_library"]
+    assert sorted(kodi.told) == ["entry_4", "entry_4_for", "entry_4_icon", "entry_5", "entry_5_icon", "entry_6", "entry_6_icon", "entry_7", "entry_7_icon", "hide_series", "lib_4", "lib_4_icon", "row_4_kind", "row_4_library"]
     assert kodi.waiting == [] and [name for name in kodi.marks if name.startswith("lm.done.")] == []
 
 
@@ -558,7 +558,7 @@ def hears(helper, monkeypatch):
 
 def test_quick_presses_change_the_list_in_their_order(hears):
     """A row is told by its place, and the second press means the list after the first."""
-    presses = ["library_move|0|1", "library_move|1|1", "library_shown|movies", "in_menu|live_tv", "out_of_menu|live_tv"]
+    presses = ["library_move|0|1", "library_move|1|1", "library_shown|movies", "menu_move|0|1", "in_menu|1", "out_of_menu|live_tv"]
     assert hears(*presses) == presses
 
 

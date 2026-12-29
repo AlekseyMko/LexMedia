@@ -12,7 +12,7 @@ from test_home_sections_menu import ANEW, THREE, opened  # noqa: F401 - fixture
 from test_labels_fit import width
 
 SHEET = "Custom_1142_LexMediaSheet.xml"
-SECTIONS, MANAGE, CLOCK, ADD, DELETE, ARROW, BESIDE = "793", "791", "792", "809", "843", "849", "690"
+SECTIONS, SIDE, MANAGE, CLOCK, ADD, DELETE, ARROW, BESIDE = "793", "794", "791","792", "809", "843", "849", "690"
 EVERY = ("own1", "movies", "music", "radio", "shows")
 CALL = "NotifyAll(script.lexmedia,"
 
@@ -86,7 +86,7 @@ def menu(skin_built, opened):  # noqa: F811
 def test_the_dots_of_home_lead_to_the_sections_first(menu):
     walk = menu(enter=False)
     assert walk.at == SECTIONS and walk.one(SECTIONS).findtext("label") == "$LOCALIZE[31966]"
-    assert walk.goes("down", "down", "down", "up", "up", "up") == [MANAGE, CLOCK, CLOCK, MANAGE, SECTIONS, SECTIONS]
+    assert walk.goes("down", "down", "down", "down", "up", "up", "up", "up") == [SIDE, MANAGE, CLOCK, CLOCK, MANAGE, SIDE, SECTIONS, SECTIONS]
     walk.click(SECTIONS)
     assert (walk.properties["lm.sheet"], walk.at, walk.done) == ("sections", row(0), []), "in the same sheet"
 
@@ -94,7 +94,7 @@ def test_the_dots_of_home_lead_to_the_sections_first(menu):
 @pytest.mark.parametrize("hidden, stations", [(EVERY, True), (("own1", "movies", "music", "shows"), False)])
 def test_without_a_library_to_show_there_are_no_sections(menu, hidden, stations):
     walk = menu(enter=False, hidden=hidden, stations=stations)
-    assert walk.at == MANAGE and not walk.shown(walk.one(SECTIONS)) and walk.goes("up", "down", "up") == [MANAGE, CLOCK, MANAGE]
+    assert walk.at == SIDE and not walk.shown(walk.one(SECTIONS)) and walk.goes("up", "down", "up") == [SIDE, MANAGE, SIDE]
 
 
 def test_the_title_of_each_level(menu):

@@ -10,7 +10,7 @@ from unittest.mock import Mock
 import pytest
 
 LIB = Path(__file__).resolve().parents[1] / "kodi-skin/script/resources/lib"
-WORDS = {31956: "Фильмы", 31957: "Музыка", 31958: "Радио", 31959: "Сериалы"}
+WORDS = {31956: "Фильмы", 31957: "Музыка", 31958: "Радио", 31959: "Сериалы", 31941: "Медиатеки", 31942: "Телеканалы", 1036: "Избранное", 137: "Поиск", 744: "Файлы"}
 HIDE = {"movies": "hide_movies", "music": "hide_music", "radio": "hide_radio", "shows": "hide_series"}
 CARTOONS = ("movies", "Мультфильмы")  # own1, which stands before Movies
 THREE = ("movies_own1", "shows", "music", "none", "none")
@@ -45,7 +45,10 @@ class Kodi:
 
     def holds(self, condition):
         known = {"PVR.HasRadioChannels": self.stations, "Window.IsVisible(1142) | Window.IsVisible(1152)": self.sheet, "System.HasActiveModalDialog": self.sheet, "Window.IsActive(home)": self.window == "home"}
-        return known[condition] if condition in known else re.fullmatch(r"Skin\.HasSetting\((\w+)\)", condition)[1] in {HIDE.get(name) for name in self.hidden}
+        if condition in known:
+            return known[condition]
+        flag = re.fullmatch(r"Skin\.HasSetting\((\w+)\)", condition)[1]
+        return self.strings.get(flag) is True or flag in {HIDE.get(name) for name in self.hidden}
 
     def builtin(self, action, *wait):
         assert not wait
@@ -65,6 +68,8 @@ class Kodi:
         elif name == "Skin.Reset":
             assert not first.startswith("home_place_")
             self.strings.pop(first, None)
+        elif name == "Skin.SetBool":
+            self.strings[first] = True
         else:
             assert name == "Skin.SetString"
             self.strings[first] = rest[1:-1] if rest.startswith('"') else rest
@@ -157,7 +162,7 @@ def test_a_hidden_library_is_named_nowhere(opened):
     assert kodi.lines("sections") == [("Мультфильмы", ""), ("Сериалы", "")] and kodi.properties["lm.sections.add"] == ""
     kodi.run("sections_open", 0)
     assert kodi.lines("section") == [("Мультфильмы", ONLY, "1")]
-    assert not {"Фильмы", "Радио"} & {text for name, text in kodi.properties.items() if not name.startswith("lm.libs.")}, "but in Manage libraries"
+    assert not {"Фильмы", "Радио"} & {text for name, text in kodi.properties.items() if not name.startswith(("lm.libs.", "lm.side."))}, "but in Manage libraries, and Radio without a station in the side menu"
 
 
 def test_without_a_file_the_settings_say_which_library_is_hidden(opened):

@@ -14,9 +14,10 @@
 	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),grouping)">SetFocus(741)</onload>
 	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),more)">SetFocus(752)</onload>
 	<onload condition="$EXP[lm_sheet_reads]">SetFocus(760)</onload>
-	<repeat id,sign="(793,''),(791,'!')">
+	<repeat id,sign="(793,''),(794,'!')">
 	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),home) + [[sign]][ [[ANY_LIBRARY]] ]">SetFocus([[id]])</onload>
 	</repeat>
+	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),side)">SetFocus([[ENTRY_ROW]])</onload>
 	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),clock)">SetFocus(871)</onload>
 	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),playlist)">SetFocus(846)</onload>
 	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),rate)">SetFocus(771)</onload>
@@ -34,6 +35,21 @@
 		<include content="LM_SheetFrame">
 			<param name="back">5000</param>
 		</include>
+		<control type="button" id="[[LOOK_LEFT]]">
+			<description>Back out of the level Look needs a control to go to, and Kodi finds none in a list that is still hidden.</description>
+			<left>-10</left>
+			<width>1</width>
+			<height>1</height>
+			<texturefocus/>
+			<texturenofocus/>
+			<label/>
+			<onfocus>SetProperty(lm.sheet,side,home)</onfocus>
+			<onfocus>SetFocus([[LOOK]])</onfocus>
+			<onup>[[LOOK]]</onup>
+			<ondown>[[LOOK]]</ondown>
+			<onleft>[[LOOK]]</onleft>
+			<onright>[[LOOK]]</onright>
+		</control>
 		<control type="group" id="5000">
 			<left>{{800}}</left>
 			<include>LM_SheetMotion</include>
@@ -206,14 +222,23 @@
 					<param name="id">793</param>
 					<param name="visible">[[ANY_LIBRARY]]</param>
 					<param name="up">noop</param>
-					<param name="down">791</param>
+					<param name="down">794</param>
 					<param name="label">$LOCALIZE[31966]</param>
 					<param name="close">noop</param>
 					<param name="click">LexMedia(sections)</param>
 				</include>
 				<include content="LM_SheetRow">
-					<param name="id">791</param>
+					<param name="id">794</param>
 					<param name="up">793</param>
+					<param name="down">791</param>
+					<param name="label">[[SIDE_MENU]]</param>
+					<param name="close">SetProperty(lm.sheet,side,home)</param>
+					<param name="click">SetFocus([[ENTRY_ROW]])</param>
+					<param name="then">LexMedia(libraries)</param>
+				</include>
+				<include content="LM_SheetRow">
+					<param name="id">791</param>
+					<param name="up">794</param>
 					<param name="down">792</param>
 					<param name="label">$LOCALIZE[31280]</param>
 					<param name="click">LexMedia(manage_libraries)</param>
@@ -275,6 +300,7 @@
 				<include content="LM_SheetBack">
 					<param name="id">[[BACK]]</param>
 					<param name="deeper">true</param>
+					<param name="way">[[LIBRARY]]</param>
 					<param name="down">[[LIBRARY]]</param>
 					<param name="click">LexMedia(sections_back)</param>
 					<param name="title">$INFO[Window(home).Property(lm.section.title)]</param>
@@ -325,6 +351,101 @@
 						<param name="back">LexMedia(sections_back)</param>
 						<param name="head">[[BACK]]</param>
 					</include>
+				</control>
+			</control>
+			<control type="grouplist" id="1000">
+				<top>{{80}}</top>
+				<width>{{432}}</width>
+				<height>{{640}}</height>
+				<orientation>vertical</orientation>
+				<itemgap>0</itemgap>
+				<scrolltime tween="cubic" easing="out">200</scrolltime>
+				<visible>String.IsEqual(Window(home).Property(lm.sheet),side)</visible>
+				<set name="wide" value="432 - 2 * (ROUND + ROUND_GAP)"/>
+				<repeat at="range(ENTRIES)">
+				<include content="LM_SheetRow">
+					<param name="id">[[ENTRY_ROW + at]]</param>
+					<param name="visible">[[there("side", at)]]</param>
+					<param name="width">{{wide}}</param>
+					<param name="text">{{wide - 16 - 12 - 24 - 14}}</param>
+					<param name="check_left">{{wide - 24 - 14}}</param>
+					<param name="checked">!String.IsEmpty(Window(home).Property(lm.side.[[at]].on))</param>
+					<param name="up">[[ENTRY_ROW + at - 1 if at else "noop"]]</param>
+					<param name="down">[[ENTRY_ROW + at + 1]]</param>
+					<param name="right">[[ENTRY_UP + at if at else ENTRY_DOWN]]</param>
+					<param name="label">$INFO[Window(home).Property(lm.side.[[at]].name)]</param>
+					<param name="close">noop</param>
+					<param name="click">LexMedia(in_menu,[[at]])</param>
+					[[entry_arrows(at, wide + ROUND_GAP, 0)]]
+				</include>
+				</repeat>
+				<control type="group">
+					<width>{{432}}</width>
+					<height>{{44}}</height>
+					<control type="label">
+						<left>{{16}}</left>
+						<width>{{400}}</width>
+						<height>{{36}}</height>
+						<aligny>center</aligny>
+						<font>lm_caption</font>
+						<textcolor>lm_textMuted</textcolor>
+						<label>$LOCALIZE[31949]</label>
+					</control>
+				</control>
+				<include content="LM_SheetRow">
+					<param name="id">[[LOOK]]</param>
+					<param name="slot">{{64}}</param>
+					<param name="up">[[LOOK - 1]]</param>
+					<param name="down">noop</param>
+					<param name="label">$LOCALIZE[31946]</param>
+					<param name="close">SetProperty(lm.sheet,look,home)</param>
+					<param name="click">SetFocus($VAR[LM_LookRow])</param>
+					<repeat c,ink="('!','lm_textMuted'),('','$VAR[LM_SetMuted]')">
+					<repeat id,words,value="LOOKS">
+					<control type="label">
+						<left>{{160}}</left>
+						<width>{{416 - 160}}</width>
+						<height>{{48}}</height>
+						<align>right</align>
+						<aligny>center</aligny>
+						<font>lm_plain</font>
+						<textcolor>[[ink]]</textcolor>
+						<label>$LOCALIZE[[[words]]]</label>
+						<visible>[[c]]Control.HasFocus([[LOOK]]) + [[looks(value)]]</visible>
+					</control>
+					</repeat>
+					</repeat>
+				</include>
+			</control>
+			<control type="group" id="1070">
+				<visible>String.IsEqual(Window(home).Property(lm.sheet),look)</visible>
+				<include content="LM_SheetBack">
+					<param name="id">[[LOOK_HEAD]]</param>
+					<param name="deeper">true</param>
+					<param name="way">[[LOOK_LEFT]]</param>
+					<param name="down">[[LOOKS[0][0] ]]</param>
+					<param name="click">SetFocus([[LOOK_LEFT]])</param>
+					<param name="title">$LOCALIZE[31946]</param>
+				</include>
+				<control type="grouplist" id="1071">
+					<top>{{100}}</top>
+					<width>{{432}}</width>
+					<height>{{620}}</height>
+					<orientation>vertical</orientation>
+					<itemgap>0</itemgap>
+					<repeat id,words,value="LOOKS">
+					<include content="LM_SheetRow">
+						<param name="id">[[id]]</param>
+						<param name="up">[[LOOK_HEAD if id == LOOKS[0][0] else id - 1]]</param>
+						<param name="down">[["noop" if id == LOOKS[-1][0] else id + 1]]</param>
+						<param name="label">$LOCALIZE[[[words]]]</param>
+						<param name="checked">[[looks(value)]]</param>
+						<param name="close">noop</param>
+						<param name="click">[[f"Skin.SetString(menu_look,{value})" if value else "Skin.Reset(menu_look)"]]</param>
+						<param name="deeper">true</param>
+						<param name="head">[[LOOK_LEFT]]</param>
+					</include>
+					</repeat>
 				</control>
 			</control>
 			<control type="grouplist" id="870">

@@ -32,7 +32,6 @@
 	<expression name="lm_at_library">Window.IsActive(1140) | [Window.IsActive(1141) + !$EXP[lm_from_home] + !$EXP[lm_from_search]]</expression>
 	<expression name="lm_at_music">Window.IsActive(music) + ![$EXP[lm_at_files]] + !$EXP[lm_station_page] + !String.IsEqual(Window(home).Property(lm.from),home)</expression>
 	<expression name="lm_at_radio">[Window.IsActive(radiochannels) | [Window.IsActive(music) + ![$EXP[lm_at_files]] + $EXP[lm_station_page]]] + !String.IsEqual(Window(home).Property(lm.from),home)</expression>
-	<expression name="lm_at_libraries">[Window.IsActive(music) | Window.IsActive(radiochannels) | $EXP[lm_at_library]] + ![$EXP[lm_at_files]] + !String.IsEqual(Window(home).Property(lm.from),home)</expression>
 	<expression name="lm_at_live_tv">Window.IsActive(tvchannels) | Window.IsActive(tvguide) | Window.IsActive([[TV_HINT]])</expression>
 	<expression name="lm_at_favourites">Window.IsActive(favouritesbrowser)</expression>
 	<expression name="lm_at_search">Window.IsActive(1107) | $EXP[lm_from_search]</expression>
@@ -56,7 +55,9 @@
 		<value>9001</value>
 	</variable>
 	<expression name="lm_from_bar">!String.IsEmpty(Window(home).Property(lm.bar.in)) + $EXP[lm_bar] + !String.IsEmpty(Window(home).Property(lm.before.bar))</expression>
-	<expression name="lm_menu_open">ControlGroup(9000).HasFocus + String.IsEqual(Window(home).Property(lm.menu),open) + ![$EXP[lm_menu_blocked]]</expression>
+	<!-- lm.menu says that the keys are in the menu. Whether it unfolds for them is the look: with icons only it stays folded, and the name of the entry with the focus stands beside its icon. -->
+	<expression name="lm_menu_icons">String.IsEqual(Skin.String(menu_look),icons)</expression>
+	<expression name="lm_menu_open">!$EXP[lm_menu_icons] + ControlGroup(9000).HasFocus + String.IsEqual(Window(home).Property(lm.menu),open) + ![$EXP[lm_menu_blocked]]</expression>
 	<include name="LM_MenuBlocked">
 		<description>Below the first level of the settings only the pointer gets to the side menu. The next key goes back to the row that had the focus. It stands before the ways of the menu, because Kodi goes to the first control that a key names.</description>
 		<definition>
@@ -380,7 +381,7 @@
 				<control type="image">
 					<width>{{48}}</width>
 					<height>{{48}}</height>
-					<texture colordiffuse="lm_tonalRest">lexmedia/circle.png</texture>
+					<texture colordiffuse="$VAR[LM_MenuCircle]">lexmedia/circle.png</texture>
 					<visible>![$EXP[lm_menu_open]] + Control.HasFocus($PARAM[id])</visible>
 				</control>
 				<control type="button" id="$PARAM[id]">
@@ -458,18 +459,51 @@
 					<label>$VAR[LM_MiniTitle]</label>
 					<visible>$EXP[lm_menu_open] + ![$PARAM[plain]]</visible>
 				</control>
+				<include content="LM_MenuName">
+					<param name="id">$PARAM[id]</param>
+					<param name="name_id">$PARAM[name_id]</param>
+					<param name="label">$PARAM[label]</param>
+				</include>
 			</control>
 		</definition>
 	</include>
+	<include name="LM_MenuName">
+		<description>With icons only the name of the entry with the focus, beside its icon and over the page, dark in every theme. A button, because only a button is as wide as its text together with its ground; it takes no focus. It ends where the list of the menu does, which cuts what stands out of it.</description>
+		<definition>
+			<control type="button" id="$PARAM[name_id]">
+				<left>{{56}}</left>
+				<top>{{6}}</top>
+				<width min="{{40}}" max="{{168}}">auto</width>
+				<height>{{36}}</height>
+				<font>lm_title</font>
+				<textoffsetx>{{12}}</textoffsetx>
+				<aligny>center</aligny>
+				<disabledcolor>FFFFFFFF</disabledcolor>
+				<texturefocus/>
+				<texturenofocus border="{{10}}" colordiffuse="FF262626">lexmedia/xml/box10.png</texturenofocus>
+				<label>$PARAM[label]</label>
+				<enable>false</enable>
+				<visible>$EXP[lm_menu_icons] + Control.HasFocus($PARAM[id])</visible>
+				<include content="LM_PageBack"/>
+				<repeat tag="('onup','ondown','onleft','onright')">
+				<[[tag]]>noop</[[tag]]>
+				</repeat>
+			</control>
+		</definition>
+	</include>
+	<variable name="LM_MenuCircle">
+		<value condition="$EXP[lm_menu_icons]">$VAR[LM_FocusFill]</value>
+		<value>lm_tonalRest</value>
+	</variable>
 	<repeat id="(9001, *(id for id, _ in MENU_PLACES), 9006)">
 	<variable name="LM_MenuColour_[[id]]">
-		<value condition="Control.HasFocus([[id]]) + $EXP[lm_menu_open]">$VAR[LM_FocusInk]</value>
+		<value condition="Control.HasFocus([[id]]) + [$EXP[lm_menu_open] | $EXP[lm_menu_icons]]">$VAR[LM_FocusInk]</value>
 		<value condition="$EXP[lm_section_[[id]]]">lm_text</value>
 		<value>lm_textMuted</value>
 	</variable>
 	</repeat>
 	<variable name="LM_MenuColour_9002">
-		<value condition="Control.HasFocus(9002) + $EXP[lm_menu_open]">$VAR[LM_FocusInk]</value>
+		<value condition="Control.HasFocus(9002) + [$EXP[lm_menu_open] | $EXP[lm_menu_icons]]">$VAR[LM_FocusInk]</value>
 		<value>lm_textMuted</value>
 	</variable>
 	<variable name="LM_MenuColour_9010">
@@ -770,7 +804,7 @@
 				<include>LM_HideWhenCovered</include>
 				<left>{{12}}</left>
 				<control type="button" id="9009">
-					<description>The way in for keys: it unfolds the menu. The pointer reaches the items without it and leaves the menu folded.</description>
+					<description>The way in for keys: it notes that they are in the menu, which unfolds it unless the look is icons only. The pointer reaches the items without it and leaves the menu folded.</description>
 					<left>{{-1300}}</left>
 					<width>1</width>
 					<height>1</height>
@@ -801,6 +835,7 @@
 						<param name="content">$PARAM[content]</param>
 						<param name="group">9101</param>
 						<param name="mark">9201</param>
+						<param name="name_id">9401</param>
 						<param name="id">9001</param>
 						<param name="name">home</param>
 						<param name="current">$EXP[lm_section_9001]</param>
@@ -815,6 +850,7 @@
 						<param name="content">$PARAM[content]</param>
 						<param name="group">9102</param>
 						<param name="mark">9202</param>
+						<param name="name_id">9402</param>
 						<param name="id">9002</param>
 						<param name="name">playing</param>
 						<param name="visible">$EXP[lm_bar]</param>
@@ -830,6 +866,7 @@
 						<param name="content">$PARAM[content]</param>
 						<param name="group">[[id + 100]]</param>
 						<param name="mark">[[id + 200]]</param>
+						<param name="name_id">[[id + 400]]</param>
 						<param name="id">[[id]]</param>
 						<param name="name">$INFO[Skin.String([[place]])]</param>
 						<param name="visible">!String.IsEmpty(Skin.String([[place]]))</param>
@@ -848,6 +885,7 @@
 						<param name="content">$PARAM[content]</param>
 						<param name="group">9106</param>
 						<param name="mark">9206</param>
+						<param name="name_id">9406</param>
 						<param name="id">9006</param>
 						<param name="name">settings</param>
 						<param name="current">$EXP[lm_section_9006]</param>
@@ -924,6 +962,11 @@
 						<label>$LOCALIZE[31943]</label>
 						<visible>$EXP[lm_menu_open]</visible>
 					</control>
+					<include content="LM_MenuName">
+						<param name="id">9010</param>
+						<param name="name_id">9410</param>
+						<param name="label">$LOCALIZE[31943]</param>
+					</include>
 				</control>
 			</control>
 		</definition>

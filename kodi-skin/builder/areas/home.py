@@ -131,7 +131,23 @@ def section_arrows(at, left, top):
     return row_arrows(at, SECTIONS, left, top, home_places.SECTION + at, UP_ARROW + at, DOWN_ARROW + at, home_places.ADD, lambda row: there("sections", row), "sections_move")
 
 
-NAMES = {"SECTIONS": SECTIONS, "CHOICES": CHOICES, "SECTION": home_places.SECTION, "ADD": home_places.ADD, "LIBRARY": home_places.LIBRARY, "DELETE": home_places.DELETE, "BACK": home_places.BACK, "UP_ARROW": UP_ARROW, "DOWN_ARROW": DOWN_ARROW, "there": there, "section_arrows": section_arrows,
+# The list "Side menu" of the same sheet: its first row and the arrows of that, and the row "Look" below it. The helper writes the rows, see library_list.tell.
+# The level "Look": its head, its values as (control, text, what the string of the skin says), and what the focus passes on the way back from there.
+ENTRIES, ENTRY, ENTRY_UP, ENTRY_DOWN = libraries.ENTRIES, 1001, 1021, 1041
+LOOK, LOOK_HEAD, LOOKS, LOOK_LEFT = ENTRY + ENTRIES, 1060, ((1061, 31947, ""), (1062, 31948, "icons")), 1063
+
+
+def entry_arrows(at, left, top):
+    return row_arrows(at, ENTRIES, left, top, ENTRY + at, ENTRY_UP + at, ENTRY_DOWN + at, LOOK, lambda row: there("side", row), "menu_move")
+
+
+def looks(value):
+    """Whether this look of the side menu applies."""
+    return f"String.IsEqual(Skin.String(menu_look),{value})" if value else " + ".join(f"!{looks(other)}" for *_, other in LOOKS if other)
+
+
+NAMES = {"ENTRIES": ENTRIES, "ENTRY_ROW": ENTRY, "ENTRY_UP": ENTRY_UP, "ENTRY_DOWN": ENTRY_DOWN, "LOOK": LOOK, "LOOK_HEAD": LOOK_HEAD, "LOOKS": LOOKS, "LOOK_LEFT": LOOK_LEFT, "entry_arrows": entry_arrows, "looks": looks,
+         "SECTIONS": SECTIONS, "CHOICES": CHOICES, "SECTION": home_places.SECTION, "ADD": home_places.ADD, "LIBRARY": home_places.LIBRARY, "DELETE": home_places.DELETE, "BACK": home_places.BACK, "UP_ARROW": UP_ARROW, "DOWN_ARROW": DOWN_ARROW, "there": there, "section_arrows": section_arrows,
          "ANY_LIBRARY": f"!String.IsEmpty(Skin.String(lib_1)) + [!String.IsEqual(Skin.String(lib_1),radio) | !String.IsEmpty(Skin.String(lib_2)) | {HAS_STATIONS}]", "shelf_height": shelf_height, "home_ways": home_ways, "HOME_WAYS": home_ways(), "ANY_CHIP": ANY_CHIP, "CHIP_ROW": CHIP_ROW, "REFRESH": REFRESH, "target": target, "part_is_there": part_is_there, "place_is_there": place_is_there, "PARTS": PARTS, "OURS": OURS, "CONTINUE_READY": CONTINUE_READY,
          "FILES": FILES, "BACKDROP_VERSION": backdrops.VERSION, "PLACES": PLACES, "HOME_ROWS": ROWS, "SHELVES": SHELVES, "ROW_KINDS": "-".join(f"$INFO[{row_string(row, 'kind')}]" for row in PLACES),  # as home_places.is_old reads it
          "row_string": row_string, "of_kind": of_kind, "shows_libraries": shows_libraries, "any_row": any_row, "fills": fills, "NEEDS": NEEDS,

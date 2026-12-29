@@ -19,6 +19,7 @@ SAME_GROUND = {
     "Custom_1141_LexMediaPage": "the icons on the dark circles of a title's page",
     "DialogVideoInfo": "the same",
     "LM_WatchedInk": "the same",
+    "LM_MenuName": "a dark ground of its own",
     "LM_Sheet": "a sheet over a video; elsewhere it takes the theme's colours",
     **dict.fromkeys(("LM_InfoLine", "LM_TvBanner", "LM_Prompt", "LM_PlayerColour", "LM_RowInk", "LM_RowMuted", "Custom_1131_LexMediaPanel", "DialogFullScreenInfo",
                      "DialogPlayerProcessInfo", "DialogSeekBar", "DialogVolumeBar", "VideoFullScreen", "VideoOSD", "VideoOSDBookmarks"), "over a video"),

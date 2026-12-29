@@ -20,7 +20,7 @@ LIB = Path(__file__).resolve().parents[1] / "kodi-skin/script/resources/lib"
 ADD, TICKS, HUB = "5413", "5460", str(settings.above("manage_libraries"))
 PAGE = NAME, GENRES, TAGS, FOLDERS, CHOICE, SHOWN, DELETE = [*map(str, range(6001, 6008))]
 CHOICES = MOVIES, SHOWS, BY_GENRES, BY_TAGS, BY_FOLDERS = [*map(str, range(6011, 6016))]
-MENU = "185"
+MENU = "5414"
 CALL = "NotifyAll(script.lexmedia,"
 SOURCES = [{"label": "Films", "file": "/films/"}, {"label": "Kids", "file": "/kids/"}, {"label": "Shows", "file": "/shows/"}]
 STAYS = "Чтобы убрать, удалите медиатеку"
@@ -267,16 +267,12 @@ def test_the_list_ends_where_the_libraries_do(page):
     assert page().goes("up") == [str(ARROW)]
 
 
-def test_the_group_of_the_side_menu_stands_below(page):
+def test_the_row_of_the_side_menu_stands_below(page):
+    """What it opens: test_side_menu_list."""
     rows = settings.page_rows("manage_libraries")
-    assert [(one["id"], one["state"], one["click"]) for one in rows[-3:]] == [
-        ("menu_libraries", "!Skin.HasSetting(no_menu_libraries)", "LexMedia(in_menu,libraries)"),
-        ("menu_favourites", "Skin.HasSetting(menu_favourites)", "LexMedia(in_menu,favourites)"),
-        ("menu_live_tv", "!Skin.HasSetting(no_menu_live_tv)", "LexMedia(in_menu,live_tv)")]
-    assert rows[-3]["heading"]["en"] == "Side menu" and len(rows) == 12 + 1 + 3 and rows[12]["control"] == int(ADD)
+    assert rows[-1]["title"]["en"] == "Side menu" and len(rows) == 12 + 1 + 1 and [rows[12]["control"], rows[13]["control"]] == [int(ADD), int(MENU)]
     walk = page(MENU)
-    walk.click()
-    assert walk.now()["no_menu"] == ["libraries"]
+    assert walk.goes("down", "up", "down", "left") == [MENU, ADD, MENU, HUB] and marked_in(walk) == []
 
 
 # --- the arrows
@@ -705,7 +701,7 @@ def closed(walk):
 
 WAYS_OUT = {"back": lambda walk: walk.key("onback"), "left": lambda walk: walk.key("onleft"), "another library": lambda walk: walk.click(row(3)), "its own row": lambda walk: walk.click(row(1)),
             "an arrow": lambda walk: walk.click(up(1)), "another arrow": lambda walk: walk.click(down(2)), "visible": lambda walk: walk.click(SHOWN), "name": lambda walk: walk.click(NAME), "add library": lambda walk: walk.click(ADD),
-            "the header": lambda walk: walk.click(ARROW), "a switch of the side menu": lambda walk: walk.click(MENU), "a key after the pointer": lambda walk: walk.point(GENRES).key("ondown"),
+            "the header": lambda walk: walk.click(ARROW), "the row of the side menu": lambda walk: walk.click(MENU), "a key after the pointer": lambda walk: walk.point(GENRES).key("ondown"),
             "a key in the list": lambda walk: walk.point(row(3)).key("ondown"), "the settings close": closed}
 
 
