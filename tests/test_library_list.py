@@ -149,7 +149,7 @@ def test_only_the_strings_that_differ_are_written_and_done_when_it_is_over(helpe
     kodi.list.publish()
     kodi.told = []
     kodi.list.change(kodi.libraries.set_hidden, "shows", hidden=True)
-    assert sorted(kodi.told) == ["entry_4", "entry_4_icon", "entry_5", "entry_5_icon", "entry_6", "entry_6_icon", "entry_7", "entry_7_icon", "hide_series", "lib_4", "lib_4_icon", "row_4_kind", "row_4_library"]
+    assert sorted(kodi.told) == ["entry_4", "entry_4_for", "entry_4_icon", "entry_5", "entry_5_icon", "entry_6", "entry_6_icon", "entry_7", "entry_7_icon", "hide_series", "lib_4", "lib_4_icon", "row_4_kind", "row_4_library"]
     assert kodi.waiting == [] and [name for name in kodi.marks if name.startswith("lm.done.")] == []
 
 

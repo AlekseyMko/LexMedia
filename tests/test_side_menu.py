@@ -31,7 +31,7 @@ def full():
     return {**state, "no_menu": []} | {"no_menu": ["libraries"]}
 
 
-STATES = {"usual": libraries.from_settings("", ()), "joined": libraries.from_settings("", {"no_menu_libraries", "menu_favourites"}), "full": full(),
+STATES = {"usual": libraries.from_settings("", ()), "joined": libraries.from_settings("", {"no_menu_libraries", "menu_favourites"}), "full": full(), "everything": {**full(), "no_menu": []},
           "own and hidden": libraries.move_entry("search", libraries.set_hidden("own2", libraries.set_hidden("movies", with_own(libraries.from_settings("", ()), ("movies", "Kids"), ("shows", "Anime")), True), True), -1),
           "nothing": {**libraries.from_settings("", set(libraries.HIDES.values())), "no_menu": [*libraries.USUAL]}}
 EVERY = pytest.mark.parametrize("state", STATES.values(), ids=STATES.keys())
@@ -132,9 +132,11 @@ def test_one_entry_is_the_section_on_the_screen(skin_built, window, library, ori
     assert [entry for entry, number in menu.rows().items() if menu.holds(menu.one(int(number) + 200).findtext("visible"))] == [section]
     assert menu.variable(f"LM_MenuColour_{menu.rows()[section]}") == "lm_text"
     assert menu.entry(menu.variable("LM_MenuWayIn")) == section
-    joined = Menu(skin_built, {**full(), "no_menu": []}, window=window, library=library, lm_from=origin)
     held = {"movies", "own4", "music", "radio"}
-    assert [entry for entry, number in joined.rows().items() if joined.holds(joined.one(int(number) + 200).findtext("visible"))] == ["libraries" if section in held else section]
+    for left_out, due in (((), section), ((*libraries.KINDS, *libraries.SLOTS), "libraries" if section in held else section), ((section,), "libraries") if section in held else ((), section)):
+        beside = Menu(skin_built, {**full(), "no_menu": [*left_out]}, window=window, library=library, lm_from=origin)
+        assert [entry for entry, number in beside.rows().items() if beside.holds(beside.one(int(number) + 200).findtext("visible"))] == [due], left_out
+        assert beside.entry(beside.variable("LM_MenuWayIn")) == due
 
 
 def test_a_section_that_the_menu_leaves_out_leads_to_home(skin_built):
