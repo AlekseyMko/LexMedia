@@ -311,6 +311,20 @@ def test_a_broken_file_is_made_anew(helper, broken):
     kodi.keeps("libraries.json", broken)
     kodi.list.publish()
     assert kodi.held() == kodi.libraries.from_settings("", {"hide_movies"})
+    aside = kodi.data / "libraries.json.broken"
+    assert aside.read_text(encoding="utf-8") == broken, "own libraries may still be told from it"
+    kodi.list.publish()
+    kodi.list.change(kodi.libraries.set_hidden, "shows", hidden=True)
+    assert aside.read_text(encoding="utf-8") == broken
+    kodi.keeps("libraries.json", '{"own": {"own1"')
+    kodi.list.publish()
+    assert aside.read_text(encoding="utf-8") == '{"own": {"own1"' and [file.name for file in kodi.data.iterdir() if "libraries" in file.name and file.name not in ("libraries.json", aside.name)] == []
+
+
+def test_a_list_that_was_never_there_leaves_nothing_aside(helper):
+    kodi = helper()
+    kodi.list.publish()
+    assert [file.name for file in kodi.data.iterdir()] == ["libraries.json"]
 
 
 def test_a_file_that_cannot_be_read_now_is_not_replaced(helper, monkeypatch):

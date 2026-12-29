@@ -51,10 +51,12 @@ def now():
 
 
 def held():
-    """The list, made of those settings when there is none. From then on they are only written."""
+    """The list, made of those settings when there is none. From then on they are only written. The last broken one is kept beside it."""
     state = load()
     if state is None:
         state = libraries.from_settings(*settings())
+        if stored().exists():
+            stored().replace(stored().with_name("libraries.json.broken"))
         save(state)
     return state
 
