@@ -486,6 +486,22 @@ def test_the_dots_of_the_header_offer_the_queue_only_over_tracks(music_area, mon
     assert (told.get("menu_kind") == "page") is both
 
 
+def test_the_libraries_of_the_header_come_from_the_list(music_area, monkeypatch):  # noqa: F811
+    from lexmedia import libraries
+    area, _ = music_area
+    state = libraries.from_settings("4213", {"hide_cartoons"})
+    for given in (("shows", "tags", "Anime"), ("movies", "tags", "Kids")):
+        state = libraries.add(*given, state)
+    state, opened = libraries.set_hidden("own2", libraries.rename("own1", state, "1984"), True), []
+    monkeypatch.setattr(area.library_list, "now", lambda: (state, {}))
+    monkeypatch.setattr(area, "label", lambda _: "")
+    monkeypatch.setattr(area.kodi, "show_sheet", lambda *a, **k: opened.append(a), raising=False)
+    monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda _: False)
+    area.open_sheet("library")
+    (_, _, rows), = opened
+    assert [(row["label"], row["glyph"]) for row in rows] == [("Radio", "Radio"), ("TV shows", "Tv"), ("1984", "Tv"), ("Movies", "Movie"), ("Music", "MusicNote")]
+
+
 def test_the_songs_of_all_tracks_are_read_once_one_of_the_two_is_chosen(music_area, monkeypatch):  # noqa: F811
     area, player = music_area
     put, whole = [], [{"file": "a.mp3", "songid": 1}, {"file": "b.mp3", "songid": 2}]

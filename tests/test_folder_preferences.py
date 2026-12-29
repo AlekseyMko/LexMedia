@@ -2,7 +2,6 @@ import json
 import sys
 from unittest.mock import Mock, patch
 from types import SimpleNamespace
-from urllib.parse import unquote
 from xml.etree import ElementTree as ET
 
 import pytest
@@ -82,17 +81,15 @@ def test_changed_roots_drop_previous_track_count_even_at_same_url(profile, monke
         assert props["lm.page.path"] == props["lm.page.facts"] == ""
 
 
-def test_native_filters_are_encoded_once_and_updated_on_reset(profile):
+def test_the_number_of_the_chosen_folders_is_told_and_goes_on_reset(profile):
+    """The rules they make are told by library_list, see test_library_list."""
     props = {}
     folders.save("cartoons", ["/films/Kids & Family/", "/usb/Movies/"])
     folders.publish(props.__setitem__)
     assert props["lm.folders.cartoons"] == "2"
-    assert "&" not in props["lm.scope.cartoons"]
-    assert json.loads(unquote(props["lm.scope.cartoons"]))["or"][0]["value"] == ["/films/Kids & Family/"]
-    assert "lessthan" in unquote(props["lm.scope.movies"])
     folders.save("cartoons", [])
     folders.publish(props.__setitem__)
-    assert not props["lm.scope.cartoons"] and not props["lm.scope.movies"]
+    assert not props["lm.folders.cartoons"]
 
 
 def test_multiple_selection_cancel_keeps_profile(profile):

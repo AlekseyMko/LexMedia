@@ -218,11 +218,10 @@ def test_the_rows_of_appearance():
 
 def test_a_choice_that_reloads_the_skin_comes_back_to_the_same_place(drawn):
     """A reload clears the properties of Home. Until the row has the focus again, the setting of the skin says where that was."""
-    assert set(pages.reloading()) == {"theme", "pick_language", "pick_view_mode", "manage_libraries", "pick_custom_theme", *(f"pick_custom_{role}" for role in pages.palette.SIX)}
+    assert set(pages.reloading()) == {"theme", "pick_language", "pick_view_mode", "pick_custom_theme", *(f"pick_custom_{role}" for role in pages.palette.SIX)}
     for page in pages.reloading():
         row = pages.page_rows(page)[0]
-        if page != "manage_libraries":  # there the helper leaves the mark, after a new order
-            assert pressed(control(drawn, row["control"]), "onclick", {})[0] == f"Skin.SetString(settings_page,{page})"
+        assert pressed(control(drawn, row["control"]), "onclick", {})[0] == f"Skin.SetString(settings_page,{page})"
         after = on_screen(drawn, {"Skin.String(settings_page)": page})
         assert after == {pages.list_of(page): 88}
         values = focused(control(drawn, row["control"]), {})
@@ -491,11 +490,19 @@ def helper(monkeypatch):
         yield area_settings
 
 
-def test_a_new_order_of_the_libraries_reloads_the_skin_and_comes_back_to_the_page_above(helper):
-    helper.COMMANDS["order_changed"]()
-    helper.mirror.assert_called_once_with("settings_page", "manage_libraries")
-    helper.xbmc.executebuiltin.assert_called_once_with("ReloadSkin()")
-    assert "put_down" not in helper.COMMANDS
+@pytest.mark.parametrize(("command", "given", "wanted"), [
+    ("library_shown", ["movies"], {"hidden": ["movies"]}), ("library_shown", ["radio"], {"hidden": []}), ("in_menu", ["favourites"], {"no_menu": ["libraries"]}), ("in_menu", ["libraries"], {"no_menu": ["favourites"]}),
+    ("out_of_menu", ["live_tv"], {"no_menu": ["libraries", "live_tv", "favourites"]}), ("library_move", ["0", "1"], {"order": "3142"}), ("library_move", ["3", "-1"], {"order": "1324"}), ("library_move", ["0", "-1"], {})])
+def test_the_switches_and_arrows_of_the_libraries_change_the_list(helper, monkeypatch, command, given, wanted):
+    """The values come as texts. Twice out of the menu is out of the menu."""
+    from lexmedia import libraries
+    held = [libraries.from_settings("", {"hide_radio"} if given == ["radio"] else ())]
+    monkeypatch.setattr(helper.library_list, "change", lambda how, *more, **named: held.append(how(*more, state=held[-1], **named)))
+    for _ in range(2 if command == "out_of_menu" else 1):
+        helper.COMMANDS[command](*given)
+    digits, _ = libraries.to_settings(held[-1])
+    seen = {**held[-1], "order": digits}
+    assert seen == {**held[0], "order": "1342", **wanted}
 
 
 def test_a_typed_code_sets_a_colour_of_the_subtitles(helper, monkeypatch):

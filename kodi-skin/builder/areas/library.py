@@ -22,7 +22,7 @@ LETTER_FILTER_HEIGHT = 48
 BUILT_IN = ("movies", "cartoons", "shows")
 LIBRARIES = (*((name, f"$LOCALIZE[{TEXTS[name]}]") for name in BUILT_IN),
              *((slot, f"$INFO[Skin.String(name_{slot})]") for slot in libraries.SLOTS))  # what Skin.String(library) can say, and the name of each
-LIBRARY_ROWS = [(place, 7000 + place) for place in range(1, len(libraries.KINDS) + len(libraries.SLOTS) + 1)]  # (place among the visible libraries, its row in the sheet)
+LIBRARY_ROWS = [(place, 7000 + place) for place in range(1, libraries.VISIBLE + 1)]  # (place among the visible libraries, its row in the sheet)
 SORTS = (("sorttitle", 31210), ("rating", 31211), ("dateadded", 31212), ("lastplayed", 31213), ("playcount", 31214), ("year", 31215),
          ("time", 31216), ("mpaa", 31217), ("random", 31218))
 TABS = (("recommended", 31220), ("", 31221), ("folders", 31227), ("collections", 31222), ("playlists", 31266), ("genres", 31223))
@@ -368,7 +368,7 @@ CLOCK_MENU = (
                  ClockRow(878, "$LOCALIZE[31197]", f"{NO_WEATHER} + {NO_WEATHER_ADDONS}", "LexMedia(weather_add)", close=CLOSE_SHEET, then=WEATHER_ON, asks=LEAVE_ASKS))))
 
 
-NAMES = {"TREES": TREES, "tree_list": tree_list,"HERO_TOP": HERO_TOP,"CLOCK_MENU": CLOCK_MENU, "UNDER_HEADER": UNDER_HEADER, "hero_slides": hero_slides, "GRID_SLID": f"[{grid_slid('person', 910)} | {grid_slid('set', 920)}]", "ROWS_OUT": ROWS_OUT, "LIBRARY_ROWS": LIBRARY_ROWS, "TEXTS": tuple(TEXTS.items()), "any_library": any_library, "PAGE_WAYS": page_ways(), "BY_TITLE": any_library("[String.IsEmpty(Skin.String(sort_%s)) | String.IsEqual(Skin.String(sort_%s),sorttitle)]"),
+NAMES = {"TREES": TREES, "tree_list": tree_list,"HERO_TOP": HERO_TOP,"CLOCK_MENU": CLOCK_MENU, "UNDER_HEADER": UNDER_HEADER, "hero_slides": hero_slides, "GRID_SLID": f"[{grid_slid('person', 910)} | {grid_slid('set', 920)}]", "ROWS_OUT": ROWS_OUT, "LIBRARY_ROWS": LIBRARY_ROWS,"any_library": any_library, "PAGE_WAYS": page_ways(), "BY_TITLE": any_library("[String.IsEmpty(Skin.String(sort_%s)) | String.IsEqual(Skin.String(sort_%s),sorttitle)]"),
          "LIBRARY_LIST": any_library("[String.IsEqual(Skin.String(view_%s),list) | [String.IsEmpty(Skin.String(view_%s)) + Skin.HasSetting(library_list)]]"),
          "FILLED_LISTS": FILLED_LISTS, "FIRST_VIDEOS": FIRST_VIDEOS, "BUILT_IN": BUILT_IN,
          "OWN_SHOWS": any_library("String.IsEqual(Skin.String(kind_%s),shows)", libraries.SLOTS),

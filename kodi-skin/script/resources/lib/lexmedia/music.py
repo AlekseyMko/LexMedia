@@ -15,12 +15,6 @@ SHARES = ("smb", "nfs", "sftp")
 SORTS = ("name", "date")
 RADIO_SORTS = ("name", "number", "played")
 TEXT = HELPER["music"]["TEXT"]
-LIBRARIES = (("cartoons", "hide_cartoons", "Movie", "NotifyAll(script.lexmedia,switch_library|cartoons)"),
-             ("movies", "hide_movies", "Movie", "NotifyAll(script.lexmedia,switch_library|movies)"),
-             ("music", "hide_music", "MusicNote", "NotifyAll(script.lexmedia,switch|music)"),
-             ("radio", "hide_radio", "Radio","NotifyAll(script.lexmedia,switch|radio)"),
-             ("shows", "hide_series", "Tv", "NotifyAll(script.lexmedia,switch_library|shows)"))
-LIBRARY_PLACES = {"movies": (0, 1), "music": (2,), "radio": (3,), "series": (4,)}
 CARD_WIDTHS = {1: 177.3, 2: 216, 3: 274, 4: 274, 5: 370.7}
 TITLE_LINES = {1: 2, 2: 2, 3: 1, 4: 1, 5: 1}
 SLEEP_MINUTES = (15, 30, 45, 60, 90)
@@ -188,13 +182,9 @@ def sort_of(value):
     return (field if field in SORTS else "name"), way == "desc"
 
 
-def libraries_in_order(text):
-    from . import order
-    return [LIBRARIES[place] for name in order.read(text) for place in LIBRARY_PLACES[name]]
-
-
-def sheet(kind, say, sort="", station="", asleep=0, hidden=lambda flag: False, arrangement="", place=0, override=False, tab="", current="music", groups=(), manage="", tracks=False, visuals=None):
-    """(title, rows) of a side sheet. tracks: the page is that of all tracks, which can go into the queue. visuals: what area_music.visualisations tells."""
+def sheet(kind, say, sort="", station="", asleep=0, libraries=(), place=0, override=False, tab="", current="music", groups=(), manage="", tracks=False, visuals=None):
+    """(title, rows) of a side sheet. libraries: (which, its name when it is an own one, icon) of each. tracks: the page is that of all tracks, which can go into the
+    queue. visuals: what area_music.visualisations tells."""
     queue = [row(say["next"], "QueuePlayNext", "queue:next"), row(say["add"], "PlaylistAdd", "queue:end")]
     if kind == "tab":
         return say["browse"], [row(name, choice=f"tab:{group}", chosen=group == tab) for group, name in (*groups, ("playlists", say["playlists"]))]
@@ -203,8 +193,8 @@ def sheet(kind, say, sort="", station="", asleep=0, hidden=lambda flag: False, a
     if kind == "queue":
         return "", [row(say["remove"], "PlaylistRemove", f"queue:remove:{place}")]
     if kind == "library":
-        return say["library"], [row(say[name], icon, f"run:{action}", name == current)
-                                for name, flag, icon, action in libraries_in_order(arrangement) if not hidden(flag)]
+        return say["library"], [row(name or say[library], icon, f"run:NotifyAll(script.lexmedia,{'switch' if library in ('music', 'radio') else 'switch_library'}|{library})", library == current)
+                                for library, name, icon in libraries]
     if kind == "radio_sort":
         field, _, way = sort.partition(",")
         descending = way == "desc"

@@ -10,7 +10,7 @@ from lexmedia.calls import BETWEEN_FILLED
 ADDON = "script.lexmedia"
 START = re.compile(r"\bLexMedia\(")
 BETWEEN = "|"
-FILLED = re.compile(r"\$\w+\[[^$]*\]")
+FILLED = re.compile(r"\$\w+\[(?:[^$]|\$PARAM\[\w+\])*\]")
 RAW = re.compile(r"^\$(INFO|VAR)\[")
 
 

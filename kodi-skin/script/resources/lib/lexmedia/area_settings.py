@@ -8,7 +8,7 @@ import xbmc
 import xbmcgui
 import xbmcvfs
 
-from . import home_places, key_window, kodi, languages, library_folders, library_list, music, own_keys, palette, settingmap, shortcuts, translations
+from . import home_places, key_window, kodi, languages, libraries, library_folders, library_list, music, own_keys, palette, settingmap, shortcuts, translations
 from .profile_files import replace_contents
 from .text import quoted
 
@@ -531,7 +531,6 @@ def manage_libraries(_=""):
 
 
 def choose_folders(name):
-    from . import area_library
     label = home_places.NAMES.get(library_folders.key(name))
     if not label:
         return
@@ -548,8 +547,7 @@ def choose_folders(name):
         put = kodi.home().setProperty
         library_folders.publish(put)
         if media == "video":
-            area_library.invalidate_trees()
-            put("lm.genre.library", "")
+            library_list.moved()
         else:
             put("lm.page.path", "")
             put("lm.page.facts", "")
@@ -570,12 +568,24 @@ def leave_kodi(key="", *_):
             xbmc.executebuiltin(f"Action({key})")
 
 
-def order_changed(*_):
-    """The page for the order of the libraries was left with a new one. The side menu of the open window is built for one order, so it needs a reload."""
-    mirror("settings_page", "manage_libraries")
-    xbmc.executebuiltin("ReloadSkin()")
+def library_shown(name):
+    library_list.change(libraries.toggled, name, where="hidden")
+
+
+def in_menu(entry):
+    library_list.change(libraries.toggled, entry, where="no_menu")
+
+
+def out_of_menu(entry):
+    library_list.change(libraries.set_in_menu, entry, inside=False)
+
+
+def library_move(place, step):
+    """The skin has moved the focus by now."""
+    library_list.change(libraries.move_row, int(place), step=int(step))
 
 
 PAGES = {}
 COMMANDS = {"restore_theme": restore_pending_theme, "theme_saved": theme_saved, "manage_libraries": manage_libraries, "keys_reset": keys_reset, "keys_changed": keys_changed, "rebind": rebind, "sync": sync, "toggle": toggle, "text": text, "number": number, "theme": theme,
-            "library_folders": choose_folders, "custom_colour": custom_colour, "custom_from": custom_from, "custom_sync": custom_sync, "custom_code": custom_code, "colour_code": colour_code, "set": set_value, "order_changed": order_changed, "kodi_pages": kodi_pages, "leave_kodi": leave_kodi}
+            "library_folders": choose_folders, "custom_colour": custom_colour, "custom_from": custom_from, "custom_sync": custom_sync, "custom_code": custom_code, "colour_code": colour_code, "set": set_value, "library_shown": library_shown, "in_menu": in_menu, "out_of_menu": out_of_menu,
+            "library_move": library_move, "kodi_pages": kodi_pages, "leave_kodi": leave_kodi}

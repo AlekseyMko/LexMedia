@@ -40,7 +40,7 @@ def test_ok_on_a_library_shows_and_hides_the_one_that_stands_there(drawn, digits
     wanted = settings.places(digits or shared.ORDER_DEFAULT, True)
     assert wanted.index("cartoons") == wanted.index("movies") + 1
     for row, key in zip(rows, wanted, strict=True):
-        assert pressed(drawn, row["control"], "onclick", {ORDER: digits}) == [f"Skin.ToggleSetting(hide_{key})"]
+        assert pressed(drawn, row["control"], "onclick", {ORDER: digits}) == [f"LexMedia(library_shown,{'shows' if key == 'series' else key})"]
         assert holds(row["state"], {ORDER: digits}) and not holds(row["state"], {ORDER: digits, f"hide_{key}": True})
         assert pressed(drawn, row["control"], "onright", {}) == ["noop"]
 

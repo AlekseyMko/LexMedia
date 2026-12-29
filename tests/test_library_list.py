@@ -1,4 +1,4 @@
-"""The file with the list of the libraries and its copy in the strings of the skin: made from the settings of today, kept in step with them, written only when it differs."""
+"""The file with the list of the libraries and its copy in the settings of the skin: made once from those of an older version, written only where it differs."""
 import json
 import re
 import sys
@@ -8,6 +8,7 @@ from threading import Barrier, Lock, Thread
 from time import sleep
 from types import SimpleNamespace
 from unittest.mock import Mock
+from urllib.parse import unquote
 
 import pytest
 from test_kodi_skin_calls import split_by_kodi
@@ -58,12 +59,12 @@ class Kodi:
                     self.marks[given[0]] = given[1]
                     continue
                 assert self.skin == LEXMEDIA, "another skin would get the string"
-                assert (name, len(given)) in (("Skin.SetString", 2), ("Skin.Reset", 1)), command
+                assert (name, len(given)) in (("Skin.SetString", 2), ("Skin.SetBool", 1), ("Skin.Reset", 1)), command
                 self.told.append(given[0])
                 if name == "Skin.Reset":
                     self.strings.pop(given[0], None)
                 else:
-                    self.strings[given[0]] = given[1]
+                    self.strings[given[0]] = given[1] if name == "Skin.SetString" else True
         return False
 
     @property
@@ -93,15 +94,16 @@ class Kodi:
 def helper(tmp_path, monkeypatch):
     def loaded(**given):
         kodi = Kodi(tmp_path, **given)
-        for name in ("xbmc", "xbmcaddon", "xbmcgui", "xbmcvfs"):
+        for name in ("xbmc", "xbmcaddon", "xbmcgui", "xbmcplugin", "xbmcvfs"):
             monkeypatch.setitem(sys.modules, name, Mock())
-        xbmc = sys.modules["xbmc"]
+        xbmc, sys.modules["xbmcgui"].WindowXMLDialog = sys.modules["xbmc"], object
         xbmc.getInfoLabel, xbmc.getCondVisibility, xbmc.executebuiltin, xbmc.getSkinDir = kodi.label, kodi.holds, kodi.builtin, lambda: kodi.skin
         xbmc.Monitor, xbmc.executeJSONRPC = lambda: SimpleNamespace(waitForAbort=kodi.picture), kodi.json_rpc
         sys.modules["xbmcgui"].Window = lambda _: kodi.window
         sys.modules["xbmcvfs"].translatePath = lambda path: str(tmp_path) + "/" + path.partition("special://profile/")[2]
-        from lexmedia import home_places, home_sections, libraries, library_list
-        kodi.list, kodi.libraries, kodi.sections, kodi.places = library_list, libraries, home_sections, home_places
+        from lexmedia import area_library, home_places, home_sections, libraries, library_list
+        kodi.list, kodi.libraries, kodi.sections, kodi.places, kodi.trees = library_list, libraries, home_sections, home_places, Mock()
+        monkeypatch.setattr(area_library, "invalidate_trees", kodi.trees)
         return kodi
     return loaded
 
@@ -110,6 +112,8 @@ def assert_in_step(kodi, state, folders=None):
     said = {name: text for name, text in {**kodi.libraries.printed(state, folders or {}), **kodi.places.printed(state, folders or {}, kodi.label)}.items() if text}
     ours = {name: text for name, text in kodi.strings.items() if re.match("(entry|lib|kind|by|name|rule|row)_", name)}
     assert ours == said and kodi.held() == state
+    digits, on = kodi.libraries.to_settings(state)
+    assert kodi.strings["library_order"] == digits and {name for name in kodi.libraries.SWITCHES if kodi.strings.get(name) is True} == on
 
 
 def test_the_list_is_made_once_from_the_settings_of_the_skin(helper):
@@ -131,13 +135,31 @@ def test_nothing_is_written_a_second_time(helper):
 def test_only_the_strings_that_differ_are_written_and_done_when_it_is_over(helper):
     kodi = helper()
     kodi.list.publish()
-    kodi.told, kodi.strings["hide_series"] = [], True
+    kodi.told = []
+    kodi.list.change(kodi.libraries.set_hidden, "shows", hidden=True)
+    assert sorted(kodi.told) == ["entry_5", "entry_5_icon", "entry_6", "entry_6_icon", "entry_7", "entry_7_icon", "entry_8", "entry_8_icon", "hide_series", "lib_5", "lib_5_icon", "row_5_kind", "row_5_library"]
+    assert kodi.waiting == [] and [name for name in kodi.marks if name.startswith("lm.done.")] == []
+
+
+# --- what follows a change of the list
+
+
+def test_what_the_helper_has_read_of_the_libraries_is_read_again_after_a_change_and_only_then(helper):
+    kodi = helper()
     kodi.list.publish()
-    assert sorted(kodi.told) == ["entry_5", "entry_5_icon", "entry_6", "entry_6_icon", "entry_7", "entry_7_icon", "entry_8", "entry_8_icon", "lib_5", "lib_5_icon", "row_5_kind", "row_5_library"]
-    assert kodi.waiting == [] and not kodi.marks
+    kodi.marks["lm.genre.library"] = "movies"
+    kodi.list.change(kodi.libraries.move, "shows", step=1)
+    assert not kodi.trees.called and kodi.marks["lm.genre.library"] == "movies", "nothing has changed"
+    kodi.list.change(kodi.libraries.add, "movies", "tags", "Kids")
+    kodi.trees.assert_called_once_with()
+    assert kodi.marks["lm.genre.library"] == ""
 
 
-# --- the rows of Home
+def test_under_another_skin_a_change_is_stored_and_no_window_opens(helper):
+    kodi = helper(skin=ESTUARY)
+    kodi.on_screen, kodi.marks["lm.home.kinds"] = ("Window.IsActive(home)",), "movies"
+    kodi.list.change(kodi.libraries.set_hidden, "shows", hidden=True)
+    assert kodi.held()["hidden"] == ["shows"] and kodi.calls == [] and kodi.waiting == []
 
 
 NEW_ROWS = [("GUI.ActivateWindow", {"window": "home"})]
@@ -146,44 +168,38 @@ COUNTED = ["NotifyAll(script.lexmedia,refresh|list)"]
 
 @pytest.fixture
 def on_home(helper):
-    """Home as it was opened with nothing stored, and a change of the list."""
+    """Home as it was opened with nothing stored."""
     kodi = helper()
     kodi.list.publish()
     kodi.opens_home()
-
-    def change(does):
-        kodi.keeps("libraries.json", json.dumps(does(kodi.held())))
-        kodi.list.publish()
-    kodi.change = change
     return kodi
 
 
 def test_a_new_own_library_is_on_home_at_once_and_leaves_it_when_it_is_deleted(on_home):
-    kodi, add = on_home, on_home.libraries.add
-    kodi.change(lambda state: add("movies", "tags", "Kids", state))
+    kodi = on_home
+    kodi.list.change(kodi.libraries.add, "movies", "tags", "Kids")
     assert kodi.strings["home_place_2"] == "movies_own1" and "Kids" in kodi.strings["row_2_rule"] and kodi.strings["row_2_library"] == "movies"
     assert kodi.calls == COUNTED, "without another load of Home"
     kodi.told = []
     kodi.list.publish()
     assert kodi.told == [] and kodi.calls == COUNTED
-    kodi.change(lambda state: kodi.libraries.delete("own1", state))
+    kodi.list.change(kodi.libraries.delete, "own1")
     assert kodi.strings["home_place_2"] == "movies" and "Kids" not in kodi.strings["row_2_rule"] and kodi.calls == COUNTED * 2
 
 
 def test_an_own_library_is_told_to_home_whenever_it_changes(on_home):
     kodi = on_home
-    kodi.change(lambda state: kodi.libraries.add("shows", "tags", "Anime", state))
+    kodi.list.change(kodi.libraries.add, "shows", "tags", "Anime")
     kodi.strings.update({"home_place_4": "own1", "home_place_5": "shows"})
-    kodi.change(lambda state: kodi.libraries.rename("own1", state, "Late"))
+    kodi.list.change(kodi.libraries.rename, "own1", name="Late")
     assert (kodi.strings["row_4_title"], kodi.strings["row_4_library"], kodi.strings["row_4_kind"]) == ("Late", "own1", "shows")
-    kodi.change(lambda state: kodi.libraries.set_values("own1", state, ["Night"]))
+    kodi.list.change(kodi.libraries.set_values, "own1", values=["Night"])
     assert "Night" in kodi.strings["row_4_rule"]
 
 
 def test_another_kind_of_row_needs_home_to_be_opened_anew(on_home):
     kodi = on_home
-    kodi.strings["hide_movies"] = True
-    kodi.list.publish()
+    kodi.list.change(kodi.libraries.set_hidden, "movies", hidden=True)
     assert kodi.calls == NEW_ROWS and kodi.marks["lm.home.anew"] == "1" and "row_2_kind" not in kodi.strings
     kodi.opens_home()
     kodi.list.publish()
@@ -193,8 +209,7 @@ def test_another_kind_of_row_needs_home_to_be_opened_anew(on_home):
 def test_under_a_dialog_home_waits_for_the_next_time(on_home):
     kodi = on_home
     kodi.on_screen = ("Window.IsActive(home)", "System.HasActiveModalDialog")
-    kodi.strings["hide_movies"] = True
-    kodi.list.publish()
+    kodi.list.change(kodi.libraries.set_hidden, "movies", hidden=True)
     assert kodi.calls == [] and "lm.home.anew" not in kodi.marks and kodi.list.home_is_old()
     kodi.on_screen = ("Window.IsActive(home)",)
     kodi.list.publish()
@@ -203,8 +218,8 @@ def test_under_a_dialog_home_waits_for_the_next_time(on_home):
 
 def test_another_window_is_left_alone(on_home):
     kodi = on_home
-    kodi.on_screen, kodi.strings["hide_movies"] = (), True
-    kodi.list.publish()
+    kodi.on_screen = ()
+    kodi.list.change(kodi.libraries.set_hidden, "movies", hidden=True)
     assert kodi.calls == [] and not kodi.list.home_is_old()
 
 
@@ -215,14 +230,56 @@ def test_after_an_update_home_that_came_first_gets_its_rows(helper):
     assert kodi.calls == NEW_ROWS and [kodi.strings[f"row_{place}_library"] for place in range(1, 6)] == ["cartoons", "movies", "music", "radio", "shows"]
 
 
-def test_a_switch_of_the_settings_page_changes_the_list_and_keeps_what_it_knows_nothing_of(helper):
+# --- every change
+
+
+@pytest.mark.parametrize(("name", "given", "named"), [
+    ("set_hidden", ["own1"], {"hidden": True}), ("toggled", ["live_tv"], {"where": "no_menu"}), ("move", ["shows"], {"step": 1}), ("move_row", [3], {"step": -1}), ("move_entry", ["files"], {"step": -1}),
+    ("add", ["shows", "tags", "Anime"], {}), ("set_values", ["own1"], {"values": ["Kids", "Fun"]}), ("rename", ["own1"], {"name": "Kinder"}), ("delete", ["own1"], {}), ("set_in_menu", ["search"], {"inside": False})])
+def test_every_change_is_stored_and_printed_with_the_settings_of_an_older_version(helper, name, given, named):
     kodi = helper()
-    state = kodi.libraries.set_in_menu("search", kodi.libraries.add("movies", "tags", "Kids", kodi.libraries.from_settings("", ())), False)
+    state = kodi.libraries.add("movies", "tags", "Kids", kodi.libraries.from_settings("2134", {"hide_radio"}))
     kodi.keeps("libraries.json", json.dumps(state))
-    kodi.strings.update(no_menu_live_tv=True, library_order="2134")
     kodi.list.publish()
-    assert_in_step(kodi, kodi.libraries.from_settings("2134", {"no_menu_live_tv"}, state))
-    assert kodi.held()["own"] == {"own1": KIDS} and kodi.held()["no_menu"] == ["libraries", "live_tv", "favourites", "search"]
+    kodi.list.change(getattr(kodi.libraries, name), *given, **named)
+    changed = getattr(kodi.libraries, name)(*given, state=state, **named)
+    assert changed != state
+    assert_in_step(kodi, changed)
+
+
+def test_the_settings_of_an_older_version_are_read_once(helper):
+    """From then on the file is right and they are only written."""
+    kodi = helper(settings={"library_order": "2134", "hide_radio": True})
+    kodi.list.publish()
+    state = kodi.held()
+    kodi.strings.update(library_order="4321", hide_movies=True, menu_favourites=True)
+    del kodi.strings["hide_radio"]
+    kodi.list.publish()
+    assert_in_step(kodi, state)
+
+
+def test_a_change_that_changes_nothing_writes_nothing(helper):
+    kodi = helper()
+    kodi.list.publish()
+    before, kodi.told = kodi.file.stat().st_mtime_ns, []
+    kodi.list.change(kodi.libraries.move, "shows", step=1)
+    assert kodi.told == [] and kodi.waiting == [] and kodi.file.stat().st_mtime_ns == before
+
+
+def test_changes_at_the_same_moment_all_count(helper):
+    kodi, together = helper(), Barrier(5)
+    names = ("movies", "cartoons", "shows", "music", "radio")
+
+    def call(name):
+        together.wait()
+        kodi.list.change(kodi.libraries.toggled, name, where="hidden")
+    calls = [Thread(target=call, args=(name,)) for name in names]
+    for one in calls:
+        one.start()
+    for one in calls:
+        one.join()
+    assert sorted(kodi.held()["hidden"]) == sorted(names)
+    assert_in_step(kodi, kodi.held())
 
 
 @pytest.mark.parametrize("name", ["Kids, Fun (2)", "1984", "[B]Bold[/B]", "🎬 Für, Süß", 'say "hi"', "back\\slash\\", " (", "x" * 3000])
@@ -241,7 +298,11 @@ def test_the_chosen_folders_are_in_the_rules(helper):
     kodi.keeps("library-folders.json", '{"cartoons": ["/films/Kids & Family/"]}')
     kodi.list.publish()
     assert_in_step(kodi, kodi.libraries.from_settings("", ()), {"cartoons": ["/films/Kids & Family/"]})
-    assert "Family" in kodi.strings["rule_cartoons"] and "Family" in kodi.strings["rule_movies"]
+    assert "&" not in kodi.strings["rule_cartoons"] and json.loads(unquote(kodi.strings["rule_cartoons"]))["value"] == ["/films/Kids & Family/"]
+    assert "Family" in kodi.strings["rule_movies"] and "lessthan" in kodi.strings["rule_movies"]
+    kodi.keeps("library-folders.json", "{}")
+    kodi.list.publish()
+    assert_in_step(kodi, kodi.libraries.from_settings("", ()))
 
 
 @pytest.mark.parametrize("broken", ["", "{", "[]", "null", "\x00"])
@@ -308,12 +369,12 @@ def test_two_calls_at_once_write_the_strings_once(helper):
 
 def test_a_fresh_install_has_the_strings_before_the_skin_is_loaded(helper):
     kodi = helper(skin=ESTUARY)
-    kodi.keeps("libraries.json", json.dumps({"own": {"own1": {**KIDS, "name": "Tom & <Jerry>"}}}))
+    kodi.keeps("libraries.json", json.dumps(kodi.libraries.sound({"hidden": ["radio"], "no_menu": ["favourites"], "own": {"own1": {**KIDS, "name": "Tom & <Jerry>"}}})))
     kodi.sections.first()
     kodi.list.publish()
     for one in ET.parse(kodi.settings_file()).getroot():
-        assert one.attrib["type"] == "string" and one.text
-        kodi.strings[one.attrib["id"]] = one.text
+        assert (one.attrib["type"], one.text) == ("bool", "true") or one.attrib["type"] == "string" and one.text
+        kodi.strings[one.attrib["id"]] = one.text if one.attrib["type"] == "string" else True
     assert kodi.strings["home_place_1"] == "movies_cartoons_own1" and kodi.strings["row_1_kind"] == "movies" and kodi.strings["name_own1"] == "Tom & <Jerry>"
     kodi.skin = LEXMEDIA
     kodi.list.publish()

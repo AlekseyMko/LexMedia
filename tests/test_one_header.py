@@ -380,14 +380,6 @@ def home_window(skin_built):
     return ET.parse(skin_built / "xml/Home.xml").getroot()
 
 
-HOME_LIBRARIES = {"111": ("31951", "Movie", "hide_cartoons", "Skin.SetString(library,cartoons)", "ActivateWindow(1140)"),
-                  "112": ("31956", "Movie", "hide_movies", "Skin.SetString(library,movies)", "ActivateWindow(1140)"),
-                  "113": ("31957", "MusicNote", "hide_music", "ClearProperty(lm.from,home)", "ActivateWindow(Music,plugin://script.lexmedia/albums,return)"),
-                  "114": ("31958", "Radio", "hide_radio", "ClearProperty(lm.from,home)", "NotifyAll(script.lexmedia,radio)"),
-                  "115": ("31959", "Tv", "hide_series", "Skin.SetString(library,shows)", "ActivateWindow(1140)")}
-ORDERED = {"movies": ("111", "112"), "music": ("113",), "radio": ("114",), "series": ("115",)}
-
-
 def home_parts(built):
     head = include(built, "LM_Header_home")
     left, right = head.findall("control[@type='grouplist']")
@@ -441,27 +433,18 @@ def test_the_empty_home_goes_16_lower(skin_built):
     assert float(empty.findtext("include[@content='LM_FilesPill']/param[@name='top']")) / SCALE == 288
 
 
-@pytest.mark.parametrize("digits", [a + b + c + d for a, b, c, d in __import__("itertools").permutations("1234")])
-def test_the_chips_of_home_follow_every_order_of_the_libraries(built, digits):
-    from builder.areas.shared import order_of, order_when
+def test_the_chips_of_home_are_one_set_that_only_leads_somewhere(built):
+    """What they show and open: test_side_menu."""
+    from builder.areas.shared import CHIP_PLACES
     _, left, _ = home_parts(built)
-    mine = [use for use in left.findall("include") if use.get("condition") == order_when(digits)]
-    values = [effective(built, use) for use in mine]
-    assert [one["id"] for one in values] == [chip for name in order_of(digits) for chip in ORDERED[name]]
+    chips = left.findall("include")
+    values = [effective(built, use) for use in chips]
+    assert [(int(one["id"]), one["library"]) for one in values] == [*CHIP_PLACES] and not any(use.get("condition") for use in chips)
     for one in values:
-        string, icon, flag, click, then = HOME_LIBRARIES[one["id"]]
-        assert (one["label"], one["icon"]) == (f"$LOCALIZE[{string}]", f"lexmedia/icons/{icon}.png")
-        assert (one["visible"], one["click"], one["then"]) == (f"!Skin.HasSetting({flag})", click, then)
         assert (one["arrow"], one["end"]) == ("", "clear"), "it only leads somewhere"
         assert float(one["step"]) / SCALE == 32, "8 between the pills"
         assert (one["below"], one["focus"]) == ("SetFocus($VAR[LM_HomeBelow_110])", "SetProperty(lm.home.row,110,home)")
-
-
-def test_one_set_of_chips_is_there_for_each_order(built):
-    _, left, _ = home_parts(built)
-    conditions = [use.get("condition") for use in left.findall("include")]
-    assert len(set(conditions)) == 24 and len(conditions) == 24 * 5 and None not in conditions
-    assert left.find("defaultcontrol") is None, "the first chip that is shown takes the focus, whatever the order"
+    assert left.find("defaultcontrol") is None, "the first chip that is shown takes the focus"
 
 
 def test_the_chips_of_home_reach_the_side_menu_and_the_buttons(built):
@@ -523,10 +506,9 @@ def test_up_from_the_first_row_leads_to_the_chips_and_down_from_them_to_it(skin_
 
 
 def test_with_every_library_hidden_up_still_reaches_the_buttons(skin_built):
-    from test_home_focus_after_menu import value
-    hidden = [f"Skin.HasSetting(hide_{name})" for name in ("cartoons", "movies", "music", "radio", "series")]
-    assert value(skin_built, "Home", "LM_HomeAbove_101", *hidden) == "116"
-    assert value(skin_built, "Home", "LM_HomeAbove_101", *hidden[1:]) == "110"
+    from test_home_focus_after_menu import ALL_HIDDEN, value
+    assert value(skin_built, "Home", "LM_HomeAbove_101", *ALL_HIDDEN) == "116"
+    assert value(skin_built, "Home", "LM_HomeAbove_101") == "110"
 
 
 def test_the_header_of_home_counts_as_a_place_the_viewer_moved_to():

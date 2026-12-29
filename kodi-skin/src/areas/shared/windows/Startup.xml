@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+	<!-- Kodi opens this window first, at its start and for every profile, and only then the one that the viewer has chosen. What the side menu and the rows of Home show comes
+	     from the helper, which has not started yet. A profile that never had its strings gets those of the usual list, unless its settings say that something is changed: then
+	     Home and Settings stand alone until the helper has written, and no hidden library shows for a moment. The rows ask for no sections of the viewer besides. The first
+	     place of the menu comes last, because the condition asks for it. -->
+	<repeat name,text,when="USUAL_LIST">
+	<onload condition="[[when]]">Skin.SetString([[name]],[[text]])</onload>
+	</repeat>
+	<!-- Live TV at the start without any PVR add-on: Home at once, where Kodi would stop the start with its message about the missing add-on. -->
+	<onload condition="String.IsEqual(System.StartupWindow,10700) + !System.HasPVRAddon">ReplaceWindow(Home)</onload>
+	<onload condition="!String.IsEqual(System.StartupWindow,10700) | System.HasPVRAddon">ReplaceWindow($INFO[System.StartupWindow])</onload>
+	<controls />
+</window>

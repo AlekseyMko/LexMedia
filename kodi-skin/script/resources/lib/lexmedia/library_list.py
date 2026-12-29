@@ -26,9 +26,10 @@ def stored():
 def load():
     """The list, or None when there is no file or a broken one. An error of the disk is neither, and a new list would cost the viewer the own libraries."""
     try:
-        return libraries.sound(json.loads(file_contents(stored()) or b""))
+        found = json.loads(file_contents(stored()) or b"")
     except ValueError:
         return None
+    return libraries.sound(found) if isinstance(found, dict) else None
 
 
 def save(state):
@@ -36,7 +37,7 @@ def save(state):
 
 
 def settings():
-    """The order and the switches of the settings page. Kodi has those of the skin that is on, the others are in its file."""
+    """The order and the switches an older version kept. Kodi has those of the skin that is on, the others are in its file."""
     if xbmc.getSkinDir() == SKIN:
         return xbmc.getInfoLabel("Skin.String(library_order)"), [name for name in libraries.SWITCHES if xbmc.getCondVisibility(f"Skin.HasSetting({name})")]
     file = file_contents(skin_settings())
@@ -49,24 +50,40 @@ def now():
     return load() or libraries.from_settings(*settings()), library_folders.load()
 
 
-def in_step():
-    """The list as the settings page has it by now, which writes the settings of the skin only."""
-    found = load()
-    state = libraries.from_settings(*settings(), found)
-    if state != found:
+def held():
+    """The list, made of those settings when there is none. From then on they are only written."""
+    state = load()
+    if state is None:
+        state = libraries.from_settings(*settings())
         save(state)
     return state
 
 
-def strings(label):
-    """label: what gives the text of a string of the skin, for the sections of Home are kept there."""
-    state, folders = in_step(), library_folders.load()
-    return {**libraries.printed(state, folders), **home_places.printed(state, folders, label)}
+def in_settings(state, label):
+    """{setting of the skin: its text, or whether it is on}. label: what gives the text of a string of the skin, for the sections of Home are kept there."""
+    folders, (digits, on) = library_folders.load(), libraries.to_settings(state)
+    return {**libraries.printed(state, folders), **home_places.printed(state, folders, label), "library_order": digits, **{name: name in on for name in libraries.SWITCHES}}
+
+
+def write(state):
+    """Whether anything differed."""
+    if xbmc.getSkinDir() != SKIN:
+        return False
+    told = []
+    for name, value in in_settings(state, xbmc.getInfoLabel).items():
+        if value != (xbmc.getCondVisibility(f"Skin.HasSetting({name})") if isinstance(value, bool) else xbmc.getInfoLabel(f"Skin.String({name})")):
+            told.append(f"Skin.SetBool({name})" if value is True else f"Skin.SetString({name},{quoted(value)})" if value else f"Skin.Reset({name})")
+    for command in told[:-1]:
+        xbmc.executebuiltin(command)
+    if told:
+        kodi.run(told[-1])
+    return bool(told)
 
 
 def home_is_old():
     """Home is on screen with other kinds of rows than the strings say."""
-    return xbmc.getCondVisibility("Window.IsActive(home)") and home_places.is_old(kodi.home().getProperty("lm.home.kinds"), xbmc.getInfoLabel)
+    return (xbmc.getSkinDir() == SKIN and xbmc.getCondVisibility("Window.IsActive(home)")
+            and home_places.is_old(kodi.home().getProperty("lm.home.kinds"), xbmc.getInfoLabel))
 
 
 def show_on_home(changed):
@@ -82,13 +99,25 @@ def show_on_home(changed):
 
 def publish(_=""):
     with ONE_AT_A_TIME:
-        said = strings(xbmc.getInfoLabel)
-        if xbmc.getSkinDir() != SKIN:
-            return
-        told = [f"Skin.SetString({name},{quoted(text)})" if text else f"Skin.Reset({name})"
-                for name, text in said.items() if text != xbmc.getInfoLabel(f"Skin.String({name})")]
-        for command in told[:-1]:
-            xbmc.executebuiltin(command)
-        if told:
-            kodi.run(told[-1])
-    show_on_home(told)
+        written = write(held())
+    show_on_home(written)
+
+
+def moved():
+    """Titles may stand in other libraries now. The lists of Kodi follow the strings; what the helper has read of a library is read again when it is shown."""
+    from . import area_library
+    area_library.invalidate_trees()
+    kodi.home().setProperty("lm.genre.library", "")
+
+
+def change(how, *given, **named):
+    """how: a function of libraries that gives a new state, with what it is given beside the state."""
+    with ONE_AT_A_TIME:
+        before = held()
+        state = how(*given, state=before, **named)
+        if state != before:
+            save(state)
+        written = write(state)
+    if state != before:
+        moved()
+    show_on_home(written)

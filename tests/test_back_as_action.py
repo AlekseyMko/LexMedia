@@ -156,7 +156,7 @@ MENU, FIELD, CLEARED = "SetFocus(9000)", "SetFocus(2)", "NotifyAll(script.lexmed
     pytest.param("1000", [prop("row", "result"), prop("result.at", "0")], MENU, id="first result"),
     pytest.param("1007", [prop("row", "result")], FIELD, id="result further down"),
     pytest.param("1007", [prop("row", "result"), "Skin.HasSetting(no_quick_jumps)"], MENU, id="result without quick jumps"),
-    pytest.param("9005", [prop("row", "result"), prop("menu", "open")], "ActivateWindow(Home)", id="menu open"),
+    pytest.param("9021", [prop("row", "result"), prop("menu", "open")], "ActivateWindow(Home)", id="menu open"),
 ])
 def test_back_steps_through_the_search(pages, number, true, wanted):
     page = pages["window1107"]

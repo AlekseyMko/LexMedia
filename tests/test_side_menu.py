@@ -1,0 +1,279 @@
+"""The side menu and the chips of Home by places: the helper prints what stands in each, the skin draws and opens it. Walked through with states of libraries.py, own
+libraries among them."""
+import re
+import xml.etree.ElementTree as ET
+from random import Random
+
+import pytest
+from kodi_walk import Walk
+
+from builder.areas import home, shared
+from builder.template import SCALE
+from lexmedia import home_places, libraries
+
+TEXTS = {**home_places.NAMES, "libraries": 31941, "live_tv": 31942, "favourites": 1036, "search": 137, "files": 744, "home": 31940, "playing": 31944, "settings": 5}
+FIXED = {"9001": "home", "9002": "playing", "9006": "settings", "9010": "power"}
+MUSIC = ("Player.HasAudio", "Player.HasMedia", "Integer.IsGreater(Playlist.Length(music),0)")
+HERE = "Window.Property(xmlfile)"  # the walk leaves this name as it is
+VIDEO = {"cartoons", "movies", "shows", *libraries.SLOTS}
+
+
+def with_own(state, *made):
+    for kind, value in made:
+        state = libraries.add(kind, "tags", value, state)
+    return state
+
+
+def full():
+    """Every entry that there can be, the own ones with odd names."""
+    names = ["Kids, Fun (2)", "1984", "[B]Bold[/B]", "Tom & Jerry", 'say "hi"', "Anime", "Кино", "x"]
+    state = with_own(libraries.from_settings("4213", {"menu_favourites"}), *(("shows" if at % 3 else "movies", name) for at, name in enumerate(names)))
+    return {**state, "no_menu": []} | {"no_menu": ["libraries"]}
+
+
+STATES = {"usual": libraries.from_settings("", ()), "joined": libraries.from_settings("", {"no_menu_libraries", "menu_favourites"}), "full": full(),
+          "own and hidden": libraries.move_entry("search", libraries.set_hidden("own2", libraries.set_hidden("movies", with_own(libraries.from_settings("", ()), ("movies", "Kids"), ("shows", "Anime")), True), True), -1),
+          "nothing": {**libraries.from_settings("", set(libraries.HIDES.values())), "no_menu": [*libraries.USUAL]}}
+EVERY = pytest.mark.parametrize("state", STATES.values(), ids=STATES.keys())
+
+
+def strings(state):
+    return {f"Skin.String({name})": text for name, text in libraries.printed(state, {}).items()}
+
+
+class Menu(Walk):
+    def __init__(self, built, state, file="Home.xml", window="home", library="", facts=(), **properties):
+        super().__init__(built, file, {**strings(state), "Skin.String(library)": library, **{name.replace("_", "."): text for name, text in properties.items()}}, [f"Window.IsActive({window})", *facts])
+
+    def entry(self, number=None):
+        number = str(number or self.at)
+        return FIXED.get(number) or self.properties.get(f"Skin.String(entry_{int(number) - 9020})", "")
+
+    def rows(self):
+        """{entry: its number}, from the top."""
+        rows = [int(row.get("id")) - 100 for row in self.one(9100).findall("control") if self.holds(row.findtext("visible"))]
+        found = {self.entry(row): str(row) for row in rows}
+        assert len(found) == len(rows)
+        return found
+
+    def ok(self, entry):
+        """What OK on an entry does beside what it forgets first."""
+        self.done, self.at = [], self.rows()[entry]
+        self.click()
+        return self.done
+
+
+def name_of(entry, state):
+    return libraries.name_of(entry, state) if entry in state["own"] else f"$LOCALIZE[{TEXTS[entry]}]"
+
+
+@EVERY
+@pytest.mark.parametrize("plays", [(), MUSIC], ids=["silence", "music"])
+def test_the_menu_shows_what_the_helper_printed_with_home_on_top_and_settings_at_the_bottom(skin_built, state, plays):
+    menu = Menu(skin_built, state, facts=plays)
+    rows = menu.rows()
+    assert [*rows] == ["home", *(["playing"] if plays else []), *libraries.menu(state), "settings"]
+    for entry in libraries.menu(state):
+        row = menu.one(int(rows[entry]) + 100)
+        assert menu.value(row.find("control[@type='label']").findtext("label")) == name_of(entry, state)
+        assert menu.value(row.findall("control[@type='image']")[-1].findtext("texture")) == f"lexmedia/icons/{libraries.shown([entry], state)[0][2]}.png"
+
+
+@EVERY
+@pytest.mark.parametrize("plays", [(), MUSIC], ids=["silence", "music"])
+def test_up_and_down_lead_to_the_neighbour(skin_built, state, plays):
+    menu = Menu(skin_built, state, facts=plays)
+    rows = [*menu.rows(), "power"]
+    menu.focus(9001)
+    down = [menu.entry(), *(menu.key("ondown").entry() for _ in rows[1:])]
+    assert down == rows and menu.key("ondown").entry() == "power"
+    up = [menu.key("onup").entry() for _ in rows[1:]]
+    assert up == rows[-2::-1] and menu.key("onup").entry() == "home" and not menu.refused
+
+
+@pytest.mark.parametrize("window, file", [("home", "Home.xml"), ("1140", "Custom_1140_LexMediaLibrary.xml")])
+def test_ok_opens_each_kind_of_entry_in_its_own_way(skin_built, window, file):
+    state, here = {**full(), "no_menu": []}, window == "1140"
+    for shown in (state, {**state, "no_menu": ["libraries"]}):
+        menu = Menu(skin_built, shown, file, window, library="cartoons")
+        for entry in libraries.menu(shown):
+            wanted = {"libraries": [] if here else ["ActivateWindow(1140)"], "music": ["ActivateWindow(Music,plugin://script.lexmedia/albums,return)"], "radio": ["NotifyAll(script.lexmedia,radio)"],
+                      "live_tv": ["NotifyAll(script.lexmedia,live_tv)"], "favourites": ["ActivateWindow(favouritesbrowser)"], "search": ["ActivateWindow(1107)"], "files": ["NotifyAll(script.lexmedia,files)"]}
+            video = [f"Skin.SetString(library,{entry})", "NotifyAll(script.lexmedia,opened)" if here else "ActivateWindow(1140)"]
+            assert menu.ok(entry) == (video if entry in VIDEO else wanted[entry]), entry
+
+
+def test_an_entry_that_was_left_on_a_page_or_in_a_folder_brings_it_back(skin_built):
+    menu = Menu(skin_built, full(), lm_pages_kept="own1 own3 search", lm_left_radio="/x/")
+    for entry in libraries.menu(full()):
+        done = [text.replace("\ufdd0", "|") for text in menu.ok(entry)]
+        assert (done == [f"NotifyAll(script.lexmedia,page_restore|{entry})"]) == (entry in ("own1", "own3", "search")), entry
+        assert (done == [f"NotifyAll(script.lexmedia,music_restore|{entry})"]) == (entry == "radio"), entry
+
+
+@pytest.mark.parametrize("library", ["movies", "own3"])
+def test_the_section_on_the_screen_forgets_its_page_and_goes_to_its_top(skin_built, library):
+    menu = Menu(skin_built, full(), "Custom_1141_LexMediaPage.xml", "1141", library, lm_pages_kept=f"shows {library}", lm_from="library")
+    assert [text.replace("\ufdd0", "|") for text in menu.ok(library)] == [f"NotifyAll(script.lexmedia,page_forget|{library})", f"Skin.SetString(library,{library})", "ActivateWindow(1140)"]
+    menu = Menu(skin_built, full(), "Custom_1140_LexMediaLibrary.xml", "1140", library)
+    menu.ok(library)
+    assert menu.at == "302"
+    assert [entry for entry in menu.rows() if entry != library and menu.ok(entry) is not None and menu.at == "302"] == []
+
+
+SECTIONS = [("1140", "", "", "movies"), ("1140", "movies", "", "movies"), ("1140", "own4", "", "own4"), ("1141", "own4", "library", "own4"), ("1141", "own4", "home", "home"), ("1141", "own4", "search", "search"),
+            ("music", "own4", "", "music"), ("music", "own4", "home", "home"), ("radiochannels", "", "", "radio"), ("tvguide", "", "", "live_tv"), ("favouritesbrowser", "", "", "favourites"),
+            ("1107", "movies", "", "search"), ("videos", "movies", "", "files"), ("home", "movies", "", "home"), ("1160", "movies", "", "settings")]
+
+
+@pytest.mark.parametrize("window, library, origin, section", SECTIONS)
+def test_one_entry_is_the_section_on_the_screen(skin_built, window, library, origin, section):
+    menu = Menu(skin_built, full(), window=window, library=library, lm_from=origin)
+    assert [entry for entry, number in menu.rows().items() if menu.holds(menu.one(int(number) + 200).findtext("visible"))] == [section]
+    assert menu.variable(f"LM_MenuColour_{menu.rows()[section]}") == "lm_text"
+    assert menu.entry(menu.variable("LM_MenuWayIn")) == section
+    joined = Menu(skin_built, {**full(), "no_menu": []}, window=window, library=library, lm_from=origin)
+    held = {"movies", "own4", "music", "radio"}
+    assert [entry for entry, number in joined.rows().items() if joined.holds(joined.one(int(number) + 200).findtext("visible"))] == ["libraries" if section in held else section]
+
+
+def test_a_section_that_the_menu_leaves_out_leads_to_home(skin_built):
+    state = libraries.set_hidden("own4", libraries.set_in_menu("live_tv", full(), False), True)
+    for window, library in (("1140", "own4"), ("tvchannels", "")):
+        menu = Menu(skin_built, state, window=window, library=library)
+        assert menu.variable("LM_MenuWayIn") == "9001"
+    menu = Menu(skin_built, STATES["own and hidden"], window="1140")
+    assert menu.variable("LM_MenuWayIn") == "9001", "Movies without a name of their own, and a place with nothing in it"
+
+
+@pytest.mark.parametrize("left", ["home", "own5", "files", "settings", "playing"])
+def test_the_menu_opens_on_the_entry_it_was_left_from_wherever_that_stands_now(skin_built, left):
+    before = Menu(skin_built, full(), facts=MUSIC)
+    before.focus(before.rows()[left])
+    before.key("onright")
+    assert before.properties["lm.menu.last"] == left
+    moved = full()
+    for _ in range(4):
+        moved = libraries.move_entry("own5", libraries.move_entry("files", moved, -1), -1)
+    after = Menu(skin_built, moved, window="1107", facts=MUSIC, lm_menu_last=left, lm_menu_last_in=HERE)
+    assert after.focus(9009) is None and after.entry() == left
+    gone = libraries.delete("own5", libraries.set_in_menu("files", moved, False))
+    after = Menu(skin_built, gone, window="1107", lm_menu_last=left, lm_menu_last_in=HERE)
+    assert after.entry(after.variable("LM_MenuWayIn")) == (left if left in ("home", "settings") else "search")
+    for last, window in ((left, "Home.xml"), ("", HERE)):  # OK clears what was noted, but not where
+        elsewhere = Menu(skin_built, moved, window="1107", lm_menu_last=last, lm_menu_last_in=window)
+        assert elsewhere.entry(elsewhere.variable("LM_MenuWayIn")) == "search"
+
+
+def test_ten_rows_stand_in_the_middle_and_more_go_on_under_a_fade(skin_built):
+    entries = libraries.menu(full())
+    assert len(entries) == 17
+    for many in range(len(entries) + 1):
+        state = {**full(), "no_menu": ["libraries", *entries[many:]]}
+        for plays in ((), MUSIC):
+            menu = Menu(skin_built, state, facts=plays)
+            around, rows = menu.one(9100), len(menu.rows())
+            height, gap, row = (float(text) / SCALE for text in (around.findtext("height"), around.findtext("itemgap"), menu.one(9101).findtext("height")))
+            top = float(around.findtext("top")) / SCALE
+            slides = menu.holds(around.find("animation").get("condition"))
+            fits = rows * (row + gap) - gap <= height - 28
+            assert slides == fits, (rows, plays)
+            assert top + height + (28 if rows * (row + gap) - gap > height - 28 and slides else 0) <= 645, "Power stands below"
+    parent = Menu(skin_built, full()).parents[around]
+    fades = [one for one in parent.findall("control[@type='image']") if "fade_down" in (one.findtext("texture") or "")]
+    assert [(one.findtext("visible"), one.find("texture").get("flipy"), float(one.findtext("top")) / SCALE) for one in fades] == [
+        ("Container(9100).HasPrevious", "false", top), ("Container(9100).HasNext", "true", top + height - 24)]
+
+
+# --- the chips of Home
+
+
+def chips(walk):
+    row = walk.one(110)
+    return [(before, button) for before, button in zip(row.findall("control"), row.findall("control")[1:]) if button.get("type") == "button" and walk.holds(button.findtext("visible"))]
+
+
+@EVERY
+def test_the_chips_of_home_are_the_visible_libraries(skin_built, state):
+    walk = Menu(skin_built, state, lm_from="home")
+    found = chips(walk)
+    assert [walk.value(button.findtext("label")) for _, button in found] == [name_of(name, state) for name in libraries.visible(state)]
+    assert [walk.value(before.findall("control")[-1].findtext("texture")) for before, _ in found] == [f"lexmedia/icons/{icon}.png" for _, _, icon in libraries.shown(libraries.visible(state), state)]
+    assert walk.variable("LM_HomeHeader") == ("110" if found else "116")
+    for name, (_, button) in zip(libraries.visible(state), found):
+        walk.done, walk.properties["lm.from"] = [], "home"
+        walk.click(button.get("id"))
+        assert walk.done == {"music": ["ActivateWindow(Music,plugin://script.lexmedia/albums,return)"], "radio": ["NotifyAll(script.lexmedia,radio)"]}.get(name, [f"Skin.SetString(library,{name})", "ActivateWindow(1140)"])
+        assert walk.properties.get("lm.from", "") == ("" if name in ("music", "radio") else "home")
+        assert walk.properties["lm.home.row"] == "110"
+
+
+def test_no_other_control_of_home_has_the_number_of_a_chip(skin_built):
+    walk = Menu(skin_built, full())
+    ours = {one.get("id") for one in walk.one(110).iter("control") if one.get("id")}
+    assert len(ours) == 1 + 3 * libraries.VISIBLE
+    assert all(len(walk.numbered[number]) == 1 for number in ours)
+    assert not {str(number) for number in (home.REFRESH, home.MORE, home.FILES, *home.ROWS)} & ours
+
+
+# --- the first picture after an update
+
+
+def started(skin_built, **settings):
+    """What Startup.xml leaves in the settings of the skin."""
+    strings, on = {name: text for name, text in settings.items() if text is not True}, {name for name, text in settings.items() if text is True}
+
+    class Kodi(Walk):
+        def __init__(self):
+            self.properties, self.facts, self.variables = {f"Skin.String({name})": text for name, text in strings.items()}, {f"Skin.HasSetting({name})" for name in on}, {}
+    kodi, loads = Kodi(), ET.parse(skin_built / "xml/Startup.xml").getroot().findall("onload")
+    due = [one.text for one in loads if kodi.holds(one.get("condition"))]
+    assert due[-1].startswith("ReplaceWindow(") and not any(text.startswith("ReplaceWindow(") for text in due[:-1]), "the window of the viewer comes when the strings are there"
+    told = [re.fullmatch(r"Skin\.SetString\((\w+),(.*)\)", text).groups() for text in due[:-1]]
+    assert not told or told[-1][0] == "entry_1", "the condition asks for it"
+    return dict(told)
+
+
+@pytest.mark.parametrize("order", [{}, {"library_order": "1342"}], ids=["no order", "the usual order"])
+def test_a_profile_that_never_had_the_strings_begins_with_the_usual_list(skin_built, order):
+    state = libraries.from_settings("", ())
+    lists = {name: text for name, text in libraries.printed(state, {}).items() if text}
+    rows = {name: text for name, text in home_places.printed(state, {}, lambda _: "").items() if text}
+    assert [name for name in rows if name.endswith("_kind")] == [f"row_{place}_kind" for place in range(1, 6)]
+    assert started(skin_built, **order) == {**lists, **rows}
+    assert started(skin_built, **lists, **rows, **order) == {}
+    for place in range(1, home_places.COUNT + 1):
+        assert started(skin_built, **order, **{home_places.setting(place): "none"}) == lists, "other sections than the usual ones"
+
+
+@pytest.mark.parametrize("changed", [{"library_order": "3142"}, *({name: True} for name in libraries.SWITCHES)], ids=lambda one: [*one][0])
+def test_nothing_shows_that_the_viewer_has_changed_until_the_helper_has_written(skin_built, changed):
+    assert started(skin_built, **changed) == {}
+    menu = Walk(skin_built, "Home.xml", facts=["Window.IsActive(home)"])
+    rows = [row.get("id") for row in menu.one(9100).findall("control") if menu.holds(row.findtext("visible"))]
+    assert rows == ["9101", "9106"] and chips(menu) == [] and menu.variable("LM_HomeHeader") == "116"
+    menu.focus(9001)
+    assert [menu.key("ondown").at, menu.key("onup").at] == ["9006", "9001"]
+
+
+# --- the numbers
+
+
+def test_there_is_a_place_for_everything_that_can_be_shown():
+    everything = {**full(), "no_menu": []}
+    assert len(shared.MENU_PLACES) == len(everything["order"]) and len(shared.CHIP_PLACES) == len(libraries.in_order(everything))
+
+
+def test_whatever_the_viewer_makes_of_the_list_the_menu_shows_it(skin_built):
+    random, menu = Random(4), Menu(skin_built, full())
+    for _ in range(40):
+        state = full()
+        for _ in range(12):
+            entry = random.choice(state["order"])
+            state = random.choice([lambda: libraries.toggled(entry, state, "hidden"), lambda: libraries.toggled(entry, state, "no_menu"),
+                                   lambda: libraries.move_entry(entry, state, random.choice([-1, 1])) if entry not in state["hidden"] else state])()
+        menu.properties.update(strings(state))
+        assert [*menu.rows()] == ["home", *libraries.menu(state), "settings"]
+        menu.at = ""
+        menu.focus(9006)
+        assert menu.key("onup").entry() == ["home", *libraries.menu(state)][-1]

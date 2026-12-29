@@ -57,18 +57,19 @@ class Home(Walk):
         self.has(*there).hides(*hidden)
 
     def told(self, hidden):
-        """The strings of the helper for the rows, with these libraries hidden."""
+        """The strings of the helper, with these libraries hidden."""
         state = libraries.sound({})
         for kind, tag in MADE if any("own" in word for word in self.places) else ():
             state = libraries.add(kind, "tags", tag, state)
         self.state = libraries.sound({**state, "hidden": [*hidden]})
         strings = {**{f"home_place_{place}": word for place, word in enumerate(self.places, 1)}, **{f"kind_{slot}": one["kind"] for slot, one in state["own"].items()}}
-        self.label = lambda name: strings.get(name[len("Skin.String("):-1], "")
-        return {f"Skin.String({name})": text for name, text in home_places.printed(self.state, self.folders, self.label).items()}
+        self.stored_text = lambda name: strings.get(name[len("Skin.String("):-1], "")
+        printed = {**libraries.printed(self.state, self.folders), **home_places.printed(self.state, self.folders, self.stored_text)}
+        return {f"Skin.String({name})": text for name, text in printed.items()}
 
     def tells(self, **held):
         """The helper has counted the titles of these libraries, see area_home.tell_titles."""
-        for row, inside in home_places.sections(self.label, self.state):
+        for row, inside in home_places.sections(self.stored_text, self.state):
             self.properties[f"lm.held.{row}"] = "".join(held.get(name, "") for name in inside)
         return self
 
@@ -77,11 +78,7 @@ class Home(Walk):
 
     def value(self, text):
         asked = re.sub(r"\$INFO\[Window\(home\)\.Property\((lm\.asked\.\d+)\),([^,]*),\]", lambda found: found[2] + self.properties[found[1]] if found[1] in self.properties else "", text)
-        text = re.sub(r"\$VAR\[(\w+)\]", lambda found: self.variable(found[1]), asked)
-        for name, text_of in self.properties.items():
-            if name.startswith("Skin.String("):
-                text = text.replace(f"$INFO[{name}]", text_of).replace(f"$INFO[{name},$COMMA ]", f", {text_of}")
-        return super().value(text)
+        return super().value(asked).replace("$COMMA", ",")
 
     def has(self, *there):
         self.facts = {"true", "Window.IsActive(home)", "PVR.HasRadioChannels", *(fact for fact in self.facts if "hide_" in fact)}
@@ -97,7 +94,8 @@ class Home(Walk):
     def hides(self, *names):
         """While Home is on screen: it keeps the rows it has loaded."""
         self.properties.update(self.told(names))
-        self.facts = {fact for fact in self.facts if "hide_" not in fact} | {f"Skin.HasSetting(hide_{'series' if name == 'shows' else name})" for name in names}
+        _, on = libraries.to_settings(self.state)
+        self.facts = {fact for fact in self.facts if "Skin.HasSetting(" not in fact} | {f"Skin.HasSetting({name})" for name in on}
         return self
 
     def drawn_rows(self):
@@ -255,7 +253,7 @@ def test_up_and_down_go_from_every_row_to_the_next_one_that_is_there(home, layou
                 way.append(int(page.at))
             assert way == [*(there or [141]), last]
             back = [int(page.key("onup").at) for _ in there or [141]]
-            assert back == [*reversed(there[:-1]), 111]
+            assert back == [*reversed(there[:-1]), 151]
 
 
 @pytest.mark.parametrize("layout", LAYOUTS)
@@ -376,10 +374,11 @@ def test_home_that_opens_without_the_row_it_was_left_on_gives_the_focus_to_what_
     assert page.looks() == place
 
 
-@pytest.mark.parametrize("hidden, chip", [((), "112"), (("movies",), "111"), (AS_EVER, "116")])
-def test_home_that_was_left_on_a_library_of_the_header_has_the_focus_there_when_that_library_is_hidden(home, hidden, chip):
+@pytest.mark.parametrize("hidden, chip", [((), "155"), (("shows",), "151"), (AS_EVER, "116")])
+def test_home_that_was_left_on_the_last_library_of_the_header_has_the_focus_there_when_a_library_is_hidden(home, hidden, chip):
+    """The places have no gaps, so only the last one goes."""
     page = home(hidden=hidden, **{"lm.home.row": "110", "lm.home.opened": "1"})
-    page.at = "" if hidden else "112"
+    page.at = "" if hidden else "155"
     page.run([(way.get("condition"), way.text) for way in page.root.findall("onload")])
     assert page.at == chip
 
@@ -404,7 +403,7 @@ def test_home_that_opens_for_the_first_time_keeps_the_focus_in_the_header_until_
     assert page.looks() == "", "Home was not left on any row"
 
 
-@pytest.mark.parametrize("at", ["112", "116", "102", "9001"])
+@pytest.mark.parametrize("at", ["152", "116", "102", "9001"])
 def test_a_viewer_who_has_moved_or_opened_the_menu_keeps_the_focus(home, at):
     page = home(there=(101, 102), hidden=("cartoons",) if at == "116" else ("movies",)).comes_back_to(103)
     page.at = at

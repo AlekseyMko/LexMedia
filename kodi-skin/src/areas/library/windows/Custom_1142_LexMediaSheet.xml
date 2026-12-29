@@ -60,7 +60,7 @@
 					<param name="visible">!String.IsEmpty(Skin.String(lib_[[place]]))</param>
 					<param name="up">[[row - 1 if place > 1 else "noop"]]</param>
 					<param name="down">[[row + 1 if place < len(LIBRARY_ROWS) else "noop"]]</param>
-					<param name="label">$VAR[LM_LibraryAt_[[place]]]</param>
+					<param name="label">$VAR[LM_NameOf_lib_[[place]]]</param>
 					<param name="inset">{{52}}</param>
 					<param name="icon">$INFO[Skin.String(lib_[[place]]_icon),lexmedia/icons/,.png]</param>
 					<param name="checked">$EXP[lm_lib_at_[[place]]]</param>

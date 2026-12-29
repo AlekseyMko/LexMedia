@@ -176,6 +176,7 @@ def first(_=""):
     file = library_list.skin_settings()
     if not file.exists():
         sections = {places.setting(place): word for place, word in enumerate(places.FRESH, 1)}
-        strings = {**sections, **library_list.strings(lambda name: sections.get(name[len("Skin.String("):-1], ""))}
-        said = "".join(f'    <setting id="{name}" type="string">{escape(text)}</setting>\n' for name, text in strings.items() if text)
+        settings = {**sections, **library_list.in_settings(library_list.held(), lambda name: sections.get(name[len("Skin.String("):-1], ""))}
+        said = "".join(f'    <setting id="{name}" type="bool">true</setting>\n' if value is True else f'    <setting id="{name}" type="string">{escape(value)}</setting>\n'
+                       for name, value in settings.items() if value)
         profile_files.replace_contents(file, f"<settings>\n{said}</settings>\n".encode())

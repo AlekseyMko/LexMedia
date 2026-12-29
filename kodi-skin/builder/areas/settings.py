@@ -19,7 +19,7 @@ from ..layout import POWER_TOP
 from ..fontmetrics import load
 from ..template import units
 from ..tokens import ROOT, tokens
-from .shared import ARROW, EMPTY_PART, LIBRARY_ICONS, ORDER_DEFAULT, ORDER_NAMES, PILL, PILL_ICON, SWITCH, Back, Head, orders, order_when
+from .shared import ARROW, EMPTY_PART, LIBRARY_ICONS, ORDER_NAMES, PILL, PILL_ICON, SWITCH, Back, Head, orders, order_when
 
 SKIN = ROOT
 AREA = ROOT / "src/areas/settings"
@@ -406,8 +406,8 @@ def colour_rows(page, opener):
     return [*rows, other_row(own("enter_code"), source, states, f"$INFO[{source[:-1]}_hex)]", [*mark, f"LexMedia(custom_code,{role})" if role else f"LexMedia(colour_code,{opener['id']})"])]
 
 
-# --- the libraries. Their order is four digits in the skin setting library_order, Cartoons always follow Movies. So a row belongs to a place, and
-# expressions say which library stands there.
+# --- the libraries. The helper changes them and says their order as four digits in the skin setting library_order, Cartoons always follow Movies. So a row
+# belongs to a place, and expressions say which library stands there.
 
 
 def library_icon(key):
@@ -436,8 +436,7 @@ def at_place(kind, place):
 
 
 def place_variables():
-    out = ('\t<variable name="LM_LibraryOrder">\n\t\t<value condition="!String.IsEmpty(Skin.String(library_order))">$INFO[Skin.String(library_order)]</value>\n'
-           f"\t\t<value>{ORDER_DEFAULT}</value>\n\t</variable>\n")
+    out = ""
     for kind, count in (("library", 5), ("order", 4)):
         for place in range(1, count + 1):
             for name, said_so in (("Name", {key: text_label(title) for key, title in LIBRARIES}), ("Icon", {key: library_icon(key) for key, _ in LIBRARIES})):
@@ -449,14 +448,14 @@ def place_variables():
 def library_rows():
     rows = [{"id": f"library_{place}", "label": f"$VAR[LM_LibraryName_{place}]", "icon_picture": f"$VAR[LM_LibraryIcon_{place}]", "shape": "switch", "section": 1, "heading": own("shown"),
              "state": " | ".join(f"[{when} + !Skin.HasSetting(hide_{key})]" for key, when in at_place("library", place)),
-             "click": [(when, f"Skin.ToggleSetting(hide_{key})") for key, when in at_place("library", place)]} for place in range(1, 6)]
+             "click": [(when, f"LexMedia(library_shown,{'shows' if key == 'series' else key})") for key, when in at_place("library", place)]} for place in range(1, 6)]
     rows += [{"id": "library_order", "title": HELP["change_order"], "shape": "page", "section": 2, "icon": "spacing", "opens": "library_order", "control": MENU_ROWS + 3},
              {"id": "library_folders", "title": HELP["choose_folders"], "shape": "page", "section": 2, "icon": "folder", "opens": "library_folders", "control": MENU_ROWS + 4}]
-    return rows + [{"id": name, "title": own(name), "shape": "switch", "section": 3, "heading": HELP["side_menu"], "icon": icon, "state": state, "click": f"Skin.ToggleSetting({setting})",
-                    "control": MENU_ROWS + number} for number, (name, icon, state, setting) in enumerate((
-                        ("menu_libraries", "video-library", "!Skin.HasSetting(no_menu_libraries)", "no_menu_libraries"),
-                        ("menu_favourites", "star", "Skin.HasSetting(menu_favourites)", "menu_favourites"),
-                        ("menu_live_tv", "live_tv", "!Skin.HasSetting(no_menu_live_tv)", "no_menu_live_tv")))]
+    return rows + [{"id": name, "title": own(name), "shape": "switch", "section": 3, "heading": HELP["side_menu"], "icon": icon, "state": state, "click": f"LexMedia(in_menu,{entry})",
+                    "control": MENU_ROWS + number} for number, (name, icon, state, entry) in enumerate((
+                        ("menu_libraries", "video-library", "!Skin.HasSetting(no_menu_libraries)", "libraries"),
+                        ("menu_favourites", "star", "Skin.HasSetting(menu_favourites)", "favourites"),
+                        ("menu_live_tv", "live_tv", "!Skin.HasSetting(no_menu_live_tv)", "live_tv")))]
 
 
 def moves_on(place, step):
@@ -468,16 +467,6 @@ def order_arrow(place, step):
     """The arrow that moves the library of a row up (-1) or down (1). Where that one is dimmed, the other arrow of the row."""
     way = step if moves_on(place, step) else -step
     return first_control("library_order") + 2 * place + (0 if way < 0 else 1)
-
-
-def swapped(place, other):
-    """What makes the libraries at two places change places, whatever the order is."""
-    out = []
-    for digits in orders():
-        after = list(digits)
-        after[place], after[other] = after[other], after[place]
-        out.append((order_when(digits), f"Skin.SetString(library_order,{''.join(after)})"))
-    return out
 
 
 def order_rows():
@@ -890,8 +879,8 @@ def trail(page):
 
 @cache
 def reloading():
-    """The pages on which a choice makes Kodi reload the skin, and the one that is there again when a new order of the libraries does."""
-    return [page for page in tree() if page == "manage_libraries" or any(one == leave_mark(page) for row in page_rows(page) for one in clicks_of(row))]
+    """The pages on which a choice makes Kodi reload the skin."""
+    return [page for page in tree() if any(one == leave_mark(page) for row in page_rows(page) for one in clicks_of(row))]
 
 
 def leave_mark(page):
@@ -1227,7 +1216,7 @@ def order_arrow_xml(page, row, place, rows, step, left):
     control, beside_it, target = order_arrow(place, step), order_arrow(place, -step), order_arrow(place + step, step)
     here, leave, alone = way_to(level_of(page)), ways_up(page), beside_it == control
     below = actions_xml("ondown", [order_arrow(place + 1, step)]) if place + 1 < len(rows) else ways("ondown", rows, place, 1, "noop")
-    moves = (clicked(page, row | {"control": target}) + actions_xml("onclick", [*swapped(place, place + step), f"SetFocus({target})"])
+    moves = (clicked(page, row | {"control": target}) + actions_xml("onclick", [f"LexMedia(library_move,{place},{step})", f"SetFocus({target})"])
              + actions_xml("onup", [here, order_arrow(place - 1, step) if place else ARROW]) + actions_xml("ondown", [here]) + below
              + actions_xml("onleft", leave if alone or step < 0 else [here, beside_it]) + actions_xml("onright", ["noop"] if alone or step > 0 else [here, beside_it])
              + actions_xml("onback", leave) + entered(page, beside(row), control))
@@ -1595,9 +1584,9 @@ def page_window(page):
     # Kodi gives the focus back to where it was when the window closed: in the side menu, in the header, or on nothing with the pointer.
     beside = f"Control.HasFocus({CATCHER}) | {in_the_header()} | ControlGroup(9000).HasFocus"
     remembered = f'<onload condition="{beside}">SetFocus({LIST if page == "hub" else first})</onload>\n'
-    sync = "<onload>ClearProperty(lm.settings.way,home)</onload>\n<onload>SetProperty(lm.settings.order,$VAR[LM_LibraryOrder],home)</onload>\n" + remembered + sync
+    sync = "<onload>ClearProperty(lm.settings.way,home)</onload>\n" + remembered + sync
     return (f'<?xml version="1.0" encoding="UTF-8"?>\n{head}<defaultcontrol>{first}</defaultcontrol>\n<backgroundcolor>lm_background</backgroundcolor>\n{sync}'
-            f'<onunload>ClearProperty(lm.menu,home)</onunload>\n<onunload>ClearProperty(lm.settings.way,home)</onunload>\n<onunload>ClearProperty(lm.settings.order,home)</onunload>\n<controls>\n{catcher_xml()}{way_up_xml()}<control type="group" id="{LIST}">\n<defaultcontrol always="true">{WAY_IN}</defaultcontrol>\n{way_in_xml()}<include>LM_SettingsSurface</include>\n</control>\n{menu_strip()}{headers_xml()}'
+            f'<onunload>ClearProperty(lm.menu,home)</onunload>\n<onunload>ClearProperty(lm.settings.way,home)</onunload>\n<controls>\n{catcher_xml()}{way_up_xml()}<control type="group" id="{LIST}">\n<defaultcontrol always="true">{WAY_IN}</defaultcontrol>\n{way_in_xml()}<include>LM_SettingsSurface</include>\n</control>\n{menu_strip()}{headers_xml()}'
             f'<include content="LM_SideMenu"><param name="content">{LIST}</param></include>\n</controls>\n</window>\n')
 
 

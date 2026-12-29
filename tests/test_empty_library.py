@@ -106,7 +106,7 @@ def test_the_first_focus_waits_in_the_header_until_its_place_is_known(skin_built
         assert goes_to(skin_built, "Home", timer.findtext("onstart"), *known) == place
 
 
-@pytest.mark.parametrize("elsewhere", ["Control.HasFocus(111)", "Control.HasFocus(112)", "Control.HasFocus(116)", "Control.HasFocus(9001)", "Control.HasFocus(8000)"])
+@pytest.mark.parametrize("elsewhere", ["Control.HasFocus(151)", "Control.HasFocus(152)", "Control.HasFocus(116)", "Control.HasFocus(9001)", "Control.HasFocus(8000)"])
 def test_a_viewer_who_has_left_the_first_place_is_not_taken_from_where_he_is(skin_built, elsewhere):
     timer = source_timers()["lm_first_focus"]
     known = [HOME, *FRESH, elsewhere, filled(101)]
@@ -118,7 +118,7 @@ def test_the_first_place_shows_nothing_so_the_side_menu_gives_it_back_unspent(sk
     moved = built_timers(skin_built)["lm_home_moved"].findtext("start")
     assert not holds(moved, HOME, *FRESH, "ControlGroup(9000).HasFocus", "Control.HasFocus(9001)")
     assert not holds(moved, HOME, *FRESH, CHIPS, WAITS)
-    assert holds(moved, HOME, *FRESH, CHIPS, "Control.HasFocus(111)") and holds(moved, HOME, *FRESH, CHIPS, "Control.HasFocus(116)")
+    assert holds(moved, HOME, *FRESH, CHIPS, "Control.HasFocus(151)") and holds(moved, HOME, *FRESH, CHIPS, "Control.HasFocus(116)")
 
 
 def opens(skin_built, *true):

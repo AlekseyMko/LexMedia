@@ -71,10 +71,12 @@ def test_sheets_mark_what_is_chosen():
     title, rows = music.sheet("sort", EN, sort="date,desc")
     assert title == "Sort by"
     assert [row["choice"] for row in rows if row["chosen"]] == ["way:desc", "sort:date"]
-    assert [row["label"] for row in music.sheet("library", RU)[1] if row["chosen"]] == ["Музыка"]
-    assert [row["label"] for row in music.sheet("library", RU)[1]] == ["Мультфильмы", "Фильмы", "Музыка", "Радио", "Сериалы"]
-    assert [row["label"] for row in music.sheet("library", EN, current="radio")[1] if row["chosen"]] == ["Radio"]
-    assert [row["label"] for row in music.sheet("library", EN, hidden=lambda flag: flag in ("hide_movies", "hide_cartoons"))[1]] == ["Music", "Radio", "TV shows"]
+    held = [("own1", "Kids", "Movie"), ("music", "", "MusicNote"), ("radio", "", "Radio"), ("shows", "", "Tv")]
+    title, rows = music.sheet("library", RU, libraries=held)
+    assert title == "Медиатека" and [(row["label"], row["glyph"], row["chosen"]) for row in rows] == [
+        ("Kids", "Movie", False), ("Музыка", "MusicNote", True), ("Радио", "Radio", False), ("Сериалы", "Tv", False)]
+    assert [row["choice"].partition("script.lexmedia,")[2] for row in rows] == ["switch_library|own1)", "switch|music)", "switch|radio)", "switch_library|shows)"]
+    assert [row["label"] for row in music.sheet("library", EN, libraries=held, current="radio")[1] if row["chosen"]] == ["Radio"]
     assert [row["choice"] for row in music.sheet("now", EN, station="X")[1]] == ["page", "open:sleep"]
     assert [row["choice"] for row in music.sheet("now", EN)[1]] == ["folder", "info", "open:sleep"]
     assert [music.sheet("now", music.texts(code))[1][1]["label"] for code in ("en", "de")] == ["Track information", "Track-Informationen"]

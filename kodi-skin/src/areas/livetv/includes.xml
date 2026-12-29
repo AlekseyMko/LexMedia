@@ -2,7 +2,6 @@
 <includes>
 	<expression name="lm_tv">Window.IsActive(tvchannels)</expression>
 	<expression name="lm_tv_guide">Window.IsActive(tvguide) | Window.IsActive(radioguide)</expression>
-	<expression name="lm_menu_live_tv">!Skin.HasSetting(no_menu_live_tv)</expression>
 	<!-- The placeholder of a channel without a logo. Kodi 21 hands every channel's icon over as image://pvrchannel_tv@<path>/, also when the
 	     add-on has no logo for it (IPTV Simple then gives the channel's name), so the icon is never empty: a logo is a path or an address,
 	     whose slashes stand encoded in it. -->

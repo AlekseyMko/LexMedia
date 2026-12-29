@@ -1,9 +1,8 @@
 import json
 from collections import Counter
 from pathlib import Path
-from urllib.parse import quote
 
-from . import category_paths, libraries, music
+from . import category_paths, music
 from .profile_files import replace_contents
 
 
@@ -45,10 +44,6 @@ def publish(put):
     for name in ("movies", "cartoons", "series", "music", "radio"):
         count = len(data.get(key(name), ()))
         put(f"lm.folders.{name}", str(count) if count else "")
-    for name in ("movies", "cartoons", "shows"):
-        enabled = data.get("shows") if name == "shows" else data.get("movies") or data.get("cartoons")
-        rule = libraries.built_in(name, data) if enabled else {}
-        put(f"lm.scope.{name}", quote(category_paths.as_xsp(rule), safe=""))
 
 
 def choose(name, sources, dialog, title, home, legacy="", language="en"):

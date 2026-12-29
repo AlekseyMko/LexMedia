@@ -132,14 +132,6 @@
 		<value condition="$EXP[lm_lib_[[lib]]]">[[name]]</value>
 		</repeat>
 	</variable>
-	<repeat place,row="LIBRARY_ROWS">
-	<variable name="LM_LibraryAt_[[place]]">
-		<repeat lib,text="TEXTS">
-		<value condition="String.IsEqual(Skin.String(lib_[[place]]),[[lib]])">$LOCALIZE[[[text]]]</value>
-		</repeat>
-		<value>$INFO[Skin.String(lib_[[place]]_name)]</value>
-	</variable>
-	</repeat>
 	<variable name="LM_LibraryIcon">
 		<value condition="$EXP[lm_kind_shows]">lexmedia/icons/Tv.png</value>
 		<value>lexmedia/icons/Movie.png</value>

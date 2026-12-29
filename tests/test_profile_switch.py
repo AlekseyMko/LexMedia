@@ -291,10 +291,10 @@ def test_the_folders_of_manage_libraries_are_there_whatever_the_skin(kodi, helpe
     kodi.skin = skin
     kodi.keeps("library-folders.json", {"cartoons": ["/anna/cartoons/"]})
     helper.serves()
-    assert "cartoons" in kodi.home["lm.scope.movies"] and "cartoons" in kodi.home["lm.scope.cartoons"] and kodi.home["lm.folders.cartoons"] == "1"
+    assert kodi.home["lm.folders.cartoons"] == "1"
     kodi.loads("boris")
     helper.serves()
-    assert not kodi.home["lm.scope.movies"] and not kodi.home["lm.scope.cartoons"] and not kodi.home["lm.folders.cartoons"]
+    assert not kodi.home["lm.folders.cartoons"]
 
 
 @pytest.mark.parametrize("skin, had, lays", [(ESTUARY, False, True), (ESTUARY, True, False), (LEXMEDIA, False, False)])

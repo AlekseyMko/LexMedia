@@ -160,7 +160,7 @@ def test_no_control_of_a_page_has_the_number_of_one_of_the_side_menu(skin_built)
 
     def numbers(node):
         own = {one.get("id") for one in node.iter("control")} | {one.text for one in node.iter("param") if one.get("name") in ("id", "row")}
-        return own.union(*(numbers(shared[name]) for one in node.iter("include") if (name := one.get("content") or one.text) in shared and not name.startswith("LM_MenuLibs_") and shared[name] is not node))
+        return own.union(*(numbers(shared[name]) for one in node.iter("include") if (name := one.get("content") or one.text) in shared and shared[name] is not node))
     menu_numbers = {number for number in numbers(shared["LM_SideMenu"]) if number and number.isdigit() and int(number) > 9000}
     assert {"9010"} <= menu_numbers
     for file in sorted((skin_built / "xml").glob("Custom_114*.xml")):

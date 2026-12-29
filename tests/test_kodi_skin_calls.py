@@ -27,7 +27,11 @@ def test_a_bracket_inside_a_value_does_not_end_the_call(calls):
         "NotifyAll(script.lexmedia,person\ufdd0$ESCINFO[Window(home).Property(a)]\ufdd0x);"
 
 
-@pytest.mark.parametrize("text", ["LexMedia(ok,12", "LexMedia(ok,a|b)", "LexMedia(ok,n$INFO[a])", "LexMedia(ok,$INFO[a]$INFO[b])"])
+def test_an_include_can_say_which_value_of_kodi_it_is(calls):
+    assert calls.written("LexMedia(ok,$INFO[Skin.String($PARAM[entry])])") == "NotifyAll(script.lexmedia,ok\ufdd0$ESCINFO[Skin.String($PARAM[entry])])"
+
+
+@pytest.mark.parametrize("text", ["LexMedia(ok,12", "LexMedia(ok,a|b)", "LexMedia(ok,n$INFO[a])", "LexMedia(ok,$INFO[a]$INFO[b])", "LexMedia(ok,$INFO[$PARAM[a]]$PARAM[b])"])
 def test_a_broken_call_stops_the_build(calls, text):
     with pytest.raises(calls.CallError):
         calls.written(text)
