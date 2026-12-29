@@ -76,7 +76,7 @@ def test_the_button_is_on_the_way_down_from_the_chips_and_back_up(skin_built):
 
 
 ORDERS = [(), *((f"String.IsEqual(Skin.String(library_order),{digits})", f"String.StartsWith(Skin.String(library_order),{digits[0]})") for digits in ("1342", "2134", "3142", "4213"))]
-CARTOONS_HIDDEN = "Skin.HasSetting(hide_cartoons)"
+MOVIES_HIDDEN = "Skin.HasSetting(hide_movies)"
 
 
 @pytest.mark.parametrize("order", ORDERS, ids=lambda order: order[0][-5:-1] if order else "no order")
@@ -91,9 +91,9 @@ CARTOONS_HIDDEN = "Skin.HasSetting(hide_cartoons)"
     pytest.param([CONTINUE_EMPTY, NO_ALBUMS, filled(103)], "110", id="there are films, whatever the albums say"),
     pytest.param([CONTINUE_EMPTY, ALBUMS_KNOWN, filled(104)], "110", id="there are albums"),
     pytest.param([filled(101)], "101,0,absolute", id="a film to continue"),
-    pytest.param([filled(101), CARTOONS_HIDDEN], "101,0,absolute", id="the first library is hidden, a film to continue"),
-    pytest.param([*EMPTY, filled(103), CARTOONS_HIDDEN], "110", id="the first library is hidden, nothing to continue"),
-    pytest.param([*EMPTY, BUTTON_SEEN, CARTOONS_HIDDEN], "141", id="the first library is hidden, nothing is there"),
+    pytest.param([filled(101), MOVIES_HIDDEN], "101,0,absolute", id="the first library is hidden, a film to continue"),
+    pytest.param([*EMPTY, filled(103), MOVIES_HIDDEN], "110", id="the first library is hidden, nothing to continue"),
+    pytest.param([*EMPTY, BUTTON_SEEN, MOVIES_HIDDEN], "141", id="the first library is hidden, nothing is there"),
     pytest.param([filled(101), *ALL_HIDDEN], "101,0,absolute", id="all are hidden, a film to continue"),
     pytest.param([CONTINUE_EMPTY, ALBUMS_KNOWN, filled(103), BUTTON_SEEN, *ALL_HIDDEN], "141", id="all are hidden, nothing to continue"),
 ])

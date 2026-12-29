@@ -23,7 +23,7 @@ def test_the_view_of_the_titles_is_in_the_sheet_of_the_grouping(monkeypatch):
         assert rows[key].findtext("param[@name='click']") == action
 
 
-@pytest.mark.parametrize("library", ["movies", "shows", "cartoons", ""])
+@pytest.mark.parametrize("library", ["movies", "shows", "own1", ""])
 def test_view_choice_changes_only_the_current_library(monkeypatch, library):
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "kodi-skin/script/resources/lib"))
     with patch.dict(sys.modules, {name: Mock() for name in ("xbmc", "xbmcgui", "xbmcvfs")}):

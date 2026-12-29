@@ -12,8 +12,8 @@ from test_home_sections_menu import ANEW, THREE, opened  # noqa: F401 - fixture
 from test_labels_fit import width
 
 SHEET = "Custom_1142_LexMediaSheet.xml"
-SECTIONS, MANAGE, CLOCK, ADD, DELETE, ARROW, BESIDE = "793", "791", "792", "809", "844", "849", "690"
-EVERY = ("cartoons", "movies", "music", "radio", "shows")
+SECTIONS, MANAGE, CLOCK, ADD, DELETE, ARROW, BESIDE = "793", "791", "792", "809", "843", "849", "690"
+EVERY = ("own1", "movies", "music", "radio", "shows")
 CALL = "NotifyAll(script.lexmedia,"
 
 
@@ -91,7 +91,7 @@ def test_the_dots_of_home_lead_to_the_sections_first(menu):
     assert (walk.properties["lm.sheet"], walk.at, walk.done) == ("sections", row(0), []), "in the same sheet"
 
 
-@pytest.mark.parametrize("hidden, stations", [(EVERY, True), (("cartoons", "movies", "music", "shows"), False)])
+@pytest.mark.parametrize("hidden, stations", [(EVERY, True), (("own1", "movies", "music", "shows"), False)])
 def test_without_a_library_to_show_there_are_no_sections(menu, hidden, stations):
     walk = menu(enter=False, hidden=hidden, stations=stations)
     assert walk.at == MANAGE and not walk.shown(walk.one(SECTIONS)) and walk.goes("up", "down", "up") == [MANAGE, CLOCK, MANAGE]
@@ -126,7 +126,7 @@ def test_an_arrow_leads_to_its_like_and_past_a_dimmed_one_to_the_other(menu):
     assert short.point(down(0)).goes("down", "down", "down") == [down(1), up(2), ADD] and short.refused == []
 
 
-@pytest.mark.parametrize("count, words", [(5, ()), (3, THREE), (2, ("shows", "music", "none", "none", "none")), (1, ("shows", "none", "none", "none", "none"))])
+@pytest.mark.parametrize("count, words", [(5, EVERY), (3, THREE), (2, ("shows", "music", "none", "none", "none")), (1, ("shows", "none", "none", "none", "none"))])
 def test_the_arrows_at_the_ends_are_dimmed(menu, count, words):
     walk = menu(words)
     for at in range(count):
@@ -166,8 +166,8 @@ def test_in_a_shorter_list_the_last_row_is_the_last_one_there(menu):
     assert walk.point(down(1)).click().at == up(2) and walk.names() == ["Фильмы", "Музыка", "Сериалы"]
 
 
-FULL = ("cartoons", "movies", "music", "radio", "shows", "own1", "own2", "own3")
-OWN = [("movies", "Дети"), ("movies", "Ужасы"), ("movies", "Старое"), *[("movies", "Ещё")] * 5]
+FULL = (*EVERY, "own2", "own3", "own4")
+OWN = [("movies", "Дети"), ("movies", "Ужасы"), ("movies", "Старое"), *[("movies", "Ещё")] * 4]
 
 
 def test_eight_sections_by_the_remote(menu):
@@ -180,10 +180,10 @@ def test_eight_sections_by_the_remote(menu):
 
 def test_every_library_there_can_be_is_reached_by_the_remote_and_pressed(menu):
     walk = menu(own=OWN).click(row(1))
-    assert walk.goes(*["down"] * 9) == [library(at) for at in range(1, 10)]
-    assert walk.goes("down", "down", "up", "back") == [DELETE, DELETE, library(9), row(1)]
+    assert walk.goes(*["down"] * 8) == [library(at) for at in range(1, 9)]
+    assert walk.goes("down", "down", "up", "back") == [DELETE, DELETE, library(8), row(1)]
     new = menu(("none",) * 5, own=OWN).click(ADD)
-    assert new.goes(*["down"] * 12) == [library(at) for at in range(1, 13)] and new.click().at == row(0)
+    assert new.goes(*["down"] * 11) == [library(at) for at in range(1, 12)] and new.click().at == row(0)
 
 
 def test_a_section_by_the_remote_and_the_way_back(menu):
@@ -195,12 +195,12 @@ def test_a_section_by_the_remote_and_the_way_back(menu):
     assert walk.goes("back") == [row(0)] and walk.names() == ["Фильмы", "Музыка", "Радио", "Сериалы"] and walk.done == []
     walk.key("onback")
     assert walk.done == ["closed"], "Back on the first level"
-    assert walk.closes().kodi.stored() == ("none", "movies_cartoons", "music", "radio", "shows") and walk.kodi.asked == [ANEW]
+    assert walk.closes().kodi.stored() == ("none", "movies_own1", "music", "radio", "shows") and walk.kodi.asked == [ANEW]
 
 
 def test_home_gets_its_new_rows_though_the_dots_were_opened_again_at_once(menu):
     walk = menu().click(down(1)).closes(open_again=True)
-    assert walk.kodi.stored()[:3] == ("cartoons", "music", "movies") and walk.kodi.asked == []
+    assert walk.kodi.stored()[:3] == ("own1", "music", "movies") and walk.kodi.asked == []
     walk.properties["lm.sheet"] = "home"
     assert walk.closes().kodi.asked == [ANEW]
 
@@ -258,7 +258,8 @@ def test_the_words_of_the_menu():
 
 
 def names_of(code):
-    return [all_strings()[str(number)][code] for number in (31951, 31956, 31957, 31958, 31959)]
+    """The built-in libraries, and the one that an update makes."""
+    return [HELPER["titles"]["TEXT"][code]["lib_cartoons"], *(all_strings()[str(number)][code] for number in (31956, 31957, 31958, 31959))]
 
 
 @pytest.mark.parametrize("code", sorted(HELPER["sections"]["TEXT"]))

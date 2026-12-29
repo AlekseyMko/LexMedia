@@ -21,8 +21,7 @@ STRING = r"Skin\.String\((\w+)\)"
 FULL = "Integer.IsGreater(Container(50).NumItems,0)"
 KIDS, ANIME = ("movies", "tags", "Kids"), ("shows", "folders", "/anime/")
 SORTS = [field for field, _ in library.SORTS]
-EVERY_SHOW = '{"field":"title","operator":"isnot","value":["-"]}'
-NO_CARTOONS = '{"field":"tag","operator":"isnot","value":["Cartoons"]}'
+EVERYTHING = '{"field":"title","operator":"isnot","value":["-"]}'
 BEGUN = '{"field":"inprogress","operator":"true","value":[""]}'
 FILTER = fragment({"genre": ["Drama"]})
 
@@ -97,9 +96,12 @@ def rule_of(name, state, folders=None):
 
 # the addresses
 
-@pytest.mark.parametrize("name, kind, rule", [("", "movies", NO_CARTOONS), ("movies", "movies", NO_CARTOONS), ("cartoons", "movies", NO_CARTOONS.replace("isnot", "is")), ("shows", "tvshows", EVERY_SHOW)])
-def test_a_built_in_library_asks_what_it_asked_before(skin_built, name, kind, rule):
-    page = Page(skin_built, made(), name)
+FOLDER = '{"field":"path","operator":"startswith","value":["/films/"]}'
+
+
+@pytest.mark.parametrize("name, kind, rule, folders", [("", "movies", EVERYTHING, {}), ("movies", "movies", EVERYTHING, {}), ("movies", "movies", FOLDER, {"movies": ["/films/"]}), ("shows", "tvshows", EVERYTHING, {})])
+def test_a_built_in_library_asks_for_everything_or_for_its_folders(skin_built, name, kind, rule, folders):
+    page = Page(skin_built, made(), name, folders=folders)
     assert page.says("LM_LibraryPath") == asks(kind, rule)
     page.properties[f"lm.where.{name or 'movies'}"] = FILTER
     assert page.says("LM_LibraryPath") == asks(kind, rule, unquote(FILTER)[1:])
@@ -111,13 +113,13 @@ def test_a_built_in_library_asks_what_it_asked_before(skin_built, name, kind, ru
 def test_the_first_picture_after_an_installation_is_right_without_the_helper(skin_built):
     page = Page(skin_built, made(), "movies")
     page.properties = {}
-    assert page.says("LM_LibraryPath") == asks("movies", NO_CARTOONS) and not page.holds("$EXP[lm_all_hidden]")
+    assert page.says("LM_LibraryPath") == asks("movies", EVERYTHING) and not page.holds("$EXP[lm_all_hidden]")
     page.properties = {"Skin.String(library)": "shows"}
-    assert page.says("LM_LibraryPath") == asks("tvshows", EVERY_SHOW)
+    assert page.says("LM_LibraryPath") == asks("tvshows", EVERYTHING)
     assert page.opens().string("library") == "shows"
 
 
-@pytest.mark.parametrize("name", ["", "cartoons", "own1"])
+@pytest.mark.parametrize("name", ["", "own1"])
 def test_the_tabs_of_a_library_of_films(skin_built, name):
     state = made(KIDS, ANIME)
     page, rule = Page(skin_built, state, name, "collections"), rule_of(name or "movies", state)
@@ -134,7 +136,7 @@ def test_the_tabs_of_a_library_of_shows(skin_built, name, folders):
         if name == "own2" and "own2" not in state["own"]:
             continue
         rule, page = rule_of(name, state, folders), Page(skin_built, state, name, folders=folders)
-        assert page.says("LM_LibraryPath") == asks("tvshows", rule or EVERY_SHOW)
+        assert page.says("LM_LibraryPath") == asks("tvshows", rule or EVERYTHING)
         for how, node, of, text in (("seasons", "titles/-1/?", "tvshows", 31285), ("episodes", "titles/-1/-1/?", "episodes", 31286)):
             page.properties[f"Skin.String(grouping_{name})"] = how
             assert page.says("LM_LibraryPath") == (asks("tvshows", rule, node=node, of=of) if rule else f"videodb://tvshows/{node}")
@@ -147,15 +149,15 @@ def test_the_tabs_of_a_library_of_shows(skin_built, name, folders):
 
 def test_a_library_has_its_own_name_and_the_icon_of_its_kind(skin_built):
     state = made(KIDS, ANIME)
-    said = {name: (page.says("LM_LibraryName"), page.says("LM_LibraryIcon")) for name in ("", "movies", "cartoons", "shows", "own1", "own2") for page in [Page(skin_built, state, name)]}
+    said = {name: (page.says("LM_LibraryName"), page.says("LM_LibraryIcon")) for name in ("", "movies", "shows", "own1", "own2") for page in [Page(skin_built, state, name)]}
     film, tv = "lexmedia/icons/Movie.png", "lexmedia/icons/Tv.png"
-    assert said == {"": ("$LOCALIZE[31956]", film), "movies": ("$LOCALIZE[31956]", film), "cartoons": ("$LOCALIZE[31951]", film), "shows": ("$LOCALIZE[31959]", tv), "own1": ("Kids", film), "own2": ("anime", tv)}
+    assert said == {"": ("$LOCALIZE[31956]", film), "movies": ("$LOCALIZE[31956]", film), "shows": ("$LOCALIZE[31959]", tv), "own1": ("Kids", film), "own2": ("anime", tv)}
 
 
 # For you
 
 @pytest.mark.parametrize("name, kind, begun, new", [
-    ("", "movies", 31260, 31954), ("cartoons", "movies", 31261, 31953), ("shows", "tvshows", 31262, 31955), ("own1", "movies", 31260, 31954), ("own2", "tvshows", 31262, 31955)])
+    ("", "movies", 31260, 31954), ("shows", "tvshows", 31262, 31955), ("own1", "movies", 31260, 31954), ("own2", "tvshows", 31262, 31955)])
 @pytest.mark.parametrize("before", ["", "shows", "own1"])
 def test_for_you_shows_the_library_that_was_picked_in_the_open_window(skin_built, name, kind, begun, new, before):
     state = made(KIDS, ANIME)
@@ -184,7 +186,7 @@ def test_the_keys_go_through_the_two_rows(skin_built):
 
 # what each library remembers
 
-ALL = ["", "cartoons", "shows", *SLOTS]
+ALL = ["", "shows", *SLOTS]
 
 
 @pytest.mark.parametrize("name", ALL)
@@ -248,12 +250,12 @@ def drawn(page, row):
     return page.value(page.one(row).findtext("label")), textures[0].split("/")[-1], textures[1:] == ["lexmedia/icons/Check.png"]
 
 
-NAMES = {"cartoons": ("$LOCALIZE[31951]", "Movie.png"), "movies": ("$LOCALIZE[31956]", "Movie.png"), "music": ("$LOCALIZE[31957]", "MusicNote.png"), "radio": ("$LOCALIZE[31958]", "Radio.png"),
+NAMES = {"movies": ("$LOCALIZE[31956]", "Movie.png"), "music": ("$LOCALIZE[31957]", "MusicNote.png"), "radio": ("$LOCALIZE[31958]", "Radio.png"),
          "shows": ("$LOCALIZE[31959]", "Tv.png")}
 FULL_HOUSE = made(*[KIDS, ANIME] * 4)
 
 
-@pytest.mark.parametrize("state", [made(), made(off=("hide_cartoons", "hide_music")), made(KIDS, ANIME), libraries.set_hidden("own1", made(KIDS, ANIME), True),
+@pytest.mark.parametrize("state", [made(), made(off=("hide_music",)), made(KIDS, ANIME), libraries.set_hidden("own1", made(KIDS, ANIME), True),
                                    libraries.move("shows", made(KIDS, ANIME), -1), FULL_HOUSE], ids=["usual", "hidden", "own", "own hidden", "moved", "all"])
 def test_the_sheet_of_the_libraries_has_the_visible_ones_in_their_order(skin_built, state):
     shown = libraries.visible(state)
@@ -274,24 +276,24 @@ def test_the_sheet_of_the_libraries_has_the_visible_ones_in_their_order(skin_bui
             assert [re.sub(r"\W", "|", text) for text in page.done] == ["Dialog|Close|1142|", f"NotifyAll|script|lexmedia|switch|{one}|"]
 
 
-def test_a_long_sheet_of_libraries_scrolls(skin_built):
+def test_the_longest_sheet_of_libraries_has_the_room_it_needs(skin_built):
     page = picker(skin_built, FULL_HOUSE)
     around = page.one("700")
     pitch = float(page.one(f"{library.LIBRARY_ROWS[0][1]}0").findtext("height"))
-    assert pitch * len(library.LIBRARY_ROWS) > float(around.findtext("height")) and around.findtext("scrolltime")
+    assert pitch * len(library.LIBRARY_ROWS) <= float(around.findtext("height"))
     assert float(around.findtext("top")) + float(around.findtext("height")) <= 1080
 
 
 # a library that is gone
 
-HIDE = ("hide_cartoons", "hide_movies", "hide_series")
+HIDE = ("hide_movies", "hide_series")
 
 
 @pytest.mark.parametrize("state, on_screen, opens", [
-    (made(), "", ""), (made(), "shows", "shows"), (made(off=("hide_movies",)), "", "cartoons"), (made(off=("hide_movies",)), "cartoons", "cartoons"),
-    (made(off=HIDE[:2]), "movies", "shows"), (made(off=("hide_series",)), "shows", "cartoons"), (made(KIDS), "own1", "own1"), (made(KIDS), "own2", "cartoons"),
-    (libraries.set_hidden("own1", made(KIDS), True), "own1", "cartoons"), (made(KIDS, off=HIDE), "movies", "own1"), (made(off=HIDE), "shows", "shows"),
-    (libraries.from_settings("3421", ("hide_series",)), "shows", "cartoons"), (libraries.from_settings("3421", HIDE[:2]), "", "shows")])
+    (made(), "", ""), (made(), "shows", "shows"), (made(KIDS, off=("hide_movies",)), "", "own1"), (made(KIDS, off=("hide_movies",)), "own1", "own1"),
+    (made(off=("hide_movies",)), "movies", "shows"), (made(off=("hide_series",)), "shows", "movies"), (made(KIDS), "own1", "own1"), (made(KIDS), "own2", "movies"),
+    (libraries.set_hidden("own1", made(KIDS), True), "own1", "movies"), (made(KIDS, off=HIDE), "movies", "own1"), (made(off=HIDE), "shows", "shows"), (made(), "cartoons", "movies"),
+    (libraries.from_settings("3421", ("hide_series",)), "shows", "movies"), (libraries.from_settings("3421", ("hide_movies",)), "", "shows")])
 def test_the_window_opens_on_a_visible_library(skin_built, state, on_screen, opens):
     """The first of videos in the order, when the one on screen is hidden or deleted."""
     page = Page(skin_built, state, on_screen).opens()
@@ -300,7 +302,7 @@ def test_the_window_opens_on_a_visible_library(skin_built, state, on_screen, ope
 
 
 @pytest.mark.parametrize("state, none", [(made(), False), (made(off=HIDE), True), (made(KIDS, off=HIDE), False), (libraries.set_hidden("own1", made(KIDS, off=HIDE), True), True),
-                                         (made(off=(*HIDE, "hide_music", "hide_radio")), True), (libraries.from_settings("3421", HIDE[:2]), False)])
+                                         (made(off=(*HIDE, "hide_music", "hide_radio")), True), (libraries.from_settings("3421", HIDE[:1]), False)])
 def test_the_page_says_so_when_every_library_of_videos_is_hidden(skin_built, state, none):
     page = Page(skin_built, state).opens()
     assert page.shown(page.one("5902")) == none and (page.at == "991") == none
@@ -313,7 +315,7 @@ NOTHING, NO_TAG, NO_FOLDER, ELSEWHERE = (f"$LOCALIZE[{number}]" for number in (3
 
 @pytest.mark.parametrize("own, held, name, text", [
     ((), ("shows",), "", NOTHING), ((), (), "shows", NOTHING), ((KIDS, ANIME), (), "own1", NO_TAG), ((KIDS, ANIME), (), "own2", NO_FOLDER), ((KIDS, ANIME), ("own1",), "", ELSEWHERE),
-    ((KIDS, ANIME), ("own2",), "", NOTHING), ((KIDS, ANIME), ("own2",), "shows", ELSEWHERE), ((KIDS, ANIME), ("own1",), "shows", NOTHING), ((KIDS, ANIME), ("own1",), "cartoons", NOTHING),
+    ((KIDS, ANIME), ("own2",), "", NOTHING), ((KIDS, ANIME), ("own2",), "shows", ELSEWHERE), ((KIDS, ANIME), ("own1",), "shows", NOTHING),
     ((KIDS, ANIME), (), "movies", NOTHING)])
 def test_an_empty_library_says_why(skin_built, own, held, name, text):
     page = Page(skin_built, made(*own), name, facts=())

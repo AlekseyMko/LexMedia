@@ -26,10 +26,10 @@ def profile(monkeypatch, tmp_path):
 def test_profile_preserves_other_choices_and_reset(profile):
     assert folders.load() == {}
     folders.save("shows", ["/shows/a", "/shows/b/", "/shows/a/"])
-    folders.save("cartoons", ["/films/Kids & Family/"])
+    folders.save("movies", ["/films/Kids & Family/"])
     assert folders.selected("shows") == ("/shows/a/", "/shows/b/")
     folders.save("shows", [])
-    assert folders.load() == {"cartoons": ["/films/Kids & Family/"]}
+    assert folders.load() == {"movies": ["/films/Kids & Family/"]}
 
 
 def test_settings_apply_choices_to_home(profile, monkeypatch):
@@ -46,9 +46,9 @@ def test_settings_apply_choices_to_home(profile, monkeypatch):
         gui.Dialog.return_value.multiselect.return_value = [0]
         monkeypatch.setattr(area_settings, "xbmcgui", gui)
         monkeypatch.setattr(area_settings, "xbmc", Mock(getLocalizedString=str))
-        area_settings.COMMANDS["library_folders"]("cartoons")
+        area_settings.COMMANDS["library_folders"]("movies")
         api.call.assert_called_once_with("Files.GetSources", {"media": "video"})
-        assert area_settings.library_folders.selected("cartoons") == ("/kids/",)
+        assert area_settings.library_folders.selected("movies") == ("/kids/",)
         monkeypatch.setattr(area_home, "xbmc", Mock(getCondVisibility=lambda flag: False))
         monkeypatch.setattr(area_home, "kodi", api)
         monkeypatch.setattr(area_home, "show_row", Mock())
@@ -57,7 +57,7 @@ def test_settings_apply_choices_to_home(profile, monkeypatch):
         watcher.collect.return_value = []
         monkeypatch.setattr(area_home, "continue_watching", watcher)
         area_home.refresh("list")
-        watcher.collect.assert_called_once_with(api.call, area_home.library_list.load(), {"cartoons": ["/kids/"]}, api.spoken())
+        watcher.collect.assert_called_once_with(api.call, area_home.library_list.load(), {"movies": ["/kids/"]}, api.spoken())
 
 
 @pytest.mark.parametrize("name", ["music", "radio"])
@@ -117,9 +117,9 @@ def test_select_existing_sources_and_browse_additional_folder(profile):
         return preselect
     dialog = SimpleNamespace(multiselect=choose,
                              browse=lambda *args, **kwargs: "/other/family/")
-    assert folders.choose("cartoons", options, dialog, "Cartoons", home)
+    assert folders.choose("movies", options, dialog, "Movies", home)
     assert not home
-    assert folders.selected("cartoons") == ("/films/", "/usb/", "/other/family/")
+    assert folders.selected("movies") == ("/films/", "/usb/", "/other/family/")
 
 
 def test_network_credentials_never_become_profile_data(profile):
@@ -148,8 +148,8 @@ def test_recommendations_and_browser_share_the_same_scope(skin_built):
     folder = skin_built / "xml"
     library = ET.parse(folder / "Includes_LexMedia_Library.xml")
     said = {one.get("name"): "".join(one.itertext()) for one in library.getroot().iter("variable")}
-    for kind in ("movies", "cartoons", "shows"):
-        assert f"$INFO[Skin.String(rule_{kind})]" in said[f"LM_Scope_{kind}"] and f"$VAR[LM_Scope_{kind}]" in said["LM_LibraryScope"]
+    for name in ("movies", "shows", "own1", "own8"):
+        assert f"$INFO[Skin.String(rule_{name})]" in said["LM_LibraryScope"]
     assert "$VAR[LM_LibraryScope]" in said["LM_LibraryPath"]
     recommended = [one.text for one in ET.parse(folder / "Custom_1140_LexMediaLibrary.xml").iter("param") if one.get("name") == "path"]
     assert recommended and all("$VAR[LM_LibraryScope]" in path for path in recommended)

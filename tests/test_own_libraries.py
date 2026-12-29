@@ -37,39 +37,32 @@ def in_library(kodi, name, state, folders=None):
 # --- without own libraries
 
 
-def told_before(film, folders):
-    """The library of a film as the helper told it itself, without Kodi."""
+def told_apart(film, folders):
+    """Whether Movies hold a film, told without Kodi."""
     path = category_paths.normalized_path(category_paths.first_file(film["file"]))
-    movies, cartoons = ([category_paths.normalized_path(root) for root in category_paths.roots(folders.get(name, []))] for name in ("movies", "cartoons"))
-    inside = lambda roots: any(path == root or path.startswith(root + "/") for root in roots)
-    if inside(cartoons):
-        return "cartoons"
-    if inside(movies):
-        return "movies"
-    if not cartoons and any(tag.casefold() == "cartoons" for tag in film["tag"]):
-        return "cartoons"
-    return "" if movies else "movies"
+    roots = [category_paths.normalized_path(root) for root in category_paths.roots(folders.get("movies", []))]
+    return not roots or any(path == root or path.startswith(root + "/") for root in roots)
 
 
-def test_without_own_libraries_every_film_is_where_it_was():
-    random, seen = Random(49), {"cartoons": 0, "movies": 0, "": 0}
+def test_without_own_libraries_movies_have_every_film_or_those_in_their_folders():
+    random, seen = Random(49), {"movies": 0, "": 0}
     for turn, folders in enumerate(CHOICES * 3):
         films = [film(number, one["path"], *one["tags"]) for number, one in enumerate(titles(random))]
-        hidden = [name for name in ("cartoons", "movies") if random.random() < .3]
+        hidden = ["movies"] if random.random() < .3 else []
         state, kodi = {**usual(), "hidden": hidden}, FakeKodi(films)
         found = {one["movieid"]: one["lexmedia_library"] for one in library.placed(kodi.call, "movies", ["title"], state, folders)}
         for one in films:
-            before = told_before(one, folders)
-            seen[before] += 1
-            assert found.get(one["movieid"], "") == ("" if before in hidden else before), (one, folders, hidden)
+            due = "movies" if told_apart(one, folders) and not hidden else ""
+            seen[due] += 1
+            assert found.get(one["movieid"], "") == due, (one, folders, hidden)
         kept = {row["dbid"] for row in continue_watching.collect(kodi.call, state, folders)}
         assert len(kept) == min(len(found), continue_watching.LIMIT) and kept <= {*found}
     assert min(seen.values()) > 500, seen
 
 
 def test_a_title_of_a_hidden_library_takes_no_place_in_continue_watching():
-    films = [*(film(number, "/films/", "Cartoons") for number in range(100, 130)), film(1)]
-    assert [row["dbid"] for row in continue_watching.collect(FakeKodi(films).call, libraries.set_hidden("cartoons", usual(), True), {})] == [1]
+    films = [*(film(number, "/films/", "Kids") for number in range(100, 130)), film(1)]
+    assert [row["dbid"] for row in continue_watching.collect(FakeKodi(films).call, libraries.set_hidden("own1", with_own(("movies", "tags", ["Kids"])), True), {})] == [1]
 
 
 # --- continue watching
@@ -151,14 +144,14 @@ def searching(area, monkeypatch):
 def test_a_line_of_the_search_names_the_first_library_that_holds_the_title(searching):
     state = with_own(("movies", "tags", ["Kids"]), ("movies", "folders", ["/films/new/"]), ("shows", "tags", ["Anime"]))
     state = libraries.rename("own1", state, "Für Kinder")
-    films = [film(1, title="Cat 1"), film(2, "/films/", "Kids", title="Cat 2"), film(3, "/films/new/", title="Cat 3"), film(4, "/films/new/", "Kids", title="Cat 4"), film(5, "/films/", "Cartoons", title="Cat 5")]
+    films = [film(1, title="Cat 1"), film(2, "/films/", "Kids", title="Cat 2"), film(3, "/films/new/", title="Cat 3"), film(4, "/films/new/", "Kids", title="Cat 4")]
     shows = [show(1, title="Cat show 1"), show(2, "/shows/", "Anime", title="Cat show 2")]
     episodes = [{**episode(1, of), "title": f"Cat episode {of}"} for of in (1, 2)]
     found = searching(state, movies=films, shows=shows, episodes=episodes)
-    assert found == {("movie", "Cat 1"): "Movies", ("movie", "Cat 2"): "Für Kinder", ("movie", "Cat 3"): "new", ("movie", "Cat 4"): "Für Kinder", ("movie", "Cat 5"): "Cartoons",
+    assert found == {("movie", "Cat 1"): "Movies", ("movie", "Cat 2"): "Für Kinder", ("movie", "Cat 3"): "new", ("movie", "Cat 4"): "Für Kinder",
                      ("tvshow", "Cat show 1"): "TV shows", ("tvshow", "Cat show 2"): "Anime", ("episode", "Cat episode 1"): "TV shows", ("episode", "Cat episode 2"): "Anime"}
     turned = libraries.move("own2", state, -1)
-    assert libraries.of_kind("movies", turned) == ["cartoons", "movies", "own2", "own1"] and searching(turned, movies=films)["movie", "Cat 4"] == "new"
+    assert libraries.of_kind("movies", turned) == ["movies", "own2", "own1"] and searching(turned, movies=films)["movie", "Cat 4"] == "new"
 
 
 def test_a_hidden_library_wins_in_the_search_as_everywhere(searching):
@@ -186,10 +179,10 @@ def test_the_results_go_with_the_list_and_the_names_are_asked_again(searching, a
         assert searching(state, movies=films) == where and area.module.search_key("cat") != before
 
 
-@pytest.mark.parametrize("own, questions", [(0, 5), (8, 13)])
+@pytest.mark.parametrize("own, questions", [(0, 2), (8, 12)])
 def test_the_search_asks_little_of_a_large_library(area, monkeypatch, own, questions):
     """5000 films and 500 shows. Each library is asked for numbers alone, once while the search is open."""
-    films = [film(number, "/films/some folder with a name/", *(["Cartoons"] if number % 10 == 0 else []), title=f"Cat {number}", cast=[{"name": f"Actor {number % 900}", "thumbnail": ""}] * 5) for number in range(5000)]
+    films = [film(number, "/films/some folder with a name/", *(["tag 1"] if number % 10 == 0 else []), title=f"Cat {number}", cast=[{"name": f"Actor {number % 900}", "thumbnail": ""}] * 5) for number in range(5000)]
     state = with_own(*(("movies" if number % 2 else "shows", "tags", [f"tag {number}"]) for number in range(own)))
     area.library.video = {"Movie": films, "TVShow": [show(number, title=f"Cat {number}") for number in range(500)], "Episode": []}
     answers, call = [], area.module.kodi.call
@@ -204,7 +197,7 @@ def test_the_search_asks_little_of_a_large_library(area, monkeypatch, own, quest
     area.module.found_for("cat")
     area.module.found_for("ca")
     names, numbers = (sum(size for has_fields, size in answers if has_fields is wanted) for wanted in (True, False))
-    assert len(answers) == questions - 1 + (own > 0) and numbers < names / 5, (len(answers), names, numbers)
+    assert len(answers) == questions and numbers < names / 5, (len(answers), names, numbers)
 
 
 # --- a scan
@@ -274,10 +267,10 @@ def test_an_own_library_of_shows_has_folders_play_in_order_shuffle_and_genres_li
 
 
 def test_an_own_library_of_films_has_only_its_films(opened, area):
-    state = with_own(("movies", "tags", ["Kids"]))
-    films = [film(1), film(2, "/films/", "Kids", genre=["Family"]), film(10, "/films/", "Kids", "Cartoons")]
+    state = with_own(("movies", "tags", ["Kids"]), ("movies", "tags", ["Fun"]))
+    films = [film(1), film(2, "/films/", "Kids", genre=["Family"]), film(10, "/films/", "Kids", "Fun")]
     module = opened(state, "own1", movies=films)
-    assert module.source_paths("own1") == ["/films/2.mkv", "/films/10.mkv"] and module.source_paths("movies") == ["/films/1.mkv"] and module.source_paths("cartoons") == ["/films/10.mkv"]
+    assert module.source_paths("own1") == ["/films/2.mkv", "/films/10.mkv"] and module.source_paths("movies") == ["/films/1.mkv"] and module.source_paths("own2") == ["/films/10.mkv"]
     module.play_files("own1", ["/films/10.mkv", "/films/2.mkv"], False)
     module.shuffle("library")
     assert area.played == [["/films/2.mkv", "/films/10.mkv"]] * 2
@@ -292,7 +285,7 @@ def test_a_library_that_is_gone_has_nothing_and_not_everything(opened, area):
     assert not [method for method, _ in area.asked if method.startswith("VideoLibrary.")]
 
 
-@pytest.mark.parametrize("hidden, opens", [((), "movies"), (("movies",), "cartoons"), (("movies", "cartoons"), "own1"), (("movies", "cartoons", "own1"), "movies")])
+@pytest.mark.parametrize("hidden, opens", [((), "movies"), (("movies",), "own1"), (("movies", "own1"), "movies")])
 def test_an_address_of_kodi_opens_the_first_visible_library_of_its_kind(opened, area, hidden, opens):
     state = {**with_own(("movies", "tags", ["Kids"])), "hidden": [*hidden]}
     module = opened(state, "movies")

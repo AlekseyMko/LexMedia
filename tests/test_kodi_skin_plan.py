@@ -152,7 +152,7 @@ def test_s4_order_of_the_libraries():
 def test_s4_a_chip_exists_for_every_place(skin_built):
     head = ET.parse(skin_built / "xml/Includes_LexMedia_Shared.xml").find("include[@name='LM_Header_home']")
     said = ET.tostring(head, encoding="unicode")
-    assert all(f"Skin.String(lib_{place})" in said for place in range(1, 14)) and "library_order" not in said
+    assert all(f"Skin.String(lib_{place})" in said for place in range(1, 13)) and "library_order" not in said
 
 
 @piece("S5")

@@ -10,7 +10,7 @@ import pytest
 from home_properties import written_by, written_in
 
 HELPER = Path(__file__).resolve().parents[1] / "kodi-skin/script/resources/lib/lexmedia"
-LIBRARIES = ("movies", "cartoons", "shows", *(f"own{number}" for number in range(1, 9)))
+LIBRARIES = ("movies", "shows", *(f"own{number}" for number in range(1, 9)))
 ROWS_OF_HOME = tuple(map(str, range(102, 110)))
 # what a name with a changing part stands for
 FAMILIES = {**{f"{kind}.*": LIBRARIES for kind in ("chosen", "where", "filters")}, "held.*": (*LIBRARIES, *ROWS_OF_HOME, "any"), "pages.*": (*LIBRARIES, "home", "search"), "left.*": ("music", "radio"),

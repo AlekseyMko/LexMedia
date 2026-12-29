@@ -228,7 +228,7 @@ def test_library_names_follow_the_chosen_language():
         for number, texts in json.loads(file.read_text()).items():
             assert not re.search("[а-яА-ЯёЁіїєІЇЄ]", texts["en"]), (file.parent.name, number, texts["en"])
     home = json.loads((areas / "home/strings.json").read_text())
-    names = {"31951": ["Cartoons", "Мультфильмы"], "31956": ["Movies", "Фильмы"], "31957": ["Music", "Музыка"], "31958": ["Radio", "Радио"], "31959": ["TV shows", "Сериалы"]}
+    names = {"31956": ["Movies", "Фильмы"], "31957": ["Music", "Музыка"], "31958": ["Radio", "Радио"], "31959": ["TV shows", "Сериалы"]}
     assert {number: [home[number]["en"], home[number]["ru"]] for number in names} == names
     for language, words in (("en", ("Movies", "TV shows", "Cartoons", "Music", "Radio")), ("ru", ("Фильмы", "Сериалы", "Мультфильмы", "Музыка", "Радио"))):
         say = titles.texts(language)

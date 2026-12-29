@@ -30,7 +30,7 @@ def test_the_entries_of_the_side_menu_are_not_cut(skin_built, code):
     names = [one.text for variable in includes.findall("variable") if variable.get("name").startswith("LM_NameOf_entry_") for one in variable.findall("value")]
     entries = {number for text in [*names, *(item.findtext("param[@name='label']") for item in includes.iter("include") if item.get("content") == "LM_MenuItem")]
                for number in re.findall(r"\$LOCALIZE\[(31\d+)\]", text)}
-    assert {"31940", "31941", "31942", "31944", "31951", "31956"} <= entries
+    assert {"31940", "31941", "31942", "31944", "31956"} <= entries
     labels = [label for label in includes.find("include[@name='LM_MenuItem']").iter("control") if label.findtext("label") == "$PARAM[label]"]
     assert len(labels) == 2
     for label in labels:

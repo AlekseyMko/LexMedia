@@ -7,13 +7,14 @@ from .text import in_address
 
 ROW_NUMBERS = range(102, 110)  # the controls of the rows, one for each place
 COUNT = len(ROW_NUMBERS)
-USUAL = ("cartoons", "movies", "music", "radio", "shows")  # what stands in the first places while their strings are empty
+USUAL = ("movies", "music", "radio", "shows")  # what stands in the first places while their strings are empty
 NOTHING = "none"
-FRESH = ("movies_cartoons", "shows", "music", NOTHING, NOTHING)
-NAMES = {"cartoons": 31951, "movies": 31956, "music": 31957, "radio": 31958, "shows": 31959}  # the texts of the skin
-IN_A_ROW = ("movies", "cartoons", "shows", "music", "radio", *libraries.SLOTS)
+FRESH = ("movies", "shows", "music", NOTHING, NOTHING)
+NAMES = {"movies": 31956, "music": 31957, "radio": 31958, "shows": 31959}  # the texts of the skin
+IN_A_ROW = (*USUAL, *libraries.SLOTS)
 
-SECTION, ADD, LIBRARY, DELETE, BACK = 801, 809, 831, 844, 849  # controls of the menu: the first section, "Add section", the first library of a section, what stands below and above them
+SECTION, ADD, LIBRARY, BACK = 801, 809, 831, 849  # controls of the menu: the first section, "Add section", the first library of a section, what stands above them
+DELETE = LIBRARY + libraries.VISIBLE  # and below them
 
 
 def setting(place):

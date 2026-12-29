@@ -22,7 +22,7 @@ LISTS = dict.fromkeys(FILLED_LISTS, "any")  # those of a library ask when any li
 
 @pytest.fixture
 def held(home, monkeypatch):  # noqa: F811
-    """What the helper tells the skin about a library with these films (the names of their tags) and shows."""
+    """What the helper tells the skin about a library with these films (the names of their tags) and shows. own1 has those with the tag Kids."""
     props, state = Properties(), SimpleNamespace(films=[], shows=0, clock=0.0)
 
     def call(method, params):
@@ -38,9 +38,9 @@ def held(home, monkeypatch):  # noqa: F811
     monkeypatch.setattr(home.area.time, "time", clock)
     monkeypatch.setattr(home.area.library_list, "now", lambda: (state.list, {}))
     monkeypatch.setattr(home.area.xbmc, "getInfoLabel", lambda name: state.strings.get(name, ""))
-    state.list, state.strings = home.area.libraries.sound({}), {}
+    state.list, state.strings = home.area.libraries.add("movies", "tags", "Kids", home.area.libraries.sound({})), {}
 
-    def told(what="scanned", names=("movies", "cartoons", "shows")):
+    def told(what="scanned", names=("movies", "own1", "shows")):
         home.area.refresh(what)
         return {name: props.get(f"lm.held.{name}", "") for name in names}
 
@@ -49,7 +49,7 @@ def held(home, monkeypatch):  # noqa: F811
 
 
 def test_an_empty_library_holds_nothing(held):
-    assert held.told() == {"movies": "", "cartoons": "", "shows": ""}
+    assert held.told() == {"movies": "", "own1": "", "shows": ""}
 
 
 @pytest.mark.parametrize("what", ["scanned", "", "list"])
@@ -57,11 +57,11 @@ def test_a_library_tells_its_first_titles_each_kind_for_itself(held, what):
     held.told()
     held.films = [["Drama"], ["Drama"]]
     first = held.told(what)
-    assert first["movies"] and not first["cartoons"] and not first["shows"]
-    held.films, held.shows = [["Drama"], ["Drama"], ["Cartoons"]], 1
+    assert first["movies"] and not first["own1"] and not first["shows"]
+    held.films, held.shows = [["Drama"], ["Drama"], ["Kids"]], 1
     second = held.told(what)
     assert second["movies"] == first["movies"], "the same films are not told twice"
-    assert second["cartoons"] and second["shows"]
+    assert second["own1"] and second["shows"]
 
 
 def test_the_same_number_of_titles_after_an_empty_library_is_told_again(held):
@@ -77,7 +77,7 @@ def test_one_mark_changes_with_the_titles_of_any_library(held):
     held.told()
     assert held.any() == ""
     marks = []
-    for held.films, held.shows in (([["Drama"]], 0), ([["Drama"]], 1), ([["Drama"], ["Cartoons"]], 1), ([["Drama"], ["Cartoons"]], 2), ([], 2), ([["Drama"], ["Cartoons"]], 2)):
+    for held.films, held.shows in (([["Drama"]], 0), ([["Drama"]], 1), ([["Drama"], ["Kids"]], 1), ([["Drama"], ["Kids"]], 2), ([], 2), ([["Drama"], ["Kids"]], 2)):
         held.told()
         marks.append(held.any())
         held.told()
@@ -89,18 +89,18 @@ def test_one_mark_changes_with_the_titles_of_any_library(held):
 
 
 def test_an_own_library_and_every_row_of_home_tell_their_titles_too(held):
-    kids = held.libraries.add("movies", "tags", "Kids", held.libraries.sound({}))
-    held.list, held.films, held.shows = kids, [["Kids"], ["Cartoons"], ["Cartoons"]], 1
-    held.strings = {"Skin.String(home_place_1)": "movies_cartoons_own1", "Skin.String(home_place_2)": "none"}
-    names = ("movies", "cartoons", "own1", "shows", "own2", *range(102, 110))
+    both = held.libraries.add("movies", "tags", "Fun", held.list)
+    held.list, held.films, held.shows = both, [["Kids"], ["Fun"], ["Fun"]], 1
+    held.strings = {"Skin.String(home_place_1)": "movies_own1_own2", "Skin.String(home_place_2)": "none"}
+    names = ("movies", "own2", "own1", "shows", "own3", *range(102, 110))
     said = held.told(names=names)
-    assert not said["movies"] and [said[name].partition("-")[0] for name in ("cartoons", "own1", "shows")] == ["2", "1", "1"]
-    assert said[102] == said["cartoons"] + said["own1"] and said[106] == said["shows"] and not any(said[row] for row in (103, 104, 105, 107, 108, 109))
-    held.list = held.libraries.set_hidden("own1", kids, True)
-    assert held.told(names=names)[102] == said["cartoons"], "the row shows no hidden library"
-    held.list = held.libraries.sound({})
+    assert not said["movies"] and [said[name].partition("-")[0] for name in ("own2", "own1", "shows")] == ["2", "1", "1"]
+    assert said[102] == said["own1"] + said["own2"] and said[105] == said["shows"] and not any(said[row] for row in (103, 104, 106, 107, 108, 109))
+    held.list = held.libraries.set_hidden("own1", both, True)
+    assert held.told(names=names)[102] == said["own2"], "the row shows no hidden library"
+    held.list = held.libraries.delete("own1", both)
     after = held.told(names=names)
-    assert not after["own1"] and after["movies"] and after[102] == after["movies"] + said["cartoons"]
+    assert not after["own1"] and after["movies"] and after[102] == after["movies"] + said["own2"]
 
 
 @pytest.mark.parametrize("first", ["count_titles", "tell_titles"])
@@ -126,9 +126,9 @@ def test_many_quick_changes_of_the_list_are_counted_twice_at_most_and_the_last_o
     for one in calls:
         one.join()
     assert home.area.kodi.home().get("lm.held.own1", "").startswith("2-") and not home.area.kodi.home().get("lm.held.movies")
-    assert len(counts) == 2 * 4, "Movies, Cartoons, TV shows and the own one"
+    assert len(counts) == 2 * 3, "Movies, TV shows and the own one"
     home.area.tell_titles()
-    assert len(counts) == 3 * 4, "a scan is always counted"
+    assert len(counts) == 3 * 3, "a scan is always counted"
 
 
 def asked(skin_built, name, *true):

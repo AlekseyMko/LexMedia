@@ -17,21 +17,22 @@ from lexmedia.calls import BETWEEN_FILLED
 
 PLACES = tuple(range(102, 110))
 ROWS = (101, *PLACES)
-AS_EVER = ("cartoons", "movies", "music", "radio", "shows")
-JOINED = "movies_cartoons"
-TURNED = ("shows", "music", "movies", "radio", "cartoons")
+USUAL = ("movies", "music", "radio", "shows")
+AS_EVER = ("own1", *USUAL)
+JOINED = "movies_own1"
+TURNED = ("shows", "music", "movies", "radio", "own1")
 SECTIONS = (JOINED, "shows", "music", "none", "none")
-OWN = ("shows_own2", "own1", "music", "cartoons", "own3", "radio", "movies")
-LAYOUTS = {"nothing stored": ("",) * 5, "stored as ever": AS_EVER, "another order": TURNED, "films and cartoons in one row": SECTIONS, "own libraries": OWN}
+OWN = ("shows_own2", "own1", "music", "own3", "radio", "movies")
+LAYOUTS = {"nothing stored": ("",) * 5, "one place for each": AS_EVER, "another order": TURNED, "two libraries in one row": SECTIONS, "own libraries": OWN}
 MADE = (("movies", "Kids"), ("shows", "Anime"), ("shows", "Late, very late"))  # own1 to own3 where a place names one: (kind, tag)
 VIDEO =(f"NotifyAll({BETWEEN_FILLED.join(('script.lexmedia,ok', '$ESCINFO[ListItem.DBTYPE]', '$ESCINFO[ListItem.DBID]', 'open', '$ESCVAR[LM_PageName]'))})",)
 # what OK does on a card
-OPENS = {**dict.fromkeys(("cartoons", "movies", JOINED, "shows", "own1", "shows_own2", "own3"), VIDEO), "music": ("SetProperty(lm.from,home,home)", "ActivateWindow(Music,$ESCINFO[ListItem.Property(path)],return)"),
+OPENS = {**dict.fromkeys(("movies", JOINED, "shows", "own1", "shows_own2", "own3"), VIDEO), "music": ("SetProperty(lm.from,home,home)", "ActivateWindow(Music,$ESCINFO[ListItem.Property(path)],return)"),
          "radio": ("SetProperty(lm.from,home,home)", "NotifyAll(script.lexmedia,radio)", "PlayMedia($ESCINFO[ListItem.FileNameAndPath])")}
 # what a place shows of a library: (the shape of its cards, its title, its address if it is always the same, what the last card does)
 SHOWS = {"music": ("square", "$LOCALIZE[31962]", None, "ActivateWindow(Music,plugin://script.lexmedia/albums,return)"),
          "radio": ("square", "$LOCALIZE[31963]", "pvr://channels/radio/*/", "ActivateWindow(RadioChannels,pvr://channels/radio/*/,return)")}
-TITLES = {"cartoons": "$LOCALIZE[31953]", "movies": "$LOCALIZE[31954]", "shows": "$LOCALIZE[31955]", "shows_own2": "$LOCALIZE[31955]", "own1": "Kids", "own3": "Late, very late"}
+TITLES = {"movies": "$LOCALIZE[31954]", "shows": "$LOCALIZE[31955]", "shows_own2": "$LOCALIZE[31955]", "own1": "Kids", "own3": "Late, very late"}
 
 
 def address_of(kind, rule):
@@ -48,9 +49,9 @@ def loaded(built, stored):
 class Home(Walk):
     """Home of a profile that keeps these places, "" for one it says nothing about. there: the rows that have something to show. folders: those chosen for libraries."""
 
-    def __init__(self, built, places=LAYOUTS["nothing stored"], there=ROWS, hidden=(), density="", folders=(), **properties):
+    def __init__(self, built, places=AS_EVER, there=ROWS, hidden=(), density="", folders=(), **properties):
         self.places, self.folders = places, dict(folders)
-        self.words = {**dict.fromkeys(PLACES, "none"), **{row: said or usual for row, said, usual in zip(PLACES, places, (*AS_EVER, *["none"] * 3))}}
+        self.words = {**dict.fromkeys(PLACES, "none"), **{row: said or usual for row, said, usual in zip(PLACES, places, (*USUAL, *["none"] * 4))}}
         self.stored = (("Skin.String(density)", density), *self.told(hidden).items())
         super().__init__(built, "Home.xml", {"lm.profile.name": "System.ProfileName", "lm.albums.listed": "1", "lm.continue.listed": "1", **dict(self.stored), **properties})
         self.timers, self.runs = built_timers(built), set()
@@ -176,7 +177,7 @@ def sorting(home, row):
     return tuple(content.get(name) for name in ("target", "sortby", "sortorder", "limit", "browse"))
 
 
-@pytest.mark.parametrize("layout, rows", [("nothing stored", 5), ("stored as ever", 5), ("another order", 5), ("own libraries", 7)])
+@pytest.mark.parametrize("layout, rows", [("nothing stored", 4), ("one place for each", 5), ("another order", 5), ("own libraries", 6)])
 def test_every_place_shows_its_library(home, layout, rows):
     page = home(LAYOUTS[layout])
     assert page.drawn_rows() == list(ROWS[:rows + 1])
@@ -188,10 +189,9 @@ def test_every_place_shows_its_library(home, layout, rows):
 
 def test_the_addresses_of_the_rows_without_chosen_folders(home):
     page = home()
-    assert page.shelf(102)[2] == "videodb://movies/titles/?xsp={\"rules\":{\"and\":[%7B%22field%22%3A%22tag%22%2C%22operator%22%3A%22is%22%2C%22value%22%3A%5B%22Cartoons%22%5D%7D]},\"type\":\"movies\"}"
-    assert page.shelf(106)[2] == "videodb://tvshows/titles/?"
-    page.properties["Skin.String(row_1_rule)"] = ""
-    assert page.shelf(102)[2] == "videodb://movies/titles/?", "nothing is left out"
+    assert page.shelf(102)[2] == "videodb://movies/titles/?xsp={\"rules\":{\"and\":[%7B%22field%22%3A%22tag%22%2C%22operator%22%3A%22is%22%2C%22value%22%3A%5B%22Kids%22%5D%7D]},\"type\":\"movies\"}"
+    usual = home(LAYOUTS["nothing stored"])
+    assert (usual.shelf(102)[2], usual.shelf(105)[2]) == ("videodb://movies/titles/?", "videodb://tvshows/titles/?"), "nothing is left out"
 
 
 @pytest.mark.parametrize("layout", LAYOUTS)
@@ -206,7 +206,7 @@ def test_a_place_goes_with_its_library(home, layout):
 
 @pytest.mark.parametrize("places, hidden, title, library", [
     (("shows_own2",), ("shows",), "Anime", "own2"), (("own2_own3",), (), "Anime, Late, very late", "own2"), (("own2_own3",), ("own2",), "Late, very late", "own3"),
-    (("movies_cartoons_own1",), ("movies",), "$LOCALIZE[31951], Kids", "cartoons"), (("cartoons_own1",), ("cartoons",), "Kids", "own1"), (("movies_cartoons_own1",), (), "$LOCALIZE[31954]", "movies")])
+    (("movies_own1",), ("movies",), "Kids", "own1"), (("movies_own1",), (), "$LOCALIZE[31954]", "movies")])
 def test_a_row_with_own_libraries_is_named_by_what_it_shows_and_follows_when_one_is_hidden(home, places, hidden, title, library):
     """At once, for the row was loaded with all of them."""
     page = home((*places, *["none"] * 4)).hides(*hidden)
@@ -232,7 +232,7 @@ def test_a_row_of_another_kind_waits_until_home_is_loaded_anew(home):
 
 @pytest.mark.parametrize("said", ["none", "podcasts", "movies_shows"])
 def test_a_place_with_nothing_or_with_what_the_skin_does_not_know_has_no_row(home, said):
-    page = home(("", said, "", "", ""))
+    page = home(("own1", said, *USUAL[1:]))
     page.facts.add("Container(103).IsUpdating")
     assert page.one(103) is None and page.drawn_rows() == [101, 102, 104, 105, 106]
     assert page.variable("LM_HomeBelow_102") == "104" and page.variable("LM_HomeAbove_104") == "102"
@@ -265,9 +265,8 @@ def test_the_last_row_leads_to_the_player(home, layout):
 
 
 FILMS = [{"movieid": number, "file": f"/films/{folder}/{number}.mkv", "tag": tags}
-         for number, (folder, tags) in enumerate([("new", []), ("new", ["Cartoons"]), ("old", []), ("old", ["Cartoons"]), ("kids", []), ("kids", ["Cartoons"])])]
-FOLDERS = {"no folders": {}, "folders of films": {"movies": ["/films/new/"]}, "folders of cartoons": {"cartoons": ["/films/kids/"]},
-           "folders of both": {"movies": ["/films/new/"], "cartoons": ["/films/kids/"]}}
+         for number, (folder, tags) in enumerate([("new", []), ("new", ["Kids"]), ("old", []), ("old", ["Kids"])])]
+FOLDERS = {"no folders": {}, "folders of films": {"movies": ["/films/new/"]}}
 
 
 def films_of(address):
@@ -278,31 +277,31 @@ def films_of(address):
     return {film["movieid"] for film in FakeKodi(FILMS).call("VideoLibrary.GetMovies", {"filter": found["rules"], "properties": []})["movies"]}
 
 
-def films_in(name, selections):
-    return {film["movieid"] for film in library.items(FakeKodi(FILMS).call, name, [], libraries.sound({}), selections)}
+def films_in(name, state, selections):
+    return {film["movieid"] for film in library.items(FakeKodi(FILMS).call, name, [], state, selections)}
 
 
 @pytest.mark.parametrize("folders", FOLDERS)
-@pytest.mark.parametrize("hidden, title, shows", [((), 31954, ("movies", "cartoons")), (("cartoons",), 31954, ("movies",)), (("movies",), 31953, ("cartoons",))])
-def test_films_and_cartoons_stand_in_one_row_without_a_hidden_library(home, folders, hidden, title, shows):
+@pytest.mark.parametrize("hidden, title, shows", [((), "$LOCALIZE[31954]", ("movies", "own1")), (("own1",), "$LOCALIZE[31954]", ("movies",)), (("movies",), "Kids", ("own1",))])
+def test_two_libraries_stand_in_one_row_without_a_hidden_one(home, folders, hidden, title, shows):
     page = home(SECTIONS, hidden=hidden, folders=FOLDERS[folders])
     shape, said, address, last = page.shelf(102)
-    assert (shape, said, last) == ("poster", f"$LOCALIZE[{title}]", f"NotifyAll(script.lexmedia,library{BETWEEN_FILLED}{shows[0]})") and page.opens(102) == OPENS[JOINED]
+    assert (shape, said, last) == ("poster", title, f"NotifyAll(script.lexmedia,library{BETWEEN_FILLED}{shows[0]})") and page.opens(102) == OPENS[JOINED]
     assert sorting(page, 102) == ("videos", "dateadded", "descending", "20", "auto")
-    assert films_of(address) == set().union(*(films_in(name, FOLDERS[folders]) for name in shows))
+    assert films_of(address) == set().union(*(films_in(name, page.state, FOLDERS[folders]) for name in shows))
     if folders == "no folders" and not hidden:
         assert films_of(address) == {film["movieid"] for film in FILMS}
 
 
-def test_the_row_of_films_and_cartoons_goes_when_both_are_hidden(home):
-    page = home(SECTIONS, hidden=("movies", "cartoons"))
+def test_the_row_of_two_libraries_goes_when_both_are_hidden(home):
+    page = home(SECTIONS, hidden=("movies", "own1"))
     assert page.drawn_rows() == [101, 103, 104] and page.variable("LM_HomeBelow_101") == "103"
 
 
 @pytest.mark.parametrize("layout, held, asks", [
-    ("nothing stored", ("cartoons",), [102]), ("nothing stored", ("movies", "cartoons", "shows"), [102, 103, 106]), ("another order", ("cartoons",), [106]),
-    ("another order", ("movies", "shows"), [102, 104]), ("films and cartoons in one row", ("movies",), [102]), ("films and cartoons in one row", ("cartoons",), [102]),
-    ("films and cartoons in one row", ("movies", "cartoons", "shows"), [102, 103])])
+    ("nothing stored", ("movies", "shows"), [102, 105]), ("one place for each", ("own1",), [102]), ("one place for each", ("movies", "own1", "shows"), [102, 103, 106]),
+    ("another order", ("own1",), [106]), ("another order", ("movies", "shows"), [102, 104]), ("two libraries in one row", ("movies",), [102]), ("two libraries in one row", ("own1",), [102]),
+    ("two libraries in one row", ("movies", "own1", "shows"), [102, 103])])
 def test_an_empty_row_asks_again_once_when_a_library_in_it_tells_of_titles(home, layout, held, asks):
     page = home(LAYOUTS[layout], there=(101,))
     page.tells(**{name: f"5-{at}.5" for at, name in enumerate(held, 1)})
@@ -318,27 +317,27 @@ def test_a_row_of_two_libraries_asks_again_for_the_second_one_and_not_for_a_hidd
     page = home(SECTIONS, there=(101,))
     page.tells(movies="5-1.5")
     assert page.time_comes("lm_home_fill")
-    page.hides("cartoons").tells(movies="5-1.5", cartoons="2-2.5")
+    page.hides("own1").tells(movies="5-1.5", own1="2-2.5")
     assert not page.time_comes("lm_home_fill")
-    page.hides().tells(movies="5-1.5", cartoons="2-2.5")
+    page.hides().tells(movies="5-1.5", own1="2-2.5")
     assert page.time_comes("lm_home_fill") and not page.time_comes("lm_home_fill")
 
 
-@pytest.mark.parametrize("hidden, asks", [((), [102, 103, 106]), (("cartoons",), [103, 106]), (("movies",), [102, 106]), (("shows",), [102, 103]), (("cartoons", "movies", "shows"), [])])
-def test_with_nothing_stored_a_hidden_library_is_not_asked_for(home, hidden, asks):
-    page = home(there=(101,), hidden=hidden).tells(cartoons="5-1.5", movies="5-1.5", shows="5-1.5")
+@pytest.mark.parametrize("hidden, asks", [((), [102, 103, 106]), (("own1",), [103, 106]), (("movies",), [102, 106]), (("shows",), [102, 103]), (("own1", "movies", "shows"), [])])
+def test_a_hidden_library_is_not_asked_for(home, hidden, asks):
+    page = home(there=(101,), hidden=hidden).tells(own1="5-1.5", movies="5-1.5", shows="5-1.5")
     assert page.time_comes("lm_home_fill") == bool(asks)
     assert sorted(name for name in page.properties if name.startswith("lm.asked.")) == [f"lm.asked.{row}" for row in asks]
 
 
 def test_the_stations_keep_their_address_in_a_place_that_held_an_empty_row_of_films(home):
-    page = home(("radio", "movies", "music", "cartoons", "shows"), **{"lm.asked.102": "5-1.5"})
+    page = home(("radio", "movies", "music", "own1", "shows"), **{"lm.asked.102": "5-1.5"})
     assert page.shelf(102) == expected(page, "radio")
 
 
 @pytest.mark.parametrize("layout, gone, left, place", [
-    ("nothing stored", 103, (102, 106), "102"), ("another order", 103, (104, 105), "104"), ("another order", 102, (106,), "106"),
-    ("films and cartoons in one row", 102, (103,), "103"), ("films and cartoons in one row", 104, (101, 102), "101")])
+    ("nothing stored", 103, (102, 105), "102"), ("another order", 103, (104, 105), "104"), ("another order", 102, (106,), "106"),
+    ("two libraries in one row", 102, (103,), "103"), ("two libraries in one row", 104, (101, 102), "101")])
 def test_the_focus_goes_from_a_row_that_has_gone_to_what_is_left(home, layout, gone, left, place):
     page = home(LAYOUTS[layout], there=(*left, gone)).point(gone)
     assert page.looks() == str(gone)
@@ -346,8 +345,8 @@ def test_the_focus_goes_from_a_row_that_has_gone_to_what_is_left(home, layout, g
     assert page.looks() == place
 
 
-NONE_LEFT = ("", "none", "", "", "")
-OTHER = ("", "radio", "", "none", "")
+NONE_LEFT = ("own1", "none", "music", "radio", "shows")
+OTHER = ("own1", "radio", "music", "none", "shows")
 
 
 @pytest.mark.parametrize("places, hidden, row, left, place", [
@@ -359,7 +358,7 @@ OTHER = ("", "radio", "", "none", "")
     pytest.param(NONE_LEFT, (), 103, (102, 106), "102", id="nothing stands in its place any more"),
     pytest.param(OTHER, ("radio",), 103, (102, 106), "102", id="a hidden library stands in its place now"),
     pytest.param(OTHER, (), 103, (102, 106), "102", id="a library without titles stands in its place now"),
-    pytest.param(SECTIONS, ("movies", "cartoons"), 102, (103, 104), "103", id="both libraries of its row are hidden"),
+    pytest.param(SECTIONS, ("movies", "own1"), 102, (103, 104), "103", id="both libraries of its row are hidden"),
     pytest.param(AS_EVER, (), 103, (106,), "106", id="its last title has gone"),
     pytest.param(AS_EVER, (), 101, (104,), "104", id="nothing is left to continue"),
 ])
@@ -374,11 +373,11 @@ def test_home_that_opens_without_the_row_it_was_left_on_gives_the_focus_to_what_
     assert page.looks() == place
 
 
-@pytest.mark.parametrize("hidden, chip", [((), "155"), (("shows",), "151"), (AS_EVER, "116")])
+@pytest.mark.parametrize("hidden, chip", [((), "154"), (("shows",), "151"), (USUAL, "116")])
 def test_home_that_was_left_on_the_last_library_of_the_header_has_the_focus_there_when_a_library_is_hidden(home, hidden, chip):
     """The places have no gaps, so only the last one goes."""
-    page = home(hidden=hidden, **{"lm.home.row": "110", "lm.home.opened": "1"})
-    page.at = "" if hidden else "155"
+    page = home(LAYOUTS["nothing stored"], hidden=hidden, **{"lm.home.row": "110", "lm.home.opened": "1"})
+    page.at = "" if hidden else "154"
     page.run([(way.get("condition"), way.text) for way in page.root.findall("onload")])
     assert page.at == chip
 
@@ -405,7 +404,7 @@ def test_home_that_opens_for_the_first_time_keeps_the_focus_in_the_header_until_
 
 @pytest.mark.parametrize("at", ["152", "116", "102", "9001"])
 def test_a_viewer_who_has_moved_or_opened_the_menu_keeps_the_focus(home, at):
-    page = home(there=(101, 102), hidden=("cartoons",) if at == "116" else ("movies",)).comes_back_to(103)
+    page = home(there=(101, 102), hidden=("own1",) if at == "116" else ("movies",)).comes_back_to(103)
     page.at = at
     assert page.look().at == at and "lm_home_lost" not in page.runs
     assert page.looks() == at
