@@ -54,14 +54,16 @@ WINDOW = "FullscreenVideo"
 REMOTE = {"back": "escape", "select": "return", "up": "up", "down": "down", "title": "menu", "menu": "menu"}
 
 
-# For Kodi a long press on a touch screen is the right button of the mouse, which leaves the full screen, and a film that is left ends.
-TOUCH_ONLY = "".join(["<keymap>", *(f"<{window}><touch><longpress>noop</longpress></touch></{window}>" for window in (WINDOW, "VideoOSD")),
-                      '<window1142><touch><swipe direction="up">NotifyAll(script.lexmedia,turn_page|Down)</swipe>',
-                      '<swipe direction="down">NotifyAll(script.lexmedia,turn_page|Up)</swipe></touch></window1142></keymap>'])
+# For Kodi a long press on a touch screen is the right button of the mouse, which leaves the full screen, and a film that is left ends. Its Escape closes a
+# side sheet on every level.
+WITH_KODIS_KEYS = "".join(["<keymap>", *(f"<{window}><touch><longpress>noop</longpress></touch></{window}>" for window in (WINDOW, "VideoOSD")),
+                           '<window1142><touch><swipe direction="up">NotifyAll(script.lexmedia,turn_page|Down)</swipe>',
+                           '<swipe direction="down">NotifyAll(script.lexmedia,turn_page|Up)</swipe></touch><keyboard><escape>Back</escape></keyboard></window1142></keymap>'])
 
 
 def keymap(usual, ok, arrows, click, bound):
-    """The file for userdata/keymaps. With the keys of Kodi it holds what was chosen, a long press that does not end the film, and the swipes over a long text.
+    """The file for userdata/keymaps. With the keys of Kodi it holds what was chosen, a long press that does not end the film, the swipes over a long text, and
+    Escape as Back in the side sheet.
 
     usual: the keys of LexMedia as bytes, None for those of Kodi. ok ("menu", "pause") and arrows (a key of UP_DOWN): what OK, Up and Down do, "" for the usual.
     """
@@ -73,7 +75,7 @@ def keymap(usual, ok, arrows, click, bound):
     codes = [(code, ACTIONS[name]) for name, code in bound.items() if name in ACTIONS]
     if usual and not (keys or codes or click):
         return usual
-    root = ET.fromstring(usual or TOUCH_ONLY)
+    root = ET.fromstring(usual or WITH_KODIS_KEYS)
     for device, chosen in (("keyboard", keys), ("remote", for_remote(keys)), ("mouse", {"leftclick": "PlayPause"} if click else {})):
         for key, action in chosen.items():
             section = part(part(root, WINDOW), device)

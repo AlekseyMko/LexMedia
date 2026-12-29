@@ -295,3 +295,14 @@ def test_the_folders_of_manage_libraries_are_there_whatever_the_skin(kodi, helpe
     kodi.loads("boris")
     helper.serves()
     assert not kodi.home["lm.scope.movies"] and not kodi.home["lm.scope.cartoons"] and not kodi.home["lm.folders.cartoons"]
+
+
+@pytest.mark.parametrize("skin, had, lays", [(ESTUARY, False, True), (ESTUARY, True, False), (LEXMEDIA, False, False)])
+def test_the_sections_of_a_fresh_install_are_laid_down_before_the_skin_is_loaded(kodi, helper, skin, had, lays):
+    """With LexMedia as the skin a missing file only says that Kodi has not written it yet."""
+    kodi.skin, file = skin, Path(kodi.translated("special://profile/addon_data/skin.lexmedia/settings.xml"))
+    if had:
+        file.parent.mkdir(parents=True)
+        file.write_text("<settings/>")
+    helper.serves()
+    assert (file.exists() and "movies_cartoons" in file.read_text()) == lays

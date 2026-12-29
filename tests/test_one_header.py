@@ -494,11 +494,11 @@ def test_the_dots_of_home_lead_to_the_libraries_and_to_the_clock_that_may_be_swi
     dots = effective(built, home_parts(built)[2].findall("include[@content='LM_RoundButton']")[1])
     assert (dots["click"], dots["then"]) == ("SetProperty(lm.sheet,home,home)", "ActivateWindow(1142)")
     sheet = ET.parse(skin_built / "xml/Custom_1142_LexMediaSheet.xml").getroot()
-    assert [way.text for way in sheet.findall("onload") if way.get("condition") == "String.IsEqual(Window(home).Property(lm.sheet),home)"] == ["SetFocus(791)"]
     group = sheet.find(".//control[@id='790']")
     assert group.findtext("visible") == "String.IsEqual(Window(home).Property(lm.sheet),home)"
     rows = [{param.get("name"): param.text for param in row.findall("param")} for row in group.findall("include")]
-    assert rows == [{"id": "791", "up": "noop", "down": "792", "label": "$LOCALIZE[31280]", "click": "NotifyAll(script.lexmedia,manage_libraries)"},
+    assert rows.pop(0)["click"] == "NotifyAll(script.lexmedia,sections)", "see test_home_sections_sheet"
+    assert rows == [{"id": "791", "up": "793", "down": "792", "label": "$LOCALIZE[31280]", "click": "NotifyAll(script.lexmedia,manage_libraries)"},
                     {"id": "792", "up": "791", "down": "noop", "label": "$LOCALIZE[31190]", "click": "NotifyAll(script.lexmedia,clock_menu)"}]
 
 

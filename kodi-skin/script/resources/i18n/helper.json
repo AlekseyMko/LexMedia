@@ -8109,5 +8109,177 @@
     "outro": "可隨時變更：設定 > 控制項 > 播放器按鍵。"
    }
   }
+ },
+ "sections": {
+  "TEXT": {
+   "en": {
+    "section": "Section \"{}\"",
+    "new": "New section",
+    "from": "Move from the section \"{}\"",
+    "last": "At least one section has to stay on Home",
+    "only": "The only one in this section"
+   },
+   "ru": {
+    "section": "Раздел «{}»",
+    "new": "Новый раздел",
+    "from": "Перенести из раздела «{}»",
+    "last": "На главной должен остаться хотя бы один раздел",
+    "only": "Единственная в разделе"
+   },
+   "az": {
+    "section": "\"{}\" bölməsi",
+    "new": "Yeni bölmə",
+    "from": "\"{}\" bölməsindən köçür",
+    "last": "Əsas ekranda ən azı bir bölmə qalmalıdır",
+    "only": "Bu bölmədəki yeganə kitabxana"
+   },
+   "bg": {
+    "section": "Раздел „{}“",
+    "new": "Нов раздел",
+    "from": "Преместване от раздел „{}“",
+    "last": "На началния екран трябва да остане поне един раздел",
+    "only": "Единствената в раздела"
+   },
+   "cs": {
+    "section": "Sekce „{}“",
+    "new": "Nová sekce",
+    "from": "Přesunout ze sekce „{}“",
+    "last": "Na domovské obrazovce musí zůstat alespoň jedna sekce",
+    "only": "Jediná v této sekci"
+   },
+   "da": {
+    "section": "Sektionen \"{}\"",
+    "new": "Ny sektion",
+    "from": "Flyt fra sektionen \"{}\"",
+    "last": "Der skal være mindst én sektion på startskærmen",
+    "only": "Det eneste i sektionen"
+   },
+   "de": {
+    "section": "Bereich „{}“",
+    "new": "Neuer Bereich",
+    "from": "Aus dem Bereich „{}“ verschieben",
+    "last": "Mindestens ein Bereich muss auf der Startseite bleiben",
+    "only": "Die einzige in diesem Bereich"
+   },
+   "es": {
+    "section": "Sección «{}»",
+    "new": "Nueva sección",
+    "from": "Mover desde la sección «{}»",
+    "last": "En Inicio debe quedar al menos una sección",
+    "only": "La única de esta sección"
+   },
+   "fr": {
+    "section": "Section « {} »",
+    "new": "Nouvelle section",
+    "from": "Déplacer depuis la section « {} »",
+    "last": "Au moins une section doit rester sur l’accueil",
+    "only": "La seule de cette section"
+   },
+   "hu": {
+    "section": "„{}” szakasz",
+    "new": "Új szakasz",
+    "from": "Áthelyezés innen: „{}”",
+    "last": "Legalább egy szakasznak maradnia kell a kezdőlapon",
+    "only": "Az egyetlen ebben a szakaszban"
+   },
+   "it": {
+    "section": "Sezione «{}»",
+    "new": "Nuova sezione",
+    "from": "Sposta dalla sezione «{}»",
+    "last": "Nella Home deve restare almeno una sezione",
+    "only": "L’unica in questa sezione"
+   },
+   "ja": {
+    "section": "セクション「{}」",
+    "new": "新しいセクション",
+    "from": "セクション「{}」から移動",
+    "last": "ホームには少なくとも1つのセクションが必要です",
+    "only": "このセクションで唯一のライブラリです"
+   },
+   "kk": {
+    "section": "\"{}\" қатары",
+    "new": "Жаңа қатар",
+    "from": "\"{}\" қатарынан жылжыту",
+    "last": "Басты бетте кемінде бір қатар қалуы керек",
+    "only": "Бұл қатардағы жалғыз кітапхана"
+   },
+   "ko": {
+    "section": "\"{}\" 섹션",
+    "new": "새 섹션",
+    "from": "\"{}\" 섹션에서 이동",
+    "last": "홈에는 섹션이 하나 이상 있어야 합니다",
+    "only": "이 섹션의 유일한 라이브러리"
+   },
+   "nb": {
+    "section": "Seksjonen «{}»",
+    "new": "Ny seksjon",
+    "from": "Flytt fra seksjonen «{}»",
+    "last": "Minst én seksjon må være igjen på startskjermen",
+    "only": "Det eneste i seksjonen"
+   },
+   "nl": {
+    "section": "Sectie ‘{}’",
+    "new": "Nieuwe sectie",
+    "from": "Verplaatsen uit sectie ‘{}’",
+    "last": "Er moet minstens één sectie op het startscherm blijven",
+    "only": "De enige in deze sectie"
+   },
+   "pl": {
+    "section": "Sekcja „{}”",
+    "new": "Nowa sekcja",
+    "from": "Przenieś z sekcji „{}”",
+    "last": "Na ekranie głównym musi zostać co najmniej jedna sekcja",
+    "only": "Jedyna w tej sekcji"
+   },
+   "pt": {
+    "section": "Seção “{}”",
+    "new": "Nova seção",
+    "from": "Mover da seção “{}”",
+    "last": "Pelo menos uma seção deve permanecer no Início",
+    "only": "A única desta seção"
+   },
+   "pt-PT": {
+    "section": "Secção «{}»",
+    "new": "Nova secção",
+    "from": "Mover da secção «{}»",
+    "last": "Pelo menos uma secção tem de ficar no Início",
+    "only": "A única desta secção"
+   },
+   "sv": {
+    "section": "Sektionen ”{}”",
+    "new": "Ny sektion",
+    "from": "Flytta från sektionen ”{}”",
+    "last": "Minst en sektion måste finnas kvar på startskärmen",
+    "only": "Det enda i sektionen"
+   },
+   "tr": {
+    "section": "\"{}\" satırı",
+    "new": "Yeni satır",
+    "from": "\"{}\" satırından taşı",
+    "last": "Ana ekranda en az bir satır kalmalı",
+    "only": "Bu satırdaki tek kitaplık"
+   },
+   "uz": {
+    "section": "\"{}\" bo‘limi",
+    "new": "Yangi bo‘lim",
+    "from": "\"{}\" bo‘limidan ko‘chirish",
+    "last": "Bosh sahifada kamida bitta bo‘lim qolishi kerak",
+    "only": "Bu bo‘limdagi yagona kutubxona"
+   },
+   "zh": {
+    "section": "栏目“{}”",
+    "new": "新栏目",
+    "from": "从栏目“{}”移入",
+    "last": "首页至少要保留一个栏目",
+    "only": "此栏目中唯一的媒体库"
+   },
+   "zh-Hant": {
+    "section": "區塊「{}」",
+    "new": "新區塊",
+    "from": "從區塊「{}」移入",
+    "last": "首頁至少須保留一個區塊",
+    "only": "此區塊中唯一的媒體庫"
+   }
+  }
  }
 }

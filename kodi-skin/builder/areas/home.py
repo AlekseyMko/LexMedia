@@ -3,7 +3,8 @@ from lexmedia import backdrops, home_places
 from lexmedia.library import LIBRARIES as VIDEOS
 
 from ..layout import CAPTIONS, FOCUS_ROOM, MINI_HEIGHT
-from .shared import MENU_LIBRARIES, Button, Chip, Head, menu_libraries, order_when, orders, owner_of
+from .settings import ROUND, ROUND_GAP, actions_xml, round_arrow
+from .shared import MENU_LIBRARIES, Button, Chip, Head, menu_libraries, order_when, orders
 
 SHELF_HEADER = 32
 SHELF_HEADER_GAP = 6
@@ -30,9 +31,8 @@ OURS = "String.IsEqual(Window(home).Property(lm.profile.name),System.ProfileName
 CONTINUE_READY = "!String.IsEmpty(Window(home).Property(lm.continue))"
 ALBUMS_READY = "!String.IsEmpty(Window(home).Property(lm.albums))"
 ALBUMS_LISTED = f"String.IsEqual(Window(home).Property(lm.albums.listed),1) + {OURS}"
-SHOWN = {owner_of(name): f"!Skin.HasSetting(hide_{name})" for name in MENU_LIBRARIES}
-SHOWN["music"] += f" + {OURS}"
-SHOWN["radio"] += " + PVR.HasRadioChannels"
+SHOWN = {**home_places.SHOWN, "music": f"{home_places.SHOWN['music']} + {OURS}"}
+SECTIONS = len(home_places.USUAL)  # each has a library, and a library stands in one of them
 
 
 def says(row, word):
@@ -139,7 +139,33 @@ def any_row(rows, condition):
     return " | ".join(f"[{condition.replace('%s', str(row))}]" for row in rows)
 
 
-NAMES = {"shelf_height": shelf_height, "home_ways": home_ways, "HOME_WAYS": home_ways(), "ANY_CHIP": ANY_CHIP, "CHIP_ROW": CHIP_ROW, "REFRESH": REFRESH, "target": target, "part_is_there": part_is_there, "place_is_there": place_is_there, "PARTS": PARTS, "OURS": OURS, "CONTINUE_READY": CONTINUE_READY,
+UP_ARROW, DOWN_ARROW = 811, 821  # of the first section in the menu of the sections, see home_places.SECTION
+
+
+def there(kind, at):
+    """Whether the menu of the sections has this row."""
+    return f"!String.IsEmpty(Window(home).Property(lm.{kind}.{at}.name))"
+
+
+def section_arrows(at, left, top):
+    """The two arrows of a section. In the first and the last row one of them is dimmed, and what would lead to that one leads to the other. The focus goes along with
+    the section that moves."""
+    name, up, down, first, last = home_places.SECTION + at, UP_ARROW + at, DOWN_ARROW + at, at == 0, at == SECTIONS - 1
+    two_below = there("sections", at + 2) if at + 2 < SECTIONS else ""
+    before = [("", up - 1 if at > 1 else DOWN_ARROW)]
+    after = [(two_below, down + 1), (f"!{two_below}", up + 1)] if two_below else [("", up + 1)]
+
+    def arrow(control, step, to, when="", **ways):
+        moves = actions_xml("onclick", [f"LexMedia(sections_move,{at},{step})", *((asks, f"SetFocus({number})") for asks, number in to)])
+        return round_arrow(left if step < 0 else left + ROUND + ROUND_GAP, top, step, control, moves + "".join(actions_xml(f"on{way}", leads) for way, leads in ways.items()), when)
+
+    return ((round_arrow(left, top, -1) if first else arrow(up, -1, before, up=before, down=[home_places.ADD if last else up + 1], left=[name], right=["noop" if last else down]))
+            + (round_arrow(left + ROUND + ROUND_GAP, top, 1) if last
+               else arrow(down, 1, after, there("sections", at + 1), up=["noop" if first else down - 1], down=after, left=[name if first else up], right=["noop"])))
+
+
+NAMES = {"SECTIONS": SECTIONS, "SECTION": home_places.SECTION, "ADD": home_places.ADD, "LIBRARY": home_places.LIBRARY, "UP_ARROW": UP_ARROW, "DOWN_ARROW": DOWN_ARROW, "there": there, "section_arrows": section_arrows,
+         "ANY_LIBRARY": " | ".join(f"[{shown}]" for shown in home_places.SHOWN.values()), "shelf_height": shelf_height, "home_ways": home_ways, "HOME_WAYS": home_ways(), "ANY_CHIP": ANY_CHIP, "CHIP_ROW": CHIP_ROW, "REFRESH": REFRESH, "target": target, "part_is_there": part_is_there, "place_is_there": place_is_there, "PARTS": PARTS, "OURS": OURS, "CONTINUE_READY": CONTINUE_READY,
          "FILES": FILES, "BACKDROP_VERSION": backdrops.VERSION, "PLACES": tuple(PLACES), "USUAL": home_places.USUAL, "HOME_ROWS": ROWS, "SHELVES": tuple((word, kind, tuple(given.items())) for word, (kind, given) in SHELVES.items()), "VIDEOS": tuple(VIDEOS),
          "says": says, "stands": stands, "one_shown": one_shown, "any_shown": any_shown, "any_row": any_row, "fills": fills,
          "HOME_ROW_GONE": " | ".join(f"[String.IsEqual(Window(home).Property(lm.home.row),{row}) + ![{part_is_there(row)}]]" for row in (*ROWS, FILES)),

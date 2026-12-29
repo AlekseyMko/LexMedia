@@ -1,6 +1,7 @@
 """The keys. Kodi reads them only from folders of its own, so the helper lays one file there, and only while LexMedia is the skin and the helper runs:
 OK in Music and Videos goes through the helper and would be dead without it. The file holds the keys of LexMedia, if the viewer wants them, what they have
-chosen in the settings, and always what a touch screen needs: a long press does not end a film, and a swipe turns the pages of a long text."""
+chosen in the settings, and always what the skin needs: a long press does not end a film, a swipe turns the pages of a long text, and Escape is Back in the side
+sheet."""
 import hashlib
 import json
 import threading

@@ -17,7 +17,9 @@
 	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),grouping)">SetFocus(741)</onload>
 	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),more)">SetFocus(752)</onload>
 	<onload condition="$EXP[lm_sheet_reads]">SetFocus(760)</onload>
-	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),home)">SetFocus(791)</onload>
+	<repeat id,sign="(793,''),(791,'!')">
+	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),home) + [[sign]][ [[ANY_LIBRARY]] ]">SetFocus([[id]])</onload>
+	</repeat>
 	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),clock)">SetFocus(871)</onload>
 	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),playlist)">SetFocus(846)</onload>
 	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),rate)">SetFocus(771)</onload>
@@ -30,6 +32,7 @@
 	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),art)">SetFocus(905)</onload>
 	<onunload condition="String.IsEqual(Window(home).Property(lm.sheet),rate)">LexMedia(rate_done)</onunload>
 	<onunload condition="String.IsEqual(Window(home).Property(lm.sheet),tags)">LexMedia(tags_cancel)</onunload>
+	<onunload>LexMedia(sections_done)</onunload>
 	<controls>
 		<include content="LM_SheetFrame">
 			<param name="back">5000</param>
@@ -192,8 +195,17 @@
 				<itemgap>0</itemgap>
 				<visible>String.IsEqual(Window(home).Property(lm.sheet),home)</visible>
 				<include content="LM_SheetRow">
-					<param name="id">791</param>
+					<param name="id">793</param>
+					<param name="visible">[[ANY_LIBRARY]]</param>
 					<param name="up">noop</param>
+					<param name="down">791</param>
+					<param name="label">$LOCALIZE[31966]</param>
+					<param name="close">noop</param>
+					<param name="click">LexMedia(sections)</param>
+				</include>
+				<include content="LM_SheetRow">
+					<param name="id">791</param>
+					<param name="up">793</param>
 					<param name="down">792</param>
 					<param name="label">$LOCALIZE[31280]</param>
 					<param name="click">LexMedia(manage_libraries)</param>
@@ -205,6 +217,106 @@
 					<param name="label">$LOCALIZE[31190]</param>
 					<param name="click">LexMedia(clock_menu)</param>
 				</include>
+			</control>
+			<control type="grouplist" id="800">
+				<top>{{80}}</top>
+				<width>{{432}}</width>
+				<height>{{640}}</height>
+				<orientation>vertical</orientation>
+				<itemgap>0</itemgap>
+				<visible>String.IsEqual(Window(home).Property(lm.sheet),sections)</visible>
+				<repeat at="range(SECTIONS)">
+				<include content="LM_SheetRow">
+					<param name="id">[[SECTION + at]]</param>
+					<param name="visible">[[there("sections", at)]]</param>
+					<param name="width">{{432 - 2 * (ROUND + ROUND_GAP)}}</param>
+					<param name="height">{{60}}</param>
+					<param name="slot">{{64}}</param>
+					<param name="up">[[SECTION + at - 1 if at else "noop"]]</param>
+					<param name="down">[[SECTION + at + 1 if at < SECTIONS - 1 else ADD]]</param>
+					<param name="right">[[UP_ARROW + at if at else DOWN_ARROW]]</param>
+					<param name="label">$INFO[Window(home).Property(lm.sections.[[at]].label)]</param>
+					<param name="close">noop</param>
+					<param name="click">LexMedia(sections_open,[[at]])</param>
+					<include content="LM_SheetLines">
+						<param name="id">[[SECTION + at]]</param>
+						<param name="row">lm.sections.[[at]]</param>
+						<param name="width">{{432 - 2 * (ROUND + ROUND_GAP) - 32}}</param>
+					</include>
+					[[section_arrows(at, 432 - 2 * ROUND - ROUND_GAP, (60 - ROUND) / 2)]]
+				</include>
+				</repeat>
+				<control type="group">
+					<width>{{432}}</width>
+					<height>{{12}}</height>
+				</control>
+				<include content="LM_SheetRow">
+					<param name="id">[[ADD]]</param>
+					<param name="visible">!String.IsEmpty(Window(home).Property(lm.sections.add))</param>
+					<param name="up">[[SECTION + SECTIONS - 1]]</param>
+					<param name="down">noop</param>
+					<param name="label">$LOCALIZE[31967]</param>
+					<param name="inset">{{52}}</param>
+					<param name="icon">lexmedia/icons/Add.png</param>
+					<param name="close">noop</param>
+					<param name="click">LexMedia(sections_new)</param>
+				</include>
+			</control>
+			<control type="group" id="8300">
+				<visible>String.IsEqual(Window(home).Property(lm.sheet),section)</visible>
+				<include content="LM_SheetBack">
+					<param name="id">[[LIBRARY + SECTIONS + 1]]</param>
+					<param name="deeper">true</param>
+					<param name="down">[[LIBRARY]]</param>
+					<param name="click">LexMedia(sections_back)</param>
+					<param name="title">$INFO[Window(home).Property(lm.section.title)]</param>
+				</include>
+				<control type="grouplist" id="830">
+					<top>{{100}}</top>
+					<width>{{432}}</width>
+					<height>{{620}}</height>
+					<orientation>vertical</orientation>
+					<itemgap>0</itemgap>
+					<repeat at="range(SECTIONS)">
+					<include content="LM_SheetRow">
+						<param name="id">[[LIBRARY + at]]</param>
+						<param name="visible">[[there("section", at)]]</param>
+						<param name="height">{{60}}</param>
+						<param name="slot">{{64}}</param>
+						<param name="check_top">{{18}}</param>
+						<param name="up">[[LIBRARY + at - 1 if at else LIBRARY + SECTIONS + 1]]</param>
+						<param name="down">[[LIBRARY + at + 1]]</param>
+						<param name="label">$INFO[Window(home).Property(lm.section.[[at]].label)]</param>
+						<param name="checked">!String.IsEmpty(Window(home).Property(lm.section.[[at]].on))</param>
+						<param name="close">noop</param>
+						<param name="click">LexMedia(sections_press,[[at]])</param>
+						<param name="deeper">true</param>
+						<param name="back">LexMedia(sections_back)</param>
+						<param name="head">[[LIBRARY + SECTIONS + 1]]</param>
+						<include content="LM_SheetLines">
+							<param name="id">[[LIBRARY + at]]</param>
+							<param name="row">lm.section.[[at]]</param>
+							<param name="width">{{394 - 12 - 16}}</param>
+						</include>
+					</include>
+					</repeat>
+					<control type="group">
+						<width>{{432}}</width>
+						<height>{{12}}</height>
+					</control>
+					<include content="LM_SheetRow">
+						<param name="id">[[LIBRARY + SECTIONS]]</param>
+						<param name="visible">!String.IsEmpty(Window(home).Property(lm.section.delete))</param>
+						<param name="up">[[LIBRARY + SECTIONS - 1]]</param>
+						<param name="down">noop</param>
+						<param name="label">$LOCALIZE[31968]</param>
+						<param name="close">noop</param>
+						<param name="click">LexMedia(sections_delete)</param>
+						<param name="deeper">true</param>
+						<param name="back">LexMedia(sections_back)</param>
+						<param name="head">[[LIBRARY + SECTIONS + 1]]</param>
+					</include>
+				</control>
 			</control>
 			<control type="grouplist" id="870">
 				<top>{{64}}</top>

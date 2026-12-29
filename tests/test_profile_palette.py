@@ -97,7 +97,7 @@ def test_only_confirmed_skin_return_restores_once(settings, monkeypatch):
         monkeypatch.setattr(listener.area_music, "scan_of_before", Mock())
         monkeypatch.setattr(listener, "time", Mock(monotonic=Mock(side_effect=range(5))))
         monkeypatch.setattr(listener.xbmc, "getSkinDir", Mock(side_effect=[
-            "skin.estuary", "skin.lexmedia", "skin.estuary", "skin.lexmedia", "skin.lexmedia", "skin.lexmedia"]))
+            "skin.estuary", "skin.estuary", "skin.lexmedia", "skin.estuary", "skin.lexmedia", "skin.lexmedia", "skin.lexmedia"]))
         monkeypatch.setattr(settings, "skin_in_question", Mock(side_effect=[True, True, False, False]))
         ask = Mock(side_effect=lambda _: settings.theme_pending().unlink())
         monkeypatch.setattr(settings, "ask_after_queue", ask)

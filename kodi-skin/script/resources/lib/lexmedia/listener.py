@@ -150,6 +150,8 @@ def attend(keys, stopped):
     area_music.scan_of_before()
     if stopped():
         return
+    if xbmc.getSkinDir() != SKIN:
+        guarded(["sections_first"])
     library_folders.publish(kodi.home().setProperty)
     if not kodi.home().getProperty("lm.filters.loaded"):  # a library that is open already asked for them while nobody listened
         guarded(["filters_back"])
