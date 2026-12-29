@@ -453,6 +453,43 @@ def test_two_calls_at_once_write_the_strings_once(helper):
     assert len(kodi.told) == len({*kodi.told}) > 20
 
 
+@pytest.fixture
+def opens(helper, monkeypatch):
+    """A page of the settings opens over this list; what is no matter of the libraries stays out."""
+    kodi = helper()
+    kodi.list.publish()
+    from lexmedia import area_settings
+    for name in ("show_rows", "sync_theme", "custom_sync", "kodi_pages", "library_folders"):
+        monkeypatch.setattr(area_settings, name, Mock())
+    kodi.opens = area_settings.sync
+    kodi.rows = lambda: [kodi.marks.get(f"lm.libs.{at}.id", "") for at in range(5)]
+    return kodi
+
+
+def test_a_page_of_the_settings_that_opens_has_the_libraries(opens):
+    before = opens.rows()
+    for name in [name for name in opens.marks if name.startswith("lm.libs.")]:
+        del opens.marks[name]
+    opens.opens()
+    assert opens.rows() == before == ["cartoons", "movies", "music", "radio", "shows"]
+
+
+def test_an_arrow_pressed_while_a_page_opens_is_not_overwritten_by_the_older_order(opens, monkeypatch):
+    """The next arrow goes by the place that is shown."""
+    now, presses = opens.list.now, []
+
+    def reads():
+        found = now()
+        presses.append(Thread(target=opens.list.change, args=(opens.libraries.move_at, 0), kwargs={"step": 1}))
+        presses[0].start()
+        presses[0].join(.3)
+        return found
+    monkeypatch.setattr(opens.list, "now", reads)
+    opens.opens()
+    presses[0].join()
+    assert opens.rows() == ["movies", "cartoons", "music", "radio", "shows"]
+
+
 def test_a_fresh_install_has_the_strings_before_the_skin_is_loaded(helper):
     kodi = helper(skin=ESTUARY)
     kodi.keeps("libraries.json", json.dumps(kodi.libraries.sound({"hidden": ["radio"], "no_menu": ["favourites"], "own": {"own1": {**KIDS, "name": "Tom & <Jerry>"}}})))
@@ -504,6 +541,12 @@ def test_quick_presses_change_the_list_in_their_order(hears):
     """A row is told by its place, and the second press means the list after the first."""
     presses = ["library_move|0|1", "library_move|1|1", "library_shown|movies", "in_menu|live_tv", "out_of_menu|live_tv"]
     assert hears(*presses) == presses
+
+
+@pytest.mark.parametrize("presses", [("library_form", "library_open"), ("library_set|by|folders", "library_tick|1"), ("library_tick|1", "library_tick|2")])
+def test_quick_presses_in_the_form_come_in_their_order(hears, presses):
+    """The first tick names the library, and a second one on the same row takes the first away."""
+    assert hears(*presses) == [*presses]
 
 
 def test_nothing_else_waits_for_a_change_of_the_list(hears):

@@ -143,7 +143,7 @@ def current_original(entry):
 def sync(_=""):
     if kodi.home().getProperty("lm.synced"):  # nothing waits for it then, so a page that opens or closes glides first
         xbmc.Monitor().waitForAbort(AFTER_GLIDE_S)
-    library_list.tell()
+    library_list.tell_again()
     show_rows()
     sync_theme()
     custom_sync()

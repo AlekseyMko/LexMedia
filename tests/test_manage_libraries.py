@@ -10,6 +10,7 @@ import pytest
 from builder.areas import settings
 from builder.areas.shared import ARROW
 from builder.assemble import all_strings
+from builder.layout import MINI_HEIGHT, SCREEN
 from builder.template import SCALE
 from kodi_walk import Walk, decided
 from test_kodi_skin_calls import split_by_kodi
@@ -55,6 +56,8 @@ class Page(Walk):
         if fact == "System.HasVisibleModalDialog":
             self.dialogs -= 1
             return self.dialogs >= 0
+        if found := re.fullmatch(rf"Integer\.IsGreater\(Container\({TICKS}\)\.Position,(\d+)\)", fact):
+            return self.item > int(found[1])
         if fact.startswith(("Library.", "Window.IsActive(home)", "System.HasActiveModalDialog")):
             return False
         return super().fact(fact)
@@ -75,8 +78,9 @@ class Page(Walk):
         name, given = command.partition("(")[0], split_by_kodi(command)
         assert not wait or name.startswith("Skin.")
         if name == "SetFocus":
-            self.do([f"SetFocus({given[0]})"])
-            self.item = int(given[1]) if len(given) > 1 else self.item
+            if self.dialogs <= 0:  # else the dialog that still fades out gets it
+                self.do([f"SetFocus({given[0]})"])
+                self.item = int(given[1]) if len(given) > 1 else self.item
         elif name in ("SetProperty", "ClearProperty"):
             self.properties.update({given[0]: given[1]}) if name == "SetProperty" else self.properties.pop(given[0], None)
         elif name == "Skin.Reset":
@@ -388,6 +392,27 @@ def test_the_form_begins_with_films_and_their_tags_and_makes_nothing_by_itself(p
     assert walk.click().at == MOVIES and walk.goes("back") == [ADD]
 
 
+def test_ok_on_add_library_goes_into_the_form_that_stands_beside_it(page):
+    walk = page(ADD)
+    before, walk.tags = walk.draw().rows, {}
+    assert walk.click().at == MOVIES and walk.draw().rows == before
+
+
+@pytest.mark.parametrize("touched", [lambda walk: walk.click(SHOWS), lambda walk: walk.click(BY_FOLDERS), lambda walk: walk.press("Tag 1"), lambda walk: walk.press("Загрузить ещё")])
+def test_a_click_on_add_library_out_of_a_form_that_was_used_begins_a_new_one(page, touched):
+    walk = page(ADD, tags=([f"Tag {number}" for number in range(301)], ("Anime",)))
+    touched(walk.click().draw())
+    walk.click(ADD).draw()
+    assert walk.at == MOVIES and walk.picked() == [MOVIES, BY_TAGS] and walk.rows[0]["name"] == "Tag 0" and walk.ticks() == {} and walk.properties.get("lm.form.slot", "") == ""
+
+
+def test_the_form_is_written_by_ok_when_the_helper_has_started_since(page):
+    walk = page()
+    usual, walk.helper = walk.helper, lambda *_: None
+    walk.point(ADD).settle().helper = usual
+    assert walk.click().at == MOVIES and [one["name"] for one in walk.draw().rows.values()] == ["Fun", "Kids"]
+
+
 def test_the_first_tick_makes_the_library_and_more_add_to_it(page):
     walk = page(ADD)
     walk.click().click(SHOWS).draw()
@@ -456,6 +481,20 @@ def test_another_folder_is_ticked_at_once(page):
     assert [one["name"] for one in walk.rows.values()] == ["Films", "Kids", "Shows", "Rare", "Выбрать другую папку"] and walk.at == TICKS
     walk.press("Выбрать другую папку")
     assert walk.own["own1"]["values"] == ["/usb/Rare/"]
+
+
+@pytest.mark.parametrize("meanwhile", [lambda walk: walk.goes("back"), lambda walk: walk.click(BY_TAGS), lambda walk: walk.click(SHOWS)])
+def test_a_folder_that_was_asked_for_in_another_form_is_dropped(page, meanwhile):
+    """The picker takes a moment to open."""
+    walk = page(ADD)
+    walk.click().click(BY_FOLDERS).draw()
+    calls, usual = [], walk.helper
+    walk.helper = lambda *given: calls.append(given) if given[0] == "library_folder" else usual(*given)
+    walk.press("Выбрать другую папку")
+    meanwhile(walk)
+    walk.answers = ["/usb/Rare/"]
+    usual(*calls[0])
+    assert len(walk.asked) == 1 and walk.own == {} and walk.properties.get("lm.form.slot", "") == ""
 
 
 def test_the_tags_of_a_library_open_in_the_same_form_at_the_first_tick(page):
@@ -572,6 +611,48 @@ def test_a_row_takes_no_text_from_home(page):
     """Kodi 21 writes such a text anew only when the item changes, and the line of the last tick stood on after the second one."""
     texts = {one.findtext("label") for layout in ("itemlayout", "focusedlayout") for one in page().one(TICKS).find(layout).iter("control") if one.get("type") == "label"}
     assert texts == {"$INFO[ListItem.Label]", "$INFO[ListItem.Property(detail)]", "$LOCALIZE[31988]"}
+
+
+# --- the list of ticks above the player bar
+
+
+def test_the_ticks_end_above_the_player_bar_and_cover_nothing(page):
+    walk = page(ADD, tags=([f"Tag {number}" for number in range(20)], ()))
+    walk.click().draw().focus(TICKS)
+    ticks, scale = walk.one(TICKS), SCALE
+    choices, top = str(settings.list_of("library_form")), float(ticks.findtext("top"))
+    pitch, high = (float(ticks.find("itemlayout").get("height")), settings.ROW * scale)
+
+    def risen(one):
+        """How far a control and all around it have moved up for the bar."""
+        return sum(-float(way.get("end").split(",")[1]) for node in (one, *walk.above(one)) for way in node.findall("animation")
+                   if way.get("effect") == "slide" and way.get("end").startswith("0,") and "$EXP[lm_player_space]" in way.get("condition") and walk.holds(way.get("condition")))
+    assert float(ticks.findtext("height")) == settings.TICK_ROWS * pitch
+    head = next(one for one in walk.parents[walk.one(choices)].iter("control") if one.findtext("label") == "$LOCALIZE[31297]" and one.get("type") == "label")
+    for music in (False, True):
+        walk.facts = walk.facts | {"Player.HasAudio"} if music else walk.facts
+        for walk.item in range(settings.TICK_ROWS):
+            up = risen(ticks)
+            assert up == risen(walk.one(choices)) == risen(head), "what stands above the list goes along"
+            assert top + walk.item * pitch + high - up <= (SCREEN[1] - (MINI_HEIGHT if music else 0)) * scale
+            assert (up == 0) == (not music or walk.item < 4), "no more than it has to"
+    strip = next(one for one in walk.root.iter("control") if one.get("type") == "image" and walk.shown(one) and one in list(walk.parents[walk.parents[walk.one(choices)]]) and float(one.findtext("height")) == settings.TOP * scale)
+    around = [*walk.parents[strip]]
+    assert risen(strip) == 0 and around.index(strip) > around.index(walk.parents[walk.one(choices)]), "the choices go under it, or they would stand over the header"
+    for leave in (lambda: walk.focus(BY_FOLDERS), lambda: walk.goes("left")):
+        walk.focus(TICKS)
+        assert risen(ticks) > 0
+        leave()
+        assert risen(ticks) == 0, "the first choice is not to stand under the header"
+
+
+def test_down_from_the_last_tick_leads_to_the_player_bar(page):
+    walk = page(ADD)
+    walk.click().draw().focus(TICKS)
+    walk.item = 1
+    assert walk.goes("down") == [TICKS]
+    walk.facts.add("Player.HasAudio")
+    assert walk.goes("down") == ["8000"] and walk.properties["lm.before.bar"] == TICKS
 
 
 # --- room for eight

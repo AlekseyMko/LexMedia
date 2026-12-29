@@ -71,7 +71,7 @@ def seen(root, values):
     for column in whole.findall("control"):
         if holds(column.findtext("visible", "true"), values):
             place = (float(whole.findtext("left")) + moved + float(column.findtext("left", "0"))) / 1.5
-            inner = column.find("control[@type='grouplist']")
+            inner = column.find(".//control[@type='grouplist']")  # that of the form moves up with its ticks in a group
             text = column.find("control[@type='textbox']")
             found[int(inner.get("id")) if inner is not None else text.findtext("label") if text is not None else "sample"] = place
     return found

@@ -15,7 +15,7 @@ import numpy as np
 from lexmedia import home_places, languages, libraries, palette, settingmap, shortcuts, translations
 
 from .. import shapes
-from ..layout import POWER_TOP
+from ..layout import MINI_HEIGHT, POWER_TOP
 from ..fontmetrics import load
 from ..template import units
 from ..tokens import ROOT, tokens
@@ -1341,12 +1341,23 @@ def page_xml(page):
         rows[0]["up"] = PROFILE
     body, first = stacked(page, rows)
     first_shown = any_shown([row for row in rows if row["section"] == rows[0]["section"]])
-    whole = list_xml(page, (profile_xml() if page == "hub" else "") + body) + above_the_list(page, first, first_shown) + (ticks_xml(rows) if page == "library_form" else "")
+    whole = list_xml(page, (profile_xml() if page == "hub" else "") + body)
+    if page == "library_form":
+        whole = group_xml(above_the_bar(), whole, ticks_xml(rows))
+    whole += above_the_list(page, first, first_shown)
     return group_xml(whole) if page == "hub" else column_xml(page, level_of(page), 50, whole)
 
 
 TICK_ROWS = 6  # as many as fit below the choices of the form
 TICK_TOP = 720 + GAP - TICK_ROWS * (ROW + GAP)
+TICKS_CLEAR = (720 - MINI_HEIGHT - TICK_TOP + GAP) // (ROW + GAP)  # as many of them end above the player bar
+
+
+def above_the_bar():
+    """While a tick that the player bar would cover has the focus the whole form moves up, the choices under the header as when a list scrolls. The list knows its place also
+    after the focus has gone back to the choices or to the page before."""
+    return (f'<include content="LM_PlayerScroll"><param name="when">{on_level(level_of("library_form"))} + Integer.IsGreater(Container({libraries.TICKS}).Position,{TICKS_CLEAR - 1}) + '
+            f'!ControlGroup({list_of("library_form")}).HasFocus</param></include>\n')
 
 
 def ticks_xml(choices):
@@ -1377,11 +1388,10 @@ def ticks_xml(choices):
     heads = "".join(label(16, TICK_TOP - HEAD_GAP - HEAD_LINE, WIDTH - 16, HEAD_LINE, "lm_set_head", "lm_textMuted", f"$LOCALIZE[{words}]",
                           extra=f"<visible>String.IsEqual(Window(home).Property(lm.form.by),{by})</visible>\n") for by, words in (("tags", 31297), ("folders", 31227)))
     return (heads + label(16, TICK_TOP, WIDTH - 32, ROW, "lm_body", "lm_textMuted", "$INFO[Window(home).Property(lm.form.nothing)]")
-            + group_xml(f'<include content="LM_PlayerScroll"><param name="when">Container({rows}).Position({TICK_ROWS - 1})</param></include>\n',
-                        f'<control type="list" id="{rows}">\n<top>{units(TICK_TOP)}</top>\n<width>{units(WIDTH)}</width>\n<height>{units(TICK_ROWS * (ROW + GAP))}</height>\n<orientation>vertical</orientation>\n'
-                        f'<visible>!String.IsEmpty(Window(home).Property(lm.tick.0.name))</visible>\n<scrolltime tween="cubic" easing="out">{SCROLL_MS}</scrolltime>\n{keys}'
-                        f"<itemlayout {size}>\n{plain('true')}</itemlayout>\n<focusedlayout {size}>\n{plain(f'!{focus}')}{picked(focus)}</focusedlayout>\n"
-                        f'<content>\n{paged_items(rows, "tick", ("detail", "shape"), "library_tick")}</content>\n</control>\n'))
+            + f'<control type="list" id="{rows}">\n<top>{units(TICK_TOP)}</top>\n<width>{units(WIDTH)}</width>\n<height>{units(TICK_ROWS * (ROW + GAP))}</height>\n<orientation>vertical</orientation>\n'
+              f'<visible>!String.IsEmpty(Window(home).Property(lm.tick.0.name))</visible>\n<scrolltime tween="cubic" easing="out">{SCROLL_MS}</scrolltime>\n{keys}'
+              f"<itemlayout {size}>\n{plain('true')}</itemlayout>\n<focusedlayout {size}>\n{plain(f'!{focus}')}{picked(focus)}</focusedlayout>\n"
+              f'<content>\n{paged_items(rows, "tick", ("detail", "shape"), "library_tick")}</content>\n</control>\n')
 
 
 def text_xml(name, level, text):
