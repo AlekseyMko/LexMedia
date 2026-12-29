@@ -32,7 +32,6 @@
 	<expression name="lm_at_library">Window.IsActive(1140) | [Window.IsActive(1141) + !$EXP[lm_from_home] + !$EXP[lm_from_search]]</expression>
 	<expression name="lm_at_music">Window.IsActive(music) + ![$EXP[lm_at_files]] + !$EXP[lm_station_page] + !String.IsEqual(Window(home).Property(lm.from),home)</expression>
 	<expression name="lm_at_radio">[Window.IsActive(radiochannels) | [Window.IsActive(music) + ![$EXP[lm_at_files]] + $EXP[lm_station_page]]] + !String.IsEqual(Window(home).Property(lm.from),home)</expression>
-	<expression name="lm_at_libraries">[Window.IsActive(music) | Window.IsActive(radiochannels) | $EXP[lm_at_library]] + ![$EXP[lm_at_files]] + !String.IsEqual(Window(home).Property(lm.from),home)</expression>
 	<expression name="lm_at_live_tv">Window.IsActive(tvchannels) | Window.IsActive(tvguide) | Window.IsActive([[TV_HINT]])</expression>
 	<expression name="lm_at_favourites">Window.IsActive(favouritesbrowser)</expression>
 	<expression name="lm_at_search">Window.IsActive(1107) | $EXP[lm_from_search]</expression>
