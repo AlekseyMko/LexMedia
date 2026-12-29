@@ -143,7 +143,7 @@ def test_the_background_is_off_while_kodi_hides_its_opacity(monkeypatch, given, 
         monkeypatch.setattr(area_settings.kodi, "call", lambda method, params: {"subtitles.bgopacity": given, "subtitles.backgroundtype": {"value": kind}}.get(params["setting"], {}))
         monkeypatch.setattr(area_settings.kodi, "home", Mock())
         monkeypatch.setattr(area_settings, "mirror", written.__setitem__)
-        for name in ("sync_theme", "custom_sync", "library_folders", "kodi_pages", "xbmc"):
+        for name in ("sync_theme", "custom_sync", "library_folders", "library_list", "kodi_pages", "xbmc"):
             monkeypatch.setattr(area_settings, name, Mock())
         area_settings.sync()
     assert written == {"k_subtitle_background_opacity": shown}
@@ -279,7 +279,7 @@ def test_a_shadow_stays_and_has_neither_opacity_nor_colour(started):
 def test_the_start_corrects_a_switch_that_shows_the_wrong_state(monkeypatch, area_settings):
     kodi = Settings(monkeypatch, area_settings, {"audiooutput.passthrough": False, "videoscreen.whitelist": []},
                     strings={"k_audio_passthrough": "1", "k_match_content_resolution": "1", "k_subtitle_border_size": "3"})
-    for name in ("sync_theme", "custom_sync", "library_folders", "kodi_pages"):
+    for name in ("sync_theme", "custom_sync", "library_folders", "library_list", "kodi_pages"):
         monkeypatch.setattr(area_settings, name, Mock())
     monkeypatch.setattr(area_settings.kodi, "home", Mock())
     area_settings.sync()
@@ -292,7 +292,7 @@ def started(monkeypatch, area_settings):
     def start(held, hidden=()):
         properties = {}
         kodi = Settings(monkeypatch, area_settings, held, hidden=hidden)
-        for name in ("sync_theme", "custom_sync", "library_folders", "kodi_pages"):
+        for name in ("sync_theme", "custom_sync", "library_folders", "library_list", "kodi_pages"):
             monkeypatch.setattr(area_settings, name, Mock())
         monkeypatch.setattr(area_settings.kodi, "home", lambda: Mock(setProperty=properties.__setitem__, getProperty=lambda name: properties.get(name, "")))
         area_settings.sync()

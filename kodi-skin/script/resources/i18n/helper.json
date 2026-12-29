@@ -8110,6 +8110,30 @@
    }
   }
  },
+ "libraries": {
+  "TEXT": {
+   "en": {
+    "tags": "Tag: {}",
+    "folders": "Folder: {}",
+    "no_tags_movies": "Kodi has no tags for movies",
+    "no_tags_shows": "Kodi has no tags for TV shows",
+    "taken": "Now in \"{}\"",
+    "other": "Choose another folder",
+    "delete": "Delete library?",
+    "deleted": "The library \"{}\" goes, its titles are back in \"{}\". No file and no tag is touched."
+   },
+   "ru": {
+    "tags": "Тег: {}",
+    "folders": "Папка: {}",
+    "no_tags_movies": "В Kodi нет тегов для фильмов",
+    "no_tags_shows": "В Kodi нет тегов для сериалов",
+    "taken": "Сейчас в «{}»",
+    "other": "Выбрать другую папку",
+    "delete": "Удалить медиатеку?",
+    "deleted": "Медиатека «{}» исчезнет, её названия вернутся в «{}». Файлы и теги не изменятся."
+   }
+  }
+ },
  "sections": {
   "TEXT": {
    "en": {

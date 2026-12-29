@@ -10,7 +10,7 @@ The status `works` marks an implemented setting. A `table` entry stores a settin
 | `general` | page | hub | General | opens page `general` | works |  |
 | `appearance` | page | hub | Appearance | opens page `appearance` | works |  |
 | `playback` | page | hub | Video playback | opens page `video_playback` | works |  |
-| `manage_libraries` | interface | hub | Manage libraries | opens page `manage_libraries` | works | five skin settings, one per library, each switch a stop of its own; a hidden library leaves the home chips and the side menu; two circles per library move it up or down, the order is kept in library_order and the chips, the side menu and the library list follow it |
+| `manage_libraries` | interface | hub | Manage libraries | opens page `manage_libraries` | works | a list of all libraries: Movies, Cartoons, TV shows, Music, Radio and up to eight own ones made of tags or folders; two arrows per library move it, and its page to the right of the list hides it or chooses its folders, an own one is renamed, changed or deleted there; the list is in libraries.json of the helper and everything follows it |
 | `services` | server | hub | Connected services | dropped | dropped | servers and accounts: none here |
 | `add_connection` | server | hub | Connect a server | dropped | dropped | servers and accounts: none here |
 | `profiles` | server | hub | Viewer profiles | dropped | dropped | Kodi's profiles are in Advanced |

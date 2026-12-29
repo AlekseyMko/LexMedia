@@ -2,7 +2,7 @@
 from lexmedia import backdrops, home_places, libraries
 
 from ..layout import CAPTIONS, FOCUS_ROOM, MINI_HEIGHT
-from .settings import ROUND, ROUND_GAP, actions_xml, round_arrow
+from .settings import ROUND, ROUND_GAP, row_arrows
 from .shared import CHIP_PLACES, Button, Chip, Head, always
 
 SHELF_HEADER = 32
@@ -128,20 +128,7 @@ def there(kind, at):
 
 
 def section_arrows(at, left, top):
-    """The two arrows of a section. In the first and the last row one of them is dimmed, and what would lead to that one leads to the other. The focus goes along with
-    the section that moves."""
-    name, up, down, first, last = home_places.SECTION + at, UP_ARROW + at, DOWN_ARROW + at, at == 0, at == SECTIONS - 1
-    two_below = there("sections", at + 2) if at + 2 < SECTIONS else ""
-    before = [("", up - 1 if at > 1 else DOWN_ARROW)]
-    after = [(two_below, down + 1), (f"!{two_below}", up + 1)] if two_below else [("", up + 1)]
-
-    def arrow(control, step, to, when="", **ways):
-        moves = actions_xml("onclick", [f"LexMedia(sections_move,{at},{step})", *((asks, f"SetFocus({number})") for asks, number in to)])
-        return round_arrow(left if step < 0 else left + ROUND + ROUND_GAP, top, step, control, moves + "".join(actions_xml(f"on{way}", leads) for way, leads in ways.items()), when)
-
-    return ((round_arrow(left, top, -1) if first else arrow(up, -1, before, up=before, down=[home_places.ADD if last else up + 1], left=[name], right=["noop" if last else down]))
-            + (round_arrow(left + ROUND + ROUND_GAP, top, 1) if last
-               else arrow(down, 1, after, there("sections", at + 1), up=["noop" if first else down - 1], down=after, left=[name if first else up], right=["noop"])))
+    return row_arrows(at, SECTIONS, left, top, home_places.SECTION + at, UP_ARROW + at, DOWN_ARROW + at, home_places.ADD, lambda row: there("sections", row), "sections_move")
 
 
 NAMES = {"SECTIONS": SECTIONS, "CHOICES": CHOICES, "SECTION": home_places.SECTION, "ADD": home_places.ADD, "LIBRARY": home_places.LIBRARY, "DELETE": home_places.DELETE, "BACK": home_places.BACK, "UP_ARROW": UP_ARROW, "DOWN_ARROW": DOWN_ARROW, "there": there, "section_arrows": section_arrows,

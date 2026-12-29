@@ -7,11 +7,13 @@ from threading import Lock
 import xbmc
 import xbmcvfs
 
-from . import home_places, kodi, libraries, library_folders
+from . import home_places, kodi, languages, libraries, library_folders, profile_marks
 from .profile_files import file_contents, replace_contents
 from .text import as_json, quoted
+from .translations import HELPER
 
 SKIN = "skin.lexmedia"
+TEXT = HELPER["libraries"]["TEXT"]
 ONE_AT_A_TIME = Lock()
 
 
@@ -80,10 +82,29 @@ def in_settings(state, label):
     return {**libraries.printed(state, folders), **home_places.printed(state, folders, label), "library_order": digits, **{name: name in on for name in libraries.SWITCHES}}
 
 
+def called(name, state):
+    """The name of any library in the language of Kodi."""
+    return xbmc.getLocalizedString(home_places.NAMES[name]) if name in home_places.NAMES else libraries.name_of(name, state)
+
+
+def tell(state=None):
+    """The rows of the page Manage libraries: every library, hidden ones too. `by` is empty for the radio, whose folders are on the page General."""
+    state, folders, say, rows = state or now()[0], library_folders.load(), languages.said(TEXT, kodi.spoken()), []
+    for name in libraries.in_order(state):
+        kind, own = libraries.kind(name, state), state["own"].get(name)
+        by, values = (own["by"], own["values"]) if own else ("" if name == "radio" else "built_in", folders.get(name, []))
+        holds = libraries.said(by, values)
+        rows.append({"name": called(name, state), "id": name, "icon": libraries.ICONS[kind], "by": by, "holds": holds, "hidden": "1" if name in state["hidden"] else "",
+                     "detail": f"{called(kind, state)} · {say[by].format(holds)}" if own else ""})
+    kodi.write_rows("libs", rows, profile_marks.ROWS["libs"])
+    kodi.home().setProperty("lm.libs.full", "1" if libraries.is_full(state) else "")
+
+
 def write(state):
-    """Whether anything differed."""
+    """Whether anything differed in the strings."""
     if xbmc.getSkinDir() != SKIN:
         return False
+    tell(state)
     told = []
     for name, value in in_settings(state, xbmc.getInfoLabel).items():
         if value != (xbmc.getCondVisibility(f"Skin.HasSetting({name})") if isinstance(value, bool) else xbmc.getInfoLabel(f"Skin.String({name})")):
@@ -128,6 +149,14 @@ def moved():
         xbmc.executebuiltin("NotifyAll(script.lexmedia,count_titles)")
 
 
+def step_aside(before, state):
+    """The library page that lies behind shows the first visible library of the same kind when its own one is gone or hidden now. Without one it looks for itself."""
+    shown = xbmc.getInfoLabel("Skin.String(library)") or "movies"
+    others = libraries.visible_of(libraries.kind(shown, before), state)
+    if shown in libraries.visible(before) and shown not in others and others:
+        xbmc.executebuiltin(f"Skin.SetString(library,{others[0]})")
+
+
 def change(how, *given, **named):
     """how: a function of libraries that gives a new state, with what it is given beside the state."""
     with ONE_AT_A_TIME:
@@ -138,4 +167,6 @@ def change(how, *given, **named):
         written = write(state)
     if libraries.holdings(state) != libraries.holdings(before):
         moved()
+        if xbmc.getSkinDir() == SKIN:
+            step_aside(before, state)
     show_on_home(written)

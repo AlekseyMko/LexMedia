@@ -182,7 +182,7 @@ STEPS = 2  # "Back" above the rows of a page and "Load more" below them
 ROWS_TAKEN = 120
 TREE_PROPERTIES = ["title", "art", "playcount", "year", "runtime", "season", "episode", "showtitle"]
 TREES, TREE_WRITING = {}, threading.Lock()
-WRITINGS = {"tree": [], "mtree": []}  # (when, library, rows) of the last pages written, of which Kodi may still draw one
+WRITINGS = {"tree": [], "mtree": [], "tick": []}  # (when, library, rows) of the last pages written, of which Kodi may still draw one
 DRAWN_WITHIN = 3  # seconds
 TREE_REVISION = ITEMS_REVISION = SEARCH_REVISION = 0
 TILES_CHANGED = threading.Event()
@@ -320,10 +320,11 @@ def focus_after_step(control, rows, onward):
 
 
 def write_page(name, owner, state, rows, shown, turn):
-    """A page of a tree. Kodi draws it up to a second later, so every row has a stamp of its own, which a press sends along: it means the row that is seen."""
+    """A page of a tree. Kodi draws it up to a second later, so every row has a stamp of its own, which a press sends along: it means the row that is seen.
+    No stamp is a part of another one."""
     rows, page, more = tag_music.paged(rows, turn or state["page"], TREE)
     writing = uuid.uuid4().hex
-    rows = [{"depth": "0", **row, "at": at, "stamp": f"{writing}.{at}"} for at, row in enumerate(between_steps(rows, page, more))]
+    rows = [{"depth": "0", **row, "at": at, "stamp": f"{writing}.{at}."} for at, row in enumerate(between_steps(rows, page, more))]
     state.update(page=page, rows=rows)
     now, kept = time.monotonic(), WRITINGS[name]
     old = sum(now - when > DRAWN_WITHIN for when, *_ in kept)
@@ -333,8 +334,13 @@ def write_page(name, owner, state, rows, shown, turn):
     kodi.home().setProperty(f"lm.{name}.count", str(len(rows)))
 
 
+def drawn_rows(name, owner):
+    """All that Kodi may draw now."""
+    return [row for _, library, rows in WRITINGS[name] if library == owner for row in rows]
+
+
 def pressed_row(name, owner, stamp):
-    return next((row for _, library, rows in WRITINGS[name] if library == owner for row in rows if row["stamp"] == stamp), None)
+    return next((row for row in drawn_rows(name, owner) if row["stamp"] == stamp), None)
 
 
 def write_tree(name, turn=0):
@@ -1139,6 +1145,18 @@ def page_done(_=""):
 def page_forget(owner):
     with PAGE_LOCK:
         keep(owner, "")
+
+
+def forget(slot):
+    """What the viewer had set in an own library goes with it, or the next one in its place would begin with that."""
+    for name in ("sort", "order", "view", "grouping", "tab"):
+        if skin_string(f"{name}_{slot}"):
+            xbmc.executebuiltin(f"Skin.Reset({name}_{slot})")
+    if place("tab.owner") == slot:
+        put("tab.owner", "gone")
+    apply_filters(slot, {})
+    page_forget(slot)
+    TREES.pop(slot, None)
 
 
 def page_owner():

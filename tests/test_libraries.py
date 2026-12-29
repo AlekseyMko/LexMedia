@@ -87,19 +87,16 @@ def test_the_same_settings_again_change_nothing(text):
 
 
 @pytest.mark.parametrize("text", ORDERS)
-def test_a_move_on_the_page_for_the_order_takes_cartoons_along_with_movies(text):
-    """Its rows are the four digits. What it knows nothing of stays."""
+def test_an_arrow_moves_the_library_that_stands_there_alone(text):
+    """Among all, a hidden one too. Cartoons do not go along with Movies."""
     before = libraries.set_in_menu("search", with_own(("movies", "tags", ["Kids"]), state=libraries.from_settings(text, {"hide_radio"})), False)
-    digits = libraries.to_settings(before)[0]
-    for place, step in product(range(4), (-1, 1)):
-        state = libraries.move_row(place, before, step)
-        if not 0 <= place + step < 4:
+    for place, step in product(range(6), (-1, 1)):
+        state, due = libraries.move_at(place, before, step), libraries.in_order(before)
+        if not 0 <= place + step < 6:
             assert state == before
             continue
-        due = list(digits)
         due[place], due[place + step] = due[place + step], due[place]
-        assert [name for name in libraries.in_order(state) if name != "own1"] == stood(due)
-        assert {**state, "order": before["order"]} == before and state["order"].index("own1") == before["order"].index("own1")
+        assert libraries.in_order(state) == due and {**state, "order": before["order"]} == before
 
 
 def test_a_switch_turns_what_holds():
@@ -145,7 +142,7 @@ def as_newer(state):
 
 
 CHANGES = {"nothing": lambda state: state, "move": lambda state: libraries.move("shows", state, -1), "move_entry": lambda state: libraries.move_entry("files", state, -1),
-           "move_row": lambda state: libraries.move_row(2, state, 1), "hide": lambda state: libraries.toggled("music", state, "hidden"), "menu": lambda state: libraries.toggled("search", state, "no_menu"),
+           "move_at": lambda state: libraries.move_at(2, state, 1), "hide": lambda state: libraries.toggled("music", state, "hidden"), "menu": lambda state: libraries.toggled("search", state, "no_menu"),
            "rename": lambda state: libraries.rename("own1", state, "Mine"), "values": lambda state: libraries.set_values("own1", state, ["Fun"]), "add": lambda state: libraries.add("shows", "tags", "Late", state),
            "delete": lambda state: libraries.delete("own4", libraries.add("movies", "tags", "x", state)), "settings": lambda state: libraries.from_settings("4321", {"hide_radio"}, state)}
 
@@ -507,7 +504,7 @@ def test_a_folder_whose_name_is_not_utf_8_can_be_printed():
 def test_the_icons_are_those_of_the_side_menu():
     from builder.areas import shared
     said = libraries.printed({**usual(), "no_menu": []}, {})
-    assert [said[f"lib_{place}_icon"] for place in range(1, 6)] == [shared.LIBRARY_ICONS[{"shows": "series"}.get(name, name)] for name in BUILT_IN]
+    assert {said[f"lib_{place}"]: said[f"lib_{place}_icon"] for place in range(1, 6)} == {"movies": "Movie", "cartoons": "Movie", "shows": "Tv", "music": "MusicNote", "radio": "Radio"}
     assert [said[f"entry_{place}_icon"] for place in range(1, 6)] == ["VideoLibrary", "LiveTv", "Star", "Search", "Folder"]
     known = {name for file in (shared.ROOT / "src/areas").glob("*/icons.json") for name in json.loads(file.read_text())}
     assert all(text in known for name, text in said.items() if name.endswith("_icon") and text)

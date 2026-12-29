@@ -14,7 +14,7 @@ LIBRARIES = ("movies", "cartoons", "shows", *(f"own{number}" for number in range
 ROWS_OF_HOME = tuple(map(str, range(102, 110)))
 # what a name with a changing part stands for
 FAMILIES = {**{f"{kind}.*": LIBRARIES for kind in ("chosen", "where", "filters")}, "held.*": (*LIBRARIES, *ROWS_OF_HOME, "any"), "pages.*": (*LIBRARIES, "home", "search"), "left.*": ("music", "radio"),
-            "page.q*": ("1", "2", "3", "4"), "two.*": ("rail", "wide"), "folders.*": ("movies", "cartoons", "series", "music", "radio")}
+            "page.q*": ("1", "2", "3", "4"), "two.*": ("rail", "wide")}
 
 OF_NO_PROFILE = (
     # what plays, its queue in Kodi and the sleep timer
@@ -31,11 +31,11 @@ OF_NO_PROFILE = (
 )
 WRITTEN_BEFORE_IT_IS_SHOWN = (
     # at every start of the service
-    "folders.movies", "folders.cartoons", "folders.series", "folders.music", "folders.radio",
+    "folders.radio", "libs.full",
     # before the number of their row, which profile_marks forgets, see test_home_of_another_profile
     "albums.*.*", "continue.*.*",
     # as the page, the sheet or the dialog opens
-    "art.*", "tagchip.*.*", "tagrow.*.*", "tags.*", "ed.*", "cast.*.*", "file.text", "file.title", "held", "number", "pick.*", "pl.*", "rate.*", "panel.*.*", "section.*", "sections.*", "sheet.*.*", "sheet.station", "sheet.title",
+    "art.*", "tagchip.*.*", "tagrow.*.*", "tags.*", "ed.*", "cast.*.*", "file.text", "file.title", "form.*", "ticks", "ticks.last", "held", "number", "pick.*", "pl.*", "rate.*", "panel.*.*", "section.*", "sections.*", "sheet.*.*", "sheet.station", "sheet.title",
     "menu.album", "menu.artist", "menu.cover", "menu.file", "menu.folder", "menu.kind", "menu.row", "menu.song", "menu.title", "letter.*",
     "next.*.count", "next.episode", "next.fanart", "next.file", "next.info", "next.label", "next.open", "next.play", "next.plot", "next.ready", "next.season", "next.show.ident", "next.show.name",
     "next.still", "next.title",

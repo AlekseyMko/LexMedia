@@ -30,7 +30,7 @@ def on_level(*levels):
 
 
 def names(inside):
-    return ", ".join(xbmc.getLocalizedString(places.NAMES[name]) if name in places.NAMES else libraries.name_of(name, MENU["state"]) for name in inside)
+    return ", ".join(library_list.called(name, MENU["state"]) for name in inside)
 
 
 def name_of(row):

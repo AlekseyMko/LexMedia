@@ -7,25 +7,26 @@ Pages are not written by hand: reference/settings.json (titles, order, options, 
 import json
 import re
 import sys
-from functools import cache
+from functools import cache, partial
 from html import escape
 from pathlib import Path
 
 import numpy as np
-from lexmedia import languages, palette, settingmap, shortcuts, translations
+from lexmedia import home_places, languages, libraries, palette, settingmap, shortcuts, translations
 
 from .. import shapes
 from ..layout import POWER_TOP
 from ..fontmetrics import load
 from ..template import units
 from ..tokens import ROOT, tokens
-from .shared import ARROW, EMPTY_PART, LIBRARY_ICONS, ORDER_NAMES, PILL, PILL_ICON, SWITCH, Back, Head, orders, order_when
+from .library import paged_items
+from .shared import ARROW, EMPTY_PART, PILL, PILL_ICON, SWITCH, Back, Head
 
 SKIN = ROOT
 AREA = ROOT / "src/areas/settings"
 ICONS = ROOT / "reference/assets/icons/ui/svg"
 HOWS = ("skin", "kodi", "page", "kodi_page", "dropped")
-PAGES = ("hub", "general", "appearance", "theme", "custom_theme", "video_playback", "subtitle_styling", "manage_libraries", "keyboard_shortcuts", "player_buttons", "advanced")
+PAGES = ("hub", "general", "appearance", "theme", "custom_theme", "video_playback", "subtitle_styling", "manage_libraries", "library_page", "library_form", "keyboard_shortcuts", "player_buttons", "advanced")
 WINDOWS = {"hub": "settings", "general": 1160, "appearance": 1161, "video_playback": 1163, "manage_libraries": 1165, "keyboard_shortcuts": 1166,
            "player_buttons": 1170, "advanced": 1167}
 
@@ -49,6 +50,8 @@ ROW, GAP, HEAD_SPACE, HEAD_LINE, HEAD_GAP = 56, 2, 14, 20, 8
 SECTION_GAP = 24  # before a group without a title
 LEFT, WIDTH, TOP = 88, 570, 58  # of a column; every one is 44.5 % as wide as the screen
 SWITCH_LEFT = WIDTH - 16 - SWITCH[0]  # where the switch of a row stands
+SIGN = 24  # the circle or the box of a choice
+SIGN_LEFT = WIDTH - 16 - SIGN
 ROUND, ROUND_GAP = 48, 12  # a round button beside a row, and the room before it
 STEP = WIDTH + 24  # how far the pages move when a level opens
 PROFILE, PROFILE_HEIGHT, PANE = 100, 68, 5100
@@ -65,7 +68,6 @@ MENU_ROWS, RESET = 185, 199
 CAPTIONS = translations.read(AREA / "captions.json", AREA / "captions.overrides.json")
 OWN = CAPTIONS["OWN"]
 HELP = CAPTIONS["HELP"]
-LIBRARIES = tuple((key, CAPTIONS["LIBRARIES"][key]) for key in ("movies", "series", "music", "radio", "cartoons"))
 SHORT_TITLES = {"pick_language": "language_short", "pick_display_switch_delay": "delay_display", "pick_play_next_countdown": "delay", "pick_auto_skip_delay": "delay"}  # {list of values: its text in HELP}
 UNDER = {"pick_sub_ass_override": "under_ass", "pick_skip_intro_mode": "under_intro", "pick_skip_credits_mode": "under_credits"}  # below a list
 DESCRIBED = ("play_next_countdown", "rewind_on_resume", "display_switch_delay", "auto_skip_delay")  # the description of these stands below their list
@@ -255,11 +257,10 @@ def rows_for(page):
         return value_rows(page)
     if page == "manage_libraries":
         return library_rows()
-    if page == "library_order":
-        return order_rows()
-    if page == "library_folders":
-        return [{"id": f"folders_{key}", "title": title, "shape": "text", "section": 1, "icon_picture": library_icon(key), "value": f"$INFO[Window(home).Property(lm.folders.{key}),, · $LOCALIZE[31227]]",
-                 "click": f"LexMedia(library_folders,{key})"} for key, title in LIBRARIES if key != "radio"]  # those of the radio are on the page General
+    if page == "library_page":
+        return library_page_rows()
+    if page == "library_form":
+        return library_form_rows()
     if page == "keyboard_shortcuts":
         labels = {row["action"]: row["label"] for row in reference()["keyboardShortcuts"]}
         return [{"id": f"key_{action}", "title": labels[action], "shape": "key", "section": 1, "keys": keys, "action": action}
@@ -406,73 +407,87 @@ def colour_rows(page, opener):
     return [*rows, other_row(own("enter_code"), source, states, f"$INFO[{source[:-1]}_hex)]", [*mark, f"LexMedia(custom_code,{role})" if role else f"LexMedia(colour_code,{opener['id']})"])]
 
 
-# --- the libraries. The helper changes them and says their order as four digits in the skin setting library_order, Cartoons always follow Movies. So a row
-# belongs to a place, and expressions say which library stands there.
+# --- the libraries. The helper writes a row for each of them, in the order of all, see library_list.tell. What moves is the order itself: a row belongs to its place.
+# The page of a library and the form that makes one stand to the right of the list also while the focus is in them.
+
+PAGE_UP, FORM_UP = 5462, 5463  # lead from there to the row that opened them
+RIGHT = {"library_page": PAGE_UP, "library_form": FORM_UP}
+IN_RIGHT = "String.IsEqual(Window(home).Property(lm.settings.1),manage_libraries)"
+ARROWS_UP, ARROWS_DOWN = 5420, 5440  # the arrows of the first library
+CHOSEN = "Window(home).Property(lm.settings.library)"  # the row whose library the page beside the list shows
+OPENER = "lm.settings.opener"  # the control that leads to the form
+OF_LIBRARY = "$VAR[LM_Chosen_id]"
+HAS_ROOM = "String.IsEmpty(Window(home).Property(lm.libs.full))"
+NOT_MADE = "String.IsEmpty(Window(home).Property(lm.form.slot))"
 
 
-def library_icon(key):
-    return f"lexmedia/icons/{LIBRARY_ICONS[key]}.png"
+def of_library(place, field):
+    return f"Window(home).Property(lm.libs.{place}.{field})"
 
 
-def places(digits, cartoons):
-    return [key for name in order_names(digits) for key in ((name, "cartoons") if cartoons and name == "movies" else (name,))]
+def chosen(place):
+    return f"String.IsEqual({CHOSEN},{libraries.ROW + place})"
 
 
-def place_expressions():
-    """lm_library_N_KEY and lm_order_N_KEY: this library stands at place N, with and without Cartoons."""
+def chosen_expressions():
+    """lm_chosen_BY: what the library on the page beside the list is made of. lm_chosen_hidden: whether it is hidden."""
     out = ""
-    for kind, cartoons in (("library", True), ("order", False)):
-        for place in range(4 + cartoons):
-            for key, _ in LIBRARIES:
-                when = " | ".join(order_when(digits) for digits in orders() if places(digits, cartoons)[place] == key)
-                if when:
-                    out += f'\t<expression name="lm_{kind}_{place + 1}_{key}">{when}</expression>\n'
+    for name, when in (*((by, f"String.IsEqual(%s,{by})") for by in ("tags", "folders", "built_in")), ("hidden", "!String.IsEmpty(%s)")):
+        places = " | ".join(f"[{chosen(place)} + {when % of_library(place, 'hidden' if name == 'hidden' else 'by')}]" for place in range(libraries.VISIBLE))
+        out += f'\t<expression name="lm_chosen_{name}">{places}</expression>\n'
     return out
 
 
-def at_place(kind, place):
-    """[(library, condition that it stands at this place)]"""
-    return [(key, f"$EXP[lm_{kind}_{place}_{key}]") for key, _ in LIBRARIES if any(places(digits, kind == "library")[place - 1] == key for digits in orders())]
+def chosen_variables():
+    return "".join(variable_xml(f"LM_Chosen_{field}", [(chosen(place), f"$INFO[{of_library(place, field)}]") for place in range(libraries.VISIBLE)]) for field in ("id", "name", "holds"))
 
 
-def place_variables():
-    out = ""
-    for kind, count in (("library", 5), ("order", 4)):
-        for place in range(1, count + 1):
-            for name, said_so in (("Name", {key: text_label(title) for key, title in LIBRARIES}), ("Icon", {key: library_icon(key) for key, _ in LIBRARIES})):
-                values = "".join(f'\t\t<value condition="{when}">{said_so[key]}</value>\n' for key, when in at_place(kind, place))
-                out += f'\t<variable name="LM_{kind.capitalize()}{name}_{place}">\n{values}\t</variable>\n'
-    return out
+def form_opens(opener, *slot):
+    """OK on a row that leads to the form. The helper writes it first and then gives it the focus, unless the viewer has left what waits here."""
+    return [f"SetProperty({OPENER},{opener},home)", "SetProperty(lm.form.opening,1,home)", way_to(2), f"SetFocus({libraries.WAITS})", f"LexMedia({','.join(('library_open', *slot))})"]
+
+
+def library_page_rows():
+    """Of an own library, and what a built-in one has of it. kept: only the group around a row hides with it, for Kodi refuses the focus to a control that was hidden in
+    the last picture, and a click on another library leads to a row that was."""
+    tags, folders, first = "$EXP[lm_chosen_tags]", "$EXP[lm_chosen_folders]", first_control("library_page")
+    rows = [{"id": "own_name", "label": "$LOCALIZE[31986]", "icon": "edit", "shape": "text", "value": "$VAR[LM_Chosen_name]", "visible": f"{tags} | {folders}", "click": f"LexMedia(library_name,{OF_LIBRARY})"},
+            {"id": "own_tags", "label": "$LOCALIZE[31297]", "icon": "label", "shape": "choice", "value": "$VAR[LM_Chosen_holds]", "visible": tags, "click": form_opens(first + 1, OF_LIBRARY), "deeper": True},
+            {"id": "own_folders", "label": "$LOCALIZE[31227]", "icon": "folder", "shape": "choice", "value": "$VAR[LM_Chosen_holds]", "visible": folders, "click": form_opens(first + 2, OF_LIBRARY), "deeper": True},
+            {"id": "folders", "label": "$LOCALIZE[31227]", "icon": "folder", "shape": "text", "value": "$VAR[LM_Chosen_holds]", "visible": "$EXP[lm_chosen_built_in]", "click": f"LexMedia(library_folders,{OF_LIBRARY})"},
+            {"id": "library_shown", "title": own("shown"), "icon": "visibility", "shape": "switch", "state": "![$EXP[lm_chosen_hidden]]", "click": f"LexMedia(library_shown,{OF_LIBRARY})"},
+            {"id": "own_delete", "label": "$LOCALIZE[31983]", "icon": "delete", "shape": "action", "section": 2, "visible": f"{tags} | {folders}", "click": f"LexMedia(library_delete,{OF_LIBRARY})"}]
+    return [{"section": 1, "room": 300, "kept": True} | row for row in rows]
+
+
+def landing(place):
+    """OK on a library: to the first row of its page."""
+    first, by = first_control("library_page"), of_library(place, "by")
+    return [f"SetProperty(lm.settings.library,{libraries.ROW + place},home)", way_to(2), (f"String.IsEqual({by},tags) | String.IsEqual({by},folders)", f"SetFocus({first})"),
+            (f"String.IsEqual({by},built_in)", f"SetFocus({first + 3})"), (f"String.IsEmpty({by})", f"SetFocus({first + 4})")]
+
+
+def library_form_rows():
+    def choice(what, value, label, icon):
+        return {"id": f"form_{value}", "label": f"$LOCALIZE[{label}]", "icon_picture": f"lexmedia/icons/{icon}.png", "shape": "radio", "enabled": NOT_MADE,
+                "state": f"String.IsEqual(Window(home).Property(lm.form.{what}),{value})", "click": f"LexMedia(library_set,{what},{value})"}
+    return [*({"section": 1, "heading": "$LOCALIZE[31984]"} | choice("kind", kind, home_places.NAMES[kind], libraries.ICONS[kind]) for kind in libraries.WITH_RULES),
+            {"section": 2, "heading": "$LOCALIZE[31985]"} | choice("by", "tags", 31297, "Label"),
+            {"section": 2, "down": libraries.TICKS} | choice("by", "folders", 31227, "Folder")]
 
 
 def library_rows():
-    rows = [{"id": f"library_{place}", "label": f"$VAR[LM_LibraryName_{place}]", "icon_picture": f"$VAR[LM_LibraryIcon_{place}]", "shape": "switch", "section": 1, "heading": own("shown"),
-             "state": " | ".join(f"[{when} + !Skin.HasSetting(hide_{key})]" for key, when in at_place("library", place)),
-             "click": [(when, f"LexMedia(library_shown,{'shows' if key == 'series' else key})") for key, when in at_place("library", place)]} for place in range(1, 6)]
-    rows += [{"id": "library_order", "title": HELP["change_order"], "shape": "page", "section": 2, "icon": "spacing", "opens": "library_order", "control": MENU_ROWS + 3},
-             {"id": "library_folders", "title": HELP["choose_folders"], "shape": "page", "section": 2, "icon": "folder", "opens": "library_folders", "control": MENU_ROWS + 4}]
+    rows = [{"id": f"library_{place + 1}", "place": place, "label": f"$INFO[{of_library(place, 'name')}]", "detail": f"$INFO[{of_library(place, 'detail')}]",
+             "with_detail": f"!String.IsEmpty({of_library(place, 'detail')})", "muted": f"!String.IsEmpty({of_library(place, 'hidden')})", "icon_picture": f"$INFO[{of_library(place, 'icon')},lexmedia/icons/,.png]",
+             "shape": "library", "section": 1, "opens": "library_page", "notes": landing(place)[:1]}
+            | ({"visible": f"!String.IsEmpty({of_library(place, 'name')})"} if place >= len(libraries.KINDS) else {}) for place in range(libraries.VISIBLE)]
+    rows.append({"id": "library_add", "label": "$LOCALIZE[31982]", "detail": "$LOCALIZE[31987]", "with_detail": f"!{HAS_ROOM}", "muted": f"!{HAS_ROOM}", "icon_picture": "lexmedia/icons/Add.png",
+                 "shape": "library", "section": 2, "opens": "library_form", "enabled": HAS_ROOM, "notes": [f"SetProperty({OPENER},{libraries.ADD},home)", "LexMedia(library_form)"]})
     return rows + [{"id": name, "title": own(name), "shape": "switch", "section": 3, "heading": HELP["side_menu"], "icon": icon, "state": state, "click": f"LexMedia(in_menu,{entry})",
                     "control": MENU_ROWS + number} for number, (name, icon, state, entry) in enumerate((
                         ("menu_libraries", "video-library", "!Skin.HasSetting(no_menu_libraries)", "libraries"),
                         ("menu_favourites", "star", "Skin.HasSetting(menu_favourites)", "favourites"),
                         ("menu_live_tv", "live_tv", "!Skin.HasSetting(no_menu_live_tv)", "live_tv")))]
-
-
-def moves_on(place, step):
-    """Whether the library at a place has another one above it (-1) or below it (1)."""
-    return 0 <= place + step < len(ORDER_NAMES)
-
-
-def order_arrow(place, step):
-    """The arrow that moves the library of a row up (-1) or down (1). Where that one is dimmed, the other arrow of the row."""
-    way = step if moves_on(place, step) else -step
-    return first_control("library_order") + 2 * place + (0 if way < 0 else 1)
-
-
-def order_rows():
-    """What moves is the order itself: a row belongs to its place, and its control is the first of its arrows that takes the focus."""
-    return [{"id": f"order_{place + 1}", "control": order_arrow(place, -1), "label": f"$VAR[LM_OrderName_{place + 1}]", "icon_picture": f"$VAR[LM_OrderIcon_{place + 1}]",
-             "shape": "move", "section": 1} for place in range(len(ORDER_NAMES))]
 
 
 def text_key(text):
@@ -493,7 +508,7 @@ def texts():
             if row.get("title"):
                 add(row["title"])
             for key in ("heading", "sectionTitle"):
-                if row.get(key):
+                if isinstance(row.get(key), dict):
                     add(row[key])
             for option in options(row) if row.get("how") in ("skin", "kodi") and row.get("kind") in ("choice", "colour") else []:
                 add(spoken(option))
@@ -503,8 +518,6 @@ def texts():
     add(own("enter_code"))
     for end in entries()["library_density"]["endLabels"]:
         add(end)
-    for _, title in LIBRARIES:
-        add(title)
     add(own("low_contrast"))
     add(own("switch_profile"))
     add(own("top"))
@@ -530,7 +543,7 @@ def spoken_option(option):
 
 def text_label(text):
     """Not a variable: Kodi has room for 2499 of them, and every window counts its own."""
-    return f"$LOCALIZE[{string_number(texts()[text_key(text)][0])}]"
+    return text if isinstance(text, str) else f"$LOCALIZE[{string_number(texts()[text_key(text)][0])}]"
 
 
 def label_of(row):
@@ -550,14 +563,12 @@ def page_title(page):
         return own("shortcuts")
     if page == "player_buttons":
         return own("player_buttons")
-    if page == "manage_libraries":
+    if page == "manage_libraries" or page in RIGHT:
         return entries()["manage_libraries"]["title"]
     if page in SHORT_TITLES:
         return HELP[SHORT_TITLES[page]]
     if page.startswith("pick_"):
         return value_openers()[page]["title"]
-    if page in ("library_order", "library_folders"):
-        return HELP[{"library_order": "change_order", "library_folders": "choose_folders"}[page]]
     return entries()[{"video_playback": "playback"}.get(page, page)]["title"]
 
 
@@ -568,10 +579,6 @@ def page_rows_raw(page):
 
 def heading_of(row):
     return row.get("heading") or row.get("sectionTitle")
-
-
-def order_names(digits):
-    return [ORDER_NAMES[digit] for digit in digits]
 
 
 def page_rows(page):
@@ -585,10 +592,10 @@ def first_control(page):
         return PANE + 1
     if page in settingmap.SECTION_FIRST:
         return settingmap.SECTION_FIRST[page]
-    if page == "library_order":
+    if page == "library_page":
         return 6001
-    if page == "library_folders":
-        return 6011
+    if page == "library_form":
+        return libraries.FORM
     lists = list(value_openers())
     return 6021 + sum(len(page_rows_raw(one)) for one in lists[:lists.index(page)])
 
@@ -714,7 +721,7 @@ def value_variables():
                 usual = row["min"] if kind == "slider" else row.get("default") if row["how"] == "skin" else None
                 out.append(f'\t<variable name="LMV_{row["id"]}">\n{words}\t\t<value condition="!String.IsEmpty({source})">$INFO[{source}]{unit_text(row)}</value>\n'
                            + (f"\t\t<value>{number_label(row, usual)}</value>\n" if usual is not None else "") + "\t</variable>\n")
-    return "".join(out) + appearance_variables() + place_variables() + title_variable() + kodi_variables()
+    return "".join(out) + appearance_variables() + chosen_variables() + title_variable() + kodi_variables()
 
 
 @cache
@@ -852,13 +859,13 @@ DEEPEST = 3  # the last level that can have the focus
 
 @cache
 def tree():
-    """{page: (level, page above, control of the row that opens it)}"""
+    """{page: (level, page above, control of the row that opens it, or what leads to that one)}"""
     out, pages = {"hub": (0, "", 0)}, ["hub"]
     while pages:
         page = pages.pop(0)
         for row in page_rows(page):
             if row.get("opens") and row["opens"] not in out and not kodi_window(row):
-                out[row["opens"]] = (out[page][0] + 1, page, row["control"])
+                out[row["opens"]] = (out[page][0] + 1, page, RIGHT.get(row["opens"], row["control"]))
                 pages.append(row["opens"])
     return out
 
@@ -951,9 +958,9 @@ def came(level):
     return f"String.IsEmpty({way}) | String.IsEqual({way},{level})"
 
 
-def entered(page, right, control):
-    """What a control does when it gets the focus. All of it is set every time, so that the settings are right after a reload too."""
-    return actions_xml("onfocus", [(came(level_of(page)), action) for action in place_of(page, right, control)]) + f'<onfocus condition="!String.IsEmpty({AFTER_RELOAD})">Skin.Reset(settings_page)</onfocus>\n'
+def entered(page, right, control, notes=()):
+    """What a control does when it gets the focus. All of it is set every time, so that the settings are right after a reload too. notes: what it does besides."""
+    return actions_xml("onfocus", [(came(level_of(page)), action) for action in (*place_of(page, right, control), *notes)]) + f'<onfocus condition="!String.IsEmpty({AFTER_RELOAD})">Skin.Reset(settings_page)</onfocus>\n'
 
 
 def clicked(page, row):
@@ -1059,7 +1066,7 @@ def value_of(row):
     if row.get("tag"):
         return text_label(row["tag"]) if isinstance(row["tag"], dict) else row["tag"], text_room([row["tag"]], 14)
     if row.get("value"):
-        return row["value"], 150
+        return row["value"], row.get("room", 150)
     if row["shape"] in ("choice", "number", "text", "slider"):
         return f"$VAR[LMV_{row['id']}]", 150
     return "", 0
@@ -1069,7 +1076,7 @@ def signs_xml(row):
     """What stands at the right end of a row, from the edge to the left: a sign, a colour, the value. (controls, where they begin)"""
     control, kind, enabled = row["control"], row["shape"], row.get("enabled", "")
     icons = {"page": "SetChevronRight", "choice": "SetChevronRight", "number": "SetChevronRight", "slider": "SetChevronRight", "colour": "SetChevronRight"}
-    out, edge = "", {"switch": SWITCH_LEFT, "pick": WIDTH - 38}.get(kind, WIDTH - 16)
+    out, edge = "", {"switch": SWITCH_LEFT, "pick": WIDTH - 38, "radio": SIGN_LEFT}.get(kind, WIDTH - 16)
     if kind in icons:
         left = edge = WIDTH - 40
         out += twice(control, lambda ink, when: image(left, (ROW - 22) / 2, 22, 22, f"lexmedia/icons/{icons[kind]}.png", ink, when), enabled)
@@ -1142,9 +1149,11 @@ def theme_xml(theme):
 
 
 def radio_xml(row):
-    """The sign of a row that is on or off: a switch, or the check of the value that applies."""
+    """The sign of a row that is on or off: a switch, the circle of a choice, or the check of the value that applies."""
     if row["shape"] == "switch":
         left, (width, height), pictures = SWITCH_LEFT, SWITCH, {state: tex(f"dialogs/switch_{state}") for state in ("on", "off")}
+    elif row["shape"] == "radio":
+        left, width, height, pictures = SIGN_LEFT, SIGN, SIGN, {state: tex(f"st_radio_{state}") for state in ("on", "off")}
     else:
         left, width, height, pictures = WIDTH - 38, 22, 22, {"on": "lexmedia/icons/SetCheck.png", "off": ""}
     out = "".join(f'<textureradio{state}{focus} colordiffuse="{ink}">{picture}</textureradio{state}{focus}>\n' if picture else f"<textureradio{state}{focus}/>\n" for state, picture in pictures.items()
@@ -1161,11 +1170,11 @@ def row_xml(page, row, number, rows, position):
         moves = into("onclick", row["opens"]) + into("onright", row["opens"])
     else:
         clicks = [*through(row), *clicks_of(row)]
-        opening = kodi_window(row) or row["id"].startswith("advanced_")  # CoreELEC and LibreELEC open an add-on, no window of Kodi
+        opening = kodi_window(row) or row["id"].startswith("advanced_") or row.get("deeper")  # CoreELEC and LibreELEC open an add-on, no window of Kodi
         moves = actions_xml("onclick", clicks) + actions_xml("onright", clicks if opening else ["noop"])
     moves = clicked(page, row) + moves + "".join(actions_xml(tag, [way_to(level_of(page))]) for tag in ("onup", "ondown") if level_of(page))
-    moves += ways("onup", rows, number, -1, row.get("up", ARROW if level_of(page) else "noop")) + ways("ondown", rows, number, 1, "noop") + up_a_level(page)
-    look = "radiobutton" if kind in ("switch", "pick") else "button"
+    moves += ways("onup", rows, number, -1, row.get("up", ARROW if level_of(page) else "noop")) + ways("ondown", rows, number, 1, row.get("down", "noop")) + up_a_level(page)
+    look = "radiobutton" if kind in ("switch", "pick", "radio") else "button"
     begins_group, ends_group = first_when(rows, number), last_when(rows, number)
     out = (f'<control type="group">\n<width>{units(WIDTH)}</width>\n<height>{units(ROW)}</height>\n{group_when(row)}'
            f'<control type="{look}" id="{control}">\n<width>{units(WIDTH)}</width>\n<height>{units(ROW)}</height>\n'
@@ -1174,7 +1183,7 @@ def row_xml(page, row, number, rows, position):
            f'<texturefocus border="{units(20)}" colordiffuse="$VAR[LM_FocusFill]">{tex("st_row_" + position)}</texturefocus>\n'
            f'<texturenofocus border="{units(20)}" colordiffuse="lm_surface">{tex("st_row_" + position)}</texturenofocus>\n'
            + (radio_xml(row) if look == "radiobutton" else "") + f"<label>{label_of(row)}</label>\n"
-           + (f"<visible>{escape(row['visible'])}</visible>\n" if row.get("visible") else "") + (f"<enable>{escape(row['enabled'])}</enable>\n" if row.get("enabled") else "")
+           + (f"<visible>{escape(row['visible'])}</visible>\n" if row.get("visible") and not row.get("kept") else "") + (f"<enable>{escape(row['enabled'])}</enable>\n" if row.get("enabled") else "")
            + moves + entered(page, beside(row), control) + "</control>\n"
            + (notch(0, 0, WIDTH, "top", begins_group) if begins_group else "")
            + (notch(0, ROW - OUTER, WIDTH, "bottom", ends_group) if ends_group else ""))
@@ -1185,13 +1194,56 @@ def row_xml(page, row, number, rows, position):
     return out + signs + "</control>\n"
 
 
-def order_row_xml(page, row, place, rows, position):
-    """A library in the order of all: its icon and name, and beside them the two arrows that move it, as in the queue of the music."""
-    wide = WIDTH - 2 * (ROUND + ROUND_GAP)
-    return (f'<control type="group">\n<width>{units(WIDTH)}</width>\n<height>{units(ROW)}</height>\n'
-            + image(0, 0, wide, ROW, tex("st_row_" + position), "lm_surface", border=20) + image(16, (ROW - 22) / 2, 22, 22, picture_of(row), "lm_textMuted")
-            + label(TITLE_ICON, 0, wide - TITLE_ICON - 16, ROW, "lm_body", "lm_text", label_of(row))
-            + order_arrow_xml(page, row, place, rows, -1, wide + ROUND_GAP) + order_arrow_xml(page, row, place, rows, 1, WIDTH - ROUND) + "</control>\n")
+def lifted(when):
+    """The name of a row goes up while a second line stands below it."""
+    return f'<animation effect="slide" end="0,{units(-9)}" time="0" condition="{escape(when)}">Conditional</animation>\n'
+
+
+def library_row_xml(page, row, number, rows, position):
+    """A library in the order of all, or "Add library": its icon, its name with what it holds below, and beside a library the two arrows that move it."""
+    control, place, wide = row["control"], row.get("place"), WIDTH - 2 * (ROUND + ROUND_GAP)
+    here, leave, last = way_to(level_of(page)), ways_up(page), libraries.VISIBLE - 1
+    opens = form_opens(control) if place is None else landing(place)
+    moves = (actions_xml("onclick", opens) + actions_xml("onright", opens if place is None else [ARROWS_UP + place if place else ARROWS_DOWN])
+             + "".join(actions_xml(tag, [here]) for tag in ("onup", "ondown")) + ways("onup", rows, number, -1, ARROW) + ways("ondown", rows, number, 1, "noop") + up_a_level(page))
+    ends_group = f"![{rows[number + 1]['visible']}]" if place is not None and place < last and rows[number + 1].get("visible") else ""
+    room, focus = wide - TITLE_ICON - 16, f"Control.HasFocus({control})"
+    names = [("lm_text", f"!{focus} + !{bracket(row['muted'])}"), ("$VAR[LM_FocusInk]", f"{focus} + !{bracket(row['muted'])}"), ("lm_textMuted", f"!{focus} + {bracket(row['muted'])}"), ("$VAR[LM_SetMuted]", f"{focus} + {bracket(row['muted'])}")]
+    out = (f'<control type="group">\n<width>{units(WIDTH)}</width>\n<height>{units(ROW)}</height>\n{group_when(row)}'
+           f'<control type="button" id="{control}">\n<width>{units(wide)}</width>\n<height>{units(ROW)}</height>\n'
+           f'<texturefocus border="{units(20)}" colordiffuse="$VAR[LM_FocusFill]">{tex("st_row_" + position)}</texturefocus>\n'
+           f'<texturenofocus border="{units(20)}" colordiffuse="lm_surface">{tex("st_row_" + position)}</texturenofocus>\n<label/>\n'
+           + "".join(f"<{tag}>{escape(row[key])}</{tag}>\n" for tag, key in (("visible", "visible"), ("enable", "enabled")) if row.get(key))
+           + moves + entered(page, beside(row), control, row["notes"]) + "</control>\n" + (notch(0, ROW - OUTER, wide, "bottom", ends_group) if ends_group else "")
+           + twice(control, lambda ink, when: image(16, (ROW - 22) / 2, 22, 22, picture_of(row), ink, when), f"!{bracket(row['muted'])}")
+           + "".join(label(TITLE_ICON, 0, room, ROW, "lm_body", ink, label_of(row), extra=f"<visible>{escape(when)}</visible>\n" + lifted(row["with_detail"])) for ink, when in names)
+           + twice(control, lambda ink, when: label(TITLE_ICON, 30, room, 20, "lm_caption", ink, row["detail"], extra=f"<visible>{escape(when + ' + ' + row['with_detail'])}</visible>\n")))
+    if place is not None:
+        out += row_arrows(place, libraries.VISIBLE, wide + ROUND_GAP, (ROW - ROUND) / 2, control, ARROWS_UP + place, ARROWS_DOWN + place, libraries.ADD, lambda at: rows[at].get("visible", ""),
+                          "library_move", above=ARROW, right=landing(place), here=[here], leave=leave, more=lambda arrow: entered(page, beside(row), arrow, row["notes"]),
+                          pressed=lambda arrow, at: [(f"![{came(level_of(page))}]", action) for action in (*place_of(page, beside(row), arrow), *rows[at]["notes"])])
+    return out + "</control>\n"
+
+
+def row_arrows(at, count, left, top, name, up, down, below, there, command, above="noop", right=("noop",), here=(), leave=(), more=lambda control: "", pressed=lambda control, place: ()):
+    """The two arrows beside a row of a list whose length only Kodi knows, up to `count`. In the first and the last row one of them is dimmed, and what would lead to that
+    one leads to the other. The focus goes along with the row that moves. name, up, down: the controls of the row; below: what stands under the list; there: when a row
+    is there, empty for one that always is; here: what every key does first; leave: Back; more: the rest of an arrow; pressed: what a click does for the arrow that gets
+    the focus, see `clicked`."""
+    before = [("", up - 1 if at > 1 else down - at)]
+    two_below = there(at + 2) if at + 2 < count else None
+    after = [("", up + 1)] if two_below is None else [(two_below, down + 1), (f"!{two_below}", up + 1)] if two_below else [("", down + 1)]
+
+    def arrow(control, step, to, when="", **leads):
+        moves = actions_xml("onclick", [*((f"{when} + {asks}" if asks else when, action) for asks, number in to for when, action in pressed(number, at + step)),
+                                        f"LexMedia({command},{at},{step})", *((asks, f"SetFocus({number})") for asks, number in to)])
+        moves += "".join(actions_xml(f"on{tag}", [*here, *way]) for tag, way in leads.items()) + (actions_xml("onback", leave) if leave else "") + more(control)
+        return round_arrow(left if step < 0 else left + ROUND + ROUND_GAP, top, step, control, moves, when)
+
+    first, last = at == 0, at == count - 1
+    return ((round_arrow(left, top, -1) if first else arrow(up, -1, before, up=before, down=[below if last else up + 1], left=[name], right=right if last else [down]))
+            + (round_arrow(left + ROUND + ROUND_GAP, top, 1) if last
+               else arrow(down, 1, after, there(at + 1), up=[above if first else down - 1], down=after, left=[name if first else up], right=right)))
 
 
 def round_arrow(left, top, step, control="", moves="", there=""):
@@ -1207,20 +1259,6 @@ def round_arrow(left, top, step, control="", moves="", there=""):
             f'<texturefocus colordiffuse="$VAR[LM_FocusFill]">lexmedia/circle.png</texturefocus>\n<texturenofocus colordiffuse="lm_surfaceHigh">lexmedia/circle.png</texturenofocus>\n<label/>\n'
             + (f"<visible>{escape(there)}</visible>\n" if there else "") + moves + "</control>\n"
             + sign("lm_text", f"{when}!Control.HasFocus({control})") + sign("$VAR[LM_FocusInk]", f"Control.HasFocus({control})"))
-
-
-def order_arrow_xml(page, row, place, rows, step, left):
-    top = (ROW - ROUND) / 2
-    if not moves_on(place, step):
-        return round_arrow(left, top, step)
-    control, beside_it, target = order_arrow(place, step), order_arrow(place, -step), order_arrow(place + step, step)
-    here, leave, alone = way_to(level_of(page)), ways_up(page), beside_it == control
-    below = actions_xml("ondown", [order_arrow(place + 1, step)]) if place + 1 < len(rows) else ways("ondown", rows, place, 1, "noop")
-    moves = (clicked(page, row | {"control": target}) + actions_xml("onclick", [f"LexMedia(library_move,{place},{step})", f"SetFocus({target})"])
-             + actions_xml("onup", [here, order_arrow(place - 1, step) if place else ARROW]) + actions_xml("ondown", [here]) + below
-             + actions_xml("onleft", leave if alone or step < 0 else [here, beside_it]) + actions_xml("onright", ["noop"] if alone or step > 0 else [here, beside_it])
-             + actions_xml("onback", leave) + entered(page, beside(row), control))
-    return round_arrow(left, top, step, control, moves)
 
 
 def state_of(row):
@@ -1255,7 +1293,7 @@ def stacked(page, rows):
             title = heading_of(row)
             when = any_shown([one for one in rows if one["section"] == row["section"]])
             out.append(heading_xml(title, when) if title else space(row.get("gap", SECTION_GAP), {"visible": when}))
-        draw = order_row_xml if row["shape"] == "move" else row_xml
+        draw = library_row_xml if row["shape"] == "library" else row_xml
         out.append(draw(page, row, number, rows, place[number]) + space(GAP, row))
     if text_below(page):
         out.append(f'<control type="group">\n<width>{units(WIDTH)}</width>\n<height>{units(80)}</height>\n<control type="textbox">\n<left>{units(16)}</left>\n<top>{units(14)}</top>\n'
@@ -1293,7 +1331,7 @@ def strip_xml():
 def above_the_list(page, first, first_shown=""):
     """The title of the first group, while the page is the right column and its list is not scrolled."""
     level = level_of(page)
-    in_the_right = f"![{on_level(level)}] + !Container({list_of(page)}).HasPrevious" + (f" + [{first_shown}]" if first_shown else "")
+    in_the_right = ("" if page in RIGHT else f"![{on_level(level)}] + ") + f"!Container({list_of(page)}).HasPrevious" + (f" + [{first_shown}]" if first_shown else "")
     return strip_xml() + (label(16, 20, WIDTH - 16, 36, "lm_set_head", "lm_textMuted", text_label(first), extra=fading(in_the_right)) if first and level else "")
 
 
@@ -1303,8 +1341,47 @@ def page_xml(page):
         rows[0]["up"] = PROFILE
     body, first = stacked(page, rows)
     first_shown = any_shown([row for row in rows if row["section"] == rows[0]["section"]])
-    whole = list_xml(page, (profile_xml() if page == "hub" else "") + body) + above_the_list(page, first, first_shown)
+    whole = list_xml(page, (profile_xml() if page == "hub" else "") + body) + above_the_list(page, first, first_shown) + (ticks_xml(rows) if page == "library_form" else "")
     return group_xml(whole) if page == "hub" else column_xml(page, level_of(page), 50, whole)
+
+
+TICK_ROWS = 6  # as many as fit below the choices of the form
+TICK_TOP = 720 + GAP - TICK_ROWS * (ROW + GAP)
+
+
+def ticks_xml(choices):
+    """The tags or the folders of the form. Which of them are ticked the helper says in one property of Home, for the conditions of a row look there in every picture and
+    at the properties of its item only once a second. No text of a row may come from Home: Kodi keeps it until the item changes."""
+    rows, focus, stamp = libraries.TICKS, f"Control.HasFocus({libraries.TICKS})", "ListItem.Property(stamp)"
+    detail, shape = "ListItem.Property(detail)", "ListItem.Property(shape)"
+    ticked = f"[!String.IsEmpty({stamp}) + String.Contains(Window(home).Property(lm.ticks),{stamp})]"
+    leaves, stays = f"!{ticked} + !String.IsEmpty({detail})", f"{ticked} + !String.IsEmpty(Window(home).Property(lm.ticks.last))"
+    other = f"String.IsEqual({shape},other)"
+
+    def line(text, ink, when):
+        return label(TITLE, 30, SIGN_LEFT - TITLE - 12, 20, "lm_caption", ink, text, extra=f"<visible>{escape(when)}</visible>\n")
+
+    def look(ink, muted, fill, when):
+        signs = {"dialogs/tick_on": ticked, "dialogs/tick_off": f"!{ticked} + !{other} + String.IsEmpty(ListItem.Property(turn))"}
+        return group_xml(f"<visible>{when}</visible>\n", image(0, 0, WIDTH, ROW, tex("st_row_mid"), fill, f"String.IsEmpty({shape})", border=20), image(0, 0, WIDTH, ROW, tex("st_row_last"), fill, other, border=20),
+                         image(0, 0, WIDTH, ROW, f"$INFO[{shape},lexmedia/xml/st_row_,.png]", fill, f"!String.IsEmpty({shape}) + !{other}", border=20),
+                         label(TITLE, 0, SIGN_LEFT - TITLE - 12, ROW, "lm_body", ink, "$INFO[ListItem.Label]", extra=lifted(f"[{leaves}] | [{stays}]")),
+                         line(f"$INFO[{detail}]", muted, leaves), line("$LOCALIZE[31988]", muted, stays),
+                         *(image(SIGN_LEFT, (ROW - SIGN) / 2, SIGN, SIGN, tex(name), ink, shown) for name, shown in signs.items()),
+                         image(SIGN_LEFT, (ROW - SIGN) / 2, SIGN, SIGN, "lexmedia/icons/Add.png", ink, other))
+
+    plain, picked = (partial(look, *colours) for colours in (("lm_text", "lm_textMuted", "lm_surface"), ("$VAR[LM_FocusInk]", "$VAR[LM_SetMuted]", "$VAR[LM_FocusFill]")))
+    size = f'width="{units(WIDTH)}" height="{units(ROW + GAP)}"'
+    keys = (actions_xml("onup", [way_to(level_of("library_form"))]) + ways("onup", choices, len(choices), -1, ARROW) + '<include content="LM_DownToMiniPlayer"/>\n<ondown>noop</ondown>\n'
+            + up_a_level("library_form") + "<onright>noop</onright>\n" + entered("library_form", "", rows))
+    heads = "".join(label(16, TICK_TOP - HEAD_GAP - HEAD_LINE, WIDTH - 16, HEAD_LINE, "lm_set_head", "lm_textMuted", f"$LOCALIZE[{words}]",
+                          extra=f"<visible>String.IsEqual(Window(home).Property(lm.form.by),{by})</visible>\n") for by, words in (("tags", 31297), ("folders", 31227)))
+    return (heads + label(16, TICK_TOP, WIDTH - 32, ROW, "lm_body", "lm_textMuted", "$INFO[Window(home).Property(lm.form.nothing)]")
+            + group_xml(f'<include content="LM_PlayerScroll"><param name="when">Container({rows}).Position({TICK_ROWS - 1})</param></include>\n',
+                        f'<control type="list" id="{rows}">\n<top>{units(TICK_TOP)}</top>\n<width>{units(WIDTH)}</width>\n<height>{units(TICK_ROWS * (ROW + GAP))}</height>\n<orientation>vertical</orientation>\n'
+                        f'<visible>!String.IsEmpty(Window(home).Property(lm.tick.0.name))</visible>\n<scrolltime tween="cubic" easing="out">{SCROLL_MS}</scrolltime>\n{keys}'
+                        f"<itemlayout {size}>\n{plain('true')}</itemlayout>\n<focusedlayout {size}>\n{plain(f'!{focus}')}{picked(focus)}</focusedlayout>\n"
+                        f'<content>\n{paged_items(rows, "tick", ("detail", "shape"), "library_tick")}</content>\n</control>\n'))
 
 
 def text_xml(name, level, text):
@@ -1348,6 +1425,17 @@ def way_up_xml():
     return crossing_xml(WAY_UP, [*TO_THE_ROW, "Action(Left)"])
 
 
+def library_ways_xml():
+    """The ways back from the page of a library and from the form, and what has the focus while the helper writes the form."""
+    opener = f"Window(home).Property({OPENER})"
+    from_page = f"String.StartsWith({opener},{str(first_control('library_page'))[:-1]})"
+
+    def to(name):
+        return [(f"!String.IsEmpty({name})", f"SetFocus($INFO[{name}])"), (f"String.IsEmpty({name})", f"SetFocus({libraries.ROW})")]
+    return (crossing_xml(PAGE_UP, to(CHOSEN)) + crossing_xml(FORM_UP, ["ClearProperty(lm.form.opening,home)", (from_page, way_to(level_of("library_page"))), *to(opener)])
+            + unseen_button(libraries.WAITS, 1, 1, OUT_OF_REACH, *(actions_xml(tag, ["noop"]) for tag in ("onup", "ondown", "onright")), up_a_level("library_form")))
+
+
 def catcher_xml(control=CATCHER, below=LIST, click=f"SetFocus({LIST})", way_up=WAY_UP):
     """The pointer takes the focus from a row when it moves over nothing. Kodi would then begin at the first row with the next key, or leave the settings with
     Back. This button below everything has the focus instead."""
@@ -1379,7 +1467,7 @@ def surface_xml():
                 out.append(column_xml(name, level_of(page) + 1, 50, kodi_preview(kodi_window(row))))
             elif name.startswith("sample_"):
                 out.append(sample_xml(name, level_of(page) + 1, row["theme"]))
-    return group_xml(f"<left>{units(LEFT)}</left>\n", *(slide(-STEP, on_level(level)) for level in range(1, DEEPEST + 1)), *out)
+    return group_xml(f"<left>{units(LEFT)}</left>\n", *(slide(-STEP, on_level(level) + (f" + !{IN_RIGHT}" if level == level_of("library_page") else "")) for level in range(1, DEEPEST + 1)), *out)
 
 
 # Kodi's own pages of settings are windows. They hold a copy of the page Advanced, so that opening and leaving them looks like one more level.
@@ -1586,7 +1674,7 @@ def page_window(page):
     remembered = f'<onload condition="{beside}">SetFocus({LIST if page == "hub" else first})</onload>\n'
     sync = "<onload>ClearProperty(lm.settings.way,home)</onload>\n" + remembered + sync
     return (f'<?xml version="1.0" encoding="UTF-8"?>\n{head}<defaultcontrol>{first}</defaultcontrol>\n<backgroundcolor>lm_background</backgroundcolor>\n{sync}'
-            f'<onunload>ClearProperty(lm.menu,home)</onunload>\n<onunload>ClearProperty(lm.settings.way,home)</onunload>\n<controls>\n{catcher_xml()}{way_up_xml()}<control type="group" id="{LIST}">\n<defaultcontrol always="true">{WAY_IN}</defaultcontrol>\n{way_in_xml()}<include>LM_SettingsSurface</include>\n</control>\n{menu_strip()}{headers_xml()}'
+            f'<onunload>ClearProperty(lm.menu,home)</onunload>\n<onunload>ClearProperty(lm.settings.way,home)</onunload>\n<controls>\n{catcher_xml()}{way_up_xml()}{library_ways_xml()}<control type="group" id="{LIST}">\n<defaultcontrol always="true">{WAY_IN}</defaultcontrol>\n{way_in_xml()}<include>LM_SettingsSurface</include>\n</control>\n{menu_strip()}{headers_xml()}'
             f'<include content="LM_SideMenu"><param name="content">{LIST}</param></include>\n</controls>\n</window>\n')
 
 
@@ -1669,6 +1757,10 @@ def shape_textures(px):
     ring_pill[px(1):px(28) - px(1), px(1):px(28) * 2 - px(1)] -= hollow
     put["st_pill"] = ring_pill.clip(0, 1)
     put["st_ring42"] = shapes.ring(px(42), px(42), px(21), px(1))
+    put["st_radio_off"] = shapes.ring(px(SIGN), px(SIGN), px(SIGN) / 2, px(2))
+    put["st_radio_on"] = shapes.ring(px(SIGN), px(SIGN), px(SIGN) / 2, px(2))
+    dot, inside = shapes.rounded(px(12), px(12), px(12) / 2), px(SIGN) // 2 - px(12) // 2
+    put["st_radio_on"][inside:inside + px(12), inside:inside + px(12)] = dot
     put["st_bar16"] = shapes.rounded(px(16) + 4, px(16), px(8))
     return put
 
@@ -1683,7 +1775,7 @@ def files():
             ROOT / "script/resources/i18n/choices.json": script_choices()}
 
 
-NAMES = {"ROUND": ROUND, "ROUND_GAP": ROUND_GAP, "surface_xml": surface_xml, "level_expressions": level_expressions, "place_expressions": place_expressions, "setting_variables": value_variables,
+NAMES = {"ROUND": ROUND, "ROUND_GAP": ROUND_GAP, "surface_xml": surface_xml, "level_expressions": level_expressions, "chosen_expressions": chosen_expressions, "setting_variables": value_variables,
          "page_window": page_window, "menu_strip": menu_strip, "has_desktop": has_desktop, "own_label": lambda name: text_label(own(name))}
 HEADS = {"settings": settings_head(text_label(page_title("hub")), str(WAY_IN), arrow=False, right=str(LIST), up=str(LIST)),
          "settings_page": settings_head("$VAR[LM_SettingsTitle]", str(WAY_IN)),
