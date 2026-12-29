@@ -35,6 +35,9 @@ def test_the_entries_of_the_side_menu_are_not_cut(skin_built, code):
     assert len(labels) == 2
     for label in labels:
         assert {number: wide for number in sorted(entries) if (wide := round(width(number, code, label.findtext("font")))) > dp(label, "width")} == {}
+    name = includes.find("include[@name='LM_MenuName']").find(".//control")
+    room = float(name.find("width").get("max")) / SCALE - 2 * dp(name, "textoffsetx")
+    assert {number: wide for number in sorted({*entries, "31943"}) if (wide := round(width(number, code, name.findtext("font")))) > room} == {}
 
 
 def art_button(skin_built, ident):
