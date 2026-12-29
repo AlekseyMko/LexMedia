@@ -25,7 +25,7 @@ def rows(*kinds):
 
 
 AS_EVER = rows("movies", "movies", "music", "radio", "shows")
-ALL_HIDDEN = ("String.IsEmpty(Skin.String(lib_1))", *rows(), *(f"Skin.HasSetting(hide_{name})" for name in ("cartoons", "movies", "music", "radio", "series")))
+ALL_HIDDEN = ("String.IsEmpty(Skin.String(lib_1))", *rows(), *(f"Skin.HasSetting(hide_{name})" for name in ("movies","music", "radio", "series")))
 
 
 def holds(condition, *true):

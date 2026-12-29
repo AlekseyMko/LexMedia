@@ -84,7 +84,7 @@ def test_no_number_stands_twice_in_the_sheets(skin_built):
     assert len(rows) == len(set(rows))
 
 
-@pytest.mark.parametrize("name, rows", [("movies", ["741", "743", "744"]), ("cartoons", ["741", "743", "744"]), ("shows", ["741", "745", "746", "743", "744"])])
+@pytest.mark.parametrize("name, rows", [("movies", ["741", "743", "744"]), ("shows", ["741", "745", "746", "743", "744"])])
 def test_the_sheet_of_the_third_chip_has_no_folders(skin_built, name, rows):
     walk = sheet(skin_built, "grouping", **{"Skin.String(library)": name})
     walk.focus("741")
@@ -148,7 +148,7 @@ def test_the_view_in_use_is_tinted_as_in_radio(opened, facts, lit):
 def test_the_chips_of_the_tab_end_before_the_buttons(code):
     """The five buttons are never there with all five chips, so the row of chips keeps the room it had."""
     head = library.HEADS["video"]
-    names = max(width_of_label(str(library.TEXTS[name]), code, "lm_title") for name in library.BUILT_IN)
+    names = max(width_of_label(str(library.TEXTS[name]), code, "lm_title") for name in ("movies", "shows"))
     chips = names + width_of_label("31227", code, "lm_title") + 2 * (20 + 34 + 47.67)
     wide = width_of_text("188°   88:88 PM", TITLE)
     assert shared.HeaderPlace.left + chips < 1232 - wide - 60 - 24 - len(head.buttons) * 48
@@ -159,7 +159,7 @@ def test_the_chips_of_the_tab_end_before_the_buttons(code):
 def test_the_tiles_are_read_from_the_helper(opened):
     path = "plugin://script.lexmedia/folders?library={}$INFO[Window(home).Property(lm.folder.at),&at=,]$INFO[Window(home).Property(lm.folder.page),&page=,]$INFO[Window(home).Property(lm.folder.stamp),&stamp=,]"
     assert opened(TAB).variable("LM_LibraryPath") == path.format("movies")
-    for name in ("movies", "cartoons", "shows"):
+    for name in ("movies", "own1", "shows"):
         assert opened({**INSIDE, "Skin.String(library)": name}).variable("LM_LibraryPath") == path.format(name)
         assert "plugin://" not in opened({**INSIDE, "Skin.String(library)": name}, TREE).variable("LM_LibraryPath")
 

@@ -143,16 +143,16 @@ def test_home_opened_again_asks_nothing_about_albums(shelf):
 @pytest.fixture
 def oven(shelf, monkeypatch, tmp_path):
     """The shelf with real pictures. `read` has the addresses asked for, `dead` those that cannot be read, `slow` those that wait for `go`.
-    `films` are numbers from the oldest to the newest, `cartoons` some of them."""
+    `films` are numbers from the oldest to the newest, `own` those of them that own1 holds."""
     raw = picture((48, 27), lambda x, y: (40, 40, 40))
     shelf.read, shelf.dead, shelf.slow, shelf.go = [], set(), set(), threading.Event()
-    shelf.films, shelf.cartoons, shelf.sleeps = [], [], []
+    shelf.films, shelf.own, shelf.sleeps = [], [], []
     shelf.folder = tmp_path / "backdrops"
     area = shelf.area
 
     def call(method, params):
         if method == "VideoLibrary.GetMovies":
-            films = shelf.cartoons if "filter" in params and params["filter"] == area.libraries.rules("cartoons", *area.library_list.now()) else shelf.films
+            films = shelf.own if shelf.own and params.get("filter") == area.libraries.rules("own1", *area.library_list.now()) else shelf.films
             if "sort" in params:
                 assert params["sort"] == {"method": "dateadded", "order": "descending"}
                 films = films[::-1][:params["limits"]["end"]]
@@ -208,8 +208,9 @@ def test_pictures_are_shown_while_others_are_still_read_and_albums_are_baked_onc
 
 
 def test_the_first_cards_of_the_rows_are_baked_first(oven, monkeypatch):
-    oven.films, oven.cartoons = list(range(1, 101)), [3, 5]
-    libraries_are(monkeypatch, oven.area, {"cartoons": ["/films/cartoons/"]})
+    oven.films, oven.own = list(range(1, 101)), [3, 5]
+    libraries_are(monkeypatch, oven.area, state=oven.area.libraries.add("movies", "tags", "Kids", oven.area.libraries.sound({})))
+    monkeypatch.setattr(oven.area.xbmc, "getInfoLabel", lambda asked: {"Skin.String(home_place_1)": "own1", "Skin.String(home_place_2)": "movies"}.get(asked, ""))
     oven.home.flags.clear()
     monkeypatch.setattr(oven.area.continue_watching, "collect", lambda *_: [{"dbtype": "movie", "dbid": number, "art": {}} for number in (50, 40)])
     monkeypatch.setattr(oven.area.continue_watching, "row", dict)
@@ -221,11 +222,12 @@ def test_the_first_cards_of_the_rows_are_baked_first(oven, monkeypatch):
 
 
 @pytest.mark.parametrize("stored, first", [
-    ({}, [3, 5, 2, "show"]), ({"home_place_1": "shows", "home_place_5": "cartoons"}, ["show", 5, 2, 3]), ({"home_place_1": "movies_cartoons", "home_place_2": "none"}, [5, 3, 2, "show"]),
-    ({"home_place_1": "none", "home_place_2": "podcasts"}, ["show"]), ({"home_place_1": "own1", "home_place_2": "none"}, [4, "show"]), ({"home_place_1": "movies_own2", "home_place_2": "none"}, [5, 2, "show"])])
+    ({}, [5, 3, 2, "show"]), ({"home_place_1": "shows", "home_place_4": "none", "home_place_5": "own1", "home_place_6": "movies"}, ["show", 4, 5, 3, 2]),
+    ({"home_place_1": "movies_own1", "home_place_2": "none"}, [5, 4, 3, 2, "show"]),
+    ({"home_place_1": "none", "home_place_2": "podcasts"}, ["show"]), ({"home_place_1": "own1", "home_place_2": "none"}, [4, "show"]), ({"home_place_1": "movies_own2", "home_place_2": "none"}, [5, 3, 2, "show"])])
 def test_the_pictures_of_the_rows_come_in_the_order_of_the_places(home, monkeypatch, stored, first):  # noqa: F811
     """A row begins with its newest titles, and own2 is hidden."""
-    films = [{"movieid": 1, "tag": ["Late"]}, {"movieid": 2, "tag": []}, {"movieid": 3, "tag": ["Cartoons"]}, {"movieid": 4, "tag": ["Kids"]}, {"movieid": 5, "tag": []}]
+    films = [{"movieid": 1, "tag": ["Late"]}, {"movieid": 2, "tag": []}, {"movieid": 3, "tag": ["Fun"]}, {"movieid": 4, "tag": ["Kids"]}, {"movieid": 5, "tag": []}]
     area, libraries = home.area, home.area.libraries
     state = libraries.add("movies", "tags", "Late", libraries.add("movies", "tags", "Kids", libraries.sound({})))
     libraries_are(monkeypatch, area, state=libraries.set_hidden("own2", state, True))

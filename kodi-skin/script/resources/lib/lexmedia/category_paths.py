@@ -56,10 +56,6 @@ def has_prefix(parent, child):
     return child == parent or child.startswith(parent + "/")
 
 
-def overlaps(first, second):
-    return contains(first, second) or contains(second, first)
-
-
 def path_rule(operator, path):
     return {"field": "path", "operator": operator, "value": path}
 

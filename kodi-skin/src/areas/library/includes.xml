@@ -73,20 +73,16 @@
 		<value condition="$EXP[lm_lettered] + String.IsEqual(Container(60).ListItem.Label,[[letter]])">&amp;filter={"rules":$INFO[Window(home).Property(lm.letter.[[letter]])],"type":"$VAR[LM_LibraryKind]"}</value>
 		</repeat>
 	</variable>
-	<repeat lib,rule="('movies','{&quot;field&quot;:&quot;tag&quot;,&quot;operator&quot;:&quot;isnot&quot;,&quot;value&quot;:[&quot;Cartoons&quot;]}'),('cartoons','{&quot;field&quot;:&quot;tag&quot;,&quot;operator&quot;:&quot;is&quot;,&quot;value&quot;:[&quot;Cartoons&quot;]}'),('shows','{&quot;field&quot;:&quot;title&quot;,&quot;operator&quot;:&quot;isnot&quot;,&quot;value&quot;:[&quot;-&quot;]}')">
-	<variable name="LM_Scope_[[lib]]">
-		<value condition="!String.IsEmpty(Skin.String(rule_[[lib]]))">$INFO[Skin.String(rule_[[lib]])]</value>
-		<value>[[rule]]</value>
-	</variable>
-	</repeat>
 	<variable name="LM_LibraryKind">
 		<value condition="$EXP[lm_kind_shows]">tvshows</value>
 		<value>movies</value>
 	</variable>
 	<variable name="LM_LibraryScope">
+		<description>What the library holds. Filters may follow it, so one that holds everything has a rule too, which lets every title through.</description>
 		<repeat lib,name="LIBRARIES">
-		<value condition="$EXP[lm_lib_[[lib]]]">[[('$VAR[LM_Scope_%s]' if lib in BUILT_IN else '$INFO[Skin.String(rule_%s)]') % lib]]</value>
+		<value condition="$EXP[lm_lib_[[lib]]] + !String.IsEmpty(Skin.String(rule_[[lib]]))">$INFO[Skin.String(rule_[[lib]])]</value>
 		</repeat>
+		<value>{"field":"title","operator":"isnot","value":["-"]}</value>
 	</variable>
 	<variable name="LM_LibraryFilter">
 		<repeat lib,name="LIBRARIES">
@@ -107,12 +103,10 @@
 		<value>videodb://$VAR[LM_LibraryKind]/titles/?xsp={"rules":{"and":[$VAR[LM_LibraryScope]$VAR[LM_LibraryFilter]]},"type":"$VAR[LM_LibraryKind]"}$VAR[LM_LetterFilter]</value>
 	</variable>
 	<variable name="LM_ResumeTitle">
-		<value condition="$EXP[lm_lib_cartoons]">$LOCALIZE[31261]</value>
 		<value condition="$EXP[lm_kind_shows]">$LOCALIZE[31262]</value>
 		<value>$LOCALIZE[31260]</value>
 	</variable>
 	<variable name="LM_NewTitle">
-		<value condition="$EXP[lm_lib_cartoons]">$LOCALIZE[31953]</value>
 		<value condition="$EXP[lm_kind_shows]">$LOCALIZE[31955]</value>
 		<value>$LOCALIZE[31954]</value>
 	</variable>
@@ -933,7 +927,7 @@
 	<expression name="lm_has_cast">!String.IsEmpty(Window(home).Property(lm.p.cast))</expression>
 	<expression name="lm_has_set">!String.IsEmpty(Window(home).Property(lm.p.set)) + Integer.IsGreater(Container(875).NumItems,0)</expression>
 	<expression name="lm_page_failed">!String.IsEmpty(Window(home).Property(lm.p.failed))</expression>
-	<expression name="lm_all_hidden">!String.IsEmpty(Skin.String(rule_movies))[[''.join(' + !$EXP[lm_videos_at_%d]' % place for place in FIRST_VIDEOS)]]</expression>
+	<expression name="lm_all_hidden">!String.IsEmpty(Skin.String(entry_1))[[''.join(' + !$EXP[lm_videos_at_%d]' % place for place in FIRST_VIDEOS)]]</expression>
 	<expression name="lm_no_seasons">$EXP[lm_page_show] + String.IsEqual(Window(home).Property(lm.p.empty),seasons)</expression>
 	<expression name="lm_no_episodes">$EXP[lm_page_show] + !String.IsEmpty(Window(home).Property(lm.p.loaded)) + !Container(860).IsUpdating + !Integer.IsGreater(Container(860).NumItems,0)</expression>
 	<variable name="LM_NothingText">

@@ -5,18 +5,18 @@ from . import category_paths, music, order
 from .text import in_address
 
 SLOTS = tuple(f"own{number}" for number in range(1, 9))
-KINDS = {"cartoons": "movies", "movies": "movies", "music": "music", "radio": "radio", "shows": "shows"}
+KINDS = {name: name for name in ("movies", "music", "radio", "shows")}
 JOINED = "libraries"  # the entry that stands in the side menu for all libraries
 USUAL = (JOINED, *KINDS, "live_tv", "favourites", "search", "files")
 ENTRIES, VISIBLE = len(USUAL) + len(SLOTS), len(KINDS) + len(SLOTS)  # how many places the side menu has, and how many the libraries where they stand alone
-ICONS = {JOINED: "VideoLibrary", "cartoons": "Movie", "movies": "Movie", "music": "MusicNote", "radio": "Radio", "shows": "Tv", "live_tv": "LiveTv", "favourites": "Star",
+ICONS = {JOINED: "VideoLibrary", "movies": "Movie", "music": "MusicNote", "radio": "Radio", "shows": "Tv", "live_tv": "LiveTv", "favourites": "Star",
          "search": "Search", "files": "Folder"}
-HIDES = {"cartoons": "hide_cartoons", "movies": "hide_movies", "music": "hide_music", "radio": "hide_radio", "shows": "hide_series"}
+HIDES = {"movies": "hide_movies", "music": "hide_music", "radio": "hide_radio", "shows": "hide_series"}
 SWITCHES = (*HIDES.values(), "no_menu_libraries", "menu_favourites", "no_menu_live_tv")
 WITH_RULES = ("movies", "shows")
-CARTOON_TAG = "Cartoons"
-# Controls of the page Manage libraries: the first library, "Add library", the first row of the form, its list of tags or folders, what has the focus until that is written.
-ROW, ADD, FORM, TICKS, WAITS = 5401, 5414, 6011, 5460, 5461
+# Controls of the page Manage libraries: the first library, the first row of the form, its list of tags or folders, what has the focus until that is written, "Add library".
+ROW, FORM, TICKS, WAITS = 5401, 6011, 5460, 5461
+ADD = ROW + VISIBLE
 
 
 def sound_values(by, values):
@@ -76,11 +76,7 @@ def from_settings(digits, on, state=None):
     """The state that the settings of the skin mean: the four digits of library_order and those of SWITCHES that are on. What they know nothing of stays as it is
     in `state`."""
     state = state or sound({})
-    stood = [name for name in state["order"] if name in KINDS]
-    wanted = [name for word in order.read(digits) for name in {"movies": ("cartoons", "movies"), "series": ("shows",)}.get(word, (word,))]
-    if [name for name in stood if name != "cartoons"] == [name for name in wanted if name != "cartoons"]:
-        wanted = stood
-    places = iter(wanted)
+    places = iter("shows" if name == "series" else name for name in order.read(digits))
     out = {JOINED: "no_menu_libraries" not in on, "favourites": "menu_favourites" not in on, "live_tv": "no_menu_live_tv" in on}
     return sound({**state, "order": [next(places) if entry in KINDS else entry for entry in state["order"]],
                   "hidden": [*(name for name, flag in HIDES.items() if flag in on), *(name for name in state["hidden"] if name not in HIDES)],
@@ -223,41 +219,14 @@ def outside(one):
     return [tags("isnot", one)] if one["by"] == "tags" else category_paths.excluded(one["values"])
 
 
-def tag_rule(name):
-    return {"field": "tag", "operator": "is" if name == "cartoons" else "isnot", "value": CARTOON_TAG}
-
-
-def built_in(name, folders):
-    """What Movies, Cartoons or Shows holds of what is in no own library."""
-    movies, cartoons, shows = (category_paths.roots(folders.get(one, [])) for one in ("movies", "cartoons", "shows"))
-    if name == "shows":
-        return category_paths.included(shows)
-    if name == "movies":
-        if movies:
-            conflicting = [cartoon for cartoon in cartoons if any(category_paths.overlaps(movie, cartoon) for movie in movies)]
-            return category_paths.group("and", [category_paths.included(movies), *category_paths.excluded(conflicting)])
-        return category_paths.group("and", category_paths.excluded(cartoons)) if cartoons else tag_rule(name)
-    if cartoons:
-        return category_paths.included(cartoons)
-    return category_paths.group("and", [tag_rule(name), *category_paths.excluded(movies)])
-
-
-def outside_cartoons(folders):
-    cartoons, movies = (category_paths.roots(folders.get(name, [])) for name in ("cartoons", "movies"))
-    return category_paths.excluded(cartoons) if cartoons else [category_paths.group("or", [tag_rule("movies"), *([category_paths.included(movies)] if movies else [])])]
-
-
 def rules(name, state, folders):
     """What a library holds, {} for everything of its kind. folders: those chosen for the built-in ones. A title in an own library is not in Movies or Shows, and one
     in a hidden library is in no visible one."""
     own = state["own"]
-    held = inside(own[name]) if name in own else built_in(name, folders) if kind(name, state) in WITH_RULES else {}
+    held = inside(own[name]) if name in own else category_paths.included(category_paths.roots(folders.get(name, []))) if name in WITH_RULES else {}
     apart = [one for slot, one in own.items() if slot != name and one["kind"] == kind(name, state)
              and (name in WITH_RULES or slot in state["hidden"] and name not in state["hidden"])]
-    without = [rule for one in apart for rule in outside(one)]
-    if "cartoons" in state["hidden"] and kind(name, state) == "movies" and name in own and name not in state["hidden"]:
-        without += outside_cartoons(folders)
-    return category_paths.group("and", [*([held] if held else []), *without])
+    return category_paths.group("and", [*([held] if held else []), *(rule for one in apart for rule in outside(one))])
 
 
 def holdings(state):
@@ -292,4 +261,4 @@ def printed(state, folders):
     return {**places_of("entry", ENTRIES, menu(state), state), **places_of("lib", VISIBLE, visible(state), state),
             **{f"kind_{slot}": kind(slot, state) for slot in SLOTS}, **{f"by_{slot}": own[slot]["by"] if slot in own else "" for slot in SLOTS}, **{f"name_{slot}": name_of(slot, state) if slot in own else "" for slot in SLOTS},
             **{f"rule_{name}": in_address(category_paths.as_xsp(rules(name, state, folders))) if kind(name, state) else ""
-               for name in ("movies", "cartoons", "shows", *SLOTS)}}
+               for name in (*WITH_RULES, *SLOTS)}}

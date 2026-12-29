@@ -92,9 +92,9 @@ def apply_filters(name, chosen):
     replace_contents(filters_file(), json.dumps({other: found for other, found in kept.items() if library.count(found)}, ensure_ascii=False).encode())
 
 
-def kept_filters():
+def kept_filters(*names):
     try:
-        return library.saved_filters(filters_file().read_text(encoding="utf-8"))
+        return library.saved_filters(filters_file().read_text(encoding="utf-8"), names or library.LIBRARIES)
     except (OSError, ValueError):
         return {}
 
@@ -1149,7 +1149,7 @@ def page_forget(owner):
 
 def forget(slot):
     """What the viewer had set in an own library goes with it, or the next one in its place would begin with that."""
-    for name in ("sort", "order", "view", "grouping", "tab"):
+    for name in library.KEPT:
         if skin_string(f"{name}_{slot}"):
             xbmc.executebuiltin(f"Skin.Reset({name}_{slot})")
     if place("tab.owner") == slot:

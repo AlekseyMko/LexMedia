@@ -76,7 +76,7 @@ If you also want to remove the update source, go to **My add-ons > Add-on reposi
 
 ### Set up your library
 
-Add your video and music sources in Kodi and scan them. The optional Cartoons library uses the Kodi movie tag `Cartoons`. Under **Settings > Manage libraries**, hide the ones you don't use or make up to eight of your own from Kodi tags or folders. To play or shuffle a folder, make sure Kodi can read it.
+Add your video and music sources in Kodi and scan them. Under **Settings > Manage libraries**, hide the libraries you don't use or make up to eight of your own from Kodi tags or folders, for example one for cartoons. To play or shuffle a folder, make sure Kodi can read it.
 
 ## A closer look
 

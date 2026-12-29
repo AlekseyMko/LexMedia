@@ -15,7 +15,7 @@ TEXTS = {**home_places.NAMES, "libraries": 31941, "live_tv": 31942, "favourites"
 FIXED = {"9001": "home", "9002": "playing", "9006": "settings", "9010": "power"}
 MUSIC = ("Player.HasAudio", "Player.HasMedia", "Integer.IsGreater(Playlist.Length(music),0)")
 HERE = "Window.Property(xmlfile)"  # the walk leaves this name as it is
-VIDEO = {"cartoons", "movies", "shows", *libraries.SLOTS}
+VIDEO = {"movies","shows", *libraries.SLOTS}
 
 
 def with_own(state, *made):
@@ -95,7 +95,7 @@ def test_up_and_down_lead_to_the_neighbour(skin_built, state, plays):
 def test_ok_opens_each_kind_of_entry_in_its_own_way(skin_built, window, file):
     state, here = {**full(), "no_menu": []}, window == "1140"
     for shown in (state, {**state, "no_menu": ["libraries"]}):
-        menu = Menu(skin_built, shown, file, window, library="cartoons")
+        menu = Menu(skin_built, shown, file, window, library="own1")
         for entry in libraries.menu(shown):
             wanted = {"libraries": [] if here else ["ActivateWindow(1140)"], "music": ["ActivateWindow(Music,plugin://script.lexmedia/albums,return)"], "radio": ["NotifyAll(script.lexmedia,radio)"],
                       "live_tv": ["NotifyAll(script.lexmedia,live_tv)"], "favourites": ["ActivateWindow(favouritesbrowser)"], "search": ["ActivateWindow(1107)"], "files": ["NotifyAll(script.lexmedia,files)"]}
@@ -167,7 +167,7 @@ def test_the_menu_opens_on_the_entry_it_was_left_from_wherever_that_stands_now(s
 
 def test_ten_rows_stand_in_the_middle_and_more_go_on_under_a_fade(skin_built):
     entries = libraries.menu(full())
-    assert len(entries) == 17
+    assert len(entries) == 16
     for many in range(len(entries) + 1):
         state = {**full(), "no_menu": ["libraries", *entries[many:]]}
         for plays in ((), MUSIC):
@@ -240,7 +240,7 @@ def test_a_profile_that_never_had_the_strings_begins_with_the_usual_list(skin_bu
     state = libraries.from_settings("", ())
     lists = {name: text for name, text in libraries.printed(state, {}).items() if text}
     rows = {name: text for name, text in home_places.printed(state, {}, lambda _: "").items() if text}
-    assert [name for name in rows if name.endswith("_kind")] == [f"row_{place}_kind" for place in range(1, 6)]
+    assert [name for name in rows if name.endswith("_kind")] == [f"row_{place}_kind" for place in range(1, 5)]
     assert started(skin_built, **order) == {**lists, **rows}
     assert started(skin_built, **lists, **rows, **order) == {}
     for place in range(1, home_places.COUNT + 1):

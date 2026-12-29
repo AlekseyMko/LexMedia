@@ -37,11 +37,11 @@ def tags_of(kind):
 
 
 def folder_rows(kind, values, state, folders):
-    """The folders of Kodi's sources and those of the library. One that a built-in library was made of says so: it leaves that one."""
+    """The folders of Kodi's sources and those of the library. One that the built-in library was made of says so: it leaves that one."""
     say, rows = texts(), []
     for path, name in library_folders.named(kodi.call("Files.GetSources", {"media": FOLDER}).get("sources", []), values).items():
-        holder = next((other for other in libraries.KINDS if libraries.KINDS[other] == kind and any(category_paths.contains(root, path) for root in folders.get(other, []))), "")
-        rows.append({"name": name, "value": path, "detail": say["taken"].format(library_list.called(holder, state)) if holder else ""})
+        taken = any(category_paths.contains(root, path) for root in folders.get(kind, []))
+        rows.append({"name": name, "value": path, "detail": say["taken"].format(library_list.called(kind, state)) if taken else ""})
     return [*rows, {"name": say["other"]}]
 
 

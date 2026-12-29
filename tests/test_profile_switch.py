@@ -194,8 +194,8 @@ def test_a_filter_is_kept_beside_those_of_its_own_profile(kodi, helper):
     helper.serves().library.apply_filters("movies", FILMS)
     kodi.loads("boris")
     kodi.keeps("filters.json", {"shows": SHOWS})
-    helper.serves().library.apply_filters("cartoons", {"unwatched": "yes"})
-    assert kodi.filters() == {"shows": SHOWS, "cartoons": {"unwatched": "yes"}}
+    helper.serves().library.apply_filters("own1", {"unwatched": "yes"})
+    assert kodi.filters() == {"shows": SHOWS, "own1": {"unwatched": "yes"}}
     kodi.loads("anna")
     assert kodi.filters() == {"movies": FILMS}
 
@@ -204,8 +204,8 @@ def test_a_filter_chosen_before_the_service_is_there_does_not_bring_those_of_the
     helper.serves().library.apply_filters("movies", FILMS)
     kodi.loads("boris")
     kodi.keeps("filters.json", {"shows": SHOWS})
-    helper.loaded().library.apply_filters("cartoons", {"unwatched": "yes"})
-    assert kodi.filters() == {"shows": SHOWS, "cartoons": {"unwatched": "yes"}}
+    helper.loaded().library.apply_filters("own1", {"unwatched": "yes"})
+    assert kodi.filters() == {"shows": SHOWS, "own1": {"unwatched": "yes"}}
 
 
 @pytest.mark.parametrize("broken", [b"{", b"\xff\xfe"])
@@ -305,4 +305,4 @@ def test_the_sections_of_a_fresh_install_are_laid_down_before_the_skin_is_loaded
         file.parent.mkdir(parents=True)
         file.write_text("<settings/>")
     helper.serves()
-    assert (file.exists() and "movies_cartoons" in file.read_text()) == lays
+    assert (file.exists() and '<setting id="home_place_2" type="string">shows</setting>' in file.read_text()) == lays

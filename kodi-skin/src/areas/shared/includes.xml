@@ -553,7 +553,7 @@
 	<include name="LM_OpensLibrary">
 		<description>Opens the library that a string of the skin names, while when holds.</description>
 		<definition>
-			<set name="video" value="'[$PARAM[when]] + [String.StartsWith(Skin.String($PARAM[library]),own) | ' + names('$PARAM[library]', 'cartoons', 'movies', 'shows') + ']'"/>
+			<set name="video" value="'[$PARAM[when]] + [String.StartsWith(Skin.String($PARAM[library]),own) | ' + names('$PARAM[library]', 'movies', 'shows') + ']'"/>
 			<onclick condition="[[video]]">Skin.SetString(library,$INFO[Skin.String($PARAM[library])])</onclick>
 			<onclick condition="[[video]] + !Window.IsActive(1140)">ActivateWindow(1140)</onclick>
 			<onclick condition="[[video]] + Window.IsActive(1140)">LexMedia(opened)</onclick>

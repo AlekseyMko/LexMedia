@@ -19,11 +19,15 @@ def area(monkeypatch):
     return module
 
 
-def test_cartoon_partition_and_other_filters_are_combined():
-    for name, operator in (("movies", "isnot"), ("cartoons", "is")):
-        method, params, key = library.question(name, ["file"], library.libraries.sound({}), {}, {"year": ["2020"]})
+def kids():
+    return library.libraries.add("movies", "tags", "Kids", library.libraries.sound({}))
+
+
+def test_the_rule_of_a_library_and_other_filters_are_combined():
+    for name, operator in (("movies", "isnot"), ("own1", "is")):
+        method, params, key = library.question(name, ["file"], kids(), {}, {"year": ["2020"]})
         assert method == "VideoLibrary.GetMovies" and key == "movies"
-        assert params["filter"] == {"and": [{"field": "tag", "operator": operator, "value": "Cartoons"},
+        assert params["filter"] == {"and": [{"field": "tag", "operator": operator, "value": ["Kids"]},
                                              {"field": "year", "operator": "is", "value": ["2020"]}]}
 
 
@@ -42,8 +46,9 @@ def test_sources_are_discovered_and_restricted_to_indexed_library_media(area, mo
             return {"episodes": [{"file": "D:\\Videos\\Show\\S01E01.mkv", "tvshowid": 1, "showtitle": "Show", "season": 1, "episode": 1}]}
 
     monkeypatch.setattr(area.kodi, "call", call)
+    libraries_are(monkeypatch, area, state=kids())
     assert [entry["label"] for entry in area.video_sources(area.folder_index(area.source_paths("movies")))] == ["NAS"]
-    assert not area.video_sources(area.folder_index(area.source_paths("cartoons")))
+    assert not area.video_sources(area.folder_index(area.source_paths("own1")))
     assert [entry["label"] for entry in area.video_sources(area.folder_index(area.source_paths("shows")))] == ["USB"]
     assert ("VideoLibrary.GetEpisodes", {"properties": ["file"]}) in calls
     assert area.scoped_folder([{"file": "smb://nas/share/film.mkv"}, {"file": "smb://nas/share/cartoon.mkv"}],
@@ -128,10 +133,3 @@ def test_video_library_events_invalidate_without_rebuilding(music_area, monkeypa
     assert player.calls == calls
     listener.onCleanFinished("music")
     assert len(invalidated) == 4
-
-
-def test_films_and_cartoons_have_distinct_tag_filters_before_the_helper_has_said_a_rule(skin_built):
-    from xml.etree import ElementTree as ET
-    root = ET.parse(skin_built / "xml/Includes_LexMedia_Library.xml").getroot()
-    for name, operator in (("movies", "isnot"), ("cartoons", "is")):
-        assert json.loads(root.find(f"variable[@name='LM_Scope_{name}']/value[last()]").text) == {"field": "tag", "operator": operator, "value": ["Cartoons"]}

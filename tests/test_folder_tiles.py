@@ -428,10 +428,10 @@ def test_a_step_between_the_pages_has_no_menu(opened, monkeypatch):
 
 def test_the_folders_chosen_for_a_library_hold(opened, monkeypatch):
     kodi = opened(shows=[show(1, 1, 0), show(2, 1, 0)], sources=[("/tv/", "TV")], episodes=[episode(1, 1, "/tv/a/1.mkv"), episode(2, 2, "/tv/b/1.mkv")])
-    libraries_are(monkeypatch, kodi.module, {"shows": ["/tv/a/"], "cartoons": ["/kids/"]})
+    libraries_are(monkeypatch, kodi.module, {"shows": ["/tv/a/"], "movies": ["/kids/"]})
     kodi.skin["library"] = "shows"
     assert kodi.names() == ["Show 1"]
-    kodi.module.PAGES["folders"]({"library": "cartoons"})
+    kodi.module.PAGES["folders"]({"library": "movies"})
     assert next(params["filter"] for method, params in kodi.asked if method.endswith("GetMovies")) == {"field": "path", "operator": "startswith", "value": "/kids/"}
 
 
@@ -508,10 +508,10 @@ def test_a_library_that_came_another_way_forgets_the_place(tab):
 def test_the_old_view_of_folders_becomes_the_tab_with_the_tree_once(two_levels, monkeypatch, library, owner):
     trees, kodi = [], two_levels
     monkeypatch.setattr(kodi.module, "show_tree", lambda keep="": trees.append(keep))
-    kodi.skin = {name: value for name, value in {"library": library, "grouping_movies": "folders", "grouping_shows": "folders", "grouping_cartoons": "x", "tab_shows": "genres"}.items() if value}
+    kodi.skin = {name: value for name, value in {"library": library, "grouping_movies": "folders", "grouping_shows": "folders", "grouping_own1": "x", "tab_shows": "genres"}.items() if value}
     kodi.props["tab.owner"] = owner
     kodi.module.COMMANDS["tab_sync"]()
-    assert kodi.skin == {**({"library": library} if library else {}), "library_tab": "folders", "tab_movies": "folders", "tab_shows": "folders", "grouping_cartoons": "x"}
+    assert kodi.skin == {**({"library": library} if library else {}), "library_tab": "folders", "tab_movies": "folders", "tab_shows": "folders", "grouping_own1": "x"}
     assert kodi.flags == {"folder_tree"} and trees == ["keep"]
     kodi.module.COMMANDS["folder_view"]("tiles")
     kodi.module.COMMANDS["tab"]("genres")

@@ -30,8 +30,6 @@
 		<description>A built-in library is named here, so the title follows the language. row_*_title has the names of the own ones when these name the section.</description>
 		<value condition="String.IsEqual([[row_string(row, 'library')]],movies)">$LOCALIZE[31954]</value>
 		<value condition="String.IsEqual([[row_string(row, 'library')]],shows)">$LOCALIZE[31955]</value>
-		<value condition="String.IsEmpty([[row_string(row, 'title')]])">$LOCALIZE[31953]</value>
-		<value condition="String.IsEqual([[row_string(row, 'library')]],cartoons)">$LOCALIZE[31951]$INFO[[[row_string(row, 'title')]],$COMMA ]</value>
 		<value>$INFO[[[row_string(row, 'title')]]]</value>
 	</variable>
 	<variable name="LM_RowPath_[[row]]">

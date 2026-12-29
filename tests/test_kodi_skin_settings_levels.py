@@ -494,7 +494,7 @@ def helper(monkeypatch):
 
 @pytest.mark.parametrize(("command", "given", "wanted"), [
     ("library_shown", ["movies"], {"hidden": ["movies"]}), ("library_shown", ["radio"], {"hidden": []}), ("in_menu", ["favourites"], {"no_menu": ["libraries"]}), ("in_menu", ["libraries"], {"no_menu": ["favourites"]}),
-    ("out_of_menu", ["live_tv"], {"no_menu": ["libraries", "live_tv", "favourites"]}), ("library_move", ["1", "1"], {"order": "3142"}), ("library_move", ["4", "-1"], {"order": "1324"}), ("library_move", ["0", "-1"], {})])
+    ("out_of_menu", ["live_tv"], {"no_menu": ["libraries", "live_tv", "favourites"]}), ("library_move", ["0", "1"], {"order": "3142"}), ("library_move", ["3", "-1"], {"order": "1324"}), ("library_move", ["0", "-1"], {})])
 def test_the_switches_and_arrows_of_the_libraries_change_the_list(helper, monkeypatch, command, given, wanted):
     """The values come as texts. Twice out of the menu is out of the menu."""
     from lexmedia import libraries

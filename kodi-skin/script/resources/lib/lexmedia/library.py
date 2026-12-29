@@ -6,7 +6,8 @@ from urllib.parse import quote
 from . import category_paths, libraries
 from .text import without_prefix
 
-LIBRARIES = ("movies", "cartoons", "shows", *libraries.SLOTS)  # those of videos, also when an own one is not there
+LIBRARIES = (*libraries.WITH_RULES, *libraries.SLOTS)  # those of videos, also when an own one is not there
+KEPT = ("sort", "order", "view", "grouping", "tab")  # what the skin remembers of each library, in a string of its own
 METHODS = {"movies": ("VideoLibrary.GetMovies", "movies"), "shows": ("VideoLibrary.GetTVShows", "tvshows")}
 CHOICES = {"genre": "genre", "year": "year", "mpaa": "mpaarating", "tag": "tag"}
 WATCHED = ("", "yes", "no")
@@ -21,13 +22,13 @@ def tab_for(saved):
     return saved if saved in TABS else ""
 
 
-def saved_filters(text):
-    """The filters kept for every library; broken or missing text keeps none."""
+def saved_filters(text, names=LIBRARIES):
+    """The filters kept for these libraries; broken or missing text keeps none."""
     try:
         found = json.loads(text)
     except ValueError:
         return {}
-    return {name: chosen for name, chosen in found.items() if name in LIBRARIES and isinstance(chosen, dict)} if isinstance(found, dict) else {}
+    return {name: chosen for name, chosen in found.items() if name in names and isinstance(chosen, dict)} if isinstance(found, dict) else {}
 ACCENTS = (0x91293D, 0x494616, 0x4C561B, 0x883E7D, 0x8B6122, 0x8B4D43, 0x23533C, 0x33486E, 0x846E49, 0x2B717E,
            0x347431, 0x51284C, 0x37397A, 0x7A281A, 0x3B8265, 0x892959, 0x673E8B, 0x57222B, 0x704A23, 0x884624)
 

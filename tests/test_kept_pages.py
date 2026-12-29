@@ -39,7 +39,7 @@ def test_the_last_back_and_the_entry_of_the_section_itself_forget_only_theirs(pa
     assert kept(pages) == set()
 
 
-@pytest.mark.parametrize("owner", ["cartoons", "own3"])
+@pytest.mark.parametrize("owner", ["shows", "own3"])
 def test_a_kept_page_comes_back_in_its_own_library(pages, left_on, owner):  # noqa: F811
     left_on(owner)
     left_on("movies")

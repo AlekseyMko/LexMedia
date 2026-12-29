@@ -8,19 +8,15 @@ from lexmedia import category_paths, continue_watching, libraries, library
 USUAL = libraries.sound({})
 
 
-def home(file, tags=(), *, selections):
+def made_of(*folders):
+    """The list with an own library of films made of these folders."""
+    return libraries.set_values("own1", libraries.add("movies", "folders", folders[0], USUAL), [*folders])
+
+
+def home(file, tags=(), *, selections, state=USUAL):
     """The libraries of films that Kodi finds a film in."""
     film = {"movieid": 1, "file": file, "tag": [*tags]}
-    return [name for name in ("movies", "cartoons") if library.items(FakeKodi([film]).call, name, [], USUAL, selections)]
-
-
-@pytest.mark.parametrize("name, expected", [
-    ("movies", {"field": "tag", "operator": "isnot", "value": "Cartoons"}),
-    ("cartoons", {"field": "tag", "operator": "is", "value": "Cartoons"}),
-    ("shows", {}),
-])
-def test_unset_categories_preserve_tag_filters(name, expected):
-    assert libraries.built_in(name, {}) == expected
+    return [name for name in ("movies", "own1") if library.items(FakeKodi([film]).call, name, [], state, selections)]
 
 
 def outside(root):
@@ -29,71 +25,46 @@ def outside(root):
 
 
 def test_native_exclusion_is_anchored_to_the_root():
-    selection = {"cartoons": ["/Kids/"]}
-    assert home("/Archive/Kids/movie.mkv", selections=selection) == ["movies"]
-    assert libraries.built_in("movies", selection) == outside("/Kids/")
+    kids = made_of("/Kids/")
+    assert home("/Archive/Kids/movie.mkv", selections={}, state=kids) == ["movies"]
+    assert libraries.rules("movies", kids, {}) == outside("/Kids/")
 
 
-def test_unset_categories_preserve_tag_classification():
-    assert home("/media/Cartoons/untagged.mkv", selections={}) == ["movies"]
-    assert home("/media/Films/tagged.mkv", ["CARTOONS", "Favourite"], selections={}) == ["cartoons"]
+def test_multiple_explicit_roots_exclude_other_folders():
+    selections, state = {"movies": ["/media/Films", "/usb/Movies/"]}, made_of("/media/Cartoons/", "smb://nas/share/Animation")
+    assert home("/media/Films/Film.mkv", ["Cartoons"], selections=selections, state=state) == ["movies"]
+    assert home("/usb/Movies/Film.mkv", selections=selections, state=state) == ["movies"]
+    assert home("/media/Cartoons/Film.mkv", selections=selections, state=state) == ["own1"]
+    assert home("smb://nas/share/Animation/Film.mkv", selections=selections, state=state) == ["own1"]
+    assert home("/media/Films2/Film.mkv", selections=selections, state=state) == []
+    assert home("smb://nas/share/Animation2/Film.mkv", ["Cartoons"], selections=selections, state=state) == []
 
 
-def test_multiple_explicit_roots_override_tags_and_exclude_other_folders():
-    selections = {"movies": ["/media/Films", "/usb/Movies/"],
-                  "cartoons": ["/media/Cartoons/", "smb://nas/share/Animation"]}
-    assert home("/media/Films/Film.mkv", ["Cartoons"], selections=selections) == ["movies"]
-    assert home("/usb/Movies/Film.mkv", selections=selections) == ["movies"]
-    assert home("/media/Cartoons/Film.mkv", selections=selections) == ["cartoons"]
-    assert home("smb://nas/share/Animation/Film.mkv", selections=selections) == ["cartoons"]
-    assert home("/media/Films2/Film.mkv", selections=selections) == []
-    assert home("smb://nas/share/Animation2/Film.mkv", ["Cartoons"], selections=selections) == []
-
-
-def test_cartoons_selection_defaults_movies_to_other_folders():
-    selections = {"cartoons": ["/media/Cartoons"]}
-    assert home("/media/Cartoons/Film.mkv", selections=selections) == ["cartoons"]
-    assert home("/media/Cartoons2/Film.mkv", ["Cartoons"], selections=selections) == ["movies"]
-    assert home("/media/Films/Film.mkv", selections=selections) == ["movies"]
-
-
-def test_movies_selection_retains_cartoon_tag_fallback_outside_movie_roots():
-    selections = {"movies": ["/media/Films"]}
-    assert home("/media/Films/Film.mkv", ["Cartoons"], selections=selections) == ["movies"]
-    assert home("/media/Cartoons/Film.mkv", ["Cartoons"], selections=selections) == ["cartoons"]
-    assert home("/media/Other/Film.mkv", selections=selections) == []
-
-
-def test_unset_movies_excludes_every_explicit_cartoon_root():
-    selections = {"cartoons": ["/media/Cartoons", "/usb/Cartoons/"]}
-    assert libraries.built_in("movies", selections) == {"and": [
+def test_without_folders_movies_are_left_with_all_other_folders():
+    state = made_of("/media/Cartoons", "/usb/Cartoons/")
+    assert home("/media/Cartoons/Film.mkv", selections={}, state=state) == ["own1"]
+    assert home("/media/Cartoons2/Film.mkv", ["Cartoons"], selections={}, state=state) == ["movies"]
+    assert home("/media/Films/Film.mkv", selections={}, state=state) == ["movies"]
+    assert libraries.rules("movies", state, {}) == {"and": [
         outside("/media/Cartoons/"),
         outside("/usb/Cartoons/"),
     ]}
 
 
-def test_unset_cartoons_requires_tag_and_excludes_explicit_movie_roots():
-    selections = {"movies": ["/media/Films", "/usb/Movies/"]}
-    assert libraries.built_in("cartoons", selections) == {"and": [
-        {"field": "tag", "operator": "is", "value": "Cartoons"},
-        outside("/media/Films/"),
-        outside("/usb/Movies/"),
-    ]}
-
-
-def test_explicit_cartoons_take_nested_paths_from_movies():
-    selections = {"movies": ["/media/Video"], "cartoons": ["/media/Video/Animation", "/media/Other"]}
-    assert home("/media/Video/Animation/Film.mkv", selections=selections) == ["cartoons"]
-    assert home("/media/Video/Animation2/Film.mkv", selections=selections) == ["movies"]
-    assert libraries.built_in("movies", selections) == {"and": [
+def test_an_own_library_takes_nested_paths_from_movies():
+    selections, state = {"movies": ["/media/Video"]}, made_of("/media/Video/Animation", "/media/Other")
+    assert home("/media/Video/Animation/Film.mkv", selections=selections, state=state) == ["own1"]
+    assert home("/media/Video/Animation2/Film.mkv", selections=selections, state=state) == ["movies"]
+    assert libraries.rules("movies", state, selections) == {"and": [
         {"field": "path", "operator": "startswith", "value": "/media/Video/"},
         outside("/media/Video/Animation/"),
+        outside("/media/Other/"),
     ]}
 
 
 def test_windows_multipath_and_stacked_paths_use_native_roots():
     selections = {"movies": ["multipath://smb%3a%2f%2fnas%2fshare%2f/D%3a%5cVideos%5c/"]}
-    assert libraries.built_in("movies", selections) == {"or": [
+    assert libraries.rules("movies", USUAL, selections) == {"or": [
         {"field": "path", "operator": "startswith", "value": "smb://nas/share/"},
         {"field": "path", "operator": "startswith", "value": "D:\\Videos\\"},
     ]}
@@ -102,10 +73,10 @@ def test_windows_multipath_and_stacked_paths_use_native_roots():
     assert home("smb://nas/share2/Part1.mkv", selections=selections) == []
 
 
-@pytest.mark.parametrize("name", ["movies", "cartoons", "shows"])
+@pytest.mark.parametrize("name", ["movies", "shows"])
 def test_explicit_category_filters_match_either_root_with_directory_boundary(name):
     selections = {name: ["/media/First", "smb://nas/share/Second/"]}
-    assert libraries.built_in(name, selections) == {"or": [
+    assert libraries.rules(name, USUAL, selections) == {"or": [
         {"field": "path", "operator": "startswith", "value": "/media/First/"},
         {"field": "path", "operator": "startswith", "value": "smb://nas/share/Second/"},
     ]}
@@ -142,7 +113,7 @@ def test_continue_watching_filters_movies_and_shows_before_limit():
                  "lastplayed": "2026-01-01", "resume": begun} for n in (1, 2)]
     episodes.append({**episodes[1], "episodeid": 3, "file": "/other/episode.mkv"})
     kodi = FakeKodi(movies, shows, episodes)
-    selections = {"movies": ["/movies"], "cartoons": ["/cartoons"], "shows": ["/shows/2"]}
+    selections = {"movies": ["/movies"], "shows": ["/shows/2"]}
     assert [entry["dbid"] for entry in continue_watching.collect(kodi.call, USUAL, selections)] == [26, 2]
     assert [entry["dbid"] for entry in continue_watching.collect(kodi.call, libraries.set_hidden("movies", USUAL, True), selections)] == [2]
 

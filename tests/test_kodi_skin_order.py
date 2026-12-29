@@ -33,7 +33,7 @@ def test_refresh_and_the_dots_of_home_are_no_chips():
 
 
 def test_every_library_and_entry_has_an_icon():
-    assert {name: libraries.ICONS[name] for name in libraries.KINDS} == {"movies": "Movie", "cartoons": "Movie", "shows": "Tv", "music": "MusicNote", "radio": "Radio"}
+    assert {name: libraries.ICONS[name] for name in libraries.KINDS} == {"movies": "Movie", "shows": "Tv", "music": "MusicNote", "radio": "Radio"}
     for name in ("Podcasts", *libraries.ICONS.values()):
         assert name in assemble.icons()
 

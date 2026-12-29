@@ -7,7 +7,7 @@ from threading import Lock
 import xbmc
 import xbmcvfs
 
-from . import home_places, kodi, languages, libraries, library_folders, profile_marks
+from . import cartoons, home_places, kodi, languages, libraries, library_folders, profile_marks, titles
 from .profile_files import file_contents, replace_contents
 from .text import as_json, quoted
 from .translations import HELPER
@@ -52,24 +52,40 @@ def is_whole():
     return True
 
 
-def settings():
-    """The order and the switches an older version kept, from the file: after a change of the profile Kodi starts the service before it has loaded the settings of the new
-    one, and tells those of the profile before. It writes the file half a second after a change and empties it for that, so one that is not whole is looked at again."""
+def made():
+    """(the list for a profile without one, what the strings of the skin are to say besides). The settings an older version kept come from the file: after a change of the
+    profile Kodi starts the service before it has loaded those of the new one, and tells those of the profile before. It writes the file half a second after a change and
+    empties it for that, so one that is not whole is looked at again. A new installation has no such file, and a broken list was made once before. Cartoons are in use
+    by their folders or by one film; an error of Kodi says nothing of the films, so it counts as one."""
     kodi.wait_for(is_whole)
     said = kept_settings()
-    return said.get("library_order") or "", [name for name in libraries.SWITCHES if said.get(name) == "true"]
+    state = libraries.from_settings(said.get("library_order") or "", [name for name in libraries.SWITCHES if said.get(name) == "true"])
+    if stored().exists() or not skin_settings().exists():
+        return state, {}
+    folders = library_folders.load()
+    asked = {"properties": [], "filter": cartoons.tagged(folders), "limits": {"start": 0, "end": 1}}
+    used = folders.get(cartoons.OLD) or kodi.call("VideoLibrary.GetMovies", asked).get("limits", {}).get("total") != 0
+    return cartoons.brought(state, said, folders, titles.texts(kodi.spoken())["lib_cartoons"] if used else "")
 
 
 def now():
     """(the list, the folders chosen for the built-in libraries), what the rules are made of. One task of the helper asks once."""
-    return load() or libraries.from_settings(*settings()), library_folders.load()
+    return load() or made()[0], library_folders.load()
 
 
 def held():
     """The list, made of those settings when there is none. From then on they are only written. The last broken one is kept beside it."""
     state = load()
     if state is None:
-        state = libraries.from_settings(*settings())
+        state, strings = made()
+        if strings:
+            if xbmc.getSkinDir() != SKIN:
+                return state  # Kodi takes strings only for the skin that is loaded, so all of it waits for ours
+            from . import area_library
+            tell_skin(strings)
+            filters = area_library.kept_filters(cartoons.OLD)
+            if filters and cartoons.SLOT in state["own"]:
+                area_library.apply_filters(cartoons.SLOT, filters[cartoons.OLD])
         if stored().exists():
             stored().replace(stored().with_name("libraries.json.broken"))
         save(state)
@@ -111,8 +127,13 @@ def write(state):
     if xbmc.getSkinDir() != SKIN:
         return False
     tell(state)
+    return tell_skin(in_settings(state, xbmc.getInfoLabel))
+
+
+def tell_skin(settings):
+    """Those of the skin that say something else, and whether there were any."""
     told = []
-    for name, value in in_settings(state, xbmc.getInfoLabel).items():
+    for name, value in settings.items():
         if value != (xbmc.getCondVisibility(f"Skin.HasSetting({name})") if isinstance(value, bool) else xbmc.getInfoLabel(f"Skin.String({name})")):
             told.append(f"Skin.SetBool({name})" if value is True else f"Skin.SetString({name},{quoted(value)})" if value else f"Skin.Reset({name})")
     for command in told[:-1]:
