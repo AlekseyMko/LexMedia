@@ -394,6 +394,48 @@ def test_a_task_of_the_helper_reads_the_list_and_the_chosen_folders_and_writes_n
 # --- when it is called
 
 
+@pytest.fixture
+def hears(helper, monkeypatch):
+    """The listener of the service, where the first calls take longer before they come to anything."""
+    helper()
+    sys.modules["xbmc"].Monitor = type("Monitor", (), {})
+    from lexmedia import listener
+    longer, came = iter((.06, .03)), []
+    monkeypatch.setattr(listener, "xbmc", Mock(Monitor=object, getSkinDir=lambda: ESTUARY))
+    monkeypatch.setattr(listener.main, "run", lambda arguments: sleep(next(longer, 0)) or came.append(arguments))
+
+    def heard(*calls):
+        one = listener.Listener()
+        for call in calls:
+            one.onNotification("script.lexmedia", f"Other.{call}", "null")
+        for thread in one.running:
+            thread.join()
+        return ["|".join(arguments) for arguments in came]
+    return heard
+
+
+def test_quick_presses_change_the_list_in_their_order(hears):
+    """A row is told by its place, and the second press means the list after the first."""
+    presses = ["library_move|0|1", "library_move|1|1", "library_shown|movies", "in_menu|live_tv", "out_of_menu|live_tv"]
+    assert hears(*presses) == presses
+
+
+def test_nothing_else_waits_for_a_change_of_the_list(hears):
+    assert hears("library_move|0|1", "refresh|list", "keys|ok")[-1] == "library_move|0|1"
+
+
+def test_a_change_that_fails_holds_up_no_other_one(hears, monkeypatch):
+    from lexmedia import listener
+    came = []
+
+    def runs(arguments):
+        came.append(arguments[1])
+        raise OSError
+    monkeypatch.setattr(listener.main, "run", runs)
+    hears("library_shown|movies", "library_shown|shows")
+    assert came == ["movies", "shows"]
+
+
 def test_the_folder_picker_of_the_settings_prints_the_new_rules(helper, monkeypatch):
     kodi = helper()
     kodi.list.publish()
