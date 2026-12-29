@@ -70,7 +70,8 @@ def folder_rows(kind, values, state, folders):
 
 
 def write(turn=0):
-    """The form as it stands now. A new one begins with the first way that Kodi has something for. Its ticks come later when they are not counted yet, see `count`."""
+    """The form as it stands now. A new one begins with the first way that Kodi has something for, that of a library at the page of its first tick. The rows come later when
+    they are not counted yet, see `count`."""
     state, folders = library_list.now()
     one = state["own"].get(FORM["slot"], {**FORM, "values": []})
     kind, values = one["kind"], one["values"]
@@ -81,8 +82,9 @@ def write(turn=0):
         xbmc.executebuiltin(f"NotifyAll(script.lexmedia,library_count|{kind}|{by})")
     rows = [] if waits else folder_rows(kind, values, state, folders) if by == "folders" else counted_rows(COUNTS[kind, by], values)
     shown = (FORM["opened"], kind, by)
-    if shown != FORM["shown"]:
+    if shown != FORM["shown"] or FORM["waits"]:
         to_top()
+        FORM["page"] = 1 + next((at for at, row in enumerate(rows) if row.get("value") in values), 0) // area_library.TREE
     FORM.update(shown=shown, waits=waits)
     put("form.kind", kind)
     put("form.by", "" if waits and not one["by"] else by)

@@ -860,6 +860,15 @@ def test_a_long_list_has_pages(page):
     assert walk.ticks() == {"Tag 007": ""}
 
 
+def test_a_library_of_a_rare_tag_opens_at_the_page_of_its_tick(page):
+    walk = page(row(2), own=[("movies", "tags", ["Gone", "Tag 650"], "")], tags=([f"Tag {number:03}" for number in range(700)], ()))
+    walk.click().focus(TAGS)
+    walk.click().draw()
+    assert walk.rows[walk.item]["name"] == "Tag 650" and walk.ticks() == {"Tag 650": "", "Gone": ""}
+    walk.press("Назад").draw()
+    assert walk.rows[1]["name"] == "Tag 300" and walk.ticks() == {}
+
+
 def test_no_row_is_ticked_because_its_stamp_is_a_part_of_another(page):
     walk = page(ADD, tags=([f"Tag {number}" for number in range(20)], ()))
     walk.click().draw().press("Tag 12")
