@@ -8,7 +8,7 @@ import xbmc
 import xbmcgui
 import xbmcvfs
 
-from . import home_places, key_window, kodi, languages, library_folders, music, own_keys, palette, settingmap, shortcuts, translations
+from . import home_places, key_window, kodi, languages, library_folders, library_list, music, own_keys, palette, settingmap, shortcuts, translations
 from .profile_files import replace_contents
 from .text import quoted
 
@@ -555,6 +555,7 @@ def choose_folders(name):
             put("lm.page.facts", "")
             if name == "music":
                 put("lm.albums", "")
+        library_list.publish()
 
 
 def leave_kodi(key="", *_):

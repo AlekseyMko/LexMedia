@@ -1,13 +1,12 @@
 """The menu "Sections" of Home, three levels of one side sheet: the list, a section, a new section. It works on a draft: what the viewer has changed is stored once,
 as the menu closes. What can be done with the sections is in home_places."""
-from pathlib import Path
 from threading import Lock
+from xml.sax.saxutils import escape
 
 import xbmc
-import xbmcvfs
 
 from . import home_places as places
-from . import kodi, languages, profile_files
+from . import kodi, languages, library_list, profile_files
 from .translations import HELPER
 
 TEXT = HELPER["sections"]["TEXT"]
@@ -15,7 +14,6 @@ FIELDS = ("name", "label", "detail", "on")
 LIST, SECTION, NEW = "list", "section", "new"
 MENU = {"level": "", "rows": [], "stored": [], "shown": (), "place": 0, "home_is_old": False}
 ONE_AT_A_TIME = Lock()  # two quick presses are two changes
-SETTINGS = "special://profile/addon_data/skin.lexmedia/settings.xml"
 
 
 def on_level(*levels):
@@ -177,7 +175,8 @@ def done(_=""):
 def first(_=""):
     """What a fresh install shows, laid down while another skin is there. Kodi writes the settings of a skin half a second after it has loaded it for the first time,
     so a profile without them has never had this one, and reads them as it loads the skin."""
-    file = Path(xbmcvfs.translatePath(SETTINGS))
+    file = library_list.skin_settings()
     if not file.exists():
-        said = "".join(f'    <setting id="{places.setting(place)}" type="string">{word}</setting>\n' for place, word in enumerate(places.FRESH, 1))
+        strings = {**{places.setting(place): word for place, word in enumerate(places.FRESH, 1)}, **library_list.strings()}
+        said = "".join(f'    <setting id="{name}" type="string">{escape(text)}</setting>\n' for name, text in strings.items() if text)
         profile_files.replace_contents(file, f"<settings>\n{said}</settings>\n".encode())

@@ -6,7 +6,7 @@ from pathlib import Path
 import xbmc
 import xbmcvfs
 
-from . import area_music, backdrops, continue_watching, home_places, home_sections, kodi, library, library_folders, profile_marks, video_scan
+from . import area_music, backdrops, continue_watching, home_places, home_sections, kodi, library, library_folders, library_list, profile_marks, video_scan
 
 BACKDROPS = "special://profile/addon_data/script.lexmedia/backdrops/"
 ALBUM_BACKDROPS = BACKDROPS + "albums/"
@@ -133,4 +133,4 @@ PAGES = {}
 COMMANDS = {"refresh": refresh, "music_scanned": music_scanned, "videos_scanned": video_scan.scanned,
             "sections": home_sections.menu, "sections_move": home_sections.move, "sections_open": home_sections.open_section, "sections_new": home_sections.new_section,
             "sections_press": home_sections.press, "sections_delete": home_sections.delete, "sections_back": home_sections.back, "sections_done": home_sections.done,
-            "sections_first": home_sections.first}
+            "sections_first": home_sections.first, "libraries": library_list.publish}
