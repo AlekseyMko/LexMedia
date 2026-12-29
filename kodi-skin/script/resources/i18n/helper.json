@@ -8320,7 +8320,7 @@
     "taken": "Agora em “{}”",
     "other": "Escolher outra pasta",
     "delete": "Excluir a biblioteca?",
-    "deleted": "Tudo de “{}” voltará a aparecer em “{}”. Os arquivos, as tags e os gêneros não mudarão."
+    "deleted": "Todo o conteúdo de “{}” voltará a aparecer em “{}”. Os arquivos, as tags e os gêneros não mudarão."
    },
    "pt-PT": {
     "genres": "Género: {}",
@@ -8333,7 +8333,7 @@
     "taken": "Agora em «{}»",
     "other": "Escolher outra pasta",
     "delete": "Eliminar a biblioteca?",
-    "deleted": "Tudo de «{}» voltará a aparecer em «{}». Os ficheiros, as etiquetas e os géneros não mudarão."
+    "deleted": "Todo o conteúdo de «{}» voltará a aparecer em «{}». Os ficheiros, as etiquetas e os géneros não mudarão."
    },
    "sv": {
     "genres": "Genre: {}",
@@ -8378,10 +8378,10 @@
     "genres": "类型：{}",
     "tags": "标签：{}",
     "folders": "文件夹：{}",
-    "no_genres_movies": "Kodi 中没有电影的类型",
-    "no_genres_shows": "Kodi 中没有剧集的类型",
-    "no_tags_movies": "Kodi 中没有电影的标签",
-    "no_tags_shows": "Kodi 中没有剧集的标签",
+    "no_genres_movies": "Kodi 中没有电影类型",
+    "no_genres_shows": "Kodi 中没有剧集类型",
+    "no_tags_movies": "Kodi 中没有电影标签",
+    "no_tags_shows": "Kodi 中没有剧集标签",
     "taken": "目前在“{}”中",
     "other": "选择其他文件夹",
     "delete": "删除媒体库？",
@@ -8391,10 +8391,10 @@
     "genres": "類型：{}",
     "tags": "標籤：{}",
     "folders": "資料夾：{}",
-    "no_genres_movies": "Kodi 中沒有電影的類型",
-    "no_genres_shows": "Kodi 中沒有影集的類型",
-    "no_tags_movies": "Kodi 中沒有電影的標籤",
-    "no_tags_shows": "Kodi 中沒有影集的標籤",
+    "no_genres_movies": "Kodi 中沒有電影類型",
+    "no_genres_shows": "Kodi 中沒有影集類型",
+    "no_tags_movies": "Kodi 中沒有電影標籤",
+    "no_tags_shows": "Kodi 中沒有影集標籤",
     "taken": "目前在「{}」中",
     "other": "選擇其他資料夾",
     "delete": "刪除媒體庫？",
