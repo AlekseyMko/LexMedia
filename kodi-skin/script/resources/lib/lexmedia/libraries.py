@@ -8,8 +8,10 @@ SLOTS = tuple(f"own{number}" for number in range(1, 9))
 KINDS = {"cartoons": "movies", "movies": "movies", "music": "music", "radio": "radio", "shows": "shows"}
 JOINED = "libraries"  # the entry that stands in the side menu for all libraries
 USUAL = (JOINED, *KINDS, "live_tv", "favourites", "search", "files")
-ICONS = {JOINED: "VideoLibrary", "live_tv": "LiveTv", "favourites": "Star", "search": "Search", "files": "Folder", **{name: icon for name, _, icon, _ in music.LIBRARIES}}
-HIDES = {name: flag for name, flag, *_ in music.LIBRARIES}
+ENTRIES, VISIBLE = len(USUAL) + len(SLOTS), len(KINDS) + len(SLOTS)  # how many places the side menu has, and how many the libraries where they stand alone
+ICONS = {JOINED: "VideoLibrary", "cartoons": "Movie", "movies": "Movie", "music": "MusicNote", "radio": "Radio", "shows": "Tv", "live_tv": "LiveTv", "favourites": "Star",
+         "search": "Search", "files": "Folder"}
+HIDES = {"cartoons": "hide_cartoons", "movies": "hide_movies", "music": "hide_music", "radio": "hide_radio", "shows": "hide_series"}
 SWITCHES = (*HIDES.values(), "no_menu_libraries", "menu_favourites", "no_menu_live_tv")
 WITH_RULES = ("movies", "shows")
 
@@ -74,6 +76,13 @@ def from_settings(digits, on, state=None):
                   "no_menu": [*(entry for entry, left_out in out.items() if left_out), *(entry for entry in state["no_menu"] if entry not in out)]})
 
 
+def to_settings(state):
+    """(the four digits, those of SWITCHES that are on), the way back: an older version reads them, and many conditions of the skin still do."""
+    hidden, out = state["hidden"], state["no_menu"]
+    return order.written(state["order"]), {*(flag for name, flag in HIDES.items() if name in hidden), *(["no_menu_libraries"] if JOINED not in out else []),
+                                           *(["menu_favourites"] if "favourites" not in out else []), *(["no_menu_live_tv"] if "live_tv" in out else [])}
+
+
 def kind(name, state):
     """movies, shows, music or radio, and nothing for an entry that is no library."""
     return state["own"][name]["kind"] if name in state["own"] else KINDS.get(name, "")
@@ -136,8 +145,23 @@ def move_entry(entry, state, step):
     return swapped(entry, state, step, listed(state))
 
 
+def move_row(place, state, step):
+    """On the page for the order, whose four rows are the digits: Cartoons go along with Movies."""
+    digits, on = to_settings(state)
+    row = [*digits]
+    if not 0 <= place + step < len(row):
+        return state
+    row[place], row[place + step] = row[place + step], row[place]
+    return from_settings("".join(row), on, state)
+
+
 def noted(name, state, where, on):
     return sound({**state, where: [*(one for one in state[where] if one != name), *([name] if on else [])]})
+
+
+def toggled(name, state, where):
+    """where: "hidden" or "no_menu"."""
+    return noted(name, state, where, name not in state[where])
 
 
 def set_hidden(name, state, hidden):
@@ -207,19 +231,22 @@ def any_of(names, state, folders):
     return None if not held else category_paths.group("or", held) if all(held) else {}
 
 
-def places_of(prefix, count, shown, state):
+def shown(entries, state):
+    """(the entry, its name when it is an own library, its icon) of each."""
+    return [(entry, name_of(entry, state) if entry in state["own"] else "", ICONS[kind(entry, state) or entry]) for entry in entries]
+
+
+def places_of(prefix, count, entries, state):
     said = {}
-    for place in range(count):
-        entry = shown[place] if place < len(shown) else ""
-        said.update({f"{prefix}_{place + 1}": entry, f"{prefix}_{place + 1}_name": name_of(entry, state) if entry in state["own"] else "",
-                     f"{prefix}_{place + 1}_icon": ICONS[entry if entry in ICONS else kind(entry, state)] if entry else ""})
+    for place, (entry, name, icon) in enumerate([*shown(entries, state), *[("", "", "")] * (count - len(entries))], 1):
+        said.update({f"{prefix}_{place}": entry, f"{prefix}_{place}_name": name, f"{prefix}_{place}_icon": icon})
     return said
 
 
 def printed(state, folders):
     """The strings of the skin that say all this, with an empty text for what is not there."""
     own = state["own"]
-    return {**places_of("entry", len(USUAL) + len(SLOTS), menu(state), state), **places_of("lib", len(KINDS) + len(SLOTS), visible(state), state),
+    return {**places_of("entry", ENTRIES, menu(state), state), **places_of("lib", VISIBLE, visible(state), state),
             **{f"kind_{slot}": kind(slot, state) for slot in SLOTS}, **{f"name_{slot}": name_of(slot, state) if slot in own else "" for slot in SLOTS},
             **{f"rule_{name}": in_address(category_paths.as_xsp(rules(name, state, folders))) if kind(name, state) else ""
                for name in ("movies", "cartoons", "shows", *SLOTS)}}

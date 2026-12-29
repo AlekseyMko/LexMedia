@@ -7,7 +7,7 @@ from urllib.parse import unquote
 
 import pytest
 
-from lexmedia import category_paths, libraries, music
+from lexmedia import category_paths, libraries
 
 BUILT_IN = ("cartoons", "movies", "music", "radio", "shows")
 OTHERS = ("libraries", "live_tv", "favourites", "search", "files")
@@ -43,20 +43,23 @@ def test_nothing_set_is_the_usual_list():
     assert libraries.from_settings("", ()) == {**usual(), "no_menu": ["libraries", "favourites"]}
 
 
-def test_every_order_hidden_library_and_switch_gives_the_side_menu_the_chips_and_the_picker_of_today():
-    from builder.areas import shared
+def stood(digits):
+    """The libraries as four digits say it, Cartoons before Movies."""
+    return [name for digit in digits for name in {"1": ("cartoons", "movies"), "2": ("shows",), "3": ("music",), "4": ("radio",)}[digit]]
+
+
+def test_every_order_hidden_library_and_switch_gives_the_side_menu_the_chips_and_the_picker_of_an_older_version_and_the_way_back():
     for text in ORDERS:
-        digits = text if text in shared.orders() else shared.ORDER_DEFAULT
-        built = [shared.owner_of(entry[0]) for entry in shared.menu_libraries(digits)]
-        picker = music.libraries_in_order(text)
+        digits = text if text in ORDERS[2:] else "1342"
         for hidden, switches in product(subsets(BUILT_IN), subsets(MENU)):
             on = {*(HIDE[name] for name in hidden), *switches}
             state = libraries.from_settings(text, on)
-            seen = [name for name in built if name not in hidden]
+            seen = [name for name in stood(digits) if name not in hidden]
             rest = [*(["live_tv"] if "no_menu_live_tv" not in on else []), *(["favourites"] if "menu_favourites" in on else []), "search", "files"]
             assert libraries.menu(state) == [*(["libraries"] if "no_menu_libraries" in on else seen), *rest], (text, on)
-            assert libraries.visible(state) == seen == [name for name, flag, *_ in picker if flag not in on]
+            assert libraries.visible(state) == seen
             assert libraries.sound(state) == state
+            assert libraries.to_settings(state) == (digits, on)
 
 
 def test_the_switches_that_are_read_are_all_of_today():
@@ -80,6 +83,29 @@ def test_the_same_settings_again_change_nothing(text):
     state = libraries.from_settings(text, on, with_own(("movies", "tags", ["Kids"])))
     state = libraries.move("cartoons", state, 1)
     assert libraries.from_settings(text, on, state) == state
+
+
+@pytest.mark.parametrize("text", ORDERS)
+def test_a_move_on_the_page_for_the_order_takes_cartoons_along_with_movies(text):
+    """Its rows are the four digits. What it knows nothing of stays."""
+    before = libraries.set_in_menu("search", with_own(("movies", "tags", ["Kids"]), state=libraries.from_settings(text, {"hide_radio"})), False)
+    digits = libraries.to_settings(before)[0]
+    for place, step in product(range(4), (-1, 1)):
+        state = libraries.move_row(place, before, step)
+        if not 0 <= place + step < 4:
+            assert state == before
+            continue
+        due = list(digits)
+        due[place], due[place + step] = due[place + step], due[place]
+        assert [name for name in libraries.in_order(state) if name != "own1"] == stood(due)
+        assert {**state, "order": before["order"]} == before and state["order"].index("own1") == before["order"].index("own1")
+
+
+def test_a_switch_turns_what_holds():
+    state = libraries.from_settings("", ())
+    hidden = libraries.toggled("movies", state, "hidden")
+    assert hidden == libraries.set_hidden("movies", state, True) and libraries.toggled("movies", hidden, "hidden") == state
+    assert libraries.toggled("favourites", state, "no_menu") == libraries.set_in_menu("favourites", state, True)
 
 
 # --- a file of any kind becomes a sound one

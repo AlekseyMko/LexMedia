@@ -177,6 +177,7 @@ def first(_=""):
     so a profile without them has never had this one, and reads them as it loads the skin."""
     file = library_list.skin_settings()
     if not file.exists():
-        strings = {**{places.setting(place): word for place, word in enumerate(places.FRESH, 1)}, **library_list.strings()}
-        said = "".join(f'    <setting id="{name}" type="string">{escape(text)}</setting>\n' for name, text in strings.items() if text)
+        settings = {**{places.setting(place): word for place, word in enumerate(places.FRESH, 1)}, **library_list.in_settings(library_list.held())}
+        said = "".join(f'    <setting id="{name}" type="bool">true</setting>\n' if value is True else f'    <setting id="{name}" type="string">{escape(value)}</setting>\n'
+                       for name, value in settings.items() if value)
         profile_files.replace_contents(file, f"<settings>\n{said}</settings>\n".encode())

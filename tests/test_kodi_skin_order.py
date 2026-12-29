@@ -196,13 +196,6 @@ def test_refresh_and_the_dots_of_home_are_no_chips_in_any_order():
     assert all(sorted(chip.id for chip in chips) == [111, 112, 113, 114, 115] for _, chips in head.sets)
 
 
-def test_the_music_sheet_follows_the_order_and_leaves_hidden_ones_out():
-    names = lambda order, hidden=(): [row["label"] for row in music.sheet("library", music.texts("en"), arrangement=order, hidden=lambda flag: flag in hidden)[1]]
-    assert names("") == ["Cartoons", "Movies", "Music", "Radio", "TV shows"]
-    assert names("4213") == ["Radio", "TV shows", "Cartoons", "Movies", "Music"]
-    assert names("2431", ("hide_movies", "hide_cartoons", "hide_radio")) == ["TV shows", "Music"]
-
-
 def test_the_menu_passes_over_a_library_that_is_not_shown():
     ups, downs = shared.menu_ways("1342", 2)
     assert [target for _, target in ups] == [9022, 9021] and [target for _, target in downs] == [9024, 9025]

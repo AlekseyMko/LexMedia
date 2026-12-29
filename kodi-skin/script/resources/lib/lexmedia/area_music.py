@@ -15,7 +15,7 @@ import xbmc
 import xbmcgui
 import xbmcvfs
 
-from . import area_library, category_paths, folders, kodi, library_folders, music, music_names, playback, profile_files, profile_marks, queue, same_list, startup, tag_music, tree, video_sleep, wrap
+from . import area_library, category_paths, folders, kodi, libraries, library_folders, library_list, music, music_names, playback, profile_files, profile_marks, queue, same_list, startup, tag_music, tree, video_sleep, wrap
 from .text import as_json, natural, quoted, raw
 
 PLAYER = 0
@@ -1650,14 +1650,17 @@ def open_sheet(kind):
     wanted = (f"{label('Skin.String(radio_sort)') or 'name'},{'desc' if label('Skin.String(radio_order)') == 'descending' else 'asc'}"
               if kind == "radio_sort" else label("Skin.String(music_sort)"))
     tab = label("Skin.String(music_tab)")
-    groups = ()
+    groups = held = ()
+    if kind == "library":
+        state = library_list.held()
+        held = libraries.shown(libraries.visible(state), state)
     if kind == "tab":
         groups = [(group, group_name(group)) for group in GROUP_LABELS]
         if tab != "playlists":
             tab = tag_music.options(label("Container.FolderPath")).get("group", "folders")
     title, rows = music.sheet(kind, say(), wanted, name,
                               int(label("Window(home).Property(lm.sleep.minutes)") or 0) if xbmc.getCondVisibility(f"System.HasAlarm({music.SLEEP_ALARM})") else 0,
-                              lambda flag: xbmc.getCondVisibility(f"Skin.HasSetting({flag})"), label("Skin.String(library_order)"), tab=tab, groups=groups,
+                              held, tab=tab, groups=groups,
                               manage=label("$LOCALIZE[31280]") if kind == "more" else "", tracks=tracks, visuals=visualisations(kind == "now") if kind in ("now", "visual", "visual_more") else None,
                               current="radio" if xbmc.getCondVisibility("Window.IsActive(radiochannels) | !String.IsEmpty(Window(home).Property(lm.station.open))") else "music")
     if kind != "now" or name:

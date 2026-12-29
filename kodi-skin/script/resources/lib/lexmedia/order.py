@@ -9,3 +9,9 @@ def digits(text):
 
 def read(text):
     return [NAMES[digit] for digit in digits(text)]
+
+
+def written(libraries):
+    """The digits of those that have one."""
+    of = {"shows" if name == "series" else name: digit for digit, name in NAMES.items()}
+    return "".join(of.get(name, "") for name in libraries)
