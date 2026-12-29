@@ -29,7 +29,7 @@ The layout takes inspiration from Plezy. The library, the player and the add-ons
 
 ## Before you install
 
-- **Do I need a media server?** No. LexMedia uses Kodi's own library and player. It isn't a Plex or Jellyfin client. Movies and shows that an add-on such as Jellyfin for Kodi puts into the Kodi library appear like any others. Music synced to Kodi's library appears in Music and Search. [Separate server libraries](https://github.com/AlekseyMko/LexMedia/issues/49) aren't supported yet.
+- **Do I need a media server?** No. LexMedia uses Kodi's own library and player. It isn't a Plex or Jellyfin client. Movies and shows that an add-on such as Jellyfin for Kodi puts into the Kodi library appear like any others. Music synced to Kodi's library appears in Music and Search. Jellyfin for Kodi tags every title with the name of its server library, so you can keep those libraries apart by making your own from the tags.
 - **Will it run on my device?** It's tested with Kodi 21.3 on Linux and Windows 10, and on a CoreELEC box with a TV remote. Reports from Android, Google TV and LibreELEC are welcome. Portrait mode on phones isn't supported yet.
 - **Is it in the official Kodi repository?** Not yet. The LexMedia Repository gives you automatic updates in the meantime.
 
