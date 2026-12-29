@@ -205,7 +205,7 @@ def tags(operator, one):
 
 
 def inside(one):
-    return tags("is", one) if one["by"] == "tags" else category_paths.included(one["values"])
+    return tags("is", one) if one["by"] == "tags" else category_paths.within(one["values"])
 
 
 def outside(one):

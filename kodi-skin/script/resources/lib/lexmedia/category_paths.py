@@ -74,14 +74,20 @@ def included(paths):
     return group("or", [path_rule("startswith", path) for path in paths])
 
 
+def past(path):
+    """The first text behind all that begin with this folder ("/" becomes "0"). No folder is called so, for it would end in a separator."""
+    return path[:-1] + chr(ord(path[-1]) + 1)
+
+
+def within(paths):
+    """Exactly what `excluded` leaves out. For films and shows alone: Kodi's startswith takes a _ or % for any letters and Latin letters without their case, but it is
+    all that Kodi can ask for albums and artists."""
+    return group("or", [path_rule("between", [path, past(path)]) for path in paths])
+
+
 def excluded(paths):
-    # Kodi has no negative startswith. Directory paths end in a separator, so
-    # none can equal the first string after that prefix ("/" becomes "0").
-    rules = []
-    for path in paths:
-        upper = path[:-1] + chr(ord(path[-1]) + 1)
-        rules.append({"or": [path_rule("lessthan", path), path_rule("greaterthan", upper)]})
-    return rules
+    """Kodi has no negative startswith."""
+    return [{"or": [path_rule("lessthan", path), path_rule("greaterthan", past(path))]} for path in paths]
 
 
 def scope(selected, sources):

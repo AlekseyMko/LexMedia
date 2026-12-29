@@ -293,7 +293,7 @@ def test_without_own_libraries_a_hidden_one_changes_no_rule():
 def test_the_rules_of_an_own_library_and_of_the_built_in_one_beside_it():
     state = with_own(("movies", "tags", ["Kids", "Anime"]), ("shows", "folders", ["/anime/"]))
     assert libraries.rules("own1", state, {}) == {"field": "tag", "operator": "is", "value": ["Kids", "Anime"]}
-    assert libraries.rules("own2", state, {}) == {"field": "path", "operator": "startswith", "value": "/anime/"}
+    assert libraries.rules("own2", state, {}) == {"field": "path", "operator": "between", "value": ["/anime/", "/anime0"]}
     assert libraries.rules("movies", state, {}) == {"and": [libraries.built_in("movies", {}), {"field": "tag", "operator": "isnot", "value": ["Kids", "Anime"]}]}
     assert libraries.rules("shows", state, {}) == category_paths.excluded(["/anime/"])[0]
     assert libraries.rules("cartoons", state, {}) == libraries.built_in("cartoons", {})
@@ -337,6 +337,27 @@ def test_every_title_stands_somewhere_and_nowhere_when_a_hidden_library_holds_it
             for name, true in (("in an own one", own), ("in two", len(own) > 1), ("in Movies or Shows", kind in where), ("hidden", {*own} & {*hidden})):
                 seen[name] += bool(true)
     assert min(seen.values()) > 1000, seen
+
+
+ALIKE = ["/m/TV_Kids/", "/m/TV Kids/", "/m/tv_kids/", "/m/100%/", "/m/100 films/", "/m/TV_Kids2/", "/m/TV_Kids0/", "D:\\TV_Kids\\", "d:\\tv_kids\\"]
+
+
+@pytest.mark.parametrize("folder", ALIKE)
+def test_a_folder_is_that_of_an_own_library_letter_by_letter_so_nothing_is_in_it_and_beside_it(folder):
+    """Kodi takes _ and % of "starts with" for any letters, and Latin letters without their case."""
+    state = with_own(("movies", "folders", [folder]))
+    hidden = libraries.set_hidden("own1", state, True)
+    for other in ALIKE:
+        title = {"path": f"{other}1984/", "tags": []}
+        assert [name for name in libraries.of_kind("movies", state) if holds(libraries.rules(name, state, {}), title)] == ["own1" if other == folder else "movies"], other
+        assert holds(libraries.rules("movies", hidden, {}), title) == (other != folder)
+
+
+def test_a_folder_chosen_for_a_built_in_library_is_compared_as_ever():
+    """So a path that another way of writing a source gave its case is still found, and a folder that differs only there or in the place of a _ is in both libraries."""
+    folders = {"cartoons": ["/m/TV_Kids/"]}
+    where = {path: [name for name in ("cartoons", "movies") if holds(libraries.rules(name, usual(), folders), {"path": path, "tags": []})] for path in ALIKE[:3]}
+    assert where == {"/m/TV_Kids/": ["cartoons"], "/m/TV Kids/": ["cartoons", "movies"], "/m/tv_kids/": ["cartoons", "movies"]}
 
 
 def test_deleting_brings_back_exactly_what_was_there():

@@ -106,6 +106,8 @@ class FakeKodi:
         else:
             text = item["title" if kind == "albums" else field]
             texts = text if isinstance(text, list) else [text]
+        if rule["operator"] == "between":
+            return any(values[0] <= text <= values[1] for text in texts)
         compare = {"contains": lambda value, text: like(value.translate(NOCASE), text.translate(NOCASE)), "startswith": lambda value, text: like(value.translate(NOCASE) + "%", text.translate(NOCASE)) if set("%_") & set(value) else text.translate(NOCASE).startswith(value.translate(NOCASE)),
                    **dict.fromkeys(("is", "isnot"), lambda value, text: text.translate(NOCASE) == value.translate(NOCASE)), "lessthan": lambda value, text: text < value, "greaterthan": lambda value, text: text > value}[rule["operator"]]
         return any(compare(value, text) for value in values for text in texts) is not (rule["operator"] == "isnot")
