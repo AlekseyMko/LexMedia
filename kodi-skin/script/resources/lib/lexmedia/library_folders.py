@@ -3,7 +3,7 @@ from collections import Counter
 from pathlib import Path
 from urllib.parse import quote
 
-from . import category_paths, music
+from . import category_paths, libraries, music
 from .profile_files import replace_contents
 
 
@@ -47,7 +47,7 @@ def publish(put):
         put(f"lm.folders.{name}", str(count) if count else "")
     for name in ("movies", "cartoons", "shows"):
         enabled = data.get("shows") if name == "shows" else data.get("movies") or data.get("cartoons")
-        rule = category_paths.rules(name, data) if enabled else {}
+        rule = libraries.built_in(name, data) if enabled else {}
         put(f"lm.scope.{name}", quote(category_paths.as_xsp(rule), safe=""))
 
 

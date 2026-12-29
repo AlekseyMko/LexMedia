@@ -8,7 +8,9 @@ import pytest
 LIB = Path(__file__).resolve().parents[1] / "kodi-skin/script/resources/lib"
 sys.path.insert(0, str(LIB))
 
-from lexmedia import backdrops, continue_watching, panel  # noqa: E402
+from lexmedia import backdrops, continue_watching, libraries, panel  # noqa: E402
+
+USUAL = libraries.sound({})
 
 
 def movie(number, played, **more):
@@ -49,7 +51,8 @@ def test_collect_asks_for_the_next_episode_of_every_show_in_progress():
         if method.endswith("GetInProgressTVShows"):
             return {"tvshows": [{"tvshowid": 8, "lastplayed": "2026-02-01"}]}
         return {"episodes": [episode(5, 8, "")]} if params.get("tvshowid") == 8 else {}
-    assert [row["dbid"] for row in continue_watching.collect(call)] == [5]
+    assert [row["dbid"] for row in continue_watching.collect(call, USUAL, {})] == [5]
+    assert [params.get("filter") for _, params in asked] == [continue_watching.IN_PROGRESS] * 2 + [None] * 2, "every library is there, so none is asked for"
 
 
 def test_collect_offers_the_episode_after_the_last_watched_not_the_first_unwatched():
@@ -60,7 +63,7 @@ def test_collect_offers_the_episode_after_the_last_watched_not_the_first_unwatch
         if method.endswith("GetInProgressTVShows"):
             return {"tvshows": [{"tvshowid": 8, "lastplayed": "2026-02-01"}]}
         return {"episodes": season} if params.get("tvshowid") == 8 else {}
-    assert [row["dbid"] for row in continue_watching.collect(call)] == [5]
+    assert [row["dbid"] for row in continue_watching.collect(call, USUAL, {})] == [5]
 
 
 def test_collect_offers_the_next_unwatched_episode_instead_of_a_watched_one_seen_again():
@@ -73,7 +76,7 @@ def test_collect_offers_the_next_unwatched_episode_instead_of_a_watched_one_seen
         if params.get("filter") == continue_watching.IN_PROGRESS:
             return {"episodes": [again]}
         return {"episodes": season} if params.get("tvshowid") == 8 else {}
-    assert [row["dbid"] for row in continue_watching.collect(call)] == [3]
+    assert [row["dbid"] for row in continue_watching.collect(call, USUAL, {})] == [3]
 
 
 def test_collect_leaves_out_a_show_with_nothing_left_to_watch():
@@ -83,7 +86,7 @@ def test_collect_leaves_out_a_show_with_nothing_left_to_watch():
         if method.endswith("GetInProgressTVShows"):
             return {"tvshows": [{"tvshowid": 8, "lastplayed": "2026-02-01"}]}
         return {"episodes": seen} if params.get("tvshowid") == 8 else {}
-    assert continue_watching.collect(call) == []
+    assert continue_watching.collect(call, USUAL, {}) == []
 
 
 def test_wide_picture_is_the_still_of_an_episode_and_the_fanart_of_a_film():
@@ -139,7 +142,7 @@ def test_bake_removes_what_the_library_no_longer_has(tmp_path):
 
     def call(method, params):
         return {"movies": [{"movieid": 1, "art": {"fanart": "a"}}]} if method.endswith("GetMovies") and "filter" not in params else {}
-    assert backdrops.bake(backdrops.wanted(call), tmp_path, None, lambda: False) == (0, 0, [])
+    assert backdrops.bake(backdrops.wanted(call, USUAL, {}), tmp_path, None, lambda: False) == (0, 0, [])
     assert {file.name for file in tmp_path.iterdir()} == {backdrops.file_of("movie-1"), "index.json"}
     assert list(json.loads((tmp_path / "index.json").read_text())) == ["movie-1"]
 

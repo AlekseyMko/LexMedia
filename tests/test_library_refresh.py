@@ -47,7 +47,7 @@ def kodi(home, monkeypatch):  # noqa: F811
     """`log` has the folders of each scan and STOPPED for one that was ended by the next; `pressed(name)` is the button of that library."""
     scans = importlib.import_module(f"{home.area.__package__}.video_scan")
     state = SimpleNamespace(home=home, log=[], props=Properties(), chosen={}, library=FakeKodi(sources=SOURCES, **HELD), begins=True, turning=[],
-                            pressed=scans.scan)
+                            pressed=scans.scan, libraries=scans.libraries.sound({}))
     home.flags.add("Skin.HasSetting(hide_music)")
     started = home.listener.start
 
@@ -82,7 +82,7 @@ def kodi(home, monkeypatch):  # noqa: F811
     monkeypatch.setattr(home.area.kodi, "home", lambda: state.props)
     monkeypatch.setattr(home.area.kodi, "call", call)
     monkeypatch.setattr(home.area.xbmc, "executebuiltin", builtin)
-    monkeypatch.setattr(scans.library_folders, "load", lambda: state.chosen)
+    monkeypatch.setattr(scans.library_list, "now", lambda: (state.libraries, state.chosen))
     monkeypatch.setattr(home.listener, "start", hear)
     state.heard_later = heard_later
     return state

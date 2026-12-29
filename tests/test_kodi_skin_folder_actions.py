@@ -4,6 +4,7 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 import pytest
+from fake_kodi_library import libraries_are
 
 
 def test_the_view_of_the_titles_is_in_the_sheet_of_the_grouping(monkeypatch):
@@ -43,6 +44,7 @@ def test_folder_action_uses_the_pressed_row_and_rejects_files(monkeypatch, shuff
         from lexmedia import area_library as area
 
         rows = [{"folder": n != 9, "path": f"/videos/{n}/", "stamp": f"w.{n}"} for n in range(12)]
+        libraries_are(monkeypatch, area)
         monkeypatch.setattr(area, "current_library", lambda: "shows")
         monkeypatch.setitem(area.WRITINGS, "tree", [(0, "shows", rows)])
         monkeypatch.setattr(area, "tree_state", lambda name: {"media_paths": {"/videos/8/episode.mkv", "/videos/80/other.mkv"}})

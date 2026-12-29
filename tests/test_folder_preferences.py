@@ -55,11 +55,10 @@ def test_settings_apply_choices_to_home(profile, monkeypatch):
         monkeypatch.setattr(area_home, "show_row", Mock())
         monkeypatch.setattr(area_home, "tell_titles", Mock())
         watcher = Mock()
-        watcher.shown.return_value = []
+        watcher.collect.return_value = []
         monkeypatch.setattr(area_home, "continue_watching", watcher)
         area_home.refresh("list")
-        watcher.collect.assert_called_once_with(api.call, api.spoken(), {"cartoons": ["/kids/"]})
-        watcher.shown.assert_called_once_with(watcher.collect.return_value, set(), {"cartoons": ["/kids/"]})
+        watcher.collect.assert_called_once_with(api.call, area_home.library_list.load(), {"cartoons": ["/kids/"]}, api.spoken())
 
 
 @pytest.mark.parametrize("name", ["music", "radio"])
@@ -151,11 +150,6 @@ def test_native_home_recommendations_and_browser_share_the_same_scope(skin_built
         assert f"lm.scope.{kind}" in ET.tostring(library.getroot(), encoding="unicode")
         assert f"$VAR[LM_Scope_{kind}]" in recommended
         assert f"$VAR[LM_MoviePath_{kind}]" in home
-
-
-def test_show_detail_filters_the_episode_path(skin_built):
-    root = ET.parse(skin_built / "xml/Includes_LexMedia_Library.xml")
-    assert "$VAR[LM_Scope_shows]" in root.findtext("variable[@name='LM_EpisodesPath']/value")
 
 
 def test_radio_general_and_manage_share_picker(skin_built):

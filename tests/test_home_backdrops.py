@@ -7,6 +7,7 @@ import xml.etree.ElementTree as ET
 from types import SimpleNamespace
 
 import pytest
+from fake_kodi_library import libraries_are
 from lexmedia import backdrops
 from test_helper_python_3_8 import Properties
 from test_home_refresh import home, music_area  # noqa: F401
@@ -151,7 +152,7 @@ def oven(shelf, monkeypatch, tmp_path):
 
     def call(method, params):
         if method == "VideoLibrary.GetMovies":
-            films = shelf.cartoons if "filter" in params and params["filter"] == area.library.category_paths.rules("cartoons", area.library_folders.load()) else shelf.films
+            films = shelf.cartoons if "filter" in params and params["filter"] == area.libraries.rules("cartoons", *area.library_list.now()) else shelf.films
             if "sort" in params:
                 assert params["sort"] == {"method": "dateadded", "order": "descending"}
                 films = films[::-1][:params["limits"]["end"]]
@@ -170,7 +171,6 @@ def oven(shelf, monkeypatch, tmp_path):
     monkeypatch.setattr(area.kodi, "read", read)
     monkeypatch.setattr(area, "tell_titles", lambda: None)
     monkeypatch.setattr(area.continue_watching, "collect", lambda *_: [])
-    monkeypatch.setattr(area.library_folders, "load", lambda: {})
     monkeypatch.setattr(area.xbmc, "sleep", shelf.sleeps.append, raising=False)
     monkeypatch.setattr(area.xbmc, "log", lambda *_: None, raising=False)
     monkeypatch.setattr(area.xbmc, "LOGINFO", 1, raising=False)
@@ -209,10 +209,10 @@ def test_pictures_are_shown_while_others_are_still_read_and_albums_are_baked_onc
 
 def test_the_first_cards_of_the_rows_are_baked_first(oven, monkeypatch):
     oven.films, oven.cartoons = list(range(1, 101)), [3, 5]
-    monkeypatch.setattr(oven.area.library_folders, "load", lambda: {"cartoons": ["/films/cartoons/"]})
+    libraries_are(monkeypatch, oven.area, {"cartoons": ["/films/cartoons/"]})
     oven.home.flags.clear()
-    monkeypatch.setattr(oven.area.continue_watching, "shown", lambda *_: [50, 40])
-    monkeypatch.setattr(oven.area.continue_watching, "row", lambda number: {"dbtype": "movie", "dbid": number})
+    monkeypatch.setattr(oven.area.continue_watching, "collect", lambda *_: [{"dbtype": "movie", "dbid": number, "art": {}} for number in (50, 40)])
+    monkeypatch.setattr(oven.area.continue_watching, "row", dict)
     oven.area.refresh()
     limit = oven.area.continue_watching.LIMIT
     first = [50, 40, 5, 3, *range(100, 100 - limit, -1)]
@@ -227,7 +227,6 @@ def test_the_pictures_of_the_rows_come_in_the_order_of_the_places(home, monkeypa
     held = {"movies": [2, 1], "cartoons": [3], "shows": ["show"]}
     area = home.area
     monkeypatch.setattr(area.xbmc, "getInfoLabel", lambda asked: stored.get(asked[len("Skin.String("):-1], ""))
-    monkeypatch.setattr(area.library_folders, "load", lambda: {})
     monkeypatch.setattr(area, "row_fields", lambda *_: [])
     monkeypatch.setattr(area.library, "question", lambda name, *_, **__: (name, {}, "tvshows" if name == "shows" else "movies"))
     monkeypatch.setattr(area.kodi, "call", lambda name, asked: {"tvshows" if name == "shows" else "movies": [{"tvshowid" if name == "shows" else "movieid": one} for one in held[name]]})

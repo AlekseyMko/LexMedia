@@ -232,6 +232,15 @@ def test_a_fresh_install_has_the_strings_before_the_skin_is_loaded(helper):
     assert_in_step(kodi, kodi.held())
 
 
+def test_a_task_of_the_helper_reads_the_list_and_the_chosen_folders_and_writes_nothing(helper):
+    kodi = helper(settings={"hide_movies": True})
+    kodi.keeps("library-folders.json", '{"shows": ["/shows/"]}')
+    assert kodi.list.now() == (kodi.libraries.from_settings("", {"hide_movies"}), {"shows": ["/shows/"]}), "what is hidden stays so before the list is made"
+    own = kodi.libraries.add("movies", "tags", "Kids", kodi.libraries.sound({}))
+    kodi.keeps("libraries.json", json.dumps(own))
+    assert kodi.list.now()[0] == own and kodi.told == [] == kodi.waiting and kodi.held() == own
+
+
 # --- when it is called
 
 
