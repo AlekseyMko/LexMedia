@@ -437,7 +437,7 @@
 		</definition>
 	</include>
 	<include name="LM_SheetRow">
-		<description>A row of a side panel: 432 by 48 dp, 4 dp between them, or as high as height, slot and check_top say. close: what is done first, noop for a row that leaves the sheet open. asks: when the editor below has to ask about its changes before the row does anything. deeper: whether the row stands on a level below the first one, where Back does what back says and goes to head, the arrow of that level; Kodi closes the panel after an action alone. The caller may nest what stands at the right end.</description>
+		<description>A row of a side panel: 432 by 48 dp, 4 dp between them, or as high as height, slot and check_top say. close: what is done first, noop for a row that leaves the sheet open. asks: when the editor below has to ask about its changes before the row does anything. deeper: whether the row stands on a level below the first one, where Back does what back says and goes to head, the arrow of that level; Kodi closes the panel after an action alone. text: how wide the label may be, 0 for the whole row. The caller may nest what stands at the right end.</description>
 		<param name="asks">false</param>
 		<param name="close">Dialog.Close(1142)</param>
 		<param name="icon">-</param>
@@ -450,6 +450,8 @@
 		<param name="height">{{48}}</param>
 		<param name="slot">{{52}}</param>
 		<param name="check_top">{{12}}</param>
+		<param name="check_left">{{394}}</param>
+		<param name="text">0</param>
 		<param name="right">noop</param>
 		<param name="deeper">false</param>
 		<param name="back">noop</param>
@@ -468,6 +470,7 @@
 					<disabledcolor>lm_textFaint</disabledcolor>
 					<focusedcolor>$VAR[LM_FocusInk]</focusedcolor>
 					<textoffsetx>$PARAM[inset]</textoffsetx>
+					<textwidth>$PARAM[text]</textwidth>
 					<aligny>center</aligny>
 					<texturefocus border="{{12}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/box12.png</texturefocus>
 					<texturenofocus/>
@@ -494,7 +497,7 @@
 					<visible>[[c]]Control.HasFocus($PARAM[id])</visible>
 				</control>
 				<control type="image">
-					<left>{{394}}</left>
+					<left>$PARAM[check_left]</left>
 					<top>$PARAM[check_top]</top>
 					<width>{{24}}</width>
 					<height>{{24}}</height>
@@ -526,8 +529,9 @@
 		</definition>
 	</include>
 	<include name="LM_SheetBack">
-		<description>The head of a level below the first one of a side panel: the arrow that leads back, and the name of the level. deeper: as in LM_SheetRow, for a panel without a window of its own in the helper.</description>
+		<description>The head of a level below the first one of a side panel: the arrow that leads back, and the name of the level. deeper: as in LM_SheetRow, for a panel without a window of its own in the helper; way: the control that Back goes to there.</description>
 		<param name="deeper">false</param>
+		<param name="way">noop</param>
 		<param name="click">noop</param>
 		<definition>
 			<control type="button" id="$PARAM[id]">
@@ -542,7 +546,7 @@
 				<onleft>noop</onleft>
 				<onright>noop</onright>
 				<onback condition="$PARAM[deeper]">$PARAM[click]</onback>
-				<onback condition="$PARAM[deeper]">$PARAM[down]</onback>
+				<onback condition="$PARAM[deeper]">$PARAM[way]</onback>
 				<onclick>$PARAM[click]</onclick>
 			</control>
 			<repeat c,ink="('!','lm_text'),('','$VAR[LM_FocusInk]')">
@@ -886,6 +890,7 @@
 	</variable>
 	<variable name="LM_SheetTitle">
 		<value condition="String.IsEqual(Window(home).Property(lm.sheet),sections)">$LOCALIZE[31966]</value>
+		<value condition="String.IsEqual(Window(home).Property(lm.sheet),side)">[[SIDE_MENU]]</value>
 		<value condition="String.IsEqual(Window(home).Property(lm.sheet),clock)">$LOCALIZE[31190]</value>
 		<value condition="String.IsEqual(Window(home).Property(lm.sheet),library)">$LOCALIZE[31200]</value>
 		<value condition="String.IsEqual(Window(home).Property(lm.sheet),tab)">$LOCALIZE[31219]</value>
@@ -898,6 +903,11 @@
 		<value condition="String.IsEqual(Window(home).Property(lm.sheet),pick)">$INFO[Window(home).Property(lm.pick.title)]</value>
 		<value condition="String.IsEqual(Window(home).Property(lm.sheet),tags)">$INFO[Window(home).Property(lm.tags.title)]</value>
 		<value condition="String.IsEqual(Window(home).Property(lm.sheet),art)">$INFO[Window(home).Property(lm.art.title)]</value>
+	</variable>
+	<variable name="LM_LookRow">
+		<repeat id,words,value="LOOKS">
+		<value condition="[[looks(value)]]">[[id]]</value>
+		</repeat>
 	</variable>
 	<variable name="LM_RateInk">
 		<value condition="Control.HasFocus(771)">$VAR[LM_FocusInk]</value>

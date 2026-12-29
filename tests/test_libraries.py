@@ -40,7 +40,7 @@ def with_own(*made, state=None):
 
 
 def test_nothing_set_is_the_usual_list():
-    assert usual() == {"order": USUAL, "hidden": [], "no_menu": [], "own": {}}
+    assert usual() == {"order": USUAL, "hidden": [], "no_menu": [*BUILT_IN], "own": {}, "each_ticked": True}
     assert libraries.from_settings("", ()) == {**usual(), "no_menu": ["libraries", "favourites"]}
 
 
@@ -63,12 +63,74 @@ def test_every_order_hidden_library_and_switch_gives_the_side_menu_the_chips_and
             assert libraries.to_settings(state) == (digits, on)
 
 
+@pytest.mark.parametrize("ticked, joined", [(("libraries",), True), ((), False), (BUILT_IN, False), (("libraries", *BUILT_IN), False), (("libraries", "music"), False), (("music",), False), (("libraries", "own1"), True)])
+def test_an_older_version_shows_libraries_in_place_of_all_when_no_built_in_one_has_a_tick(ticked, joined):
+    """It knows only the one or the others."""
+    state = with_own(("movies", "tags", ["Kids"]))
+    for name in ("libraries", *BUILT_IN, "own1"):
+        state = libraries.set_in_menu(name, state, name in ticked)
+    assert ("no_menu_libraries" in libraries.to_settings(state)[1]) == joined
+
+
 def test_the_switches_that_are_read_are_all_of_today():
     assert sorted(libraries.SWITCHES) == sorted([*HIDE.values(), *MENU])
 
 
+# --- a list from before every entry had a tick of its own
+
+
+def shown_before(state):
+    """The side menu of that version: "Libraries" stood in it for all of them, whatever their ticks said."""
+    names = [entry for entry in state["order"] if entry not in state["hidden"] and entry not in state["no_menu"]]
+    return [entry for entry in names if "libraries" not in names or not libraries.kind(entry, state)]
+
+
+def test_the_menu_looks_as_before_and_from_then_on_each_entry_goes_by_its_own_tick():
+    random, joined = Random(26), 0
+    for _ in range(500):
+        found = a_state(random)
+        found = {**{name: value for name, value in found.items() if name != "each_ticked"}, "no_menu": random.sample(found["order"], random.randrange(4))}
+        state = libraries.sound(found)
+        assert libraries.menu(state) == shown_before(found) and libraries.sound(state) == state
+        assert {name: value for name, value in state.items() if name not in ("no_menu", "each_ticked")} == {name: value for name, value in found.items() if name != "no_menu"}
+        joined += "libraries" in libraries.menu(state)
+        for name in libraries.visible(state):
+            assert {*libraries.menu(libraries.set_in_menu(name, state, True))} == {*libraries.menu(state), name}
+    assert joined > 100
+
+
+def test_a_new_library_stands_in_the_menu_when_the_built_in_one_of_its_kind_does():
+    state = libraries.set_in_menu("shows", libraries.from_settings("", ()), False)
+    state = with_own(("movies", "tags", ["Kids"]), ("shows", "tags", ["Anime"]), state=state)
+    assert [name for name in ("own1", "own2") if name in libraries.menu(state)] == ["own1"]
+    assert libraries.menu(libraries.set_in_menu("own2", state, True)) == ["movies", "own1", "music", "radio", "own2", "live_tv", "search", "files"]
+    hidden = with_own(("movies", "tags", ["Kids"]), state=libraries.from_settings("", {"hide_movies"}))
+    assert "own1" in libraries.menu(hidden), "the tick of Movies is still there"
+
+
+def test_each_page_belongs_to_one_entry():
+    """That of a library to its own one, or to "Libraries" when it has none."""
+    state = libraries.set_in_menu("libraries", libraries.set_in_menu("music", with_own(("movies", "tags", ["Kids"]), state=libraries.from_settings("", {"hide_radio"})), False), True)
+    said = libraries.printed(state, {})
+    due = {"libraries": "music radio", "movies": "movies", "own1": "own1", "shows": "shows"}
+    assert {said[f"entry_{place}"]: said[f"entry_{place}_for"] for place in range(1, 18)} == {**dict.fromkeys(("live_tv", "search", "files", ""), ""), **due}
+
+
+# --- the list "Side menu"
+
+
+def test_an_arrow_and_a_tick_go_by_the_place_in_the_list():
+    state = libraries.set_hidden("music", with_own(("movies", "tags", ["Kids"]), state=libraries.from_settings("", ())), True)
+    names = ["libraries", "movies", "own1", "radio", "shows", "live_tv", "favourites", "search", "files"]
+    assert libraries.listed(state) == names
+    for at, entry in enumerate(names):
+        assert libraries.tick_at(at, state) == libraries.toggled(entry, state, "no_menu")
+        for step in (-1, 1):
+            assert libraries.move_entry_at(at, state, step) == libraries.move_entry(entry, state, step)
+
+
 def test_the_settings_of_today_change_only_what_they_know():
-    own = with_own(("movies", "tags", ["Kids"]), ("shows", "tags", ["Anime"]))
+    own = with_own(("movies", "tags", ["Kids"]), ("shows", "tags", ["Anime"]), state=libraries.from_settings("", ()))
     own = libraries.set_hidden("own2", libraries.set_in_menu("search", libraries.set_in_menu("own1", own, False), False), True)
     own = libraries.move_entry("files", own, -1)
     state = libraries.from_settings("3142", {"hide_radio", "menu_favourites"}, own)
@@ -121,13 +183,13 @@ def test_what_is_whole_stays_when_something_beside_it_is_broken():
                                      "own6": {"kind": "shows", "by": "folders", "values": ["/shows", "smb://user:secret@nas/shows/", "/shows/"]}, "own9": kids, "movies": kids}})
     assert found["own"] == {"own1": kids, "own5": {**kids, "name": ""}, "own6": {"kind": "shows", "by": "folders", "values": ["/shows/"], "name": ""}}
     assert found["aside"] == {"own2": {**kids, "kind": "music"}, "own3": {**kids, "by": "genre"}, "own9": kids, "movies": kids}
-    assert found["hidden"] == ["own1", "own3", "podcasts"] and found["no_menu"] == ["search", "own1", "settings"]
+    assert found["hidden"] == ["own1", "own3", "podcasts"] and found["no_menu"] == [*BUILT_IN, "search", "own1", "own5", "own6", "settings"]
     assert found["order"] == ["libraries", "movies", "own5", "files", "music", "podcasts", "own1", "own3", "own9", "radio", "shows", "own6", "live_tv", "favourites", "search"]
 
 
 # --- what a newer version has written
 
-NEWER = {"version": 2, "order": ["libraries", "podcasts", "own9", "movies","own1", "own2", "music", "radio", "shows", "live_tv", "favourites", "search", "files"],
+NEWER = {"version": 2, "each_ticked": True, "order": ["libraries", "podcasts", "own9", "movies","own1", "own2", "music", "radio", "shows", "live_tv", "favourites", "search", "files"],
          "hidden": ["movies", "own9"], "no_menu": ["favourites", "podcasts"], "looks": {"own9": "wide"},
          "own": {"own1": {"kind": "movies", "by": "tags", "values": ["Kids"], "name": "", "icon": "Bear"}, "own2": {"kind": "podcasts", "by": "tags", "values": ["News"], "name": ""},
                  "own3": {"kind": "movies", "by": "actors", "values": ["Chaplin"]}, "own9": {"kind": "shows", "by": "tags", "values": ["Anime"], "name": ""}}}
@@ -159,7 +221,7 @@ def test_what_a_newer_version_has_written_is_still_there_after_a_change(change):
 def test_what_a_newer_version_has_written_is_shown_nowhere_and_nothing_takes_its_slot():
     state = libraries.sound(NEWER)
     known = {name: value for name, value in NEWER.items() if name in ("order", "hidden", "no_menu")}
-    plain = libraries.sound({**{name: [one for one in value if one not in ("podcasts", "own2", "own9")] for name, value in known.items()}, "own": {"own1": NEWER["own"]["own1"]}})
+    plain = libraries.sound({**{name: [one for one in value if one not in ("podcasts", "own2", "own9")] for name, value in known.items()}, "each_ticked": True, "own": {"own1": NEWER["own"]["own1"]}})
     assert libraries.printed(state, {}) == libraries.printed(plain, {}) and "own9" not in libraries.listed(state) and "podcasts" not in libraries.listed(state)
     assert libraries.free_slot(state) == "own4" and [*libraries.add("movies", "tags", ["x"], state)["own"]] == ["own1", "own4"]
 
@@ -250,13 +312,13 @@ def test_kinds_and_the_entries_that_are_no_library():
     assert libraries.of_kind("movies", state) == ["movies", "own2"] and libraries.of_kind("shows", state) == ["shows", "own1"]
 
 
-def test_libraries_stands_in_for_all_of_them_and_they_come_back_as_they_were():
+def test_libraries_is_an_entry_beside_the_others():
     state = libraries.set_in_menu("music", with_own(("movies", "tags", ["Kids"]), state=libraries.from_settings("", ())), False)
     before = libraries.menu(state)
     assert before == ["movies", "own1","radio", "shows", "live_tv", "search", "files"]
-    joined = libraries.set_in_menu("libraries", state, True)
-    assert libraries.menu(joined) == ["libraries", "live_tv", "search", "files"] and libraries.visible(joined) == libraries.visible(state)
-    assert libraries.menu(libraries.set_in_menu("libraries", joined, False)) == before
+    more = libraries.set_in_menu("libraries", state, True)
+    assert libraries.menu(more) == ["libraries", *before] and libraries.visible(more) == libraries.visible(state)
+    assert libraries.set_in_menu("libraries", more, False) == state
 
 
 @pytest.mark.parametrize(("by", "values", "name"), [
@@ -481,7 +543,7 @@ def test_the_strings_of_the_usual_list():
     assert [said[f"entry_{place}_icon"] for place in range(1, 8)] == ["Movie", "MusicNote", "Radio", "Tv", "LiveTv", "Search", "Folder"]
     assert [said[f"lib_{place}"] for place in range(1, 13)] == [*BUILT_IN, *[""] * 8]
     assert not any(text for name, text in said.items() if name.endswith("_name") or "own" in name or name.startswith("rule_"))
-    assert len(said) == 3 * 17 + 3 * 12 + 3 * 8 + 10 + 1
+    assert len(said) == 4 * 17 + 3 * 12 + 3 * 8 + 10 + 1
 
 
 @pytest.mark.parametrize("digits, hidden, first", [("", (), "movies"), ("3421", (), "shows"), ("3412", ("movies",), "own1"), ("3421", ("movies", "shows"), "own1"), ("", ("movies", "shows", "own1"), "")])
@@ -518,7 +580,7 @@ def test_a_folder_whose_name_is_not_utf_8_can_be_printed():
 
 def test_the_icons_are_those_of_the_side_menu():
     from builder.areas import shared
-    said = libraries.printed({**usual(), "no_menu": []}, {})
+    said = libraries.printed(usual(), {})
     assert {said[f"lib_{place}"]: said[f"lib_{place}_icon"] for place in range(1, 5)} == {"movies": "Movie", "shows": "Tv", "music": "MusicNote", "radio": "Radio"}
     assert [said[f"entry_{place}_icon"] for place in range(1, 6)] == ["VideoLibrary", "LiveTv", "Star", "Search", "Folder"]
     known = {name for file in (shared.ROOT / "src/areas").glob("*/icons.json") for name in json.loads(file.read_text())}

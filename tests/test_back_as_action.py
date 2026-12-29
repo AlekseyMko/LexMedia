@@ -10,6 +10,7 @@ import pytest
 from kodi_walk import asked, decided
 from test_kodi_skin_next_episode import window
 
+from builder.areas import home
 from builder.check import FOCUSABLE
 
 BACK_KEYS = ("browser_back", "escape", "backspace", "back")
@@ -165,7 +166,7 @@ def test_back_steps_through_the_search(pages, number, true, wanted):
 
 def test_back_in_a_dialog_over_such_a_window_closes_only_the_dialog(pages, skin_built):
     """The menu of an item, the question for a name and the sheet stand over the window, which stays the open one for the conditions. On a page of the sections of Home
-    Back leads one level up in the sheet, see test_home_sections_sheet."""
+    and on the looks of the side menu Back leads one level up in the sheet, see test_home_sections_sheet and test_side_menu_list."""
     windows = {page.here for page in pages.values()}
     files = {file.name for file in (skin_built / "xml").glob("*.xml") if file.name in ("DialogContextMenu.xml", "DialogKeyboard.xml", "DialogConfirm.xml")
              or ET.parse(file).getroot().get("type") == "dialog"} - {"Custom_1133_LexMediaNextEpisode.xml"}
@@ -173,6 +174,6 @@ def test_back_in_a_dialog_over_such_a_window_closes_only_the_dialog(pages, skin_
     for file in files:
         controls = {one.get("id"): one for one in window(skin_built, file).iter("control") if one.get("id")}
         for number, one in controls.items():
-            if any("sections_back" in (way.text or "") for way in one.findall("onback")):
+            if any("sections_back" in (way.text or "") or way.text == str(home.LOOK_LEFT) for way in one.findall("onback")):
                 continue
             assert not [way.text for way in one.findall("onback") if way.text in controls and any(holds(way.get("condition"), {here}) for here in windows)], (file, number)

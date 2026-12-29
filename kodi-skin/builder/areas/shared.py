@@ -330,7 +330,7 @@ MENU_PLACES = tuple((9020 + place, f"entry_{place}") for place in range(1, libra
 CHIP_PLACES = tuple((150 + place, f"lib_{place}") for place in range(1, libraries.VISIBLE + 1))
 LIBRARY_NAMES = tuple(home_places.NAMES.items())
 PLACE_NAMES = (*((place, LIBRARY_NAMES) for _, place in CHIP_PLACES),
-               *((place, (*LIBRARY_NAMES, (libraries.JOINED, 31941), ("live_tv", 31942), ("favourites", 1036), ("search", 137), ("files", 744))) for _, place in MENU_PLACES))
+               *((place, (*LIBRARY_NAMES, *libraries.NAMES.items())) for _, place in MENU_PLACES))
 
 
 # see Startup.xml
@@ -358,10 +358,12 @@ WITH_CHIPS = " | ".join(["Window.IsActive(1140)", "Window.IsActive(tvchannels)",
 
 
 def here_is(place):
-    """Whether what stands in a place of the side menu is the section on the screen. Movies are also what window 1140 shows while no library is named."""
-    entry = f"Skin.String({place})"
-    video = f"String.IsEqual({entry},Skin.String(library)) | [String.IsEqual({entry},movies) + String.IsEmpty(Skin.String(library))]"
-    others = (f"[$EXP[lm_at_{name}] + String.IsEqual({entry},{name})]" for name in libraries.USUAL if libraries.KINDS.get(name) not in libraries.WITH_RULES)
+    """Whether what stands in a place of the side menu is the section on the screen. The page of a library belongs to its own entry, else to "Libraries", see
+    libraries.pages_of. Movies are also what window 1140 shows while no library is named."""
+    entry, pages, library = f"Skin.String({place})", f"Skin.String({place}_for)", "Skin.String(library)"
+    video = f"[!String.IsEmpty({library}) + String.Contains({pages},{library})] | [String.IsEmpty({library}) + String.Contains({pages},movies)]"
+    others = (*(f"[$EXP[lm_at_{name}] + String.Contains({pages},{name})]" for name in libraries.KINDS if name not in libraries.WITH_RULES),
+              *(f"[$EXP[lm_at_{name}] + String.IsEqual({entry},{name})]" for name in libraries.NAMES if name != libraries.JOINED))
     return f"!String.IsEmpty({entry}) + [" + " | ".join([f"[$EXP[lm_at_library] + [{video}]]", *others]) + "]"
 
 

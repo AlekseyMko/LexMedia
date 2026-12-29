@@ -1,0 +1,2 @@
+- **Arrange the side menu.** **Side menu**, in the menu of Home and in **Settings → Manage libraries**, lists all its entries: OK puts one into the menu or takes it out, two arrows move it, and the menu follows at once. The buttons on Home and the list of libraries keep the same order. ([#25](https://github.com/AlekseyMko/LexMedia/issues/25))
+- **Libraries**, the one entry for all of them, can now stand in the side menu beside single libraries. An update leaves your side menu as it was.

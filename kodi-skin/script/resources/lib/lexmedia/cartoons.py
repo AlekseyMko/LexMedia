@@ -16,7 +16,7 @@ def with_library(state, said, folders, name):
     chosen, at = folders.get(OLD), state["order"].index("movies")
     one = {"kind": "movies", "by": "folders" if chosen else "tags", "values": chosen or [TAG], "name": name}
     return libraries.sound({**state, "order": [*state["order"][:at], SLOT, *state["order"][at:]], "own": {SLOT: one},
-                            "hidden": [*state["hidden"], *([SLOT] if said.get(HIDES) == "true" else [])]})
+                            "hidden": [*state["hidden"], *([SLOT] if said.get(HIDES) == "true" else [])], "no_menu": [*state["no_menu"], *([SLOT] if "movies" in state["no_menu"] else [])]})
 
 
 def on_home(state, said):

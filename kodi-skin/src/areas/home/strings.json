@@ -1,4 +1,8 @@
 {
+ "31946": {"en":"Look","ru":"Вид"},
+ "31947": {"en":"Unfolds","ru":"Раскрывается"},
+ "31948": {"en":"Icons only","ru":"Только значки"},
+ "31949": {"en":"Home and Settings are always there","ru":"«Главная» и «Настройки» есть всегда"},
  "31950": {"en":"Continue watching","ru":"Продолжить просмотр","az":"İzləməyə davam et","bg":"Продължете да гледате","cs":"Pokračovat ve sledování","da":"Se videre","de":"Weiterschauen","es":"Seguir viendo","fr":"Reprendre la lecture","hu":"Nézés folytatása","it":"Continua a guardare","ja":"視聴を続ける","kk":"Көруді жалғастыру","ko":"이어서 보기","nb":"Fortsett å se","nl":"Verder kijken","pl":"Kontynuuj oglądanie","pt":"Continuar assistindo","pt-PT":"Continuar a ver","sv":"Fortsätt titta","tr":"İzlemeye devam et","uz":"Tomosha qilishni davom ettirish","zh":"继续观看","zh-Hant":"繼續觀看"},
  "31954": {"en":"New movies","ru":"Новые фильмы","az":"Yeni filmlər","bg":"Нови филми","cs":"Nové filmy","da":"Nye film","de":"Neue Filme","es":"Nuevas películas","fr":"Nouveaux films","hu":"Új filmek","it":"Nuovi film","ja":"新着映画","kk":"Жаңа фильмдер","ko":"새 영화","nb":"Nye filmer","nl":"Nieuwe films","pl":"Nowe filmy","pt":"Novos filmes","pt-PT":"Novos filmes","sv":"Nya filmer","tr":"Yeni filmler","uz":"Yangi filmlar","zh":"新添加的电影","zh-Hant":"新進電影"},
  "31955": {"en":"New TV shows","ru":"Новые сериалы","az":"Yeni seriallar","bg":"Нови сериали","cs":"Nové seriály","da":"Nye tv-serier","de":"Neue Serien","es":"Nuevas series","fr":"Nouvelles séries","hu":"Új sorozatok","it":"Nuove serie TV","ja":"新着テレビ番組","kk":"Жаңа телехикаялар","ko":"새 TV 프로그램","nb":"Nye TV-serier","nl":"Nieuwe series","pl":"Nowe seriale","pt":"Novas séries","pt-PT":"Novas séries","sv":"Nya tv-serier","tr":"Yeni diziler","uz":"Yangi seriallar","zh":"新添加的剧集","zh-Hant":"新進影集"},

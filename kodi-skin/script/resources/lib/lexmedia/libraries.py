@@ -1,13 +1,14 @@
 """The libraries and the other entries of the side menu, without Kodi. A state is what libraries.json holds: {"order": every entry from the top,
 "hidden": the libraries that are nowhere, "no_menu": the entries that only the side menu leaves out, "own": {slot: {"kind", "by", "values", "name"}}},
-the own ones in the order of making, and "aside" what only a newer version can read of them. Every change gives a new state."""
+the own ones in the order of making, "each_ticked", see `sound`, and "aside" what only a newer version can read of the own ones. Every change gives a new state."""
 from . import category_paths, music, order
 from .text import in_address
 
 SLOTS = tuple(f"own{number}" for number in range(1, 9))
 KINDS = {name: name for name in ("movies", "music", "radio", "shows")}
-JOINED = "libraries"  # the entry that stands in the side menu for all libraries
+JOINED = "libraries"  # the entry of the side menu that opens the library shown last
 USUAL = (JOINED, *KINDS, "live_tv", "favourites", "search", "files")
+NAMES = {JOINED: 31941, "live_tv": 31942, "favourites": 1036, "search": 137, "files": 744}  # the texts of the skin and of Kodi for what is no library, see home_places.NAMES
 ENTRIES, VISIBLE = len(USUAL) + len(SLOTS), len(KINDS) + len(SLOTS)  # how many places the side menu has, and how many the libraries where they stand alone
 ICONS = {JOINED: "VideoLibrary", "movies": "Movie", "music": "MusicNote", "radio": "Radio", "shows": "Tv", "live_tv": "LiveTv", "favourites": "Star",
          "search": "Search", "files": "Folder"}
@@ -52,12 +53,15 @@ def behind(entries, entry, before, passed):
 
 def sound(state):
     """What can be read of a state, whatever was given, with every entry in its order once. What a newer version has written goes along unseen: its fields, its entries
-    in the lists, and its own libraries, which stand under "aside" until a version reads them."""
+    in the lists, and its own libraries, which stand under "aside" until a version reads them. In a list without "each_ticked" the entry "Libraries" of the side menu
+    stood there in place of every library, so they lose their ticks once."""
     state = state if isinstance(state, dict) else {}
     lists = {name: [entry for entry in state[name] if isinstance(entry, str)] if isinstance(state.get(name), list) else [] for name in ("order", "hidden", "no_menu")}
     found, unread = (state[name] if isinstance(state.get(name), dict) else {} for name in ("own", "aside"))
     own, aside = sound_own({**found, **unread, **found})
     known = [*USUAL, *(slot for slot in SLOTS if slot in own)]
+    if not state.get("each_ticked") and JOINED not in lists["no_menu"]:
+        lists["no_menu"] += [*KINDS, *own]
     newer = {entry for entries in lists.values() for entry in entries if entry not in known and (entry in aside or entry not in SLOTS)}
     entries = list(dict.fromkeys(entry for entry in lists["order"] if entry in known or entry in newer))
     if JOINED not in entries:
@@ -72,7 +76,7 @@ def sound(state):
         made.append(slot)
     hidden, no_menu = ([*(entry for entry in known if entry in lists[name]), *dict.fromkeys(entry for entry in lists[name] if entry in newer)] for name in ("hidden", "no_menu"))
     return {**{name: value for name, value in state.items() if name != "aside"}, "order": entries, "hidden": [entry for entry in hidden if entry not in USUAL or entry in KINDS],
-            "no_menu": no_menu, "own": own, **({"aside": aside} if aside else {})}
+            "no_menu": no_menu, "own": own, "each_ticked": True, **({"aside": aside} if aside else {})}
 
 
 def from_settings(digits, on, state=None):
@@ -80,17 +84,18 @@ def from_settings(digits, on, state=None):
     in `state`."""
     state = state or sound({})
     places = iter(order.read(digits))
-    out = {JOINED: "no_menu_libraries" not in on, "favourites": "menu_favourites" not in on, "live_tv": "no_menu_live_tv" in on}
+    joined = "no_menu_libraries" in on
+    out = {JOINED: not joined, **dict.fromkeys(KINDS, joined), "favourites": "menu_favourites" not in on, "live_tv": "no_menu_live_tv" in on}
     return sound({**state, "order": [next(places) if entry in KINDS else entry for entry in state["order"]],
                   "hidden": [*(name for name, flag in HIDES.items() if flag in on), *(name for name in state["hidden"] if name not in HIDES)],
                   "no_menu": [*(entry for entry, left_out in out.items() if left_out), *(entry for entry in state["no_menu"] if entry not in out)]})
 
 
 def to_settings(state):
-    """(the four digits, those of SWITCHES that are on), the way back: an older version reads them. This one reads those of the side menu on the page
-    Manage libraries, and the rest only until the helper has written the strings for the first time."""
+    """(the four digits, those of SWITCHES that are on), the way back: an older version reads them, this one only until the helper has written the strings for the first
+    time. There the side menu has either "Libraries" or all of them: the latter as soon as a built-in one has a tick."""
     hidden, out = state["hidden"], state["no_menu"]
-    return order.written(state["order"]), {*(flag for name, flag in HIDES.items() if name in hidden), *(["no_menu_libraries"] if JOINED not in out else []),
+    return order.written(state["order"]), {*(flag for name, flag in HIDES.items() if name in hidden), *(["no_menu_libraries"] if JOINED not in out and {*KINDS} <= {*out} else []),
                                            *(["menu_favourites"] if "favourites" not in out else []), *(["no_menu_live_tv"] if "live_tv" in out else [])}
 
 
@@ -123,8 +128,14 @@ def listed(state):
 
 def menu(state):
     """The entries that the side menu shows."""
-    joined = JOINED not in state["no_menu"]
-    return [entry for entry in listed(state) if entry not in state["no_menu"] and not (joined and kind(entry, state))]
+    return [entry for entry in listed(state) if entry not in state["no_menu"]]
+
+
+def pages_of(entry, state):
+    """The libraries whose pages belong to an entry of the side menu: its own, and to "Libraries" those that have none there."""
+    if entry == JOINED:
+        return [name for name in in_order(state) if name not in menu(state)]
+    return [entry] if kind(entry, state) else []
 
 
 def said(by, values):
@@ -171,6 +182,15 @@ def move_at(place, state, step):
     return move(in_order(state)[place], state, step)
 
 
+def move_entry_at(place, state, step):
+    """The entry that stands at this place of the list "Side menu"."""
+    return move_entry(listed(state)[place], state, step)
+
+
+def tick_at(place, state):
+    return toggled(listed(state)[place], state, "no_menu")
+
+
 def noted(name, state, where, on):
     return sound({**state, where: [*(one for one in state[where] if one != name), *([name] if on else [])]})
 
@@ -189,9 +209,11 @@ def set_in_menu(entry, state, inside):
 
 
 def add(kind, by, values, state):
-    """In the free slot, which is the last of "own" then. Without one, or with no value that can be, the state stays as it is."""
+    """In the free slot, which is the last of "own" then. Without one, or with no value that can be, the state stays as it is. It has a tick for the side menu when the
+    built-in one of its kind does."""
     slot = free_slot(state)
-    return sound({**state, "own": {**state["own"], slot: {"kind": kind, "by": by, "values": values}}}) if slot else state
+    return sound({**state, "own": {**state["own"], slot: {"kind": kind, "by": by, "values": values}},
+                  "no_menu": [*state["no_menu"], *([slot] if kind in state["no_menu"] else [])]}) if slot else state
 
 
 def changed(slot, state, **new):
@@ -262,9 +284,11 @@ def places_of(prefix, count, entries, state):
 
 
 def printed(state, folders):
-    """The strings of the skin that say all this, with an empty text for what is not there. lib_videos: the first visible library of films or shows."""
-    own = state["own"]
-    return {**places_of("entry", ENTRIES, menu(state), state), **places_of("lib", VISIBLE, visible(state), state),
+    """The strings of the skin that say all this, with an empty text for what is not there. lib_videos: the first visible library of films or shows. entry_1_for: see
+    `pages_of`."""
+    own, entries = state["own"], menu(state)
+    return {**places_of("entry", ENTRIES, entries, state), **{f"entry_{place}_for": " ".join(pages_of(entry, state)) for place, entry in enumerate(entries + [""] * (ENTRIES - len(entries)), 1)},
+            **places_of("lib", VISIBLE, visible(state), state),
             "lib_videos": next((name for name in visible(state) if kind(name, state) in WITH_RULES), ""),
             **{f"kind_{slot}": kind(slot, state) for slot in SLOTS}, **{f"by_{slot}": own[slot]["by"] if slot in own else "" for slot in SLOTS}, **{f"name_{slot}": name_of(slot, state) if slot in own else "" for slot in SLOTS},
             **{f"rule_{name}": in_address(category_paths.as_xsp(rules(name, state, folders))) if kind(name, state) else ""

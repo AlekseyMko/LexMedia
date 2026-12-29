@@ -61,20 +61,20 @@ def rule(kodi, name):
 @pytest.mark.parametrize("folders", CHOSEN, ids=lambda folders: "+".join(folders) or "no folders")
 @pytest.mark.parametrize("tagged", TAGGED)
 def test_every_film_stays_where_it_was_and_so_do_the_libraries_in_the_menu_and_on_home(updated, folders, tagged):
-    for digits, hidden, sections, fails in product(("", "3142"), (False, True), SECTIONS, (False, True)):
-        settings = {"library_order": digits, "hide_radio": True, "no_menu_libraries": True, "menu_favourites": True, **({"hide_cartoons": True} if hidden else {})}
+    for digits, hidden, sections, fails, joined in product(("", "3142"), (False, True), SECTIONS, (False, True), (False, True)):
+        settings = {"library_order": digits, "hide_radio": True, **({"no_menu_libraries": True} if joined else {}),"menu_favourites": True, **({"hide_cartoons": True} if hidden else {})}
         kodi = updated(settings, folders, TAGGED[tagged], sections)
         kodi.fails = fails
         looks = kodi.list.now()[0]
         kodi.list.publish()
         used = bool("cartoons" in folders or fails or any(holds(old_rule("cartoons", folders), {"path": path, "tags": ["Cartoons"]}) for path in TAGGED[tagged]))
-        state, case = kodi.held(), (digits, hidden, sections, fails)
+        state, case = kodi.held(), (digits, hidden, sections, fails, joined)
         assert looks == state, "a task that asks before the list is written has the same one"
         assert_in_step(kodi, state, folders)
         stood = [name for digit in digits or "1342" for name in OF_DIGITS[digit]]
         assert libraries.in_order(state) == renamed(stood, used) and [*state["own"]] == ["own1"] * used, case
         assert state["hidden"] == ["radio", *["own1"] * (used and hidden)], case
-        assert libraries.menu(state)[0] == "libraries" and "favourites" in libraries.menu(state)
+        assert libraries.menu(state) == [*(["libraries"] if joined else libraries.visible(state)), "live_tv", "favourites", "search", "files"], case
         # Home
         before = [renamed(word.split("_"), used) for word in sections or USUAL if word != "none"]
         shown = [names[0] for names in ([name for name in names if name not in state["hidden"]] for names in before) if names]
