@@ -297,7 +297,7 @@ def add_strings(po, code):
     for number, texts in all_strings().items():
         if f'msgctxt "#{number}"' in po:
             raise BuildError(f"string {number} is taken by the stock skin")
-        out.append(f'\nmsgctxt "#{number}"\nmsgid "{po_text(texts["en"])}"\nmsgstr "{po_text(texts[code]) if code != "en" else ""}"')
+        out.append(f'\nmsgctxt "#{number}"\nmsgid "{po_text(texts["en"])}"\nmsgstr "{po_text(texts.get(code, texts["en"])) if code != "en" else ""}"')
     return "\n".join(out) + "\n"
 
 

@@ -44,11 +44,10 @@ def in_kodi(command):
 
 @pytest.fixture
 def kodi(home, monkeypatch):  # noqa: F811
-    """`log` has the folders of each scan and STOPPED for one that was ended by the next; `pressed(name)` is the button of that library."""
+    """`log` has the folders of each scan and STOPPED for one that was ended by the next; `pressed(name)` is the button of that library. own1 is one of a tag."""
     scans = importlib.import_module(f"{home.area.__package__}.video_scan")
     state = SimpleNamespace(home=home, log=[], props=Properties(), chosen={}, library=FakeKodi(sources=SOURCES, **HELD), begins=True, turning=[],
-                            pressed=scans.scan)
-    home.flags.add("Skin.HasSetting(hide_music)")
+                            pressed=scans.scan, libraries=scans.libraries.add("movies", "tags", ["Cartoons"], scans.libraries.sound({"hidden": ["music"]})), own=scans.libraries)
     started = home.listener.start
 
     def hear(arguments):
@@ -82,7 +81,7 @@ def kodi(home, monkeypatch):  # noqa: F811
     monkeypatch.setattr(home.area.kodi, "home", lambda: state.props)
     monkeypatch.setattr(home.area.kodi, "call", call)
     monkeypatch.setattr(home.area.xbmc, "executebuiltin", builtin)
-    monkeypatch.setattr(scans.library_folders, "load", lambda: state.chosen)
+    monkeypatch.setattr(scans.library_list, "now", lambda: (state.libraries, state.chosen))
     monkeypatch.setattr(home.listener, "start", hear)
     state.heard_later = heard_later
     return state
@@ -100,7 +99,7 @@ def somebody_begins(kodi):
 
 # the folders
 
-@pytest.mark.parametrize("name, folders", [("movies", [FILMS, CARTOONS]), ("cartoons", [FILMS, CARTOONS]), ("shows", [SHOWS])])
+@pytest.mark.parametrize("name, folders", [("movies", [FILMS, CARTOONS]), ("own1", [FILMS, CARTOONS]), ("shows", [SHOWS])])
 def test_a_library_is_looked_for_in_the_sources_of_its_kind(kodi, name, folders):
     """Only the tag of a film tells a cartoon, and that comes with the scan."""
     kodi.pressed(name)
@@ -135,10 +134,9 @@ def test_the_chosen_folders_are_looked_through_and_no_other(kodi, chosen):
     assert kodi.log == [chosen]
 
 
-@pytest.mark.parametrize("name, other", [("movies", "cartoons"), ("cartoons", "movies")])
-def test_the_folders_chosen_for_the_other_library_of_films_do_not_count(kodi, name, other):
-    kodi.chosen = {other: [CARTOONS]}
-    kodi.pressed(name)
+def test_the_folders_of_another_library_of_films_do_not_count(kodi):
+    kodi.libraries = kodi.own.add("movies", "folders", [CARTOONS], kodi.own.sound({}))
+    kodi.pressed("movies")
     assert kodi.log == [[FILMS]]
 
 
@@ -208,11 +206,11 @@ def test_a_second_press_does_not_stop_the_scan(kodi, first, second):
 def test_another_library_waits_for_its_turn(kodi):
     kodi.pressed("movies")
     kodi.pressed("shows")
-    kodi.pressed("cartoons")
+    kodi.pressed("own1")
     kodi.pressed("shows")
-    assert kodi.log == [[FILMS, CARTOONS]] and kodi.props["lm.scan"] == "movies,shows,cartoons"
+    assert kodi.log == [[FILMS, CARTOONS]] and kodi.props["lm.scan"] == "movies,shows,own1"
     ends(kodi)
-    assert kodi.log == [[FILMS, CARTOONS], [SHOWS]] and kodi.props["lm.scan"] == "shows,cartoons"
+    assert kodi.log == [[FILMS, CARTOONS], [SHOWS]] and kodi.props["lm.scan"] == "shows,own1"
     ends(kodi)
     ends(kodi)
     assert kodi.log == [[FILMS, CARTOONS], [SHOWS], [FILMS, CARTOONS]] and not kodi.props.get("lm.scan")
@@ -291,7 +289,7 @@ def test_an_end_that_is_heard_while_the_next_scan_is_begun_waits(kodi, monkeypat
     """Commands run in threads of their own, and nothing but the lock keeps the queue in order."""
     kodi.pressed("movies")
     kodi.pressed("shows")
-    kodi.pressed("cartoons")
+    kodi.pressed("own1")
     begins, others = kodi.home.area.xbmc.executebuiltin, []
 
     def builtin(command):
@@ -300,12 +298,12 @@ def test_an_end_that_is_heard_while_the_next_scan_is_begun_waits(kodi, monkeypat
             others.append(threading.Thread(target=ends, args=(kodi,)))
             others[0].start()
             others[0].join(.2)
-            assert others[0].is_alive() and kodi.props["lm.scan"] == "shows,cartoons"
+            assert others[0].is_alive() and kodi.props["lm.scan"] == "shows,own1"
 
     monkeypatch.setattr(kodi.home.area.xbmc, "executebuiltin", builtin)
     ends(kodi)
     others[0].join()
-    assert kodi.log == [[FILMS, CARTOONS], [SHOWS], [FILMS, CARTOONS]] and kodi.props["lm.scan"] == "cartoons"
+    assert kodi.log == [[FILMS, CARTOONS], [SHOWS], [FILMS, CARTOONS]] and kodi.props["lm.scan"] == "own1"
 
 
 def test_the_next_scan_waits_until_kodi_is_done_with_the_one_before(kodi, monkeypatch):
@@ -386,7 +384,7 @@ def test_the_turns_go_on_while_another_skin_is_on(kodi):
     assert kodi.log == [[FILMS, CARTOONS], [SHOWS]] and not kodi.props.get("lm.scan")
 
 
-@pytest.mark.parametrize("shown, asked", [("", "movies"), ("cartoons", "cartoons"), ("shows", "shows")])
+@pytest.mark.parametrize("shown, asked", [("", "movies"), ("own1", "own1"), ("shows", "shows")])
 def test_the_button_of_a_library_asks_for_the_one_that_is_shown(areas, monkeypatch, shown, asked):  # noqa: F811
     scans = []
     monkeypatch.setattr(areas.library.video_scan, "scan", scans.append)
@@ -420,11 +418,11 @@ def turning(skin_built, number, waiting, *facts, **properties):
 
 
 @pytest.mark.parametrize("number, held", [(VIDEO, {}), (VIDEO_FOLDER, FOLDER)])
-@pytest.mark.parametrize("shown", ["", "movies", "cartoons", "shows"])
+@pytest.mark.parametrize("shown", ["", "movies", "own1", "shows"])
 def test_the_button_turns_while_its_library_waits_or_is_scanned(skin_built, number, held, shown):
     state = {**held, "Skin.String(library)": shown}
     mine = shown or "movies"
-    other = next(name for name in ("movies", "cartoons", "shows") if name != mine)
+    other = next(name for name in ("movies", "own1", "shows") if name != mine)
     turns = lambda waiting, *facts: turning(skin_built, number, waiting, *facts, **state)
     assert not turns("")
     assert turns(mine) and turns(mine, SCANS_VIDEO) and turns(f"{other},{mine}", SCANS_VIDEO)

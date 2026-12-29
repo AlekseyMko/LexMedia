@@ -1,0 +1,3 @@
+- A new order of the libraries shows in the side menu at once. LexMedia no longer loads the whole skin again for it.
+- A side menu with more entries than fit scrolls and fades where it goes on. A full one no longer lies over the power button.
+- When Live TV is left out of the side menu, Left on its page opens the menu on Home. Before, no entry had the focus.

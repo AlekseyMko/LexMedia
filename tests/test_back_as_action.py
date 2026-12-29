@@ -156,7 +156,7 @@ MENU, FIELD, CLEARED = "SetFocus(9000)", "SetFocus(2)", "NotifyAll(script.lexmed
     pytest.param("1000", [prop("row", "result"), prop("result.at", "0")], MENU, id="first result"),
     pytest.param("1007", [prop("row", "result")], FIELD, id="result further down"),
     pytest.param("1007", [prop("row", "result"), "Skin.HasSetting(no_quick_jumps)"], MENU, id="result without quick jumps"),
-    pytest.param("9005", [prop("row", "result"), prop("menu", "open")], "ActivateWindow(Home)", id="menu open"),
+    pytest.param("9021", [prop("row", "result"), prop("menu", "open")], "ActivateWindow(Home)", id="menu open"),
 ])
 def test_back_steps_through_the_search(pages, number, true, wanted):
     page = pages["window1107"]
@@ -164,7 +164,8 @@ def test_back_steps_through_the_search(pages, number, true, wanted):
 
 
 def test_back_in_a_dialog_over_such_a_window_closes_only_the_dialog(pages, skin_built):
-    """The menu of an item, the question for a name and the sheet stand over the window, which stays the open one for the conditions."""
+    """The menu of an item, the question for a name and the sheet stand over the window, which stays the open one for the conditions. On a page of the sections of Home
+    Back leads one level up in the sheet, see test_home_sections_sheet."""
     windows = {page.here for page in pages.values()}
     files = {file.name for file in (skin_built / "xml").glob("*.xml") if file.name in ("DialogContextMenu.xml", "DialogKeyboard.xml", "DialogConfirm.xml")
              or ET.parse(file).getroot().get("type") == "dialog"} - {"Custom_1133_LexMediaNextEpisode.xml"}
@@ -172,4 +173,6 @@ def test_back_in_a_dialog_over_such_a_window_closes_only_the_dialog(pages, skin_
     for file in files:
         controls = {one.get("id"): one for one in window(skin_built, file).iter("control") if one.get("id")}
         for number, one in controls.items():
+            if any("sections_back" in (way.text or "") for way in one.findall("onback")):
+                continue
             assert not [way.text for way in one.findall("onback") if way.text in controls and any(holds(way.get("condition"), {here}) for here in windows)], (file, number)

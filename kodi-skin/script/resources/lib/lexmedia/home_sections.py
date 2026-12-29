@@ -1,21 +1,19 @@
 """The menu "Sections" of Home, three levels of one side sheet: the list, a section, a new section. It works on a draft: what the viewer has changed is stored once,
 as the menu closes. What can be done with the sections is in home_places."""
-from pathlib import Path
 from threading import Lock
+from xml.sax.saxutils import escape
 
 import xbmc
-import xbmcvfs
 
 from . import home_places as places
-from . import kodi, languages, profile_files
+from . import kodi, languages, libraries, library_list, profile_files
 from .translations import HELPER
 
 TEXT = HELPER["sections"]["TEXT"]
 FIELDS = ("name", "label", "detail", "on")
 LIST, SECTION, NEW = "list", "section", "new"
-MENU = {"level": "", "rows": [], "stored": [], "shown": (), "place": 0, "home_is_old": False}
+MENU = {"level": "", "rows": [], "stored": [], "state": {}, "place": 0}
 ONE_AT_A_TIME = Lock()  # two quick presses are two changes
-SETTINGS = "special://profile/addon_data/skin.lexmedia/settings.xml"
 
 
 def on_level(*levels):
@@ -31,12 +29,12 @@ def on_level(*levels):
     return only
 
 
-def names(libraries):
-    return ", ".join(xbmc.getLocalizedString(places.NAMES[name]) for name in libraries)
+def names(inside):
+    return ", ".join(library_list.called(name, MENU["state"]) for name in inside)
 
 
 def name_of(row):
-    return names(places.names_of(row, MENU["shown"]))
+    return names(places.names_of(row, MENU["state"]))
 
 
 def line(name, detail="", on=False):
@@ -50,12 +48,12 @@ def go(sheet, focus):
 
 
 def write_list():
-    rows, shown, found = MENU["rows"], MENU["shown"], []
-    for place in places.listed(rows, shown):
-        inside = places.seen(rows[place], shown)
+    rows, state, found = MENU["rows"], MENU["state"], []
+    for place in places.listed(rows, state):
+        inside = places.seen(rows[place], state)
         found.append(line(name_of(rows[place]), names(inside) if len(inside) > 1 else ""))
     kodi.write_rows("sections", found, FIELDS)
-    kodi.home().setProperty("lm.sections.add", "1" if places.free(rows, shown) else "")
+    kodi.home().setProperty("lm.sections.add", "1" if places.free(rows, state) else "")
     return len(found)
 
 
@@ -68,14 +66,14 @@ def to_list(at=None):
 
 def choices():
     """The libraries of the page that is open."""
-    return places.free(MENU["rows"], MENU["shown"]) if MENU["level"] == NEW else places.offered(MENU["rows"][MENU["place"]], MENU["shown"])
+    return places.free(MENU["rows"], MENU["state"]) if MENU["level"] == NEW else places.offered(MENU["rows"][MENU["place"]], MENU["state"])
 
 
 def write_section():
     say, rows, home = languages.said(TEXT, kodi.spoken()), MENU["rows"], kodi.home()
     here = () if MENU["level"] == NEW else rows[MENU["place"]]
-    last = places.is_last(rows, MENU["shown"])
-    stays = say["last" if last else "only"] if len(places.seen(here, MENU["shown"])) == 1 else ""
+    last = places.is_last(rows, MENU["state"])
+    stays = say["last" if last else "only"] if len(places.seen(here, MENU["state"])) == 1 else ""
     found = []
     for library in choices():
         if library in here:
@@ -96,24 +94,25 @@ def to_page(level):
 
 
 def menu(_=""):
-    """What was changed a moment ago and is not stored yet, see done, stays as it is."""
+    """What was changed a moment ago and is not stored yet, see done, stays as it is. Radio without a station counts as hidden."""
     with ONE_AT_A_TIME:
+        state, _ = library_list.now()
+        MENU["state"] = state if xbmc.getCondVisibility("PVR.HasRadioChannels") else libraries.set_hidden("radio", state, True)
         if MENU["rows"] == MENU["stored"]:
-            MENU["rows"] = MENU["stored"] = places.read(xbmc.getInfoLabel)
-        MENU["shown"] = [name for name in places.USUAL if xbmc.getCondVisibility(places.SHOWN[name])]
+            MENU["rows"] = MENU["stored"] = places.read(xbmc.getInfoLabel, places.kinds(state))
         to_list(0)
 
 
 @on_level(LIST)
 def move(at, step):
     """The skin has moved the focus by now."""
-    MENU["rows"] = places.moved(MENU["rows"], MENU["shown"], places.listed(MENU["rows"], MENU["shown"])[at], step)
+    MENU["rows"] = places.moved(MENU["rows"], MENU["state"], places.listed(MENU["rows"], MENU["state"])[at], step)
     write_list()
 
 
 @on_level(LIST)
 def open_section(at):
-    MENU["place"] = places.listed(MENU["rows"], MENU["shown"])[at]
+    MENU["place"] = places.listed(MENU["rows"], MENU["state"])[at]
     to_page(SECTION)
 
 
@@ -127,20 +126,20 @@ def press(at):
     library = choices()[at]
     if MENU["level"] == NEW:
         MENU["rows"] = places.added(MENU["rows"], library)
-        to_list(len(places.USUAL))
+        to_list(places.COUNT)
     else:
-        MENU["rows"] = places.pressed(MENU["rows"], MENU["shown"], MENU["place"], library)
+        MENU["rows"] = places.pressed(MENU["rows"], MENU["state"], MENU["place"], library)
         write_section()
 
 
 def open_row():
     """The row of the list that the open section is."""
-    return places.listed(MENU["rows"], MENU["shown"]).index(MENU["place"])
+    return places.listed(MENU["rows"], MENU["state"]).index(MENU["place"])
 
 
 @on_level(SECTION)
 def delete():
-    at, rows = open_row(), places.deleted(MENU["rows"], MENU["shown"], MENU["place"])
+    at, rows = open_row(), places.deleted(MENU["rows"], MENU["state"], MENU["place"])
     if rows != MENU["rows"]:
         MENU["rows"] = rows
         to_list(at)
@@ -152,32 +151,32 @@ def back():
 
 
 def done(_=""):
-    """The side sheet closes, whatever it showed. Home takes other rows only as it is opened, and under a dialog Kodi opens no window. The rows it has look at the
-    strings as well, so both wait until the sheet has faded out. Sections that are open again by then go on with the draft, and their end stores it."""
+    """The side sheet closes, whatever it showed. Home can take other rows only once it has faded out. Sections that are open again by then go on with the draft, and
+    their end stores it."""
     with ONE_AT_A_TIME:
         MENU["level"] = ""
-        if MENU["rows"] == MENU["stored"] and not MENU["home_is_old"]:
+        if MENU["rows"] == MENU["stored"] and not library_list.home_is_old():
             return
-    gone = kodi.sheet_gone()
+    kodi.sheet_gone()
     with ONE_AT_A_TIME:
-        changed = MENU["rows"] != MENU["stored"]
-        if MENU["level"] or not changed and not MENU["home_is_old"]:
+        if MENU["level"]:
             return
-        if changed:
+        if MENU["rows"] != MENU["stored"]:
             *others, last = [f"Skin.SetString({places.setting(place)},{word})" for place, word in enumerate(places.words(MENU["rows"]), 1)]
             for string in others:
                 xbmc.executebuiltin(string)
             kodi.run(last)
-        MENU.update(stored=MENU["rows"], home_is_old=not gone)
-        if gone and xbmc.getCondVisibility("Window.IsActive(home)"):
-            kodi.home().setProperty("lm.home.anew", "1")  # the same page with other rows does not fade in
-            kodi.call("GUI.ActivateWindow", {"window": "home"})
+            MENU["stored"] = MENU["rows"]
+        library_list.publish()
 
 
 def first(_=""):
     """What a fresh install shows, laid down while another skin is there. Kodi writes the settings of a skin half a second after it has loaded it for the first time,
     so a profile without them has never had this one, and reads them as it loads the skin."""
-    file = Path(xbmcvfs.translatePath(SETTINGS))
+    file = library_list.skin_settings()
     if not file.exists():
-        said = "".join(f'    <setting id="{places.setting(place)}" type="string">{word}</setting>\n' for place, word in enumerate(places.FRESH, 1))
+        sections = {places.setting(place): word for place, word in enumerate(places.FRESH, 1)}
+        settings = {**sections, **library_list.in_settings(library_list.held(), lambda name: sections.get(name[len("Skin.String("):-1], ""))}
+        said = "".join(f'    <setting id="{name}" type="bool">true</setting>\n' if value is True else f'    <setting id="{name}" type="string">{escape(value)}</setting>\n'
+                       for name, value in settings.items() if value)
         profile_files.replace_contents(file, f"<settings>\n{said}</settings>\n".encode())

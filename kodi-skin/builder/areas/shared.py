@@ -1,9 +1,9 @@
 """Cards, pills, circles and the faces of the type. A change here shows on every screen: keep the comparison of phase 1 green."""
 import json
 from dataclasses import dataclass
-from itertools import permutations
 
 import numpy as np
+from lexmedia import cartoons, home_places, libraries, order
 
 from .. import layout, shapes
 from ..template import fill
@@ -194,6 +194,7 @@ class Chip:
     tint: str = "lm_surfaceHigh"
     then: str = "noop"
     focus: str = "noop"  # on focus, beside what every control of a header does
+    library: str = ""  # a string of the skin: the chip opens the library it names, in place of a click
 
 
 @dataclass(frozen=True)
@@ -324,52 +325,44 @@ HEADS = {"files": first_page(FILES_NAME, FILES_LIST), "files_folder": Head(name=
          "favourites": first_page("$LOCALIZE[1036]", 50)}  # {page: Head}, as every area has them
 
 
-ORDER_NAMES = {"1": "movies", "2": "series", "3": "music", "4": "radio"}
-ORDER_DEFAULT = "1342"
+# The helper prints what stands in each place of the side menu and of the chips of Home, without gaps, see libraries.printed. ((the control, the string of the skin), ...)
+MENU_PLACES = tuple((9020 + place, f"entry_{place}") for place in range(1, libraries.ENTRIES + 1))
+CHIP_PLACES = tuple((150 + place, f"lib_{place}") for place in range(1, libraries.VISIBLE + 1))
+LIBRARY_NAMES = tuple(home_places.NAMES.items())
+PLACE_NAMES = (*((place, LIBRARY_NAMES) for _, place in CHIP_PLACES),
+               *((place, (*LIBRARY_NAMES, (libraries.JOINED, 31941), ("live_tv", 31942), ("favourites", 1036), ("search", 137), ("files", 744))) for _, place in MENU_PLACES))
 
 
-def orders():
-    return ["".join(order) for order in permutations("1234")]
+# see Startup.xml
+NEVER_TOLD = " + ".join(["String.IsEmpty(Skin.String(entry_1))", f"[String.IsEmpty(Skin.String(library_order)) | String.IsEqual(Skin.String(library_order),{order.DEFAULT})]",
+                         *(f"!Skin.HasSetting({name})" for name in (*libraries.SWITCHES, cartoons.HIDES))])
+NO_SECTIONS = " + ".join(f"String.IsEmpty({home_places.string_of(home_places.setting(place))})" for place in range(1, home_places.COUNT + 1))
 
 
-def order_when(digits):
-    same = f"String.IsEqual(Skin.String(library_order),{digits})"
-    return f"[String.IsEmpty(Skin.String(library_order)) | {same}]" if digits == ORDER_DEFAULT else same
+def usual_list():
+    """((a string of the skin, its text, when it is laid down), ...), the first place of the side menu at the end."""
+    state = libraries.from_settings("", ())
+    rows, entries = home_places.printed(state, {}, lambda _: ""), libraries.printed(state, {})
+    return (*((name, text, f"{NEVER_TOLD} + {NO_SECTIONS}") for name, text in rows.items() if text), *((name, text, NEVER_TOLD) for name, text in reversed([*entries.items()]) if text))
 
 
-def order_of(digits):
-    return [ORDER_NAMES[digit] for digit in digits]
+def names(string, *entries):
+    """Whether a string of the skin names one of these entries."""
+    return " | ".join(f"String.IsEqual(Skin.String({string}),{entry})" for entry in entries)
 
 
-LIBRARY_ICONS = {"movies": "Movie", "cartoons": "Movie", "series": "Tv", "music": "MusicNote", "radio": "Radio", "podcasts": "Podcasts"}
-MENU_LIBRARIES = {"cartoons": (9021, LIBRARY_ICONS["cartoons"], 31951, "Skin.SetString(library,cartoons)", True),
-                  "movies": (9022, LIBRARY_ICONS["movies"], 31956, "Skin.SetString(library,movies)", True),
-                  "music": (9023, LIBRARY_ICONS["music"], 31957, "ActivateWindow(Music,plugin://script.lexmedia/albums,return)", False),
-                  "radio": (9024, LIBRARY_ICONS["radio"], 31958, "LexMedia(radio)", False),
-                  "series": (9025, LIBRARY_ICONS["series"], 31959, "Skin.SetString(library,shows)", True)}
-MENU_PLACES = {"movies": ("cartoons", "movies"), "music": ("music",), "radio": ("radio",), "series": ("series",)}
+ENTRY = "$PARAM[entry]"  # of LM_OpensEntry, a place of the side menu
+FOLDER_LEFT = " | ".join(f"[{names(ENTRY, name)} + !String.IsEmpty(Window(home).Property(lm.left.{name}))]" for name in ("music", "radio"))
+WITH_CHIPS = " | ".join(["Window.IsActive(1140)", "Window.IsActive(tvchannels)", "Window.IsActive(tvguide)",
+                         *(f"[Window.IsActive({window}) + {names(ENTRY, name)}]" for window, name in (("music", "music"), ("radiochannels", "radio")))])
 
 
-def menu_libraries(digits):
-    """The library entries of the side menu in the order of the libraries: (name, id, icon, string, click, video) in a list of places."""
-    names = [key for name in order_of(digits) for key in MENU_PLACES[name]]
-    return [(key, *MENU_LIBRARIES[key]) for key in names]
-
-
-def menu_ways(digits, at):
-    """(up, down) as lists of (condition, target) pairs for the entry at a place of the library entries: the nearest visible one first."""
-    entries = menu_libraries(digits)
-    shown = lambda entry: f"$EXP[lm_menulib_{entry[0]}]"
-    if at is None:
-        return [], [(shown(entry), entry[1]) for entry in entries]
-    if at == len(entries):
-        return [(shown(entry), entry[1]) for entry in reversed(entries)], []
-    return ([(shown(entry), entry[1]) for entry in reversed(entries[:at])], [(shown(entry), entry[1]) for entry in entries[at + 1:]])
-
-
-def owner_of(key):
-    """The name a library has in the skin string `library`, which also names its kept pages."""
-    return {"series": "shows"}.get(key, key)
+def here_is(place):
+    """Whether what stands in a place of the side menu is the section on the screen. Movies are also what window 1140 shows while no library is named."""
+    entry = f"Skin.String({place})"
+    video = f"String.IsEqual({entry},Skin.String(library)) | [String.IsEqual({entry},movies) + String.IsEmpty(Skin.String(library))]"
+    others = (f"[$EXP[lm_at_{name}] + String.IsEqual({entry},{name})]" for name in libraries.USUAL if libraries.KINDS.get(name) not in libraries.WITH_RULES)
+    return f"!String.IsEmpty({entry}) + [" + " | ".join([f"[$EXP[lm_at_library] + [{video}]]", *others]) + "]"
 
 
 def ends_in_bar(steps):
@@ -385,8 +378,9 @@ def nothing_in(container):
     return f"[!System.GetBool(filelists.showparentdiritems) + Container({container}).HasParent + Integer.IsEqual(Container({container}).NumItems,0)]"
 
 
-NAMES = layout.names() | {"cut_in_four": cut_in_four, "music_quarters": music_quarters, "owner_of": owner_of, "nothing_in": nothing_in, "ends_in_bar": ends_in_bar,"sheet_rows": sheet_rows, "ORDERS": orders(), "order_when": order_when, "order_of": order_of,
-                          "menu_libraries": menu_libraries, "menu_ways": menu_ways,
+NAMES = layout.names() | {"cut_in_four": cut_in_four, "music_quarters": music_quarters, "nothing_in": nothing_in, "ends_in_bar": ends_in_bar,"sheet_rows": sheet_rows,
+                          "MENU_PLACES": MENU_PLACES, "PLACE_NAMES": PLACE_NAMES, "USUAL_LIST": usual_list(), "here_is": here_is, "names": names,
+                          "ENTRY": ENTRY, "FOLDER_LEFT": FOLDER_LEFT, "WITH_CHIPS": WITH_CHIPS,
                           "HEADER": HeaderPlace(), "COVER": CoverPlace(), "ARROW": ARROW, "PILL": PILL, "PILL_ICON": PILL_ICON}
 PLAYED = 50  # steps of the bar on a card whose list is filled by the script: such an item has a property, no number for a progress bar
 

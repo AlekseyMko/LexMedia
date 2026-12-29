@@ -2,7 +2,6 @@ import json
 import sys
 from unittest.mock import Mock, patch
 from types import SimpleNamespace
-from urllib.parse import unquote
 from xml.etree import ElementTree as ET
 
 import pytest
@@ -26,16 +25,16 @@ def profile(monkeypatch, tmp_path):
 
 def test_profile_preserves_other_choices_and_reset(profile):
     assert folders.load() == {}
-    folders.save("series", ["/shows/a", "/shows/b/", "/shows/a/"])
-    folders.save("cartoons", ["/films/Kids & Family/"])
+    folders.save("shows", ["/shows/a", "/shows/b/", "/shows/a/"])
+    folders.save("movies", ["/films/Kids & Family/"])
     assert folders.selected("shows") == ("/shows/a/", "/shows/b/")
-    folders.save("series", [])
-    assert folders.load() == {"cartoons": ["/films/Kids & Family/"]}
+    folders.save("shows", [])
+    assert folders.load() == {"movies": ["/films/Kids & Family/"]}
 
 
 def test_settings_apply_choices_to_home(profile, monkeypatch):
     with patch.dict(sys.modules, {name: Mock() for name in ("xbmc", "xbmcaddon", "xbmcgui")}):
-        sys.modules["xbmcgui"].WindowXMLDialog = object
+        sys.modules["xbmcgui"].WindowXMLDialog, sys.modules["xbmc"].getInfoLabel = object, lambda _: ""
         from lexmedia import area_home, area_library, area_settings
         monkeypatch.setattr(area_library, "invalidate_trees", Mock())
         props = Window()
@@ -47,25 +46,24 @@ def test_settings_apply_choices_to_home(profile, monkeypatch):
         gui.Dialog.return_value.multiselect.return_value = [0]
         monkeypatch.setattr(area_settings, "xbmcgui", gui)
         monkeypatch.setattr(area_settings, "xbmc", Mock(getLocalizedString=str))
-        area_settings.COMMANDS["library_folders"]("cartoons")
+        area_settings.COMMANDS["library_folders"]("movies")
         api.call.assert_called_once_with("Files.GetSources", {"media": "video"})
-        assert props["lm.folders.cartoons"] == "1"
+        assert area_settings.library_folders.selected("movies") == ("/kids/",)
         monkeypatch.setattr(area_home, "xbmc", Mock(getCondVisibility=lambda flag: False))
         monkeypatch.setattr(area_home, "kodi", api)
         monkeypatch.setattr(area_home, "show_row", Mock())
         monkeypatch.setattr(area_home, "tell_titles", Mock())
         watcher = Mock()
-        watcher.shown.return_value = []
+        watcher.collect.return_value = []
         monkeypatch.setattr(area_home, "continue_watching", watcher)
         area_home.refresh("list")
-        watcher.collect.assert_called_once_with(api.call, api.spoken(), {"cartoons": ["/kids/"]})
-        watcher.shown.assert_called_once_with(watcher.collect.return_value, set(), {"cartoons": ["/kids/"]})
+        watcher.collect.assert_called_once_with(api.call, area_home.library_list.load(), {"movies": ["/kids/"]}, api.spoken())
 
 
 @pytest.mark.parametrize("name", ["music", "radio"])
 def test_changed_roots_drop_previous_track_count_even_at_same_url(profile, monkeypatch, name):
     with patch.dict(sys.modules, {key: Mock() for key in ("xbmc", "xbmcaddon", "xbmcgui")}):
-        sys.modules["xbmcgui"].WindowXMLDialog = object
+        sys.modules["xbmcgui"].WindowXMLDialog, sys.modules["xbmc"].getInfoLabel = object, lambda _: ""
         from lexmedia import area_settings
         props = Window({"lm.page.path": "plugin://script.lexmedia/tagtracks?group=tracks", "lm.page.facts": "9 tracks"})
         api = Mock()
@@ -83,17 +81,20 @@ def test_changed_roots_drop_previous_track_count_even_at_same_url(profile, monke
         assert props["lm.page.path"] == props["lm.page.facts"] == ""
 
 
-def test_native_filters_are_encoded_once_and_updated_on_reset(profile):
+def test_the_number_of_the_chosen_folders_is_told_and_goes_on_reset(profile):
+    """Of the radio, on the page General. Those of the others have names in Manage libraries, and the rules they make are told by library_list."""
     props = {}
-    folders.save("cartoons", ["/films/Kids & Family/", "/usb/Movies/"])
+    folders.save("radio", ["/radio/A & B/", "/usb/Radio/"])
     folders.publish(props.__setitem__)
-    assert props["lm.folders.cartoons"] == "2"
-    assert "&" not in props["lm.scope.cartoons"]
-    assert json.loads(unquote(props["lm.scope.cartoons"]))["or"][0]["value"] == ["/films/Kids & Family/"]
-    assert "lessthan" in unquote(props["lm.scope.movies"])
-    folders.save("cartoons", [])
+    assert props == {"lm.folders.radio": "2"}
+    folders.save("radio", [])
     folders.publish(props.__setitem__)
-    assert not props["lm.scope.cartoons"] and not props["lm.scope.movies"]
+    assert props == {"lm.folders.radio": ""}
+
+
+def test_folders_of_one_name_go_by_their_addresses(profile):
+    sources = [{"label": "Films", "file": "/a/films/"}, {"label": "Films", "file": "/b/films/"}, {"label": "Two", "file": "multipath://%2fc%2f/%2fd%2f/"}, {"label": "Private", "file": "smb://user:password@server/x/"}]
+    assert folders.named(sources, ["/usb/Kids/", "/a/films/"]) == {"/a/films/": "/a/films/", "/b/films/": "/b/films/", "/c/": "/c/", "/d/": "/d/", "/usb/Kids/": "Kids"}
 
 
 def test_multiple_selection_cancel_keeps_profile(profile):
@@ -116,9 +117,9 @@ def test_select_existing_sources_and_browse_additional_folder(profile):
         return preselect
     dialog = SimpleNamespace(multiselect=choose,
                              browse=lambda *args, **kwargs: "/other/family/")
-    assert folders.choose("cartoons", options, dialog, "Cartoons", home)
+    assert folders.choose("movies", options, dialog, "Movies", home)
     assert not home
-    assert folders.selected("cartoons") == ("/films/", "/usb/", "/other/family/")
+    assert folders.selected("movies") == ("/films/", "/usb/", "/other/family/")
 
 
 def test_network_credentials_never_become_profile_data(profile):
@@ -142,26 +143,24 @@ def test_folder_picker_has_its_own_browse_action(skin_built):
     assert root.findtext("variable[@name='LM_ChoiceInk_3']/value[2]") == "$VAR[LM_Profile_onFocusFill]"
 
 
-def test_native_home_recommendations_and_browser_share_the_same_scope(skin_built):
+def test_recommendations_and_browser_share_the_same_scope(skin_built):
+    """The rows of Home have the rule of the helper, see test_home_places."""
     folder = skin_built / "xml"
     library = ET.parse(folder / "Includes_LexMedia_Library.xml")
-    recommended = (folder / "Custom_1140_LexMediaLibrary.xml").read_text()
-    home = (folder / "Includes_LexMedia_Home.xml").read_text()
-    for kind in ("movies", "cartoons", "shows"):
-        assert f"lm.scope.{kind}" in ET.tostring(library.getroot(), encoding="unicode")
-        assert f"$VAR[LM_Scope_{kind}]" in recommended
-        assert f"$VAR[LM_MoviePath_{kind}]" in home
-
-
-def test_show_detail_filters_the_episode_path(skin_built):
-    root = ET.parse(skin_built / "xml/Includes_LexMedia_Library.xml")
-    assert "$VAR[LM_Scope_shows]" in root.findtext("variable[@name='LM_EpisodesPath']/value")
+    said = {one.get("name"): "".join(one.itertext()) for one in library.getroot().iter("variable")}
+    for name in ("movies", "shows", "own1", "own8"):
+        assert f"$INFO[Skin.String(rule_{name})]" in said["LM_LibraryScope"]
+    assert "$VAR[LM_LibraryScope]" in said["LM_LibraryPath"]
+    recommended = [one.text for one in ET.parse(folder / "Custom_1140_LexMediaLibrary.xml").iter("param") if one.get("name") == "path"]
+    assert recommended and all("$VAR[LM_LibraryScope]" in path for path in recommended)
 
 
 def test_radio_general_and_manage_share_picker(skin_built):
     root = ET.parse(skin_built / "xml/Includes_LexMedia_Settings.xml")
     assert "lm.folders.radio" in root.findtext("variable[@name='LMV_station_songs']/value")
     assert not any("station_root" in (node.text or "") for node in root.iter("onclick"))
+    clicks = [node.text for node in root.iter("onclick") if "library_folders" in (node.text or "")]
+    assert "NotifyAll(script.lexmedia,library_folders|radio)" in clicks and any("$ESCVAR[LM_Chosen_id]" in one for one in clicks) and len(clicks) == 2
 
 
 def test_legacy_recording_folder_is_selected_until_cleared(profile):

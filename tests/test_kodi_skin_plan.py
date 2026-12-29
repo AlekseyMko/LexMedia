@@ -144,14 +144,15 @@ def test_s3_the_page_offers_both():
 @piece("S4")
 def test_s4_order_of_the_libraries():
     order = module("order")
-    assert order.read("") == ["movies", "music", "radio", "series"] and order.read("4213") == ["radio", "series", "movies", "music"]
+    assert order.read("") == ["movies", "music", "radio", "shows"] and order.read("4213") == ["radio", "shows", "movies", "music"]
     assert order.read("44") == order.read("") and order.read("1234x") == order.read("")
 
 
 @piece("S4")
-def test_s4_chips_exist_for_every_order(skin_built):
+def test_s4_a_chip_exists_for_every_place(skin_built):
     head = ET.parse(skin_built / "xml/Includes_LexMedia_Shared.xml").find("include[@name='LM_Header_home']")
-    assert len({use.get("condition") for use in head.find("control[@type='grouplist']").findall("include")}) == 24
+    said = ET.tostring(head, encoding="unicode")
+    assert all(f"Skin.String(lib_{place})" in said for place in range(1, 13)) and "library_order" not in said
 
 
 @piece("S5")

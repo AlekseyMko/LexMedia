@@ -10,17 +10,18 @@ import pytest
 from home_properties import written_by, written_in
 
 HELPER = Path(__file__).resolve().parents[1] / "kodi-skin/script/resources/lib/lexmedia"
-LIBRARIES = ("movies", "cartoons", "shows")
+LIBRARIES = ("movies", "shows", *(f"own{number}" for number in range(1, 9)))
+ROWS_OF_HOME = tuple(map(str, range(102, 110)))
 # what a name with a changing part stands for
-FAMILIES = {**{f"{kind}.*": LIBRARIES for kind in ("chosen", "where", "filters", "held")}, "pages.*": (*LIBRARIES, "home", "search"), "left.*": ("music", "radio"),
-            "page.q*": ("1", "2", "3", "4"), "two.*": ("rail", "wide"), "folders.*": ("movies", "cartoons", "series", "music", "radio")}
+FAMILIES = {**{f"{kind}.*": LIBRARIES for kind in ("chosen", "where", "filters")}, "held.*": (*LIBRARIES, *ROWS_OF_HOME, "any"), "pages.*": (*LIBRARIES, "home", "search"), "left.*": ("music", "radio"),
+            "page.q*": ("1", "2", "3", "4"), "two.*": ("rail", "wide")}
 
 OF_NO_PROFILE = (
     # what plays, its queue in Kodi and the sleep timer
     "chapter", "chapter.name", "chapter.path", "film.away", "film.path", "film.runs", "film.seen", "fit", "near_end.path", "next_ahead.path", "parking", "starting",
     "prompt", "prompt.*", "queue.at", "queue.last", "queue.open", "queue.place", "queue.tail", "sleep.minutes", "sleep.token", "sleep.until",
     # where the focus is or was, what is open, and which way leads back
-    "albums.seen", "at", "bar.in", "before.bar", "from", "hold", "home.anew", "home.moved", "home.opened", "home.pick", "home.row", "home.way", "library.menu", "lettered", "lyrics", "lyrics.open",
+    "albums.seen", "at", "bar.in", "before.bar", "from", "hold", "home.anew", "home.kinds", "home.moved", "home.opened", "home.pick", "home.row", "home.way", "library.menu", "lettered", "lyrics", "lyrics.open",
     "manager.list", "menu", "menu.button", "menu.from", "menu.last", "menu.last.in", "music.files", "music.tab.chosen", "music.turned", "np.queue", "panel", "panel.back", "panel.row",
     "result.at", "return", "row", "search.focus", "settings.*", "kodi.at.*", "kodi.category", "sheet", "sheet.settling",
     # what the service or a call is doing now
@@ -30,19 +31,19 @@ OF_NO_PROFILE = (
 )
 WRITTEN_BEFORE_IT_IS_SHOWN = (
     # at every start of the service
-    "scope.*", "folders.movies", "folders.cartoons", "folders.series", "folders.music", "folders.radio",
+    "folders.radio", "libs.full",
     # before the number of their row, which profile_marks forgets, see test_home_of_another_profile
     "albums.*.*", "continue.*.*",
     # as the page, the sheet or the dialog opens
-    "art.*", "tagchip.*.*", "tagrow.*.*", "tags.*", "ed.*", "cast.*.*", "file.text", "file.title", "held", "number", "pick.*", "pl.*", "rate.*", "panel.*.*", "section.*", "sections.*", "sheet.*.*", "sheet.station", "sheet.title",
+    "art.*", "tagchip.*.*", "tagrow.*.*", "tags.*", "ed.*", "cast.*.*", "file.text", "file.title", "form.*", "ticks", "ticks.last", "held", "number", "pick.*", "pl.*", "rate.*", "panel.*.*", "section.*", "sections.*", "sheet.*.*", "sheet.station", "sheet.title",
     "menu.album", "menu.artist", "menu.cover", "menu.file", "menu.folder", "menu.kind", "menu.row", "menu.song", "menu.title", "letter.*",
     "next.*.count", "next.episode", "next.fanart", "next.file", "next.info", "next.label", "next.open", "next.play", "next.plot", "next.ready", "next.season", "next.show.ident", "next.show.name",
     "next.still", "next.title",
     "p.cast", "p.count", "p.critics", "p.empty", "p.fact*", "p.failed", "p.fanart", "p.file", "p.info", "p.key", "p.kind", "p.loaded", "p.loading", "p.name", "p.part", "p.picture",
     "p.play", "p.plot", "p.plot.*", "p.poster", "p.retry", "p.role", "p.row", "p.score", "p.set", "p.set.name", "p.shows", "p.similar", "p.sound", "p.started", "p.titles", "p.trailer",
     "p.under", "p.watched", "p.words",
-    # they count only beside a name that profile_marks forgets: last, station.open, radio.station, page.path
-    "last.*", "station.name", "radio.blur", "page.asked",
+    # they count only beside a name that profile_marks forgets: season, last, station.open, radio.station, page.path
+    "season.scope", "last.*", "station.name","radio.blur", "page.asked",
     # the settings of Kodi and of the profile, read as their page opens; what the page before said can stand there for a moment
     "absent.*", "clock.*", "kodi.[*].[*]", "kodi.level", "synced",
 )
@@ -65,7 +66,7 @@ def written(skin_built):
 @pytest.fixture(scope="module")
 def marks():
     """Read as they are written: to import them would need Kodi. The chips of the seasons go by their names, all of them."""
-    space = {"library": SimpleNamespace(LIBRARIES=LIBRARIES)}
+    space = {"library": SimpleNamespace(LIBRARIES=LIBRARIES), "home_places": SimpleNamespace(ROW_NUMBERS=ROWS_OF_HOME)}
     for node in ast.parse((HELPER / "profile_marks.py").read_text(encoding="utf-8")).body:
         if isinstance(node, ast.Assign):
             exec(compile(ast.Module([node], []), "profile_marks", "exec"), space)

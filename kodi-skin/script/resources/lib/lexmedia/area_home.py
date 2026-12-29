@@ -6,16 +6,16 @@ from pathlib import Path
 import xbmc
 import xbmcvfs
 
-from . import area_music, backdrops, continue_watching, home_places, home_sections, kodi, library, library_folders, profile_marks, video_scan
+from . import area_music, backdrops, continue_watching, home_places, home_sections, kodi, libraries, library, library_list, profile_marks, video_scan
 
 BACKDROPS = "special://profile/addon_data/script.lexmedia/backdrops/"
 ALBUM_BACKDROPS = BACKDROPS + "albums/"
 ONE_AT_A_TIME = threading.Lock()
+COUNTING, COUNTED = threading.RLock(), []  # the list of the libraries whose titles were counted last
 UNREADABLE = set()
 FIELDS = ("label", "subtitle", "thumb", "dbtype", "dbid", "played", "path", "node.type")
 READ_AFTER_MS = 1100
 ALL = {"node.type": "target_folder"}
-HIDING ={"movies": "hide_movies", "cartoons": "hide_cartoons", "series": "hide_series"}
 
 
 def show_row(name, rows):
@@ -30,22 +30,38 @@ def show_row(name, rows):
 def scan_library():
     """The service hears the end of each scan and calls refresh("scanned") or music_scanned()."""
     video_scan.scan()
-    if not xbmc.getCondVisibility("Skin.HasSetting(hide_music)"):
+    if music_shows():
         area_music.scan()
 
 
+def music_shows():
+    return "music" in libraries.visible(library_list.now()[0])
+
+
 def tell_titles():
-    """How many titles each library holds. Kodi refreshes only a list that has items, so the skin asks again for an empty one when this has changed."""
-    home, selections = kodi.home(), library_folders.load()
-    for name in library.LIBRARIES:
-        method, asked, _ = library.question(name, [], selections=selections)
-        total = kodi.call(method, {**asked, "limits": {"start": 0, "end": 1}}).get("limits", {}).get("total") or ""
-        if str(total) != home.getProperty(f"lm.held.{name}").partition("-")[0]:
-            home.setProperty(f"lm.held.{name}", f"{total}-{time.time()}" if total else "")
+    """How many titles each library holds, and the same of every row of Home and of any library. Kodi refreshes only a list that has items, so the skin asks again
+    for an empty one when this has changed."""
+    with COUNTING:
+        home, (state, folders) = kodi.home(), library_list.now()
+        for name in library.LIBRARIES:
+            one = [name] if libraries.kind(name, state) else []
+            total = library.together(kodi.call, one, {"properties": [], "limits": {"start": 0, "end": 1}}, state, folders).get("limits", {}).get("total") or ""
+            if str(total) != home.getProperty(f"lm.held.{name}").partition("-")[0]:
+                home.setProperty(f"lm.held.{name}", f"{total}-{time.time()}" if total else "")
+        for mark, inside in (*home_places.sections(xbmc.getInfoLabel, state), ("any", library.LIBRARIES)):
+            home.setProperty(f"lm.held.{mark}", "".join(home.getProperty(f"lm.held.{name}") for name in inside))
+        COUNTED[:] = [(state, folders)]
+
+
+def count_titles(_=""):
+    """After a change of the list. Several quick ones wait for the count that runs, and the first of them counts for all."""
+    with COUNTING:
+        if COUNTED != [library_list.now()]:
+            tell_titles()
 
 
 def show_albums():
-    albums = [] if xbmc.getCondVisibility("Skin.HasSetting(hide_music)") else area_music.newest(continue_watching.LIMIT)
+    albums = area_music.newest(continue_watching.LIMIT) if music_shows() else []
     show_row("albums", [*albums, ALL] if albums else [])
 
 
@@ -65,11 +81,12 @@ def row_fields(name, *fields):
 
 def first_videos():
     """The names of what stands in the rows of videos, from the top."""
-    names, selections = ["-".join(card) for card in row_fields("continue", "dbtype", "dbid")], library_folders.load()
-    newest = {"sort": {"method": "dateadded", "order": "descending"}, "limits": {"start": 0, "end": continue_watching.LIMIT}}
-    for name in (name for name in home_places.libraries(xbmc.getInfoLabel) if name in library.LIBRARIES):
-        method, asked, key = library.question(name, [], selections=selections)
-        names += [f"{key[:-1]}-{item[key[:-1] + 'id']}" for item in kodi.call(method, {**asked, **newest}).get(key, [])]
+    names, (state, folders) = ["-".join(card) for card in row_fields("continue", "dbtype", "dbid")], library_list.now()
+    asked = {"properties": [], "sort": {"method": "dateadded", "order": "descending"}, "limits": {"start": 0, "end": continue_watching.LIMIT}}
+    for _, inside in home_places.sections(xbmc.getInfoLabel, state):
+        if inside and libraries.kind(inside[0], state) in libraries.WITH_RULES:
+            _, key = library.METHODS[libraries.kind(inside[0], state)]
+            names += [f"{key[:-1]}-{item[key[:-1] + 'id']}" for item in library.together(kodi.call, inside, asked, state, folders).get(key, [])]
     return list(dict.fromkeys(names))
 
 
@@ -86,7 +103,7 @@ def bake_videos():
         return
     home.setProperty("lm.baking", "1")
     try:
-        bake(backdrops.wanted(kodi.call), BACKDROPS, "lm.baked", first_videos)
+        bake(backdrops.wanted(kodi.call, *library_list.now()),BACKDROPS, "lm.baked", first_videos)
     finally:
         home.clearProperty("lm.baking")
 
@@ -106,14 +123,9 @@ def refresh(what=""):
     profile_marks.tell_name()
     if what != "marks":
         tell_titles()
-    hidden = {name for name, flag in HIDING.items() if xbmc.getCondVisibility(f"Skin.HasSetting({flag})")}
-    unified = not xbmc.getCondVisibility("Skin.HasSetting(home_per_library)")
-    rows = []
-    if unified:
-        selections = library_folders.load()
-        entries = continue_watching.collect(kodi.call, kodi.spoken(), selections)
-        rows = [continue_watching.row(entry) for entry in continue_watching.shown(entries, hidden, selections)]
-    show_row("continue", rows)
+    per_library = xbmc.getCondVisibility("Skin.HasSetting(home_per_library)")
+    entries = [] if per_library else continue_watching.collect(kodi.call, *library_list.now(), kodi.spoken())
+    show_row("continue", [continue_watching.row(entry) for entry in entries])
     kodi.home().setProperty("lm.continue.listed", "1")
     if what in ("list", "marks"):
         return
@@ -130,7 +142,7 @@ def refresh(what=""):
 
 
 PAGES = {}
-COMMANDS = {"refresh": refresh, "music_scanned": music_scanned, "videos_scanned": video_scan.scanned,
+COMMANDS = {"refresh": refresh, "count_titles": count_titles, "music_scanned": music_scanned, "videos_scanned": video_scan.scanned,
             "sections": home_sections.menu, "sections_move": home_sections.move, "sections_open": home_sections.open_section, "sections_new": home_sections.new_section,
             "sections_press": home_sections.press, "sections_delete": home_sections.delete, "sections_back": home_sections.back, "sections_done": home_sections.done,
-            "sections_first": home_sections.first}
+            "sections_first": home_sections.first, "libraries": library_list.publish}

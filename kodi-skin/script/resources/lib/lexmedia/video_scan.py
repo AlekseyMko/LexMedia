@@ -3,12 +3,12 @@ import threading
 
 import xbmc
 
-from . import category_paths, folders as film_folders, kodi, library, library_folders
+from . import category_paths, folders as film_folders, kodi, libraries, library_list
 from .text import quoted
 
 EVERYTHING = "all"
 TURNS = "lm.scan"  # the libraries in the order they were asked for. The buttons turn by it
-TITLES = {"movies": "VideoLibrary.GetMovies", "tvshows": "VideoLibrary.GetEpisodes", "musicvideos": "VideoLibrary.GetMusicVideos"}  # of a show Kodi tells one folder
+TITLES = {"movies": "VideoLibrary.GetMovies", "shows":"VideoLibrary.GetEpisodes", "musicvideos": "VideoLibrary.GetMusicVideos"}  # of a show Kodi tells one folder
 NOT_IN_SOURCES = tuple(f"{scheme}://" for scheme in ("plugin", *film_folders.INSIDE))  # titles of add-ons, and those inside a file
 ONE_AT_A_TIME = threading.Lock()
 KODI = {"busy": False, "asked": False, "ours": False}  # as the service hears it: a scan runs, one of ours was asked for and has not begun, the one that runs is ours
@@ -83,16 +83,26 @@ def titles(kind, *rules):
     return kodi.call(TITLES[kind], {**asked, "filter": rule} if rule else asked).get("limits", {}).get("total", 0)
 
 
+def chosen(name, state, selections):
+    """The folders a library is made of, if it is."""
+    own = state["own"].get(name)
+    if own:
+        return own["values"] if own["by"] == "folders" else []
+    return selections.get(name, [])
+
+
 def folders(name):
     """Where new titles of a library can be: the folders chosen for it, else every source with titles of its kind, films or episodes, or with nothing yet.
-    Nothing stands for everywhere: for the first title of a kind, and when some of them are outside all of these."""
-    if name == EVERYTHING:
+    Nothing stands for everywhere: for the first title of a kind, and when some of them are outside all of these. A tag comes with the scan, so a library
+    of tags looks where the built-in one of its kind does."""
+    state, selections = library_list.now()
+    kind = libraries.kind(name, state)
+    if not kind:  # all, or one that is gone
         return []
-    selections, kind = library_folders.load(), library.LIBRARIES[name]
-    if selections.get(name):
-        return selections[name]
-    chosen = [folder for other, same in library.LIBRARIES.items() if same == kind for folder in selections.get(other, [])]
-    elsewhere = category_paths.excluded(category_paths.roots(chosen))
+    mine = chosen(name, state, selections) or name in state["own"] and chosen(kind, state, selections)
+    if mine:
+        return mine
+    elsewhere = category_paths.excluded(category_paths.roots(folder for other in libraries.of_kind(kind, state) for folder in chosen(other, state, selections)))
     found = []
     for source in kodi.call("Files.GetSources", {"media": "video"}).get("sources", []):
         roots = category_paths.roots([source["file"]])

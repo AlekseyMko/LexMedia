@@ -12,8 +12,8 @@ from test_home_sections_menu import ANEW, THREE, opened  # noqa: F401 - fixture
 from test_labels_fit import width
 
 SHEET = "Custom_1142_LexMediaSheet.xml"
-SECTIONS, MANAGE, CLOCK, ADD, DELETE, ARROW, BESIDE = "793", "791", "792", "806", "836", "837", "690"
-HIDE = {"cartoons": "hide_cartoons", "movies": "hide_movies", "music": "hide_music", "radio": "hide_radio", "shows": "hide_series"}
+SECTIONS, MANAGE, CLOCK, ADD, DELETE, ARROW, BESIDE = "793", "791", "792", "809", "843", "849", "690"
+EVERY = ("own1", "movies", "music", "radio", "shows")
 CALL = "NotifyAll(script.lexmedia,"
 
 
@@ -37,8 +37,8 @@ class Menu(Walk):
     """The sheet with the helper behind it. What the helper is asked for comes after everything that the press itself does."""
 
     def __init__(self, built, kodi):
-        facts = {f"Skin.HasSetting({HIDE[name]})" for name in kodi.hidden} | ({"PVR.HasRadioChannels"} if kodi.stations else set())
-        super().__init__(built, SHEET, {"lm.sheet": "home"}, facts)
+        strings = {f"Skin.String({name})": text for name, text in kodi.strings.items() if name.startswith("lib_")}
+        super().__init__(built, SHEET, {**kodi.properties, **strings}, {"PVR.HasRadioChannels"} if kodi.stations else ())
         self.kodi, kodi.properties, usual = kodi, self.properties, kodi.builtin
 
         def builtin(action, *wait):
@@ -68,7 +68,7 @@ class Menu(Walk):
         return [self.key(f"on{tag}").at for tag in tags]
 
     def names(self):
-        return [self.value(f"$INFO[Window(home).Property(lm.sections.{at}.name)]") for at in range(5) if self.shown(self.one(row(at)))]
+        return [self.value(f"$INFO[Window(home).Property(lm.sections.{at}.name)]") for at in range(8) if self.shown(self.one(row(at)))]
 
     def closes(self, open_again=False):
         for one in self.root.findall("onunload"):
@@ -91,7 +91,7 @@ def test_the_dots_of_home_lead_to_the_sections_first(menu):
     assert (walk.properties["lm.sheet"], walk.at, walk.done) == ("sections", row(0), []), "in the same sheet"
 
 
-@pytest.mark.parametrize("hidden, stations", [(tuple(HIDE), True), (("cartoons", "movies", "music", "shows"), False)])
+@pytest.mark.parametrize("hidden, stations", [(EVERY, True), (("own1", "movies", "music", "shows"), False)])
 def test_without_a_library_to_show_there_are_no_sections(menu, hidden, stations):
     walk = menu(enter=False, hidden=hidden, stations=stations)
     assert walk.at == MANAGE and not walk.shown(walk.one(SECTIONS)) and walk.goes("up", "down", "up") == [MANAGE, CLOCK, MANAGE]
@@ -126,7 +126,7 @@ def test_an_arrow_leads_to_its_like_and_past_a_dimmed_one_to_the_other(menu):
     assert short.point(down(0)).goes("down", "down", "down") == [down(1), up(2), ADD] and short.refused == []
 
 
-@pytest.mark.parametrize("count, words", [(5, ()), (3, THREE), (2, ("shows", "music", "none", "none", "none")), (1, ("shows", "none", "none", "none", "none"))])
+@pytest.mark.parametrize("count, words", [(5, EVERY), (3, THREE), (2, ("shows", "music", "none", "none", "none")), (1, ("shows", "none", "none", "none", "none"))])
 def test_the_arrows_at_the_ends_are_dimmed(menu, count, words):
     walk = menu(words)
     for at in range(count):
@@ -136,17 +136,17 @@ def test_the_arrows_at_the_ends_are_dimmed(menu, count, words):
         group = walk.one(f"{row(at)}0")
         signs = [one.find("texture").get("colordiffuse") for one in group.findall("control[@type='image']") if "/Arrow" in one.findtext("texture") and walk.shown(one)]
         assert signs == [f"$VAR[LM_Profile_{'text' if can else 'textFaint'}]" for can in (at > 0, at < count - 1)], at
-    assert [at for at in range(5) if walk.shown(walk.one(row(at)))] == [*range(count)]
+    assert [at for at in range(8) if walk.shown(walk.one(row(at)))] == [*range(count)]
 
 
-def test_the_arrows_are_those_of_change_order(menu, skin_built):
+def test_the_arrows_are_those_of_the_libraries(menu, skin_built):
     """The same size, circle, icons and room between them, in the middle of the row."""
     def looks(root, number):
         button = root.find(f".//control[@id='{number}']")
         return [button.findtext(name) for name in ("width", "height", "texturefocus", "texturenofocus")]
     ours = menu().root
     from kodi_walk import drawn
-    assert looks(ours, down(0)) == looks(drawn(skin_built, "Settings.xml"), settings.order_arrow(0, 1))
+    assert looks(ours, down(0)) == looks(drawn(skin_built, "Settings.xml"), settings.ARROWS_DOWN)
     left = [float(ours.find(f".//control[@id='{number}']").findtext("left")) / SCALE for number in (up(1), down(1))]
     top = float(ours.find(f".//control[@id='{up(1)}']").findtext("top")) / SCALE
     assert left == [432 - 48 - 12 - 48, 432 - 48] and top == (60 - 48) / 2
@@ -166,6 +166,26 @@ def test_in_a_shorter_list_the_last_row_is_the_last_one_there(menu):
     assert walk.point(down(1)).click().at == up(2) and walk.names() == ["Фильмы", "Музыка", "Сериалы"]
 
 
+FULL = (*EVERY, "own2", "own3", "own4")
+OWN = [("movies", "Дети"), ("movies", "Ужасы"), ("movies", "Старое"), *[("movies", "Ещё")] * 4]
+
+
+def test_eight_sections_by_the_remote(menu):
+    walk = menu(FULL, own=OWN)
+    assert walk.goes(*["down"] * 9) == [*(row(at) for at in range(1, 8)), row(7), row(7)] and walk.names()[5:] == ["Дети", "Ужасы", "Старое"]
+    walk.point(down(0))
+    assert [walk.click().at for _ in range(7)] == [*(down(at) for at in range(1, 7)), up(7)] and walk.names()[7] == "Мультфильмы"
+    assert [walk.click().at for _ in range(7)] == [*(up(at) for at in range(6, 0, -1)), down(0)] and walk.refused == []
+
+
+def test_every_library_there_can_be_is_reached_by_the_remote_and_pressed(menu):
+    walk = menu(own=OWN).click(row(1))
+    assert walk.goes(*["down"] * 8) == [library(at) for at in range(1, 9)]
+    assert walk.goes("down", "down", "up", "back") == [DELETE, DELETE, library(8), row(1)]
+    new = menu(("none",) * 5, own=OWN).click(ADD)
+    assert new.goes(*["down"] * 11) == [library(at) for at in range(1, 12)] and new.click().at == row(0)
+
+
 def test_a_section_by_the_remote_and_the_way_back(menu):
     walk = menu()
     assert walk.goes("down") == [row(1)] and walk.click().at == library(0)
@@ -175,12 +195,12 @@ def test_a_section_by_the_remote_and_the_way_back(menu):
     assert walk.goes("back") == [row(0)] and walk.names() == ["Фильмы", "Музыка", "Радио", "Сериалы"] and walk.done == []
     walk.key("onback")
     assert walk.done == ["closed"], "Back on the first level"
-    assert walk.closes().kodi.stored() == ("none", "movies_cartoons", "music", "radio", "shows") and walk.kodi.asked == [ANEW]
+    assert walk.closes().kodi.stored() == ("none", "movies_own1", "music", "radio", "shows") and walk.kodi.asked == [ANEW]
 
 
 def test_home_gets_its_new_rows_though_the_dots_were_opened_again_at_once(menu):
-    walk = menu().click(down(0)).closes(open_again=True)
-    assert walk.kodi.stored()[:2] == ("movies", "cartoons") and walk.kodi.asked == []
+    walk = menu().click(down(1)).closes(open_again=True)
+    assert walk.kodi.stored()[:3] == ("own1", "music", "movies") and walk.kodi.asked == []
     walk.properties["lm.sheet"] = "home"
     assert walk.closes().kodi.asked == [ANEW]
 
@@ -238,7 +258,8 @@ def test_the_words_of_the_menu():
 
 
 def names_of(code):
-    return [all_strings()[str(number)][code] for number in (31951, 31956, 31957, 31958, 31959)]
+    """The built-in libraries, and the one that an update makes."""
+    return [HELPER["titles"]["TEXT"][code]["lib_cartoons"], *(all_strings()[str(number)][code] for number in (31956, 31957, 31958, 31959))]
 
 
 @pytest.mark.parametrize("code", sorted(HELPER["sections"]["TEXT"]))

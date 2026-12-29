@@ -8,7 +8,7 @@ from types import ModuleType, SimpleNamespace
 
 import pytest
 
-from fake_kodi_library import FakeKodi, SCOPE
+from fake_kodi_library import FakeKodi, SCOPE, libraries_are
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "kodi-skin"))
 
@@ -112,15 +112,15 @@ def area(monkeypatch, tmp_path):
     for name in ("xbmc", "xbmcgui", "xbmcvfs"):
         monkeypatch.setitem(sys.modules, name, ModuleType(name))
     module = importlib.import_module("lexmedia.area_library")
-    monkeypatch.setattr(module.library_folders, "load", lambda: {})
     hidden = set()
+    libraries_are(monkeypatch, module, hidden=hidden)
     props, calls, builtins = {}, [], []
     field = ["cat"]
     cast = lambda name: [{"name": f"Cat {name}", "thumbnail": ""}, {"name": "Cat Shared", "thumbnail": ""}]
     movies = [{"movieid": 1, "title": "Cat movie", "file": "/media/films/Cat.mkv", "tag": [], "cast": cast("Movie"), "art": {}},
               {"movieid": 2, "title": "Cat cartoon", "file": "/media/films/Another Cat.mkv", "tag": ["Cartoons"], "cast": cast("Cartoon"), "art": {}}]
     shows = [{"tvshowid": 3, "title": "Cat show", "cast": cast("Show"), "art": {}}]
-    episodes = [{"episodeid": 4, "title": "Cat episode", "showtitle": "Cat show", "season": 1, "episode": 1,
+    episodes = [{"episodeid": 4, "tvshowid": 3, "title": "Cat episode", "showtitle": "Cat show", "season": 1, "episode": 1,
                  "file": "/fixtures/Video/TV Shows/Cat/S1E1.mkv", "art": {}}]
     stations = [{"channelid": 5, "label": "Cat FM"}]
     songs = [{"songid": 8, "title": "Cat song", "artist": ["Cat Whiskerton"], "artistid": [6], "album": "Cat album", "albumid": 7, "thumbnail": "",

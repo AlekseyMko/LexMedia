@@ -2,19 +2,27 @@
 <includes>
 	<expression name="lm_native_detail_return">String.IsEmpty(Window(home).Property(lm.return)) + [ [Window.Next(1140) + String.IsEqual(Window(home).Property(lm.from),library)] | [Window.Next(1107) + String.IsEqual(Window(home).Property(lm.from),search)] | [Window.Next(home) + String.IsEqual(Window(home).Property(lm.from),home)] ]</expression>
 	<expression name="lm_lib_movies">String.IsEmpty(Skin.String(library)) | String.IsEqual(Skin.String(library),movies)</expression>
-	<expression name="lm_lib_cartoons">String.IsEqual(Skin.String(library),cartoons)</expression>
-	<expression name="lm_lib_shows">String.IsEqual(Skin.String(library),shows)</expression>
+	<repeat lib,name="LIBRARIES[1:]">
+	<expression name="lm_lib_[[lib]]">String.IsEqual(Skin.String(library),[[lib]])</expression>
+	</repeat>
+	<expression name="lm_kind_shows">$EXP[lm_lib_shows] | [[OWN_SHOWS]]</expression>
+	<repeat place,row="LIBRARY_ROWS">
+	<expression name="lm_lib_at_[[place]]">[!String.IsEmpty(Skin.String(library)) + String.IsEqual(Skin.String(library),Skin.String(lib_[[place]]))] | [String.IsEmpty(Skin.String(library)) + String.IsEqual(Skin.String(lib_[[place]]),movies)]</expression>
+	</repeat>
+	<expression name="lm_lib_visible">[[' | '.join('$EXP[lm_lib_at_%d]' % place for place, row in LIBRARY_ROWS)]]</expression>
 	<expression name="lm_tab_browse">String.IsEmpty(Skin.String(library_tab))</expression>
 	<repeat t="('recommended','folders','collections','playlists','genres')">
 	<expression name="lm_tab_[[t]]">String.IsEqual(Skin.String(library_tab),[[t]])</expression>
 	</repeat>
+	<expression name="lm_genres_unread">$EXP[lm_tab_genres] + ![!String.IsEmpty(Skin.String(library)) + String.IsEqual(Skin.String(library),Window(home).Property(lm.genre.library))] + ![String.IsEmpty(Skin.String(library)) + String.IsEqual(Window(home).Property(lm.genre.library),movies)]</expression>
 	<expression name="lm_folder_tree">$EXP[lm_tab_folders] + Skin.HasSetting(folder_tree)</expression>
 	<expression name="lm_folder_tiles">$EXP[lm_tab_folders] + !Skin.HasSetting(folder_tree)</expression>
 	<expression name="lm_in_folder">$EXP[lm_folder_tiles] + !String.IsEmpty(Window(home).Property(lm.folder.at))</expression>
 	<expression name="lm_grid_tab">$EXP[lm_tab_browse] | $EXP[lm_tab_collections] | [$EXP[lm_folder_tiles]]</expression>
 	<expression name="lm_folder_or_step">!String.IsEmpty(ListItem.Property(folder)) | !String.IsEmpty(ListItem.Property(turn))</expression>
-	<expression name="lm_by_seasons">$EXP[lm_tab_browse] + $EXP[lm_lib_shows] + String.IsEqual(Skin.String(grouping_shows),seasons)</expression>
-	<expression name="lm_by_episodes">$EXP[lm_tab_browse] + $EXP[lm_lib_shows] + String.IsEqual(Skin.String(grouping_shows),episodes)</expression>
+	<repeat how="'seasons','episodes'">
+	<expression name="lm_by_[[how]]">$EXP[lm_tab_browse] + $EXP[lm_kind_shows] + [ [[grouped_by(how)]] ]</expression>
+	</repeat>
 	<expression name="lm_episode_thumbnail">$EXP[lm_by_episodes] + !String.IsEqual(Skin.String(episode_poster),series) + !String.IsEqual(Skin.String(episode_poster),season)</expression>
 	<expression name="lm_by_group">[$EXP[lm_by_seasons]] | [$EXP[lm_by_episodes]]</expression>
 	<expression name="lm_not_grouped">![$EXP[lm_by_seasons]] + ![$EXP[lm_by_episodes]]</expression>
@@ -33,15 +41,19 @@
 		<value>302</value>
 	</variable>
 	<expression name="lm_by_title">[[BY_TITLE]]</expression>
+	<repeat field,s="SORTS[1:]">
+	<expression name="lm_by_[[field]]">[[any_library('String.IsEqual(Skin.String(sort_%s),' + field + ')')]]</expression>
+	</repeat>
 	<expression name="lm_sorted">[[SORTED]]</expression>
 	<expression name="lm_descending">[[DESCENDING]]</expression>
 	<expression name="lm_lettered">!String.IsEmpty(Window(home).Property(lm.lettered))</expression>
 	<expression name="lm_rail">$EXP[lm_tab_browse] + $EXP[lm_not_grouped] + [$EXP[lm_by_title]] + [$EXP[lm_lettered] | Integer.IsGreater(Container(50).NumItems,79)]</expression>
 	<expression name="lm_filtered">[[FILTERED]]</expression>
-	<expression name="lm_library_empty">$EXP[lm_tab_browse] + ![$EXP[lm_lettered]] + ![$EXP[lm_filtered]] + ![$EXP[lm_all_hidden]] + !Container(50).IsUpdating + !Integer.IsGreater(Container(50).NumItems,0)</expression>
-	<expression name="lm_library_emptied">Skin.TimerIsRunning(lm_library_lost) + ControlGroup(310).HasFocus + Control.IsVisible(992) + $EXP[lm_library_empty] + [ [[HOLDS_NOTHING]] ]</expression>
-	<repeat list,titles="FILLED_LISTS">
-	<expression name="lm_fill_[[list]]">[[[titles]]] + !Integer.IsGreater(Container([[list]]).NumItems,0) + !Container([[list]]).IsUpdating</expression>
+	<expression name="lm_grid_empty">[$EXP[lm_tab_browse] | $EXP[lm_tab_collections]] + ![$EXP[lm_all_hidden]] + !Container(50).IsUpdating + !Integer.IsGreater(Container(50).NumItems,0)</expression>
+	<expression name="lm_library_empty">$EXP[lm_grid_empty] + $EXP[lm_tab_browse] + ![$EXP[lm_lettered]] + ![$EXP[lm_filtered]]</expression>
+	<expression name="lm_library_emptied">Skin.TimerIsRunning(lm_library_lost) + ControlGroup(310).HasFocus + Control.IsVisible(992) + $EXP[lm_grid_empty] + [ [[HOLDS_NOTHING]] ]</expression>
+	<repeat list="FILLED_LISTS">
+	<expression name="lm_fill_[[list]]">!String.IsEmpty(Window(home).Property(lm.held.any)) + !String.IsEqual(Window(home).Property(lm.asked.[[list]]),Window(home).Property(lm.held.any)) + !Integer.IsGreater(Container([[list]]).NumItems,0) + !Container([[list]]).IsUpdating</expression>
 	</repeat>
 	<expression name="lm_library_list">[[LIBRARY_LIST]]</expression>
 	<expression name="lm_as_list">[$EXP[lm_tab_browse] | $EXP[lm_tab_collections]] + [$EXP[lm_library_list]]</expression>
@@ -54,57 +66,52 @@
 	<expression name="lm_page_list">[String.IsEqual(Window(home).Property(lm.from),library) + [$EXP[lm_library_list]]] | [!String.IsEqual(Window(home).Property(lm.from),library) + Skin.HasSetting(library_list)]</expression>
 
 	<variable name="LM_LetterFilter">
-		<repeat kind,libs="('tvshows','$EXP[lm_lib_shows]'),('movies','!$EXP[lm_lib_shows]')">
 		<repeat letter="LETTERS">
-		<value condition="$EXP[lm_lettered] + [[libs]] + String.IsEqual(Container(60).ListItem.Label,[[letter]])">&amp;filter={"rules":$INFO[Window(home).Property(lm.letter.[[letter]])],"type":"[[kind]]"}</value>
+		<value condition="$EXP[lm_lettered] + String.IsEqual(Container(60).ListItem.Label,[[letter]])">&amp;filter={"rules":$INFO[Window(home).Property(lm.letter.[[letter]])],"type":"$VAR[LM_LibraryKind]"}</value>
 		</repeat>
+	</variable>
+	<variable name="LM_LibraryKind">
+		<value condition="$EXP[lm_kind_shows]">tvshows</value>
+		<value>movies</value>
+	</variable>
+	<variable name="LM_LibraryScope">
+		<description>What the library holds. Filters may follow it, so one that holds everything has a rule too, which lets every title through.</description>
+		<repeat lib,name="LIBRARIES">
+		<value condition="$EXP[lm_lib_[[lib]]] + !String.IsEmpty(Skin.String(rule_[[lib]]))">$INFO[Skin.String(rule_[[lib]])]</value>
 		</repeat>
-	</variable>
-	<repeat lib,op="('movies','isnot'),('cartoons','is')">
-	<variable name="LM_Scope_[[lib]]">
-		<value condition="!String.IsEmpty(Window(home).Property(lm.scope.[[lib]]))">$INFO[Window(home).Property(lm.scope.[[lib]])]</value>
-		<value>{"field":"tag","operator":"[[op]]","value":["Cartoons"]}</value>
-	</variable>
-	<variable name="LM_MoviePath_[[lib]]">
-		<value>videodb://movies/titles/?xsp={"rules":{"and":[$VAR[LM_Scope_[[lib]]]]},"type":"movies"}</value>
-	</variable>
-	<variable name="LM_Rules_[[lib]]">
-		<value>{"rules":{"and":[$VAR[LM_Scope_[[lib]]]$INFO[Window(home).Property(lm.where.[[lib]])]]},"type":"movies"}</value>
-	</variable>
-	</repeat>
-	<variable name="LM_Scope_shows">
-		<value condition="!String.IsEmpty(Window(home).Property(lm.scope.shows))">$INFO[Window(home).Property(lm.scope.shows)]</value>
 		<value>{"field":"title","operator":"isnot","value":["-"]}</value>
 	</variable>
-	<variable name="LM_MoviePath_shows">
-		<value condition="String.IsEmpty(Window(home).Property(lm.scope.shows))">videodb://tvshows/titles/?</value>
-		<value>videodb://tvshows/titles/?xsp={"rules":{"and":[$VAR[LM_Scope_shows]]},"type":"tvshows"}</value>
-	</variable>
-	<variable name="LM_Rules_shows">
-		<value>{"rules":{"and":[$VAR[LM_Scope_shows]$INFO[Window(home).Property(lm.where.shows)]]},"type":"tvshows"}</value>
+	<variable name="LM_LibraryFilter">
+		<repeat lib,name="LIBRARIES">
+		<value condition="$EXP[lm_lib_[[lib]]]">$INFO[Window(home).Property(lm.where.[[lib]])]</value>
+		</repeat>
 	</variable>
 	<variable name="LM_LibraryPath">
 		<value condition="$EXP[lm_tab_recommended]">videodb://musicvideos/titles/?</value>
-		<repeat lib,s,i="LIBRARIES">
+		<repeat lib,name="LIBRARIES">
 		<value condition="[$EXP[lm_folder_tiles]] + [$EXP[lm_lib_[[lib]]]]">plugin://script.lexmedia/folders?library=[[lib]]$INFO[Window(home).Property(lm.folder.at),&amp;at=,]$INFO[Window(home).Property(lm.folder.page),&amp;page=,]$INFO[Window(home).Property(lm.folder.stamp),&amp;stamp=,]</value>
 		</repeat>
-		<repeat lib="'movies','cartoons'">
-		<value condition="$EXP[lm_lib_[[lib]]] + $EXP[lm_tab_collections]">videodb://movies/sets/?xsp={"rules":{"and":[$VAR[LM_Scope_[[lib]]]]},"type":"movies"}</value>
-		<value condition="$EXP[lm_lib_[[lib]]]">videodb://movies/titles/?xsp=$VAR[LM_Rules_[[lib]]]$VAR[LM_LetterFilter]</value>
+		<value condition="$EXP[lm_tab_collections] + $EXP[lm_kind_shows]">videodb://musicvideos/titles/?</value>
+		<value condition="$EXP[lm_tab_collections]">videodb://movies/sets/?xsp={"rules":{"and":[$VAR[LM_LibraryScope]]},"type":"movies"}</value>
+		<repeat how,level,kind="('seasons','-1','tvshows'),('episodes','-1/-1','episodes')">
+		<value condition="$EXP[lm_by_[[how]]] + $EXP[lm_lib_shows] + String.IsEmpty(Skin.String(rule_shows))">videodb://tvshows/titles/[[level]]/?</value>
+		<value condition="$EXP[lm_by_[[how]]]">videodb://tvshows/titles/[[level]]/?xsp={"rules":{"and":[$VAR[LM_LibraryScope]]},"type":"[[kind]]"}</value>
 		</repeat>
-		<value condition="$EXP[lm_tab_collections]">videodb://musicvideos/titles/?</value>
-		<value condition="$EXP[lm_by_seasons] + !String.IsEmpty(Window(home).Property(lm.scope.shows))">videodb://tvshows/titles/-1/?xsp={"rules":{"and":[$VAR[LM_Scope_shows]]},"type":"tvshows"}</value>
-		<value condition="$EXP[lm_by_seasons]">videodb://tvshows/titles/-1/?</value>
-		<value condition="$EXP[lm_by_episodes] + !String.IsEmpty(Window(home).Property(lm.scope.shows))">videodb://tvshows/titles/-1/-1/?xsp={"rules":{"and":[$VAR[LM_Scope_shows]]},"type":"episodes"}</value>
-		<value condition="$EXP[lm_by_episodes]">videodb://tvshows/titles/-1/-1/?</value>
-		<value>videodb://tvshows/titles/?xsp=$VAR[LM_Rules_shows]$VAR[LM_LetterFilter]</value>
+		<value>videodb://$VAR[LM_LibraryKind]/titles/?xsp={"rules":{"and":[$VAR[LM_LibraryScope]$VAR[LM_LibraryFilter]]},"type":"$VAR[LM_LibraryKind]"}$VAR[LM_LetterFilter]</value>
+	</variable>
+	<variable name="LM_ResumeTitle">
+		<value condition="$EXP[lm_kind_shows]">$LOCALIZE[31262]</value>
+		<value>$LOCALIZE[31260]</value>
+	</variable>
+	<variable name="LM_NewTitle">
+		<value condition="$EXP[lm_kind_shows]">$LOCALIZE[31955]</value>
+		<value>$LOCALIZE[31954]</value>
 	</variable>
 	<variable name="LM_SortBy">
 		<value condition="[$EXP[lm_by_group]] | $EXP[lm_tab_folders]">none</value>
 		<value condition="$EXP[lm_tab_collections]">label</value>
-		<value condition="$EXP[lm_by_title]">sorttitle</value>
-		<repeat lib,s,i="LIBRARIES">
-		<value condition="$EXP[lm_lib_[[lib]]]">$INFO[Skin.String(sort_[[lib]])]</value>
+		<repeat field,s="SORTS">
+		<value condition="[[sorted_by(field)]]">[[field]]</value>
 		</repeat>
 	</variable>
 	<variable name="LM_SortOrder">
@@ -112,12 +119,12 @@
 		<value>ascending</value>
 	</variable>
 	<variable name="LM_LibraryName">
-		<repeat lib,s,i="LIBRARIES">
-		<value condition="$EXP[lm_lib_[[lib]]]">$LOCALIZE[[[s]]]</value>
+		<repeat lib,name="LIBRARIES">
+		<value condition="$EXP[lm_lib_[[lib]]]">[[name]]</value>
 		</repeat>
 	</variable>
 	<variable name="LM_LibraryIcon">
-		<value condition="$EXP[lm_lib_shows]">lexmedia/icons/Tv.png</value>
+		<value condition="$EXP[lm_kind_shows]">lexmedia/icons/Tv.png</value>
 		<value>lexmedia/icons/Movie.png</value>
 	</variable>
 	<variable name="LM_TabName">
@@ -126,16 +133,13 @@
 		</repeat>
 	</variable>
 	<variable name="LM_FilterName">
-		<repeat lib,s,i="LIBRARIES">
+		<repeat lib,name="LIBRARIES">
 		<value condition="$EXP[lm_lib_[[lib]]]">$LOCALIZE[31201]$INFO[Window(home).Property(lm.filters.[[lib]]), (,)]</value>
 		</repeat>
 	</variable>
 	<variable name="LM_SortName">
-		<value condition="$EXP[lm_by_title]">$LOCALIZE[31210]</value>
-		<repeat lib,t,i="LIBRARIES">
-		<repeat key,s="SORTS">
-		<value condition="$EXP[lm_lib_[[lib]]] + String.IsEqual(Skin.String(sort_[[lib]]),[[key]])">$LOCALIZE[[[s]]]</value>
-		</repeat>
+		<repeat field,s="SORTS[1:]">
+		<value condition="[[sorted_by(field)]]">$LOCALIZE[[[s]]]</value>
 		</repeat>
 		<value>$LOCALIZE[31210]</value>
 	</variable>
@@ -144,7 +148,7 @@
 		<value>lexmedia/icons/ArrowUp.png</value>
 	</variable>
 	<variable name="LM_TitlesName">
-		<value condition="$EXP[lm_lib_shows]">$LOCALIZE[31225]</value>
+		<value condition="$EXP[lm_kind_shows]">$LOCALIZE[31225]</value>
 		<value>$LOCALIZE[31224]</value>
 	</variable>
 	<variable name="LM_GroupingName">
@@ -157,6 +161,10 @@
 		<value condition="$EXP[lm_tab_genres]">$LOCALIZE[31236]</value>
 		<value condition="$EXP[lm_lettered]">$LOCALIZE[31234] $INFO[Container(60).ListItem.Label]</value>
 		<value condition="$EXP[lm_filtered]">$LOCALIZE[31232]</value>
+		<value condition="[[OWN_BY['genres'] ]]">$LOCALIZE[31243]</value>
+		<value condition="[[OWN_BY['tags'] ]]">$LOCALIZE[31237]</value>
+		<value condition="[[OWN_BY['folders'] ]]">$LOCALIZE[31238]</value>
+		<value condition="[[ALL_ELSEWHERE]]">$LOCALIZE[31239]</value>
 		<value>$LOCALIZE[31231]</value>
 	</variable>
 	<variable name="LM_EmptyIcon">
@@ -195,11 +203,11 @@
 		<value>$INFO[ListItem.Season,$LOCALIZE[31290],]$INFO[ListItem.Episode, $LOCALIZE[31291],]</value>
 	</variable>
 	<variable name="LM_GroupAfterTitles">
-		<value condition="$EXP[lm_lib_shows]">745</value>
+		<value condition="$EXP[lm_kind_shows]">745</value>
 		<value>743</value>
 	</variable>
 	<variable name="LM_GroupBeforeView">
-		<value condition="$EXP[lm_lib_shows]">746</value>
+		<value condition="$EXP[lm_kind_shows]">746</value>
 		<value>741</value>
 	</variable>
 	<variable name="LM_SetCount">
@@ -271,12 +279,10 @@
 		<value condition="!String.IsEmpty(ListItem.Property(plist))">lexmedia/icons/PlaylistPlay.png</value>
 		<value>$VAR[LM_PlaceholderVideo]</value>
 	</variable>
-	<repeat id="(122,124,126)">
-	<variable name="LM_RecommendedBottom_[[id]]">
+	<variable name="LM_RecommendedBottom">
 		<value condition="Player.HasAudio">8000</value>
-		<value>[[id]]</value>
+		<value>122</value>
 	</variable>
-	</repeat>
 	<expression name="lm_header_to_bar">$EXP[lm_bar] + [ [$EXP[lm_tab_playlists] + !Integer.IsGreater(Window(home).Property(lm.plist.count),0)] | [!$EXP[lm_tab_playlists] + $EXP[lm_folder_tree] + !Integer.IsGreater(Container(55).NumItems,0)] | [!$EXP[lm_tab_playlists] + $EXP[lm_tiles_empty]] ]</expression>
 	<variable name="LM_BelowHeader">
 		<value condition="$EXP[lm_tab_playlists] + Integer.IsGreater(Window(home).Property(lm.plist.count),0)">75,0,absolute</value>
@@ -919,7 +925,7 @@
 	<expression name="lm_has_cast">!String.IsEmpty(Window(home).Property(lm.p.cast))</expression>
 	<expression name="lm_has_set">!String.IsEmpty(Window(home).Property(lm.p.set)) + Integer.IsGreater(Container(875).NumItems,0)</expression>
 	<expression name="lm_page_failed">!String.IsEmpty(Window(home).Property(lm.p.failed))</expression>
-	<expression name="lm_all_hidden">Skin.HasSetting(hide_movies) + Skin.HasSetting(hide_cartoons) + Skin.HasSetting(hide_series)</expression>
+	<expression name="lm_all_hidden">!String.IsEmpty(Skin.String(entry_1)) + String.IsEmpty(Skin.String(lib_videos))</expression>
 	<expression name="lm_no_seasons">$EXP[lm_page_show] + String.IsEqual(Window(home).Property(lm.p.empty),seasons)</expression>
 	<expression name="lm_no_episodes">$EXP[lm_page_show] + !String.IsEmpty(Window(home).Property(lm.p.loaded)) + !Container(860).IsUpdating + !Integer.IsGreater(Container(860).NumItems,0)</expression>
 	<variable name="LM_NothingText">
@@ -1651,7 +1657,7 @@
 	</variable>
 	</repeat>
 	<variable name="LM_EpisodesPath">
-		<value condition="$EXP[lm_page_show] + !String.IsEmpty(Window(home).Property(lm.season)) + !String.IsEmpty(Window(home).Property(lm.scope.shows))">videodb://tvshows/titles/$INFO[Window(home).Property(lm.p.id)]/$INFO[Window(home).Property(lm.season)]/?xsp={"rules":{"and":[$VAR[LM_Scope_shows]]},"type":"episodes"}</value>
+		<value condition="$EXP[lm_page_show] + !String.IsEmpty(Window(home).Property(lm.season)) + !String.IsEmpty(Window(home).Property(lm.season.scope))">videodb://tvshows/titles/$INFO[Window(home).Property(lm.p.id)]/$INFO[Window(home).Property(lm.season)]/?xsp={"rules":{"and":[$INFO[Window(home).Property(lm.season.scope)]]},"type":"episodes"}</value>
 		<value condition="$EXP[lm_page_show] + !String.IsEmpty(Window(home).Property(lm.season))">videodb://tvshows/titles/$INFO[Window(home).Property(lm.p.id)]/$INFO[Window(home).Property(lm.season)]/</value>
 		<value>videodb://musicvideos/titles/</value>
 	</variable>
@@ -1894,22 +1900,6 @@
 		</repeat>
 		</definition>
 	</include>
-	<repeat digits="ORDERS">
-	<include name="LM_Libraries_[[digits]]">
-		<repeat id,label,checked,click,then,flag,up,down="library_sheet_rows(digits)">
-		<include content="LM_SheetRow">
-			<param name="id">[[id]]</param>
-			<param name="visible">!Skin.HasSetting([[flag]])</param>
-			<param name="up">[[up]]</param>
-			<param name="down">[[down]]</param>
-			<param name="label">$LOCALIZE[[[label]]]</param>
-			<param name="checked">[[checked]]</param>
-			<param name="click">[[click]]</param>
-			<param name="then">[[then]]</param>
-		</include>
-		</repeat>
-	</include>
-	</repeat>
 	<expression name="lm_pl_row_focus">Control.HasFocus(1350) | Control.HasFocus(1351) | Control.HasFocus(1352) | Control.HasFocus(1353)</expression>
 	<expression name="lm_pl_editing">!String.IsEmpty(Window(home).Property(lm.pl.edit))</expression>
 	<variable name="LM_PlaylistButton">

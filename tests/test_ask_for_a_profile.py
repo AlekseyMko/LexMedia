@@ -50,7 +50,8 @@ class Kodi:
         return self.looks >= self.ends_after
 
     def builtin(self, command):
-        self.done.append(command)
+        if command != "NotifyAll(script.lexmedia,libraries)":  # test_library_list has it
+            self.done.append(command)
         if command == STOP:
             self.told = self.player.onPlayBackEnded if self.runs_out else self.player.onPlayBackStopped
 

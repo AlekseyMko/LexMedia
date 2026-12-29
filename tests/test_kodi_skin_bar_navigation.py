@@ -118,5 +118,6 @@ def test_leaving_bar_for_a_menu_destination_discards_the_old_origin():
     root = ET.fromstring(fill((AREAS / "shared/includes.xml").read_text(), names()))
     item = root.find("include[@name='LM_MenuItem']")
     control = item.find(".//control[@type='button']")
-    actions = [action.text for action in control.findall("onclick")]
-    assert actions.index("ClearProperty(lm.before.bar,home)") < actions.index("$PARAM[click]")
+    actions = [action.text or action.get("content") for action in control if action.tag == "onclick" or action.get("content") == "$PARAM[opens]"]
+    assert actions[1:4] == [f"ClearProperty({name},home)" for name in ("lm.menu.last", "lm.from", "lm.before.bar")]
+    assert [one.get("content") for one in control.findall("include")][0] == "$PARAM[opens]" and [*control].index(control.find("include")) > [*control].index(control.findall("onclick")[-1])

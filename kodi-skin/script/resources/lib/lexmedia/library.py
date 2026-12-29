@@ -3,11 +3,12 @@ import json
 from collections import Counter
 from urllib.parse import quote
 
-from . import category_paths
+from . import category_paths, libraries
 from .text import without_prefix
 
-LIBRARIES = {"movies": "movies", "cartoons": "movies", "shows": "tvshows"}
-METHODS = {"movies": ("VideoLibrary.GetMovies", "movies"), "tvshows": ("VideoLibrary.GetTVShows", "tvshows")}
+LIBRARIES = (*libraries.WITH_RULES, *libraries.SLOTS)  # those of videos, also when an own one is not there
+KEPT = ("sort", "order", "view", "grouping", "tab")  # what the skin remembers of each library, in a string of its own
+METHODS = {"movies": ("VideoLibrary.GetMovies", "movies"), "shows": ("VideoLibrary.GetTVShows", "tvshows")}
 CHOICES = {"genre": "genre", "year": "year", "mpaa": "mpaarating", "tag": "tag"}
 WATCHED = ("", "yes", "no")
 DATES = ("dateadded", "lastplayed")
@@ -21,13 +22,13 @@ def tab_for(saved):
     return saved if saved in TABS else ""
 
 
-def saved_filters(text):
-    """The filters kept for every library; broken or missing text keeps none."""
+def saved_filters(text, names=LIBRARIES):
+    """The filters kept for these libraries; broken or missing text keeps none."""
     try:
         found = json.loads(text)
     except ValueError:
         return {}
-    return {name: chosen for name, chosen in found.items() if name in LIBRARIES and isinstance(chosen, dict)} if isinstance(found, dict) else {}
+    return {name: chosen for name, chosen in found.items() if name in names and isinstance(chosen, dict)} if isinstance(found, dict) else {}
 ACCENTS = (0x91293D, 0x494616, 0x4C561B, 0x883E7D, 0x8B6122, 0x8B4D43, 0x23533C, 0x33486E, 0x846E49, 0x2B717E,
            0x347431, 0x51284C, 0x37397A, 0x7A281A, 0x3B8265, 0x892959, 0x673E8B, 0x57222B, 0x704A23, 0x884624)
 
@@ -120,46 +121,82 @@ def stepped(chosen, name, step):
     return {**chosen, name: WATCHED[(at + step) % len(WATCHED)]}
 
 
-def movie_library(item, selections=None):
-    return category_paths.category(item, selections or {})
-
-
-def question(library, properties, chosen=None, selections=None):
-    """(method, parameters, key of the answer) for everything a library holds."""
-    method, key = METHODS[LIBRARIES[library]]
+def question(library, properties, state, folders, chosen=None):
+    """(method, parameters, key of the answer) for everything a library holds. state and folders: as in `libraries`."""
+    method, key = METHODS[libraries.kind(library, state)]
     asked = {"properties": properties}
-    category_rule = category_paths.rules(library, selections or {})
-    if category_rule:
-        asked["filter"] = category_rule
+    held = libraries.rules(library, state, folders)
+    if held:
+        asked["filter"] = held
     selected = rules(chosen or {})
     if selected:
-        if "filter" in asked:
-            selected.insert(0, asked["filter"])
+        if held:
+            selected.insert(0, held)
         asked["filter"] = {"and": selected}
     return method, asked, key
 
 
-def items(call, library, properties, selections=None):
-    method, asked, key = question(library, properties, selections=selections)
+def items(call, library, properties, state, folders, chosen=None):
+    """Nothing for a library that is gone."""
+    if not libraries.kind(library, state):
+        return []
+    method, asked, key = question(library, properties, state, folders, chosen)
     return call(method, asked).get(key, [])
 
 
-def selected_show_ids(call, selections):
-    return {item["tvshowid"] for item in items(call, "shows", [], selections)} if selections.get("shows") else None
+def placed(call, kind, properties, state, folders):
+    """The titles in the visible libraries of a kind, each with the first one that holds it."""
+    names = libraries.visible_of(kind, state)
+    if len(names) < 2:
+        return [{**item, "lexmedia_library": name} for name in names for item in items(call, name, properties, state, folders)]
+    (method, key), places = METHODS[kind], {}
+    everything, number = call(method, {"properties": properties}).get(key, []), f"{key[:-1]}id"
+    for name in names:
+        for item in items(call, name, [], state, folders):
+            places.setdefault(item[number], name)
+    return [{**item, "lexmedia_library": places[item[number]]} for item in everything if item[number] in places]
 
 
-def scoped_episodes(call, asked, show_ids=None, selections=None):
-    roots = category_paths.roots((selections or {}).get("shows", []))
+def together(call, names, asked, state, folders, *also):
+    """What several libraries of one kind hold together, {} for none of them. asked: what to ask Kodi besides; also: rules of its own."""
+    if not names:
+        return {}
+    (method, _), held = METHODS[libraries.kind(names[0], state)], libraries.any_of(names, state, folders)
+    rule = category_paths.group("and", [*also, *([held] if held else [])])
+    return call(method, {**asked, **({"filter": rule} if rule else {})})
+
+
+def show_ids(call, names, state, folders):
+    """The shows of these libraries, None for all there are."""
+    if libraries.any_of(names, state, folders) == {}:
+        return None
+    return {item["tvshowid"] for item in together(call, names, {"properties": []}, state, folders).get("tvshows", [])}
+
+
+def cut(call, state, folders):
+    """(the folders chosen for Shows, the shows they do not cut down): a show has only its episodes in these folders, but one in an own library has them all."""
+    roots, own = category_paths.roots(folders.get("shows", [])), [name for name in libraries.of_kind("shows", state) if name in state["own"]]
+    return roots, show_ids(call, own, state, folders) if roots and own else set()
+
+
+def scoped_episodes(call, asked, cut, shows=None):
+    """cut: see there. shows: the ones that count, None for all."""
+    roots, whole = cut
     properties = asked["properties"]
-    extra = [name for name, needed in (("tvshowid", show_ids is not None), ("file", bool(roots))) if needed and name not in properties]
+    extra = [name for name, needed in (("tvshowid", shows is not None or whole), ("file", roots)) if needed and name not in properties]
     if extra:
         asked = {**asked, "properties": [*properties, *extra]}
     found = call("VideoLibrary.GetEpisodes", asked).get("episodes", [])
-    if show_ids is not None:
-        found = [item for item in found if item["tvshowid"] in show_ids]
+    if shows is not None:
+        found = [item for item in found if item["tvshowid"] in shows]
     if roots:
-        found = [item for item in found if any(category_paths.contains(root, item["file"]) for root in roots)]
+        found = [item for item in found if whole and item["tvshowid"] in whole or any(category_paths.contains(root, item["file"]) for root in roots)]
     return found
+
+
+def episodes(call, library, properties, state, folders):
+    """All of a library of shows."""
+    return scoped_episodes(call, {"properties": properties}, cut(call, state, folders), show_ids(call, [library], state, folders))
 
 
 def rating(text):

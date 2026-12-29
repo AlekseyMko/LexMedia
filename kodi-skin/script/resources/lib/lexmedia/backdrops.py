@@ -62,13 +62,13 @@ def render(data, fades, grain):
     return out.getvalue()
 
 
-def wanted(call):
-    """(name, picture address) of everything the home rows can focus."""
+def wanted(call, state, folders):
+    """(name, picture address) of everything the home rows can focus. state and folders: as in `libraries`."""
     for kind, method in (("movie", "GetMovies"), ("tvshow", "GetTVShows")):
         for item in call(f"VideoLibrary.{method}", {"properties": ["art"]}).get(f"{kind}s", []):
             if picture := item["art"].get("fanart"):
                 yield f"{kind}-{item[kind + 'id']}", picture
-    for item in continue_watching.collect(call):
+    for item in continue_watching.collect(call, state, folders):
         picture = item["art"].get("fanart") or item["art"].get("tvshow.fanart")
         if item["dbtype"] == "episode" and picture:
             yield f"episode-{item['dbid']}", picture

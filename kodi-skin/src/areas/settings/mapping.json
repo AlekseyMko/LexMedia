@@ -130,8 +130,7 @@
    "opens": "manage_libraries",
    "status": "works",
    "owner": "library, home, shared",
-   "name": "hide_movies hide_cartoons hide_series hide_music hide_radio",
-   "effect": "five skin settings, one per library, each switch a stop of its own; a hidden library leaves the home chips and the side menu; two circles per library move it up or down, the order is kept in library_order and the chips, the side menu and the library list follow it"
+   "effect": "a list of all libraries: Movies, TV shows, Music, Radio and up to eight own ones made of genres, tags or folders; two arrows per library move it, and its page to the right of the list hides it or chooses its folders, an own one is renamed, changed or deleted there; the list is in libraries.json of the helper and everything follows it"
   },
   "video_player_controls": {
    "how": "page",

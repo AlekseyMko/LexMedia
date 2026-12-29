@@ -3,7 +3,7 @@ import re
 import xml.etree.ElementTree as ET
 
 import pytest
-from test_home_focus_after_menu import ALBUMS_KNOWN, ALL_HIDDEN, CONTINUE_EMPTY, HOME, NEVER_LEFT, NO_ALBUMS, NOT_LISTED, RADIO, WAITS_FOR_NOTHING, filled, holds, lands, left_on, loading, value
+from test_home_focus_after_menu import ALBUMS_KNOWN, ALL_HIDDEN, CONTINUE_EMPTY, HOME, NEVER_LEFT, NO_ALBUMS, NOT_LISTED, RADIO, WAITS_FOR_NOTHING, filled, holds, lands, left_on, loading, rows, value
 from test_ready_signal import built_timers, pending_condition, source_timers
 
 EMPTY = (CONTINUE_EMPTY, NO_ALBUMS, ALBUMS_KNOWN)
@@ -76,7 +76,7 @@ def test_the_button_is_on_the_way_down_from_the_chips_and_back_up(skin_built):
 
 
 ORDERS = [(), *((f"String.IsEqual(Skin.String(library_order),{digits})", f"String.StartsWith(Skin.String(library_order),{digits[0]})") for digits in ("1342", "2134", "3142", "4213"))]
-CARTOONS_HIDDEN = "Skin.HasSetting(hide_cartoons)"
+MOVIES_HIDDEN = "Skin.HasSetting(hide_movies)"
 
 
 @pytest.mark.parametrize("order", ORDERS, ids=lambda order: order[0][-5:-1] if order else "no order")
@@ -91,9 +91,9 @@ CARTOONS_HIDDEN = "Skin.HasSetting(hide_cartoons)"
     pytest.param([CONTINUE_EMPTY, NO_ALBUMS, filled(103)], "110", id="there are films, whatever the albums say"),
     pytest.param([CONTINUE_EMPTY, ALBUMS_KNOWN, filled(104)], "110", id="there are albums"),
     pytest.param([filled(101)], "101,0,absolute", id="a film to continue"),
-    pytest.param([filled(101), CARTOONS_HIDDEN], "101,0,absolute", id="the first library is hidden, a film to continue"),
-    pytest.param([*EMPTY, filled(103), CARTOONS_HIDDEN], "110", id="the first library is hidden, nothing to continue"),
-    pytest.param([*EMPTY, BUTTON_SEEN, CARTOONS_HIDDEN], "141", id="the first library is hidden, nothing is there"),
+    pytest.param([filled(101), MOVIES_HIDDEN], "101,0,absolute", id="the first library is hidden, a film to continue"),
+    pytest.param([*EMPTY, filled(103), MOVIES_HIDDEN], "110", id="the first library is hidden, nothing to continue"),
+    pytest.param([*EMPTY, BUTTON_SEEN, MOVIES_HIDDEN], "141", id="the first library is hidden, nothing is there"),
     pytest.param([filled(101), *ALL_HIDDEN], "101,0,absolute", id="all are hidden, a film to continue"),
     pytest.param([CONTINUE_EMPTY, ALBUMS_KNOWN, filled(103), BUTTON_SEEN, *ALL_HIDDEN], "141", id="all are hidden, nothing to continue"),
 ])
@@ -106,7 +106,7 @@ def test_the_first_focus_waits_in_the_header_until_its_place_is_known(skin_built
         assert goes_to(skin_built, "Home", timer.findtext("onstart"), *known) == place
 
 
-@pytest.mark.parametrize("elsewhere", ["Control.HasFocus(111)", "Control.HasFocus(112)", "Control.HasFocus(116)", "Control.HasFocus(9001)", "Control.HasFocus(8000)"])
+@pytest.mark.parametrize("elsewhere", ["Control.HasFocus(151)", "Control.HasFocus(152)", "Control.HasFocus(116)", "Control.HasFocus(9001)", "Control.HasFocus(8000)"])
 def test_a_viewer_who_has_left_the_first_place_is_not_taken_from_where_he_is(skin_built, elsewhere):
     timer = source_timers()["lm_first_focus"]
     known = [HOME, *FRESH, elsewhere, filled(101)]
@@ -118,7 +118,7 @@ def test_the_first_place_shows_nothing_so_the_side_menu_gives_it_back_unspent(sk
     moved = built_timers(skin_built)["lm_home_moved"].findtext("start")
     assert not holds(moved, HOME, *FRESH, "ControlGroup(9000).HasFocus", "Control.HasFocus(9001)")
     assert not holds(moved, HOME, *FRESH, CHIPS, WAITS)
-    assert holds(moved, HOME, *FRESH, CHIPS, "Control.HasFocus(111)") and holds(moved, HOME, *FRESH, CHIPS, "Control.HasFocus(116)")
+    assert holds(moved, HOME, *FRESH, CHIPS, "Control.HasFocus(151)") and holds(moved, HOME, *FRESH, CHIPS, "Control.HasFocus(116)")
 
 
 def opens(skin_built, *true):
@@ -272,7 +272,7 @@ def test_the_focus_of_home_goes_from_a_row_that_has_gone_to_what_is_left(skin_bu
     pytest.param([CONTINUE_EMPTY, NO_ALBUMS, filled(103)], "103", id="films have come"),
     pytest.param([CONTINUE_EMPTY, NO_ALBUMS, filled(103), loading(105)], "103", id="without radio Kodi never looks for the stations"),
     pytest.param([CONTINUE_EMPTY, NO_ALBUMS, filled(103), loading(105), "PVR.HasRadioChannels"], None, id="the stations still come"),
-    pytest.param([CONTINUE_EMPTY, NO_ALBUMS, filled(103), loading(102), "Skin.HasSetting(hide_cartoons)"], "103", id="nor for a hidden library"),
+    pytest.param([CONTINUE_EMPTY, NO_ALBUMS, filled(103), loading(102), *rows("", "movies", "music", "radio", "shows")], "103", id="nor for a hidden library"),
 ])
 def test_the_focus_leaves_the_button_with_it(skin_built, true, place):
     timer = built_timers(skin_built)["lm_home_focus"]

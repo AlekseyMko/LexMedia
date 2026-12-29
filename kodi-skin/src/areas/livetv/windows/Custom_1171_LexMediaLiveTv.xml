@@ -53,7 +53,7 @@
 				<param name="up">1171</param>
 				<param name="label">$LOCALIZE[31184]</param>
 				<param name="icon">lexmedia/icons/VisibilityOff.png</param>
-				<param name="click">Skin.SetBool(no_menu_live_tv)</param>
+				<param name="click">LexMedia(out_of_menu,live_tv)</param>
 				<param name="then">ReplaceWindow(Home)</param>
 				<param name="visible">true</param>
 			</include>

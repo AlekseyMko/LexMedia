@@ -1,21 +1,22 @@
 import json
 
 import pytest
+from fake_kodi_library import FakeKodi
 
-from lexmedia import category_paths, continue_watching, library
+from lexmedia import category_paths, continue_watching, libraries, library
+
+USUAL = libraries.sound({})
 
 
-def movie(file, tags=()):
-    return {"file": file, "tag": list(tags)}
+def made_of(*folders):
+    """The list with an own library of films made of these folders."""
+    return libraries.add("movies", "folders", [*folders], USUAL)
 
 
-@pytest.mark.parametrize("name, expected", [
-    ("movies", {"field": "tag", "operator": "isnot", "value": "Cartoons"}),
-    ("cartoons", {"field": "tag", "operator": "is", "value": "Cartoons"}),
-    ("shows", {}),
-])
-def test_unset_categories_preserve_tag_filters(name, expected):
-    assert category_paths.rules(name, {}) == expected
+def home(file, tags=(), *, selections, state=USUAL):
+    """The libraries of films that Kodi finds a film in."""
+    film = {"movieid": 1, "file": file, "tag": [*tags]}
+    return [name for name in ("movies", "own1") if library.items(FakeKodi([film]).call, name, [], state, selections)]
 
 
 def outside(root):
@@ -24,83 +25,58 @@ def outside(root):
 
 
 def test_native_exclusion_is_anchored_to_the_root():
-    selection = {"cartoons": ["/Kids/"]}
-    assert category_paths.category(movie("/Archive/Kids/movie.mkv"), selection) == "movies"
-    assert category_paths.rules("movies", selection) == outside("/Kids/")
+    kids = made_of("/Kids/")
+    assert home("/Archive/Kids/movie.mkv", selections={}, state=kids) == ["movies"]
+    assert libraries.rules("movies", kids, {}) == outside("/Kids/")
 
 
-def test_unset_categories_preserve_tag_classification():
-    assert category_paths.category(movie("/media/Cartoons/untagged.mkv"), {}) == "movies"
-    assert category_paths.category(movie("/media/Films/tagged.mkv", ["CARTOONS"]), {}) == "cartoons"
+def test_multiple_explicit_roots_exclude_other_folders():
+    selections, state = {"movies": ["/media/Films", "/usb/Movies/"]}, made_of("/media/Cartoons/", "smb://nas/share/Animation")
+    assert home("/media/Films/Film.mkv", ["Cartoons"], selections=selections, state=state) == ["movies"]
+    assert home("/usb/Movies/Film.mkv", selections=selections, state=state) == ["movies"]
+    assert home("/media/Cartoons/Film.mkv", selections=selections, state=state) == ["own1"]
+    assert home("smb://nas/share/Animation/Film.mkv", selections=selections, state=state) == ["own1"]
+    assert home("/media/Films2/Film.mkv", selections=selections, state=state) == []
+    assert home("smb://nas/share/Animation2/Film.mkv", ["Cartoons"], selections=selections, state=state) == []
 
 
-def test_multiple_explicit_roots_override_tags_and_exclude_other_folders():
-    selections = {"movies": ["/media/Films", "/usb/Movies/"],
-                  "cartoons": ["/media/Cartoons/", "smb://nas/share/Animation"]}
-    assert category_paths.category(movie("/media/Films/Film.mkv", ["Cartoons"]), selections) == "movies"
-    assert category_paths.category(movie("/usb/Movies/Film.mkv"), selections) == "movies"
-    assert category_paths.category(movie("/media/Cartoons/Film.mkv"), selections) == "cartoons"
-    assert category_paths.category(movie("smb://nas/share/Animation/Film.mkv"), selections) == "cartoons"
-    assert category_paths.category(movie("/media/Films2/Film.mkv"), selections) == ""
-    assert category_paths.category(movie("smb://nas/share/Animation2/Film.mkv", ["Cartoons"]), selections) == ""
-
-
-def test_cartoons_selection_defaults_movies_to_other_folders():
-    selections = {"cartoons": ["/media/Cartoons"]}
-    assert category_paths.category(movie("/media/Cartoons/Film.mkv"), selections) == "cartoons"
-    assert category_paths.category(movie("/media/Cartoons2/Film.mkv", ["Cartoons"]), selections) == "movies"
-    assert category_paths.category(movie("/media/Films/Film.mkv"), selections) == "movies"
-
-
-def test_movies_selection_retains_cartoon_tag_fallback_outside_movie_roots():
-    selections = {"movies": ["/media/Films"]}
-    assert category_paths.category(movie("/media/Films/Film.mkv", ["Cartoons"]), selections) == "movies"
-    assert category_paths.category(movie("/media/Cartoons/Film.mkv", ["Cartoons"]), selections) == "cartoons"
-    assert category_paths.category(movie("/media/Other/Film.mkv"), selections) == ""
-
-
-def test_unset_movies_excludes_every_explicit_cartoon_root():
-    selections = {"cartoons": ["/media/Cartoons", "/usb/Cartoons/"]}
-    assert category_paths.rules("movies", selections) == {"and": [
+def test_without_folders_movies_are_left_with_all_other_folders():
+    state = made_of("/media/Cartoons", "/usb/Cartoons/")
+    assert home("/media/Cartoons/Film.mkv", selections={}, state=state) == ["own1"]
+    assert home("/media/Cartoons2/Film.mkv", ["Cartoons"], selections={}, state=state) == ["movies"]
+    assert home("/media/Films/Film.mkv", selections={}, state=state) == ["movies"]
+    assert libraries.rules("movies", state, {}) == {"and": [
         outside("/media/Cartoons/"),
         outside("/usb/Cartoons/"),
     ]}
 
 
-def test_unset_cartoons_requires_tag_and_excludes_explicit_movie_roots():
-    selections = {"movies": ["/media/Films", "/usb/Movies/"]}
-    assert category_paths.rules("cartoons", selections) == {"and": [
-        {"field": "tag", "operator": "is", "value": "Cartoons"},
-        outside("/media/Films/"),
-        outside("/usb/Movies/"),
-    ]}
-
-
-def test_explicit_cartoons_take_nested_paths_from_movies():
-    selections = {"movies": ["/media/Video"], "cartoons": ["/media/Video/Animation", "/media/Other"]}
-    assert category_paths.category(movie("/media/Video/Animation/Film.mkv"), selections) == "cartoons"
-    assert category_paths.category(movie("/media/Video/Animation2/Film.mkv"), selections) == "movies"
-    assert category_paths.rules("movies", selections) == {"and": [
+def test_an_own_library_takes_nested_paths_from_movies():
+    selections, state = {"movies": ["/media/Video"]}, made_of("/media/Video/Animation", "/media/Other")
+    assert home("/media/Video/Animation/Film.mkv", selections=selections, state=state) == ["own1"]
+    assert home("/media/Video/Animation2/Film.mkv", selections=selections, state=state) == ["movies"]
+    assert libraries.rules("movies", state, selections) == {"and": [
         {"field": "path", "operator": "startswith", "value": "/media/Video/"},
         outside("/media/Video/Animation/"),
+        outside("/media/Other/"),
     ]}
 
 
 def test_windows_multipath_and_stacked_paths_use_native_roots():
     selections = {"movies": ["multipath://smb%3a%2f%2fnas%2fshare%2f/D%3a%5cVideos%5c/"]}
-    assert category_paths.rules("movies", selections) == {"or": [
+    assert libraries.rules("movies", USUAL, selections) == {"or": [
         {"field": "path", "operator": "startswith", "value": "smb://nas/share/"},
         {"field": "path", "operator": "startswith", "value": "D:\\Videos\\"},
     ]}
-    assert category_paths.category(movie("d:\\videos\\Film.mkv"), selections) == "movies"
-    assert category_paths.category(movie("stack://smb://nas/share/Part1.mkv , smb://nas/share/Part2.mkv"), selections) == "movies"
-    assert category_paths.category(movie("smb://nas/share2/Part1.mkv"), selections) == ""
+    assert home("d:\\videos\\Film.mkv", selections=selections) == ["movies"]
+    assert home("stack://smb://nas/share/Part1.mkv , smb://nas/share/Part2.mkv", selections=selections) == ["movies"]
+    assert home("smb://nas/share2/Part1.mkv", selections=selections) == []
 
 
-@pytest.mark.parametrize("name", ["movies", "cartoons", "shows"])
+@pytest.mark.parametrize("name", ["movies", "shows"])
 def test_explicit_category_filters_match_either_root_with_directory_boundary(name):
     selections = {name: ["/media/First", "smb://nas/share/Second/"]}
-    assert category_paths.rules(name, selections) == {"or": [
+    assert libraries.rules(name, USUAL, selections) == {"or": [
         {"field": "path", "operator": "startswith", "value": "/media/First/"},
         {"field": "path", "operator": "startswith", "value": "smb://nas/share/Second/"},
     ]}
@@ -119,7 +95,7 @@ def test_xsp_keeps_the_rule_tree_and_converts_values_to_lists():
 
 def test_query_combines_folder_rule_and_panel_filters():
     selections = {"movies": ["/first", "/second"]}
-    method, params, key = library.question("movies", ["file"], {"year": ["2020"]}, selections)
+    method, params, key = library.question("movies", ["file"], USUAL, selections, {"year": ["2020"]})
     assert (method, key) == ("VideoLibrary.GetMovies", "movies")
     assert params["filter"] == {"and": [
         {"or": [{"field": "path", "operator": "startswith", "value": "/first/"},
@@ -129,25 +105,17 @@ def test_query_combines_folder_rule_and_panel_filters():
 
 
 def test_continue_watching_filters_movies_and_shows_before_limit():
-    movies = [{"movieid": n, "title": "Film", "file": f"/other/{n}.mkv", "lastplayed": "2026-03-01"} for n in range(25)]
-    movies.append({"movieid": 26, "title": "Film", "file": "/movies/film.mkv", "lastplayed": "2026-02-01"})
-    episodes = [{"episodeid": n, "tvshowid": n, "title": "Episode", "showtitle": "Show", "season": 1,
-                 "episode": 1, "file": f"/shows/{n}/episode.mkv", "lastplayed": "2026-01-01"} for n in (1, 2)]
+    begun = {"position": 60, "total": 600}
+    movies = [{"movieid": n, "title": "Film", "file": f"/other/{n}.mkv", "tag": [], "lastplayed": "2026-03-01", "resume": begun} for n in range(25)]
+    movies.append({**movies[0], "movieid": 26, "file": "/movies/film.mkv", "lastplayed": "2026-02-01"})
+    shows = [{"tvshowid": n, "file": f"/shows/{n}/", "lastplayed": ""} for n in (1, 2)]
+    episodes = [{"episodeid": n, "tvshowid": n, "title": "Episode", "showtitle": "Show", "season": 1, "episode": 1, "file": f"/shows/{n}/episode.mkv",
+                 "lastplayed": "2026-01-01", "resume": begun} for n in (1, 2)]
     episodes.append({**episodes[1], "episodeid": 3, "file": "/other/episode.mkv"})
-
-    def call(method, params):
-        if method == "VideoLibrary.GetMovies":
-            return {"movies": movies}
-        if method == "VideoLibrary.GetTVShows":
-            return {"tvshows": [{"tvshowid": 2}]}
-        if method == "VideoLibrary.GetEpisodes":
-            return {"episodes": episodes}
-        return {"tvshows": []}
-
-    selections = {"movies": ["/movies"], "cartoons": ["/cartoons"], "shows": ["/shows/2"]}
-    entries = continue_watching.collect(call, selections=selections)
-    assert [entry["dbid"] for entry in entries] == [26, 2]
-    assert [entry["dbid"] for entry in continue_watching.shown(entries, {"movies"}, selections)] == [2]
+    kodi = FakeKodi(movies, shows, episodes)
+    selections = {"movies": ["/movies"], "shows": ["/shows/2"]}
+    assert [entry["dbid"] for entry in continue_watching.collect(kodi.call, USUAL, selections)] == [26, 2]
+    assert [entry["dbid"] for entry in continue_watching.collect(kodi.call, libraries.set_hidden("movies", USUAL, True), selections)] == [2]
 
 
 def test_music_scope_keeps_selected_folders_and_paths_outside_every_source():

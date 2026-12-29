@@ -1,5 +1,4 @@
 """Edit details asks before it drops what was changed and not saved."""
-import re
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -146,36 +145,27 @@ def test_back_that_comes_as_an_action_goes_the_same_way(skin_built):
 
 
 EDITOR, CLEAN = "Window.IsActive(1144)", "String.IsEmpty(Window(home).Property(lm.ed.dirty))"
-KEPT_PAGE, NO_KEPT_PAGE = (), tuple(f"String.IsEmpty(Window(home).Property(lm.{name}))" for name in ("pages.home", "pages.movies", "pages.search", "left.music", "left.radio"))
+KEPT_PAGE = {"lm.pages.home": "[1]", "lm.pages.kept": "home movies search own1", "lm.left.music": "/x/", "lm.left.radio": "/y/"}
 
 
-def menu_clicks(includes):
-    """{number of an entry of the side menu: what OK does there under these conditions}"""
-    from test_listening_bar_skin import holds
+@pytest.mark.parametrize("left", [KEPT_PAGE, {}], ids=["a page is kept", "no page is kept"])
+def test_every_entry_of_the_side_menu_asks_before_it_does_anything(skin_built, left):
+    from kodi_walk import Walk
+    from lexmedia import libraries
+    from test_side_menu import FIXED, MUSIC, full, strings
 
-    item = includes["LM_MenuItem"]
-    usual = {node.get("name"): node.text for node in item.findall("param")}
-    ways = [(way.get("condition") or "true", way.text) for button in item.iter("control") if button.get("id") == "$PARAM[id]" for way in button.findall("onclick")]
-    entries = {}
-    for one in includes["LM_MenuLibs_1234"].iter("include"):
-        if one.get("content") == "LM_MenuItem":
-            entries[one.findtext("param[@name='id']")] = usual | {node.get("name"): node.text for node in one.findall("param")}
-
-    def filled(text, given):
-        return re.sub(r"\$PARAM\[(\w+)\]", lambda name: given.get(name[1], name[0]), text)
-
-    return {number: lambda *true, given=given: [filled(text, given) for condition, text in ways if holds(filled(condition, given), "true", *true)] for number, given in entries.items()}
-
-
-@pytest.mark.parametrize("left", [KEPT_PAGE, NO_KEPT_PAGE], ids=["a page is kept", "no page is kept"])
-def test_every_entry_of_the_side_menu_asks_before_it_does_anything(window, left):
-    entries = menu_clicks(window[1])
-    assert set(entries) == {"9001", "9002", "9003", "9004", "9005", "9006", "9007", "9008", "9021", "9022", "9023", "9024", "9025"}
-    question = ["NotifyAll(script.lexmedia,edit_leave|select)"]
-    for number, does in entries.items():
-        assert does(EDITOR, *left) == question, number
-        without_a_change = does(EDITOR, CLEAN, *left)
-        assert question[0] not in without_a_change and len(without_a_change) > 3 and without_a_change == [way for way in does(*left) if way != question[0]], number
+    state = {**full(), "no_menu": []}
+    for told in (state, {**state, "no_menu": ["libraries"]}):
+        walk = Walk(skin_built, "Custom_1144_LexMediaEdit.xml", facts=[EDITOR, *MUSIC])
+        shown = {**strings(told), **left, "lm.menu.last": "files", "lm.from": "search", "lm.before.bar": "5"}
+        numbers = [number for row in walk.one(9100).findall("control") if (number := str(int(row.get("id")) - 100)) in FIXED or shown[f"Skin.String(entry_{int(number) - 9020})"]]
+        assert len(numbers) == 3 + len(libraries.menu(told))
+        for number in numbers:
+            texts = [(one.get("condition"), one.text) for one in walk.one(number).findall("onclick")]
+            walk.properties = {**shown, "lm.ed.dirty": "1"}
+            assert walk.due(texts) == ["NotifyAll(script.lexmedia,edit_leave|select)"], number
+            walk.properties = dict(shown)
+            assert "edit_leave" not in "".join(done := walk.due(texts)) and len(done) > 3, number
 
 
 SONG = ("Player.HasMedia", "Player.HasAudio", "Integer.IsGreater(Playlist.Length(music),0)")

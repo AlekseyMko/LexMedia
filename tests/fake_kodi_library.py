@@ -4,12 +4,11 @@ Kodi joins songs with their artists. So a song without one is counted but not re
 import re
 import string
 
-from lexmedia.category_paths import file_folder
+from lexmedia.category_paths import file_folder, first_file
 
 NOCASE = str.maketrans(string.ascii_uppercase, string.ascii_lowercase)
 JOINED = {"artist", "artistid"}
 CHANGES = ("librarylastupdated", "librarylastcleaned", "artistlinksupdated", "songslastadded", "albumsmodified", "artistsmodified")
-ALWAYS = {"label", "movieid", "tvshowid", "episodeid", "channelid", "songid"}
 SCOPE = (("/media/music/",), ())
 
 
@@ -33,6 +32,16 @@ def like(value, text):
     if not set("%_") & set(value):
         return value in text
     return re.search("".join({"%": ".*", "_": "."}.get(letter, re.escape(letter)) for letter in value), text, re.DOTALL) is not None
+
+
+def holds(rule, title):
+    """Whether Kodi lets a film or a show through that has a folder, tags and genres."""
+    return not rule or FakeKodi().lets_through(rule, {"file": f"{title['path']}film.mkv", "tag": title["tags"], "genre": title.get("genres", [])}, "movies")
+
+
+def libraries_are(monkeypatch, module, folders=None, state=None, hidden=()):
+    """What a module of the helper that has library_list reads of the files of the profile. hidden: switches of the settings, for a list without own libraries."""
+    monkeypatch.setattr(module.library_list, "now", lambda: (state or module.library_list.libraries.from_settings("", hidden), dict(folders or {})))
 
 
 class FakeKodi:
@@ -73,15 +82,22 @@ class FakeKodi:
         albums = {albumid for artistid, _, albumid in self.credited if field == "artistid" and artistid == number}
         return [song for song in self.songs if number in (song.get(field) if field in ("artistid", "genreid") else [song.get(field)]) or song.get("albumid") in albums]
 
+    def is_begun(self, show):
+        """Some of its episodes are watched and some are not, or one was left half way."""
+        episodes = [one for one in self.video["Episode"] if one["tvshowid"] == show["tvshowid"]]
+        return len({bool(one.get("playcount")) for one in episodes}) == 2 or any(one.get("resume", {}).get("position") for one in episodes)
+
     def lets_through(self, rule, item, kind):
         for how, every in (("and", all), ("or", any)):
             if how in rule:
                 return every(self.lets_through(part, item, kind) for part in rule[how])
-        field, value = rule["field"], rule["value"]
+        field, values = rule["field"], rule["value"] if isinstance(rule["value"], list) else [rule["value"]]
+        if field == "inprogress":
+            return bool(item.get("resume", {}).get("position"))
         if field == "role":
-            return rule["operator"] == "is" and value == self.role and any(item["artistid"] in song.get("artistid", []) for song in self.songs)
+            return rule["operator"] == "is" and values == [self.role] and any(item["artistid"] in song.get("artistid", []) for song in self.songs)
         if field == "path" and kind in ("movies", "tvshows", "episodes", "musicvideos"):
-            texts = [file_folder(item["file"])]
+            texts = [file_folder(first_file(item["file"]))]
         elif field in ("path", "filename"):
             songs = [item] if kind == "songs" else self.songs_of(f"{kind[:-1]}id", item[f"{kind[:-1]}id"])
             if kind == "artists":
@@ -90,17 +106,20 @@ class FakeKodi:
         else:
             text = item["title" if kind == "albums" else field]
             texts = text if isinstance(text, list) else [text]
-        compare = {"contains": lambda text: like(value.translate(NOCASE), text.translate(NOCASE)), "startswith": lambda text: like(value.translate(NOCASE) + "%", text.translate(NOCASE)) if set("%_") & set(value) else text.translate(NOCASE).startswith(value.translate(NOCASE)),
-                   **dict.fromkeys(("is", "isnot"), lambda text: text.translate(NOCASE) == value.translate(NOCASE)), "lessthan": lambda text: text < value, "greaterthan": lambda text: text > value}[rule["operator"]]
-        return any(compare(text) for text in texts) is not (rule["operator"] == "isnot")
+        if rule["operator"] == "between":
+            return any(values[0] <= text <= values[1] for text in texts)
+        compare = {"contains": lambda value, text: like(value.translate(NOCASE), text.translate(NOCASE)), "startswith": lambda value, text: like(value.translate(NOCASE) + "%", text.translate(NOCASE)) if set("%_") & set(value) else text.translate(NOCASE).startswith(value.translate(NOCASE)),
+                   **dict.fromkeys(("is", "isnot"), lambda value, text: text.translate(NOCASE) == value.translate(NOCASE)), "lessthan": lambda value, text: text < value, "greaterthan": lambda value, text: text > value}[rule["operator"]]
+        return any(compare(value, text) for value in values for text in texts) is not (rule["operator"] == "isnot")
 
     def listed(self, kind, items, params):
         rule = params.get("filter") or {}
         for field in ("artistid", "albumid", "genreid"):
             if field in rule:
                 items, rule = self.songs_of(field, rule[field]), {}
-        found = [item for item in items if not rule or self.lets_through(rule, item, kind)]
-        sort = params.get("sort")
+        of_show = [field for field in ("tvshowid", "season") if kind == "episodes" and field in params]
+        found = [item for item in items if all(item[field] == params[field] for field in of_show) and (not rule or self.lets_through(rule, item, kind))]
+        sort =params.get("sort")
         if sort:
             field = {"artist": "label", "album": "label"}.get(sort["method"], sort["method"])
             number = {"artists": "artistid", "albums": "albumid", "songs": "songid"}[kind]
@@ -111,8 +130,9 @@ class FakeKodi:
         return {kind: [self.answered(item, params, kind) for item in found[start:end] if item.get("artist") or not joined], "limits": {"start": start, "end": end, "total": len(found)}}
 
     @staticmethod
-    def answered(item, params, kind=""):
-        kept = {*ALWAYS, *params.get("properties", ()), *{"artists": ("artistid", "artist"), "albums": ("albumid", "label")}.get(kind, ())}
+    def answered(item, params, kind):
+        """The number of the item itself comes unasked, that of its show only with the fields."""
+        kept = {"label", f"{kind[:-1]}id", *params.get("properties", ()), *(["artist"] if kind == "artists" else [])}
         return {name: value for name, value in item.items() if name in kept}
 
     def call(self, method, params):
@@ -131,7 +151,13 @@ class FakeKodi:
         if method == "AudioLibrary.GetRoles":
             return {"roles": [{"roleid": 1, "label": self.role}, *([{"roleid": 2, "label": "Composer"}] if self.composed else [])]}
         if method == "PVR.GetChannels":
-            return {"channels": [self.answered(item, params) for item in self.stations]}
+            return {"channels": [self.answered(item, params, "channels") for item in self.stations]}
+        if method == "VideoLibrary.GetInProgressTVShows":
+            return {"tvshows": [self.answered(show, params, "tvshows") for show in self.video["TVShow"] if self.is_begun(show)]}
+        if method == "VideoLibrary.GetSeasons":
+            episodes = self.listed("episodes", self.video["Episode"], {"tvshowid": params["tvshowid"], "properties": ["season", "playcount"]})["episodes"]
+            return {"seasons": [{"seasonid": params["tvshowid"] * 100 + season, "season": season, "title": "", "episode": len(of_season), "watchedepisodes": sum(map(bool, of_season))}
+                                for season in sorted({one["season"] for one in episodes}) for of_season in [[one.get("playcount") for one in episodes if one["season"] == season]]]}
         kinds = {"Artist": self.artists, "Album": self.albums, "Song": lambda: self.songs} if area == "AudioLibrary" else {}
         if name.endswith("Details"):
             kind = name[3:-7]

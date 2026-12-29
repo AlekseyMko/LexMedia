@@ -52,10 +52,10 @@ def test_yes_or_no_steps_round_and_values_toggle():
     assert library.toggled({"genre": ["a"]}, "genre", "b") == {"genre": ["a", "b"]}
 
 
-def test_films_are_partitioned_by_tag_shows_are_not():
-    assert library.question("movies", ["title"])[1]["filter"] == {"field": "tag", "operator": "isnot", "value": "Cartoons"}
-    assert library.question("cartoons", ["title"])[1]["filter"] == {"field": "tag", "operator": "is", "value": "Cartoons"}
-    assert library.question("shows", ["title"]) == ("VideoLibrary.GetTVShows", {"properties": ["title"]}, "tvshows")
+def test_without_folders_and_own_libraries_nothing_is_left_out():
+    usual = library.libraries.sound({})
+    assert library.question("movies", ["title"], usual, {}) == ("VideoLibrary.GetMovies", {"properties": ["title"]}, "movies")
+    assert library.question("shows", ["title"], usual, {}) == ("VideoLibrary.GetTVShows", {"properties": ["title"]}, "tvshows")
 
 
 def test_addresses_hold_whole_names():

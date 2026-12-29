@@ -2,7 +2,7 @@
 import xbmc
 import xbmcvfs
 
-from . import kodi, library
+from . import home_places, kodi, library
 
 OWNER, NAME, NOT_CLEARED = "lm.profile", "lm.profile.name", "lm.profile.waited"
 SERVICE_STEPS = 200
@@ -12,9 +12,10 @@ SEASONS, SEASON = 30, ("number", "id", "state", "card", "turn", "name")  # by it
 ROWS = {"genre": ("name", "colour", "thumb"), "plist": ("name", "subtitle", "file", "smart", "count"),
         "tree": ("name", "depth", "folder", "open", "loading", "thumb", "wide", "second", "facts", "watched", "turn", "stamp"),
         "mtree": ("name", "depth", "folder", "open", "loading", "thumb", "second", "facts", "turn", "stamp"),
+        "libs": ("name", "id", "icon", "by", "holds", "hidden", "detail"), "tick": ("name", "detail", "count", "shape", "turn", "stamp"),
         "r": ("name", "facts", "head", "first", "plot", "shape", "icon", "where", "kind", "ident", "thumb", "count", "digits", "seen", "played", "page")}
-NAMES = (*(f"{kind}.{name}" for kind in ("chosen", "where", "filters", "held", "pages") for name in library.LIBRARIES), "filters.loaded", "pages", "pages.home", "pages.search",
-         "albums", "albums.listed", "continue", "continue.listed", "genre.library", "plist.count", "tree.library", "tree.count", "tab.owner",
+NAMES = (*(f"{kind}.{name}" for kind in ("chosen", "where", "filters", "held", "pages") for name in library.LIBRARIES), *(f"held.{row}" for row in home_places.ROW_NUMBERS), "held.any", "filters.loaded", "pages", "pages.home", "pages.search", "pages.kept",
+         "albums", "albums.listed", "continue", "continue.listed", "genre.library", "plist.count", "tree.library", "tree.count", "tick.count", "tab.owner",
          "two.density", "two.rail", "two.wide", "folder.name", "folder.source", "folder.at", "folder.page", "folder.shown", "p.id", "season", "season.of", "season.at",
          *(f"season.{at}.name" for at in range(SEASONS)),
          "q.done", "q.found", "q.kinds", "q.many", "q.only", "files.path", "files.way", "files.media", "next.waiting",

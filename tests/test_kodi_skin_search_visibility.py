@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from fake_kodi_library import song
+from fake_kodi_library import libraries_are, song
 
 LIB = Path(__file__).resolve().parents[1] / "kodi-skin/script/resources/lib"
 sys.path.insert(0, str(LIB))
@@ -58,8 +58,14 @@ def test_a_dialog_over_the_search_stops_its_timer_and_does_not_start_it():
     assert "System.HasVisibleModalDialog" in timer.findtext("stop").split(" | ")
 
 
-def test_hidden_results_and_people_are_excluded(area):
-    area.hidden.update({"hide_movies", "hide_series", "hide_music", "hide_radio"})
+def with_cartoons(hidden):
+    """An own library of the tag that one of the two films has."""
+    from lexmedia import libraries
+    return libraries.add("movies", "tags", ["Cartoons"], libraries.sound({"hidden": [*hidden]}))
+
+
+def test_hidden_results_and_people_are_excluded(area, monkeypatch):
+    libraries_are(monkeypatch, area.module, state=with_cartoons(("movies", "shows", "music", "radio")))
     found = area.module.found_for("cat")
     assert [item["movieid"] for item in found["movies"]] == [2]
     assert [item["name"] for item in found["people"]] == ["Cat Cartoon", "Cat Shared"]
@@ -68,8 +74,9 @@ def test_hidden_results_and_people_are_excluded(area):
     assert area.calls == ["VideoLibrary.GetMovies"]
 
 
-def test_hide_cartoons_does_not_hide_movies(area):
-    area.hidden.add("hide_cartoons")
+def test_a_hidden_own_library_does_not_hide_movies(area, monkeypatch):
+    from lexmedia import libraries
+    libraries_are(monkeypatch, area.module, state=libraries.set_hidden("own1", with_cartoons(()), True))
     found = area.module.found_for("cat")
     assert [item["movieid"] for item in found["movies"]] == [1]
     assert "Cat Cartoon" not in [item["name"] for item in found["people"]]
@@ -77,8 +84,8 @@ def test_hide_cartoons_does_not_hide_movies(area):
 
 def test_search_uses_configured_categories_and_invalidates_cached_results(area, monkeypatch):
     module = area.module
-    selections = {"movies": ["/media/films"], "cartoons": ["/media/cartoons"]}
-    monkeypatch.setattr(module.library_folders, "load", lambda: selections)
+    selections = {"movies": ["/media/films"]}
+    libraries_are(monkeypatch, module, selections, hidden=area.hidden)
     area.hidden.update({"hide_music", "hide_radio", "hide_series"})
     original_key = module.search_key("cat")
     found = module.found_for("cat")
@@ -93,7 +100,7 @@ def test_search_uses_configured_categories_and_invalidates_cached_results(area, 
 def test_series_folder_view_uses_episodes_of_selected_shows(area, monkeypatch):
     module = area.module
     selections = {"shows": ["/selected"]}
-    monkeypatch.setattr(module.library_folders, "load", lambda: selections)
+    libraries_are(monkeypatch, module, selections)
 
     def call(method, params):
         if method == "VideoLibrary.GetTVShows":
@@ -111,8 +118,8 @@ def test_series_folder_view_uses_episodes_of_selected_shows(area, monkeypatch):
 def test_search_uses_episodes_from_selected_shows(area, monkeypatch):
     module = area.module
     selections = {"shows": ["/selected"]}
-    monkeypatch.setattr(module.library_folders, "load", lambda: selections)
-    area.hidden.update({"hide_movies", "hide_cartoons", "hide_music", "hide_radio"})
+    libraries_are(monkeypatch, module, selections, hidden=area.hidden)
+    area.hidden.update({"hide_movies", "hide_music", "hide_radio"})
 
     def call(method, params):
         if method == "VideoLibrary.GetTVShows":
@@ -130,7 +137,7 @@ def test_search_uses_episodes_from_selected_shows(area, monkeypatch):
 
 def test_genres_are_read_from_selected_library_folders(area, monkeypatch):
     module = area.module
-    monkeypatch.setattr(module.library_folders, "load", lambda: {"movies": ["/selected"]})
+    libraries_are(monkeypatch, module, {"movies": ["/selected"]})
     monkeypatch.setattr(module, "current_library", lambda: "movies")
     rows = []
 
@@ -147,7 +154,7 @@ def test_genres_are_read_from_selected_library_folders(area, monkeypatch):
 
 def test_search_episode_keeps_the_id_and_uses_details_preference(area, monkeypatch):
     module = area.module
-    row = module.result_row("episodes", area.episodes[0], module.titles.texts("en"))
+    row = module.result_row("episodes", {**area.episodes[0], "lexmedia_library": "shows"}, module.titles.texts("en"))
     area.props.update({"r.0.kind": row[6], "r.0.ident": str(row[7])})
     assert row[6:8] == ("episode", 4)
     opened = []
@@ -163,7 +170,7 @@ def test_search_episode_keeps_the_id_and_uses_details_preference(area, monkeypat
 
 def test_search_episode_reaches_the_episode_menu(area, monkeypatch):
     module = area.module
-    row = module.result_row("episodes", area.episodes[0], module.titles.texts("en"))
+    row = module.result_row("episodes", {**area.episodes[0], "lexmedia_library": "shows"}, module.titles.texts("en"))
     area.props.update({"r.0.kind": row[6], "r.0.ident": str(row[7])})
     requested = []
     monkeypatch.setattr(module.xbmc, "getInfoLabel", lambda condition: "1000", raising=False)
@@ -229,7 +236,7 @@ def test_search_waits_for_the_latest_text_after_an_in_flight_query(area, monkeyp
 
 def test_search_reopens_with_updated_visibility(area):
     area.module.find()
-    area.hidden.update({"hide_movies", "hide_cartoons", "hide_series", "hide_music", "hide_radio"})
+    area.hidden.update({"hide_movies","hide_series", "hide_music", "hide_radio"})
     area.calls.clear()
     area.module.find()
     assert area.props["q.found"] == "none"
@@ -237,14 +244,16 @@ def test_search_reopens_with_updated_visibility(area):
     assert not area.calls
 
 
-def test_video_names_are_asked_once_while_the_search_is_open(area):
+def test_video_names_are_asked_once_while_the_search_is_open(area, monkeypatch):
     module = area.module
+    libraries_are(monkeypatch, module, state=with_cartoons(()))
     module.show_results("cat")
     area.field[0] = "ca"
     module.show_results("ca")
     index = [method for method in area.calls if method in ("VideoLibrary.GetMovies", "VideoLibrary.GetTVShows", "VideoLibrary.GetEpisodes", "PVR.GetChannels")]
-    assert index == ["VideoLibrary.GetMovies", "VideoLibrary.GetTVShows", "VideoLibrary.GetEpisodes", "PVR.GetChannels"]
-    assert dict(area.asked)["VideoLibrary.GetEpisodes"] == {"properties": ["title"]}
+    assert index == ["VideoLibrary.GetMovies"] * 3 + ["VideoLibrary.GetTVShows", "VideoLibrary.GetEpisodes", "PVR.GetChannels"], "the films, then which of them each library has"
+    assert [params["properties"] for method, params in area.asked if method == "VideoLibrary.GetMovies"] == [["title", "originaltitle", "cast"], [], []]
+    assert dict(area.asked)["VideoLibrary.GetEpisodes"] == {"properties": ["title", "tvshowid"]}, "Kodi tells the show of an episode only when it is asked"
     area.calls.clear()
     area.field[0] = "cat"
     module.find("open")
@@ -253,7 +262,7 @@ def test_video_names_are_asked_once_while_the_search_is_open(area):
 
 def test_only_shown_rows_ask_for_their_details(area, monkeypatch):
     module = area.module
-    area.episodes[:] = [{"episodeid": n, "title": f"Cat episode {n}", "showtitle": "Cat show", "season": 1, "episode": n, "art": {}} for n in range(20)]
+    area.episodes[:] = [{"episodeid": n, "tvshowid": 3, "title": f"Cat episode {n}", "showtitle": "Cat show", "season": 1, "episode": n, "art": {}} for n in range(20)]
     module.show_results("cat")
     assert area.calls.count("VideoLibrary.GetEpisodeDetails") == module.search.LIMIT["episodes"]
     assert dict(area.asked)["VideoLibrary.GetEpisodeDetails"]["properties"] == module.DETAILS["episodes"][3]
@@ -296,7 +305,7 @@ def test_music_in_sources_left_out_is_not_found(area, monkeypatch):
     rule = module.category_paths.scope_rule(scope)
     area.library.songs = [cat_song(61, 6, "/media/books/1.mp3"), cat_song(62, 6, "/media/podcasts/2.mp3"), cat_song(7, 7, "/media/music/7.mp3"),
                           cat_song(9, 9, "http://server/9.mp3")]
-    area.hidden.update({"hide_movies", "hide_cartoons", "hide_series", "hide_radio"})
+    area.hidden.update({"hide_movies","hide_series", "hide_radio"})
     results = module.found_for("cat")
     assert [item["artistid"] for item in results["artists"]] == [7, 9]
     assert [item["albumid"] for item in results["albums"]] == [7, 9]
@@ -310,7 +319,7 @@ def test_music_in_hidden_folders_is_not_found(area, monkeypatch):
     module = area.module
     area.library.songs = [cat_song(61, 6, "/media/music/.trash/1.mp3"), cat_song(71, 7, "/media/music/.trash/2.mp3"), cat_song(72, 7, "/media/music/2.mp3"),
                           cat_song(81, 8, "/media/music/Radio/Station/1.mp3"), cat_song(91, 9, "http://server/.cache/1.mp3")]
-    area.hidden.update({"hide_movies", "hide_cartoons", "hide_series", "hide_radio"})
+    area.hidden.update({"hide_movies","hide_series", "hide_radio"})
     results = module.found_for("cat")
     assert [item["artistid"] for item in results["artists"]] == [7, 8, 9]
     assert [item["albumid"] for item in results["albums"]] == [7, 8, 9]
@@ -431,7 +440,7 @@ def test_a_watched_mark_does_not_read_all_names_again(area):
     assert not {"VideoLibrary.GetMovies", "VideoLibrary.GetTVShows", "VideoLibrary.GetEpisodes"} & set(area.calls)
     module.invalidate_trees()
     module.show_results("cat")
-    assert area.calls.count("VideoLibrary.GetMovies") == 1
+    assert area.calls.count("VideoLibrary.GetMovies") == 1 and area.calls.count("VideoLibrary.GetTVShows") == 1
 
 
 def test_names_are_simplified_again_only_after_items_came_or_went(area):
@@ -470,7 +479,7 @@ def test_the_search_compares_only_the_text_while_it_waits_for_the_timer(area, mo
 
 def test_an_artist_without_songs_is_not_found(area):
     area.library.credited = [(60, "Cat Compilers", 7)]
-    area.hidden.update({"hide_movies", "hide_cartoons", "hide_series", "hide_radio"})
+    area.hidden.update({"hide_movies","hide_series", "hide_radio"})
     assert [item["artistid"] for item in area.module.found_for("cat")["artists"]] == [6]
 
 
@@ -481,7 +490,7 @@ def test_a_search_without_the_names_file_asks_little_of_a_large_library(area, mo
     monkeypatch.setattr(area.music, "music_scope", lambda: (("/media/music/",), ("/media/books/",)))
     area.field[0] = typed
     area.library.songs = [cat_song(number, number // 40, f"{folder}{number}.mp3") for number in range(40, 20000)]
-    area.hidden.update({"hide_movies", "hide_cartoons", "hide_series", "hide_radio"})
+    area.hidden.update({"hide_movies","hide_series", "hide_radio"})
     given = []
     listed = area.library.listed
     area.library.listed = lambda *asked: given.append(listed(*asked)) or given[-1]

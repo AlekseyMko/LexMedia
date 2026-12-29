@@ -78,7 +78,7 @@ def test_largest_grid_fits_its_poster_and_labels_above_the_player(skin_built, ra
     assert float(layout.get("width")) == pytest.approx(original_column_pitch * scale, abs=0.5)
 
 
-@pytest.mark.parametrize("file, rows", [("Custom_1140_LexMediaLibrary.xml", {"121", "122", "123", "124", "125", "126"}), ("Custom_1141_LexMediaPage.xml", {"870", "875"})])
+@pytest.mark.parametrize("file, rows", [("Custom_1140_LexMediaLibrary.xml", {"121", "122"}), ("Custom_1141_LexMediaPage.xml", {"870", "875"})])
 def test_a_row_inside_a_library_ends_with_its_last_title(skin_built, file, rows):
     """Its last card would lead nowhere: only the rows of Home have a place to go on to."""
     lists = [one for one in window(skin_built, file).iter("control") if one.get("id") in rows]

@@ -8,7 +8,7 @@ import xbmc
 import xbmcgui
 import xbmcvfs
 
-from . import home_places, key_window, kodi, languages, library_folders, music, own_keys, palette, settingmap, shortcuts, translations
+from . import home_places, key_window, kodi, languages, libraries, library_folders, library_list, music, own_keys, own_libraries, palette, settingmap, shortcuts, translations
 from .profile_files import replace_contents
 from .text import quoted
 
@@ -141,8 +141,10 @@ def current_original(entry):
 
 
 def sync(_=""):
+    own_libraries.count_anew()
     if kodi.home().getProperty("lm.synced"):  # nothing waits for it then, so a page that opens or closes glides first
         xbmc.Monitor().waitForAbort(AFTER_GLIDE_S)
+    library_list.tell_again()
     show_rows()
     sync_theme()
     custom_sync()
@@ -527,12 +529,11 @@ def keys_reset(*_):
 
 def manage_libraries(_=""):
     if kodi.sheet_gone():
-        xbmc.executebuiltin("ActivateWindowAndFocus(1165,5104,0,101,0)")
+        xbmc.executebuiltin(f"ActivateWindowAndFocus(1165,{libraries.ROW},0)")
 
 
 def choose_folders(name):
-    from . import area_library
-    label = home_places.NAMES.get(library_folders.key(name))
+    label = home_places.NAMES.get(name)
     if not label:
         return
     media = "music" if name in ("music", "radio") else "video"
@@ -548,13 +549,13 @@ def choose_folders(name):
         put = kodi.home().setProperty
         library_folders.publish(put)
         if media == "video":
-            area_library.invalidate_trees()
-            put("lm.genre.library", "")
+            library_list.moved()
         else:
             put("lm.page.path", "")
             put("lm.page.facts", "")
             if name == "music":
                 put("lm.albums", "")
+        library_list.publish()
 
 
 def leave_kodi(key="", *_):
@@ -569,12 +570,25 @@ def leave_kodi(key="", *_):
             xbmc.executebuiltin(f"Action({key})")
 
 
-def order_changed(*_):
-    """The page for the order of the libraries was left with a new one. The side menu of the open window is built for one order, so it needs a reload."""
-    mirror("settings_page", "manage_libraries")
-    xbmc.executebuiltin("ReloadSkin()")
+def library_shown(name):
+    library_list.change(libraries.toggled, name, where="hidden")
+
+
+def in_menu(entry):
+    library_list.change(libraries.toggled, entry, where="no_menu")
+
+
+def out_of_menu(entry):
+    library_list.change(libraries.set_in_menu, entry, inside=False)
+
+
+def library_move(place, step):
+    """The skin has moved the focus by now."""
+    library_list.change(libraries.move_at, int(place), step=int(step))
 
 
 PAGES = {}
 COMMANDS = {"restore_theme": restore_pending_theme, "theme_saved": theme_saved, "manage_libraries": manage_libraries, "keys_reset": keys_reset, "keys_changed": keys_changed, "rebind": rebind, "sync": sync, "toggle": toggle, "text": text, "number": number, "theme": theme,
-            "library_folders": choose_folders, "custom_colour": custom_colour, "custom_from": custom_from, "custom_sync": custom_sync, "custom_code": custom_code, "colour_code": colour_code, "set": set_value, "order_changed": order_changed, "kodi_pages": kodi_pages, "leave_kodi": leave_kodi}
+            "library_folders": choose_folders, "custom_colour": custom_colour, "custom_from": custom_from, "custom_sync": custom_sync, "custom_code": custom_code, "colour_code": colour_code, "set": set_value, "library_shown": library_shown, "in_menu": in_menu, "out_of_menu": out_of_menu,
+            "library_move": library_move, "library_form": own_libraries.begin, "library_open": own_libraries.open_form, "library_set": own_libraries.choose, "library_tick": own_libraries.tick, "library_count": own_libraries.count,"library_folder": own_libraries.another_folder,
+            "library_name": own_libraries.rename, "library_delete": own_libraries.delete, "kodi_pages": kodi_pages, "leave_kodi": leave_kodi}

@@ -4,9 +4,6 @@ import ntpath
 from .text import from_address, in_address, without_prefix
 
 
-CARTOON_TAG = "Cartoons"
-
-
 def separator(path):
     """Kodi for Windows names a folder on a drive C:\\Films\\ and one on another computer \\\\server\\films\\; every other path has slashes."""
     return "\\" if "\\" in path and ntpath.splitdrive(path)[0] else "/"
@@ -59,10 +56,6 @@ def has_prefix(parent, child):
     return child == parent or child.startswith(parent + "/")
 
 
-def overlaps(first, second):
-    return contains(first, second) or contains(second, first)
-
-
 def path_rule(operator, path):
     return {"field": "path", "operator": operator, "value": path}
 
@@ -77,14 +70,20 @@ def included(paths):
     return group("or", [path_rule("startswith", path) for path in paths])
 
 
+def past(path):
+    """The first text behind all that begin with this folder ("/" becomes "0"). No folder is called so, for it would end in a separator."""
+    return path[:-1] + chr(ord(path[-1]) + 1)
+
+
+def within(paths):
+    """Exactly what `excluded` leaves out. For films and shows alone: Kodi's startswith takes a _ or % for any letters and Latin letters without their case, but it is
+    all that Kodi can ask for albums and artists."""
+    return group("or", [path_rule("between", [path, past(path)]) for path in paths])
+
+
 def excluded(paths):
-    # Kodi has no negative startswith. Directory paths end in a separator, so
-    # none can equal the first string after that prefix ("/" becomes "0").
-    rules = []
-    for path in paths:
-        upper = path[:-1] + chr(ord(path[-1]) + 1)
-        rules.append({"or": [path_rule("lessthan", path), path_rule("greaterthan", upper)]})
-    return rules
+    """Kodi has no negative startswith."""
+    return [{"or": [path_rule("lessthan", path), path_rule("greaterthan", past(path))]} for path in paths]
 
 
 def scope(selected, sources):
@@ -107,48 +106,6 @@ def selected_inside(scope):
 def scope_rule(scope):
     """The rule for paths in scope: none in a source left out, but those in a selected folder inside one."""
     return group("or", [rule for rule in (included(selected_inside(scope)), group("and", excluded(scope[1]))) if rule])
-
-
-def tag_rule(name):
-    return {"field": "tag", "operator": "is" if name == "cartoons" else "isnot", "value": CARTOON_TAG}
-
-
-def rules(name, selections):
-    if name == "shows":
-        return included(roots(selections.get("shows", [])))
-    movies = roots(selections.get("movies", []))
-    cartoons = roots(selections.get("cartoons", []))
-    if name == "movies":
-        if movies:
-            conflicting = [cartoon for cartoon in cartoons if any(overlaps(movie, cartoon) for movie in movies)]
-            return group("and", [included(movies), *excluded(conflicting)])
-        return group("and", excluded(cartoons)) if cartoons else tag_rule(name)
-    if cartoons:
-        return included(cartoons)
-    return group("and", [tag_rule(name), *excluded(movies)])
-
-
-def category(item, selections):
-    return classify(item, movie_roots(selections))
-
-
-def movie_roots(selections):
-    return tuple(tuple(normalized_path(root) for root in roots(selections.get(name, []))) for name in ("movies", "cartoons"))
-
-
-def classify(item, prepared):
-    path = normalized_path(first_file(item.get("file", "")))
-    movies, cartoons = prepared
-    if any(has_prefix(root, path) for root in cartoons):
-        return "cartoons"
-    if any(has_prefix(root, path) for root in movies):
-        return "movies"
-    tagged = any(tag.casefold() == CARTOON_TAG.casefold() for tag in item.get("tag", []))
-    if not cartoons and tagged:
-        return "cartoons"
-    if not movies:
-        return "movies"
-    return ""
 
 
 def xsp_rule(rule):

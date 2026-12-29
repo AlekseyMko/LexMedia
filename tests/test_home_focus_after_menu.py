@@ -15,19 +15,22 @@ NOT_LISTED = "String.IsEmpty(Window(home).Property(lm.continue.listed))"
 NO_ALBUMS = "String.IsEmpty(Window(home).Property(lm.albums))"
 ALBUMS_KNOWN = "String.IsEqual(Window(home).Property(lm.albums.listed),1)"
 RADIO = "PVR.HasRadioChannels"
-ALL_HIDDEN = tuple(f"Skin.HasSetting(hide_{name})" for name in ("cartoons", "movies", "music", "radio", "series"))
 MENU = "String.IsEqual(Window(home).Property(lm.menu),open)"
 
 
-def stored(*places):
-    """The facts of what the profile keeps for the five places of the rows, from the top; "" for nothing."""
-    names = [f"Skin.String(home_place_{at + 1})" for at in range(5)]
-    return tuple(f"String.IsEqual({name},{said})" if said else f"String.IsEmpty({name})" for name, said in zip(names, places or [""] * 5))
+def rows(*kinds):
+    """The facts of what the helper says of the rows, from the top: the kind of the libraries of each, "" for one with none that is shown."""
+    names = [f"Skin.String(row_{place}_kind)" for place in range(1, 9)]
+    return tuple(f"String.IsEqual({name},{kind})" if kind else f"String.IsEmpty({name})" for name, kind in zip(names, (*kinds, *[""] * 8)))
+
+
+AS_EVER = rows("movies", "movies", "music", "radio", "shows")
+ALL_HIDDEN = ("String.IsEmpty(Skin.String(lib_1))", *rows(), *(f"Skin.HasSetting(hide_{name})" for name in ("movies","music", "radio", "series")))
 
 
 def holds(condition, *true):
-    """In a window that holds the profile that is loaded, see test_home_of_another_profile. The rows stand as ever unless a fact says what is stored."""
-    return holds_alone(condition, OURS, *(() if any("home_place" in fact for fact in true) else stored()), *true)
+    """In a window that holds the profile that is loaded, see test_home_of_another_profile. The rows stand as ever unless a fact says what is there."""
+    return holds_alone(condition, OURS, *(() if any("Skin.String(row_" in fact for fact in true) else AS_EVER), *true)
 
 
 def left_on(row):
@@ -84,7 +87,7 @@ def test_home_left_through_the_menu_asks_for_its_content_again(skin_built):
     pytest.param([left_on(103), loading(103)], None, id="the row still comes"),
     pytest.param([left_on(103), NOT_LISTED], None, id="Home has just opened and nothing is asked for yet"),
     pytest.param([left_on(103)], "101,0,absolute", id="the row has gone"),
-    pytest.param([left_on(103), filled(103), "Skin.HasSetting(hide_movies)", CONTINUE_EMPTY], "110", id="the row is hidden now"),
+    pytest.param([left_on(103), filled(103), *rows("movies", "", "music", "radio", "shows"), CONTINUE_EMPTY], "110", id="the row is hidden now"),
     pytest.param([left_on(104), NO_ALBUMS], "101,0,absolute", id="no albums any more"),
     pytest.param([left_on(105), filled(105)], "101,0,absolute", id="no radio any more"),
     pytest.param([left_on(105), filled(105), RADIO], "105", id="the stations"),

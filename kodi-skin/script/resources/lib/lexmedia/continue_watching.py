@@ -1,9 +1,9 @@
 """The mixed "Continue Watching" row: films and episodes left half way, then the next episode of every show in progress."""
-from . import category_paths, library, titles
+from . import libraries, library, titles
 
 LIMIT = 20
 PLAYED = 50  # pictures played_1 to played_50 of builder/areas/shared.py
-MOVIE = ["title", "year", "file", "art", "resume", "lastplayed", "runtime", "tag"]
+MOVIE = ["title", "year", "file", "art", "resume", "lastplayed", "runtime"]
 EPISODE = ["title", "showtitle", "season", "episode", "file", "art", "resume", "lastplayed", "runtime", "tvshowid"]
 IN_PROGRESS = {"field": "inprogress", "operator": "true", "value": ""}
 
@@ -13,7 +13,7 @@ def entry(kind, item, lastplayed=None, language="en"):
             "played": played(item),
             "lastplayed": lastplayed or item.get("lastplayed", "")}
     if kind == "movie":
-        return {**base, "label": item["title"], "subtitle": str(item.get("year") or ""), "tag": item.get("tag", [])}
+        return {**base, "label": item["title"], "subtitle": str(item.get("year") or "")}
     return {**base, "label": item["showtitle"], "subtitle": f"{titles.episode_code(item['season'], item['episode'], language)} · {item['title']}"}
 
 
@@ -47,34 +47,27 @@ def merge(movies, episodes, following, limit=LIMIT, language="en"):
     return sorted(entries, key=lambda item: item["lastplayed"], reverse=True)[:limit]
 
 
-def library_of(item, selections=None):
-    if item["dbtype"] == "episode":
-        return "series"
-    return library.movie_library(item, selections)
+def begun_films(call, state, folders):
+    return library.together(call, libraries.visible_of("movies", state), {"properties": MOVIE}, state, folders, IN_PROGRESS).get("movies", [])
 
 
-def shown(entries, hidden, selections=None):
-    """What is left of the entries when the libraries in hidden (movies, cartoons, series) are hidden."""
-    omitted = set(hidden) | {""}
-    return [item for item in entries if library_of(item, selections) not in omitted]
-
-
-def collect(call, language="en", selections=None):
-    """Watched episodes are left out of the in-progress ones, so their show offers the next unwatched episode."""
-    selections = selections or {}
-    movies = call("VideoLibrary.GetMovies", {"filter": IN_PROGRESS, "properties": MOVIE}).get("movies", [])
-    if selections.get("movies") or selections.get("cartoons"):
-        prepared = category_paths.movie_roots(selections)
-        movies = [item for item in movies if category_paths.classify(item, prepared)]
-    shows = library.selected_show_ids(call, selections)
-    episodes = library.scoped_episodes(call, {"filter": IN_PROGRESS, "properties": EPISODE + ["playcount"]}, shows, selections)
-    episodes = [item for item in episodes if not item.get("playcount")]
+def begun_shows(call, state, folders):
+    """(the episodes left half way, the next episode of every show in progress). Watched episodes are not among the first, so their show offers the next unwatched one."""
+    shows = library.show_ids(call, libraries.visible_of("shows", state), state, folders)
+    if shows == set():
+        return [], []
+    cut = library.cut(call, state, folders)
+    episodes = library.scoped_episodes(call, {"filter": IN_PROGRESS, "properties": EPISODE + ["playcount"]}, cut, shows)
     following = []
     for show in call("VideoLibrary.GetInProgressTVShows", {"properties": ["lastplayed"]}).get("tvshows", []):
         if shows is not None and show["tvshowid"] not in shows:
             continue
-        season = library.scoped_episodes(call, {"tvshowid": show["tvshowid"], "properties": EPISODE + ["playcount"]}, selections=selections)
-        upcoming = titles.next_episode(season)
+        upcoming = titles.next_episode(library.scoped_episodes(call, {"tvshowid": show["tvshowid"], "properties": EPISODE + ["playcount"]}, cut))
         if upcoming and not upcoming.get("playcount"):
             following.append((upcoming, show["lastplayed"]))
-    return merge(movies, episodes, following, language=language)
+    return [item for item in episodes if not item.get("playcount")], following
+
+
+def collect(call, state, folders, language="en"):
+    """What the visible libraries hold of it. state and folders: as in `libraries`."""
+    return merge(begun_films(call, state, folders), *begun_shows(call, state, folders), language=language)

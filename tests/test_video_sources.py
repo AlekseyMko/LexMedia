@@ -5,7 +5,8 @@ from types import ModuleType, SimpleNamespace
 
 import pytest
 
-from lexmedia import continue_watching, library, playlists
+from fake_kodi_library import libraries_are
+from lexmedia import library, playlists
 from test_kodi_skin_queue_edits import music_area
 
 
@@ -14,22 +15,19 @@ def area(monkeypatch):
     for name in ("xbmc", "xbmcgui", "xbmcvfs"):
         monkeypatch.setitem(sys.modules, name, ModuleType(name))
     module = importlib.import_module("lexmedia.area_library")
-    monkeypatch.setattr(module.library_folders, "load", lambda: {})
+    libraries_are(monkeypatch, module)
     return module
 
 
-def test_cartoon_classification_uses_only_the_tag():
-    assert library.movie_library({"file": "/media/Cartoons/untagged.mkv"}) == "movies"
-    assert library.movie_library({"file": "smb://nas/share/film.mkv", "tag": ["CARTOONS", "Favourite"]}) == "cartoons"
-    item = {"movieid": 12, "title": "Film", "file": "/films/film.mkv", "tag": ["Cartoons"]}
-    assert continue_watching.library_of(continue_watching.entry("movie", item)) == "cartoons"
+def kids():
+    return library.libraries.add("movies", "tags", ["Kids"], library.libraries.sound({}))
 
 
-def test_cartoon_partition_and_other_filters_are_combined():
-    for name, operator in (("movies", "isnot"), ("cartoons", "is")):
-        method, params, key = library.question(name, ["file"], {"year": ["2020"]})
+def test_the_rule_of_a_library_and_other_filters_are_combined():
+    for name, operator in (("movies", "isnot"), ("own1", "is")):
+        method, params, key = library.question(name, ["file"], kids(), {}, {"year": ["2020"]})
         assert method == "VideoLibrary.GetMovies" and key == "movies"
-        assert params["filter"] == {"and": [{"field": "tag", "operator": operator, "value": "Cartoons"},
+        assert params["filter"] == {"and": [{"field": "tag", "operator": operator, "value": ["Kids"]},
                                              {"field": "year", "operator": "is", "value": ["2020"]}]}
 
 
@@ -48,8 +46,9 @@ def test_sources_are_discovered_and_restricted_to_indexed_library_media(area, mo
             return {"episodes": [{"file": "D:\\Videos\\Show\\S01E01.mkv", "tvshowid": 1, "showtitle": "Show", "season": 1, "episode": 1}]}
 
     monkeypatch.setattr(area.kodi, "call", call)
+    libraries_are(monkeypatch, area, state=kids())
     assert [entry["label"] for entry in area.video_sources(area.folder_index(area.source_paths("movies")))] == ["NAS"]
-    assert not area.video_sources(area.folder_index(area.source_paths("cartoons")))
+    assert not area.video_sources(area.folder_index(area.source_paths("own1")))
     assert [entry["label"] for entry in area.video_sources(area.folder_index(area.source_paths("shows")))] == ["USB"]
     assert ("VideoLibrary.GetEpisodes", {"properties": ["file"]}) in calls
     assert area.scoped_folder([{"file": "smb://nas/share/film.mkv"}, {"file": "smb://nas/share/cartoon.mkv"}],
@@ -134,15 +133,3 @@ def test_video_library_events_invalidate_without_rebuilding(music_area, monkeypa
     assert player.calls == calls
     listener.onCleanFinished("music")
     assert len(invalidated) == 4
-
-
-def test_built_movie_home_paths_use_distinct_tag_filters(skin_built):
-    from xml.etree import ElementTree as ET
-    root = ET.parse(skin_built / "xml/Includes_LexMedia_Library.xml").getroot()
-    for name, operator in (("movies", "isnot"), ("cartoons", "is")):
-        path = root.findtext(f"variable[@name='LM_MoviePath_{name}']/value")
-        assert path.startswith("videodb://movies/titles/?xsp=")
-        scope = root.find(f"variable[@name='LM_Scope_{name}']/value[last()]").text
-        assert f"$VAR[LM_Scope_{name}]" in path
-        rule = json.loads(path.split("xsp=")[1].replace(f"$VAR[LM_Scope_{name}]", scope))["rules"]["and"][0]
-        assert rule == {"field": "tag", "operator": operator, "value": ["Cartoons"]}

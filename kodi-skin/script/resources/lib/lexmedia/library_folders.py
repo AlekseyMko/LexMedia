@@ -1,7 +1,6 @@
 import json
 from collections import Counter
 from pathlib import Path
-from urllib.parse import quote
 
 from . import category_paths, music
 from .profile_files import replace_contents
@@ -23,32 +22,35 @@ def load():
             if isinstance(paths, list) and paths and all(isinstance(path, str) and path and music.session_safe(path) for path in paths)}
 
 
-def key(name):
-    return "shows" if name == "series" else name
-
-
 def selected(name):
-    return tuple(load().get(key(name), ()))
+    return tuple(load().get(name, ()))
 
 
 def save(name, paths):
     data = load()
     if paths:
-        data[key(name)] = category_paths.roots(paths)
+        data[name] = category_paths.roots(paths)
     else:
-        data.pop(key(name), None)
+        data.pop(name, None)
     replace_contents(profile(), json.dumps(data, ensure_ascii=False).encode())
 
 
 def publish(put):
-    data = load()
-    for name in ("movies", "cartoons", "series", "music", "radio"):
-        count = len(data.get(key(name), ()))
-        put(f"lm.folders.{name}", str(count) if count else "")
-    for name in ("movies", "cartoons", "shows"):
-        enabled = data.get("shows") if name == "shows" else data.get("movies") or data.get("cartoons")
-        rule = category_paths.rules(name, data) if enabled else {}
-        put(f"lm.scope.{name}", quote(category_paths.as_xsp(rule), safe=""))
+    """Those of the radio have a row on the page General. The page Manage libraries tells the others, see library_list.tell."""
+    put("lm.folders.radio", str(len(selected("radio")) or ""))
+
+
+def named(sources, chosen):
+    """{address of a folder: its name} of the sources and of what was chosen beside them. Folders of one name go by their addresses."""
+    paths = {}
+    for source in sources:
+        for path in category_paths.roots([source.get("file", "")]):
+            if music.session_safe(path):
+                paths[path] = source.get("label") or music.path_title(path) or path
+    for path in chosen:
+        paths.setdefault(path, music.path_title(path) or path)
+    counts = Counter(paths.values())
+    return {path: label if counts[label] == 1 else path for path, label in paths.items()}
 
 
 def choose(name, sources, dialog, title, home, legacy="", language="en"):
@@ -61,18 +63,11 @@ def choose(name, sources, dialog, title, home, legacy="", language="en"):
             action = dialog.select(title, [words["root_choose"], words["root_default"]])
             if action != 0:
                 return action == 1
-    pending = previous
-    paths = {}
-    for source in sources:
-        for path in category_paths.roots([source.get("file", "")]):
-            if music.session_safe(path):
-                paths[path] = source.get("label") or music.path_title(path) or path
+    pending, offered = previous, []
     while True:
-        for path in pending:
-            paths.setdefault(path, music.path_title(path) or path)
-        options = list(paths)
-        counts = Counter(paths.values())
-        labels = [label if counts[label] == 1 else path for path, label in paths.items()]
+        offered = list(dict.fromkeys([*offered, *pending]))
+        names = named(sources, offered)
+        options, labels = list(names), list(names.values())
         if options:
             selected_paths = set(pending)
             preselect = [i for i, path in enumerate(options) if path in selected_paths]

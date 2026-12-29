@@ -11,6 +11,7 @@
 	<onunload>ClearProperty(lm.home.pick,home)</onunload>
 	<onunload condition="ControlGroup(9000).HasFocus">SetProperty(lm.home.pick,1,home)</onunload>
 	<onload>ClearProperty(lm.home.anew,home)</onload>
+	<onload>SetProperty(lm.home.kinds,[[ROW_KINDS]],home)</onload>
 	<animation effect="fade" start="0" end="100" time="220" condition="String.IsEmpty(Window(home).Property(lm.home.anew))">WindowOpen</animation>
 	<controls>
 		<control type="image">
@@ -56,10 +57,14 @@
 			</include>
 			</repeat>
 			<repeat row="PLACES">
-			<repeat word="[word for word, *_ in SHELVES]">
-			<include content="LM_Shelf_[[word]]" condition="[[says(row, word)]]">
+			<repeat kinds="[kinds for kinds, *_ in SHELVES]">
+			<include content="LM_Shelf_[[kinds[0] ]]" condition="[[of_kind(row, *kinds)]]">
 				<param name="group">[[row + 5000]]</param>
 				<param name="id">[[row]]</param>
+				<param name="flag">[[of_kind(row, *kinds)]] + [[NEEDS.get(kinds[0], 'true')]]</param>
+				<param name="title">$VAR[LM_RowTitle_[[row]]]</param>
+				<param name="path">$VAR[LM_RowPath_[[row]]]</param>
+				<param name="all">LexMedia(library,$INFO[[[row_string(row, 'library')]]])</param>
 				<param name="up">SetFocus($VAR[LM_HomeAbove_[[row]]])</param>
 				<param name="down">SetFocus($VAR[LM_HomeBelow_[[row]]])</param>
 				<param name="to_bar">$EXP[lm_HomeBelow_[[row]]_to_bar]</param>

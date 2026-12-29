@@ -1,6 +1,7 @@
 """Translate settings between the interface and Kodi."""
 import re
 
+from . import libraries
 from .translations import HELPER
 
 SEEK = "videoplayer.seeksteps"
@@ -10,7 +11,7 @@ PATTERNS = ("intro_pattern", "credits_pattern")
 BOOLS = ("true", "True", "1")
 OPTIONS = "options:"
 KEPT = "kept:"  # what Kodi had before a switch of ours was turned off
-SECTION_FIRST = {"manage_libraries": 101, "keyboard_shortcuts": 106, "general": 193, "appearance": 122, "player_buttons": 119,
+SECTION_FIRST = {"manage_libraries": libraries.ROW, "keyboard_shortcuts": 106, "general": 193, "appearance": 122, "player_buttons": 119,
                  "video_playback": 142, "advanced": 168, "theme": 501, "custom_theme": 521, "subtitle_styling": 541}
 
 

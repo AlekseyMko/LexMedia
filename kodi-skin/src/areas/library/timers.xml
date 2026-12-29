@@ -9,17 +9,11 @@
 	<timer>
 		<name>lm_library_fill</name>
 		<description>The empty lists of a library ask again as the rows of Home do, see lm_home_fill</description>
-		<start>Window.IsActive(1140) + !System.HasActiveModalDialog + [$EXP[lm_fill_50] | $EXP[lm_fill_121] | $EXP[lm_fill_122] | $EXP[lm_fill_123] | $EXP[lm_fill_124] | $EXP[lm_fill_125] | $EXP[lm_fill_126]]</start>
+		<start>Window.IsActive(1140) + !System.HasActiveModalDialog + [$EXP[lm_fill_50] | $EXP[lm_fill_121] | $EXP[lm_fill_122]]</start>
 		<stop>true</stop>
-		<onstart condition="$EXP[lm_fill_50] + $EXP[lm_lib_movies]">SetProperty(lm.asked.50,$INFO[Window(home).Property(lm.held.movies)],home)</onstart>
-		<onstart condition="$EXP[lm_fill_50] + $EXP[lm_lib_cartoons]">SetProperty(lm.asked.50,$INFO[Window(home).Property(lm.held.cartoons)],home)</onstart>
-		<onstart condition="$EXP[lm_fill_50] + $EXP[lm_lib_shows]">SetProperty(lm.asked.50,$INFO[Window(home).Property(lm.held.shows)],home)</onstart>
-		<onstart condition="$EXP[lm_fill_121]">SetProperty(lm.asked.121,$INFO[Window(home).Property(lm.held.movies)],home)</onstart>
-		<onstart condition="$EXP[lm_fill_122]">SetProperty(lm.asked.122,$INFO[Window(home).Property(lm.held.movies)],home)</onstart>
-		<onstart condition="$EXP[lm_fill_123]">SetProperty(lm.asked.123,$INFO[Window(home).Property(lm.held.cartoons)],home)</onstart>
-		<onstart condition="$EXP[lm_fill_124]">SetProperty(lm.asked.124,$INFO[Window(home).Property(lm.held.cartoons)],home)</onstart>
-		<onstart condition="$EXP[lm_fill_125]">SetProperty(lm.asked.125,$INFO[Window(home).Property(lm.held.shows)],home)</onstart>
-		<onstart condition="$EXP[lm_fill_126]">SetProperty(lm.asked.126,$INFO[Window(home).Property(lm.held.shows)],home)</onstart>
+		<onstart condition="$EXP[lm_fill_50]">SetProperty(lm.asked.50,$INFO[Window(home).Property(lm.held.any)],home)</onstart>
+		<onstart condition="$EXP[lm_fill_121]">SetProperty(lm.asked.121,$INFO[Window(home).Property(lm.held.any)],home)</onstart>
+		<onstart condition="$EXP[lm_fill_122]">SetProperty(lm.asked.122,$INFO[Window(home).Property(lm.held.any)],home)</onstart>
 	</timer>
 	<timer>
 		<name>lm_library_filled</name>
@@ -97,8 +91,8 @@
 	<timer>
 		<name>lm_genres</name>
 		<description>The tiles of a library's genres, read when they are first shown</description>
-		<start>Window.IsActive(1140) + [String.IsEqual(Skin.String(library_tab),genres) + ![[[String.IsEmpty(Skin.String(library)) | String.IsEqual(Skin.String(library),movies)] + String.IsEqual(Window(home).Property(lm.genre.library),movies)] | [String.IsEqual(Skin.String(library),cartoons) + String.IsEqual(Window(home).Property(lm.genre.library),cartoons)] | [String.IsEqual(Skin.String(library),shows) + String.IsEqual(Window(home).Property(lm.genre.library),shows)]]]</start>
-		<stop>!Window.IsActive(1140) | ![[String.IsEqual(Skin.String(library_tab),genres) + ![[[String.IsEmpty(Skin.String(library)) | String.IsEqual(Skin.String(library),movies)] + String.IsEqual(Window(home).Property(lm.genre.library),movies)] | [String.IsEqual(Skin.String(library),cartoons) + String.IsEqual(Window(home).Property(lm.genre.library),cartoons)] | [String.IsEqual(Skin.String(library),shows) + String.IsEqual(Window(home).Property(lm.genre.library),shows)]]]]</stop>
+		<start>Window.IsActive(1140) + $EXP[lm_genres_unread]</start>
+		<stop>!Window.IsActive(1140) | !$EXP[lm_genres_unread]</stop>
 		<onstart>LexMedia(genres)</onstart>
 	</timer>
 	<timer>

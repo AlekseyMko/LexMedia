@@ -25,25 +25,6 @@ def test_native_files_playing_labels_keep_their_normal_and_focused_ink():
             assert node.findtext("selectedcolor") == node.findtext("textcolor")
 
 
-def test_files_is_in_every_rail_order_even_with_an_empty_library():
-    shared = generated("shared/includes.xml")
-    orders = [node for node in shared.findall("include") if node.get("name", "").startswith("LM_MenuLibs_")]
-    assert orders
-    for order in orders:
-        entries = order.findall(".//include[@content='LM_MenuItem']")
-        files = [entry for entry in entries if entry.findtext("param[@name='label']") == "$LOCALIZE[744]"]
-        assert len(files) == 1, order.get("name")
-        entry = files[0]
-        assert entry.findtext("param[@name='id']") == "9008"
-        assert entry.findtext("param[@name='visible']", "true") == "true"
-        assert entry.findtext("param[@name='click']") == "LexMedia(files)"
-        by_id = {node.findtext("param[@name='id']"): node for node in entries}
-        above = by_id[entry.findtext("param[@name='up']")]
-        below = by_id[entry.findtext("param[@name='down']")]
-        assert above.findtext("param[@name='down']") == "9008"
-        assert below.findtext("param[@name='up']") == "9008"
-
-
 @pytest.mark.parametrize("choice,active,expected", [
     (0, "", ["ActivateWindow(Videos,sources://video/,return)"]),
     (1, "", ["SetProperty(lm.music.files,1,home)", "ActivateWindow(Music,sources://music/,return)"]),
