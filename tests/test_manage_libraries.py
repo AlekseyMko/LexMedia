@@ -239,7 +239,7 @@ def test_every_library_stands_in_the_list_with_what_an_own_one_holds_and_a_hidde
         names = [one for one in walk.parents[walk.one(row(at))].findall("control[@type='label']") if walk.shown(one)]
         colours[at] = names[0].findtext("textcolor")
     assert {at for at, colour in colours.items() if colour in ("$VAR[LM_Profile_textMuted]", "$VAR[LM_SetMuted]")} == {2, 3}
-    assert walk.value(walk.parents[walk.one(row(0))].find("control[@type='image']/texture").text) == "lexmedia/icons/Movie.png"
+    assert "lexmedia/icons/Movie.png" in [walk.value(one.findtext("texture")) for one in walk.parents[walk.one(row(0))].findall("control[@type='image']") if walk.shown(one)]
 
 
 def test_the_list_ends_where_the_libraries_do(page):
@@ -325,6 +325,31 @@ def test_the_page_beside_the_list_is_that_of_the_library_with_the_focus(page):
         assert walk.click().at == first and walk.properties["lm.settings.at"] == "2" and walk.beside() == wanted
         assert walk.goes("left") == [row(at)] and walk.properties["lm.settings.at"] == "1"
         assert walk.click().goes("back") == [row(at)]
+
+
+def test_the_row_whose_page_has_the_focus_stays_marked(page):
+    """The pages of Movies, Music and TV shows look the same, so the list says whose page is open."""
+    walk = page(own=OWN)
+
+    def marked():
+        return [number for number in (*map(row, range(13)), ADD) if any(
+            walk.shown(one) and "st_row_" in one.findtext("texture") for one in walk.parents[walk.one(number)].findall("control[@type='image']"))]
+    for at in range(7):
+        walk.point(row(at))
+        assert marked() == [], "the focus says it"
+        walk.click()
+        assert marked() == [row(at)]
+        walk.key("onleft")
+        assert marked() == []
+    walk.point(row(2)).click()
+    walk.focus(TAGS)
+    walk.click()
+    assert walk.properties["lm.settings.2"] == "library_form" and marked() == [row(2)]
+    walk.click(ADD)
+    assert walk.at == MOVIES and marked() == [ADD]
+    walk.draw().press("Fun")
+    made = [f"lm.libs.{at}.id" for at in range(13) if walk.properties.get(f"lm.libs.{at}.id") == walk.properties["lm.form.slot"]]
+    assert marked() == [row(int(made[0].split(".")[2]))], "what the first tick made"
 
 
 def test_a_click_on_another_library_while_the_focus_is_in_a_page_opens_that_one(page):

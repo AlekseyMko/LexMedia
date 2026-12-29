@@ -429,6 +429,14 @@ def chosen(place):
     return f"String.IsEqual({CHOSEN},{libraries.ROW + place})"
 
 
+def stands_open(place):
+    """Whether the focus is in what a row of the list leads to: the page of its library, or the form of it. None: "Add library", until the first tick makes one."""
+    inside, form = "String.IsEqual(Window(home).Property(lm.settings.at),2)", "String.IsEqual(Window(home).Property(lm.settings.2),library_form)"
+    if place is None:
+        return f"{inside} + {form} + {NOT_MADE}"
+    return f"{inside} + [[!{form} + {chosen(place)}] | [{form} + !{NOT_MADE} + String.IsEqual(Window(home).Property(lm.form.slot),{of_library(place, 'id')})]]"
+
+
 def chosen_expressions():
     """lm_chosen_BY: what the library on the page beside the list is made of. lm_chosen_hidden: whether it is hidden."""
     out = ""
@@ -1214,7 +1222,9 @@ def library_row_xml(page, row, number, rows, position):
            f'<texturefocus border="{units(20)}" colordiffuse="$VAR[LM_FocusFill]">{tex("st_row_" + position)}</texturefocus>\n'
            f'<texturenofocus border="{units(20)}" colordiffuse="lm_surface">{tex("st_row_" + position)}</texturenofocus>\n<label/>\n'
            + "".join(f"<{tag}>{escape(row[key])}</{tag}>\n" for tag, key in (("visible", "visible"), ("enable", "enabled")) if row.get(key))
-           + moves + entered(page, beside(row), control, row["notes"]) + "</control>\n" + (notch(0, ROW - OUTER, wide, "bottom", ends_group) if ends_group else "")
+           + moves + entered(page, beside(row), control, row["notes"]) + "</control>\n"
+           + image(0, 0, wide, ROW, tex("st_row_" + position), "lm_surfaceHigh", f"!{focus} + {stands_open(place)}", border=20)
+           + (notch(0, ROW - OUTER, wide, "bottom", ends_group) if ends_group else "")
            + twice(control, lambda ink, when: image(16, (ROW - 22) / 2, 22, 22, picture_of(row), ink, when), f"!{bracket(row['muted'])}")
            + "".join(label(TITLE_ICON, 0, room, ROW, "lm_body", ink, label_of(row), extra=f"<visible>{escape(when)}</visible>\n" + lifted(row["with_detail"])) for ink, when in names)
            + twice(control, lambda ink, when: label(TITLE_ICON, 30, room, 20, "lm_caption", ink, row["detail"], extra=f"<visible>{escape(when + ' + ' + row['with_detail'])}</visible>\n")))
