@@ -87,9 +87,9 @@ def called(name, state):
     return xbmc.getLocalizedString(home_places.NAMES[name]) if name in home_places.NAMES else libraries.name_of(name, state)
 
 
-def tell(state=None):
+def tell(state):
     """The rows of the page Manage libraries: every library, hidden ones too. `by` is empty for the radio, whose folders are on the page General."""
-    state, folders, say, rows = state or now()[0], library_folders.load(), languages.said(TEXT, kodi.spoken()), []
+    folders, say, rows = library_folders.load(), languages.said(TEXT, kodi.spoken()), []
     for name in libraries.in_order(state):
         kind, own = libraries.kind(name, state), state["own"].get(name)
         by, values = (own["by"], own["values"]) if own else ("" if name == "radio" else "built_in", folders.get(name, []))
@@ -98,6 +98,12 @@ def tell(state=None):
                      "detail": f"{called(kind, state)} · {say[by].format(holds)}" if own else ""})
     kodi.write_rows("libs", rows, profile_marks.ROWS["libs"])
     kodi.home().setProperty("lm.libs.full", "1" if libraries.is_full(state) else "")
+
+
+def tell_again():
+    """For a page that opens. An arrow goes by the place that is shown, so an older order is not to come after the one of a press."""
+    with ONE_AT_A_TIME:
+        tell(now()[0])
 
 
 def write(state):

@@ -10,7 +10,8 @@ from .area_library import place, put
 
 TAGGED = {"movies": "movie", "shows": "tvshow"}  # the kinds as Kodi's tags name them
 NAME, DELETE, CANCEL, FOLDER = 31986, 117, 222, "video"
-FORM = {"slot": "", "kind": "movies", "by": "", "opened": 0, "shown": (), "rows": [], "page": 1}  # shown: which list its rows belong to
+EMPTY = {"slot": "", "kind": "movies", "by": "", "page": 1}
+FORM = {**EMPTY, "opened": 0, "shown": (), "rows": [], "asks": ()}  # shown: which list its rows belong to; asks: the list that the folder picker was opened from
 ONE_AT_A_TIME, ASKING = Lock(), Lock()  # two quick presses are two changes, but one question
 
 
@@ -77,14 +78,15 @@ def show_ticks(values):
 def begin(slot=""):
     """An empty form, or that of an own library."""
     with ONE_AT_A_TIME:
-        FORM.update(slot=slot, kind="movies", by="", opened=FORM["opened"] + 1, page=1)
+        FORM.update(EMPTY, slot=slot, opened=FORM["opened"] + 1)
         write()
 
 
 def open_form(slot=""):
     """The skin has given the focus to what waits here, and takes the mark away when the viewer leaves meanwhile. The form of a library begins at its first tick, a new
-    one at the kind of titles."""
-    begin(slot)
+    one at the kind of titles. An empty one stands there already, unless the pointer came from a form or the helper has started since."""
+    if slot or not FORM["rows"] or not EMPTY.items() <= FORM.items():
+        begin(slot)
     if not place("form.opening"):
         return
     put("settings.2", "library_form")
@@ -136,6 +138,7 @@ def tick(stamp):
             if after:
                 store(after)
         elif row:
+            FORM["asks"] = FORM["shown"]
             xbmc.executebuiltin("NotifyAll(script.lexmedia,library_folder)")  # the ticks behind this one do not wait for the viewer
 
 
@@ -148,9 +151,10 @@ def turn(page):
 
 @asks
 def another_folder(_=""):
+    """The picker takes a moment to open, and another form may stand there by then."""
     folder = xbmcgui.Dialog().browse(0, texts()["other"], FOLDER)
-    if folder and music.session_safe(folder):
-        with ONE_AT_A_TIME:
+    with ONE_AT_A_TIME:
+        if folder and music.session_safe(folder) and FORM["asks"] == FORM["shown"]:
             store(list(dict.fromkeys([*held(), *category_paths.roots([folder])])))
             write()
 
