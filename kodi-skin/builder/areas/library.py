@@ -90,7 +90,6 @@ def any_library(condition, among=tuple(name for name, _ in LIBRARIES)):
 
 
 FILLED_LISTS = (50, 121, 122)
-FIRST_VIDEOS = (1, 2, 3)  # Music and Radio are the only other libraries, so the first visible one of videos is at one of these places
 
 
 def sorted_by(field):
@@ -369,7 +368,7 @@ CLOCK_MENU = (
 
 NAMES = {"TREES": TREES, "tree_list": tree_list,"HERO_TOP": HERO_TOP,"CLOCK_MENU": CLOCK_MENU, "UNDER_HEADER": UNDER_HEADER, "hero_slides": hero_slides, "GRID_SLID": f"[{grid_slid('person', 910)} | {grid_slid('set', 920)}]", "ROWS_OUT": ROWS_OUT, "LIBRARY_ROWS": LIBRARY_ROWS,"any_library": any_library, "PAGE_WAYS": page_ways(), "BY_TITLE": any_library("[String.IsEmpty(Skin.String(sort_%s)) | String.IsEqual(Skin.String(sort_%s),sorttitle)]"),
          "LIBRARY_LIST": any_library("[String.IsEqual(Skin.String(view_%s),list) | [String.IsEmpty(Skin.String(view_%s)) + Skin.HasSetting(library_list)]]"),
-         "FILLED_LISTS": FILLED_LISTS, "FIRST_VIDEOS": FIRST_VIDEOS,
+         "FILLED_LISTS": FILLED_LISTS,
          "OWN_SHOWS": any_library("String.IsEqual(Skin.String(kind_%s),shows)", libraries.SLOTS),
          "grouped_by": lambda how: any_library(f"String.IsEqual(Skin.String(grouping_%s),{how})", ("shows", *libraries.SLOTS)),
          "OWN_BY": {how: any_library(f"String.IsEqual(Skin.String(by_%s),{how})", libraries.SLOTS) for how in libraries.BY},

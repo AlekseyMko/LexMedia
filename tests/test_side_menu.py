@@ -20,7 +20,7 @@ VIDEO = {"movies","shows", *libraries.SLOTS}
 
 def with_own(state, *made):
     for kind, value in made:
-        state = libraries.add(kind, "tags", value, state)
+        state = libraries.add(kind, "tags", [value], state)
     return state
 
 
@@ -247,7 +247,7 @@ def test_a_profile_that_never_had_the_strings_begins_with_the_usual_list(skin_bu
         assert started(skin_built, **order, **{home_places.setting(place): "none"}) == lists, "other sections than the usual ones"
 
 
-@pytest.mark.parametrize("changed", [{"library_order": "3142"}, *({name: True} for name in libraries.SWITCHES)], ids=lambda one: [*one][0])
+@pytest.mark.parametrize("changed", [{"library_order": "3142"}, *({name: True} for name in (*libraries.SWITCHES, "hide_cartoons"))], ids=lambda one: [*one][0])
 def test_nothing_shows_that_the_viewer_has_changed_until_the_helper_has_written(skin_built, changed):
     assert started(skin_built, **changed) == {}
     menu = Walk(skin_built, "Home.xml", facts=["Window.IsActive(home)"])

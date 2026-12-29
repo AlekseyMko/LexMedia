@@ -157,12 +157,20 @@ def placed(call, kind, properties, state, folders):
     return [{**item, "lexmedia_library": places[item[number]]} for item in everything if item[number] in places]
 
 
+def together(call, names, asked, state, folders, *also):
+    """What several libraries of one kind hold together, {} for none of them. asked: what to ask Kodi besides; also: rules of its own."""
+    if not names:
+        return {}
+    (method, _), held = METHODS[libraries.kind(names[0], state)], libraries.any_of(names, state, folders)
+    rule = category_paths.group("and", [*also, *([held] if held else [])])
+    return call(method, {**asked, **({"filter": rule} if rule else {})})
+
+
 def show_ids(call, names, state, folders):
     """The shows of these libraries, None for all there are."""
-    held = libraries.any_of(names, state, folders)
-    if not held:
-        return set() if held is None else None
-    return {item["tvshowid"] for item in call("VideoLibrary.GetTVShows", {"properties": [], "filter": held}).get("tvshows", [])}
+    if libraries.any_of(names, state, folders) == {}:
+        return None
+    return {item["tvshowid"] for item in together(call, names, {"properties": []}, state, folders).get("tvshows", [])}
 
 
 def cut(call, state, folders):

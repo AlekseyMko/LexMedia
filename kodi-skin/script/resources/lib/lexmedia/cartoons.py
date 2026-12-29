@@ -3,7 +3,7 @@ once, before it has a list of its own. Folders, files, tags and the old settings
 from . import category_paths, home_places, libraries, library
 
 OLD, SLOT = "cartoons", libraries.SLOTS[0]
-TAG = "Cartoons"
+TAG, HIDES = "Cartoons", f"hide_{OLD}"
 
 
 def tagged(folders):
@@ -16,7 +16,7 @@ def with_library(state, said, folders, name):
     chosen, at = folders.get(OLD), state["order"].index("movies")
     one = {"kind": "movies", "by": "folders" if chosen else "tags", "values": chosen or [TAG], "name": name}
     return libraries.sound({**state, "order": [*state["order"][:at], SLOT, *state["order"][at:]], "own": {SLOT: one},
-                            "hidden": [*state["hidden"], *([SLOT] if said.get(f"hide_{OLD}") == "true" else [])]})
+                            "hidden": [*state["hidden"], *([SLOT] if said.get(HIDES) == "true" else [])]})
 
 
 def on_home(state, said):

@@ -437,7 +437,7 @@ def test_the_folders_chosen_for_a_library_hold(opened, monkeypatch):
 
 def test_an_own_library_of_shows_has_tiles_of_shows(opened, monkeypatch):
     kodi = opened(film(1, "/films/1.mkv"), shows=[show(1, 1, 0)], sources=[("/tv/", "TV")], episodes=[episode(1, 1, "/tv/a/1.mkv")])
-    own = libraries.add("shows", "tags", "Anime", libraries.sound({}))
+    own = libraries.add("shows", "tags", ["Anime"], libraries.sound({}))
     libraries_are(monkeypatch, kodi.module, state=own)
     (address, item, opens), = kodi.module.PAGES["folders"]({"library": "own1"})
     assert (address, item.label, opens) == ("videodb://tvshows/titles/1/", "Show 1", True) and [*kodi.each] == ["VideoLibrary.GetTVShowDetails"]

@@ -47,8 +47,7 @@ def kodi(home, monkeypatch):  # noqa: F811
     """`log` has the folders of each scan and STOPPED for one that was ended by the next; `pressed(name)` is the button of that library. own1 is one of a tag."""
     scans = importlib.import_module(f"{home.area.__package__}.video_scan")
     state = SimpleNamespace(home=home, log=[], props=Properties(), chosen={}, library=FakeKodi(sources=SOURCES, **HELD), begins=True, turning=[],
-                            pressed=scans.scan, libraries=scans.libraries.add("movies", "tags", "Cartoons", scans.libraries.sound({})), own=scans.libraries)
-    home.flags.add("Skin.HasSetting(hide_music)")
+                            pressed=scans.scan, libraries=scans.libraries.add("movies", "tags", ["Cartoons"], scans.libraries.sound({"hidden": ["music"]})), own=scans.libraries)
     started = home.listener.start
 
     def hear(arguments):
@@ -136,7 +135,7 @@ def test_the_chosen_folders_are_looked_through_and_no_other(kodi, chosen):
 
 
 def test_the_folders_of_another_library_of_films_do_not_count(kodi):
-    kodi.libraries = kodi.own.add("movies", "folders", CARTOONS, kodi.own.sound({}))
+    kodi.libraries = kodi.own.add("movies", "folders", [CARTOONS], kodi.own.sound({}))
     kodi.pressed("movies")
     assert kodi.log == [[FILMS]]
 

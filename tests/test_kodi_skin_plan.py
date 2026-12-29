@@ -144,7 +144,7 @@ def test_s3_the_page_offers_both():
 @piece("S4")
 def test_s4_order_of_the_libraries():
     order = module("order")
-    assert order.read("") == ["movies", "music", "radio", "series"] and order.read("4213") == ["radio", "series", "movies", "music"]
+    assert order.read("") == ["movies", "music", "radio", "shows"] and order.read("4213") == ["radio", "shows", "movies", "music"]
     assert order.read("44") == order.read("") and order.read("1234x") == order.read("")
 
 

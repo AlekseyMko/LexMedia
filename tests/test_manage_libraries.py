@@ -2,6 +2,7 @@
 import json
 import re
 import sys
+from contextlib import suppress
 from pathlib import Path
 from threading import Thread
 from unittest.mock import Mock
@@ -224,9 +225,8 @@ def page(monkeypatch, tmp_path, skin_built):
         from lexmedia import libraries, library_folders, library_list, main
         made.file, made.state = library_list.stored(), libraries.sound({})
         for kind, by, values, name in own:
-            made.state = libraries.add(kind, by, values[0], made.state)
-            slot = [*made.state["own"]][-1]
-            made.state = libraries.rename(slot, libraries.set_values(slot, made.state, list(values)), name)
+            made.state = libraries.add(kind, by, values, made.state)
+            made.state = libraries.rename([*made.state["own"]][-1], made.state, name)
         for name in hidden:
             made.state = libraries.set_hidden(name, made.state, True)
         for name, paths in (folders or {}).items():
@@ -563,6 +563,26 @@ def test_what_kodi_lacks_by_now_stands_at_the_end_without_a_number(page):
     assert walk.listed()[-2:] == [("Боевик", "1"), ("Gone", "")] and walk.ticks() == {"Gone": "", "драма": ""} and walk.item == 1
 
 
+SPELLED = {"movies": [{"genre": ["Drama", "drama"]}, {"genre": ["DRAMA"]}, {"genre": ["drama"]}, {"genre": ["Comedy", "drama"]}, {"genre": ["Драма"]}, {"genre": ["драма"]}], "tvshows": []}
+
+
+def test_a_genre_that_the_titles_spell_in_several_ways_is_one_row(page):
+    """Kodi keeps one of them and finds it by any case of Latin letters, but only of those."""
+    walk = page(ADD, titles=SPELLED)
+    assert walk.click().listed() == [("drama", "4"), ("Comedy", "1"), ("Драма", "1"), ("драма", "1")]
+
+
+def test_the_row_of_such_a_genre_is_that_of_the_library_whatever_its_spelling(page):
+    walk = page(row(1), own=[("movies", "genres", ["DRAMA"], "")], titles=SPELLED)
+    walk.click().focus(GENRES)
+    walk.click()
+    assert walk.listed()[0] == ("drama", "4") and len(walk.rows) == 4 and walk.ticks() == {"drama": STAYS} and (walk.at, walk.item) == (TICKS, 0)
+    walk.press("Comedy")
+    assert walk.own["own1"]["values"] == ["DRAMA", "Comedy"]
+    walk.press("drama")
+    assert walk.own["own1"]["values"] == ["Comedy"] and walk.ticks() == {"Comedy": STAYS}
+
+
 def test_every_list_of_ticks_begins_at_its_top(page):
     """Kodi keeps the place of a list that gets other rows, and the first ones are the useful ones."""
     walk = page(ADD, titles=LIBRARY)
@@ -661,16 +681,57 @@ def test_numbers_from_before_a_change_of_the_library_are_dropped(page):
     assert walk.listed() == [("драма", "1")]
 
 
-@pytest.mark.parametrize("meanwhile", ["", "back"])
-def test_the_genres_of_a_library_get_the_focus_when_they_are_there(page, meanwhile):
+def waits_for_genres(page):
+    """OK on the genres of a library while Kodi still counts."""
     walk = page(row(1), own=[("movies", "genres", ["драма"], "")], titles=LIBRARY)
     calls, usual = later(walk)
+    walk.answers = [None]
     walk.click().focus(GENRES)
     assert walk.click().at == "5461"
-    if meanwhile:
-        walk.key("onback")
-    usual(*calls[0])
-    assert (walk.at, walk.item) == ((GENRES, 0) if meanwhile else (TICKS, 1))
+    return walk, lambda: usual(*calls[0])
+
+
+@pytest.mark.parametrize("meanwhile", [lambda walk: walk, lambda walk: walk.point(GENRES), lambda walk: walk.point(row(3)), lambda walk: walk.point(SHOWN)], ids=["waits", "moved", "moved_to_the_list", "moved_down"])
+def test_the_genres_of_a_library_get_the_focus_when_they_are_there(page, meanwhile):
+    walk, answer = waits_for_genres(page)
+    meanwhile(walk)
+    answer()
+    assert (walk.at, walk.item, walk.properties["lm.settings.2"], walk.properties["lm.settings.at"]) == (TICKS, 1, "library_form", "2") and walk.goes("left") == [GENRES]
+
+
+def closed(walk):
+    walk.run([(one.get("condition"), one.text) for one in walk.root.findall("onunload")])
+
+
+WAYS_OUT = {"back": lambda walk: walk.key("onback"), "left": lambda walk: walk.key("onleft"), "another library": lambda walk: walk.click(row(3)), "its own row": lambda walk: walk.click(row(1)),
+            "an arrow": lambda walk: walk.click(up(1)), "another arrow": lambda walk: walk.click(down(2)), "visible": lambda walk: walk.click(SHOWN), "name": lambda walk: walk.click(NAME), "add library": lambda walk: walk.click(ADD),
+            "the header": lambda walk: walk.click(ARROW), "a switch of the side menu": lambda walk: walk.click(MENU), "a key after the pointer": lambda walk: walk.point(GENRES).key("ondown"),
+            "a key in the list": lambda walk: walk.point(row(3)).key("ondown"), "the settings close": closed}
+
+
+@pytest.mark.parametrize("way", WAYS_OUT)
+def test_who_has_left_a_form_that_waits_for_its_numbers_is_not_brought_back(page, way):
+    walk, answer = waits_for_genres(page)
+    WAYS_OUT[way](walk)
+    before = walk.at, walk.properties.get("lm.settings.2"), walk.properties["lm.settings.at"], walk.beside()
+    answer()
+    assert (walk.at, walk.properties.get("lm.settings.2"), walk.properties["lm.settings.at"], walk.beside()) == before
+    assert walk.at != TICKS and walk.refused == []
+
+
+@pytest.mark.parametrize("way", WAYS_OUT)
+def test_who_leaves_while_the_ticks_are_drawn_is_not_brought_back(page, way):
+    walk, answer = waits_for_genres(page)
+    usual, gone = sys.modules["xbmc"].getInfoLabel, []
+
+    def leaves(name):
+        if "ListItemAbsolute" in name and not gone:
+            gone.append(name)
+            WAYS_OUT[way](walk)
+        return usual(name)
+    sys.modules["xbmc"].getInfoLabel = leaves
+    answer()
+    assert gone and walk.at != TICKS
 
 
 def test_a_library_that_changes_all_the_time_still_has_its_numbers(page):
@@ -681,6 +742,72 @@ def test_a_library_that_changes_all_the_time_still_has_its_numbers(page):
     sys.modules["xbmc"].executeJSONRPC = lambda text: (area_library.invalidate_trees(), ask(text))[1]
     walk.point(ADD).settle()
     assert len(walk.listed()) == 4 and walk.counts == [("movies", "genre")]
+
+
+@pytest.mark.parametrize("answer", ['{"id": 1, "error": {"code": -32603, "message": "Internal error."}}', "", None], ids=["error", "nothing", "exception"])
+@pytest.mark.parametrize("own", [False, True])
+def test_an_error_of_kodi_is_no_answer_and_the_next_look_asks_again(page, answer, own):
+    walk = page(own=[("movies", "genres", ["драма"], "")] if own else (), titles=LIBRARY)
+    calls, usual = later(walk)
+    engine = sys.modules["xbmc"]
+    ask, engine.executeJSONRPC = engine.executeJSONRPC, Mock(return_value=answer, side_effect=RuntimeError if answer is None else None)
+
+    def look():
+        if own:
+            walk.point(row(1)).click().focus(GENRES)
+            walk.click()
+        else:
+            walk.point(ADD).settle()
+    look()
+    with suppress(RuntimeError, ValueError):  # the listener writes them to the log
+        usual(*calls[0])
+    assert walk.properties.get("lm.form.nothing", "") == "" and walk.listed() == [] and walk.at == ("5461" if own else ADD)
+    engine.executeJSONRPC = ask
+    if own:
+        walk.key("onback")
+    else:
+        walk.point(row(2))
+    look()
+    assert len(calls) == 2
+    usual(*calls[1])
+    assert len(walk.listed()) == 4 and walk.picked() == [MOVIES, BY_GENRES]
+
+
+def test_an_answer_that_arrives_while_the_form_is_written_waits_for_that(page):
+    """The form would wait for ever for numbers that came before it said which ones it needs."""
+    walk = page(ADD, titles=LIBRARY)
+    walk.click().draw()
+    engine, threads = sys.modules["xbmc"], []
+    usual = engine.executebuiltin
+
+    def at_once(command, *wait):
+        if "library_count" not in command:
+            return usual(command, *wait)
+        threads.append(Thread(target=walk.helper, args=("library_count", "movies", "tags")))
+        threads[0].start()
+        threads[0].join(.3)
+    engine.executebuiltin = at_once
+    walk.click(BY_TAGS)
+    threads[0].join()
+    assert walk.listed() == [("Night 10", "2"), ("zombie", "2"), ("anime", "1"), ("Night 2", "1")] and walk.picked() == [MOVIES, BY_TAGS]
+
+
+def test_an_answer_that_arrives_during_a_tick_waits_for_that(page):
+    walk = page(ADD, titles=LIBRARY)
+    walk.click().draw()
+    from lexmedia import library_list, own_libraries
+    kept, usual, seen = own_libraries.COUNTS, library_list.change, []
+
+    def slow(*given, **named):
+        answer = Thread(target=walk.helper, args=("library_count", "shows", "tags"))
+        answer.start()
+        answer.join(.3)
+        seen.append((answer, ("shows", "tags") in kept))
+        return usual(*given, **named)
+    library_list.change = slow
+    walk.press("драма")
+    seen[0][0].join()
+    assert not seen[0][1] and kept["shows", "tags"] == {"netflix": 1} and walk.ticks() == {"драма": STAYS}
 
 
 def test_the_next_page_of_ticks_asks_nobody(page):
@@ -781,14 +908,14 @@ def test_nothing_waits_for_ever_when_the_helper_does_not_answer(page):
     assert walk.click().at == "5461" and walk.goes("back") == [TAGS]
 
 
-@pytest.mark.parametrize("meanwhile, at, shown", [("back", TAGS, "library_page"), ("moved", TICKS, "library_form")])
+@pytest.mark.parametrize("meanwhile, at, shown", [("back", TAGS, "library_page"), ("another library", SHOWN, "library_page"), ("moved", TICKS, "library_form")])
 def test_who_leaves_before_the_form_is_written_stays_out_and_a_moved_pointer_does_not_matter(page, meanwhile, at, shown):
     walk = page(row(1), own=OWN)
     walk.click().focus(TAGS)
     calls = []
     walk.helper, usual = lambda *given: calls.append(given), walk.helper
     walk.click()
-    walk.key("onback") if meanwhile == "back" else walk.point(TAGS)
+    walk.point(TAGS) if meanwhile == "moved" else WAYS_OUT[meanwhile](walk)
     walk.helper = usual
     usual(*calls[0])
     walk.settle()

@@ -48,10 +48,7 @@ def merge(movies, episodes, following, limit=LIMIT, language="en"):
 
 
 def begun_films(call, state, folders):
-    held = libraries.any_of(libraries.visible_of("movies", state), state, folders)
-    if held is None:
-        return []
-    return call("VideoLibrary.GetMovies", {"filter": {"and": [IN_PROGRESS, held]} if held else IN_PROGRESS, "properties": MOVIE}).get("movies", [])
+    return library.together(call, libraries.visible_of("movies", state), {"properties": MOVIE}, state, folders, IN_PROGRESS).get("movies", [])
 
 
 def begun_shows(call, state, folders):

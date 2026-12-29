@@ -20,7 +20,7 @@ def area(monkeypatch):
 
 
 def kids():
-    return library.libraries.add("movies", "tags", "Kids", library.libraries.sound({}))
+    return library.libraries.add("movies", "tags", ["Kids"], library.libraries.sound({}))
 
 
 def test_the_rule_of_a_library_and_other_filters_are_combined():

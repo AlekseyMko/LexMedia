@@ -2,9 +2,7 @@
 <window type="window" id="1140">
 	<defaultcontrol>5000</defaultcontrol>
 	<backgroundcolor>lm_background</backgroundcolor>
-	<onload condition="!$EXP[lm_lib_visible] + $EXP[lm_videos_at_1]">Skin.SetString(library,$INFO[Skin.String(lib_1)])</onload>
-	<onload condition="!$EXP[lm_lib_visible] + !$EXP[lm_videos_at_1] + $EXP[lm_videos_at_2]">Skin.SetString(library,$INFO[Skin.String(lib_2)])</onload>
-	<onload condition="!$EXP[lm_lib_visible] + !$EXP[lm_videos_at_1] + !$EXP[lm_videos_at_2] + $EXP[lm_videos_at_3]">Skin.SetString(library,$INFO[Skin.String(lib_3)])</onload>
+	<onload condition="!$EXP[lm_lib_visible] + !String.IsEmpty(Skin.String(lib_videos))">Skin.SetString(library,$INFO[Skin.String(lib_videos)])</onload>
 	<repeat to,inside="(302, '!'), (ARROW, '')">
 	<onload condition="[String.IsEmpty(Window(home).Property(lm.return)) | [$EXP[lm_header_lit]]] + [[inside]]$EXP[lm_in_folder]">SetFocus([[to]])</onload>
 	</repeat>

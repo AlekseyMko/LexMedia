@@ -30,14 +30,12 @@ def show_row(name, rows):
 def scan_library():
     """The service hears the end of each scan and calls refresh("scanned") or music_scanned()."""
     video_scan.scan()
-    if not xbmc.getCondVisibility("Skin.HasSetting(hide_music)"):
+    if music_shows():
         area_music.scan()
 
 
-def titles(names, state, folders, **more):
-    """(key of the answer, the answer) for what libraries of one kind hold together."""
-    (method, key), rule = library.METHODS[libraries.kind(names[0], state)], libraries.any_of(names, state, folders)
-    return key, kodi.call(method, {"properties": [], **({"filter": rule} if rule else {}), **more})
+def music_shows():
+    return "music" in libraries.visible(library_list.now()[0])
 
 
 def tell_titles():
@@ -46,7 +44,8 @@ def tell_titles():
     with COUNTING:
         home, (state, folders) = kodi.home(), library_list.now()
         for name in library.LIBRARIES:
-            total = titles([name], state, folders, limits={"start": 0, "end": 1})[1].get("limits", {}).get("total") or "" if libraries.kind(name, state) else ""
+            one = [name] if libraries.kind(name, state) else []
+            total = library.together(kodi.call, one, {"properties": [], "limits": {"start": 0, "end": 1}}, state, folders).get("limits", {}).get("total") or ""
             if str(total) != home.getProperty(f"lm.held.{name}").partition("-")[0]:
                 home.setProperty(f"lm.held.{name}", f"{total}-{time.time()}" if total else "")
         for mark, inside in (*home_places.sections(xbmc.getInfoLabel, state), ("any", library.LIBRARIES)):
@@ -62,7 +61,7 @@ def count_titles(_=""):
 
 
 def show_albums():
-    albums = [] if xbmc.getCondVisibility("Skin.HasSetting(hide_music)") else area_music.newest(continue_watching.LIMIT)
+    albums = area_music.newest(continue_watching.LIMIT) if music_shows() else []
     show_row("albums", [*albums, ALL] if albums else [])
 
 
@@ -83,10 +82,11 @@ def row_fields(name, *fields):
 def first_videos():
     """The names of what stands in the rows of videos, from the top."""
     names, (state, folders) = ["-".join(card) for card in row_fields("continue", "dbtype", "dbid")], library_list.now()
+    asked = {"properties": [], "sort": {"method": "dateadded", "order": "descending"}, "limits": {"start": 0, "end": continue_watching.LIMIT}}
     for _, inside in home_places.sections(xbmc.getInfoLabel, state):
         if inside and libraries.kind(inside[0], state) in libraries.WITH_RULES:
-            key, found = titles(inside, state, folders, sort={"method": "dateadded", "order": "descending"}, limits={"start": 0, "end": continue_watching.LIMIT})
-            names += [f"{key[:-1]}-{item[key[:-1] + 'id']}" for item in found.get(key, [])]
+            _, key = library.METHODS[libraries.kind(inside[0], state)]
+            names += [f"{key[:-1]}-{item[key[:-1] + 'id']}" for item in library.together(kodi.call, inside, asked, state, folders).get(key, [])]
     return list(dict.fromkeys(names))
 
 

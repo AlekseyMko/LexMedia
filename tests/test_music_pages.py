@@ -490,7 +490,7 @@ def test_the_libraries_of_the_header_come_from_the_list(music_area, monkeypatch)
     from lexmedia import libraries
     area, _ = music_area
     state = libraries.from_settings("4213", ())
-    for given in (("shows", "tags", "Anime"), ("movies", "tags", "Kids")):
+    for given in (("shows", "tags", ["Anime"]), ("movies", "tags", ["Kids"])):
         state = libraries.add(*given, state)
     state, opened = libraries.set_hidden("own2", libraries.rename("own1", state, "1984"), True), []
     monkeypatch.setattr(area.library_list, "now", lambda: (state, {}))

@@ -1,5 +1,5 @@
-"""The order of the libraries: four digits, 1 movies, 2 series, 3 music, 4 radio. Without Kodi."""
-NAMES = {"1": "movies", "2": "series", "3": "music", "4": "radio"}
+"""The order of the libraries: four digits, 1 movies, 2 shows, 3 music, 4 radio. Without Kodi."""
+NAMES = {"1": "movies", "2": "shows", "3": "music", "4": "radio"}
 DEFAULT = "1342"
 
 
@@ -13,5 +13,5 @@ def read(text):
 
 def written(libraries):
     """The digits of those that have one."""
-    of = {"shows" if name == "series" else name: digit for digit, name in NAMES.items()}
+    of = {name: digit for digit, name in NAMES.items()}
     return "".join(of.get(name, "") for name in libraries)

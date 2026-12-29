@@ -454,8 +454,8 @@ def chosen_variables():
 
 
 def form_opens(opener, *slot):
-    """OK on a row that leads to the form. The helper writes it first and then gives it the focus, unless the viewer has left what waits here."""
-    return [f"SetProperty({OPENER},{opener},home)", "SetProperty(lm.form.opening,1,home)", way_to(2), f"SetFocus({libraries.WAITS})", f"LexMedia({','.join(('library_open', *slot))})"]
+    """OK on a row that leads to the form. The helper writes it first and then gives it the focus, unless another key or click has said its own way meanwhile."""
+    return [f"SetProperty({OPENER},{opener},home)", way_to(libraries.TO_FORM), f"SetFocus({libraries.WAITS})", f"LexMedia({','.join(('library_open', *slot))})"]
 
 
 def library_page_rows():
@@ -463,19 +463,19 @@ def library_page_rows():
     the last picture, and a click on another library leads to a row that was."""
     is_own, holds = " | ".join(f"$EXP[lm_chosen_{by}]" for by in MADE_OF), "$VAR[LM_Chosen_holds]"
     rows = [{"id": "own_name", "label": "$LOCALIZE[31986]", "icon": "edit", "shape": "text", "value": "$VAR[LM_Chosen_name]", "visible": is_own, "click": f"LexMedia(library_name,{OF_LIBRARY})"},
-            *({"id": f"own_{by}", "label": f"$LOCALIZE[{words}]", "icon_picture": f"lexmedia/icons/{icon}.png", "shape": "choice", "value": holds, "visible": f"$EXP[lm_chosen_{by}]",
-               "click": form_opens(control, OF_LIBRARY), "deeper": True} for control, (by, (words, icon)) in enumerate(MADE_OF.items(), first_control("library_page") + 1)),
+            *({"id": f"own_{by}", "label": f"$LOCALIZE[{words}]", "icon_picture": f"lexmedia/icons/{icon}.png", "shape": "choice", "value": holds, "visible": f"$EXP[lm_chosen_{by}]", "deeper": True}
+              for by, (words, icon) in MADE_OF.items()),
             {"id": "folders", "label": "$LOCALIZE[31227]", "icon": "folder", "shape": "text", "value": holds, "visible": "$EXP[lm_chosen_built_in]", "click": f"LexMedia(library_folders,{OF_LIBRARY})"},
             {"id": "library_shown", "title": own("shown"), "icon": "visibility", "shape": "switch", "state": "![$EXP[lm_chosen_hidden]]", "click": f"LexMedia(library_shown,{OF_LIBRARY})"},
             {"id": "own_delete", "label": "$LOCALIZE[31983]", "icon": "delete", "shape": "action", "section": 2, "visible": is_own, "click": f"LexMedia(library_delete,{OF_LIBRARY})"}]
-    return [{"section": 1, "room": 300, "kept": True} | row for row in rows]
+    return [{"section": 1, "room": 300, "kept": True} | row | ({"click": form_opens(control, OF_LIBRARY)} if row.get("deeper") else {}) for control, row in enumerate(rows, first_control("library_page"))]
 
 
 def landing(place):
     """OK on a library: to the first row of its page."""
-    first, by = first_control("library_page"), of_library(place, "by")
-    return [f"SetProperty(lm.settings.library,{libraries.ROW + place},home)", way_to(2), (" | ".join(f"String.IsEqual({by},{one})" for one in MADE_OF), f"SetFocus({first})"),
-            (f"String.IsEqual({by},built_in)", f"SetFocus({first + 4})"), (f"String.IsEmpty({by})", f"SetFocus({first + 5})")]
+    by = of_library(place, "by")
+    firsts = ((" | ".join(f"String.IsEqual({by},{one})" for one in MADE_OF), "own_name"), (f"String.IsEqual({by},built_in)", "folders"), (f"String.IsEmpty({by})", "library_shown"))
+    return [f"SetProperty(lm.settings.library,{libraries.ROW + place},home)", way_to(2), *((when, f"SetFocus({control_of('library_page', row)})") for when, row in firsts)]
 
 
 def library_form_rows():
@@ -595,6 +595,10 @@ def heading_of(row):
 def page_rows(page):
     """Every row of a page in its order, with its control id."""
     return [{"control": first_control(page) + number} | row for number, row in enumerate(page_rows_raw(page))]
+
+
+def control_of(page, name):
+    return next(row["control"] for row in page_rows(page) if row["id"] == name)
 
 
 @cache
@@ -1453,11 +1457,11 @@ def way_up_xml():
 def library_ways_xml():
     """The ways back from the page of a library and from the form, and what has the focus while the helper writes the form."""
     opener = f"Window(home).Property({OPENER})"
-    from_page = f"String.StartsWith({opener},{str(first_control('library_page'))[:-1]})"
+    from_page = " | ".join(f"String.IsEqual({opener},{control_of('library_page', f'own_{by}')})" for by in MADE_OF)
 
     def to(name):
         return [(f"!String.IsEmpty({name})", f"SetFocus($INFO[{name}])"), (f"String.IsEmpty({name})", f"SetFocus({libraries.ROW})")]
-    return (crossing_xml(PAGE_UP, to(CHOSEN)) + crossing_xml(FORM_UP, ["ClearProperty(lm.form.opening,home)", (from_page, way_to(level_of("library_page"))), *to(opener)])
+    return (crossing_xml(PAGE_UP, to(CHOSEN)) + crossing_xml(FORM_UP, [(from_page, way_to(level_of("library_page"))), *to(opener)])
             + unseen_button(libraries.WAITS, 1, 1, OUT_OF_REACH, *(actions_xml(tag, ["noop"]) for tag in ("onup", "ondown", "onright")), up_a_level("library_form")))
 
 

@@ -26,7 +26,7 @@ def usual(hidden=(), *own):
     """The list of the libraries with these hidden, CARTOONS, and own ones of (kind, tag) in own1 and on."""
     state = libraries.sound({"hidden": [*hidden], "own": CARTOONS, "order": ["libraries", "own8"]})
     for kind, tag in own:
-        state = libraries.add(kind, "tags", tag, state)
+        state = libraries.add(kind, "tags", [tag], state)
     return libraries.sound({**state, "hidden": [*hidden]})
 
 
@@ -239,7 +239,7 @@ def test_whatever_happens_to_the_libraries_and_the_sections_home_keeps_what_the_
             taken, had = [slot for slot in libraries.SLOTS if slot in state["own"]], bool(places.listed(rows, state))
             what = chance.random()
             if what < .3:
-                after = libraries.add(chance.choice(("movies", "shows")), "tags", "Kids", state)
+                after = libraries.add(chance.choice(("movies", "shows")), "tags", ["Kids"], state)
             elif what < .45 and taken:
                 after = libraries.delete(chance.choice(taken), state)
             elif what < .6:

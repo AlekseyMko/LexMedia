@@ -32,8 +32,7 @@ def with_own(*made, state=None):
     """(kind, by, values) each."""
     state = state or usual()
     for kind, by, values in made:
-        slot = libraries.free_slot(state)
-        state = libraries.set_values(slot, libraries.add(kind, by, values[0], state), values)
+        state = libraries.add(kind, by, values, state)
     return state
 
 
@@ -144,8 +143,8 @@ def as_newer(state):
 
 CHANGES = {"nothing": lambda state: state, "move": lambda state: libraries.move("shows", state, -1), "move_entry": lambda state: libraries.move_entry("files", state, -1),
            "move_at": lambda state: libraries.move_at(2, state, 1), "hide": lambda state: libraries.toggled("music", state, "hidden"), "menu": lambda state: libraries.toggled("search", state, "no_menu"),
-           "rename": lambda state: libraries.rename("own1", state, "Mine"), "values": lambda state: libraries.set_values("own1", state, ["Fun"]), "add": lambda state: libraries.add("shows", "tags", "Late", state),
-           "delete": lambda state: libraries.delete("own4", libraries.add("movies", "tags", "x", state)), "settings": lambda state: libraries.from_settings("4321", {"hide_radio"}, state)}
+           "rename": lambda state: libraries.rename("own1", state, "Mine"), "values": lambda state: libraries.set_values("own1", state, ["Fun"]), "add": lambda state: libraries.add("shows", "tags", ["Late"], state),
+           "delete": lambda state: libraries.delete("own4", libraries.add("movies", "tags", ["x"], state)), "settings": lambda state: libraries.from_settings("4321", {"hide_radio"}, state)}
 
 
 @pytest.mark.parametrize("change", CHANGES)
@@ -162,7 +161,7 @@ def test_what_a_newer_version_has_written_is_shown_nowhere_and_nothing_takes_its
     known = {name: value for name, value in NEWER.items() if name in ("order", "hidden", "no_menu")}
     plain = libraries.sound({**{name: [one for one in value if one not in ("podcasts", "own2", "own9")] for name, value in known.items()}, "own": {"own1": NEWER["own"]["own1"]}})
     assert libraries.printed(state, {}) == libraries.printed(plain, {}) and "own9" not in libraries.listed(state) and "podcasts" not in libraries.listed(state)
-    assert libraries.free_slot(state) == "own4" and [*libraries.add("movies", "tags", "x", state)["own"]] == ["own1", "own4"]
+    assert libraries.free_slot(state) == "own4" and [*libraries.add("movies", "tags", ["x"], state)["own"]] == ["own1", "own4"]
 
 
 def test_a_newer_version_takes_back_what_stood_aside(monkeypatch):
@@ -212,7 +211,7 @@ def a_state(random):
             lambda: libraries.move(name, state, random.choice([-1, 1])) if libraries.kind(name, state) else state,
             lambda: libraries.move_entry(name, state, random.choice([-1, 1])) if name not in state["hidden"] else state,
             lambda: libraries.set_hidden(name, state, random.random() < .6), lambda: libraries.set_in_menu(name, state, random.random() < .5),
-            lambda: libraries.add(random.choice(["movies", "shows"]), by, "/films/kids/" if by == "folders" else random.choice(NAMES), state),
+            lambda: libraries.add(random.choice(["movies", "shows"]), by, ["/films/kids/"] if by == "folders" else random.sample(NAMES, random.randrange(1, 3)), state),
             lambda: libraries.set_values(own, state, values) if own else state, lambda: libraries.rename(own, state, random.choice(["", *NAMES])) if own else state,
             lambda: libraries.delete(own, state) if own else state])()
     return state
@@ -298,18 +297,18 @@ def test_only_a_library_can_be_hidden_and_it_comes_back_where_it_stood():
 
 def test_a_new_library_takes_the_lowest_free_slot_and_stands_behind_those_made_before():
     state = with_own(("movies", "tags", ["a"]), ("movies", "tags", ["b"]), ("shows", "tags", ["c"]))
-    state = libraries.add("movies", "tags", "d", libraries.delete("own1", state))
+    state = libraries.add("movies", "tags", ["d"], libraries.delete("own1", state))
     assert [*state["own"]] == ["own2", "own3", "own1"] and libraries.of_kind("movies", state) == ["movies", "own2", "own1"]
     away = libraries.move("own2", state, -1)
-    assert libraries.of_kind("movies", libraries.add("movies", "tags", "e", away)) == ["own2", "movies", "own1", "own4"]
+    assert libraries.of_kind("movies", libraries.add("movies", "tags", ["e"], away)) == ["own2", "movies", "own1", "own4"]
 
 
 def test_there_are_as_many_as_there_are_slots():
     state = usual()
     for number, _ in enumerate(libraries.SLOTS, 1):
         assert not libraries.is_full(state) and libraries.free_slot(state) == f"own{number}"
-        state = libraries.add("movies", "tags", f"tag {number}", state)
-    assert len(state["own"]) == 8 and libraries.is_full(state) and libraries.add("shows", "tags", "one more", state) == state
+        state = libraries.add("movies", "tags", [f"tag {number}"], state)
+    assert len(state["own"]) == 8 and libraries.is_full(state) and libraries.add("shows", "tags", ["one more"], state) == state
 
 
 def test_a_library_keeps_a_value():
@@ -322,7 +321,7 @@ def test_nothing_that_was_given_is_changed():
     state = with_own(("movies", "tags", ["Kids"]), ("shows", "folders", ["/shows/"]))
     before = copy.deepcopy(state)
     libraries.move("own1", state, 1), libraries.move_entry("files", state, -1), libraries.set_hidden("own1", state, True), libraries.set_in_menu("files", state, False)
-    libraries.add("movies", "tags", "x", state), libraries.set_values("own1", state, ["x"]), libraries.rename("own1", state, "x"), libraries.delete("own1", state), libraries.sound(state)
+    libraries.add("movies", "tags", ["x"], state), libraries.set_values("own1", state, ["x"]), libraries.rename("own1", state, "x"), libraries.delete("own1", state), libraries.sound(state)
     assert state == before
 
 
@@ -482,7 +481,13 @@ def test_the_strings_of_the_usual_list():
     assert [said[f"entry_{place}_icon"] for place in range(1, 8)] == ["Movie", "MusicNote", "Radio", "Tv", "LiveTv", "Search", "Folder"]
     assert [said[f"lib_{place}"] for place in range(1, 13)] == [*BUILT_IN, *[""] * 8]
     assert not any(text for name, text in said.items() if name.endswith("_name") or "own" in name or name.startswith("rule_"))
-    assert len(said) == 3 * 17 + 3 * 12 + 3 * 8 + 10
+    assert len(said) == 3 * 17 + 3 * 12 + 3 * 8 + 10 + 1
+
+
+@pytest.mark.parametrize("digits, hidden, first", [("", (), "movies"), ("3421", (), "shows"), ("3412", ("movies",), "own1"), ("3421", ("movies", "shows"), "own1"), ("", ("movies", "shows", "own1"), "")])
+def test_the_first_visible_library_of_films_or_shows_is_told(digits, hidden, first):
+    state = with_own(("movies", "tags", ["Kids"]), state=libraries.from_settings(digits, ()))
+    assert libraries.printed({**state, "hidden": [*hidden]}, {})["lib_videos"] == first
 
 
 def test_places_have_no_gaps_and_an_own_library_brings_its_name():

@@ -19,6 +19,7 @@ BY = (*FIELDS, "folders")
 # Controls of the page Manage libraries: the first library, the first row of the form, its list of ticks, what has the focus until that is written, "Add library".
 ROW, FORM, TICKS, WAITS = 5401, 6011, 5460, 5461
 ADD = ROW + VISIBLE
+TO_FORM = "form"  # what lm.settings.way says from OK on what leads to the form until the form has the focus
 
 
 def sound_values(by, values):
@@ -78,7 +79,7 @@ def from_settings(digits, on, state=None):
     """The state that the settings of the skin mean: the four digits of library_order and those of SWITCHES that are on. What they know nothing of stays as it is
     in `state`."""
     state = state or sound({})
-    places = iter("shows" if name == "series" else name for name in order.read(digits))
+    places = iter(order.read(digits))
     out = {JOINED: "no_menu_libraries" not in on, "favourites": "menu_favourites" not in on, "live_tv": "no_menu_live_tv" in on}
     return sound({**state, "order": [next(places) if entry in KINDS else entry for entry in state["order"]],
                   "hidden": [*(name for name, flag in HIDES.items() if flag in on), *(name for name in state["hidden"] if name not in HIDES)],
@@ -86,7 +87,8 @@ def from_settings(digits, on, state=None):
 
 
 def to_settings(state):
-    """(the four digits, those of SWITCHES that are on), the way back: an older version reads them, and many conditions of the skin still do."""
+    """(the four digits, those of SWITCHES that are on), the way back: an older version reads them. This one reads those of the side menu on the page
+    Manage libraries, and the rest only until the helper has written the strings for the first time."""
     hidden, out = state["hidden"], state["no_menu"]
     return order.written(state["order"]), {*(flag for name, flag in HIDES.items() if name in hidden), *(["no_menu_libraries"] if JOINED not in out else []),
                                            *(["menu_favourites"] if "favourites" not in out else []), *(["no_menu_live_tv"] if "live_tv" in out else [])}
@@ -186,10 +188,10 @@ def set_in_menu(entry, state, inside):
     return noted(entry, state, "no_menu", not inside)
 
 
-def add(kind, by, value, state):
-    """In the free slot, which is the last of "own" then. Without one, or with a value that cannot be, the state stays as it is."""
+def add(kind, by, values, state):
+    """In the free slot, which is the last of "own" then. Without one, or with no value that can be, the state stays as it is."""
     slot = free_slot(state)
-    return sound({**state, "own": {**state["own"], slot: {"kind": kind, "by": by, "values": [value]}}}) if slot else state
+    return sound({**state, "own": {**state["own"], slot: {"kind": kind, "by": by, "values": values}}}) if slot else state
 
 
 def changed(slot, state, **new):
@@ -260,9 +262,10 @@ def places_of(prefix, count, entries, state):
 
 
 def printed(state, folders):
-    """The strings of the skin that say all this, with an empty text for what is not there."""
+    """The strings of the skin that say all this, with an empty text for what is not there. lib_videos: the first visible library of films or shows."""
     own = state["own"]
     return {**places_of("entry", ENTRIES, menu(state), state), **places_of("lib", VISIBLE, visible(state), state),
+            "lib_videos": next((name for name in visible(state) if kind(name, state) in WITH_RULES), ""),
             **{f"kind_{slot}": kind(slot, state) for slot in SLOTS}, **{f"by_{slot}": own[slot]["by"] if slot in own else "" for slot in SLOTS}, **{f"name_{slot}": name_of(slot, state) if slot in own else "" for slot in SLOTS},
             **{f"rule_{name}": in_address(category_paths.as_xsp(rules(name, state, folders))) if kind(name, state) else ""
                for name in (*WITH_RULES, *SLOTS)}}

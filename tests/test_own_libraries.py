@@ -100,6 +100,13 @@ def test_only_shows_of_visible_libraries_offer_an_episode(hidden, left, half_way
     assert left or not [method for method, _ in kodi.asked if method != "VideoLibrary.GetMovies"], "nobody is asked about shows when none can be seen"
 
 
+@pytest.mark.parametrize("state", [with_own(), with_own(("movies", "tags", ["Kids"])), libraries.set_hidden("movies", with_own(("movies", "tags", ["Kids"])), True)], ids=["alone", "beside", "only"])
+def test_a_film_that_was_not_begun_is_not_offered(state):
+    kodi = FakeKodi([film(1, "/films/", "Kids"), {**film(2, "/films/", "Kids"), "resume": NEW}], shows=SHOWS, episodes=EPISODES)
+    assert [row["dbid"] for row in continue_watching.collect(kodi.call, state, {}) if row["dbtype"] == "movie"] == [1]
+    assert "VideoLibrary.GetTVShows" not in [method for method, _ in kodi.asked], "every show can be seen"
+
+
 def test_continue_watching_asks_once_which_shows_can_be_seen():
     kodi = FakeKodi(shows=SHOWS, episodes=EPISODES)
     many = with_own(*(("shows", "tags", [f"tag {number}"]) for number in range(7)), ("shows", "tags", ["Anime"]))
