@@ -485,6 +485,7 @@
 				<label>$PARAM[label]</label>
 				<enable>false</enable>
 				<visible>$EXP[lm_menu_icons] + Control.HasFocus($PARAM[id])</visible>
+				<include content="LM_PageBack"/>
 				<repeat tag="('onup','ondown','onleft','onright')">
 				<[[tag]]>noop</[[tag]]>
 				</repeat>
