@@ -79,22 +79,27 @@ class Walk:
         """The text with what Kodi fills in."""
         text = re.sub(r"\$VAR\[(\w+)\]", lambda found: self.variable(found[1]), text)
         text = re.sub(rf"\$(?:ESC)?INFO\[{HOME}\]", lambda found: self.properties.get(found[1], ""), text)
+        text = re.sub(r"\$(?:ESC)?INFO\[(Skin\.String\(\w+\))(?:,([^\],]*))?(?:,([^\],]*))?\]", self.skin_string, text)
         return text.replace("$INFO[System.CurrentControlID]", self.at)
 
+    def skin_string(self, found):
+        """With what stands before and after it, which Kodi leaves out without a text."""
+        said = self.properties.get(found[1], "")
+        return f"{found[2] or ''}{said}{found[3] or ''}" if said else ""
+
+    def label(self, name):
+        """What a property of Home or a string of the skin says, None for anything else."""
+        if found := re.fullmatch(HOME, name):
+            return self.properties.get(found[1], "")
+        return self.properties.get(name, "") if re.fullmatch(r"Skin\.String\(\w+\)", name) else None
+
     def fact(self, fact):
-        if found := re.fullmatch(rf"String\.IsEmpty\({HOME}\)", fact):
-            return not self.properties.get(found[1])
-        if found := re.fullmatch(rf"String\.(IsEqual|Contains)\({HOME},{HOME}\)", fact):
-            one, other = self.properties.get(found[2], ""), self.properties.get(found[3], "")
-            return one == other if found[1] == "IsEqual" else other in one
-        if found := re.fullmatch(rf"String\.IsEqual\({HOME},(.*)\)", fact):
-            return self.properties.get(found[1], "") == found[2]
-        if found := re.fullmatch(r"String\.IsEmpty\((Skin\.String\(\w+\))\)", fact):
-            return not self.properties.get(found[1])
-        if found := re.fullmatch(rf"String\.IsEqual\((Skin\.String\(\w+\)),{HOME}\)", fact):
-            return self.properties.get(found[1], "") == self.properties.get(found[2], "")
-        if found := re.fullmatch(r"String\.IsEqual\((Skin\.String\(\w+\)),(.*)\)", fact):
-            return self.properties.get(found[1], "") == found[2]
+        if (found := re.fullmatch(r"String\.IsEmpty\((.*)\)", fact)) and (said := self.label(found[1])) is not None:
+            return not said
+        if (found := re.fullmatch(rf"String\.(IsEqual|Contains|StartsWith)\(({HOME}|Skin\.String\(\w+\)),(.*)\)", fact)):
+            one, other = self.label(found[2]), self.label(found[4])
+            other = found[4] if other is None else other
+            return fact in self.facts or (one == other if found[1] == "IsEqual" else other in one if found[1] == "Contains" else one.startswith(other))
         if found := re.fullmatch(r"Control\.HasFocus\((-?\d+)\)", fact):
             return self.at == found[1] and int(found[1]) > 0  # Kodi cuts the upper bits off the number, so a negative one never fits
         if found := re.fullmatch(r"String\.IsEqual\(System\.CurrentControlID,(-?\d+)\)", fact):

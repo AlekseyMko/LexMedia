@@ -4,7 +4,7 @@ from lexmedia.library import LIBRARIES as VIDEOS
 
 from ..layout import CAPTIONS, FOCUS_ROOM, MINI_HEIGHT
 from .settings import ROUND, ROUND_GAP, actions_xml, round_arrow
-from .shared import MENU_LIBRARIES, Button, Chip, Head, menu_libraries, order_when, orders
+from .shared import CHIP_PLACES, Button, Chip, Head, always
 
 SHELF_HEADER = 32
 SHELF_HEADER_GAP = 6
@@ -18,9 +18,8 @@ def shelf_height(card_height):
     return SHELF_GAP + SHELF_HEADER + SHELF_HEADER_GAP + card_height + CAPTIONS + FOCUS_ROOM
 
 
-CHIPS = {name: 111 + place for place, name in enumerate(MENU_LIBRARIES)}
 CHIP_ROW, REFRESH, MORE = 110, 116, 117
-ANY_CHIP = " | ".join(f"!Skin.HasSetting(hide_{name})" for name in CHIPS)
+ANY_CHIP = f"!String.IsEmpty(Skin.String({CHIP_PLACES[0][1]}))"  # the places have no gaps
 HEADER = "$VAR[LM_HomeHeader]"  # what of the header can take the focus
 PLACES = {102 + at: usual for at, usual in enumerate(home_places.USUAL)}
 FILES = 141
@@ -95,20 +94,13 @@ def home_ways():
 REMEMBERED = f"SetProperty(lm.home.row,{CHIP_ROW},home)"
 
 
-def home_chip(name):
-    """A chip of the header of Home. Music and Radio are told that they were opened from here, a video library is shown in its window."""
-    _, icon, string, click, video = MENU_LIBRARIES[name]
-    first, then = (click, "ActivateWindow(1140)") if video else ("ClearProperty(lm.from,home)", click)
-    return Chip(CHIPS[name], "link", f"$LOCALIZE[{string}]", first, f"lexmedia/icons/{icon}.png", f"!Skin.HasSetting(hide_{name})",
-                then=then, focus=REMEMBERED)
-
-
 # As Home of a profile opens for the first time Kodi gives the focus to a row that still loads, and the row notes that. The focus waits in the header
 # instead, see lm_first_focus, and what the row noted goes when it comes there, with what the profile before has left.
 FIRST_WAIT = tuple(("$EXP[lm_home_first]", action)
                    for action in ("ClearProperty(lm.row,home)", "ClearProperty(lm.home.row,home)", "ClearProperty(lm.home.moved,home)", "SetProperty(lm.home.opened,1,home)"))
 HEADS = {"home": Head(group=CHIP_ROW, default=0, below=f"SetFocus($VAR[LM_HomeBelow_{CHIP_ROW}])", leave="SetProperty(lm.home.way,down,home)", remember_bar=f"$EXP[lm_HomeBelow_{CHIP_ROW}_to_bar]", waits=FIRST_WAIT,
-                      sets=tuple((order_when(digits), tuple(home_chip(name) for name, *_ in menu_libraries(digits))) for digits in orders()),
+                      sets=always(*(Chip(number, "link", f"$VAR[LM_NameOf_{place}]", "noop", f"$INFO[Skin.String({place}_icon),lexmedia/icons/,.png]", f"!String.IsEmpty(Skin.String({place}))",
+                                         focus=REMEMBERED, library=place) for number, place in CHIP_PLACES)),
                       buttons=(Button(REFRESH, "Refresh", "LexMedia(refresh,all)", focus=REMEMBERED, busy="Library.IsScanningVideo"),
                                Button(MORE, "MoreVert", "SetProperty(lm.sheet,home,home)", "ActivateWindow(1142)", focus=REMEMBERED)),
                       pill_focus=REMEMBERED)}

@@ -1130,7 +1130,12 @@ def leave():
 
 def page_done(_=""):
     """The last page of a destination was closed by Back: the destination has nothing left to come back to."""
-    put(f"pages.{page_owner()}", "")
+    page_forget(page_owner())
+
+
+def page_forget(owner):
+    with PAGE_LOCK:
+        keep(owner, "")
 
 
 def page_owner():
@@ -1141,19 +1146,27 @@ def page_owner():
 def keep_pages(value):
     """The pile of pages is the shown one and, for the destination it belongs to, kept for when that destination is picked again."""
     put("pages", value)
-    put(f"pages.{page_owner()}", value)
+    keep(page_owner(), value)
+
+
+def keep(owner, value):
+    """The destinations with pages are named in lm.pages.kept: a place of the side menu knows its destination only by a string of the skin, and Kodi cannot ask for a
+    property by a name that a string says."""
+    others = [name for name in place("pages.kept").split() if name != owner]
+    put(f"pages.{owner}", value)
+    put("pages.kept", " ".join([*others, owner] if value else others))
 
 
 def page_restore(owner=""):
     """A destination picked again shows the page it was left on, with the pile under it."""
     kept = place(f"pages.{owner}")
     pages = json.loads(kept) if kept else []
+    if owner not in ("home", "search"):
+        xbmc.executebuiltin(f"Skin.SetString(library,{owner})", True)
     if not pages:
         xbmc.executebuiltin("ActivateWindow(Home)" if owner == "home" else f"ActivateWindow({SEARCH})" if owner == "search" else f"ActivateWindow({LIBRARY})")
         return
     put("from", owner if owner in ("home", "search") else "library")
-    if owner in library.LIBRARIES:
-        xbmc.executebuiltin(f"Skin.SetString(library,{owner})", True)
     with PAGE_LOCK:
         put("pages", kept)
         asked = ask_page()
@@ -2854,7 +2867,7 @@ def season_focus(chip):
     season_card(chip)
 
 
-COMMANDS = {"context_ok": context_ok, "season_card": season_card, "season_focus": season_focus, "season_step": season_step, "ok": ok, "episode_ok": episode_ok, "episode_hold": episode_hold, "play_page": play_page, "opened": opened, "page_done": page_done, "page_restore": page_restore, "genre": genre, "genres": genres, "sort": sort, "order": order, "filters": filters,
+COMMANDS = {"context_ok": context_ok, "season_card": season_card, "season_focus": season_focus, "season_step": season_step, "ok": ok, "episode_ok": episode_ok, "episode_hold": episode_hold, "play_page": play_page, "opened": opened, "page_done": page_done, "page_forget": page_forget, "page_restore": page_restore, "genre": genre, "genres": genres, "sort": sort, "order": order, "filters": filters,
             "shuffle": shuffle, "open": open_page, "person": lambda name, role="": open_page("person", name, role), "back": back, "describe_again": describe_again,
             "play": play, "menu": menu_command, "episode_menu": episode_menu, "watched": watched, "lines": two_lines, "instead": instead, "info": info, "library": open_library, "library_refresh": lambda _="": video_scan.scan(current_library()), "switch_library": switch_library,
             "find": find, "music_names": build_names, "only": only, "result": result, "clear": clear, "tree": show_tree, "tree_ok": tree_ok, "tree_play": tree_play, "grouping": grouping, "library_view": library_view,

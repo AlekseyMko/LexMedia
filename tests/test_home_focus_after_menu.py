@@ -15,7 +15,7 @@ NOT_LISTED = "String.IsEmpty(Window(home).Property(lm.continue.listed))"
 NO_ALBUMS = "String.IsEmpty(Window(home).Property(lm.albums))"
 ALBUMS_KNOWN = "String.IsEqual(Window(home).Property(lm.albums.listed),1)"
 RADIO = "PVR.HasRadioChannels"
-ALL_HIDDEN = tuple(f"Skin.HasSetting(hide_{name})" for name in ("cartoons", "movies", "music", "radio", "series"))
+ALL_HIDDEN = ("String.IsEmpty(Skin.String(lib_1))", *(f"Skin.HasSetting(hide_{name})" for name in ("cartoons", "movies", "music", "radio", "series")))
 MENU = "String.IsEqual(Window(home).Property(lm.menu),open)"
 
 

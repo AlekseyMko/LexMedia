@@ -11,7 +11,7 @@ from kodi_walk import Walk
 from test_kodi_skin_next_episode import window
 from test_ready_signal import built_timers
 
-from lexmedia import library, library_folders
+from lexmedia import libraries, library, library_folders
 from lexmedia.calls import BETWEEN_FILLED
 
 PLACES = (102, 103, 104, 105, 106)
@@ -68,7 +68,9 @@ class Home(Walk):
         return self
 
     def hides(self, *names):
-        self.facts = {fact for fact in self.facts if "hide_" not in fact} | {f"Skin.HasSetting(hide_{'series' if name == 'shows' else name})" for name in names}
+        flags = {libraries.HIDES[name] for name in names}
+        self.facts = {fact for fact in self.facts if "hide_" not in fact} | {f"Skin.HasSetting({flag})" for flag in flags}
+        self.properties.update({f"Skin.String({name})": text for name, text in libraries.printed(libraries.from_settings("", flags), {}).items()})
         return self
 
     def drawn_rows(self):
@@ -189,7 +191,7 @@ def test_up_and_down_go_from_every_row_to_the_next_one_that_is_there(home, layou
                 way.append(int(page.at))
             assert way == [*(there or [141]), last]
             back = [int(page.key("onup").at) for _ in there or [141]]
-            assert back == [*reversed(there[:-1]), 111]
+            assert back == [*reversed(there[:-1]), 151]
 
 
 @pytest.mark.parametrize("layout", LAYOUTS)
@@ -319,10 +321,11 @@ def test_home_that_opens_without_the_row_it_was_left_on_gives_the_focus_to_what_
     assert page.looks() == place
 
 
-@pytest.mark.parametrize("hidden, chip", [((), "112"), (("movies",), "111"), (AS_EVER, "116")])
-def test_home_that_was_left_on_a_library_of_the_header_has_the_focus_there_when_that_library_is_hidden(home, hidden, chip):
+@pytest.mark.parametrize("hidden, chip", [((), "155"), (("shows",), "151"), (AS_EVER, "116")])
+def test_home_that_was_left_on_the_last_library_of_the_header_has_the_focus_there_when_a_library_is_hidden(home, hidden, chip):
+    """The places have no gaps, so only the last one goes."""
     page = home(hidden=hidden, **{"lm.home.row": "110", "lm.home.opened": "1"})
-    page.at = "" if hidden else "112"
+    page.at = "" if hidden else "155"
     page.run([(way.get("condition"), way.text) for way in page.root.findall("onload")])
     assert page.at == chip
 
@@ -347,7 +350,7 @@ def test_home_that_opens_for_the_first_time_keeps_the_focus_in_the_header_until_
     assert page.looks() == "", "Home was not left on any row"
 
 
-@pytest.mark.parametrize("at", ["112", "116", "102", "9001"])
+@pytest.mark.parametrize("at", ["152", "116", "102", "9001"])
 def test_a_viewer_who_has_moved_or_opened_the_menu_keeps_the_focus(home, at):
     page = home(there=(101, 102), hidden=("cartoons",) if at == "116" else ("movies",)).comes_back_to(103)
     page.at = at

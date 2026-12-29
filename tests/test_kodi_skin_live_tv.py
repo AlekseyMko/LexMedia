@@ -203,8 +203,7 @@ def test_empty_tv_actions_share_the_page_center_and_hide_the_menu_entry(skin_bui
     clicks = [action.text for action in ET.parse(folder / "Includes_LexMedia_Library.xml").find("include[@name='LM_IconChip']").iter("onclick")]
     assert [passed[click[7:-1]] for click in clicks] == ["$PARAM[click]", "$PARAM[then]"]
     assert (addons["label"], addons["click"]) == ("$LOCALIZE[31182]", "NotifyAll(script.lexmedia,live_tv_addons)")
-    assert (hide["label"], hide["click"], hide["then"]) == ("$LOCALIZE[31184]", "Skin.SetBool(no_menu_live_tv)", "ReplaceWindow(Home)")
-    assert ET.parse(folder / "Includes_LexMedia_Livetv.xml").findtext("expression[@name='lm_menu_live_tv']") == "!Skin.HasSetting(no_menu_live_tv)"
+    assert (hide["label"], hide["click"], hide["then"]) == ("$LOCALIZE[31184]", "NotifyAll(script.lexmedia,out_of_menu|live_tv)", "ReplaceWindow(Home)")
 
 
 def test_without_any_pvr_add_on_the_start_on_live_tv_opens_home_at_once(skin_built):
@@ -213,26 +212,12 @@ def test_without_any_pvr_add_on_the_start_on_live_tv_opens_home_at_once(skin_bui
     assert loads["!String.IsEqual(System.StartupWindow,10700) | System.HasPVRAddon"] == "ReplaceWindow($INFO[System.StartupWindow])"
 
 
-def test_the_side_menu_entry_opens_live_tv_and_can_be_hidden():
-    text = (ROOT / "src/areas/shared/includes.xml").read_text()
-    block = text.split('<param name="id">9004</param>')[1].split("</include>")[0]
-    assert "<param name=\"visible\">$EXP[lm_menu_live_tv]</param>" in block
-    assert "<param name=\"click\">LexMedia(live_tv)</param>" in block and ">LiveTv<" in block
-    assert "radio" not in block.lower()
-    section = text.split('<expression name="lm_section_9004">')[1].split("</expression>")[0]
-    assert "tvchannels" in section and "tvguide" in section and "radiochannels" not in section
-    search = text.split('<param name="id">9005</param>')[1].split("</include>")[0]
-    assert '<param name="u1if">$EXP[lm_menu_live_tv]</param>' in search and '<param name="up">9003</param>' in search
-    libraries = text.split('<param name="id">9003</param>')[1].split("</include>")[0]
-    assert '<param name="downif">$EXP[lm_menu_live_tv]</param>' in libraries and '<param name="down">9005</param>' in libraries
-
-
 def test_live_tv_is_on_by_default_and_can_be_hidden_with_the_other_side_menu_settings():
     rows = {row["id"]: row for row in settings.page_rows("manage_libraries")}
     row = rows["menu_live_tv"]
     assert row["section"] == rows["menu_libraries"]["section"]
     assert row["state"] == "!Skin.HasSetting(no_menu_live_tv)"
-    assert row["click"] == "Skin.ToggleSetting(no_menu_live_tv)"
+    assert row["click"] == "LexMedia(in_menu,live_tv)"
     assert row["title"]["en"] == "Live TV (beta)" and row["title"]["de"] == "Live-TV (Beta)"
 
 

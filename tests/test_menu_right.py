@@ -4,9 +4,10 @@ import xml.etree.ElementTree as ET
 import pytest
 from test_kodi_skin_next_episode import window
 
+from builder.areas.shared import MENU_PLACES
 from builder.check import FOCUSABLE
 
-ENTRIES = {"9001", "9002", "9003", "9004", "9005", "9006", "9007", "9008", "9009", "9010", "9021", "9022", "9023", "9024", "9025"}
+ENTRIES = {"9001", "9002", "9006", "9009", "9010", *(str(number) for number, _ in MENU_PLACES)}
 
 
 @pytest.fixture(scope="module")

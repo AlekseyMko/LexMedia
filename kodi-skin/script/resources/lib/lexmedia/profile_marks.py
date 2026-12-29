@@ -13,7 +13,7 @@ ROWS = {"genre": ("name", "colour", "thumb"), "plist": ("name", "subtitle", "fil
         "tree": ("name", "depth", "folder", "open", "loading", "thumb", "wide", "second", "facts", "watched", "turn", "stamp"),
         "mtree": ("name", "depth", "folder", "open", "loading", "thumb", "second", "facts", "turn", "stamp"),
         "r": ("name", "facts", "head", "first", "plot", "shape", "icon", "where", "kind", "ident", "thumb", "count", "digits", "seen", "played", "page")}
-NAMES = (*(f"{kind}.{name}" for kind in ("chosen", "where", "filters", "held", "pages") for name in library.LIBRARIES), "filters.loaded", "pages", "pages.home", "pages.search",
+NAMES = (*(f"{kind}.{name}" for kind in ("chosen", "where", "filters", "held", "pages") for name in library.LIBRARIES), "filters.loaded", "pages", "pages.home", "pages.search", "pages.kept",
          "albums", "albums.listed", "continue", "continue.listed", "genre.library", "plist.count", "tree.library", "tree.count", "tab.owner",
          "two.density", "two.rail", "two.wide", "folder.name", "folder.source", "folder.at", "folder.page", "folder.shown", "p.id", "season", "season.of", "season.at",
          *(f"season.{at}.name" for at in range(SEASONS)),

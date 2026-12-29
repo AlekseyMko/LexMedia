@@ -27,8 +27,9 @@ def dp(control, name):
 @pytest.mark.parametrize("code", languages.CODES)
 def test_the_entries_of_the_side_menu_are_not_cut(skin_built, code):
     includes = ET.parse(skin_built / "xml/Includes_LexMedia_Shared.xml").getroot()
-    entries = {number for item in includes.iter("include") if item.get("content") == "LM_MenuItem"
-               for number in re.findall(r"\$LOCALIZE\[(31\d+)\]", item.findtext("param[@name='label']"))}
+    names = [one.text for variable in includes.findall("variable") if variable.get("name").startswith("LM_NameOf_entry_") for one in variable.findall("value")]
+    entries = {number for text in [*names, *(item.findtext("param[@name='label']") for item in includes.iter("include") if item.get("content") == "LM_MenuItem")]
+               for number in re.findall(r"\$LOCALIZE\[(31\d+)\]", text)}
     assert {"31940", "31941", "31942", "31944", "31951", "31956"} <= entries
     labels = [label for label in includes.find("include[@name='LM_MenuItem']").iter("control") if label.findtext("label") == "$PARAM[label]"]
     assert len(labels) == 2
