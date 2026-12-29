@@ -7,6 +7,7 @@ import xml.etree.ElementTree as ET
 from types import SimpleNamespace
 
 import pytest
+from fake_kodi_library import FakeKodi, as_asked
 from lexmedia import backdrops
 from test_helper_python_3_8 import Properties
 from test_home_refresh import home, music_area  # noqa: F401
@@ -221,16 +222,23 @@ def test_the_first_cards_of_the_rows_are_baked_first(oven, monkeypatch):
 
 
 @pytest.mark.parametrize("stored, first", [
-    ({}, [3, 2, 1, "show"]), ({"home_place_1": "shows", "home_place_5": "cartoons"}, ["show", 2, 1, 3]), ({"home_place_1": "movies_cartoons", "home_place_2": "none"}, [2, 1, 3, "show"]),
-    ({"home_place_1": "none", "home_place_2": "podcasts"}, ["show"])])
+    ({}, [3, 5, 2, "show"]), ({"home_place_1": "shows", "home_place_5": "cartoons"}, ["show", 5, 2, 3]), ({"home_place_1": "movies_cartoons", "home_place_2": "none"}, [5, 3, 2, "show"]),
+    ({"home_place_1": "none", "home_place_2": "podcasts"}, ["show"]), ({"home_place_1": "own1", "home_place_2": "none"}, [4, "show"]), ({"home_place_1": "movies_own2", "home_place_2": "none"}, [5, 2, "show"])])
 def test_the_pictures_of_the_rows_come_in_the_order_of_the_places(home, monkeypatch, stored, first):  # noqa: F811
-    held = {"movies": [2, 1], "cartoons": [3], "shows": ["show"]}
-    area = home.area
+    """A row begins with its newest titles, and own2 is hidden."""
+    films = [{"movieid": 1, "tag": ["Late"]}, {"movieid": 2, "tag": []}, {"movieid": 3, "tag": ["Cartoons"]}, {"movieid": 4, "tag": ["Kids"]}, {"movieid": 5, "tag": []}]
+    area, libraries = home.area, home.area.libraries
+    state = libraries.add("movies", "tags", "Late", libraries.add("movies", "tags", "Kids", libraries.sound({})))
+    monkeypatch.setattr(area.library_list, "load", lambda: libraries.set_hidden("own2", state, True))
     monkeypatch.setattr(area.xbmc, "getInfoLabel", lambda asked: stored.get(asked[len("Skin.String("):-1], ""))
     monkeypatch.setattr(area.library_folders, "load", lambda: {})
     monkeypatch.setattr(area, "row_fields", lambda *_: [])
-    monkeypatch.setattr(area.library, "question", lambda name, *_, **__: (name, {}, "tvshows" if name == "shows" else "movies"))
-    monkeypatch.setattr(area.kodi, "call", lambda name, asked: {"tvshows" if name == "shows" else "movies": [{"tvshowid" if name == "shows" else "movieid": one} for one in held[name]]})
+
+    def call(method, asked):
+        assert asked["sort"] == {"method": "dateadded", "order": "descending"} and asked["limits"]["end"] == area.continue_watching.LIMIT
+        rule = {"filter": as_asked(asked["filter"])} if "filter" in asked else {}
+        return FakeKodi(films[::-1], [{"tvshowid": "show"}]).call(method, {**rule, "properties": []})
+    monkeypatch.setattr(area.kodi, "call", call)
     assert area.first_videos() == [f"{'tvshow' if one == 'show' else 'movie'}-{one}" for one in first]
 
 

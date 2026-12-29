@@ -146,3 +146,11 @@ class FakeKodi:
 
     def call_each(self, method, many):
         return [self.call(method, params) for params in many]
+
+
+def as_asked(rule):
+    """A rule with a list of one value as this library takes it."""
+    if "field" in rule:
+        value, = rule["value"] if isinstance(rule["value"], list) else [rule["value"]]
+        return {**rule, "value": value}
+    return {how: [as_asked(part) for part in parts] for how, parts in rule.items()}

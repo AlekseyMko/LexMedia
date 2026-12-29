@@ -3,7 +3,7 @@ import re
 import xml.etree.ElementTree as ET
 
 import pytest
-from test_home_focus_after_menu import ALBUMS_KNOWN, ALL_HIDDEN, CONTINUE_EMPTY, HOME, NEVER_LEFT, NO_ALBUMS, NOT_LISTED, RADIO, WAITS_FOR_NOTHING, filled, holds, lands, left_on, loading, value
+from test_home_focus_after_menu import ALBUMS_KNOWN, ALL_HIDDEN, CONTINUE_EMPTY, HOME, NEVER_LEFT, NO_ALBUMS, NOT_LISTED, RADIO, WAITS_FOR_NOTHING, filled, holds, lands, left_on, loading, rows, value
 from test_ready_signal import built_timers, pending_condition, source_timers
 
 EMPTY = (CONTINUE_EMPTY, NO_ALBUMS, ALBUMS_KNOWN)
@@ -272,7 +272,7 @@ def test_the_focus_of_home_goes_from_a_row_that_has_gone_to_what_is_left(skin_bu
     pytest.param([CONTINUE_EMPTY, NO_ALBUMS, filled(103)], "103", id="films have come"),
     pytest.param([CONTINUE_EMPTY, NO_ALBUMS, filled(103), loading(105)], "103", id="without radio Kodi never looks for the stations"),
     pytest.param([CONTINUE_EMPTY, NO_ALBUMS, filled(103), loading(105), "PVR.HasRadioChannels"], None, id="the stations still come"),
-    pytest.param([CONTINUE_EMPTY, NO_ALBUMS, filled(103), loading(102), "Skin.HasSetting(hide_cartoons)"], "103", id="nor for a hidden library"),
+    pytest.param([CONTINUE_EMPTY, NO_ALBUMS, filled(103), loading(102), *rows("", "movies", "music", "radio", "shows")], "103", id="nor for a hidden library"),
 ])
 def test_the_focus_leaves_the_button_with_it(skin_built, true, place):
     timer = built_timers(skin_built)["lm_home_focus"]

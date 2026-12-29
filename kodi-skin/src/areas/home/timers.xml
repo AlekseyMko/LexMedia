@@ -8,11 +8,11 @@
 	</timer>
 	<timer>
 		<name>lm_home_fill</name>
-		<description>Kodi refreshes only a list that has items. An empty row asks again, by another address, when its library holds other titles than before. The timer stops at once, so that it can start for the next row. Under a dialog Kodi looks for the row in the dialog</description>
+		<description>Kodi refreshes only a list that has items. An empty row asks again, by another address, when its libraries hold other titles than before. The timer stops at once, so that it can start for the next row. Under a dialog Kodi looks for the row in the dialog</description>
 		<start>Window.IsActive(home) + !System.HasActiveModalDialog + [ [[any_row(PLACES, '$EXP[lm_fill_%s]')]] ]</start>
 		<stop>true</stop>
 		<repeat row="PLACES">
-		<onstart condition="$EXP[lm_fill_[[row]]]">SetProperty(lm.asked.[[row]],$VAR[LM_HomeHeld],home)</onstart>
+		<onstart condition="$EXP[lm_fill_[[row]]]">SetProperty(lm.asked.[[row]],$INFO[Window(home).Property(lm.held.[[row]])],home)</onstart>
 		</repeat>
 	</timer>
 	<timer>

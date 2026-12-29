@@ -2,12 +2,12 @@
 <includes>
 	<variable name="LM_Backdrop">
 		<repeat row="PLACES">
-		<value condition="String.IsEqual(Window(home).Property(lm.row),[[row]]) + [[stands(row, 'music')]] + !String.IsEmpty(Window(home).Property(lm.baked.albums))">special://profile/addon_data/script.lexmedia/backdrops/albums/$INFO[Container([[row]]).ListItem.Property(dbid)].[[BACKDROP_VERSION]].png</value>
+		<value condition="String.IsEqual(Window(home).Property(lm.row),[[row]]) + [[of_kind(row, 'music')]] +!String.IsEmpty(Window(home).Property(lm.baked.albums))">special://profile/addon_data/script.lexmedia/backdrops/albums/$INFO[Container([[row]]).ListItem.Property(dbid)].[[BACKDROP_VERSION]].png</value>
 		</repeat>
 		<value condition="String.IsEmpty(Window(home).Property(lm.baked))"></value>
 		<value condition="String.IsEmpty(Window(home).Property(lm.row)) | String.IsEqual(Window(home).Property(lm.row),101)">special://profile/addon_data/script.lexmedia/backdrops/$INFO[Container(101).ListItem.Property(dbtype)]-$INFO[Container(101).ListItem.Property(dbid)].[[BACKDROP_VERSION]].png</value>
 		<repeat row="PLACES">
-		<value condition="String.IsEqual(Window(home).Property(lm.row),[[row]]) + [[stands(row, *VIDEOS)]]">special://profile/addon_data/script.lexmedia/backdrops/$INFO[Container([[row]]).ListItem.DBTYPE]-$INFO[Container([[row]]).ListItem.DBID].[[BACKDROP_VERSION]].png</value>
+		<value condition="String.IsEqual(Window(home).Property(lm.row),[[row]]) + [[of_kind(row, 'movies', 'shows')]]">special://profile/addon_data/script.lexmedia/backdrops/$INFO[Container([[row]]).ListItem.DBTYPE]-$INFO[Container([[row]]).ListItem.DBID].[[BACKDROP_VERSION]].png</value>
 		</repeat>
 	</variable>
 	<variable name="LM_HomeBack">
@@ -23,27 +23,25 @@
 		<value>[[REFRESH]]</value>
 	</variable>
 	<repeat row="PLACES">
-	<expression name="lm_shown_[[row]]">[[any_shown(row, USUAL)]]</expression>
+	<expression name="lm_shown_[[row]]">[[shows_libraries(row)]]</expression>
 	<expression name="lm_there_[[row]]">[[place_is_there(row)]]</expression>
 	<expression name="lm_fill_[[row]]">[[fills(row)]]</expression>
+	<variable name="LM_RowTitle_[[row]]">
+		<description>A built-in library is named here, so the title follows the language. row_*_title has the names of the own ones when these name the section.</description>
+		<value condition="String.IsEqual([[row_string(row, 'library')]],movies)">$LOCALIZE[31954]</value>
+		<value condition="String.IsEqual([[row_string(row, 'library')]],shows)">$LOCALIZE[31955]</value>
+		<value condition="String.IsEmpty([[row_string(row, 'title')]])">$LOCALIZE[31953]</value>
+		<value condition="String.IsEqual([[row_string(row, 'library')]],cartoons)">$LOCALIZE[31951]$INFO[[[row_string(row, 'title')]],$COMMA ]</value>
+		<value>$INFO[[[row_string(row, 'title')]]]</value>
+	</variable>
+	<variable name="LM_RowPath_[[row]]">
+		<repeat when,titles="(of_kind(row, 'movies'),'movies'),('true','tvshows')">
+		<value condition="[[when]] + String.IsEmpty([[row_string(row, 'rule')]])">videodb://[[titles]]/titles/?</value>
+		<value condition="[[when]]">videodb://[[titles]]/titles/?xsp={"rules":{"and":[$INFO[[[row_string(row, 'rule')]]]]},"type":"[[titles]]"}</value>
+		</repeat>
+	</variable>
 	</repeat>
 	<expression name="lm_home_row_back">[[any_row(PLACES, 'String.IsEqual(Window(home).Property(lm.home.row),%s) + Integer.IsGreater(Container(%s).NumItems,0) + $EXP[lm_shown_%s]')]]</expression>
-	<variable name="LM_HomeHeld">
-		<value>[[''.join('$INFO[Window(home).Property(lm.held.%s)]' % name for name in VIDEOS)]]</value>
-	</variable>
-	<variable name="LM_JoinedTitle">
-		<value condition="Skin.HasSetting(hide_movies)">$LOCALIZE[31953]</value>
-		<value>$LOCALIZE[31954]</value>
-	</variable>
-	<variable name="LM_JoinedLibrary">
-		<value condition="Skin.HasSetting(hide_movies)">cartoons</value>
-		<value>movies</value>
-	</variable>
-	<variable name="LM_JoinedPath">
-		<value condition="Skin.HasSetting(hide_movies)">$VAR[LM_MoviePath_cartoons]</value>
-		<value condition="Skin.HasSetting(hide_cartoons)">$VAR[LM_MoviePath_movies]</value>
-		<value>videodb://movies/titles/?xsp={"rules":{"or":[$VAR[LM_Scope_movies],$VAR[LM_Scope_cartoons]]},"type":"movies"}</value>
-	</variable>
 	<!-- Kodi scrolls just far enough: a row reached with Down stands at the lower edge, under the player bar, and one reached with Up at the upper edge. -->
 	<expression name="lm_home_from_above">String.IsEqual(Window(home).Property(lm.home.way),down)</expression>
 	<expression name="lm_home_empty">[[part_is_there(FILES)]]</expression>
@@ -248,16 +246,15 @@
 	</repeat>
 	</repeat>
 
-	<repeat word,kind,given="SHELVES">
-	<include name="LM_Shelf_[[word]]">
-		<description>What a place of Home loads when its string says [[word]]. fill: when the row is empty and asks again.</description>
+	<repeat kinds,shape,given="SHELVES">
+	<include name="LM_Shelf_[[kinds[0] ]]">
+		<description>What a place of Home loads for libraries of the kind [[' or '.join(kinds)]]. title, path and all are asked for only by posters. fill: when the row is empty and asks again.</description>
 		<definition>
 			<repeat d="1..5">
-			<include content="LM_Row_[[kind]]_[[d]]" condition="$EXP[lm_density_[[d]]]">
-				<repeat name="'group','id','up','down','to_bar'">
+			<include content="LM_Row_[[shape]]_[[d]]" condition="$EXP[lm_density_[[d]]]">
+				<repeat name="'group','id','up','down','to_bar','flag'">
 				<param name="[[name]]">$PARAM[[[name]]]</param>
 				</repeat>
-				<param name="flag">[[[one_shown(word)]]]</param>
 				<repeat name,value="given">
 				<param name="[[name]]">[[value]]</param>
 				</repeat>

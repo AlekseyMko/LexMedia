@@ -7,7 +7,7 @@ from threading import Lock
 import xbmc
 import xbmcvfs
 
-from . import kodi, libraries, library_folders
+from . import home_places, kodi, libraries, library_folders
 from .profile_files import file_contents, replace_contents
 from .text import as_json, quoted
 
@@ -53,13 +53,31 @@ def in_step():
     return state
 
 
-def strings():
-    return libraries.printed(in_step(), library_folders.load())
+def strings(label):
+    """label: what gives the text of a string of the skin, for the sections of Home are kept there."""
+    state, folders = in_step(), library_folders.load()
+    return {**libraries.printed(state, folders), **home_places.printed(state, folders, label)}
+
+
+def home_is_old():
+    """Home is on screen with other kinds of rows than the strings say."""
+    return xbmc.getCondVisibility("Window.IsActive(home)") and home_places.is_old(kodi.home().getProperty("lm.home.kinds"), xbmc.getInfoLabel)
+
+
+def show_on_home(changed):
+    """Rows of another kind come only as Home is opened, and Kodi opens no window under a dialog: the end of the side sheet publishes again then. All others change with
+    the strings, and what they hold is counted anew."""
+    if home_is_old():
+        if not xbmc.getCondVisibility("System.HasActiveModalDialog"):
+            kodi.home().setProperty("lm.home.anew", "1")  # the same page with other rows does not fade in
+            kodi.call("GUI.ActivateWindow", {"window": "home"})
+    elif changed and xbmc.getCondVisibility("Window.IsActive(home)"):
+        xbmc.executebuiltin("NotifyAll(script.lexmedia,refresh|list)")
 
 
 def publish(_=""):
     with ONE_AT_A_TIME:
-        said = strings()
+        said = strings(xbmc.getInfoLabel)
         if xbmc.getSkinDir() != SKIN:
             return
         told = [f"Skin.SetString({name},{quoted(text)})" if text else f"Skin.Reset({name})"
@@ -68,3 +86,4 @@ def publish(_=""):
             xbmc.executebuiltin(command)
         if told:
             kodi.run(told[-1])
+    show_on_home(told)

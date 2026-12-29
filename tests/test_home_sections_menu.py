@@ -16,7 +16,7 @@ THREE = ("movies_cartoons", "shows", "music", "none", "none")
 AS_EVER = ("cartoons", "movies", "music", "radio", "shows")
 LAST, ONLY = "На главной должен остаться хотя бы один раздел", "Единственная в разделе"
 ANEW = {"method": "GUI.ActivateWindow", "params": {"window": "home"}}
-FIRST, ADD, LIBRARY = 801, 806, 831
+FIRST, ADD, LIBRARY = 801, 809, 831
 
 
 def moves(name):
@@ -24,14 +24,18 @@ def moves(name):
 
 
 class Kodi:
-    """Kodi with the strings of the skin, the libraries that are hidden, the sheet and the focus."""
+    """Kodi with the strings of the skin, the libraries that are hidden, the sheet and the focus. told: what was stored of the sections. counted: how often the titles of
+    the libraries were counted anew. own: (kind, tag) of the libraries of the viewer."""
 
-    def __init__(self, stored=(), hidden=(), stations=True, language="Russian"):
+    def __init__(self, stored=(), hidden=(), stations=True, language="Russian", own=()):
         self.strings = {f"home_place_{place}": word for place, word in enumerate(stored, 1)}
-        self.hidden, self.stations, self.language = set(hidden), stations, language
-        self.properties, self.told, self.asked, self.log = {"lm.sheet": "home"}, [], [], []
+        self.hidden, self.stations, self.language, self.own = set(hidden), stations, language, own
+        self.properties, self.told, self.asked, self.log, self.counted = {"lm.sheet": "home"}, [], [], [], 0
         self.focus, self.sheet, self.window = 793, True, "home"
         self.meanwhile = []  # what comes while the helper waits, one for each look
+
+    def opens_home(self):
+        self.properties["lm.home.kinds"] = "-".join(self.strings.get(f"row_{place}_kind", "") for place in range(1, 9))
 
     def waits(self, _):
         if self.meanwhile:
@@ -39,15 +43,8 @@ class Kodi:
         return False
 
     def holds(self, condition):
-        known = {"PVR.HasRadioChannels": self.stations, "Window.IsVisible(1142) | Window.IsVisible(1152)": self.sheet, "Window.IsActive(home)": self.window == "home"}
-        if condition in known:
-            return known[condition]
-        return all(self.holds(part) if part in known else self.not_hidden(part) for part in condition.split(" + "))
-
-    def not_hidden(self, part):
-        flag = re.fullmatch(r"!Skin\.HasSetting\((\w+)\)", part)[1]
-        assert flag in HIDE.values()
-        return flag not in {HIDE[name] for name in self.hidden}
+        known = {"PVR.HasRadioChannels": self.stations, "Window.IsVisible(1142) | Window.IsVisible(1152)": self.sheet, "System.HasActiveModalDialog": self.sheet, "Window.IsActive(home)": self.window == "home"}
+        return known[condition] if condition in known else re.fullmatch(r"Skin\.HasSetting\((\w+)\)", condition)[1] in {HIDE[name] for name in self.hidden}
 
     def builtin(self, action, *wait):
         assert not wait
@@ -61,22 +58,29 @@ class Kodi:
         elif name == "Dialog.Close":
             assert first == "1142"
             self.sheet = False
+        elif name == "NotifyAll":
+            assert inside == "script.lexmedia,refresh|list"
+            self.counted += 1
+        elif name == "Skin.Reset":
+            assert not first.startswith("home_place_")
+            self.strings.pop(first, None)
         else:
             assert name == "Skin.SetString"
-            self.strings[first] = rest
-            self.told.append((first, rest))
+            self.strings[first] = rest[1:-1] if rest.startswith('"') else rest
+            self.told += [(first, rest)] if first.startswith("home_place_") else []
 
     def json_rpc(self, text):
         call = json.loads(text)
         self.asked.append({"method": call["method"], "params": call["params"]})
         assert not self.sheet, "Kodi opens no window under a dialog"
+        self.opens_home()
         return json.dumps({"id": 1, "result": "OK"})
 
     def lines(self, kind, *fields):
         """What the rows of a level show: (name, second line, tick)"""
         found = []
-        for at in range(5):
-            row = {field: self.properties.get(f"lm.{kind}.{at}.{field}", "") for field in ("name", "label", "detail", "on")}
+        for at in range(13):
+            row ={field: self.properties.get(f"lm.{kind}.{at}.{field}", "") for field in ("name", "label", "detail", "on")}
             if row["name"]:
                 assert row["label"] == ("" if row["detail"] else row["name"])
                 found.append((row["name"], row["detail"], row["on"]) if kind == "section" else (row["name"], row["detail"]))
@@ -91,7 +95,11 @@ class Kodi:
         self.run("sections_done")
 
     def stored(self):
-        return tuple(self.strings.get(f"home_place_{place}", "") for place in range(1, 6))
+        """What the places say, without those at the end that hold nothing."""
+        said = [self.strings.get(f"home_place_{place}", "") for place in range(1, 9)]
+        while said and said[-1] in ("", "none"):
+            said.pop()
+        return tuple(said)
 
 
 @pytest.fixture
@@ -109,8 +117,16 @@ def opened(monkeypatch, tmp_path):
         engine.executeJSONRPC, engine.executebuiltin, engine.getCondVisibility = made.json_rpc, made.builtin, made.holds
         engine.getInfoLabel = lambda name: made.strings.get(re.fullmatch(r"Skin\.String\((\w+)\)", name)[1], "")
         engine.getLocalizedString, engine.getLanguage = WORDS.__getitem__, lambda _: made.language
-        engine.Monitor = lambda: Mock(waitForAbort=made.waits)
-        from lexmedia import main
+        engine.Monitor, engine.getSkinDir = lambda: Mock(waitForAbort=made.waits), lambda: "skin.lexmedia"
+        from lexmedia import libraries, library_list, main
+        state = libraries.from_settings("", {HIDE[name] for name in made.hidden & {*HIDE}})
+        for kind, tag in made.own:
+            state = libraries.add(kind, "tags", tag, state)
+        library_list.save(libraries.sound({**state, "hidden": [*made.hidden]}))
+        made.strings.update({f"kind_{slot}": one["kind"] for slot, one in state["own"].items()})
+        library_list.publish()
+        made.opens_home()
+        made.counted, made.told[:] = 0, []
         made.run = lambda *arguments: main.run([str(one) for one in arguments])
         made.profile = tmp_path
         if enter:
@@ -251,30 +267,38 @@ def test_the_menu_closes_without_a_change_and_kodi_hears_nothing(opened):
     kodi.run("sections_move", 1, -1)
     kodi.meanwhile = [lambda: pytest.fail("there is nothing to wait for")]
     kodi.run("sections_done")
-    assert kodi.told == kodi.asked == [] and kodi.stored() == ("",) * 5
+    assert kodi.told == kodi.asked == [] and kodi.stored() == () and kodi.counted == 0
 
 
-def test_a_change_is_stored_once_in_all_five_strings_and_home_is_loaded_anew(opened):
+def test_a_change_is_stored_once_in_all_strings_and_home_is_loaded_anew(opened):
     kodi = opened()
     kodi.run("sections_open", 1)
     kodi.run("sections_press", 1)
     kodi.close()
-    assert kodi.told == [(f"home_place_{place}", word) for place, word in enumerate(("none", "movies_cartoons", "music", "radio", "shows"), 1)]
+    assert kodi.told == [(f"home_place_{place}", word) for place, word in enumerate(("none", "movies_cartoons", "music", "radio", "shows", "none", "none", "none"), 1)]
     assert kodi.asked == [ANEW] and kodi.properties["lm.home.anew"] == "1"
     kodi.sheet = True
     kodi.run("sections")
     kodi.close()
-    assert len(kodi.told) == 5 and kodi.asked == [ANEW], "nothing has changed since"
+    assert len(kodi.told) == 8 and kodi.asked == [ANEW], "nothing has changed since"
 
 
 def test_a_menu_that_is_open_again_puts_the_new_home_off_until_it_closes(opened):
     kodi = opened()
-    kodi.run("sections_move", 0, 1)
+    kodi.run("sections_move", 1, 1)
     kodi.run("sections_done")
-    assert kodi.stored()[:2] == ("movies", "cartoons") and kodi.asked == []
+    assert kodi.stored()[:3] == ("cartoons", "music", "movies") and kodi.asked == []
     kodi.run("sections")
     kodi.close()
-    assert kodi.asked == [ANEW]
+    assert kodi.asked == [ANEW] and kodi.properties["lm.home.anew"] == "1"
+
+
+def test_posters_take_the_place_of_posters_without_another_load_of_home(opened):
+    kodi = opened()
+    kodi.run("sections_move", 0, 1)
+    kodi.close()
+    assert kodi.stored()[:2] == ("movies", "cartoons") and kodi.asked == [] and "lm.home.anew" not in kodi.properties
+    assert (kodi.strings["row_1_library"], kodi.strings["row_2_library"], kodi.counted) == ("movies", "cartoons", 1)
 
 
 def test_sections_opened_again_at_once_come_at_once_with_what_was_changed(opened):
@@ -292,7 +316,7 @@ def test_sections_opened_again_at_once_come_at_once_with_what_was_changed(opened
     assert [name for name, _ in kodi.lines("sections")][:2] == ["Фильмы", "Мультфильмы"]
     kodi.run("sections_move", 1, 1)
     kodi.close()
-    assert kodi.stored()[:3] == ("movies", "music", "cartoons") and len(kodi.told) == 5 and kodi.asked == [ANEW]
+    assert kodi.stored()[:3] == ("movies", "music", "cartoons") and len(kodi.told) == 8 and kodi.asked == [ANEW]
 
 
 def test_another_window_is_left_alone_for_home_loads_itself_when_it_opens(opened):
@@ -318,8 +342,43 @@ def test_broken_strings_are_mended_only_with_a_change(opened):
     kodi.run("sections")
     kodi.run("sections_move", 0, 1)
     kodi.close()
-    assert kodi.stored() == ("music", "none", "shows", "radio", "none")
+    assert kodi.stored() == ("music", "none", "shows", "radio")
 
+
+KIDS, HORROR, ANIME = ("movies", "Дети"), ("movies", "Ужасы"), ("shows", "Аниме")
+
+
+def test_own_libraries_stand_in_the_menu_by_their_names(opened):
+    kodi = opened(("movies_cartoons", "shows", "own1", "music"), own=(KIDS, HORROR, ANIME))
+    assert kodi.lines("sections") == [("Фильмы", "Фильмы, Мультфильмы"), ("Сериалы", ""), ("Дети", ""), ("Музыка", "")]
+    kodi.run("sections_open", 2)
+    assert (kodi.properties["lm.section.title"], kodi.focus) == ("Раздел «Дети»", LIBRARY + 2)
+    assert kodi.lines("section") == [("Фильмы", moves("Фильмы"), ""), ("Мультфильмы", moves("Фильмы"), ""), ("Дети", ONLY, "1"), ("Ужасы", "", "")]
+    kodi.run("sections_press", 3)
+    assert kodi.properties["lm.section.title"] == "Раздел «Дети, Ужасы»"
+    kodi.run("sections_back")
+    kodi.run("sections_new")
+    assert [name for name, *_ in kodi.lines("section")] == ["Мультфильмы", "Фильмы", "Дети", "Ужасы", "Радио", "Аниме"]
+    kodi.run("sections_press", 5)
+    kodi.close()
+    assert kodi.stored() == ("movies_cartoons", "shows", "own1_own2", "music", "own3") and kodi.asked == [ANEW]
+    assert (kodi.strings["row_3_title"], kodi.strings["row_5_title"], kodi.strings["row_5_kind"]) == ("Дети, Ужасы", "Аниме", "shows")
+
+
+def test_with_every_place_taken_nothing_can_be_added(opened):
+    kodi = opened((*AS_EVER, "own1", "own2"), own=(KIDS, HORROR, ANIME))
+    kodi.run("sections_new")
+    assert kodi.lines("section") == [("Аниме", "", "")]
+    kodi.run("sections_press", 0)
+    assert len(kodi.lines("sections")) == 8 and kodi.focus == FIRST + 7 and kodi.properties["lm.sections.add"] == ""
+    kodi.close()
+    assert kodi.stored() == (*AS_EVER, "own1", "own2", "own3")
+
+
+def test_every_library_there_can_be_has_a_row_on_the_page_of_a_new_section(opened):
+    kodi = opened(("none",) * 5, own=[KIDS] * 8)
+    kodi.run("sections_new")
+    assert len(kodi.lines("section")) == 13
 
 def test_english_words(opened):
     kodi = opened(THREE, language="English (UK)")

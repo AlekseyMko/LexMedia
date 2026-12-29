@@ -11,8 +11,9 @@ from home_properties import written_by, written_in
 
 HELPER = Path(__file__).resolve().parents[1] / "kodi-skin/script/resources/lib/lexmedia"
 LIBRARIES = ("movies", "cartoons", "shows")
+OWN, ROWS_OF_HOME = tuple(f"own{number}" for number in range(1, 9)), tuple(map(str, range(102, 110)))
 # what a name with a changing part stands for
-FAMILIES = {**{f"{kind}.*": LIBRARIES for kind in ("chosen", "where", "filters", "held")}, "pages.*": (*LIBRARIES, "home", "search"), "left.*": ("music", "radio"),
+FAMILIES = {**{f"{kind}.*": LIBRARIES for kind in ("chosen", "where", "filters")}, "held.*": (*LIBRARIES, *OWN, *ROWS_OF_HOME), "pages.*": (*LIBRARIES, "home", "search"), "left.*": ("music", "radio"),
             "page.q*": ("1", "2", "3", "4"), "two.*": ("rail", "wide"), "folders.*": ("movies", "cartoons", "series", "music", "radio")}
 
 OF_NO_PROFILE = (
@@ -20,7 +21,7 @@ OF_NO_PROFILE = (
     "chapter", "chapter.name", "chapter.path", "film.away", "film.path", "film.runs", "film.seen", "fit", "near_end.path", "next_ahead.path", "parking", "starting",
     "prompt", "prompt.*", "queue.at", "queue.last", "queue.open", "queue.place", "queue.tail", "sleep.minutes", "sleep.token", "sleep.until",
     # where the focus is or was, what is open, and which way leads back
-    "albums.seen", "at", "bar.in", "before.bar", "from", "hold", "home.anew", "home.moved", "home.opened", "home.pick", "home.row", "home.way", "library.menu", "lettered", "lyrics", "lyrics.open",
+    "albums.seen", "at", "bar.in", "before.bar", "from", "hold", "home.anew", "home.kinds", "home.moved", "home.opened", "home.pick", "home.row", "home.way", "library.menu", "lettered", "lyrics", "lyrics.open",
     "manager.list", "menu", "menu.button", "menu.from", "menu.last", "menu.last.in", "music.files", "music.tab.chosen", "music.turned", "np.queue", "panel", "panel.back", "panel.row",
     "result.at", "return", "row", "search.focus", "settings.*", "kodi.at.*", "kodi.category", "sheet", "sheet.settling",
     # what the service or a call is doing now
@@ -65,7 +66,7 @@ def written(skin_built):
 @pytest.fixture(scope="module")
 def marks():
     """Read as they are written: to import them would need Kodi. The chips of the seasons go by their names, all of them."""
-    space = {"library": SimpleNamespace(LIBRARIES=LIBRARIES)}
+    space = {"library": SimpleNamespace(LIBRARIES=LIBRARIES), "libraries": SimpleNamespace(SLOTS=OWN), "home_places": SimpleNamespace(ROW_NUMBERS=ROWS_OF_HOME)}
     for node in ast.parse((HELPER / "profile_marks.py").read_text(encoding="utf-8")).body:
         if isinstance(node, ast.Assign):
             exec(compile(ast.Module([node], []), "profile_marks", "exec"), space)

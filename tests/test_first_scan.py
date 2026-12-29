@@ -5,16 +5,17 @@ from types import SimpleNamespace
 
 import pytest
 from builder.areas.library import FILLED_LISTS, ROWS_OF
-from fake_kodi_library import FakeKodi
+from fake_kodi_library import FakeKodi, as_asked
 from test_helper_python_3_8 import Properties
-from test_home_focus_after_menu import filled, holds, loading
+from test_home_focus_after_menu import filled, holds, loading, rows
 from test_home_refresh import home, music_area  # noqa: F401
 from test_kodi_skin_next_episode import window
 from test_ready_signal import built_timers
 
 HOME, LIBRARY = "Window.IsActive(home)", "Window.IsActive(1140)"
 FILMS, SHOWS = "String.IsEmpty(Skin.String(library))", "String.IsEqual(Skin.String(library),shows)"
-ROWS = {102: "cartoons", 103: "movies", 106: "shows"}
+HOME_ROWS = {row: str(row) for row in range(102, 110)}  # a row of Home has a mark of its own for all its libraries
+ROWS = {row: HOME_ROWS[row] for row in (102, 103, 106)}  # the posters, as they stand while nothing is stored
 LISTS = {50: "movies", **{row: library for library, rows in ROWS_OF.items() for row in rows}}
 
 
@@ -25,7 +26,8 @@ def held(home, monkeypatch):  # noqa: F811
 
     def call(method, params):
         films = [{"movieid": number, "tag": tags} for number, tags in enumerate(state.films)]
-        return FakeKodi(films, [{"tvshowid": number} for number in range(state.shows)]).call(method, {**params, "properties": []})
+        asked = {"filter": as_asked(params["filter"])} if "filter" in params else {}
+        return FakeKodi(films, [{"tvshowid": number} for number in range(state.shows)]).call(method, {**params, **asked, "properties": []})
 
     def clock():
         state.clock += 1
@@ -34,12 +36,15 @@ def held(home, monkeypatch):  # noqa: F811
     monkeypatch.setattr(home.area.kodi, "home", lambda: props)
     monkeypatch.setattr(home.area.kodi, "call", call)
     monkeypatch.setattr(home.area.time, "time", clock)
+    monkeypatch.setattr(home.area.library_list, "load", lambda: state.list)
+    monkeypatch.setattr(home.area.xbmc, "getInfoLabel", lambda name: state.strings.get(name, ""))
+    state.list, state.strings = None, {}
 
-    def told(what="scanned"):
+    def told(what="scanned", names=("movies", "cartoons", "shows")):
         home.area.refresh(what)
-        return {name: props.get(f"lm.held.{name}", "") for name in ("movies", "cartoons", "shows")}
+        return {name: props.get(f"lm.held.{name}", "") for name in names}
 
-    state.told = told
+    state.told, state.libraries = told, home.area.libraries
     return state
 
 
@@ -68,6 +73,21 @@ def test_the_same_number_of_titles_after_an_empty_library_is_told_again(held):
     assert held.told()["movies"] not in ("", first)
 
 
+def test_an_own_library_and_every_row_of_home_tell_their_titles_too(held):
+    kids = held.libraries.add("movies", "tags", "Kids", held.libraries.sound({}))
+    held.list, held.films, held.shows = kids, [["Kids"], ["Cartoons"], ["Cartoons"]], 1
+    held.strings = {"Skin.String(home_place_1)": "movies_cartoons_own1", "Skin.String(home_place_2)": "none"}
+    names = ("movies", "cartoons", "own1", "shows", "own2", *range(102, 110))
+    said = held.told(names=names)
+    assert not said["movies"] and [said[name].partition("-")[0] for name in ("cartoons", "own1", "shows")] == ["2", "1", "1"]
+    assert said[102] == said["cartoons"] + said["own1"] and said[106] == said["shows"] and not any(said[row] for row in (103, 104, 105, 107, 108, 109))
+    held.list = held.libraries.set_hidden("own1", kids, True)
+    assert held.told(names=names)[102] == said["cartoons"], "the row shows no hidden library"
+    held.list = held.libraries.sound({})
+    after = held.told(names=names)
+    assert not after["own1"] and after["movies"] and after[102] == after["movies"] + said["cartoons"]
+
+
 def asked(skin_built, name, *true):
     """The lists that the timer asks Kodi for anew."""
     timer = built_timers(skin_built)[name]
@@ -81,13 +101,12 @@ def nothing_held(library):
 
 
 def told_before(ident, library):
-    """A row of Home, which can hold two libraries, asks with the marks of all."""
-    return f"String.{'Contains' if ident in ROWS else 'IsEqual'}(Window(home).Property(lm.asked.{ident}),Window(home).Property(lm.held.{library}))"
+    return f"String.IsEqual(Window(home).Property(lm.asked.{ident}),Window(home).Property(lm.held.{library}))"
 
 
-@pytest.mark.parametrize("timer, window, lists", [("lm_home_fill", HOME, ROWS), ("lm_library_fill", LIBRARY, LISTS)])
+@pytest.mark.parametrize("timer, window, lists", [("lm_home_fill", HOME, HOME_ROWS), ("lm_library_fill", LIBRARY, LISTS)])
 def test_only_an_empty_list_of_a_library_with_titles_is_asked_for_and_only_once(skin_built, timer, window, lists):
-    nothing = [nothing_held(library) for library in ("movies", "cartoons", "shows")]
+    nothing = [nothing_held(library) for library in lists.values()]
     assert asked(skin_built, timer, window, FILMS) == set(lists)
     assert asked(skin_built, timer, window, FILMS, *nothing) == set()
     assert asked(skin_built, timer, FILMS) == set(), "another window"
@@ -115,7 +134,7 @@ def test_the_list_of_a_library_follows_the_library_on_the_screen(skin_built):
 @pytest.mark.parametrize("name, lists", [("Home.xml", ROWS), ("Custom_1140_LexMediaLibrary.xml", {number: name for number, name in LISTS.items() if number != 50})])
 def test_a_row_that_is_asked_for_has_another_address_and_is_there_to_take_the_answer(skin_built, name, lists):
     """Kodi never fills a list in a hidden group."""
-    found = window(skin_built, name, lambda condition: "home_place" not in condition or holds(condition))
+    found = window(skin_built, name, lambda condition: "Skin.String(row_" not in condition or holds(condition))
     for ident, library in lists.items():
         group = found.find(f".//control[@id='{ident + 5000}']")
         path, visible = group.findtext(f"control[@id='{ident}']/content"), group.findtext("visible")
@@ -170,4 +189,4 @@ def test_a_row_that_comes_takes_no_focus_from_elsewhere(row_timer):
 
 def test_a_row_without_a_library_never_comes(row_timer):
     stations = (HOME, IN_THE_ROWS, ROW_THERE[105][0])
-    assert row_timer(105, stations, (*stations, "PVR.HasRadioChannels", "Skin.HasSetting(hide_radio)")) == [False, False]
+    assert row_timer(105, stations, (*stations, "PVR.HasRadioChannels", *rows("movies", "movies", "music", "", "shows"))) == [False, False]
