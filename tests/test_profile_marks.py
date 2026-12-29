@@ -10,7 +10,7 @@ import pytest
 from home_properties import written_by, written_in
 
 HELPER = Path(__file__).resolve().parents[1] / "kodi-skin/script/resources/lib/lexmedia"
-LIBRARIES = ("movies", "cartoons", "shows")
+LIBRARIES = ("movies", "cartoons", "shows", *(f"own{number}" for number in range(1, 9)))
 # what a name with a changing part stands for
 FAMILIES = {**{f"{kind}.*": LIBRARIES for kind in ("chosen", "where", "filters", "held")}, "pages.*": (*LIBRARIES, "home", "search"), "left.*": ("music", "radio"),
             "page.q*": ("1", "2", "3", "4"), "two.*": ("rail", "wide"), "folders.*": ("movies", "cartoons", "series", "music", "radio")}
@@ -41,8 +41,8 @@ WRITTEN_BEFORE_IT_IS_SHOWN = (
     "p.cast", "p.count", "p.critics", "p.empty", "p.fact*", "p.failed", "p.fanart", "p.file", "p.info", "p.key", "p.kind", "p.loaded", "p.loading", "p.name", "p.part", "p.picture",
     "p.play", "p.plot", "p.plot.*", "p.poster", "p.retry", "p.role", "p.row", "p.score", "p.set", "p.set.name", "p.shows", "p.similar", "p.sound", "p.started", "p.titles", "p.trailer",
     "p.under", "p.watched", "p.words",
-    # they count only beside a name that profile_marks forgets: last, station.open, radio.station, page.path
-    "last.*", "station.name", "radio.blur", "page.asked",
+    # they count only beside a name that profile_marks forgets: season, last, station.open, radio.station, page.path
+    "season.scope", "last.*", "station.name","radio.blur", "page.asked",
     # the settings of Kodi and of the profile, read as their page opens; what the page before said can stand there for a moment
     "absent.*", "clock.*", "kodi.[*].[*]", "kodi.level", "synced",
 )

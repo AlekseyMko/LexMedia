@@ -4,6 +4,7 @@ import sys
 from types import ModuleType, SimpleNamespace
 
 import pytest
+from fake_kodi_library import libraries_are
 from test_kodi_skin_queue_edits import music_area  # noqa: F401
 
 VIDEO, MUSIC = "Library.IsScanningVideo", "Library.IsScanningMusic"
@@ -40,6 +41,7 @@ def home(music_area, monkeypatch):  # noqa: F811
     monkeypatch.setattr(area.xbmc, "Monitor", lambda: SimpleNamespace(abortRequested=lambda: False, waitForAbort=lambda _=0: False), raising=False)
     monkeypatch.setattr(area.xbmc, "getSkinDir", lambda: state.skin, raising=False)
     monkeypatch.setattr(music.library_folders, "selected", lambda name: state.roots)
+    libraries_are(monkeypatch, area)
     monkeypatch.setattr(area.backdrops, "bake", lambda *_: (0, 0, []))
     monkeypatch.setattr(area, "show_row", lambda name, rows: state.log.append(f"row {name}"))
     monkeypatch.setattr(music, "newest", lambda limit: [])

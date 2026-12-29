@@ -12,6 +12,7 @@ from pathlib import Path
 from types import ModuleType, SimpleNamespace
 
 import pytest
+from fake_kodi_library import libraries_are
 from test_ready_signal import built_timers
 
 SKIN = Path(__file__).resolve().parents[1] / "kodi-skin"
@@ -1410,8 +1411,8 @@ PILES = {"nothing": [], "the show": [SHOW], "an episode over the show": [SHOW, O
 def library(kodi, monkeypatch):
     """The page of a show with S1 E1 seen: by itself it lands on S1 E2, the first unseen one."""
     area = kodi.module("area_library")
-    monkeypatch.setattr(area.library_folders, "load", lambda: {})
-    monkeypatch.setattr(area, "describe_title", lambda *_: None)
+    libraries_are(monkeypatch, area)
+    monkeypatch.setattr(area, "describe_title",lambda *_: None)
     monkeypatch.setattr(area, "describe_similar", lambda *_: None)
     kodi.episodes = [{**episode(1, 1), "playcount": 1}, episode(1, 2), episode(1, 3), episode(2, 1), episode(2, 2)]
     return area

@@ -5,7 +5,8 @@ from types import ModuleType, SimpleNamespace
 
 import pytest
 
-from lexmedia import continue_watching, library, playlists
+from fake_kodi_library import libraries_are
+from lexmedia import library, playlists
 from test_kodi_skin_queue_edits import music_area
 
 
@@ -14,20 +15,13 @@ def area(monkeypatch):
     for name in ("xbmc", "xbmcgui", "xbmcvfs"):
         monkeypatch.setitem(sys.modules, name, ModuleType(name))
     module = importlib.import_module("lexmedia.area_library")
-    monkeypatch.setattr(module.library_folders, "load", lambda: {})
+    libraries_are(monkeypatch, module)
     return module
-
-
-def test_cartoon_classification_uses_only_the_tag():
-    assert library.movie_library({"file": "/media/Cartoons/untagged.mkv"}) == "movies"
-    assert library.movie_library({"file": "smb://nas/share/film.mkv", "tag": ["CARTOONS", "Favourite"]}) == "cartoons"
-    item = {"movieid": 12, "title": "Film", "file": "/films/film.mkv", "tag": ["Cartoons"]}
-    assert continue_watching.library_of(continue_watching.entry("movie", item)) == "cartoons"
 
 
 def test_cartoon_partition_and_other_filters_are_combined():
     for name, operator in (("movies", "isnot"), ("cartoons", "is")):
-        method, params, key = library.question(name, ["file"], {"year": ["2020"]})
+        method, params, key = library.question(name, ["file"], library.libraries.sound({}), {}, {"year": ["2020"]})
         assert method == "VideoLibrary.GetMovies" and key == "movies"
         assert params["filter"] == {"and": [{"field": "tag", "operator": operator, "value": "Cartoons"},
                                              {"field": "year", "operator": "is", "value": ["2020"]}]}

@@ -10,6 +10,7 @@ import pytest
 SCRIPT = Path(__file__).resolve().parents[1] / "kodi-skin/script"
 sys.path.insert(0, str(SCRIPT / "resources/lib"))
 
+from fake_kodi_library import libraries_are  # noqa: E402
 from lexmedia import edit, library  # noqa: E402
 
 
@@ -65,7 +66,7 @@ def test_a_show_page_counts_only_the_episodes_of_the_chosen_folders(areas, monke
     monkeypatch.setattr(areas.library.kodi, "home", lambda: home)
     monkeypatch.setattr(areas.library.kodi, "call", lambda method, params: answers.get(method, {}))
     monkeypatch.setattr(areas.library.kodi, "spoken", lambda: "en")
-    monkeypatch.setattr(areas.library.library_folders, "load", lambda: {"shows": ["/shows/"]})
+    libraries_are(monkeypatch, areas.library, {"shows": ["/shows/"]})
     monkeypatch.setattr(areas.library.library, "scoped_episodes", lambda *args, **more: episodes)
     monkeypatch.setattr(areas.library, "fetch", lambda *args: {"title": "Show", "episode": 9, "watchedepisodes": 9})
     monkeypatch.setattr(areas.library, "describe_title", lambda item, *_: described.append(item))
@@ -161,7 +162,7 @@ def test_one_colour_of_the_custom_theme_changes_alone(areas, monkeypatch):
 
 def test_the_filter_panel_offers_values_and_the_pages_without_values(areas, monkeypatch):
     monkeypatch.setattr(areas.filters.kodi, "spoken", lambda: "en")
-    monkeypatch.setattr(areas.filters.library_folders, "load", lambda: {})
+    libraries_are(monkeypatch, areas.filters)
     monkeypatch.setattr(areas.filters.library, "items", lambda *args: [{"genre": ["Drama"]}])
     sheet = areas.filters.Sheet()
     sheet.start("movies", {})

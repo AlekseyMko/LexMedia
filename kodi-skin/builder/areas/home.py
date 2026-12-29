@@ -1,6 +1,5 @@
 """The shelves of the home screen."""
 from lexmedia import backdrops, home_places
-from lexmedia.library import LIBRARIES as VIDEOS
 
 from ..layout import CAPTIONS, FOCUS_ROOM, MINI_HEIGHT
 from .settings import ROUND, ROUND_GAP, actions_xml, round_arrow
@@ -19,6 +18,7 @@ def shelf_height(card_height):
 
 
 CHIPS = {name: 111 + place for place, name in enumerate(MENU_LIBRARIES)}
+VIDEOS = ("movies", "cartoons", "shows")
 CHIP_ROW, REFRESH, MORE = 110, 116, 117
 ANY_CHIP = " | ".join(f"!Skin.HasSetting(hide_{name})" for name in CHIPS)
 HEADER = "$VAR[LM_HomeHeader]"  # what of the header can take the focus

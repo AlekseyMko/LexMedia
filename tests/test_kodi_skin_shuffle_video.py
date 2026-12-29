@@ -4,6 +4,7 @@ from pathlib import Path
 from types import ModuleType, SimpleNamespace
 
 import pytest
+from fake_kodi_library import libraries_are
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "kodi-skin/script/resources/lib"))
 
@@ -14,7 +15,7 @@ def area(monkeypatch):
         monkeypatch.setitem(sys.modules, name, ModuleType(name))
     sys.modules["xbmcgui"].WindowXMLDialog = object
     area = importlib.import_module("lexmedia.area_library")
-    monkeypatch.setattr(area.library_folders, "load", lambda: {})
+    libraries_are(monkeypatch, area)
     monkeypatch.setattr(area, "put", lambda *args: None)
     monkeypatch.setattr(area.kodi, "spoken", lambda: "en")
     monkeypatch.setattr(area, "nothing_to_play", lambda: None)
@@ -97,7 +98,7 @@ def test_single_matching_show_only_requests_its_episodes(area, monkeypatch):
 def test_show_shuffle_uses_configured_folders_without_panel_filters(area, monkeypatch):
     monkeypatch.setattr(area, "current_library", lambda: "shows")
     monkeypatch.setattr(area, "chosen_filters", lambda name: {})
-    monkeypatch.setattr(area.library_folders, "load", lambda: {"shows": ["/selected"]})
+    libraries_are(monkeypatch, area, {"shows": ["/selected"]})
     calls = []
 
     def call(method, params):
@@ -117,7 +118,7 @@ def test_show_shuffle_uses_configured_folders_without_panel_filters(area, monkey
 
 
 def test_show_and_season_actions_stay_inside_selected_episode_paths(area, monkeypatch):
-    monkeypatch.setattr(area.library_folders, "load", lambda: {"shows": ["/selected"]})
+    libraries_are(monkeypatch, area, {"shows": ["/selected"]})
     episodes = [{"file": "/selected/pilot.mkv", "season": 1, "episode": 1},
                 {"file": "/other/leak.mkv", "season": 1, "episode": 2}]
     monkeypatch.setattr(area.kodi, "call", lambda method, params: {"episodes": episodes})

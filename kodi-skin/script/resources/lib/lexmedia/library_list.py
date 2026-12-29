@@ -44,6 +44,11 @@ def settings():
     return said.get("library_order") or "", [name for name in libraries.SWITCHES if said.get(name) == "true"]
 
 
+def now():
+    """(the list, the folders chosen for the built-in libraries), what the rules are made of. One task of the helper asks once."""
+    return load() or libraries.from_settings(*settings()), library_folders.load()
+
+
 def in_step():
     """The list as the settings page has it by now, which writes the settings of the skin only."""
     found = load()

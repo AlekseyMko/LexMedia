@@ -8,7 +8,7 @@ from types import ModuleType, SimpleNamespace
 
 import pytest
 
-from fake_kodi_library import FakeKodi, SCOPE
+from fake_kodi_library import FakeKodi, SCOPE, libraries_are
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "kodi-skin"))
 
@@ -112,8 +112,8 @@ def area(monkeypatch, tmp_path):
     for name in ("xbmc", "xbmcgui", "xbmcvfs"):
         monkeypatch.setitem(sys.modules, name, ModuleType(name))
     module = importlib.import_module("lexmedia.area_library")
-    monkeypatch.setattr(module.library_folders, "load", lambda: {})
     hidden = set()
+    libraries_are(monkeypatch, module, hidden=hidden)
     props, calls, builtins = {}, [], []
     field = ["cat"]
     cast = lambda name: [{"name": f"Cat {name}", "thumbnail": ""}, {"name": "Cat Shared", "thumbnail": ""}]

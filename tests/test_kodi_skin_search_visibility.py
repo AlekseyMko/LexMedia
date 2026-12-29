@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from fake_kodi_library import song
+from fake_kodi_library import libraries_are, song
 
 LIB = Path(__file__).resolve().parents[1] / "kodi-skin/script/resources/lib"
 sys.path.insert(0, str(LIB))
@@ -78,7 +78,7 @@ def test_hide_cartoons_does_not_hide_movies(area):
 def test_search_uses_configured_categories_and_invalidates_cached_results(area, monkeypatch):
     module = area.module
     selections = {"movies": ["/media/films"], "cartoons": ["/media/cartoons"]}
-    monkeypatch.setattr(module.library_folders, "load", lambda: selections)
+    libraries_are(monkeypatch, module, selections, hidden=area.hidden)
     area.hidden.update({"hide_music", "hide_radio", "hide_series"})
     original_key = module.search_key("cat")
     found = module.found_for("cat")
@@ -93,7 +93,7 @@ def test_search_uses_configured_categories_and_invalidates_cached_results(area, 
 def test_series_folder_view_uses_episodes_of_selected_shows(area, monkeypatch):
     module = area.module
     selections = {"shows": ["/selected"]}
-    monkeypatch.setattr(module.library_folders, "load", lambda: selections)
+    libraries_are(monkeypatch, module, selections)
 
     def call(method, params):
         if method == "VideoLibrary.GetTVShows":
@@ -111,8 +111,8 @@ def test_series_folder_view_uses_episodes_of_selected_shows(area, monkeypatch):
 def test_search_uses_episodes_from_selected_shows(area, monkeypatch):
     module = area.module
     selections = {"shows": ["/selected"]}
-    monkeypatch.setattr(module.library_folders, "load", lambda: selections)
-    area.hidden.update({"hide_movies", "hide_cartoons", "hide_music", "hide_radio"})
+    libraries_are(monkeypatch, module, selections, hidden=area.hidden)
+    area.hidden.update({"hide_movies","hide_cartoons", "hide_music", "hide_radio"})
 
     def call(method, params):
         if method == "VideoLibrary.GetTVShows":
@@ -130,7 +130,7 @@ def test_search_uses_episodes_from_selected_shows(area, monkeypatch):
 
 def test_genres_are_read_from_selected_library_folders(area, monkeypatch):
     module = area.module
-    monkeypatch.setattr(module.library_folders, "load", lambda: {"movies": ["/selected"]})
+    libraries_are(monkeypatch, module, {"movies": ["/selected"]})
     monkeypatch.setattr(module, "current_library", lambda: "movies")
     rows = []
 
@@ -147,7 +147,7 @@ def test_genres_are_read_from_selected_library_folders(area, monkeypatch):
 
 def test_search_episode_keeps_the_id_and_uses_details_preference(area, monkeypatch):
     module = area.module
-    row = module.result_row("episodes", area.episodes[0], module.titles.texts("en"))
+    row = module.result_row("episodes", {**area.episodes[0], "lexmedia_library": "shows"}, module.titles.texts("en"))
     area.props.update({"r.0.kind": row[6], "r.0.ident": str(row[7])})
     assert row[6:8] == ("episode", 4)
     opened = []
@@ -163,7 +163,7 @@ def test_search_episode_keeps_the_id_and_uses_details_preference(area, monkeypat
 
 def test_search_episode_reaches_the_episode_menu(area, monkeypatch):
     module = area.module
-    row = module.result_row("episodes", area.episodes[0], module.titles.texts("en"))
+    row = module.result_row("episodes", {**area.episodes[0], "lexmedia_library": "shows"}, module.titles.texts("en"))
     area.props.update({"r.0.kind": row[6], "r.0.ident": str(row[7])})
     requested = []
     monkeypatch.setattr(module.xbmc, "getInfoLabel", lambda condition: "1000", raising=False)
@@ -243,7 +243,8 @@ def test_video_names_are_asked_once_while_the_search_is_open(area):
     area.field[0] = "ca"
     module.show_results("ca")
     index = [method for method in area.calls if method in ("VideoLibrary.GetMovies", "VideoLibrary.GetTVShows", "VideoLibrary.GetEpisodes", "PVR.GetChannels")]
-    assert index == ["VideoLibrary.GetMovies", "VideoLibrary.GetTVShows", "VideoLibrary.GetEpisodes", "PVR.GetChannels"]
+    assert index == ["VideoLibrary.GetMovies"] * 3 + ["VideoLibrary.GetTVShows", "VideoLibrary.GetEpisodes", "PVR.GetChannels"], "the films, then which of them each library has"
+    assert [params["properties"] for method, params in area.asked if method == "VideoLibrary.GetMovies"] == [["title", "originaltitle", "cast"], [], []]
     assert dict(area.asked)["VideoLibrary.GetEpisodes"] == {"properties": ["title"]}
     area.calls.clear()
     area.field[0] = "cat"
@@ -431,7 +432,7 @@ def test_a_watched_mark_does_not_read_all_names_again(area):
     assert not {"VideoLibrary.GetMovies", "VideoLibrary.GetTVShows", "VideoLibrary.GetEpisodes"} & set(area.calls)
     module.invalidate_trees()
     module.show_results("cat")
-    assert area.calls.count("VideoLibrary.GetMovies") == 1
+    assert area.calls.count("VideoLibrary.GetMovies") == 3 and area.calls.count("VideoLibrary.GetTVShows") == 1
 
 
 def test_names_are_simplified_again_only_after_items_came_or_went(area):

@@ -3,6 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from fake_kodi_library import libraries_are
 from lexmedia import menu, segments
 from test_kodi_skin_file_safety import area  # noqa: F401
 from test_kodi_skin_queue_edits import music_area  # noqa: F401
@@ -188,7 +189,7 @@ def test_a_film_stays_when_kodi_does_not_name_its_file(area, before, answer):
 
 def test_a_file_of_two_episodes_stands_once_in_a_queue(area, monkeypatch):
     monkeypatch.setattr(area.library, "scoped_episodes", lambda *_, **more: [dict(one) for one in TWO])
-    monkeypatch.setattr(area.library_folders, "load", lambda: {})
+    libraries_are(monkeypatch, area)
     assert area.show_files(5) == area.season_files({"tvshowid": 5, "season": 1}, 7) == [FILE]
 
 

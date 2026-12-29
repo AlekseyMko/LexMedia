@@ -1651,7 +1651,7 @@
 	</variable>
 	</repeat>
 	<variable name="LM_EpisodesPath">
-		<value condition="$EXP[lm_page_show] + !String.IsEmpty(Window(home).Property(lm.season)) + !String.IsEmpty(Window(home).Property(lm.scope.shows))">videodb://tvshows/titles/$INFO[Window(home).Property(lm.p.id)]/$INFO[Window(home).Property(lm.season)]/?xsp={"rules":{"and":[$VAR[LM_Scope_shows]]},"type":"episodes"}</value>
+		<value condition="$EXP[lm_page_show] + !String.IsEmpty(Window(home).Property(lm.season)) + !String.IsEmpty(Window(home).Property(lm.season.scope))">videodb://tvshows/titles/$INFO[Window(home).Property(lm.p.id)]/$INFO[Window(home).Property(lm.season)]/?xsp={"rules":{"and":[$INFO[Window(home).Property(lm.season.scope)]]},"type":"episodes"}</value>
 		<value condition="$EXP[lm_page_show] + !String.IsEmpty(Window(home).Property(lm.season))">videodb://tvshows/titles/$INFO[Window(home).Property(lm.p.id)]/$INFO[Window(home).Property(lm.season)]/</value>
 		<value>videodb://musicvideos/titles/</value>
 	</variable>

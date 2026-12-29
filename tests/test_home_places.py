@@ -220,7 +220,7 @@ def films_of(address):
 
 
 def films_in(name, selections):
-    method, asked, key = library.question(name, [], selections=selections)
+    method, asked, key = library.question(name, [], library.libraries.sound({}), selections)
     return {film["movieid"] for film in FakeKodi(FILMS).call(method, asked)[key]}
 
 

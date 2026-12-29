@@ -6,6 +6,7 @@ from random import Random
 from urllib.parse import unquote
 
 import pytest
+from fake_kodi_library import holds
 
 from lexmedia import category_paths, libraries, music
 
@@ -254,29 +255,12 @@ SOME = [paths for many in range(3) for paths in combinations(ROOTS, many)]
 CHOICES = [{name: list(paths) for name, paths in (("movies", movies), ("cartoons", cartoons), ("shows", movies)) if paths} for movies, cartoons in product(SOME, SOME)]
 
 
-def holds(rule, title):
-    """Whether Kodi lets a title through: "starts with" and "is" are LIKE there, "is not" with several values wants none of them."""
-    if not rule:
-        return True
-    if "and" in rule:
-        return all(holds(one, title) for one in rule["and"])
-    if "or" in rule:
-        return any(holds(one, title) for one in rule["or"])
-    path, operator = title["path"], rule["operator"]
-    values = rule["value"] if isinstance(rule["value"], list) else [rule["value"]]
-    if rule["field"] == "tag":
-        found = {tag.casefold() for tag in title["tags"]} & {value.casefold() for value in values}
-        return {"is": bool(found), "isnot": not found}[operator]
-    assert rule["field"] == "path" and len(values) == 1
-    return {"startswith": path.casefold().startswith(values[0].casefold()), "lessthan": path < values[0], "greaterthan": path > values[0]}[operator]
-
-
-def test_without_own_libraries_every_rule_is_the_one_of_today():
+def test_without_own_libraries_a_hidden_one_changes_no_rule():
     for folders in CHOICES:
         for hidden in ((), BUILT_IN):
             state = {**usual(), "hidden": [*hidden]}
             for name in ("movies", "cartoons", "shows"):
-                assert libraries.rules(name, state, folders) == category_paths.rules(name, folders)
+                assert libraries.rules(name, state, folders) == libraries.built_in(name, folders)
             assert libraries.rules("music", state, folders) == libraries.rules("radio", state, folders) == {}
 
 
@@ -284,9 +268,9 @@ def test_the_rules_of_an_own_library_and_of_the_built_in_one_beside_it():
     state = with_own(("movies", "tags", ["Kids", "Anime"]), ("shows", "folders", ["/anime/"]))
     assert libraries.rules("own1", state, {}) == {"field": "tag", "operator": "is", "value": ["Kids", "Anime"]}
     assert libraries.rules("own2", state, {}) == {"field": "path", "operator": "startswith", "value": "/anime/"}
-    assert libraries.rules("movies", state, {}) == {"and": [category_paths.rules("movies", {}), {"field": "tag", "operator": "isnot", "value": ["Kids", "Anime"]}]}
+    assert libraries.rules("movies", state, {}) == {"and": [libraries.built_in("movies", {}), {"field": "tag", "operator": "isnot", "value": ["Kids", "Anime"]}]}
     assert libraries.rules("shows", state, {}) == category_paths.excluded(["/anime/"])[0]
-    assert libraries.rules("cartoons", state, {}) == category_paths.rules("cartoons", {})
+    assert libraries.rules("cartoons", state, {}) == libraries.built_in("cartoons", {})
 
 
 def titles(random):
@@ -315,7 +299,7 @@ def test_every_title_stands_somewhere_and_nowhere_when_a_hidden_library_holds_it
         for name in hidden:
             fewer = libraries.set_hidden(name, fewer, True)
         shown = {name: libraries.rules(name, fewer, folders) for name in libraries.of_kind(kind, fewer) if name not in hidden}
-        today = {name: category_paths.rules(name, folders) for name in inside if name in BUILT_IN}
+        today = {name: libraries.built_in(name, folders) for name in inside if name in BUILT_IN}
         for title in titles(random):
             where = [name for name, rule in inside.items() if holds(rule, title)]
             own = [name for name in where if name in state["own"]]
@@ -345,7 +329,7 @@ def test_deleting_brings_back_exactly_what_was_there():
 def test_kinds_do_not_touch_each_other():
     state = with_own(("shows", "tags", ["Kids"]))
     state = libraries.set_hidden("own1", state, True)
-    assert all(libraries.rules(name, state, {}) == category_paths.rules(name, {}) for name in ("movies", "cartoons"))
+    assert all(libraries.rules(name, state, {}) == libraries.built_in(name, {}) for name in ("movies", "cartoons"))
 
 
 def test_two_hidden_libraries_still_hold_what_is_in_both():
@@ -371,6 +355,14 @@ def test_together_with_one_that_holds_everything_there_is_no_rule_and_none_at_al
     assert libraries.any_of(["shows"], alone, {}) == {} == libraries.any_of(["movies", "shows"], usual(), {})
     assert libraries.any_of(["own1"], state, {}) == libraries.rules("own1", state, {})
     assert libraries.any_of([], state, {}) is None
+
+
+def test_all_libraries_of_a_kind_need_no_rule_unless_folders_leave_something_out():
+    state = libraries.set_hidden("own2", with_own(("movies", "tags", ["Kids"]), ("movies", "folders", ["/kids/"]), ("shows", "tags", ["Anime"])), True)
+    films, shows = libraries.of_kind("movies", state), libraries.of_kind("shows", state)
+    assert libraries.any_of(films, state, {"cartoons": ["/kids/"], "shows": ["/shows/"]}) == {} == libraries.any_of(shows, state, {"movies": ["/films/"]})
+    assert libraries.any_of(films, state, {"movies": ["/films/"]}) and libraries.any_of(shows, state, {"shows": ["/shows/"]})
+    assert libraries.visible_of("movies", state) == [name for name in films if name != "own2"] and libraries.any_of(libraries.visible_of("movies", state), state, {})
 
 
 # --- the strings of the skin

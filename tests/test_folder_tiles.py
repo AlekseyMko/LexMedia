@@ -8,6 +8,9 @@ from urllib.parse import parse_qsl, quote
 from urllib.parse import quote
 
 import pytest
+from fake_kodi_library import libraries_are
+
+from lexmedia import libraries
 
 FILMS, OLD = "/films/", "/films/Old ones/"
 IN_PANEL, IN_HEAD = "Control.HasFocus(50)", "ControlGroup(5310).HasFocus"
@@ -425,11 +428,21 @@ def test_a_step_between_the_pages_has_no_menu(opened, monkeypatch):
 
 def test_the_folders_chosen_for_a_library_hold(opened, monkeypatch):
     kodi = opened(shows=[show(1, 1, 0), show(2, 1, 0)], sources=[("/tv/", "TV")], episodes=[episode(1, 1, "/tv/a/1.mkv"), episode(2, 2, "/tv/b/1.mkv")])
-    monkeypatch.setattr(kodi.module.library_folders, "load", lambda: {"shows": ["/tv/a/"], "cartoons": ["/kids/"]})
+    libraries_are(monkeypatch, kodi.module, {"shows": ["/tv/a/"], "cartoons": ["/kids/"]})
     kodi.skin["library"] = "shows"
     assert kodi.names() == ["Show 1"]
     kodi.module.PAGES["folders"]({"library": "cartoons"})
     assert next(params["filter"] for method, params in kodi.asked if method.endswith("GetMovies")) == {"field": "path", "operator": "startswith", "value": "/kids/"}
+
+
+def test_an_own_library_of_shows_has_tiles_of_shows(opened, monkeypatch):
+    kodi = opened(film(1, "/films/1.mkv"), shows=[show(1, 1, 0)], sources=[("/tv/", "TV")], episodes=[episode(1, 1, "/tv/a/1.mkv")])
+    own = libraries.add("shows", "tags", "Anime", libraries.sound({}))
+    libraries_are(monkeypatch, kodi.module, state=own)
+    (address, item, opens), = kodi.module.PAGES["folders"]({"library": "own1"})
+    assert (address, item.label, opens) == ("videodb://tvshows/titles/1/", "Show 1", True) and [*kodi.each] == ["VideoLibrary.GetTVShowDetails"]
+    libraries_are(monkeypatch, kodi.module)
+    assert kodi.module.PAGES["folders"]({"library": "own1"}) == [], "deleted meanwhile"
 
 
 def test_an_unknown_library_and_one_without_titles_have_no_tiles(opened):
