@@ -327,13 +327,39 @@ def test_the_page_beside_the_list_is_that_of_the_library_with_the_focus(page):
         assert walk.click().goes("back") == [row(at)]
 
 
+def marked_in(walk):
+    return [number for number in (*map(row, range(13)), ADD) if any(
+        walk.shown(one) and "st_row_" in one.findtext("texture") for one in walk.parents[walk.one(number)].findall("control[@type='image']"))]
+
+
+def test_the_pointer_alone_leaves_the_row_marked_whose_page_it_goes_to(page):
+    """The pointer brings no page to the left by itself, so the level stays that of the list."""
+    walk = page(own=OWN)
+    walk.click(row(5))
+    walk.key("onleft")
+    walk.point(row(6)).point(SHOWN)
+    assert walk.properties["lm.settings.at"] == "1" and marked_in(walk) == [row(6)]
+    walk.point(ARROW)
+    assert marked_in(walk) == [row(6)]
+    walk.point(ADD).settle().draw().point(MOVIES)
+    assert marked_in(walk) == [ADD]
+    assert walk.point(row(1)).goes("back") == [HUB]
+    assert walk.properties["lm.settings.at"] == "0" and marked_in(walk) == [], "in the settings the list is only looked at"
+
+
+def test_a_click_on_a_tag_straight_from_the_list_goes_into_the_form(page):
+    walk = page(ADD).draw()
+    walk.press("Kids")
+    assert (walk.properties["lm.settings.at"], walk.properties["lm.settings.way"], walk.properties["lm.settings.row"]) == ("2", "2", TICKS) and marked_in(walk) == [row(2)]
+    assert walk.goes("left") == [row(2)] and walk.properties["lm.settings.at"] == "1"
+
+
 def test_the_row_whose_page_has_the_focus_stays_marked(page):
     """The pages of Movies, Music and TV shows look the same, so the list says whose page is open."""
     walk = page(own=OWN)
 
     def marked():
-        return [number for number in (*map(row, range(13)), ADD) if any(
-            walk.shown(one) and "st_row_" in one.findtext("texture") for one in walk.parents[walk.one(number)].findall("control[@type='image']"))]
+        return marked_in(walk)
     for at in range(7):
         walk.point(row(at))
         assert marked() == [], "the focus says it"
@@ -590,6 +616,17 @@ def test_two_quick_presses_are_two_ticks(page):
     walk.helper = usual
     walk.press("Fun").press("Fun").press("Kids")
     assert walk.own["own1"]["values"] == ["Fun"]
+
+
+def test_who_ticks_and_goes_back_at_once_stays_in_the_list(page):
+    walk, calls = page(ADD), []
+    walk.click().draw()
+    walk.helper, usual = lambda *given: calls.append(given), walk.helper
+    walk.press("Kids").goes("left")
+    walk.helper = usual
+    for call in calls:
+        usual(*call)
+    assert walk.at == ADD and walk.properties["lm.settings.at"] == "1" and walk.properties["lm.settings.row"] == ADD and walk.own["own1"]["values"] == ["Kids"]
 
 
 def test_a_late_press_of_the_form_before_makes_no_library(page):

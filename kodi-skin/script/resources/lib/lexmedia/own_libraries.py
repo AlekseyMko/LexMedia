@@ -127,9 +127,18 @@ def held():
     return library_list.now()[0]["own"].get(FORM["slot"], {}).get("values", [])
 
 
+def goes_in():
+    """A click of the pointer straight from the list brings the form to the left, as on the rows above it."""
+    if xbmc.getCondVisibility(f"Control.HasFocus({libraries.TICKS})"):
+        for name, value in (("at", "2"), ("way", "2"), ("row", str(libraries.TICKS))):
+            put(f"settings.{name}", value)
+
+
 def tick(stamp):
     with ONE_AT_A_TIME:
         row = area_library.pressed_row("tick", FORM["shown"], stamp)
+        if row:
+            goes_in()
         if row and row.get("turn"):
             turn(row["turn"])
         elif row and "value" in row:

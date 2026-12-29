@@ -430,8 +430,10 @@ def chosen(place):
 
 
 def stands_open(place):
-    """Whether the focus is in what a row of the list leads to: the page of its library, or the form of it. None: "Add library", until the first tick makes one."""
-    inside, form = "String.IsEqual(Window(home).Property(lm.settings.at),2)", "String.IsEqual(Window(home).Property(lm.settings.2),library_form)"
+    """Whether the page or the form of a row of the list stands beside it while the list has not the focus. The pointer alone leaves the level at that of the list.
+    None: "Add library", until the first tick makes one."""
+    inside = f"!String.IsEqual({AT},0) + [String.IsEqual({AT},2) | !ControlGroup({list_of('manage_libraries')}).HasFocus]"
+    form = "String.IsEqual(Window(home).Property(lm.settings.2),library_form)"
     if place is None:
         return f"{inside} + {form} + {NOT_MADE}"
     return f"{inside} + [[!{form} + {chosen(place)}] | [{form} + !{NOT_MADE} + String.IsEqual(Window(home).Property(lm.form.slot),{of_library(place, 'id')})]]"
