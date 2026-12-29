@@ -304,6 +304,17 @@ def test_the_names_end_before_the_tick_and_the_ticks_before_the_arrows(side):
         assert width("31946", code, "lm_body") + max(width(number, code, "lm_plain") for number in ("31947", "31948")) <= 400
 
 
+def test_the_last_row_can_be_read_in_the_light_theme_and_ends_above_the_edge_of_the_screen(side):
+    """Its fill with the focus is black there. Kodi scrolls until the whole group of the row is seen."""
+    walk = side()
+    inks = {}
+    for at in (LOOK, row(0)):
+        walk.point(at)
+        inks[at], = [one.findtext("textcolor") for one in walk.one(f"{LOOK}0").findall("control[@type='label']") if walk.shown(one)]
+    assert inks == {LOOK: "$VAR[LM_SetMuted]", row(0): "$VAR[LM_Profile_textMuted]"}
+    assert (float(walk.one(f"{LOOK}0").findtext("height")) - float(walk.one(LOOK).findtext("height"))) / SCALE >= 16
+
+
 def test_the_words_of_the_list():
     texts = all_strings()
     assert {number: (texts[number]["en"], texts[number]["ru"]) for number in ("31946", "31947", "31948", "31949")} == {

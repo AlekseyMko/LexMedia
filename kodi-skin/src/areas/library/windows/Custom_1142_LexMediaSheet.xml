@@ -394,12 +394,13 @@
 				</control>
 				<include content="LM_SheetRow">
 					<param name="id">[[LOOK]]</param>
+					<param name="slot">{{64}}</param>
 					<param name="up">[[LOOK - 1]]</param>
 					<param name="down">noop</param>
 					<param name="label">$LOCALIZE[31946]</param>
 					<param name="close">SetProperty(lm.sheet,look,home)</param>
 					<param name="click">SetFocus($VAR[LM_LookRow])</param>
-					<repeat c,ink="('!','lm_textMuted'),('','$VAR[LM_RowMuted]')">
+					<repeat c,ink="('!','lm_textMuted'),('','$VAR[LM_SetMuted]')">
 					<repeat id,words,value="LOOKS">
 					<control type="label">
 						<left>{{160}}</left>
