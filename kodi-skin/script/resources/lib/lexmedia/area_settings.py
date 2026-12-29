@@ -589,5 +589,5 @@ def library_move(place, step):
 PAGES = {}
 COMMANDS = {"restore_theme": restore_pending_theme, "theme_saved": theme_saved, "manage_libraries": manage_libraries, "keys_reset": keys_reset, "keys_changed": keys_changed, "rebind": rebind, "sync": sync, "toggle": toggle, "text": text, "number": number, "theme": theme,
             "library_folders": choose_folders, "custom_colour": custom_colour, "custom_from": custom_from, "custom_sync": custom_sync, "custom_code": custom_code, "colour_code": colour_code, "set": set_value, "library_shown": library_shown, "in_menu": in_menu, "out_of_menu": out_of_menu,
-            "library_move": library_move, "library_form": own_libraries.begin, "library_open": own_libraries.open_form, "library_set": own_libraries.choose, "library_tick": own_libraries.tick,
+            "library_move": library_move, "library_form": own_libraries.begin, "library_open": own_libraries.open_form, "library_set": own_libraries.choose, "library_tick": own_libraries.tick, "library_folder": own_libraries.another_folder,
             "library_name": own_libraries.rename, "library_delete": own_libraries.delete, "kodi_pages": kodi_pages, "leave_kodi": leave_kodi}

@@ -159,6 +159,8 @@ def test_a_hidden_library_is_named_nowhere(opened):
 def test_without_a_file_the_settings_say_which_library_is_hidden(opened):
     kodi = opened(THREE, hidden=("movies",), enter=False)
     (kodi.profile / "addon_data/script.lexmedia/libraries.json").unlink()
+    (kodi.profile / SETTINGS).parent.mkdir(parents=True)
+    (kodi.profile / SETTINGS).write_text('<settings><setting id="hide_movies" type="bool">true</setting></settings>')
     kodi.run("sections")
     assert kodi.lines("sections") == [("Мультфильмы", ""), ("Сериалы", ""), ("Музыка", "")]
 

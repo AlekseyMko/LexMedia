@@ -135,8 +135,8 @@ def tick(stamp):
             after = [one for one in values if one != row["value"]] if row["value"] in values else [*values, row["value"]]
             if after:
                 store(after)
-    if row and not row.get("turn") and "value" not in row:
-        another_folder()
+        elif row:
+            xbmc.executebuiltin("NotifyAll(script.lexmedia,library_folder)")  # the ticks behind this one do not wait for the viewer
 
 
 def turn(page):
@@ -147,7 +147,7 @@ def turn(page):
 
 
 @asks
-def another_folder():
+def another_folder(_=""):
     folder = xbmcgui.Dialog().browse(0, texts()["other"], FOLDER)
     if folder and music.session_safe(folder):
         with ONE_AT_A_TIME:

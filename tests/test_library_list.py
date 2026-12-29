@@ -27,6 +27,13 @@ class Kodi:
         self.marks, self.on_screen, self.calls = {}, (), []
         for name, value in (settings or {}).items():
             self.strings[name] = value
+        if settings and skin == LEXMEDIA:
+            self.saves()
+
+    def saves(self):
+        """Half a second after the last change."""
+        said = "".join(f'<setting id="{name}" type="{"bool" if value is True else "string"}">{"true" if value is True else value}</setting>' for name, value in self.strings.items())
+        self.settings_file(f"<settings>{said}</settings>")
 
     def label(self, name):
         found = self.strings.get(re.fullmatch(r"Skin\.String\((\w+)\)", name)[1], "")
@@ -163,7 +170,7 @@ def test_under_another_skin_a_change_is_stored_and_no_window_opens(helper):
 
 
 NEW_ROWS = [("GUI.ActivateWindow", {"window": "home"})]
-COUNTED = ["NotifyAll(script.lexmedia,refresh|list)"]
+COUNTED, HELD = ["NotifyAll(script.lexmedia,refresh|list)"], ["NotifyAll(script.lexmedia,count_titles)"]
 
 
 @pytest.fixture
@@ -220,7 +227,32 @@ def test_another_window_is_left_alone(on_home):
     kodi = on_home
     kodi.on_screen = ()
     kodi.list.change(kodi.libraries.set_hidden, "movies", hidden=True)
-    assert kodi.calls == [] and not kodi.list.home_is_old()
+    assert kodi.calls == HELD and not kodi.list.home_is_old()
+
+
+@pytest.mark.parametrize(("how", "given", "named", "calls"), [
+    ("add", ["movies", "tags", "Fun"], {}, 1), ("set_values", ["own1"], {"values": ["Fun"]}, 1), ("delete", ["own1"], {}, 1), ("toggled", ["movies"], {"where": "hidden"}, 1),
+    ("move", ["shows"], {"step": -1}, 0), ("move_at", [0], {"step": 1}, 0), ("rename", ["own1"], {"name": "Mine"}, 0), ("set_in_menu", ["search"], {"inside": False}, 0), ("set_values", ["own1"], {"values": ["Kids"]}, 0)])
+def test_away_from_home_the_titles_are_counted_when_a_library_holds_others_and_not_on_an_arrow(helper, how, given, named, calls):
+    """An empty library says at once that all its titles are in another one."""
+    kodi = helper()
+    kodi.keeps("libraries.json", json.dumps({"own": {"own1": KIDS}}))
+    kodi.list.publish()
+    kodi.list.change(getattr(kodi.libraries, how), *given, **named)
+    assert kodi.calls == HELD * calls and kodi.trees.call_count == calls
+
+
+def test_new_folders_of_a_built_in_library_count_the_titles_too(helper):
+    kodi = helper()
+    kodi.list.moved()
+    assert kodi.calls == HELD
+
+
+def test_the_helper_knows_the_commands_that_are_named_here(helper):
+    helper()
+    sys.modules["xbmc"].Monitor = type("Monitor", (), {})
+    from lexmedia import area_home, listener, main
+    assert main.found("COMMANDS", "count_titles") is area_home.count_titles and all(main.found("COMMANDS", name) for name in listener.IN_TURN)
 
 
 def test_after_an_update_home_that_came_first_gets_its_rows(helper):
@@ -311,6 +343,20 @@ def test_a_broken_file_is_made_anew(helper, broken):
     kodi.keeps("libraries.json", broken)
     kodi.list.publish()
     assert kodi.held() == kodi.libraries.from_settings("", {"hide_movies"})
+    aside = kodi.data / "libraries.json.broken"
+    assert aside.read_text(encoding="utf-8") == broken, "own libraries may still be told from it"
+    kodi.list.publish()
+    kodi.list.change(kodi.libraries.set_hidden, "shows", hidden=True)
+    assert aside.read_text(encoding="utf-8") == broken
+    kodi.keeps("libraries.json", '{"own": {"own1"')
+    kodi.list.publish()
+    assert aside.read_text(encoding="utf-8") == '{"own": {"own1"' and [file.name for file in kodi.data.iterdir() if "libraries" in file.name and file.name not in ("libraries.json", aside.name)] == []
+
+
+def test_a_list_that_was_never_there_leaves_nothing_aside(helper):
+    kodi = helper()
+    kodi.list.publish()
+    assert [file.name for file in kodi.data.iterdir()] == ["libraries.json"]
 
 
 def test_a_file_that_cannot_be_read_now_is_not_replaced(helper, monkeypatch):
@@ -341,6 +387,46 @@ def test_under_another_skin_the_list_comes_from_the_file_of_the_settings_and_no_
     kodi.list.publish()
     assert kodi.held() == kodi.libraries.from_settings("4321", {"hide_movies"})
     assert kodi.waiting == [] and kodi.strings == {"hide_radio": True}
+
+
+@pytest.mark.parametrize("skin", [LEXMEDIA, ESTUARY])
+@pytest.mark.parametrize(("text", "digits", "on"), [(SETTINGS, "4321", {"hide_movies"}), (None, "", set())])
+def test_after_a_change_of_the_profile_the_list_is_not_that_of_the_profile_before(helper, skin, text, digits, on):
+    """Kodi starts the service before it loads the skin with the settings of the new profile, and tells those of the one before until then."""
+    kodi = helper(skin=skin)
+    kodi.strings.update(library_order="2134", hide_radio=True, menu_favourites=True)
+    if text:
+        kodi.settings_file(text)
+    usual = kodi.libraries.from_settings(digits, on)
+    assert kodi.list.now()[0] == usual
+    kodi.list.publish()
+    assert kodi.held() == usual
+
+
+@pytest.mark.parametrize("torn", ["", SETTINGS[:120], SETTINGS[:-4]])
+def test_settings_that_kodi_is_writing_now_are_read_when_they_are_whole(helper, torn):
+    """Kodi empties the file and writes it anew. Taken for a file without settings it would show every hidden library for good."""
+    kodi = helper()
+    kodi.settings_file(torn)
+    pictures = []
+
+    def picture(_):
+        pictures.append(1)
+        if len(pictures) == 2:
+            kodi.settings_file(SETTINGS)
+        return Kodi.picture(kodi)
+    sys.modules["xbmc"].Monitor = lambda: SimpleNamespace(waitForAbort=picture)
+    kodi.list.publish()
+    assert kodi.held() == kodi.libraries.from_settings("4321", {"hide_movies"})
+
+
+def test_a_setting_that_is_not_utf_8_hides_no_other_one(helper):
+    """A folder on Linux may have such a name."""
+    kodi = helper()
+    kodi.settings_file(SETTINGS)
+    kodi.settings_file().write_bytes(SETTINGS.encode().replace(b">shows<", b">/songs/\xe4/<"))
+    kodi.list.publish()
+    assert kodi.held() == kodi.libraries.from_settings("4321", {"hide_movies"})
 
 
 def test_settings_that_are_broken_change_nothing(helper):
@@ -394,6 +480,48 @@ def test_a_task_of_the_helper_reads_the_list_and_the_chosen_folders_and_writes_n
 # --- when it is called
 
 
+@pytest.fixture
+def hears(helper, monkeypatch):
+    """The listener of the service, where the first calls take longer before they come to anything."""
+    helper()
+    sys.modules["xbmc"].Monitor = type("Monitor", (), {})
+    from lexmedia import listener
+    longer, came = iter((.06, .03)), []
+    monkeypatch.setattr(listener, "xbmc", Mock(Monitor=object, getSkinDir=lambda: ESTUARY))
+    monkeypatch.setattr(listener.main, "run", lambda arguments: sleep(next(longer, 0)) or came.append(arguments))
+
+    def heard(*calls):
+        one = listener.Listener()
+        for call in calls:
+            one.onNotification("script.lexmedia", f"Other.{call}", "null")
+        for thread in one.running:
+            thread.join()
+        return ["|".join(arguments) for arguments in came]
+    return heard
+
+
+def test_quick_presses_change_the_list_in_their_order(hears):
+    """A row is told by its place, and the second press means the list after the first."""
+    presses = ["library_move|0|1", "library_move|1|1", "library_shown|movies", "in_menu|live_tv", "out_of_menu|live_tv"]
+    assert hears(*presses) == presses
+
+
+def test_nothing_else_waits_for_a_change_of_the_list(hears):
+    assert hears("library_move|0|1", "refresh|list", "keys|ok")[-1] == "library_move|0|1"
+
+
+def test_a_change_that_fails_holds_up_no_other_one(hears, monkeypatch):
+    from lexmedia import listener
+    came = []
+
+    def runs(arguments):
+        came.append(arguments[1])
+        raise OSError
+    monkeypatch.setattr(listener.main, "run", runs)
+    hears("library_shown|movies", "library_shown|shows")
+    assert came == ["movies", "shows"]
+
+
 def test_the_folder_picker_of_the_settings_prints_the_new_rules(helper, monkeypatch):
     kodi = helper()
     kodi.list.publish()
@@ -407,33 +535,32 @@ def test_the_folder_picker_of_the_settings_prints_the_new_rules(helper, monkeypa
     assert "shows" in kodi.strings["rule_shows"]
 
 
-@pytest.mark.parametrize(("skins", "calls"), [([LEXMEDIA] * 4, 0), ([ESTUARY] * 4, 0), ([LEXMEDIA, ESTUARY, ESTUARY, LEXMEDIA, LEXMEDIA], 1)])
+@pytest.mark.parametrize(("skins", "calls"), [([LEXMEDIA] * 4, 1), ([ESTUARY] * 4, 1), ([LEXMEDIA, ESTUARY, ESTUARY, LEXMEDIA, LEXMEDIA], 2)])
 def test_the_service_prints_at_its_start_and_when_the_skin_comes_back(helper, monkeypatch, skins, calls):
-    """After a change of the skin Kodi has the settings of the new one only once it is loaded. Its answer to a notification comes behind that."""
+    """After a change of the skin or of the profile Kodi has the settings of the new one only once the skin is loaded. Its answer to a notification comes behind that."""
     kodi = helper()
     kodi.skin, looks = skins[0], iter(skins)
     monkeypatch.setitem(sys.modules, "xbmcplugin", Mock())
     sys.modules["xbmcgui"].WindowXMLDialog = object
     sys.modules["xbmc"].Monitor = object
     from lexmedia import area_settings, listener, main, next_episode, parent_items
-    begun, asked = [], []
+    done = []
 
     def waits(_):
         kodi.skin = next(looks, None)
         return kodi.skin is None
 
-    monkeypatch.setattr(listener, "Listener", lambda: SimpleNamespace(start=lambda _: None, waitForAbort=waits, art=SimpleNamespace(due=None), worker=None, running=[]))
+    monkeypatch.setattr(listener, "Listener", lambda: done.append("hears") or SimpleNamespace(start=lambda _: None, waitForAbort=waits, art=SimpleNamespace(due=None), worker=None, running=[]))
     monkeypatch.setattr(listener, "time", SimpleNamespace(monotonic=iter(range(0, 1000, 10)).__next__))
-    monkeypatch.setattr(listener, "guarded", begun.append)
+    monkeypatch.setattr(listener, "guarded", lambda arguments: done.append(arguments[0]))
     for name in ("kodi", "profile_marks", "video_scan", "video_sleep", "area_music", "area_library", "library_folders"):
         monkeypatch.setattr(listener, name, Mock())
     listener.area_music.WAITING = {"words": None}
     monkeypatch.setattr(next_episode, "forget", Mock())
     monkeypatch.setattr(parent_items, "Keeper", Mock())
-    for name, does in (("expect_theme_reset", lambda: None), ("ask_after_queue", asked.append), ("skin_in_question", lambda: True)):
+    for name, does in (("expect_theme_reset", lambda: None), ("ask_after_queue", lambda command: done.append(f"asks for {command}")), ("skin_in_question", lambda: True)):
         monkeypatch.setattr(area_settings, name, does)
     listener.attend(Mock(), lambda: False)
-    assert ["libraries"] in begun and main.found("COMMANDS", "libraries") is kodi.list.publish
-    assert asked == ["libraries"] * calls
-    if skins[0] == ESTUARY:
-        assert begun.index(["sections_first"]) < begun.index(["libraries"])
+    assert "libraries" not in done and done.count("asks for libraries") == calls and main.found("COMMANDS", "libraries") is kodi.list.publish
+    first = [step for step in done if step in ("hears", "sections_first", "asks for libraries")]
+    assert first[:first.index("asks for libraries")] == ["hears", *(["sections_first"] if skins[0] == ESTUARY else [])]

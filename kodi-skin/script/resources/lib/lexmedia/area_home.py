@@ -11,6 +11,7 @@ from . import area_music, backdrops, continue_watching, home_places, home_sectio
 BACKDROPS = "special://profile/addon_data/script.lexmedia/backdrops/"
 ALBUM_BACKDROPS = BACKDROPS + "albums/"
 ONE_AT_A_TIME = threading.Lock()
+COUNTING, COUNTED = threading.RLock(), []  # the list of the libraries whose titles were counted last
 UNREADABLE = set()
 FIELDS = ("label", "subtitle", "thumb", "dbtype", "dbid", "played", "path", "node.type")
 READ_AFTER_MS = 1100
@@ -42,13 +43,22 @@ def titles(names, state, folders, **more):
 def tell_titles():
     """How many titles each library holds, and the same of every row of Home and of any library. Kodi refreshes only a list that has items, so the skin asks again
     for an empty one when this has changed."""
-    home, (state, folders) = kodi.home(), library_list.now()
-    for name in library.LIBRARIES:
-        total = titles([name], state, folders, limits={"start": 0, "end": 1})[1].get("limits", {}).get("total") or "" if libraries.kind(name, state) else ""
-        if str(total) != home.getProperty(f"lm.held.{name}").partition("-")[0]:
-            home.setProperty(f"lm.held.{name}", f"{total}-{time.time()}" if total else "")
-    for mark, inside in (*home_places.sections(xbmc.getInfoLabel, state), ("any", library.LIBRARIES)):
-        home.setProperty(f"lm.held.{mark}", "".join(home.getProperty(f"lm.held.{name}") for name in inside))
+    with COUNTING:
+        home, (state, folders) = kodi.home(), library_list.now()
+        for name in library.LIBRARIES:
+            total = titles([name], state, folders, limits={"start": 0, "end": 1})[1].get("limits", {}).get("total") or "" if libraries.kind(name, state) else ""
+            if str(total) != home.getProperty(f"lm.held.{name}").partition("-")[0]:
+                home.setProperty(f"lm.held.{name}", f"{total}-{time.time()}" if total else "")
+        for mark, inside in (*home_places.sections(xbmc.getInfoLabel, state), ("any", library.LIBRARIES)):
+            home.setProperty(f"lm.held.{mark}", "".join(home.getProperty(f"lm.held.{name}") for name in inside))
+        COUNTED[:] = [(state, folders)]
+
+
+def count_titles(_=""):
+    """After a change of the list. Several quick ones wait for the count that runs, and the first of them counts for all."""
+    with COUNTING:
+        if COUNTED != [library_list.now()]:
+            tell_titles()
 
 
 def show_albums():
@@ -132,7 +142,7 @@ def refresh(what=""):
 
 
 PAGES = {}
-COMMANDS = {"refresh": refresh, "music_scanned": music_scanned, "videos_scanned": video_scan.scanned,
+COMMANDS = {"refresh": refresh, "count_titles": count_titles, "music_scanned": music_scanned, "videos_scanned": video_scan.scanned,
             "sections": home_sections.menu, "sections_move": home_sections.move, "sections_open": home_sections.open_section, "sections_new": home_sections.new_section,
             "sections_press": home_sections.press, "sections_delete": home_sections.delete, "sections_back": home_sections.back, "sections_done": home_sections.done,
             "sections_first": home_sections.first, "libraries": library_list.publish}

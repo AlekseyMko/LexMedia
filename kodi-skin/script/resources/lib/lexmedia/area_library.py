@@ -2513,7 +2513,7 @@ def indexed(kind, state, selections):
         elif kind == "episodes":
             every_show = libraries.any_of(libraries.visible_of("shows", state), state, selections) == {}
             shows = None if every_show else {item["tvshowid"] for item in indexed("shows", state, selections)}
-            found = library.scoped_episodes(kodi.call, {"properties": ["title"]}, library.cut(kodi.call, state, selections), shows)
+            found = library.scoped_episodes(kodi.call, {"properties": ["title", "tvshowid"]}, library.cut(kodi.call, state, selections), shows)
         else:
             found = library.placed(kodi.call, kind, ["title", "originaltitle", "cast"], state, selections)
         SEARCH_INDEX[kind] = revision, found
@@ -2639,7 +2639,7 @@ def found_for(query, names=b""):
     films, shows = indexed("movies", state, selections), indexed("shows", state, selections)
     if libraries.visible_of("shows", state):
         places = {show["tvshowid"]: show["lexmedia_library"] for show in shows}
-        episodes = [{**item, "lexmedia_library": places.get(item.get("tvshowid"), "shows")}
+        episodes = [{**item, "lexmedia_library": places.get(item["tvshowid"], "shows")}
                     for item in search.best(query, indexed("episodes", state, selections), lambda item: (item["title"],))[:search.ROWS]]
     if "music" in visible:
         heard = music_results(query, names)

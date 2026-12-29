@@ -16,9 +16,15 @@ STOP_WITHIN_S = 4
 HEARS_EVERY_S = 0.015
 LISTENING = "lm.listening"
 KODI_STARTED = "lm.kodi.started"
+# Each means the list of the libraries, the form or the menu as the one before has left it. None may wait for the viewer.
+IN_TURN = ("library_shown", "library_move", "in_menu", "out_of_menu", "library_form", "library_open", "library_set", "library_tick",
+           "sections_move", "sections_open", "sections_new", "sections_press", "sections_delete", "sections_back")
 
 
-def guarded(arguments):
+def guarded(arguments, before=None):
+    """before: the call that has to be through first."""
+    if before:
+        before.join()
     try:
         main.run(arguments)
     except Exception:  # one broken call must not end the others
@@ -29,6 +35,7 @@ class Listener(xbmc.Monitor):
     def __init__(self):
         super().__init__()
         self.running = []
+        self.last_in_turn = None
         self.art = artcache.Schedule()
         self.worker = None
 
@@ -116,7 +123,10 @@ class Listener(xbmc.Monitor):
 
     def start(self, arguments):
         self.running = [thread for thread in self.running if thread.is_alive()]
-        thread = threading.Thread(target=guarded, args=(arguments,))
+        if arguments[0] in IN_TURN:
+            thread = self.last_in_turn = threading.Thread(target=guarded, args=(arguments, self.last_in_turn))
+        else:
+            thread = threading.Thread(target=guarded, args=(arguments,))
         self.running.append(thread)
         thread.start()
 
@@ -153,7 +163,7 @@ def attend(keys, stopped):
     if xbmc.getSkinDir() != SKIN:
         guarded(["sections_first"])
     library_folders.publish(kodi.home().setProperty)
-    guarded(["libraries"])
+    area_settings.ask_after_queue("libraries")  # after a change of the profile Kodi has yet to load the skin with the settings of the new one
     if not kodi.home().getProperty("lm.filters.loaded"):  # a library that is open already asked for them while nobody listened
         guarded(["filters_back"])
     kodi.home().setProperty(LISTENING, "1")

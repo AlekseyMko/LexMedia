@@ -43,7 +43,7 @@ class Page(Walk):
 
     def __init__(self, built, tags, sources, window):
         super().__init__(built, window, {}, ())
-        self.tags, self.sources, self.strings, self.answers, self.asked, self.told, self.dialogs = tags, sources, {}, [], [], [], 0
+        self.tags, self.sources, self.strings, self.answers, self.asked, self.dialogs = tags, sources, {}, [], [], 0
         self.rows, self.item = {}, 0
 
     # what the walk has to know beside
@@ -85,7 +85,8 @@ class Page(Walk):
         elif name in ("Skin.SetString", "Skin.SetBool"):
             self.strings[given[0]] = given[1] if name == "Skin.SetString" else True
         else:
-            self.told.append(command)
+            assert name == "NotifyAll", command
+            self.done += [command] if "library_folder" in command else []
 
     def json_rpc(self, text):
         call = json.loads(text)
