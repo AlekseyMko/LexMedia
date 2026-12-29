@@ -70,7 +70,7 @@ def back(controls, number, *true):
 
 
 def test_every_control_of_the_library_steps_back(controls):
-    assert {"50", "55", "60", "70", "75", "121", "126", "302", "303", "305", "308", "311", "312", "313", "314", "315", "9980","991", "992", "5600", "5616", "8000", "8008", "9001", "9009", "9010", "9025",
+    assert {"50", "55", "60", "70", "75", "121", "122", "302", "303", "305", "308", "311", "312", "313", "314", "315", "9980","991", "992", "5600", "5616", "8000", "8008", "9001", "9009", "9010", "9025",
             "9990"} <= set(controls)
     assert not [number for number in controls if "the page closes" in back(controls, number, *NOT_IN_BAR)]
 

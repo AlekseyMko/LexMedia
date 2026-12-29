@@ -4,7 +4,7 @@ import xml.etree.ElementTree as ET
 from types import SimpleNamespace
 
 import pytest
-from builder.areas.library import FILLED_LISTS, ROWS_OF
+from builder.areas.library import FILLED_LISTS
 from fake_kodi_library import FakeKodi
 from test_helper_python_3_8 import Properties
 from test_home_focus_after_menu import filled, holds, loading
@@ -15,7 +15,7 @@ from test_ready_signal import built_timers
 HOME, LIBRARY = "Window.IsActive(home)", "Window.IsActive(1140)"
 FILMS, SHOWS = "String.IsEmpty(Skin.String(library))", "String.IsEqual(Skin.String(library),shows)"
 ROWS = {102: "cartoons", 103: "movies", 106: "shows"}
-LISTS = {50: "movies", **{row: library for library, rows in ROWS_OF.items() for row in rows}}
+LISTS = dict.fromkeys(FILLED_LISTS, "any")  # those of a library ask when any library holds other titles, so one table does for all of them
 
 
 @pytest.fixture
@@ -39,7 +39,7 @@ def held(home, monkeypatch):  # noqa: F811
         home.area.refresh(what)
         return {name: props.get(f"lm.held.{name}", "") for name in ("movies", "cartoons", "shows")}
 
-    state.told = told
+    state.told, state.any = told, lambda: props.get("lm.held.any", "")
     return state
 
 
@@ -68,6 +68,21 @@ def test_the_same_number_of_titles_after_an_empty_library_is_told_again(held):
     assert held.told()["movies"] not in ("", first)
 
 
+def test_one_mark_changes_with_the_titles_of_any_library(held):
+    held.told()
+    assert held.any() == ""
+    marks = []
+    for held.films, held.shows in (([["Drama"]], 0), ([["Drama"]], 1), ([["Drama"], ["Cartoons"]], 1), ([["Drama"], ["Cartoons"]], 2), ([], 2), ([["Drama"], ["Cartoons"]], 2)):
+        held.told()
+        marks.append(held.any())
+        held.told()
+        assert held.any() == marks[-1], "the same titles are not told twice"
+    assert len({*marks}) == len(marks) and all(marks)
+    held.films, held.shows = [], 0
+    held.told()
+    assert held.any() == ""
+
+
 def asked(skin_built, name, *true):
     """The lists that the timer asks Kodi for anew."""
     timer = built_timers(skin_built)[name]
@@ -87,7 +102,7 @@ def told_before(ident, library):
 
 @pytest.mark.parametrize("timer, window, lists", [("lm_home_fill", HOME, ROWS), ("lm_library_fill", LIBRARY, LISTS)])
 def test_only_an_empty_list_of_a_library_with_titles_is_asked_for_and_only_once(skin_built, timer, window, lists):
-    nothing = [nothing_held(library) for library in ("movies", "cartoons", "shows")]
+    nothing = [nothing_held(library) for library in ("movies", "cartoons", "shows", "any")]
     assert asked(skin_built, timer, window, FILMS) == set(lists)
     assert asked(skin_built, timer, window, FILMS, *nothing) == set()
     assert asked(skin_built, timer, FILMS) == set(), "another window"
@@ -98,18 +113,15 @@ def test_only_an_empty_list_of_a_library_with_titles_is_asked_for_and_only_once(
         assert asked(skin_built, timer, window, FILMS, told_before(ident, library)) == set(lists) - {ident}
 
 
-def test_the_timer_names_every_list_of_the_table_with_the_mark_of_its_library(skin_built):
+def test_the_timer_names_every_list_of_the_table_with_the_mark_of_all(skin_built):
     """The timer of the library is written by hand, so a list that is only added to the table would never fill."""
-    assert {*LISTS} == {ident for ident, _ in FILLED_LISTS}
     said = [way.text for way in built_timers(skin_built)["lm_library_fill"].findall("onstart")]
-    wanted = [(50, library) for library in ROWS_OF] + [(row, library) for library, rows in ROWS_OF.items() for row in rows]
-    assert sorted(said) == sorted(f"SetProperty(lm.asked.{row},$INFO[Window(home).Property(lm.held.{library})],home)" for row, library in wanted)
+    assert said == [f"SetProperty(lm.asked.{row},$INFO[Window(home).Property(lm.held.any)],home)" for row in FILLED_LISTS]
 
 
-def test_the_list_of_a_library_follows_the_library_on_the_screen(skin_built):
-    others = [filled(ident) for ident in LISTS if ident != 50]
-    assert asked(skin_built, "lm_library_fill", LIBRARY, SHOWS, *others, nothing_held("shows")) == set()
-    assert asked(skin_built, "lm_library_fill", LIBRARY, SHOWS, *others, nothing_held("movies")) == {50}
+@pytest.mark.parametrize("library", [FILMS, SHOWS, "String.IsEqual(Skin.String(library),own8)"])
+def test_the_lists_ask_whatever_library_is_on_the_screen(skin_built, library):
+    assert asked(skin_built, "lm_library_fill", LIBRARY, library) == {*LISTS}
 
 
 @pytest.mark.parametrize("name, lists", [("Home.xml", ROWS), ("Custom_1140_LexMediaLibrary.xml", {number: name for number, name in LISTS.items() if number != 50})])

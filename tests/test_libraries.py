@@ -383,7 +383,7 @@ def test_the_strings_of_the_usual_list():
     assert [said[f"lib_{place}"] for place in range(1, 14)] == [*BUILT_IN, *[""] * 8]
     assert json.loads(unquote(said["rule_cartoons"])) == {"field": "tag", "operator": "is", "value": ["Cartoons"]} and said["rule_shows"] == ""
     assert not any(text for name, text in said.items() if name.endswith("_name") or "own" in name)
-    assert len(said) == 3 * 18 + 3 * 13 + 2 * 8 + 11
+    assert len(said) == 3 * 18 + 3 * 13 + 3 * 8 + 11
 
 
 def test_places_have_no_gaps_and_an_own_library_brings_its_name():
@@ -394,6 +394,7 @@ def test_places_have_no_gaps_and_an_own_library_brings_its_name():
     assert (said["entry_2_name"], said["lib_2_name"], said["name_own2"], said["kind_own2"], said["lib_2_icon"]) == (*["Kids, more"] * 3, "movies", "Movie")
     assert (said["entry_5_name"], said["entry_5_icon"], said["entry_5"], said["entry_1_name"]) == ("Anime", "Tv", "own1", "")
     assert json.loads(unquote(said["rule_own1"])) == {"field": "tag", "operator": "is", "value": ["Anime"]}
+    assert (said["by_own1"], said["by_own2"], said["by_own3"]) == ("tags", "folders", "")
 
 
 @pytest.mark.parametrize("name", NAMES)

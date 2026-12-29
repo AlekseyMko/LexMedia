@@ -148,7 +148,7 @@ def test_the_view_in_use_is_tinted_as_in_radio(opened, facts, lit):
 def test_the_chips_of_the_tab_end_before_the_buttons(code):
     """The five buttons are never there with all five chips, so the row of chips keeps the room it had."""
     head = library.HEADS["video"]
-    names = max(width_of_label(str(name), code, "lm_title") for _, name, _ in library.LIBRARIES)
+    names = max(width_of_label(str(library.TEXTS[name]), code, "lm_title") for name in library.BUILT_IN)
     chips = names + width_of_label("31227", code, "lm_title") + 2 * (20 + 34 + 47.67)
     wide = width_of_text("188°   88:88 PM", TITLE)
     assert shared.HeaderPlace.left + chips < 1232 - wide - 60 - 24 - len(head.buttons) * 48

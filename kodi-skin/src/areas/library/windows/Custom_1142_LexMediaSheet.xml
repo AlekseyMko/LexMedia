@@ -2,17 +2,14 @@
 <window type="dialog" id="1142">
 	<defaultcontrol always="true">5000</defaultcontrol>
 	<depth>DepthOSD</depth>
-	<repeat lib,s,i="LIBRARIES">
-	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),library) + [$EXP[lm_lib_[[lib]]]]">SetFocus([[{'movies': 702, 'cartoons': 701, 'shows': 705}[lib] ]])</onload>
+	<repeat place,row="LIBRARY_ROWS">
+	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),library) + $EXP[lm_lib_at_[[place]]]">SetFocus([[row]])</onload>
 	</repeat>
 	<repeat n,row="[*enumerate(TABS)]">
 	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),tab) + $EXP[lm_tab_[[row[0] or 'browse']]]">SetFocus([[711 + n]])</onload>
 	</repeat>
-	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),sort) + [$EXP[lm_by_title]]">SetFocus(731)</onload>
 	<repeat n,row="[*enumerate(SORTS)]">
-	<repeat lib,s,i="LIBRARIES if n else ()">
-	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),sort) + $EXP[lm_lib_[[lib]]] + String.IsEqual(Skin.String(sort_[[lib]]),[[row[0] ]])">SetFocus([[731 + n]])</onload>
-	</repeat>
+	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),sort) + [[sorted_by(row[0])]]">SetFocus([[731 + n]])</onload>
 	</repeat>
 	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),grouping)">SetFocus(741)</onload>
 	<onload condition="String.IsEqual(Window(home).Property(lm.sheet),more)">SetFocus(752)</onload>
@@ -55,9 +52,20 @@
 				<height>{{640}}</height>
 				<orientation>vertical</orientation>
 				<itemgap>0</itemgap>
+				<scrolltime tween="cubic" easing="out">200</scrolltime>
 				<visible>String.IsEqual(Window(home).Property(lm.sheet),library)</visible>
-				<repeat digits="ORDERS">
-				<include condition="[[order_when(digits)]]">LM_Libraries_[[digits]]</include>
+				<repeat place,row="LIBRARY_ROWS">
+				<include content="LM_SheetRow">
+					<param name="id">[[row]]</param>
+					<param name="visible">!String.IsEmpty(Skin.String(lib_[[place]]))</param>
+					<param name="up">[[row - 1 if place > 1 else "noop"]]</param>
+					<param name="down">[[row + 1 if place < len(LIBRARY_ROWS) else "noop"]]</param>
+					<param name="label">$VAR[LM_LibraryAt_[[place]]]</param>
+					<param name="inset">{{52}}</param>
+					<param name="icon">$INFO[Skin.String(lib_[[place]]_icon),lexmedia/icons/,.png]</param>
+					<param name="checked">$EXP[lm_lib_at_[[place]]]</param>
+					<param name="click">LexMedia(switch,$INFO[Skin.String(lib_[[place]])])</param>
+				</include>
 				</repeat>
 			</control>
 			<control type="grouplist" id="710">
@@ -146,7 +154,7 @@
 					<param name="down">[[down]]</param>
 					<param name="label">$LOCALIZE[[[label]]]</param>
 					<param name="checked">$EXP[lm_by_[[how]]]</param>
-					<param name="visible">$EXP[lm_lib_shows]</param>
+					<param name="visible">$EXP[lm_kind_shows]</param>
 					<param name="click">LexMedia(grouping,[[how]])</param>
 					<param name="then">SetFocus(305)</param>
 				</include>

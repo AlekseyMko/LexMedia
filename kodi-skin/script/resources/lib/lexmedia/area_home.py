@@ -42,6 +42,7 @@ def tell_titles():
         total = kodi.call(method, {**asked, "limits": {"start": 0, "end": 1}}).get("limits", {}).get("total") or ""
         if str(total) != home.getProperty(f"lm.held.{name}").partition("-")[0]:
             home.setProperty(f"lm.held.{name}", f"{total}-{time.time()}" if total else "")
+    home.setProperty("lm.held.any", "".join(home.getProperty(f"lm.held.{name}") for name in library.LIBRARIES))
 
 
 def show_albums():

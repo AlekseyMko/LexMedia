@@ -129,4 +129,4 @@ def test_the_bar_asks_for_what_the_helper_wrote(skin_built):
     assert "NotifyAll(script.lexmedia,letters)" in [load.text for load in window.findall("onload") if not load.get("condition")]
     includes = ET.parse(skin_built / "xml/Includes_LexMedia_Library.xml").getroot()
     values = [value.text for value in includes.find("variable[@name='LM_LetterFilter']").findall("value")]
-    assert values == ['&filter={"rules":$INFO[Window(home).Property(lm.letter.%s)],"type":"%s"}' % (letter, kind) for kind in ("tvshows", "movies") for letter in letters.BAR]
+    assert values == ['&filter={"rules":$INFO[Window(home).Property(lm.letter.%s)],"type":"$VAR[LM_LibraryKind]"}' % letter for letter in letters.BAR]

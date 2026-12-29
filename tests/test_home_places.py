@@ -11,7 +11,7 @@ from kodi_walk import Walk
 from test_kodi_skin_next_episode import window
 from test_ready_signal import built_timers
 
-from lexmedia import library, library_folders
+from lexmedia import libraries, library
 from lexmedia.calls import BETWEEN_FILLED
 
 PLACES = (102, 103, 104, 105, 106)
@@ -54,7 +54,8 @@ class Home(Walk):
 
     def value(self, text):
         asked = re.sub(r"\$INFO\[Window\(home\)\.Property\((lm\.asked\.\d+)\),([^,]*),\]", lambda found: found[2] + self.properties[found[1]] if found[1] in self.properties else "", text)
-        return super().value(asked)
+        text = re.sub(r"\$VAR\[(\w+)\]", lambda found: self.variable(found[1]), asked)
+        return super().value(re.sub(r"\$INFO\[(Skin\.String\(\w+\))\]", lambda found: self.properties.get(found[1], ""), text))
 
     def has(self, *there):
         self.facts = {"true", "Window.IsActive(home)", "PVR.HasRadioChannels", *(fact for fact in self.facts if "hide_" in fact)}
@@ -226,10 +227,9 @@ def films_in(name, selections):
 
 @pytest.mark.parametrize("folders", FOLDERS)
 @pytest.mark.parametrize("hidden, title, shows", [((), 31954, ("movies", "cartoons")), (("cartoons",), 31954, ("movies",)), (("movies",), 31953, ("cartoons",))])
-def test_films_and_cartoons_stand_in_one_row_without_a_hidden_library(home, monkeypatch, folders, hidden, title, shows):
-    monkeypatch.setattr(library_folders, "load", lambda: FOLDERS[folders])
-    page = home(SECTIONS, hidden=hidden)
-    library_folders.publish(page.properties.__setitem__)
+def test_films_and_cartoons_stand_in_one_row_without_a_hidden_library(home, folders, hidden, title, shows):
+    printed = libraries.printed(libraries.sound({}), FOLDERS[folders])
+    page = home(SECTIONS, hidden=hidden, **{f"Skin.String({name})": text for name, text in printed.items()})
     shape, said, address, last = page.shelf(102)
     assert (shape, said, last) == ("poster", f"$LOCALIZE[{title}]", f"NotifyAll(script.lexmedia,library{BETWEEN_FILLED}{shows[0]})") and page.opens(102) == OPENS[JOINED]
     assert sorting(page, 102) == ("videos", "dateadded", "descending", "20", "auto")

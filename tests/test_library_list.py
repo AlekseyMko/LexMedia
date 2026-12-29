@@ -97,7 +97,7 @@ def helper(tmp_path, monkeypatch):
 
 def assert_in_step(kodi, state, folders=None):
     said = {name: text for name, text in kodi.libraries.printed(state, folders or {}).items() if text}
-    ours = {name: text for name, text in kodi.strings.items() if re.match("(entry|lib|kind|name|rule)_", name)}
+    ours = {name: text for name, text in kodi.strings.items() if re.match("(entry|lib|kind|by|name|rule)_", name)}
     assert ours == said and kodi.held() == state
 
 
