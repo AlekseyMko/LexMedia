@@ -183,14 +183,22 @@ def outside(one):
     return [tags("isnot", one)] if one["by"] == "tags" else category_paths.excluded(one["values"])
 
 
+def outside_cartoons(folders):
+    cartoons, movies = (category_paths.roots(folders.get(name, [])) for name in ("cartoons", "movies"))
+    return category_paths.excluded(cartoons) if cartoons else [category_paths.group("or", [category_paths.tag_rule("movies"), *([category_paths.included(movies)] if movies else [])])]
+
+
 def rules(name, state, folders):
     """What a library holds, {} for everything of its kind. folders: those chosen for the built-in ones. A title in an own library is not in Movies or Shows, and one
-    in a hidden own library is in no visible one."""
+    in a hidden library is in no visible one."""
     own = state["own"]
     held = inside(own[name]) if name in own else category_paths.rules(name, folders) if kind(name, state) in WITH_RULES else {}
     apart = [one for slot, one in own.items() if slot != name and one["kind"] == kind(name, state)
              and (name in WITH_RULES or slot in state["hidden"] and name not in state["hidden"])]
-    return category_paths.group("and", [*([held] if held else []), *(rule for one in apart for rule in outside(one))])
+    without = [rule for one in apart for rule in outside(one)]
+    if "cartoons" in state["hidden"] and kind(name, state) == "movies" and name in own and name not in state["hidden"]:
+        without += outside_cartoons(folders)
+    return category_paths.group("and", [*([held] if held else []), *without])
 
 
 def any_of(names, state, folders):

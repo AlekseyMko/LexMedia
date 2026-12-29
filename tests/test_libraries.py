@@ -310,7 +310,7 @@ def test_every_title_stands_somewhere_and_nowhere_when_a_hidden_library_holds_it
         kind, state = some_libraries(random)
         folders = random.choice([{}, *CHOICES])
         inside = {name: libraries.rules(name, state, folders) for name in libraries.of_kind(kind, state)}
-        hidden = [name for name in state["own"] if random.random() < .4]
+        hidden = [name for name in (*state["own"], "cartoons") if random.random() < .4]
         fewer = state
         for name in hidden:
             fewer = libraries.set_hidden(name, fewer, True)
@@ -323,7 +323,7 @@ def test_every_title_stands_somewhere_and_nowhere_when_a_hidden_library_holds_it
             assert {*before} - {kind} <= {*where} and (where or not before), "a title that stood somewhere still does"
             assert (kind in where) == (kind in before and not own), "Movies and Shows have what is in no own one"
             now = [name for name, rule in shown.items() if holds(rule, title)]
-            assert now == ([] if {*own} & {*hidden} else [name for name in where if name not in hidden])
+            assert now == ([] if {*own, "cartoons"} & {*hidden} & {*where} else [name for name in where if name not in hidden])
             for name, true in (("in an own one", own), ("in two", len(own) > 1), ("in Movies or Shows", kind in where), ("hidden", {*own} & {*hidden})):
                 seen[name] += bool(true)
     assert min(seen.values()) > 1000, seen
