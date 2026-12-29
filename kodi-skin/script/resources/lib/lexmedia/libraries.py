@@ -247,6 +247,6 @@ def printed(state, folders):
     """The strings of the skin that say all this, with an empty text for what is not there."""
     own = state["own"]
     return {**places_of("entry", len(USUAL) + len(SLOTS), menu(state), state), **places_of("lib", len(KINDS) + len(SLOTS), visible(state), state),
-            **{f"kind_{slot}": kind(slot, state) for slot in SLOTS}, **{f"name_{slot}": name_of(slot, state) if slot in own else "" for slot in SLOTS},
+            **{f"kind_{slot}": kind(slot, state) for slot in SLOTS}, **{f"by_{slot}": own[slot]["by"] if slot in own else "" for slot in SLOTS}, **{f"name_{slot}": name_of(slot, state) if slot in own else "" for slot in SLOTS},
             **{f"rule_{name}": in_address(category_paths.as_xsp(rules(name, state, folders))) if kind(name, state) else ""
                for name in ("movies", "cartoons", "shows", *SLOTS)}}

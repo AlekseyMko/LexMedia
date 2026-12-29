@@ -144,12 +144,15 @@ def test_folder_picker_has_its_own_browse_action(skin_built):
 def test_native_home_recommendations_and_browser_share_the_same_scope(skin_built):
     folder = skin_built / "xml"
     library = ET.parse(folder / "Includes_LexMedia_Library.xml")
-    recommended = (folder / "Custom_1140_LexMediaLibrary.xml").read_text()
+    said = {one.get("name"): "".join(one.itertext()) for one in library.getroot().iter("variable")}
     home = (folder / "Includes_LexMedia_Home.xml").read_text()
     for kind in ("movies", "cartoons", "shows"):
-        assert f"lm.scope.{kind}" in ET.tostring(library.getroot(), encoding="unicode")
-        assert f"$VAR[LM_Scope_{kind}]" in recommended
+        assert f"$INFO[Skin.String(rule_{kind})]" in said[f"LM_Scope_{kind}"]
+        assert f"$VAR[LM_Scope_{kind}]" in said["LM_LibraryScope"] and f"$VAR[LM_Scope_{kind}]" in said[f"LM_MoviePath_{kind}"]
         assert f"$VAR[LM_MoviePath_{kind}]" in home
+    assert "$VAR[LM_LibraryScope]" in said["LM_LibraryPath"]
+    recommended = [one.text for one in ET.parse(folder / "Custom_1140_LexMediaLibrary.xml").iter("param") if one.get("name") == "path"]
+    assert recommended and all("$VAR[LM_LibraryScope]" in path for path in recommended)
 
 
 def test_radio_general_and_manage_share_picker(skin_built):

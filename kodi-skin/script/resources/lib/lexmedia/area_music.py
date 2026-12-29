@@ -2924,7 +2924,10 @@ def radio(value=""):
 
 SWITCH_CHIPS = {"music": ("music", "511"), "radio": ("radiochannels", "521")}
 def switch(name):
-    """Music or Radio chosen in the library sheet: the window opens with the focus on its library chip, where the sheet was opened from."""
+    """A library chosen in the library sheet. For Music or Radio the window opens with the focus on its library chip, where the sheet was opened from."""
+    if name not in SWITCH_CHIPS:
+        area_library.opened(name)
+        return
     window, chip = SWITCH_CHIPS[name]
     xbmc.executebuiltin(radio_builtin() if name == "radio" else f"ActivateWindow(Music,{music.ALBUMS},return)")
     area_library.settle_on(window, chip)

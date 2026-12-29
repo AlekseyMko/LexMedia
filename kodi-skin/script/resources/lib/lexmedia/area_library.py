@@ -375,8 +375,9 @@ def library_view(mode):
 
 
 def grouping(how="titles"):
+    """The skin offers the seasons and the episodes only where there are shows."""
     name = current_library()
-    if how in ("seasons", "episodes") and name == "shows":
+    if how in ("seasons", "episodes"):
         xbmc.executebuiltin(f"Skin.SetString(grouping_{name},{how})")
     else:
         xbmc.executebuiltin(f"Skin.Reset(grouping_{name})")

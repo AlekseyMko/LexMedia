@@ -3,12 +3,13 @@ import json
 from typing import NamedTuple
 
 import numpy as np
-from lexmedia import letters
+from lexmedia import letters, libraries
+from lexmedia.home_places import NAMES as TEXTS
 
 from .. import shapes
 from ..layout import CAPTIONS, CONTENT, FOCUS_ROOM, GUTTER, MINI_HEIGHT, SCREEN, growth, size
 from ..template import fill
-from .shared import ARROW, LIBRARY_ICONS, QUARTER_ICONS, Back, Button, Chip, Head, always, order_of, quarter
+from .shared import ARROW, QUARTER_ICONS, Back, Button, Chip, Head, always, quarter
 
 COLUMNS = {1: 6, 2: 4, 3: 4, 4: 4, 5: 3}
 RAIL = 40
@@ -18,7 +19,10 @@ LIST_ROW_PITCH = 122
 LIST_ROW_TOP = 16
 LIST_ROW_HEIGHT = 120
 LETTER_FILTER_HEIGHT = 48
-LIBRARIES = (("movies", 31956, LIBRARY_ICONS["movies"]), ("cartoons", 31951, LIBRARY_ICONS["cartoons"]), ("shows", 31959, LIBRARY_ICONS["series"]))
+BUILT_IN = ("movies", "cartoons", "shows")
+LIBRARIES = (*((name, f"$LOCALIZE[{TEXTS[name]}]") for name in BUILT_IN),
+             *((slot, f"$INFO[Skin.String(name_{slot})]") for slot in libraries.SLOTS))  # what Skin.String(library) can say, and the name of each
+LIBRARY_ROWS = [(place, 7000 + place) for place in range(1, len(libraries.KINDS) + len(libraries.SLOTS) + 1)]  # (place among the visible libraries, its row in the sheet)
 SORTS = (("sorttitle", 31210), ("rating", 31211), ("dateadded", 31212), ("lastplayed", 31213), ("playcount", 31214), ("year", 31215),
          ("time", 31216), ("mpaa", 31217), ("random", 31218))
 TABS = (("recommended", 31220), ("", 31221), ("folders", 31227), ("collections", 31222), ("playlists", 31266), ("genres", 31223))
@@ -81,24 +85,17 @@ def face(density):
     return card(density, False)[0] * 0.8
 
 
-def any_library(condition):
+def any_library(condition, among=tuple(name for name, _ in LIBRARIES)):
     """A condition on the library that is shown; `%s` is its name."""
-    return " | ".join(f"[[$EXP[lm_lib_{library}]] + {condition.replace('%s', library)}]" for library, _, _ in LIBRARIES)
+    return " | ".join(f"[$EXP[lm_lib_{library}] + {condition.replace('%s', library)}]" for library in among)
 
 
-def untold(row, library):
-    """The library holds titles that this list has not asked Kodi for."""
-    return f"!String.IsEmpty(Window(home).Property(lm.held.{library})) + !String.IsEqual(Window(home).Property(lm.asked.{row}),Window(home).Property(lm.held.{library}))"
-
-
-ROWS_OF = {"movies": (121, 122), "cartoons": (123, 124), "shows": (125, 126)}
-FILLED_LISTS = ((50, any_library(untold(50, "%s"))), *((row, untold(row, library)) for library, rows in ROWS_OF.items() for row in rows))
+FILLED_LISTS = (50, 121, 122)
+FIRST_VIDEOS = (1, 2, 3)  # Music and Radio are the only other libraries, so the first visible one of videos is at one of these places
 
 
 def sorted_by(field):
-    if field == SORTS[0][0]:
-        return "$EXP[lm_by_title]"
-    return any_library(f"String.IsEqual(Skin.String(sort_%s),{field})")
+    return f"$EXP[lm_by_{'title' if field == SORTS[0][0] else field}]"
 
 
 def one_line(density, rail):
@@ -338,20 +335,6 @@ HEADS = {
                    leave="SetProperty(lm.before.bar,2,home)", leave_when="$EXP[lm_search_to_bar]", waits=(("true", "ClearProperty(lm.menu,home)"),))}
 
 
-SHEET_LIBRARIES = {701: (31951, "$EXP[lm_lib_cartoons]", "LexMedia(opened,cartoons)", "noop", "hide_cartoons"),
-                   702: (31956, "$EXP[lm_lib_movies]", "LexMedia(opened,movies)", "noop", "hide_movies"),
-                   703: (31957, "false", "LexMedia(switch,music)", "noop", "hide_music"),
-                   704: (31958, "false", "LexMedia(switch,radio)", "noop", "hide_radio"),
-                   705: (31959, "$EXP[lm_lib_shows]", "LexMedia(opened,shows)", "noop", "hide_series")}
-SHEET_PLACES = {"movies": (701, 702), "music": (703,), "radio": (704,), "series": (705,)}
-
-
-def library_sheet_rows(digits):
-    """(id, string, checked, click, then, flag, up, down) of the rows of the library sheet in the order of the libraries."""
-    ids = [row for name in order_of(digits) for row in SHEET_PLACES[name]]
-    return [(row, *SHEET_LIBRARIES[row], ids[at - 1] if at else "noop", ids[at + 1] if at + 1 < len(ids) else "noop") for at, row in enumerate(ids)]
-
-
 CLOSE_SHEET = "Dialog.Close(1142)"
 ZONE, CITY = "Window(home).Property(lm.clock.zone)", "Window(home).Property(lm.clock.city)"
 NO_WEATHER, NO_WEATHER_ADDONS = "String.IsEmpty(Window(home).Property(lm.clock.weather))", "String.IsEmpty(Window(home).Property(lm.clock.addons))"  # none in use, none installed
@@ -385,9 +368,14 @@ CLOCK_MENU = (
                  ClockRow(878, "$LOCALIZE[31197]", f"{NO_WEATHER} + {NO_WEATHER_ADDONS}", "LexMedia(weather_add)", close=CLOSE_SHEET, then=WEATHER_ON, asks=LEAVE_ASKS))))
 
 
-NAMES = {"TREES": TREES, "tree_list": tree_list,"HERO_TOP": HERO_TOP,"CLOCK_MENU": CLOCK_MENU, "UNDER_HEADER": UNDER_HEADER, "hero_slides": hero_slides, "GRID_SLID": f"[{grid_slid('person', 910)} | {grid_slid('set', 920)}]", "ROWS_OUT": ROWS_OUT, "library_sheet_rows": library_sheet_rows, "PAGE_WAYS": page_ways(), "BY_TITLE": any_library("[String.IsEmpty(Skin.String(sort_%s)) | String.IsEqual(Skin.String(sort_%s),sorttitle)]"),
+NAMES = {"TREES": TREES, "tree_list": tree_list,"HERO_TOP": HERO_TOP,"CLOCK_MENU": CLOCK_MENU, "UNDER_HEADER": UNDER_HEADER, "hero_slides": hero_slides, "GRID_SLID": f"[{grid_slid('person', 910)} | {grid_slid('set', 920)}]", "ROWS_OUT": ROWS_OUT, "LIBRARY_ROWS": LIBRARY_ROWS, "TEXTS": tuple(TEXTS.items()), "any_library": any_library, "PAGE_WAYS": page_ways(), "BY_TITLE": any_library("[String.IsEmpty(Skin.String(sort_%s)) | String.IsEqual(Skin.String(sort_%s),sorttitle)]"),
          "LIBRARY_LIST": any_library("[String.IsEqual(Skin.String(view_%s),list) | [String.IsEmpty(Skin.String(view_%s)) + Skin.HasSetting(library_list)]]"),
-         "FILLED_LISTS": FILLED_LISTS,
+         "FILLED_LISTS": FILLED_LISTS, "FIRST_VIDEOS": FIRST_VIDEOS, "BUILT_IN": BUILT_IN,
+         "OWN_SHOWS": any_library("String.IsEqual(Skin.String(kind_%s),shows)", libraries.SLOTS),
+         "grouped_by": lambda how: any_library(f"String.IsEqual(Skin.String(grouping_%s),{how})", ("shows", *libraries.SLOTS)),
+         "OWN_BY": {how: any_library(f"String.IsEqual(Skin.String(by_%s),{how})", libraries.SLOTS) for how in ("tags", "folders")},
+         "ALL_ELSEWHERE": " | ".join(f"[$EXP[lm_lib_{kind}] + String.IsEqual(Skin.String(kind_{slot}),{kind}) + !String.IsEmpty(Window(home).Property(lm.held.{slot}))]"
+                                     for kind in libraries.WITH_RULES for slot in libraries.SLOTS),
          "SORTED": any_library("!String.IsEmpty(Skin.String(sort_%s))"),
          "DESCENDING": any_library("String.IsEqual(Skin.String(order_%s),descending)"),
          "HOLDS_NOTHING": any_library("String.IsEmpty(Window(home).Property(lm.held.%s))"),

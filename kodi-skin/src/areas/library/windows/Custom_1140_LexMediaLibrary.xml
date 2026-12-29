@@ -2,8 +2,9 @@
 <window type="window" id="1140">
 	<defaultcontrol>5000</defaultcontrol>
 	<backgroundcolor>lm_background</backgroundcolor>
-	<onload condition="Skin.HasSetting(hide_movies) + !$EXP[lm_lib_shows] + !Skin.HasSetting(hide_series)">Skin.SetString(library,shows)</onload>
-	<onload condition="Skin.HasSetting(hide_series) + $EXP[lm_lib_shows] + !Skin.HasSetting(hide_movies)">Skin.Reset(library)</onload>
+	<onload condition="!$EXP[lm_lib_visible] + $EXP[lm_videos_at_1]">Skin.SetString(library,$INFO[Skin.String(lib_1)])</onload>
+	<onload condition="!$EXP[lm_lib_visible] + !$EXP[lm_videos_at_1] + $EXP[lm_videos_at_2]">Skin.SetString(library,$INFO[Skin.String(lib_2)])</onload>
+	<onload condition="!$EXP[lm_lib_visible] + !$EXP[lm_videos_at_1] + !$EXP[lm_videos_at_2] + $EXP[lm_videos_at_3]">Skin.SetString(library,$INFO[Skin.String(lib_3)])</onload>
 	<repeat to,inside="(302, '!'), (ARROW, '')">
 	<onload condition="[String.IsEmpty(Window(home).Property(lm.return)) | [$EXP[lm_header_lit]]] + [[inside]]$EXP[lm_in_folder]">SetFocus([[to]])</onload>
 	</repeat>
@@ -201,19 +202,15 @@
 					<width>{{1280}}</width>
 					<height>1</height>
 				</control>
-				<repeat lib,kind,node,heading,recent,up,down="('movies','movies','movies',31260,31954,310,0),('cartoons','movies','movies',31261,31953,310,0),('shows','tvshows','tvshows',31262,31955,310,0)">
-				<set name="first" value="{'movies': 121, 'cartoons': 123, 'shows': 125}[lib]"/>
-				<set name="rule" value="'$VAR[LM_Scope_' + lib + ']'"/>
-				<repeat id,title,more,by,other="(first,heading,'{&quot;field&quot;:&quot;inprogress&quot;,&quot;operator&quot;:&quot;true&quot;,&quot;value&quot;:[&quot;&quot;]}','lastplayed',first+1),(first+1,recent,'','dateadded',first)">
-				<set name="both" value="'[' + ','.join(one for one in (rule, more) if one) + ']'"/>
+				<repeat id,title,more,by,up,down,to_bar="(121,'LM_ResumeTitle',',{&quot;field&quot;:&quot;inprogress&quot;,&quot;operator&quot;:&quot;true&quot;,&quot;value&quot;:[&quot;&quot;]}','lastplayed',310,'122','false'),(122,'LM_NewTitle','','dateadded',121,'SetFocus($VAR[LM_RecommendedBottom])','Player.HasAudio')">
 				<repeat d="1..5">
-				<include content="LM_Row_poster_[[d]]" condition="$EXP[lm_density_[[d]]] + [$EXP[lm_lib_[[lib]]]]">
+				<include content="LM_Row_poster_[[d]]" condition="$EXP[lm_density_[[d]]]">
 					<param name="group">[[id + 5000]]</param>
 					<param name="id">[[id]]</param>
-					<param name="title">$LOCALIZE[[[title]]]</param>
-					<param name="up">[[310 if id == first else other]]</param>
-					<param name="down">[[other if id == first else "SetFocus($VAR[LM_RecommendedBottom_" + str(id) + "])"]]</param>
-					<param name="to_bar">[["false" if id == first else "Player.HasAudio"]]</param>
+					<param name="title">$VAR[[[title]]]</param>
+					<param name="up">[[up]]</param>
+					<param name="down">[[down]]</param>
+					<param name="to_bar">[[to_bar]]</param>
 					<param name="shown">$EXP[lm_fill_[[id]]]</param>
 					<param name="window">Videos</param>
 					<param name="provider">videos</param>
@@ -221,11 +218,10 @@
 					<param name="browse">never</param>
 					<param name="sortby">[[by]]</param>
 					<param name="order">descending</param>
-					<param name="path">videodb://[[node]]/titles/?xsp={"rules":{"and":[[both]]},"type":"[[kind]]"}</param>
+					<param name="path">videodb://$VAR[LM_LibraryKind]/titles/?xsp={"rules":{"and":[$VAR[LM_LibraryScope][[more]]]},"type":"$VAR[LM_LibraryKind]"}</param>
 					<param name="titles">true</param>
 					<param name="call">LexMedia(ok,$INFO[ListItem.DBTYPE],$INFO[ListItem.DBID],open,$VAR[LM_PageName])</param>
 				</include>
-				</repeat>
 				</repeat>
 				</repeat>
 			</control>
@@ -364,7 +360,7 @@
 				</repeat>
 			</control>
 			<control type="group">
-				<visible>[$EXP[lm_tab_browse] | $EXP[lm_tab_collections]] + !Container(50).IsUpdating + !Integer.IsGreater(Container(50).NumItems,0) + !$EXP[lm_all_hidden]</visible>
+				<visible>$EXP[lm_grid_empty]</visible>
 				<animation effect="fade" start="0" end="100" time="120" delay="300">Visible</animation>
 				<control type="image">
 					<left>{{636}}</left>
