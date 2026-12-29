@@ -194,17 +194,15 @@ def choose(what, value):
 
 def store(values):
     """The first ones make the library."""
-    made, slot = FORM["slot"], FORM["slot"] or libraries.free_slot(library_list.now()[0])
-    if not slot:
-        return
-    show_ticks(values)
-    if not made:
+    if FORM["slot"]:
+        show_ticks(values)
+        library_list.change(libraries.set_values, FORM["slot"], values=values)
+    elif slot := libraries.free_slot(library_list.now()[0]):
+        show_ticks(values)
         FORM["slot"] = slot
-        library_list.change(libraries.add, *FORM["shown"][1:], values[0])
+        library_list.change(libraries.add, *FORM["shown"][1:], values)
         put("form.slot", slot)
         put("settings.opener", libraries.ROW + libraries.in_order(library_list.now()[0]).index(slot))
-    if made or len(values) > 1:
-        library_list.change(libraries.set_values, slot, values=values)
 
 
 def held():

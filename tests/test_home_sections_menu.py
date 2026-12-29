@@ -124,7 +124,7 @@ def opened(monkeypatch, tmp_path):
         from lexmedia import libraries, library_list, main
         state = libraries.from_settings("", {HIDE[name] for name in made.hidden & {*HIDE}})
         for kind, tag in made.own:
-            state = libraries.add(kind, "tags", tag, state)
+            state = libraries.add(kind, "tags", [tag], state)
         state = libraries.move("own1", state, -1)
         library_list.save(libraries.sound({**state, "hidden": [*made.hidden]}))
         made.strings.update({f"kind_{slot}": one["kind"] for slot, one in state["own"].items()})

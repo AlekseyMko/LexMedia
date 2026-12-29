@@ -61,7 +61,7 @@ class Home(Walk):
         """The strings of the helper, with these libraries hidden."""
         state = libraries.sound({})
         for kind, tag in MADE if any("own" in word for word in self.places) else ():
-            state = libraries.add(kind, "tags", tag, state)
+            state = libraries.add(kind, "tags", [tag], state)
         self.state = libraries.sound({**state, "hidden": [*hidden]})
         strings = {**{f"home_place_{place}": word for place, word in enumerate(self.places, 1)}, **{f"kind_{slot}": one["kind"] for slot, one in state["own"].items()}}
         self.stored_text = lambda name: strings.get(name[len("Skin.String("):-1], "")

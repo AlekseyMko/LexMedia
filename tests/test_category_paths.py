@@ -10,7 +10,7 @@ USUAL = libraries.sound({})
 
 def made_of(*folders):
     """The list with an own library of films made of these folders."""
-    return libraries.set_values("own1", libraries.add("movies", "folders", folders[0], USUAL), [*folders])
+    return libraries.add("movies", "folders", [*folders], USUAL)
 
 
 def home(file, tags=(), *, selections, state=USUAL):

@@ -10,9 +10,6 @@
 	<expression name="lm_lib_at_[[place]]">[!String.IsEmpty(Skin.String(library)) + String.IsEqual(Skin.String(library),Skin.String(lib_[[place]]))] | [String.IsEmpty(Skin.String(library)) + String.IsEqual(Skin.String(lib_[[place]]),movies)]</expression>
 	</repeat>
 	<expression name="lm_lib_visible">[[' | '.join('$EXP[lm_lib_at_%d]' % place for place, row in LIBRARY_ROWS)]]</expression>
-	<repeat place="FIRST_VIDEOS">
-	<expression name="lm_videos_at_[[place]]">!String.IsEmpty(Skin.String(lib_[[place]])) + !String.IsEqual(Skin.String(lib_[[place]]),music) + !String.IsEqual(Skin.String(lib_[[place]]),radio)</expression>
-	</repeat>
 	<expression name="lm_tab_browse">String.IsEmpty(Skin.String(library_tab))</expression>
 	<repeat t="('recommended','folders','collections','playlists','genres')">
 	<expression name="lm_tab_[[t]]">String.IsEqual(Skin.String(library_tab),[[t]])</expression>
@@ -928,7 +925,7 @@
 	<expression name="lm_has_cast">!String.IsEmpty(Window(home).Property(lm.p.cast))</expression>
 	<expression name="lm_has_set">!String.IsEmpty(Window(home).Property(lm.p.set)) + Integer.IsGreater(Container(875).NumItems,0)</expression>
 	<expression name="lm_page_failed">!String.IsEmpty(Window(home).Property(lm.p.failed))</expression>
-	<expression name="lm_all_hidden">!String.IsEmpty(Skin.String(entry_1))[[''.join(' + !$EXP[lm_videos_at_%d]' % place for place in FIRST_VIDEOS)]]</expression>
+	<expression name="lm_all_hidden">!String.IsEmpty(Skin.String(entry_1)) + String.IsEmpty(Skin.String(lib_videos))</expression>
 	<expression name="lm_no_seasons">$EXP[lm_page_show] + String.IsEqual(Window(home).Property(lm.p.empty),seasons)</expression>
 	<expression name="lm_no_episodes">$EXP[lm_page_show] + !String.IsEmpty(Window(home).Property(lm.p.loaded)) + !Container(860).IsUpdating + !Integer.IsGreater(Container(860).NumItems,0)</expression>
 	<variable name="LM_NothingText">

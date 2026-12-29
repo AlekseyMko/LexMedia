@@ -209,7 +209,7 @@ def test_pictures_are_shown_while_others_are_still_read_and_albums_are_baked_onc
 
 def test_the_first_cards_of_the_rows_are_baked_first(oven, monkeypatch):
     oven.films, oven.own = list(range(1, 101)), [3, 5]
-    libraries_are(monkeypatch, oven.area, state=oven.area.libraries.add("movies", "tags", "Kids", oven.area.libraries.sound({})))
+    libraries_are(monkeypatch, oven.area, state=oven.area.libraries.add("movies", "tags", ["Kids"], oven.area.libraries.sound({})))
     monkeypatch.setattr(oven.area.xbmc, "getInfoLabel", lambda asked: {"Skin.String(home_place_1)": "own1", "Skin.String(home_place_2)": "movies"}.get(asked, ""))
     oven.home.flags.clear()
     monkeypatch.setattr(oven.area.continue_watching, "collect", lambda *_: [{"dbtype": "movie", "dbid": number, "art": {}} for number in (50, 40)])
@@ -229,7 +229,7 @@ def test_the_pictures_of_the_rows_come_in_the_order_of_the_places(home, monkeypa
     """A row begins with its newest titles, and own2 is hidden."""
     films = [{"movieid": 1, "tag": ["Late"]}, {"movieid": 2, "tag": []}, {"movieid": 3, "tag": ["Fun"]}, {"movieid": 4, "tag": ["Kids"]}, {"movieid": 5, "tag": []}]
     area, libraries = home.area, home.area.libraries
-    state = libraries.add("movies", "tags", "Late", libraries.add("movies", "tags", "Kids", libraries.sound({})))
+    state = libraries.add("movies", "tags", ["Late"], libraries.add("movies", "tags", ["Kids"], libraries.sound({})))
     libraries_are(monkeypatch, area, state=libraries.set_hidden("own2", state, True))
     monkeypatch.setattr(area.xbmc, "getInfoLabel", lambda asked: stored.get(asked[len("Skin.String("):-1], ""))
     monkeypatch.setattr(area, "row_fields", lambda *_: [])

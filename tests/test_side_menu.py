@@ -20,7 +20,7 @@ VIDEO = {"movies","shows", *libraries.SLOTS}
 
 def with_own(state, *made):
     for kind, value in made:
-        state = libraries.add(kind, "tags", value, state)
+        state = libraries.add(kind, "tags", [value], state)
     return state
 
 

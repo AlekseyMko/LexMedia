@@ -162,7 +162,7 @@ def test_what_the_helper_has_read_of_the_libraries_is_read_again_after_a_change_
     kodi.marks["lm.genre.library"] = "movies"
     kodi.list.change(kodi.libraries.move, "shows", step=1)
     assert not kodi.trees.called and kodi.marks["lm.genre.library"] == "movies", "nothing has changed"
-    kodi.list.change(kodi.libraries.add, "movies", "tags", "Kids")
+    kodi.list.change(kodi.libraries.add, "movies", "tags", ["Kids"])
     kodi.trees.assert_called_once_with()
     assert kodi.marks["lm.genre.library"] == ""
 
@@ -189,7 +189,7 @@ def on_home(helper):
 
 def test_a_new_own_library_is_on_home_at_once_and_leaves_it_when_it_is_deleted(on_home):
     kodi = on_home
-    kodi.list.change(kodi.libraries.add, "movies", "tags", "Kids")
+    kodi.list.change(kodi.libraries.add, "movies", "tags", ["Kids"])
     assert kodi.strings["home_place_1"] == "movies_own1" and "row_1_rule" not in kodi.strings and kodi.strings["row_1_library"] == "movies", "the row held all films before"
     assert kodi.calls == COUNTED, "without another load of Home"
     kodi.told = []
@@ -201,7 +201,7 @@ def test_a_new_own_library_is_on_home_at_once_and_leaves_it_when_it_is_deleted(o
 
 def test_an_own_library_is_told_to_home_whenever_it_changes(on_home):
     kodi = on_home
-    kodi.list.change(kodi.libraries.add, "shows", "tags", "Anime")
+    kodi.list.change(kodi.libraries.add, "shows", "tags", ["Anime"])
     kodi.strings.update({"home_place_3": "shows", "home_place_4": "own1"})
     kodi.list.change(kodi.libraries.rename, "own1", name="Late")
     assert (kodi.strings["row_4_title"], kodi.strings["row_4_library"], kodi.strings["row_4_kind"]) == ("Late", "own1", "shows")
@@ -236,7 +236,7 @@ def test_another_window_is_left_alone(on_home):
 
 
 @pytest.mark.parametrize(("how", "given", "named", "calls"), [
-    ("add", ["movies", "tags", "Fun"], {}, 1), ("set_values", ["own1"], {"values": ["Fun"]}, 1), ("delete", ["own1"], {}, 1), ("toggled", ["movies"], {"where": "hidden"}, 1),
+    ("add", ["movies", "tags", ["Fun"]], {}, 1), ("set_values", ["own1"], {"values": ["Fun"]}, 1), ("delete", ["own1"], {}, 1), ("toggled", ["movies"], {"where": "hidden"}, 1),
     ("move", ["shows"], {"step": -1}, 0), ("move_at", [0], {"step": 1}, 0), ("rename", ["own1"], {"name": "Mine"}, 0), ("set_in_menu", ["search"], {"inside": False}, 0), ("set_values", ["own1"], {"values": ["Kids"]}, 0)])
 def test_away_from_home_the_titles_are_counted_when_a_library_holds_others_and_not_on_an_arrow(helper, how, given, named, calls):
     """An empty library says at once that all its titles are in another one."""
@@ -273,10 +273,10 @@ def test_after_an_update_home_that_came_first_gets_its_rows(helper):
 
 @pytest.mark.parametrize(("name", "given", "named"), [
     ("set_hidden", ["own1"], {"hidden": True}), ("toggled", ["live_tv"], {"where": "no_menu"}), ("move", ["shows"], {"step": 1}), ("move_at", [3], {"step": -1}), ("move_entry", ["files"], {"step": -1}),
-    ("add", ["shows", "tags", "Anime"], {}), ("set_values", ["own1"], {"values": ["Kids", "Fun"]}), ("rename", ["own1"], {"name": "Kinder"}), ("delete", ["own1"], {}), ("set_in_menu", ["search"], {"inside": False})])
+    ("add", ["shows", "tags", ["Anime"]], {}), ("set_values", ["own1"], {"values": ["Kids", "Fun"]}), ("rename", ["own1"], {"name": "Kinder"}), ("delete", ["own1"], {}), ("set_in_menu", ["search"], {"inside": False})])
 def test_every_change_is_stored_and_printed_with_the_settings_of_an_older_version(helper, name, given, named):
     kodi = helper()
-    state = kodi.libraries.add("movies", "tags", "Kids", kodi.libraries.from_settings("2134", {"hide_radio"}))
+    state = kodi.libraries.add("movies", "tags", ["Kids"], kodi.libraries.from_settings("2134", {"hide_radio"}))
     kodi.keeps("libraries.json", json.dumps(state))
     kodi.list.publish()
     kodi.list.change(getattr(kodi.libraries, name), *given, **named)
@@ -528,7 +528,7 @@ def test_a_task_of_the_helper_reads_the_list_and_the_chosen_folders_and_writes_n
     kodi = helper(settings={"hide_movies": True})
     kodi.keeps("library-folders.json", '{"shows": ["/shows/"]}')
     assert kodi.list.now() == (kodi.libraries.from_settings("", {"hide_movies"}), {"shows": ["/shows/"]}), "what is hidden stays so before the list is made"
-    own = kodi.libraries.add("movies", "tags", "Kids", kodi.libraries.sound({}))
+    own = kodi.libraries.add("movies", "tags", ["Kids"], kodi.libraries.sound({}))
     kodi.keeps("libraries.json", json.dumps(own))
     assert kodi.list.now()[0] == own and kodi.told == [] == kodi.waiting and kodi.held() == own
 

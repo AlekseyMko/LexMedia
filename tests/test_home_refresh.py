@@ -88,11 +88,16 @@ def test_refresh_scans_each_chosen_music_folder(home):
     assert home.log[-1] == "row albums" and home.log.count("row albums") == 2, "once after the films and once after the last folder"
 
 
-def test_music_hidden_on_home_is_not_scanned(home):
-    home.flags.add("Skin.HasSetting(hide_music)")
+def test_music_that_is_hidden_is_not_scanned_and_has_no_row_of_albums(home, monkeypatch):
+    rows = {}
+    monkeypatch.setattr(home.area.area_music, "newest", lambda limit: [{"label": "Blue"}])
+    monkeypatch.setattr(home.area, "show_row", rows.__setitem__)
+    home.area.show_albums()
+    assert len(rows["albums"]) == 2, "the album and the way to all"
+    libraries_are(monkeypatch, home.area, hidden={"hide_music"})
     home.area.refresh("all")
     home.scan_ends()
-    assert scans(home) == ["UpdateLibrary(video)"]
+    assert scans(home) == ["UpdateLibrary(video)"] and rows["albums"] == []
 
 
 @pytest.mark.parametrize("running, begun", [("video", "scan music"), ("music", "UpdateLibrary(video)")])

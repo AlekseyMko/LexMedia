@@ -28,8 +28,8 @@ FILTER = fragment({"genre": ["Drama"]})
 
 def made(*own, off=()):
     state = libraries.from_settings("", off)
-    for one in own:
-        state = libraries.add(*one, state)
+    for kind, by, value in own:
+        state = libraries.add(kind, by, [value], state)
     return state
 
 

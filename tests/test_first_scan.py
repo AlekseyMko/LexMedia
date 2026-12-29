@@ -38,7 +38,7 @@ def held(home, monkeypatch):  # noqa: F811
     monkeypatch.setattr(home.area.time, "time", clock)
     monkeypatch.setattr(home.area.library_list, "now", lambda: (state.list, {}))
     monkeypatch.setattr(home.area.xbmc, "getInfoLabel", lambda name: state.strings.get(name, ""))
-    state.list, state.strings = home.area.libraries.add("movies", "tags", "Kids", home.area.libraries.sound({})), {}
+    state.list, state.strings = home.area.libraries.add("movies", "tags", ["Kids"], home.area.libraries.sound({})), {}
 
     def told(what="scanned", names=("movies", "own1", "shows")):
         home.area.refresh(what)
@@ -89,7 +89,7 @@ def test_one_mark_changes_with_the_titles_of_any_library(held):
 
 
 def test_an_own_library_and_every_row_of_home_tell_their_titles_too(held):
-    both = held.libraries.add("movies", "tags", "Fun", held.list)
+    both = held.libraries.add("movies", "tags", ["Fun"], held.list)
     held.list, held.films, held.shows = both, [["Kids"], ["Fun"], ["Fun"]], 1
     held.strings = {"Skin.String(home_place_1)": "movies_own1_own2", "Skin.String(home_place_2)": "none"}
     names = ("movies", "own2", "own1", "shows", "own3", *range(102, 110))
@@ -106,7 +106,7 @@ def test_an_own_library_and_every_row_of_home_tell_their_titles_too(held):
 @pytest.mark.parametrize("first", ["count_titles", "tell_titles"])
 def test_many_quick_changes_of_the_list_are_counted_twice_at_most_and_the_last_one_counts(home, held, monkeypatch, first):  # noqa: F811
     """Each change asks from a thread of its own while Kodi still counts for the first one, or for a scan."""
-    kids = held.libraries.add("movies", "tags", "Kids", held.libraries.sound({}))
+    kids = held.libraries.add("movies", "tags", ["Kids"], held.libraries.sound({}))
     held.list, held.films = kids, [["Kids"], ["Drama"]]
     begun, on, counts, call = Event(), Event(), [], home.area.kodi.call
 

@@ -225,9 +225,8 @@ def page(monkeypatch, tmp_path, skin_built):
         from lexmedia import libraries, library_folders, library_list, main
         made.file, made.state = library_list.stored(), libraries.sound({})
         for kind, by, values, name in own:
-            made.state = libraries.add(kind, by, values[0], made.state)
-            slot = [*made.state["own"]][-1]
-            made.state = libraries.rename(slot, libraries.set_values(slot, made.state, list(values)), name)
+            made.state = libraries.add(kind, by, values, made.state)
+            made.state = libraries.rename([*made.state["own"]][-1], made.state, name)
         for name in hidden:
             made.state = libraries.set_hidden(name, made.state, True)
         for name, paths in (folders or {}).items():

@@ -61,7 +61,7 @@ def test_a_dialog_over_the_search_stops_its_timer_and_does_not_start_it():
 def with_cartoons(hidden):
     """An own library of the tag that one of the two films has."""
     from lexmedia import libraries
-    return libraries.add("movies", "tags", "Cartoons", libraries.sound({"hidden": [*hidden]}))
+    return libraries.add("movies", "tags", ["Cartoons"], libraries.sound({"hidden": [*hidden]}))
 
 
 def test_hidden_results_and_people_are_excluded(area, monkeypatch):
