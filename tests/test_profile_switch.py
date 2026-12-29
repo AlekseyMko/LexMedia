@@ -286,15 +286,15 @@ def test_during_a_scan_a_list_that_is_there_already_asks_nothing_of_the_interfac
 
 
 @pytest.mark.parametrize("skin", [LEXMEDIA, ESTUARY])
-def test_the_folders_of_manage_libraries_are_there_whatever_the_skin(kodi, helper, skin):
+def test_the_folders_of_the_radio_are_there_whatever_the_skin(kodi, helper, skin):
     """Estuary can give way to LexMedia later, and the service does not start again then."""
     kodi.skin = skin
-    kodi.keeps("library-folders.json", {"cartoons": ["/anna/cartoons/"]})
+    kodi.keeps("library-folders.json", {"radio": ["/anna/radio/"]})
     helper.serves()
-    assert kodi.home["lm.folders.cartoons"] == "1"
+    assert kodi.home["lm.folders.radio"] == "1"
     kodi.loads("boris")
     helper.serves()
-    assert not kodi.home["lm.folders.cartoons"]
+    assert not kodi.home["lm.folders.radio"]
 
 
 @pytest.mark.parametrize("skin, had, lays", [(ESTUARY, False, True), (ESTUARY, True, False), (LEXMEDIA, False, False)])
