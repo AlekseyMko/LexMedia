@@ -142,6 +142,8 @@ def test_a_section_that_the_menu_leaves_out_leads_to_home(skin_built):
     for window, library in (("1140", "own4"), ("tvchannels", "")):
         menu = Menu(skin_built, state, window=window, library=library)
         assert menu.variable("LM_MenuWayIn") == "9001"
+    menu = Menu(skin_built, STATES["own and hidden"], window="1140")
+    assert menu.variable("LM_MenuWayIn") == "9001", "Movies without a name of their own, and a place with nothing in it"
 
 
 @pytest.mark.parametrize("left", ["home", "own5", "files", "settings", "playing"])
@@ -158,8 +160,9 @@ def test_the_menu_opens_on_the_entry_it_was_left_from_wherever_that_stands_now(s
     gone = libraries.delete("own5", libraries.set_in_menu("files", moved, False))
     after = Menu(skin_built, gone, window="1107", lm_menu_last=left, lm_menu_last_in=HERE)
     assert after.entry(after.variable("LM_MenuWayIn")) == (left if left in ("home", "settings") else "search")
-    elsewhere = Menu(skin_built, moved, window="1107", lm_menu_last=left, lm_menu_last_in="Home.xml")
-    assert elsewhere.entry(elsewhere.variable("LM_MenuWayIn")) == "search"
+    for last, window in ((left, "Home.xml"), ("", HERE)):  # OK clears what was noted, but not where
+        elsewhere = Menu(skin_built, moved, window="1107", lm_menu_last=last, lm_menu_last_in=window)
+        assert elsewhere.entry(elsewhere.variable("LM_MenuWayIn")) == "search"
 
 
 def test_ten_rows_stand_in_the_middle_and_more_go_on_under_a_fade(skin_built):
