@@ -12,9 +12,9 @@ from .text import natural
 
 NAME, DELETE, CANCEL, FOLDER = 31986, 117, 222, "video"
 EMPTY = {"slot": "", "kind": "movies", "by": "", "page": 1}
-# all: the rows of all its pages; shown: which list they belong to; waits: whether that is not counted yet; asks: the list that the folder picker was opened from;
-# of: the library of Kodi that its numbers are of.
-FORM = {**EMPTY, "opened": 0, "shown": (), "all": [], "rows": [], "waits": False, "asks": (), "of": ()}
+# shown: which list its rows belong to; waits: whether that is not counted yet; asks: the list that the folder picker was opened from; of: what COUNTS holds for it is of
+# this state of Kodi's library.
+FORM = {**EMPTY, "opened": 0, "shown": (), "rows": [], "waits": False, "asks": (), "of": ()}
 COUNTS = {}  # {(kind, by): {genre or tag: how many titles have it}, the most first}, None while Kodi is asked
 OPENINGS = [0]
 ONE_AT_A_TIME, ASKING = Lock(), Lock()  # two quick presses are two changes, but one question
@@ -48,7 +48,7 @@ def count(kind, by):
         if of != FORM["of"]:
             return
         COUNTS[kind, by] = {name: numbers[name] for name in sorted(numbers, key=lambda name: (-numbers[name], natural(name)))}
-        missed = FORM["waits"] and FORM["shown"][1:] == (kind, by)
+        missed = FORM["shown"][1:] == (kind, by)
         if missed:
             write()
     if missed and FORM["slot"]:
@@ -69,7 +69,7 @@ def folder_rows(kind, values, state, folders):
     return [*rows, {"name": say["other"]}]
 
 
-def write():
+def write(turn=0):
     """The form as it stands now. A new one begins with the first way that Kodi has something for. Its ticks come later when they are not counted yet, see `count`."""
     state, folders = library_list.now()
     one = state["own"].get(FORM["slot"], {**FORM, "values": []})
@@ -80,18 +80,13 @@ def write():
         COUNTS[kind, by] = None
         xbmc.executebuiltin(f"NotifyAll(script.lexmedia,library_count|{kind}|{by})")
     rows = [] if waits else folder_rows(kind, values, state, folders) if by == "folders" else counted_rows(COUNTS[kind, by], values)
-    FORM.update(all=rows, shown=(FORM["opened"], kind, by), waits=waits)
+    FORM.update(shown=(FORM["opened"], kind, by), waits=waits)
     put("form.kind", kind)
     put("form.by", "" if waits and not one["by"] else by)
     put("form.slot", FORM["slot"])
     put("form.nothing", "" if waits or rows else texts()[f"no_{by}_{kind}"])
-    show()
-
-
-def show(turn=0):
-    """A page of the ticks. Their order does not move under the hand of the viewer."""
-    area_library.write_page("tick", FORM["shown"], FORM, FORM["all"], lambda row: {**row, "shape": shape(row)}, turn)
-    show_ticks(held())
+    area_library.write_page("tick", FORM["shown"], FORM, rows, lambda row: {**row, "shape": shape(row)}, turn)
+    show_ticks(values)
 
 
 def shape(row):
@@ -193,7 +188,7 @@ def tick(stamp):
 
 def turn(page):
     before = FORM["page"]
-    show(page)
+    write(page)
     area_library.focus_after_step(libraries.TICKS, FORM["rows"], page > before)
     put("turning", "")
 

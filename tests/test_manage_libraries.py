@@ -596,9 +596,21 @@ def test_nothing_waits_for_the_numbers_but_the_list_of_ticks(page):
     second = walk.names()[1]
     assert walk.goes("down") == [SHOWS] and walk.click(up(1)).names()[0] == second
     walk.point(ADD).settle().click()
-    assert len(calls) == 1, "it is under way"
+    assert len(calls) == 1 and walk.goes("down") == [SHOWS], "it is under way"
     usual(*calls[0])
-    assert walk.picked() == [MOVIES, BY_GENRES] and len(walk.listed()) == 4 and walk.at == MOVIES
+    assert walk.picked() == [MOVIES, BY_GENRES] and len(walk.listed()) == 4 and walk.at == SHOWS
+
+
+def test_the_ticks_of_a_library_wait_for_their_own_numbers(page):
+    walk = page(titles=LIBRARY, own=[("movies", "tags", ["anime"], "")])
+    calls, usual = later(walk)
+    walk.point(ADD).settle().point(row(2)).click().focus(TAGS)
+    walk.click()
+    assert [one[1:] for one in calls] == [("movies", "genres"), ("movies", "tags")]
+    usual(*calls[0])
+    assert walk.at == "5461" and walk.listed() == []
+    usual(*calls[1])
+    assert walk.at == TICKS and walk.ticks() == {"anime": STAYS}
 
 
 @pytest.mark.parametrize("meanwhile, picked, first", [(BY_FOLDERS, [MOVIES, BY_FOLDERS], "Films"), (SHOWS, [SHOWS], "")])
