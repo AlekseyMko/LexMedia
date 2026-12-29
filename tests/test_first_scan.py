@@ -1,6 +1,7 @@
 """The first titles of a library come to the lists that were empty: Kodi asks again only for a list with items. A list with titles is left to Kodi."""
 import re
 import xml.etree.ElementTree as ET
+from threading import Event, Thread
 from types import SimpleNamespace
 
 import pytest
@@ -100,6 +101,33 @@ def test_an_own_library_and_every_row_of_home_tell_their_titles_too(held):
     held.list = held.libraries.sound({})
     after = held.told(names=names)
     assert not after["own1"] and after["movies"] and after[102] == after["movies"] + said["cartoons"]
+
+
+def test_many_quick_changes_of_the_list_are_counted_twice_at_most_and_the_last_one_counts(home, held, monkeypatch):  # noqa: F811
+    """Each change asks from a thread of its own while Kodi still counts for the first one."""
+    kids = held.libraries.add("movies", "tags", "Kids", held.libraries.sound({}))
+    held.list, held.films = kids, [["Kids"], ["Drama"]]
+    begun, on, counts, call = Event(), Event(), [], home.area.kodi.call
+
+    def slow(method, params):
+        counts.append(method)
+        begun.set()
+        on.wait(5)
+        return call(method, params)
+    monkeypatch.setattr(home.area.kodi, "call", slow)
+    calls = [Thread(target=home.area.count_titles) for _ in range(6)]
+    calls[0].start()
+    begun.wait(5)
+    held.list = held.libraries.set_values("own1", kids, ["Drama", "Kids"])
+    for one in calls[1:]:
+        one.start()
+    on.set()
+    for one in calls:
+        one.join()
+    assert home.area.kodi.home().get("lm.held.own1", "").startswith("2-") and not home.area.kodi.home().get("lm.held.movies")
+    assert len(counts) == 2 * 4, "Movies, Cartoons, TV shows and the own one"
+    home.area.tell_titles()
+    assert len(counts) == 3 * 4, "a scan is always counted"
 
 
 def asked(skin_built, name, *true):

@@ -106,10 +106,13 @@ def publish(_=""):
 
 
 def moved():
-    """Titles may stand in other libraries now. The lists of Kodi follow the strings; what the helper has read of a library is read again when it is shown."""
+    """Titles stand in other libraries now. The lists of Kodi follow the strings; what the helper has read of a library is read again when it is shown. How many titles
+    each one holds tells an empty library why it is empty; Home counts them with its rows, see show_on_home."""
     from . import area_library
     area_library.invalidate_trees()
     kodi.home().setProperty("lm.genre.library", "")
+    if not xbmc.getCondVisibility("Window.IsActive(home)"):
+        xbmc.executebuiltin("NotifyAll(script.lexmedia,count_titles)")
 
 
 def change(how, *given, **named):
@@ -120,6 +123,6 @@ def change(how, *given, **named):
         if state != before:
             save(state)
         written = write(state)
-    if state != before:
+    if libraries.holdings(state) != libraries.holdings(before):
         moved()
     show_on_home(written)

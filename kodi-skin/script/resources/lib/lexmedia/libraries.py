@@ -258,6 +258,11 @@ def rules(name, state, folders):
     return category_paths.group("and", [*([held] if held else []), *without])
 
 
+def holdings(state):
+    """What of a state decides where the titles are: an arrow, a name and the side menu change none of it."""
+    return state["hidden"], {slot: {**one, "name": ""} for slot, one in state["own"].items()}
+
+
 def any_of(names, state, folders):
     """What several libraries of one kind hold together, {} for everything. None for no library, which holds nothing. All of a kind hold everything, unless folders
     were chosen for Movies or Shows: that leaves out what is in none of them."""

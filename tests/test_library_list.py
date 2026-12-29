@@ -163,7 +163,7 @@ def test_under_another_skin_a_change_is_stored_and_no_window_opens(helper):
 
 
 NEW_ROWS = [("GUI.ActivateWindow", {"window": "home"})]
-COUNTED = ["NotifyAll(script.lexmedia,refresh|list)"]
+COUNTED, HELD = ["NotifyAll(script.lexmedia,refresh|list)"], ["NotifyAll(script.lexmedia,count_titles)"]
 
 
 @pytest.fixture
@@ -220,7 +220,25 @@ def test_another_window_is_left_alone(on_home):
     kodi = on_home
     kodi.on_screen = ()
     kodi.list.change(kodi.libraries.set_hidden, "movies", hidden=True)
-    assert kodi.calls == [] and not kodi.list.home_is_old()
+    assert kodi.calls == HELD and not kodi.list.home_is_old()
+
+
+@pytest.mark.parametrize(("how", "given", "named", "calls"), [
+    ("add", ["movies", "tags", "Fun"], {}, 1), ("set_values", ["own1"], {"values": ["Fun"]}, 1), ("delete", ["own1"], {}, 1), ("toggled", ["movies"], {"where": "hidden"}, 1),
+    ("move", ["shows"], {"step": -1}, 0), ("move_row", [0], {"step": 1}, 0), ("rename", ["own1"], {"name": "Mine"}, 0), ("set_in_menu", ["search"], {"inside": False}, 0), ("set_values", ["own1"], {"values": ["Kids"]}, 0)])
+def test_away_from_home_the_titles_are_counted_when_a_library_holds_others_and_not_on_an_arrow(helper, how, given, named, calls):
+    """An empty library says at once that all its titles are in another one."""
+    kodi = helper()
+    kodi.keeps("libraries.json", json.dumps({"own": {"own1": KIDS}}))
+    kodi.list.publish()
+    kodi.list.change(getattr(kodi.libraries, how), *given, **named)
+    assert kodi.calls == HELD * calls and kodi.trees.call_count == calls
+
+
+def test_new_folders_of_a_built_in_library_count_the_titles_too(helper):
+    kodi = helper()
+    kodi.list.moved()
+    assert kodi.calls == HELD
 
 
 def test_after_an_update_home_that_came_first_gets_its_rows(helper):
