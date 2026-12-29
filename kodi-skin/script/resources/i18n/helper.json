@@ -8113,8 +8113,11 @@
  "libraries": {
   "TEXT": {
    "en": {
+    "genres": "Genre: {}",
     "tags": "Tag: {}",
     "folders": "Folder: {}",
+    "no_genres_movies": "Kodi has no genres for movies",
+    "no_genres_shows": "Kodi has no genres for TV shows",
     "no_tags_movies": "Kodi has no tags for movies",
     "no_tags_shows": "Kodi has no tags for TV shows",
     "taken": "Now in \"{}\"",
@@ -8123,8 +8126,11 @@
     "deleted": "The library \"{}\" goes, its titles are back in \"{}\". No file and no tag is touched."
    },
    "ru": {
+    "genres": "Жанр: {}",
     "tags": "Тег: {}",
     "folders": "Папка: {}",
+    "no_genres_movies": "В Kodi нет жанров для фильмов",
+    "no_genres_shows": "В Kodi нет жанров для сериалов",
     "no_tags_movies": "В Kodi нет тегов для фильмов",
     "no_tags_shows": "В Kodi нет тегов для сериалов",
     "taken": "Сейчас в «{}»",

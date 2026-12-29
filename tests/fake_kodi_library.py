@@ -35,8 +35,8 @@ def like(value, text):
 
 
 def holds(rule, title):
-    """Whether Kodi lets a film or a show through that has a folder and tags."""
-    return not rule or FakeKodi().lets_through(rule, {"file": f"{title['path']}film.mkv", "tag": title["tags"]}, "movies")
+    """Whether Kodi lets a film or a show through that has a folder, tags and genres."""
+    return not rule or FakeKodi().lets_through(rule, {"file": f"{title['path']}film.mkv", "tag": title["tags"], "genre": title.get("genres", [])}, "movies")
 
 
 def libraries_are(monkeypatch, module, folders=None, state=None, hidden=()):

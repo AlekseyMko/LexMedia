@@ -83,10 +83,10 @@ def test_continue_watching_has_what_a_visible_library_holds_and_a_hidden_one_doe
             if random.random() < .3:
                 state = libraries.set_hidden(name, state, True)
         folders = random.choice(CHOICES)
-        films = [film(number, one["path"], *one["tags"]) for number, one in enumerate(titles(random)[:12])]
+        films = [film(number, one["path"], *one["tags"], genre=one["genres"]) for number, one in enumerate(titles(random)[:12])]
         found = {row["dbid"] for row in continue_watching.collect(FakeKodi(films).call, state, folders)}
         wanted = {one["movieid"] for one in films
-                  if any(holds(libraries.rules(name, state, folders), {"path": category_paths.file_folder(one["file"]), "tags": one["tag"]}) for name in libraries.visible_of("movies", state))}
+                  if any(holds(libraries.rules(name, state, folders), {"path": category_paths.file_folder(one["file"]), "tags": one["tag"], "genres": one["genre"]}) for name in libraries.visible_of("movies", state))}
         assert found == wanted
         some["kept"] += len(found)
         some["gone"] += len(films) - len(found)

@@ -1,17 +1,22 @@
-"""The own libraries on the page Manage libraries: the form that makes one and changes its tags or folders, its name, its end. The first tick of the form makes the
-library, and every other one is stored at once. What can be done with a library is in `libraries`."""
+"""The own libraries on the page Manage libraries: the form that makes one and changes its genres, tags or folders, its name, its end. The first tick of the form makes
+the library, and every other one is stored at once. What can be done with a library is in `libraries`."""
+from collections import Counter
 from threading import Lock
 
 import xbmc
 import xbmcgui
 
-from . import area_library, category_paths, kodi, languages, libraries, library_folders, library_list, music
+from . import area_library, category_paths, kodi, languages, libraries, library, library_folders, library_list, music
 from .area_library import place, put
+from .text import natural
 
-TAGGED = {"movies": "movie", "shows": "tvshow"}  # the kinds as Kodi's tags name them
 NAME, DELETE, CANCEL, FOLDER = 31986, 117, 222, "video"
 EMPTY = {"slot": "", "kind": "movies", "by": "", "page": 1}
-FORM = {**EMPTY, "opened": 0, "shown": (), "rows": [], "asks": ()}  # shown: which list its rows belong to; asks: the list that the folder picker was opened from
+# all: the rows of all its pages; shown: which list they belong to; waits: whether that is not counted yet; asks: the list that the folder picker was opened from;
+# of: the library of Kodi that its numbers are of.
+FORM = {**EMPTY, "opened": 0, "shown": (), "all": [], "rows": [], "waits": False, "asks": (), "of": ()}
+COUNTS = {}  # {(kind, by): {genre or tag: how many titles have it}, the most first}, None while Kodi is asked
+OPENINGS = [0]
 ONE_AT_A_TIME, ASKING = Lock(), Lock()  # two quick presses are two changes, but one question
 
 
@@ -30,10 +35,29 @@ def texts():
     return languages.said(library_list.TEXT, kodi.spoken())
 
 
-def tags_of(kind):
-    """All that Kodi has for films or for shows, in its order of names."""
-    found = kodi.call("VideoLibrary.GetTags", {"type": TAGGED[kind], "sort": {"method": "label"}}).get("tags", [])
-    return [one["label"] for one in found if one["label"].strip()]
+def count_anew():
+    """The page has opened. A form that stands there keeps its numbers."""
+    OPENINGS[0] += 1
+
+
+def count(kind, by):
+    """The titles of a large library take Kodi half a second on a weak box, so no press waits for this one. Numbers from before a change of the library are dropped."""
+    of, field, (method, key) = FORM["of"], libraries.FIELDS[by], library.METHODS[kind]
+    numbers = Counter(name for title in kodi.call(method, {"properties": [field]}).get(key, []) for name in title.get(field, []) if name.strip())
+    with ONE_AT_A_TIME:
+        if of != FORM["of"]:
+            return
+        COUNTS[kind, by] = {name: numbers[name] for name in sorted(numbers, key=lambda name: (-numbers[name], natural(name)))}
+        missed = FORM["waits"] and FORM["shown"][1:] == (kind, by)
+        if missed:
+            write()
+    if missed and FORM["slot"]:
+        enter()
+
+
+def counted_rows(numbers, values):
+    """What Kodi has and, at the end, what only the library has."""
+    return [{"name": name, "value": name, "count": numbers.get(name, "")} for name in dict.fromkeys([*numbers, *values])]
 
 
 def folder_rows(kind, values, state, folders):
@@ -45,22 +69,29 @@ def folder_rows(kind, values, state, folders):
     return [*rows, {"name": say["other"]}]
 
 
-def write(turn=0):
-    """The form as it stands now."""
+def write():
+    """The form as it stands now. A new one begins with the first way that Kodi has something for. Its ticks come later when they are not counted yet, see `count`."""
     state, folders = library_list.now()
     one = state["own"].get(FORM["slot"], {**FORM, "values": []})
-    kind, values, found = one["kind"], one["values"], []
-    if one["by"] != "folders":
-        found = [{"name": tag, "value": tag} for tag in dict.fromkeys([*tags_of(kind), *values])]
-    by = one["by"] or ("tags" if found else "folders")
-    rows = found if by == "tags" else folder_rows(kind, values, state, folders)
-    FORM["shown"] = (FORM["opened"], kind, by)
+    kind, values = one["kind"], one["values"]
+    by = one["by"] or next((by for by in libraries.FIELDS if COUNTS.get((kind, by)) != {}), "folders")
+    waits = by in libraries.FIELDS and COUNTS.get((kind, by)) is None
+    if waits and (kind, by) not in COUNTS:
+        COUNTS[kind, by] = None
+        xbmc.executebuiltin(f"NotifyAll(script.lexmedia,library_count|{kind}|{by})")
+    rows = [] if waits else folder_rows(kind, values, state, folders) if by == "folders" else counted_rows(COUNTS[kind, by], values)
+    FORM.update(all=rows, shown=(FORM["opened"], kind, by), waits=waits)
     put("form.kind", kind)
-    put("form.by", by)
+    put("form.by", "" if waits and not one["by"] else by)
     put("form.slot", FORM["slot"])
-    put("form.nothing", "" if rows else texts()[f"no_tags_{kind}"])
-    area_library.write_page("tick", FORM["shown"], FORM, rows, lambda row: {"name": row["name"], "detail": row.get("detail", ""), "shape": shape(row)}, turn)
-    show_ticks(values)
+    put("form.nothing", "" if waits or rows else texts()[f"no_{by}_{kind}"])
+    show()
+
+
+def show(turn=0):
+    """A page of the ticks. Their order does not move under the hand of the viewer."""
+    area_library.write_page("tick", FORM["shown"], FORM, FORM["all"], lambda row: {**row, "shape": shape(row)}, turn)
+    show_ticks(held())
 
 
 def shape(row):
@@ -78,19 +109,28 @@ def show_ticks(values):
 def begin(slot=""):
     """An empty form, or that of an own library."""
     with ONE_AT_A_TIME:
-        FORM.update(EMPTY, slot=slot, opened=FORM["opened"] + 1)
+        of = (area_library.TREE_REVISION, OPENINGS[0])
+        if of != FORM["of"]:
+            COUNTS.clear()
+        FORM.update(EMPTY, slot=slot, opened=FORM["opened"] + 1, of=of)
         write()
 
 
 def open_form(slot=""):
-    """The skin has given the focus to what waits here, and takes the mark away when the viewer leaves meanwhile. The form of a library begins at its first tick, a new
-    one at the kind of titles. An empty one stands there already, unless the pointer came from a form or the helper has started since."""
+    """The skin has given the focus to what waits here. An empty form stands there already, unless the pointer came from a form or the helper has started since. That of
+    a library gets the focus only with its ticks."""
     if slot or not FORM["rows"] or not EMPTY.items() <= FORM.items():
         begin(slot)
+    if not slot or not FORM["waits"]:
+        enter()
+
+
+def enter():
+    """The form of a library begins at its first tick, a new one at the kind of titles. The skin takes the mark away when the viewer leaves meanwhile."""
     if not place("form.opening"):
         return
     put("settings.2", "library_form")
-    if slot:
+    if FORM["slot"]:
         values, rows = held(), FORM["rows"]
         way = f"{libraries.TICKS},{next((row['at'] for row in rows if row.get('value') in values), 0)},absolute"
         kodi.wait_for(lambda: xbmc.getInfoLabel(f"Container({libraries.TICKS}).ListItemAbsolute(0).Property(stamp)") == rows[0]["stamp"])
@@ -102,7 +142,7 @@ def open_form(slot=""):
 
 
 def choose(what, value):
-    """The kind of titles or where they come from. Without a word of the viewer a kind begins with its tags, when Kodi has any."""
+    """The kind of titles or where they come from."""
     with ONE_AT_A_TIME:
         FORM.update({what: value}, page=1)
         write()
@@ -153,7 +193,7 @@ def tick(stamp):
 
 def turn(page):
     before = FORM["page"]
-    write(page)
+    show(page)
     area_library.focus_after_step(libraries.TICKS, FORM["rows"], page > before)
     put("turning", "")
 
@@ -170,7 +210,7 @@ def another_folder(_=""):
 
 @asks
 def rename(slot):
-    """An empty name brings back the one that the tags or folders give."""
+    """An empty name brings back the one that the genres, tags or folders give."""
     shown = libraries.name_of(slot, library_list.now()[0])
     keyboard = xbmc.Keyboard(shown, xbmc.getLocalizedString(NAME))
     keyboard.doModal()

@@ -251,8 +251,9 @@ def test_new_folders_of_a_built_in_library_count_the_titles_too(helper):
 def test_the_helper_knows_the_commands_that_are_named_here(helper):
     helper()
     sys.modules["xbmc"].Monitor = type("Monitor", (), {})
-    from lexmedia import area_home, listener, main
+    from lexmedia import area_home, listener, main, own_libraries
     assert main.found("COMMANDS", "count_titles") is area_home.count_titles and all(main.found("COMMANDS", name) for name in listener.IN_TURN)
+    assert main.found("COMMANDS", "library_count") is own_libraries.count and "library_count" not in listener.IN_TURN, "no press waits for the numbers"
 
 
 def test_after_an_update_home_that_came_first_gets_its_rows(helper):
@@ -319,7 +320,8 @@ def test_every_name_arrives_whole(helper, name):
     kodi = helper()
     kodi.keeps("libraries.json", json.dumps({"own": {"own1": {**KIDS, "values": [name]}, "own2": {**KIDS, "name": name.strip()}}}))
     kodi.list.publish()
-    assert (kodi.strings["name_own1"], kodi.strings["name_own2"], kodi.strings["lib_3_name"]) == (name, name.strip(), name)
+    of_the_tag = name[0].upper() + name[1:]
+    assert (kodi.strings["name_own1"], kodi.strings["name_own2"], kodi.strings["lib_3_name"]) == (of_the_tag, name.strip(), of_the_tag)
     kodi.told = []
     kodi.list.publish()
     assert kodi.told == []
@@ -472,6 +474,13 @@ def test_a_page_of_the_settings_that_opens_has_the_libraries(opens):
         del opens.marks[name]
     opens.opens()
     assert opens.rows() == before == ["cartoons", "movies", "music", "radio", "shows"]
+
+
+def test_a_page_of_the_settings_that_opens_has_the_genres_and_tags_counted_anew(opens, monkeypatch):
+    from lexmedia import own_libraries
+    monkeypatch.setattr(own_libraries, "count_anew", counted := Mock())
+    opens.opens()
+    assert counted.call_count == 1
 
 
 def test_an_arrow_pressed_while_a_page_opens_is_not_overwritten_by_the_older_order(opens, monkeypatch):

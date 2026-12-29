@@ -373,7 +373,7 @@ NAMES = {"TREES": TREES, "tree_list": tree_list,"HERO_TOP": HERO_TOP,"CLOCK_MENU
          "FILLED_LISTS": FILLED_LISTS, "FIRST_VIDEOS": FIRST_VIDEOS, "BUILT_IN": BUILT_IN,
          "OWN_SHOWS": any_library("String.IsEqual(Skin.String(kind_%s),shows)", libraries.SLOTS),
          "grouped_by": lambda how: any_library(f"String.IsEqual(Skin.String(grouping_%s),{how})", ("shows", *libraries.SLOTS)),
-         "OWN_BY": {how: any_library(f"String.IsEqual(Skin.String(by_%s),{how})", libraries.SLOTS) for how in ("tags", "folders")},
+         "OWN_BY": {how: any_library(f"String.IsEqual(Skin.String(by_%s),{how})", libraries.SLOTS) for how in libraries.BY},
          "ALL_ELSEWHERE": " | ".join(f"[$EXP[lm_lib_{kind}] + String.IsEqual(Skin.String(kind_{slot}),{kind}) + !String.IsEmpty(Window(home).Property(lm.held.{slot}))]"
                                      for kind in libraries.WITH_RULES for slot in libraries.SLOTS),
          "SORTED": any_library("!String.IsEmpty(Skin.String(sort_%s))"),
