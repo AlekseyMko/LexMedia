@@ -1,9 +1,10 @@
-"""The five places for rows on Home: a string of the skin says which libraries stand in each of them. Without one a place has the library it always had."""
+"""The eight places for rows on Home: the helper says what the libraries of each section show, from the strings with the sections. Without one of these a place has the library
+it always had."""
 import json
 import re
 from functools import lru_cache
 from itertools import combinations
-from urllib.parse import unquote
+from urllib.parse import quote, unquote
 
 import pytest
 from fake_kodi_library import FakeKodi
@@ -11,26 +12,31 @@ from kodi_walk import Walk
 from test_kodi_skin_next_episode import window
 from test_ready_signal import built_timers
 
-from lexmedia import libraries, library
+from lexmedia import category_paths, home_places, libraries, library
 from lexmedia.calls import BETWEEN_FILLED
 
-PLACES = (102, 103, 104, 105, 106)
+PLACES = tuple(range(102, 110))
 ROWS = (101, *PLACES)
 AS_EVER = ("cartoons", "movies", "music", "radio", "shows")
 JOINED = "movies_cartoons"
 TURNED = ("shows", "music", "movies", "radio", "cartoons")
 SECTIONS = (JOINED, "shows", "music", "none", "none")
-LAYOUTS = {"nothing stored": ("",) * 5, "stored as ever": AS_EVER, "another order": TURNED, "films and cartoons in one row": SECTIONS}
-VIDEO = (f"NotifyAll({BETWEEN_FILLED.join(('script.lexmedia,ok', '$ESCINFO[ListItem.DBTYPE]', '$ESCINFO[ListItem.DBID]', 'open', '$ESCVAR[LM_PageName]'))})",)
+OWN = ("shows_own2", "own1", "music", "cartoons", "own3", "radio", "movies")
+LAYOUTS = {"nothing stored": ("",) * 5, "stored as ever": AS_EVER, "another order": TURNED, "films and cartoons in one row": SECTIONS, "own libraries": OWN}
+MADE = (("movies", "Kids"), ("shows", "Anime"), ("shows", "Late, very late"))  # own1 to own3 where a place names one: (kind, tag)
+VIDEO =(f"NotifyAll({BETWEEN_FILLED.join(('script.lexmedia,ok', '$ESCINFO[ListItem.DBTYPE]', '$ESCINFO[ListItem.DBID]', 'open', '$ESCVAR[LM_PageName]'))})",)
 # what OK does on a card
-OPENS = {"cartoons": VIDEO, "movies": VIDEO, JOINED: VIDEO, "shows": VIDEO, "music": ("SetProperty(lm.from,home,home)", "ActivateWindow(Music,$ESCINFO[ListItem.Property(path)],return)"),
+OPENS = {**dict.fromkeys(("cartoons", "movies", JOINED, "shows", "own1", "shows_own2", "own3"), VIDEO), "music": ("SetProperty(lm.from,home,home)", "ActivateWindow(Music,$ESCINFO[ListItem.Property(path)],return)"),
          "radio": ("SetProperty(lm.from,home,home)", "NotifyAll(script.lexmedia,radio)", "PlayMedia($ESCINFO[ListItem.FileNameAndPath])")}
-# what a place shows of a library: (the shape of its cards, its title, its address, what the last card does)
-SHOWS = {"cartoons": ("poster", "$LOCALIZE[31953]", "$VAR[LM_MoviePath_cartoons]", "NotifyAll(script.lexmedia,library|cartoons)"),
-         "movies": ("poster", "$LOCALIZE[31954]", "$VAR[LM_MoviePath_movies]", "NotifyAll(script.lexmedia,library|movies)"),
-         "music": ("square", "$LOCALIZE[31962]", None, "ActivateWindow(Music,plugin://script.lexmedia/albums,return)"),
-         "radio": ("square", "$LOCALIZE[31963]", "pvr://channels/radio/*/", "ActivateWindow(RadioChannels,pvr://channels/radio/*/,return)"),
-         "shows": ("poster", "$LOCALIZE[31955]", "$VAR[LM_MoviePath_shows]", "NotifyAll(script.lexmedia,library|shows)")}
+# what a place shows of a library: (the shape of its cards, its title, its address if it is always the same, what the last card does)
+SHOWS = {"music": ("square", "$LOCALIZE[31962]", None, "ActivateWindow(Music,plugin://script.lexmedia/albums,return)"),
+         "radio": ("square", "$LOCALIZE[31963]", "pvr://channels/radio/*/", "ActivateWindow(RadioChannels,pvr://channels/radio/*/,return)")}
+TITLES = {"cartoons": "$LOCALIZE[31953]", "movies": "$LOCALIZE[31954]", "shows": "$LOCALIZE[31955]", "shows_own2": "$LOCALIZE[31955]", "own1": "Kids", "own3": "Late, very late"}
+
+
+def address_of(kind, rule):
+    """Kodi's list of what a rule lets through. The rule is escaped, for a folder can have any character."""
+    return f'videodb://{kind}/titles/?xsp={{"rules":{{"and":[{quote(json.dumps(rule, separators=(",", ":")), safe="")}]}},"type":"{kind}"}}' if rule else f"videodb://{kind}/titles/?"
 
 
 @lru_cache(maxsize=None)
@@ -40,14 +46,31 @@ def loaded(built, stored):
 
 
 class Home(Walk):
-    """Home of a profile that keeps these places, "" for one it says nothing about. there: the rows that have something to show."""
+    """Home of a profile that keeps these places, "" for one it says nothing about. there: the rows that have something to show. folders: those chosen for libraries."""
 
-    def __init__(self, built, places=LAYOUTS["nothing stored"], there=ROWS, hidden=(), density="", **properties):
-        self.stored = (("Skin.String(density)", density), *((f"Skin.String(home_place_{at + 1})", said) for at, said in enumerate(places)))
+    def __init__(self, built, places=LAYOUTS["nothing stored"], there=ROWS, hidden=(), density="", folders=(), **properties):
+        self.places, self.folders = places, dict(folders)
+        self.words = {**dict.fromkeys(PLACES, "none"), **{row: said or usual for row, said, usual in zip(PLACES, places, (*AS_EVER, *["none"] * 3))}}
+        self.stored = (("Skin.String(density)", density), *self.told(hidden).items())
         super().__init__(built, "Home.xml", {"lm.profile.name": "System.ProfileName", "lm.albums.listed": "1", "lm.continue.listed": "1", **dict(self.stored), **properties})
-        self.words = {row: said or usual for row, said, usual in zip(PLACES, places, AS_EVER)}
         self.timers, self.runs = built_timers(built), set()
         self.has(*there).hides(*hidden)
+
+    def told(self, hidden):
+        """The strings of the helper for the rows, with these libraries hidden."""
+        state = libraries.sound({})
+        for kind, tag in MADE if any("own" in word for word in self.places) else ():
+            state = libraries.add(kind, "tags", tag, state)
+        self.state = libraries.sound({**state, "hidden": [*hidden]})
+        strings = {**{f"home_place_{place}": word for place, word in enumerate(self.places, 1)}, **{f"kind_{slot}": one["kind"] for slot, one in state["own"].items()}}
+        self.label = lambda name: strings.get(name[len("Skin.String("):-1], "")
+        return {f"Skin.String({name})": text for name, text in home_places.printed(self.state, self.folders, self.label).items()}
+
+    def tells(self, **held):
+        """The helper has counted the titles of these libraries, see area_home.tell_titles."""
+        for row, inside in home_places.sections(self.label, self.state):
+            self.properties[f"lm.held.{row}"] = "".join(held.get(name, "") for name in inside)
+        return self
 
     def read(self, built, file, rows):
         return loaded(built, self.stored)
@@ -55,7 +78,10 @@ class Home(Walk):
     def value(self, text):
         asked = re.sub(r"\$INFO\[Window\(home\)\.Property\((lm\.asked\.\d+)\),([^,]*),\]", lambda found: found[2] + self.properties[found[1]] if found[1] in self.properties else "", text)
         text = re.sub(r"\$VAR\[(\w+)\]", lambda found: self.variable(found[1]), asked)
-        return super().value(re.sub(r"\$INFO\[(Skin\.String\(\w+\))\]", lambda found: self.properties.get(found[1], ""), text))
+        for name, text_of in self.properties.items():
+            if name.startswith("Skin.String("):
+                text = text.replace(f"$INFO[{name}]", text_of).replace(f"$INFO[{name},$COMMA ]", f", {text_of}")
+        return super().value(text)
 
     def has(self, *there):
         self.facts = {"true", "Window.IsActive(home)", "PVR.HasRadioChannels", *(fact for fact in self.facts if "hide_" in fact)}
@@ -64,11 +90,13 @@ class Home(Walk):
         for row in there:
             if row == 101 or self.words[row] == "music":
                 self.properties["lm.continue" if row == 101 else "lm.albums"] = "3"
-            else:
+            elif self.words[row] != "none":
                 self.facts.add(f"Integer.IsGreater(Container({row}).NumItems,0)")
         return self
 
     def hides(self, *names):
+        """While Home is on screen: it keeps the rows it has loaded."""
+        self.properties.update(self.told(names))
         self.facts = {fact for fact in self.facts if "hide_" not in fact} | {f"Skin.HasSetting(hide_{'series' if name == 'shows' else name})" for name in names}
         return self
 
@@ -76,13 +104,13 @@ class Home(Walk):
         return [row for row in ROWS if self.one(row) is not None and self.shown(self.one(row))]
 
     def shelf(self, row):
-        """What a place shows, as SHOWS has it."""
+        """What a place shows: (the shape of its cards, its title, its address, what the last card does)"""
         group, cards = self.one(row + 5000), self.one(row)
         title, = {self.value(label.text) for label in group.findall("control[@type='label']/label")[:1]}
         shape, = {re.search(r"mask_(\w+)_1\.png", picture.text)[1] for picture in group.findall("control[@type='image']/texture")}
         last, *_ = [way.text for way in cards.findall("onclick") if way.get("condition") == "String.IsEqual(ListItem.Property(node.type),target_folder)"]
         content = cards.find("content")
-        return shape, title, self.value(content.text) if content.get("target") else None, self.value(last.replace("$ESCVAR", "$VAR"))
+        return shape, title, self.value(content.text) if content.get("target") else None, self.value(last.replace("$ESCINFO[Skin", "$INFO[Skin"))
 
     def opens(self, row):
         return tuple(way.text for way in self.one(row).findall("onclick") if way.text != "noop" and "lm.hold" not in way.text and self.holds(way.get("condition")))
@@ -138,8 +166,11 @@ def home(skin_built):
 
 
 def expected(home, word):
-    shape, title, address, last = SHOWS[word]
-    return shape, title, address and home.value(address), last
+    if word in SHOWS:
+        return SHOWS[word]
+    names = word.split("_")
+    kind = "tvshows" if libraries.kind(names[0], home.state) == "shows" else "movies"
+    return "poster", TITLES[word], address_of(kind,category_paths.xsp_rule(libraries.any_of(names, home.state, home.folders))), f"NotifyAll(script.lexmedia,library{BETWEEN_FILLED}{names[0]})"
 
 
 def sorting(home, row):
@@ -147,14 +178,22 @@ def sorting(home, row):
     return tuple(content.get(name) for name in ("target", "sortby", "sortorder", "limit", "browse"))
 
 
-@pytest.mark.parametrize("layout", ["nothing stored", "stored as ever", "another order"])
-def test_every_place_shows_its_library(home, layout):
+@pytest.mark.parametrize("layout, rows", [("nothing stored", 5), ("stored as ever", 5), ("another order", 5), ("own libraries", 7)])
+def test_every_place_shows_its_library(home, layout, rows):
     page = home(LAYOUTS[layout])
-    assert page.drawn_rows() == list(ROWS)
-    for row, word in page.words.items():
+    assert page.drawn_rows() == list(ROWS[:rows + 1])
+    for row, word in [*page.words.items()][:rows]:
         assert page.shelf(row) == expected(page, word) and page.opens(row) == OPENS[word], row
         if word != "music":
             assert sorting(page, row) == {"radio": ("pvr", "", "", "20", "auto")}.get(word, ("videos", "dateadded", "descending", "20", "auto"))
+
+
+def test_the_addresses_of_the_rows_without_chosen_folders(home):
+    page = home()
+    assert page.shelf(102)[2] == "videodb://movies/titles/?xsp={\"rules\":{\"and\":[%7B%22field%22%3A%22tag%22%2C%22operator%22%3A%22is%22%2C%22value%22%3A%5B%22Cartoons%22%5D%7D]},\"type\":\"movies\"}"
+    assert page.shelf(106)[2] == "videodb://tvshows/titles/?"
+    page.properties["Skin.String(row_1_rule)"] = ""
+    assert page.shelf(102)[2] == "videodb://movies/titles/?", "nothing is left out"
 
 
 @pytest.mark.parametrize("layout", LAYOUTS)
@@ -164,7 +203,33 @@ def test_a_place_goes_with_its_library(home, layout):
     for row in there:
         names = page.words[row].split("_")
         assert page.hides(*names).drawn_rows() == [101, *(one for one in there if one != row)]
-        assert page.hides(*(name for name in AS_EVER if name not in names)).drawn_rows() == [101, row]
+        assert page.hides(*(name for name in libraries.in_order(page.state) if name not in names)).drawn_rows() == [101, row]
+
+
+@pytest.mark.parametrize("places, hidden, title, library", [
+    (("shows_own2",), ("shows",), "Anime", "own2"), (("own2_own3",), (), "Anime, Late, very late", "own2"), (("own2_own3",), ("own2",), "Late, very late", "own3"),
+    (("movies_cartoons_own1",), ("movies",), "$LOCALIZE[31951], Kids", "cartoons"), (("cartoons_own1",), ("cartoons",), "Kids", "own1"), (("movies_cartoons_own1",), (), "$LOCALIZE[31954]", "movies")])
+def test_a_row_with_own_libraries_is_named_by_what_it_shows_and_follows_when_one_is_hidden(home, places, hidden, title, library):
+    """At once, for the row was loaded with all of them."""
+    page = home((*places, *["none"] * 4)).hides(*hidden)
+    _, said, address, last = page.shelf(102)
+    assert (said, last) == (title, f"NotifyAll(script.lexmedia,library{BETWEEN_FILLED}{library})")
+    kind = libraries.kind(library, page.state)
+    left = [name for name in places[0].split("_") if name not in hidden]
+    assert address == address_of({"movies": "movies", "shows": "tvshows"}[kind], category_paths.xsp_rule(libraries.any_of(left, page.state, {})))
+
+
+def test_shows_take_the_place_of_films_without_another_load_of_home(home):
+    page = home(("movies", "shows", "none", "none", "none"))
+    page.places = ("shows", "movies", "none", "none", "none")
+    page.hides()
+    assert page.shelf(102) == expected(page, "shows") and page.shelf(103) == expected(page, "movies") and page.drawn_rows() == [101, 102, 103]
+
+
+def test_a_row_of_another_kind_waits_until_home_is_loaded_anew(home):
+    page = home(("movies", "music", "none", "none", "none"))
+    page.places = ("music", "movies", "none", "none", "none")
+    assert page.hides().drawn_rows() == [101], "posters are no albums"
 
 
 @pytest.mark.parametrize("said", ["none", "podcasts", "movies_shows"])
@@ -207,29 +272,22 @@ FOLDERS = {"no folders": {}, "folders of films": {"movies": ["/films/new/"]}, "f
            "folders of both": {"movies": ["/films/new/"], "cartoons": ["/films/kids/"]}}
 
 
-def as_asked(rule):
-    """A rule of an address as the JSON of Kodi takes it."""
-    if "field" in rule:
-        return {**rule, "value": rule["value"][0]}
-    return {how: [as_asked(part) for part in parts] for how, parts in rule.items()}
-
-
 def films_of(address):
+    if address == "videodb://movies/titles/?":
+        return {film["movieid"] for film in FILMS}
     found = json.loads(unquote(address.partition("?xsp=")[2]))
     assert address.startswith("videodb://movies/titles/?xsp=") and found["type"] == "movies"
-    return {film["movieid"] for film in FakeKodi(FILMS).call("VideoLibrary.GetMovies", {"filter": as_asked(found["rules"]), "properties": []})["movies"]}
+    return {film["movieid"] for film in FakeKodi(FILMS).call("VideoLibrary.GetMovies", {"filter": found["rules"], "properties": []})["movies"]}
 
 
 def films_in(name, selections):
-    method, asked, key = library.question(name, [], library.libraries.sound({}), selections)
-    return {film["movieid"] for film in FakeKodi(FILMS).call(method, asked)[key]}
+    return {film["movieid"] for film in library.items(FakeKodi(FILMS).call, name, [], libraries.sound({}), selections)}
 
 
 @pytest.mark.parametrize("folders", FOLDERS)
 @pytest.mark.parametrize("hidden, title, shows", [((), 31954, ("movies", "cartoons")), (("cartoons",), 31954, ("movies",)), (("movies",), 31953, ("cartoons",))])
 def test_films_and_cartoons_stand_in_one_row_without_a_hidden_library(home, folders, hidden, title, shows):
-    printed = libraries.printed(libraries.sound({}), FOLDERS[folders])
-    page = home(SECTIONS, hidden=hidden, **{f"Skin.String({name})": text for name, text in printed.items()})
+    page = home(SECTIONS, hidden=hidden, folders=FOLDERS[folders])
     shape, said, address, last = page.shelf(102)
     assert (shape, said, last) == ("poster", f"$LOCALIZE[{title}]", f"NotifyAll(script.lexmedia,library{BETWEEN_FILLED}{shows[0]})") and page.opens(102) == OPENS[JOINED]
     assert sorting(page, 102) == ("videos", "dateadded", "descending", "20", "auto")
@@ -249,7 +307,7 @@ def test_the_row_of_films_and_cartoons_goes_when_both_are_hidden(home):
     ("films and cartoons in one row", ("movies", "cartoons", "shows"), [102, 103])])
 def test_an_empty_row_asks_again_once_when_a_library_in_it_tells_of_titles(home, layout, held, asks):
     page = home(LAYOUTS[layout], there=(101,))
-    page.properties.update({f"lm.held.{name}": f"5-{at}.5" for at, name in enumerate(held, 1)})
+    page.tells(**{name: f"5-{at}.5" for at, name in enumerate(held, 1)})
     assert page.drawn_rows() == [101, *asks], "Kodi fills no list in a hidden group"
     before = {row: page.shelf(row)[2] for row in asks}
     assert page.time_comes("lm_home_fill")
@@ -260,18 +318,17 @@ def test_an_empty_row_asks_again_once_when_a_library_in_it_tells_of_titles(home,
 
 def test_a_row_of_two_libraries_asks_again_for_the_second_one_and_not_for_a_hidden_one(home):
     page = home(SECTIONS, there=(101,))
-    page.properties["lm.held.movies"] = "5-1.5"
+    page.tells(movies="5-1.5")
     assert page.time_comes("lm_home_fill")
-    page.properties["lm.held.cartoons"] = "2-2.5"
-    page.hides("cartoons")
+    page.hides("cartoons").tells(movies="5-1.5", cartoons="2-2.5")
     assert not page.time_comes("lm_home_fill")
-    page.hides()
+    page.hides().tells(movies="5-1.5", cartoons="2-2.5")
     assert page.time_comes("lm_home_fill") and not page.time_comes("lm_home_fill")
 
 
 @pytest.mark.parametrize("hidden, asks", [((), [102, 103, 106]), (("cartoons",), [103, 106]), (("movies",), [102, 106]), (("shows",), [102, 103]), (("cartoons", "movies", "shows"), [])])
 def test_with_nothing_stored_a_hidden_library_is_not_asked_for(home, hidden, asks):
-    page = home(there=(101,), hidden=hidden, **{f"lm.held.{name}": "5-1.5" for name in ("cartoons", "movies", "shows")})
+    page = home(there=(101,), hidden=hidden).tells(cartoons="5-1.5", movies="5-1.5", shows="5-1.5")
     assert page.time_comes("lm_home_fill") == bool(asks)
     assert sorted(name for name in page.properties if name.startswith("lm.asked.")) == [f"lm.asked.{row}" for row in asks]
 

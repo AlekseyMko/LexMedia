@@ -35,7 +35,7 @@ def test_profile_preserves_other_choices_and_reset(profile):
 
 def test_settings_apply_choices_to_home(profile, monkeypatch):
     with patch.dict(sys.modules, {name: Mock() for name in ("xbmc", "xbmcaddon", "xbmcgui")}):
-        sys.modules["xbmcgui"].WindowXMLDialog = object
+        sys.modules["xbmcgui"].WindowXMLDialog, sys.modules["xbmc"].getInfoLabel = object, lambda _: ""
         from lexmedia import area_home, area_library, area_settings
         monkeypatch.setattr(area_library, "invalidate_trees", Mock())
         props = Window()
@@ -64,7 +64,7 @@ def test_settings_apply_choices_to_home(profile, monkeypatch):
 @pytest.mark.parametrize("name", ["music", "radio"])
 def test_changed_roots_drop_previous_track_count_even_at_same_url(profile, monkeypatch, name):
     with patch.dict(sys.modules, {key: Mock() for key in ("xbmc", "xbmcaddon", "xbmcgui")}):
-        sys.modules["xbmcgui"].WindowXMLDialog = object
+        sys.modules["xbmcgui"].WindowXMLDialog, sys.modules["xbmc"].getInfoLabel = object, lambda _: ""
         from lexmedia import area_settings
         props = Window({"lm.page.path": "plugin://script.lexmedia/tagtracks?group=tracks", "lm.page.facts": "9 tracks"})
         api = Mock()
@@ -141,15 +141,13 @@ def test_folder_picker_has_its_own_browse_action(skin_built):
     assert root.findtext("variable[@name='LM_ChoiceInk_3']/value[2]") == "$VAR[LM_Profile_onFocusFill]"
 
 
-def test_native_home_recommendations_and_browser_share_the_same_scope(skin_built):
+def test_recommendations_and_browser_share_the_same_scope(skin_built):
+    """The rows of Home have the rule of the helper, see test_home_places."""
     folder = skin_built / "xml"
     library = ET.parse(folder / "Includes_LexMedia_Library.xml")
     said = {one.get("name"): "".join(one.itertext()) for one in library.getroot().iter("variable")}
-    home = (folder / "Includes_LexMedia_Home.xml").read_text()
     for kind in ("movies", "cartoons", "shows"):
-        assert f"$INFO[Skin.String(rule_{kind})]" in said[f"LM_Scope_{kind}"]
-        assert f"$VAR[LM_Scope_{kind}]" in said["LM_LibraryScope"] and f"$VAR[LM_Scope_{kind}]" in said[f"LM_MoviePath_{kind}"]
-        assert f"$VAR[LM_MoviePath_{kind}]" in home
+        assert f"$INFO[Skin.String(rule_{kind})]" in said[f"LM_Scope_{kind}"] and f"$VAR[LM_Scope_{kind}]" in said["LM_LibraryScope"]
     assert "$VAR[LM_LibraryScope]" in said["LM_LibraryPath"]
     recommended = [one.text for one in ET.parse(folder / "Custom_1140_LexMediaLibrary.xml").iter("param") if one.get("name") == "path"]
     assert recommended and all("$VAR[LM_LibraryScope]" in path for path in recommended)

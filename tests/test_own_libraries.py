@@ -123,6 +123,7 @@ def test_an_episode_outside_the_folders_of_shows_is_offered_only_by_an_own_libra
 def test_home_is_told_how_many_titles_each_library_holds_and_nothing_of_one_that_is_gone(area, monkeypatch):
     home = area.module.area_home
     area.library.video = {"Movie": [film(1), film(2, "/films/", "Kids"), film(3, "/films/", "Kids")], "TVShow": SHOWS, "Episode": []}
+    monkeypatch.setattr(home.xbmc, "getInfoLabel", lambda _: "", raising=False)
     libraries_are(monkeypatch, home, state=with_own(("movies", "tags", ["Kids"]), ("shows", "tags", ["Anime"])))
     home.tell_titles()
     told = {name: area.props.get(f"held.{name}", "").partition("-")[0] for name in library.LIBRARIES}

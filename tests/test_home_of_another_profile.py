@@ -6,7 +6,7 @@ import pytest
 import test_empty_library
 import test_home_focus_after_menu
 from test_empty_library import FRESH, opens
-from test_home_focus_after_menu import ALBUMS_KNOWN, CONTINUE_EMPTY, HOME, NO_ALBUMS, NOT_LISTED, OURS, filled, left_on, stored, value
+from test_home_focus_after_menu import ALBUMS_KNOWN, AS_EVER, CONTINUE_EMPTY, HOME, NO_ALBUMS, NOT_LISTED, OURS, filled, left_on, value
 from test_kodi_skin_next_episode import window
 from test_listening_bar_skin import holds as holds_alone
 from test_profile_switch import helper, kodi  # noqa: F401
@@ -18,7 +18,7 @@ ROWS = (101, 104)
 
 
 def holds(condition, *true):
-    return holds_alone(condition, *stored(), *true)
+    return holds_alone(condition, *AS_EVER, *true)
 
 
 @pytest.fixture(autouse=True)

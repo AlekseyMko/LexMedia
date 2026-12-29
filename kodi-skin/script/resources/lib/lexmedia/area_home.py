@@ -33,17 +33,22 @@ def scan_library():
         area_music.scan()
 
 
+def titles(names, state, folders, **more):
+    """(key of the answer, the answer) for what libraries of one kind hold together."""
+    (method, key), rule = library.METHODS[libraries.kind(names[0], state)], libraries.any_of(names, state, folders)
+    return key, kodi.call(method, {"properties": [], **({"filter": rule} if rule else {}), **more})
+
+
 def tell_titles():
-    """How many titles each library holds. Kodi refreshes only a list that has items, so the skin asks again for an empty one when this has changed."""
+    """How many titles each library holds, and the same of every row of Home and of any library. Kodi refreshes only a list that has items, so the skin asks again
+    for an empty one when this has changed."""
     home, (state, folders) = kodi.home(), library_list.now()
     for name in library.LIBRARIES:
-        total = ""
-        if libraries.kind(name, state):
-            method, asked, _ = library.question(name, [], state, folders)
-            total = kodi.call(method, {**asked, "limits": {"start": 0, "end": 1}}).get("limits", {}).get("total") or ""
+        total = titles([name], state, folders, limits={"start": 0, "end": 1})[1].get("limits", {}).get("total") or "" if libraries.kind(name, state) else ""
         if str(total) != home.getProperty(f"lm.held.{name}").partition("-")[0]:
             home.setProperty(f"lm.held.{name}", f"{total}-{time.time()}" if total else "")
-    home.setProperty("lm.held.any", "".join(home.getProperty(f"lm.held.{name}") for name in library.LIBRARIES))
+    for mark, inside in (*home_places.sections(xbmc.getInfoLabel, state), ("any", library.LIBRARIES)):
+        home.setProperty(f"lm.held.{mark}", "".join(home.getProperty(f"lm.held.{name}") for name in inside))
 
 
 def show_albums():
@@ -67,11 +72,11 @@ def row_fields(name, *fields):
 
 def first_videos():
     """The names of what stands in the rows of videos, from the top."""
-    names, now = ["-".join(card) for card in row_fields("continue", "dbtype", "dbid")], library_list.now()
-    newest = {"sort": {"method": "dateadded", "order": "descending"}, "limits": {"start": 0, "end": continue_watching.LIMIT}}
-    for name in (name for name in home_places.libraries(xbmc.getInfoLabel) if name in library.LIBRARIES):
-        method, asked, key = library.question(name, [], *now)
-        names += [f"{key[:-1]}-{item[key[:-1] + 'id']}" for item in kodi.call(method, {**asked, **newest}).get(key, [])]
+    names, (state, folders) = ["-".join(card) for card in row_fields("continue", "dbtype", "dbid")], library_list.now()
+    for _, inside in home_places.sections(xbmc.getInfoLabel, state):
+        if inside and libraries.kind(inside[0], state) in libraries.WITH_RULES:
+            key, found = titles(inside, state, folders, sort={"method": "dateadded", "order": "descending"}, limits={"start": 0, "end": continue_watching.LIMIT})
+            names += [f"{key[:-1]}-{item[key[:-1] + 'id']}" for item in found.get(key, [])]
     return list(dict.fromkeys(names))
 
 

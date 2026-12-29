@@ -130,13 +130,8 @@ def test_video_library_events_invalidate_without_rebuilding(music_area, monkeypa
     assert len(invalidated) == 4
 
 
-def test_built_movie_home_paths_use_distinct_tag_filters(skin_built):
+def test_films_and_cartoons_have_distinct_tag_filters_before_the_helper_has_said_a_rule(skin_built):
     from xml.etree import ElementTree as ET
     root = ET.parse(skin_built / "xml/Includes_LexMedia_Library.xml").getroot()
     for name, operator in (("movies", "isnot"), ("cartoons", "is")):
-        path = root.findtext(f"variable[@name='LM_MoviePath_{name}']/value")
-        assert path.startswith("videodb://movies/titles/?xsp=")
-        scope = root.find(f"variable[@name='LM_Scope_{name}']/value[last()]").text
-        assert f"$VAR[LM_Scope_{name}]" in path
-        rule = json.loads(path.split("xsp=")[1].replace(f"$VAR[LM_Scope_{name}]", scope))["rules"]["and"][0]
-        assert rule == {"field": "tag", "operator": operator, "value": ["Cartoons"]}
+        assert json.loads(root.find(f"variable[@name='LM_Scope_{name}']/value[last()]").text) == {"field": "tag", "operator": operator, "value": ["Cartoons"]}

@@ -273,7 +273,7 @@
 			<control type="group" id="8300">
 				<visible>String.IsEqual(Window(home).Property(lm.sheet),section)</visible>
 				<include content="LM_SheetBack">
-					<param name="id">[[LIBRARY + SECTIONS + 1]]</param>
+					<param name="id">[[BACK]]</param>
 					<param name="deeper">true</param>
 					<param name="down">[[LIBRARY]]</param>
 					<param name="click">LexMedia(sections_back)</param>
@@ -285,14 +285,15 @@
 					<height>{{620}}</height>
 					<orientation>vertical</orientation>
 					<itemgap>0</itemgap>
-					<repeat at="range(SECTIONS)">
+					<scrolltime tween="cubic" easing="out">200</scrolltime>
+					<repeat at="range(CHOICES)">
 					<include content="LM_SheetRow">
 						<param name="id">[[LIBRARY + at]]</param>
 						<param name="visible">[[there("section", at)]]</param>
 						<param name="height">{{60}}</param>
 						<param name="slot">{{64}}</param>
 						<param name="check_top">{{18}}</param>
-						<param name="up">[[LIBRARY + at - 1 if at else LIBRARY + SECTIONS + 1]]</param>
+						<param name="up">[[LIBRARY + at - 1 if at else BACK]]</param>
 						<param name="down">[[LIBRARY + at + 1]]</param>
 						<param name="label">$INFO[Window(home).Property(lm.section.[[at]].label)]</param>
 						<param name="checked">!String.IsEmpty(Window(home).Property(lm.section.[[at]].on))</param>
@@ -300,7 +301,7 @@
 						<param name="click">LexMedia(sections_press,[[at]])</param>
 						<param name="deeper">true</param>
 						<param name="back">LexMedia(sections_back)</param>
-						<param name="head">[[LIBRARY + SECTIONS + 1]]</param>
+						<param name="head">[[BACK]]</param>
 						<include content="LM_SheetLines">
 							<param name="id">[[LIBRARY + at]]</param>
 							<param name="row">lm.section.[[at]]</param>
@@ -313,16 +314,16 @@
 						<height>{{12}}</height>
 					</control>
 					<include content="LM_SheetRow">
-						<param name="id">[[LIBRARY + SECTIONS]]</param>
+						<param name="id">[[DELETE]]</param>
 						<param name="visible">!String.IsEmpty(Window(home).Property(lm.section.delete))</param>
-						<param name="up">[[LIBRARY + SECTIONS - 1]]</param>
+						<param name="up">[[DELETE - 1]]</param>
 						<param name="down">noop</param>
 						<param name="label">$LOCALIZE[31968]</param>
 						<param name="close">noop</param>
 						<param name="click">LexMedia(sections_delete)</param>
 						<param name="deeper">true</param>
 						<param name="back">LexMedia(sections_back)</param>
-						<param name="head">[[LIBRARY + SECTIONS + 1]]</param>
+						<param name="head">[[BACK]]</param>
 					</include>
 				</control>
 			</control>

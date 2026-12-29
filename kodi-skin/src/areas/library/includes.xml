@@ -79,15 +79,6 @@
 		<value>[[rule]]</value>
 	</variable>
 	</repeat>
-	<repeat lib="'movies','cartoons'">
-	<variable name="LM_MoviePath_[[lib]]">
-		<value>videodb://movies/titles/?xsp={"rules":{"and":[$VAR[LM_Scope_[[lib]]]]},"type":"movies"}</value>
-	</variable>
-	</repeat>
-	<variable name="LM_MoviePath_shows">
-		<value condition="String.IsEmpty(Skin.String(rule_shows))">videodb://tvshows/titles/?</value>
-		<value>videodb://tvshows/titles/?xsp={"rules":{"and":[$VAR[LM_Scope_shows]]},"type":"tvshows"}</value>
-	</variable>
 	<variable name="LM_LibraryKind">
 		<value condition="$EXP[lm_kind_shows]">tvshows</value>
 		<value>movies</value>
