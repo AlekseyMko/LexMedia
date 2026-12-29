@@ -42,8 +42,8 @@ def strings(state):
 
 
 class Menu(Walk):
-    def __init__(self, built, state, file="Home.xml", window="home", library="", facts=(), **properties):
-        super().__init__(built, file, {**strings(state), "Skin.String(library)": library, **{name.replace("_", "."): text for name, text in properties.items()}}, [f"Window.IsActive({window})", *facts])
+    def __init__(self, built, state, file="Home.xml", window="home", library="", facts=(), look="", **properties):
+        super().__init__(built, file, {**strings(state), "Skin.String(library)": library, "Skin.String(menu_look)": look, **{name.replace("_", "."): text for name, text in properties.items()}}, [f"Window.IsActive({window})", *facts])
 
     def entry(self, number=None):
         number = str(number or self.at)
@@ -186,6 +186,122 @@ def test_ten_rows_stand_in_the_middle_and_more_go_on_under_a_fade(skin_built):
     assert [(one.findtext("visible"), one.find("texture").get("flipy"), float(one.findtext("top")) / SCALE) for one in fades] == [
         (f"Container(9100).{more} + !ControlGroup(9100).HasFocus", flip, at) for more, flip, at in (("HasPrevious", "false", top), ("HasNext", "true", top + height - 24))], \
         "the row with the focus stands at the edge while the list scrolls, and is not to be covered"
+
+
+# --- the look "Icons only": the menu has the focus and stays folded
+
+
+CIRCLE = "lexmedia/circle.png"
+
+
+def drawn(menu):
+    """What Kodi draws of the menu: the texts, and the pictures that are no icon with their colours."""
+    inside = [one for one in menu.one(9000).iter("control") if menu.shown(one)]
+    texts = [menu.value(one.findtext("label")) for one in inside if one.get("type") in ("label", "button") and one.findtext("label")]
+    pictures = [one.find("texture") for one in inside if one.get("type") == "image"]
+    return texts, [(menu.value(one.text), menu.value(one.get("colordiffuse"))) for one in pictures if "/icons/" not in menu.value(one.text)]
+
+
+def unfolded(menu):
+    """Whether the dark ground of the unfolded menu lies over the page."""
+    controls = menu.root.find("controls").findall("control")
+    ground = controls[controls.index(menu.one(9000)) - 1]
+    assert [image.findtext("texture") for image in ground.findall("control")] == ["lexmedia/white.png", "lexmedia/fade_right.png"]
+    return menu.shown(ground)
+
+
+def hit_width(menu, number):
+    """How wide the pointer finds an entry, in dp."""
+    button = menu.one(number)
+    folds = button.find("animation")
+    share = float(folds.get("end").partition(",")[0]) / 100 if menu.holds(folds.get("condition")) else 1
+    return round(float(button.findtext("width")) / SCALE * share)
+
+
+def text_of(entry, state):
+    return "$LOCALIZE[31943]" if entry == "power" else name_of(entry, state)
+
+
+@EVERY
+@pytest.mark.parametrize("plays", [(), MUSIC], ids=["silence", "music"])
+def test_with_icons_only_the_entry_with_the_focus_is_a_filled_circle_with_its_name_beside_it(skin_built, state, plays):
+    menu = Menu(skin_built, state, facts=plays, look="icons")
+    menu.focus(9009)
+    for entry in [*menu.rows(), "power"]:
+        assert menu.entry() == entry and menu.properties["lm.menu"] == "open"
+        texts, pictures = drawn(menu)
+        assert texts == [text_of(entry, state)] and not unfolded(menu)
+        assert pictures.count((CIRCLE, "lm_focusFill")) == 1 and not [texture for texture, _ in pictures if "pill48" in texture]
+        assert menu.variable(f"LM_MenuColour_{menu.at}") == "lm_onFocusFill"
+        assert {hit_width(menu, number) for number in [*menu.rows().values(), "9010"]} == {48}
+        menu.key("ondown")
+
+
+@pytest.mark.parametrize("look", ["", "icons"], ids=["unfolds", "icons"])
+def test_the_pointer_sees_the_name_of_an_icon_only_with_icons_only(skin_built, look):
+    menu = Menu(skin_built, full(), facts=("Window.IsVisible(99)",), look=look)
+    for entry, number in [*menu.rows().items(), ("power", "9010")]:
+        menu.point(number)
+        texts, pictures = drawn(menu)
+        assert texts == ([text_of(entry, full())] if look else [])
+        assert "lm.menu" not in menu.properties and not unfolded(menu) and hit_width(menu, number) == 48
+        fill, ink = ("lm_surfaceHighest", "lm_text") if look or entry == "power" else ("lm_tonalRest", "lm_text" if entry == "home" else "lm_textMuted")
+        assert pictures.count((CIRCLE, fill)) == 1 and menu.variable(f"LM_MenuColour_{number}") == ink
+    menu.focus(5200)
+    assert not menu.at.startswith("90") and drawn(menu)[0] == []
+
+
+def test_the_usual_look_unfolds_for_a_key_and_says_every_name_once(skin_built):
+    menu = Menu(skin_built, full())
+    menu.focus(9009)
+    assert unfolded(menu) and {hit_width(menu, number) for number in menu.rows().values()} == {224}
+    assert drawn(menu)[0] == [*(name_of(entry, full()) for entry in menu.rows()), "$LOCALIZE[31943]"]
+
+
+def with_the_menu(built):
+    return [file.name for file in sorted((built / "xml").glob("*.xml")) if "LM_SideMenu" in file.read_text(encoding="utf-8") and ET.parse(file).getroot().tag == "window"]
+
+
+def test_the_keys_do_the_same_in_both_looks_in_every_window(skin_built):
+    files, random, seen = with_the_menu(skin_built), Random(25), {}
+    assert len(files) > 15
+    for file in files:
+        looks, entries = [Menu(skin_built, full(), file, facts=MUSIC, look=look) for look in ("", "icons")], set()
+        for step in range(200):
+            way = random.choice(("onup", *["ondown"] * 4, "onleft", "onright", "onback", "ok")) if step % 8 else "in"
+            for menu in looks:
+                if way == "in":
+                    menu.focus(9009)
+                elif way != "ok":
+                    menu.key(way)
+                elif menu.at:
+                    menu.click()
+            usual, icons = looks
+            assert (usual.at, usual.done, {**usual.properties, "Skin.String(menu_look)": "icons"}) == (icons.at, icons.done, icons.properties), (file, step, way)
+            entries.add(usual.at)
+        seen[file] = len(entries & {"9001", "9002", "9010", *(str(number) for number, _ in shared.MENU_PLACES)})
+    assert min(seen.values()) and sum(many > 2 for many in seen.values()) > 20
+
+
+def test_the_menu_is_drawn_after_the_page_and_the_player_bar(skin_built):
+    for file in with_the_menu(skin_built):
+        controls = Menu(skin_built, full(), file).root.find("controls").findall("control")
+        numbers = [one.get("id") for one in controls]
+        assert numbers.index("8100") < numbers.index("9000"), file
+        assert all((one.get("type"), one.findtext("width")) == ("label", "1") for one in controls[numbers.index("9000") + 1:]), file
+
+
+def test_the_name_is_dark_in_every_theme_ends_inside_the_menu_and_takes_no_focus(skin_built):
+    menu = Menu(skin_built, full(), look="icons")
+    menu.focus(9009)
+    for _ in range(len(menu.rows()) + 1):
+        name, = [one for one in menu.one(9000).iter("control") if one.get("type") == "button" and one.findtext("label") and menu.shown(one)]
+        width = name.find("width")
+        left, widest, room = (float(text) / SCALE for text in (name.findtext("left"), width.get("max"), menu.one(9100).findtext("width")))
+        assert width.text == "auto" and left >= 48 and left + widest <= room, "the list cuts what stands out of it"
+        assert not menu.takes_focus(name)
+        assert (name.find("texturenofocus").get("colordiffuse"), name.findtext("disabledcolor")) == ("FF262626", "FFFFFFFF")
+        menu.key("ondown")
 
 
 # --- the chips of Home
