@@ -56,7 +56,7 @@
 	</variable>
 	<expression name="lm_from_bar">!String.IsEmpty(Window(home).Property(lm.bar.in)) + $EXP[lm_bar] + !String.IsEmpty(Window(home).Property(lm.before.bar))</expression>
 	<!-- lm.menu says that the keys are in the menu. Whether it unfolds for them is the look: with icons only it stays folded, and the name of the entry with the focus stands beside its icon. -->
-	<expression name="lm_menu_icons">!String.IsEmpty(Skin.String(menu_look))</expression>
+	<expression name="lm_menu_icons">String.IsEqual(Skin.String(menu_look),icons)</expression>
 	<expression name="lm_menu_open">!$EXP[lm_menu_icons] + ControlGroup(9000).HasFocus + String.IsEqual(Window(home).Property(lm.menu),open) + ![$EXP[lm_menu_blocked]]</expression>
 	<include name="LM_MenuBlocked">
 		<description>Below the first level of the settings only the pointer gets to the side menu. The next key goes back to the row that had the focus. It stands before the ways of the menu, because Kodi goes to the first control that a key names.</description>

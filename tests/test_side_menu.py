@@ -396,3 +396,11 @@ def test_whatever_the_viewer_makes_of_the_list_the_menu_shows_it(skin_built):
         menu.at = ""
         menu.focus(9006)
         assert menu.key("onup").entry() == ["home", *libraries.menu(state)][-1]
+
+
+def test_a_look_that_only_a_newer_version_knows_unfolds_like_the_usual_one(skin_built):
+    """The list ticks "Unfolds" for it as well."""
+    for look, unfolds in (("", True), ("newer", True), ("icons", False)):
+        menu = Menu(skin_built, full(), look=look)
+        menu.focus(9009)
+        assert unfolded(menu) is unfolds, look
