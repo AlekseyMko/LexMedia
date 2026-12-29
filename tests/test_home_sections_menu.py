@@ -153,7 +153,7 @@ def test_a_hidden_library_is_named_nowhere(opened):
     assert kodi.lines("sections") == [("Мультфильмы", ""), ("Сериалы", "")] and kodi.properties["lm.sections.add"] == ""
     kodi.run("sections_open", 0)
     assert kodi.lines("section") == [("Мультфильмы", ONLY, "1")]
-    assert "Фильмы" not in kodi.properties.values() and "Радио" not in kodi.properties.values()
+    assert not {"Фильмы", "Радио"} & {text for name, text in kodi.properties.items() if not name.startswith("lm.libs.")}, "but in Manage libraries"
 
 
 def test_without_a_file_the_settings_say_which_library_is_hidden(opened):

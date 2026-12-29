@@ -144,7 +144,8 @@ def test_the_heading_of_the_right_column_stands_between_the_name_and_the_pill(se
 
 @pytest.mark.parametrize("way", ["click", "onleft", "onback"])
 def test_the_arrow_goes_to_the_row_that_opened_the_page(settings, way):
-    for page in INNER:
+    """The pages that many rows open are in test_manage_libraries."""
+    for page in [page for page in INNER if page not in pages.RIGHT]:
         level, parent, opener = pages.tree()[page]
         walk = settings(page)
         walk.point(ARROW)
@@ -152,14 +153,6 @@ def test_the_arrow_goes_to_the_row_that_opened_the_page(settings, way):
         walk.click() if way == "click" else walk.key(way)
         assert walk.at == str(opener) and walk.properties["lm.settings.at"] == str(level - 1), page
         assert headers(walk)[0][0] == (level > 1)
-
-
-@pytest.mark.parametrize("way", ["click", "onleft", "onback"])
-def test_the_arrow_leaves_the_order_of_the_libraries_as_left_does(settings, way):
-    walk = settings("library_order", 2, **{"Skin.String(library_order)": "3142"})
-    walk.point(ARROW)
-    walk.click() if way == "click" else walk.key(way)
-    assert walk.at == str(pages.above("library_order")) and walk.properties["lm.settings.at"] == "1"
 
 
 def test_the_arrow_goes_up_again_and_again_while_the_pointer_stays_on_it(settings):
@@ -207,6 +200,8 @@ def test_the_header_changes_neither_the_level_nor_the_row(settings):
 def test_the_pointer_in_the_header_loses_nothing(settings, before):
     for page in pages.tree():
         level, _, opener = pages.tree()[page]
+        if page in pages.RIGHT:  # without the row that led there, the first one
+            opener = pages.page_rows("manage_libraries")[0]["control"]
         for tag, wanted in (("ondown", None), ("onleft", opener), ("onback", opener)):
             walk = settings(page)
             row = walk.at

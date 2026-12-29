@@ -29,7 +29,7 @@
 	</variable>
 	<expression name="lm_reduced">String.IsEqual(Skin.String(effects),reduced)</expression>
 [[level_expressions()]]
-[[place_expressions()]]
+[[chosen_expressions()]]
 	<include name="LM_MenuStrip">
 		[[menu_strip()]]
 	</include>

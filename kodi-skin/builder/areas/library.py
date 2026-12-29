@@ -206,23 +206,23 @@ TREES = {
                   (Picture("", 48, 48, "mask_row_square", 24, True, 120, ((9, f"!{NO_SECOND}"), (19, NO_SECOND))),), ((31, "second"),), False,
                   "$EXP[lm_music_tree]", 512, "LM_MusicTreeBack", "music_tree_play", ("ordered", "shuffled"))}
 STEPS = (0, 300, 301)  # where "Back" and "Load more" can stand
-STEP_IS_FREE = "String.IsEmpty(Container(55).ListItem.Property(turn)) | String.IsEmpty(Window(home).Property(lm.turning))"  # not while the focus is still to leave it
-TREE_ITEMS = """<repeat n="0..301">
+STEP_IS_FREE = "String.IsEmpty(Container(%s).ListItem.Property(turn)) | String.IsEmpty(Window(home).Property(lm.turning))"  # not while the focus is still to leave it
+PAGED_ITEMS = """<repeat n="0..301">
 					<item>
-						<label>$INFO[Window(home).Property(lm.[[tree.rows]].[[n]].name)]</label>
-						<thumb>$INFO[Window(home).Property(lm.[[tree.rows]].[[n]].thumb)]</thumb>
-						<repeat field="('stamp',) + tree.fields + (('turn',) if n in STEPS else ())">
-						<property name="[[field]]">$INFO[Window(home).Property(lm.[[tree.rows]].[[n]].[[field]])]</property>
+						<label>$INFO[Window(home).Property(lm.[[rows]].[[n]].name)]</label>
+						<repeat thumb="thumbs"><thumb>$INFO[Window(home).Property(lm.[[rows]].[[n]].thumb)]</thumb></repeat>
+						<repeat field="('stamp',) + fields + (('turn',) if n in STEPS else ())">
+						<property name="[[field]]">$INFO[Window(home).Property(lm.[[rows]].[[n]].[[field]])]</property>
 						</repeat>
-						<visible>!String.IsEmpty(Window(home).Property(lm.[[tree.rows]].[[n]].name))</visible>
-						<onclick[[f' condition="{STEP_IS_FREE}"' if n in STEPS else '']]>LexMedia([[tree.click]],$INFO[Container(55).ListItem.Property(stamp)])</onclick>
+						<visible>!String.IsEmpty(Window(home).Property(lm.[[rows]].[[n]].name))</visible>
+						<onclick[[f' condition="{STEP_IS_FREE % number}"' if n in STEPS else '']]>LexMedia([[click]],$INFO[Container([[number]]).ListItem.Property(stamp)])</onclick>
 					</item>
 					</repeat>"""
 
 
-def tree_items(name):
-    """The rows of a tree: 300 of them, "Back" before and "Load more" after."""
-    return fill(TREE_ITEMS, {"tree": TREES[name], "STEPS": STEPS, "STEP_IS_FREE": STEP_IS_FREE})
+def paged_items(number, rows, fields, click, thumbs=()):
+    """The items of the list with this number that the helper fills by write_page: 300 rows, "Back" before and "Load more" after."""
+    return fill(PAGED_ITEMS, {"number": number, "rows": rows, "fields": fields, "click": click, "thumbs": thumbs, "STEPS": STEPS, "STEP_IS_FREE": STEP_IS_FREE})
 
 
 TREE_LIST = """<control type="group">
@@ -278,7 +278,7 @@ TREE_LIST = """<control type="group">
 def tree_list(name):
     """The list of a tree with Play and Shuffle of the folder in every row that is seen."""
     tree = TREES[name]
-    return fill(TREE_LIST, {"tree": tree, "slots": range(tree.slots), "items": tree_items(name), "UNDER_HEADER": UNDER_HEADER, "SCREEN": SCREEN})
+    return fill(TREE_LIST, {"tree": tree, "slots": range(tree.slots), "items": paged_items(55, tree.rows, tree.fields, tree.click, (True,)), "UNDER_HEADER": UNDER_HEADER, "SCREEN": SCREEN})
 
 
 PICKER = "SetProperty(lm.sheet,library,home)"

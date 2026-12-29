@@ -15,6 +15,8 @@ HIDES = {"cartoons": "hide_cartoons", "movies": "hide_movies", "music": "hide_mu
 SWITCHES = (*HIDES.values(), "no_menu_libraries", "menu_favourites", "no_menu_live_tv")
 WITH_RULES = ("movies", "shows")
 CARTOON_TAG = "Cartoons"
+# Controls of the page Manage libraries: the first library, "Add library", the first row of the form, its list of tags or folders, what has the focus until that is written.
+ROW, ADD, FORM, TICKS, WAITS = 5401, 5414, 6011, 5460, 5461
 
 
 def sound_values(by, values):
@@ -117,10 +119,15 @@ def menu(state):
     return [entry for entry in listed(state) if entry not in state["no_menu"] and not (joined and kind(entry, state))]
 
 
+def said(by, values):
+    """The tags or the folders in words."""
+    return ", ".join(values if by == "tags" else [music.path_title(path) or path for path in values])
+
+
 def name_of(slot, state):
     """The name of an own library: the one it was given, else what it holds."""
     one = state["own"][slot]
-    return one["name"] or ", ".join(one["values"] if one["by"] == "tags" else [music.path_title(path) or path for path in one["values"]])
+    return one["name"] or said(one["by"], one["values"])
 
 
 def free_slot(state):
@@ -150,14 +157,9 @@ def move_entry(entry, state, step):
     return swapped(entry, state, step, listed(state))
 
 
-def move_row(place, state, step):
-    """On the page for the order, whose four rows are the digits: Cartoons go along with Movies."""
-    digits, on = to_settings(state)
-    row = [*digits]
-    if not 0 <= place + step < len(row):
-        return state
-    row[place], row[place + step] = row[place + step], row[place]
-    return from_settings("".join(row), on, state)
+def move_at(place, state, step):
+    """The library that stands at this place among all."""
+    return move(in_order(state)[place], state, step)
 
 
 def noted(name, state, where, on):

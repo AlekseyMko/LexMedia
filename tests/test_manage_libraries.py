@@ -1,0 +1,640 @@
+"""The page Manage libraries as the viewer walks through it, with the remote and the pointer: the settings of the skin and the helper together."""
+import json
+import re
+import sys
+from pathlib import Path
+from threading import Thread
+from unittest.mock import Mock
+
+import pytest
+from builder.areas import settings
+from builder.areas.shared import ARROW
+from builder.assemble import all_strings
+from builder.template import SCALE
+from kodi_walk import Walk
+from test_kodi_skin_calls import split_by_kodi
+
+LIB = Path(__file__).resolve().parents[1] / "kodi-skin/script/resources/lib"
+ADD, TICKS, HUB = "5414", "5460", str(settings.above("manage_libraries"))
+NAME, TAGS, FOLDERS, CHOICE, SHOWN, DELETE = map(str, range(6001, 6007))
+MOVIES, SHOWS, BY_TAGS, BY_FOLDERS = map(str, range(6011, 6015))
+MENU = "185"
+CALL = "NotifyAll(script.lexmedia,"
+SOURCES = [{"label": "Films", "file": "/films/"}, {"label": "Kids", "file": "/kids/"}, {"label": "Shows", "file": "/shows/"}]
+STAYS = "Чтобы убрать, удалите медиатеку"
+FIVE = ["cartoons", "movies", "music", "radio", "shows"]
+
+
+def row(at):
+    return str(5401 + at)
+
+
+def up(at):
+    return str(5420 + at)
+
+
+def down(at):
+    return str(5440 + at)
+
+
+class Page(Walk):
+    """The settings with the helper behind them. Kodi draws the list of ticks anew at every `draw`, once a second in truth. What the helper is asked for comes after
+    everything that the press itself does. answers: of the keyboard, the folder picker and the question; asked: their texts."""
+
+    def __init__(self, built, tags, sources, window):
+        super().__init__(built, window, {}, ())
+        self.tags, self.sources, self.strings, self.answers, self.asked, self.told, self.dialogs = tags, sources, {}, [], [], [], 0
+        self.rows, self.item = {}, 0
+
+    # what the walk has to know beside
+
+    def fact(self, fact):
+        if found := re.fullmatch(r"Control\.IsEnabled\((\d+)\)", fact):
+            return self.holds(self.one(found[1]).findtext("enable"))
+        if found := re.fullmatch(r"Skin\.HasSetting\((\w+)\)", fact):
+            return self.strings.get(found[1]) is True
+        if fact == "System.HasVisibleModalDialog":
+            self.dialogs -= 1
+            return self.dialogs >= 0
+        if fact.startswith(("Library.", "Window.IsActive(home)", "System.HasActiveModalDialog")):
+            return False
+        return super().fact(fact)
+
+    def label_of(self, name):
+        if name == f"Container({TICKS}).ListItemAbsolute(0).Property(stamp)":
+            self.draw()
+            return self.rows[0]["stamp"]
+        return str(self.strings.get(re.fullmatch(r"Skin\.String\((\w+)\)", name)[1], ""))
+
+    def value(self, text):
+        text = text.replace(f"$ESCINFO[Container({TICKS}).ListItem.Property(stamp)]", self.rows.get(self.item, {}).get("stamp", ""))
+        text = re.sub(r"\$ESCVAR\[(\w+)\]", lambda found: self.variable(found[1]), text)
+        text = re.sub(r"\$INFO\[Window\(home\)\.Property\(([\w.]+)\),([^],]*),([^],]*)\]", lambda found: f"{found[2]}{self.properties[found[1]]}{found[3]}" if self.properties.get(found[1]) else "", text)
+        return super().value(text)
+
+    def builtin(self, command, *wait):
+        name, given = command.partition("(")[0], split_by_kodi(command)
+        assert not wait or name.startswith("Skin.")
+        if name == "SetFocus":
+            self.do([f"SetFocus({given[0]})"])
+            self.item = int(given[1]) if len(given) > 1 else self.item
+        elif name in ("SetProperty", "ClearProperty"):
+            self.properties.update({given[0]: given[1]}) if name == "SetProperty" else self.properties.pop(given[0], None)
+        elif name == "Skin.Reset":
+            self.strings.pop(given[0], None)
+        elif name in ("Skin.SetString", "Skin.SetBool"):
+            self.strings[given[0]] = given[1] if name == "Skin.SetString" else True
+        else:
+            self.told.append(command)
+
+    def json_rpc(self, text):
+        call = json.loads(text)
+        method, given = call["method"], call["params"]
+        result = {"VideoLibrary.GetTags": lambda: {"tags": [{"label": one} for one in self.tags[given["type"]]]}, "Files.GetSources": lambda: {"sources": self.sources}}[method]()
+        return json.dumps({"id": 1, "result": result})
+
+    def answer(self, *told):
+        self.asked.append(told)
+        self.dialogs = 2
+        return self.answers.pop(0)
+
+    # what the viewer does
+
+    def settle(self):
+        while calls := [one for one in self.done if one.startswith(CALL)]:
+            self.done = [one for one in self.done if not one.startswith(CALL)]
+            for one in calls:
+                self.helper(*[part for part in re.split("[|\ufdd0]", one[len(CALL):-1])])
+        return self
+
+    def draw(self):
+        count = int(self.properties.get("lm.tick.count", "0"))
+        self.rows = {at: {field: self.properties.get(f"lm.tick.{at}.{field}", "") for field in ("name", "detail", "shape", "turn", "stamp")} for at in range(count)}
+        return self
+
+    def key(self, tag):
+        super().key(tag)
+        return self.settle()
+
+    def click(self, number=None):
+        super().click(number)
+        return self.settle()
+
+    def goes(self, *tags):
+        return [self.key(f"on{tag}").at for tag in tags]
+
+    def press(self, name):
+        """OK on a tag or a folder as it is drawn, or a click there."""
+        self.item = next(at for at, one in self.rows.items() if one["name"] == name)
+        self.focus(TICKS)
+        assert self.at == TICKS
+        item = self.one(TICKS).findall("content/item")[self.item]
+        self.run([(one.get("condition"), one.text) for one in item.findall("onclick")])
+        return self.settle()
+
+    # what is seen
+
+    def libraries(self):
+        """[(name, second line, whether it is muted)] of the list."""
+        found = []
+        for at in range(13):
+            button = self.one(row(at))
+            if self.shown(button):
+                texts = [self.value(one.findtext("label")) for one in self.parents[button].findall("control[@type='label']") if self.shown(one)]
+                found.append((*(texts + [""])[:2], bool(self.properties.get(f"lm.libs.{at}.hidden"))))
+        return found
+
+    def names(self):
+        return [name for name, *_ in self.libraries()]
+
+    def beside(self):
+        """[(control, value)] of the page to the right of the list."""
+        found = []
+        for number in (NAME, TAGS, FOLDERS, CHOICE, SHOWN, DELETE):
+            button = self.one(number)
+            if self.shown(button):
+                values = [self.value(one.findtext("label")) for one in self.parents[button].findall("control[@type='label']") if self.shown(one)]
+                found.append((number, values[0] if values else self.holds(button.findtext("selected")) if number == SHOWN else ""))
+        return found
+
+    def picked(self):
+        return [number for number in (MOVIES, SHOWS, BY_TAGS, BY_FOLDERS) if self.holds(self.one(number).findtext("selected"))]
+
+    def ticks(self):
+        """{name: its second line} of what is ticked, as the skin sees it."""
+        ticks, last = (self.properties.get(name, "") for name in ("lm.ticks", "lm.ticks.last"))
+        return {one["name"]: last for one in self.rows.values() if one["stamp"] and one["stamp"] in ticks}
+
+    @property
+    def own(self):
+        return json.loads(self.file.read_text(encoding="utf-8"))["own"]
+
+
+@pytest.fixture
+def page(monkeypatch, tmp_path, skin_built):
+    def start(at="5401", own=(), tags=(("Fun", "Kids"), ("Anime", "Night")), sources=SOURCES, folders=None, hidden=(), window="Settings.xml", language="Russian"):
+        monkeypatch.syspath_prepend(str(LIB))
+        for name in [name for name in sys.modules if name.partition(".")[0] == "lexmedia"]:
+            monkeypatch.delitem(sys.modules, name)
+        for name in ("xbmc", "xbmcaddon", "xbmcgui", "xbmcplugin", "xbmcvfs"):
+            monkeypatch.setitem(sys.modules, name, Mock())
+        made, engine, gui = Page(skin_built, dict(zip(("movie", "tvshow"), tags)), sources, window), sys.modules["xbmc"], sys.modules["xbmcgui"]
+        gui.WindowXMLDialog = object
+        gui.Window = lambda _: Mock(setProperty=made.properties.__setitem__, getProperty=lambda name: made.properties.get(name, ""), clearProperty=lambda name: made.properties.pop(name, None))
+        gui.Dialog = lambda: Mock(browse=made.answer, yesno=lambda *told, **buttons: made.answer(*told, buttons["nolabel"], buttons["yeslabel"]))
+        engine.Keyboard = lambda shown, title: (lambda typed: Mock(isConfirmed=lambda: typed is not None, getText=lambda: typed))(made.answer(shown, title))
+        sys.modules["xbmcvfs"].translatePath = lambda path: str(tmp_path / path.replace("special://profile/", ""))
+        engine.executeJSONRPC, engine.executebuiltin, engine.getCondVisibility, engine.getInfoLabel = made.json_rpc, made.builtin, made.holds, made.label_of
+        engine.getLocalizedString, engine.getLanguage = (lambda number: all_strings()[str(number)]["ru"] if str(number) in all_strings() else str(number)), lambda _: language
+        engine.Monitor, engine.getSkinDir = lambda: Mock(waitForAbort=lambda _: False), lambda: "skin.lexmedia"
+        from lexmedia import libraries, library_folders, library_list, main
+        made.file, made.state = library_list.stored(), libraries.sound({})
+        for kind, by, values, name in own:
+            made.state = libraries.add(kind, by, values[0], made.state)
+            slot = [*made.state["own"]][-1]
+            made.state = libraries.rename(slot, libraries.set_values(slot, made.state, list(values)), name)
+        for name in hidden:
+            made.state = libraries.set_hidden(name, made.state, True)
+        for name, paths in (folders or {}).items():
+            library_folders.save(name, paths)
+        library_list.save(made.state)
+        library_list.publish()
+        made.helper = lambda *arguments: main.run([*arguments])
+        made.now = lambda: library_list.now()[0]
+        made.focus(HUB)
+        made.properties["lm.settings.way"] = "1"
+        made.focus(at)
+        return made.settle()
+    return start
+
+
+OWN = [("movies", "tags", ["Kids"], ""), ("shows", "folders", ["/shows/", "/anime/"], "Для вечера")]
+
+
+# --- the list
+
+
+def test_every_library_stands_in_the_list_with_what_an_own_one_holds_and_a_hidden_one_is_muted(page):
+    walk = page(own=OWN, hidden=("music", "own1"))
+    assert walk.libraries() == [("Мультфильмы", "", False), ("Фильмы", "", False), ("Kids", "Фильмы · Тег: Kids", True), ("Музыка", "", True), ("Радио", "", False), ("Сериалы", "", False),
+                                ("Для вечера", "Сериалы · Папка: shows, anime", False)]
+    colours = {}
+    for at in range(7):
+        names = [one for one in walk.parents[walk.one(row(at))].findall("control[@type='label']") if walk.shown(one)]
+        colours[at] = names[0].findtext("textcolor")
+    assert {at for at, colour in colours.items() if colour in ("$VAR[LM_Profile_textMuted]", "$VAR[LM_SetMuted]")} == {2, 3}
+    assert walk.value(walk.parents[walk.one(row(0))].find("control[@type='image']/texture").text) == "lexmedia/icons/Movie.png"
+
+
+def test_the_list_ends_where_the_libraries_do(page):
+    walk = page()
+    assert walk.names() == ["Мультфильмы", "Фильмы", "Музыка", "Радио", "Сериалы"]
+    assert walk.goes("down", "down", "down", "down", "down", "down", "up", "up") == [row(1), row(2), row(3), row(4), ADD, MENU, ADD, row(4)]
+    assert page().goes("up") == [str(ARROW)]
+
+
+def test_the_group_of_the_side_menu_stands_below(page):
+    rows = settings.page_rows("manage_libraries")
+    assert [(one["id"], one["state"], one["click"]) for one in rows[-3:]] == [
+        ("menu_libraries", "!Skin.HasSetting(no_menu_libraries)", "LexMedia(in_menu,libraries)"),
+        ("menu_favourites", "Skin.HasSetting(menu_favourites)", "LexMedia(in_menu,favourites)"),
+        ("menu_live_tv", "!Skin.HasSetting(no_menu_live_tv)", "LexMedia(in_menu,live_tv)")]
+    assert rows[-3]["heading"]["en"] == "Side menu" and len(rows) == 13 + 1 + 3 and rows[13]["control"] == int(ADD)
+    walk = page(MENU)
+    walk.click()
+    assert walk.now()["no_menu"] == ["libraries"]
+
+
+# --- the arrows
+
+
+def test_the_arrows_at_the_ends_are_dimmed_and_the_keys_pass_them(page):
+    walk = page(own=OWN)
+    for at in range(7):
+        group = walk.parents[walk.one(row(at))]
+        signs = [one.find("texture").get("colordiffuse") for one in group.findall("control[@type='image']") if "/Arrow" in one.findtext("texture") and walk.shown(one)]
+        assert signs == [f"$VAR[LM_Profile_{'text' if can else 'textFaint'}]" for can in (at > 0, at < 6)], at
+        places = {float(one.findtext("left")) / SCALE for one in group.findall("control[@type='button']")[1:]} | {float(one.findtext("left")) / SCALE for one in group.findall("control[@type='image']")
+                                                                                                                  if one.findtext("texture") == "lexmedia/circle.png"}
+        assert places == {462, 522}
+    assert walk.goes("right", "down", "down", "up", "left", "right", "right") == [down(0), down(1), down(2), down(1), up(1), down(1), CHOICE]
+    walk = page(row(6), own=OWN)
+    assert walk.goes("right", "down", "up", "up", "right", "left", "left", "left") == [up(6), ADD, row(6), row(5), up(5), row(5), HUB, "9001"]
+
+
+def test_the_remote_goes_along_the_arrows_of_a_column(page):
+    walk = page(up(5), own=OWN)
+    assert walk.goes("down", "up", "up", "up", "up", "up", "up") == [up(6), up(5), up(4), up(3), up(2), up(1), down(0)]
+    walk.point(down(4))
+    assert walk.goes("down", "down", "up") == [down(5), up(6), up(5)]
+    walk.point(up(6))
+    assert walk.goes("down") == [ADD] and walk.refused == []
+
+
+def test_the_page_lies_behind_the_arrows_and_back_leaves_them_as_the_row(page):
+    walk = page(row(1))
+    assert walk.goes("right", "right", "right") == [up(1), down(1), CHOICE]
+    assert walk.goes("left") == [row(1)]
+    walk = page(row(4))
+    assert walk.goes("right", "right") == [up(4), CHOICE], "the last one has a dimmed arrow"
+    walk = page(up(4))
+    assert walk.goes("back") == [HUB]
+
+
+@pytest.mark.parametrize("by_pointer", [False, True])
+def test_an_arrow_moves_its_library_alone_and_the_focus_and_the_page_go_along(page, by_pointer):
+    """Cartoons do not go along with Movies any more. By the pointer the focus was in the page of another library."""
+    walk = page(row(3) if by_pointer else down(0), own=OWN[:1])
+    if by_pointer:
+        walk.click(row(3)).point(down(0))
+    seen = []
+    for _ in range(6):
+        walk.click()
+        seen.append((walk.at, walk.names().index("Мультфильмы"), walk.properties["lm.settings.library"], walk.properties["lm.settings.at"]))
+    assert seen == [(down(1), 1, row(1), "1"), (down(2), 2, row(2), "1"), (down(3), 3, row(3), "1"), (down(4), 4, row(4), "1"), (up(5), 5, row(5), "1"), (up(4), 4, row(4), "1")]
+    assert walk.names() == ["Фильмы", "Kids", "Музыка", "Радио", "Мультфильмы", "Сериалы"] and walk.refused == []
+
+
+# --- the page of a library
+
+
+def test_the_page_beside_the_list_is_that_of_the_library_with_the_focus(page):
+    walk = page(own=OWN, folders={"movies": ["/films/"]}, hidden=("own1",))
+    due = {0: [(CHOICE, ""), (SHOWN, True)], 1: [(CHOICE, "films"), (SHOWN, True)], 2: [(NAME, "Kids"), (TAGS, "Kids"), (SHOWN, False), (DELETE, "")], 3: [(CHOICE, ""), (SHOWN, True)],
+           4: [(SHOWN, True)], 5: [(CHOICE, ""), (SHOWN, True)], 6: [(NAME, "Для вечера"), (FOLDERS, "shows, anime"), (SHOWN, True), (DELETE, "")]}
+    for at, wanted in due.items():
+        walk.point(row(at))
+        assert walk.beside() == wanted, at
+        first = wanted[0][0]
+        assert walk.click().at == first and walk.properties["lm.settings.at"] == "2" and walk.beside() == wanted
+        assert walk.goes("left") == [row(at)] and walk.properties["lm.settings.at"] == "1"
+        assert walk.click().goes("back") == [row(at)]
+
+
+def test_a_click_on_another_library_while_the_focus_is_in_a_page_opens_that_one(page):
+    walk = page(row(1), own=OWN)
+    for at, first in ((2, NAME), (4, SHOWN), (6, NAME), (0, CHOICE)):
+        walk.click(row(at))
+        assert (walk.at, walk.properties["lm.settings.library"], walk.beside()[0][0]) == (first, row(at), first)
+    assert walk.refused == []
+    for number in (NAME, TAGS, FOLDERS, CHOICE, SHOWN, DELETE):
+        assert walk.one(number).find("visible") is None and (number == SHOWN) == (walk.parents[walk.one(number)].find("visible") is None), "Kodi refuses the focus to a control that was hidden in the last picture"
+
+
+def test_a_click_on_an_arrow_out_of_a_page_says_all_of_it_itself(page):
+    """Kodi decides for a whole click before it does the first thing, and keeps for a picture what it knew about the way."""
+    walk = page(row(4))
+    walk.click()
+    for arrow, target, there in ((down(0), down(1), row(1)), (up(2), up(1), row(1)), (down(3), up(4), row(4)), (up(1), down(0), row(0))):
+        texts = walk.due([(one.get("condition"), one.text) for one in walk.one(arrow).findall("onclick")])
+        assert {f"SetProperty(lm.settings.row,{target},home)", f"SetProperty(lm.settings.library,{there},home)", "SetProperty(lm.settings.at,1,home)", "SetProperty(lm.settings.2,library_page,home)"} <= {*texts}
+        assert texts[-1] == f"SetFocus({target})"
+
+
+def test_the_keys_pass_what_a_page_has_not(page):
+    walk = page(row(2), own=OWN)
+    walk.click()
+    assert walk.goes("down", "down", "down", "down", "up", "up", "up", "up") == [TAGS, SHOWN, DELETE, DELETE, SHOWN, TAGS, NAME, str(ARROW)]
+    walk = page(row(3))
+    assert walk.click().goes("down") == [SHOWN]
+
+
+def test_a_library_is_hidden_and_shown_on_its_page_and_ok_on_the_row_hides_nothing(page):
+    walk = page(row(1), own=OWN[:1])
+    walk.click()
+    assert walk.now()["hidden"] == []
+    walk.click(SHOWN)
+    assert walk.now()["hidden"] == ["movies"] and walk.beside()[-1] == (SHOWN, False) and walk.libraries()[1] == ("Фильмы", "", True)
+    walk.click(SHOWN)
+    assert walk.now()["hidden"] == []
+
+
+@pytest.mark.parametrize("typed, name, shown", [("1984, [B] 🎬", "1984, [B] 🎬", "1984, [B] 🎬"), ("", "", "Fun, Kids"), (None, "Старое", "Старое"), ("Старое", "Старое", "Старое")])
+def test_a_name_is_typed_and_an_empty_one_is_that_of_the_tags(page, typed, name, shown):
+    walk = page(row(2), own=[("movies", "tags", ["Fun", "Kids"], "Старое")])
+    walk.answers = [typed]
+    walk.click().click()
+    assert walk.asked == [("Старое", "Название")] and walk.own["own1"]["name"] == name and walk.beside()[0] == (NAME, shown) and walk.names()[2] == shown
+
+
+def test_the_name_of_the_tags_stays_that_of_the_tags_after_ok_on_it(page):
+    walk = page(row(2), own=OWN[:1])
+    walk.answers = ["Kids"]
+    walk.click().click()
+    assert walk.own["own1"]["name"] == ""
+
+
+# --- the form
+
+
+def test_the_form_begins_with_films_and_their_tags_and_makes_nothing_by_itself(page):
+    walk = page(ADD)
+    assert walk.shown(walk.one(TICKS)) and [one["name"] for one in walk.draw().rows.values()] == ["Fun", "Kids"], "seen before one goes in"
+    assert walk.key("onright").at == MOVIES and walk.picked() == [MOVIES, BY_TAGS] and walk.properties["lm.settings.at"] == "2"
+    assert walk.goes("down", "down", "down", "down", "up") == [SHOWS, BY_TAGS, BY_FOLDERS, TICKS, BY_FOLDERS]
+    assert walk.goes("left") == [ADD] and walk.own == {}
+    assert walk.click().at == MOVIES and walk.goes("back") == [ADD]
+
+
+def test_the_first_tick_makes_the_library_and_more_add_to_it(page):
+    walk = page(ADD)
+    walk.click().click(SHOWS).draw()
+    assert walk.picked() == [SHOWS, BY_TAGS] and [one["name"] for one in walk.rows.values()] == ["Anime", "Night"]
+    walk.press("Anime")
+    assert walk.own == {"own1": {"kind": "shows", "by": "tags", "values": ["Anime"], "name": ""}} and walk.ticks() == {"Anime": STAYS}
+    assert walk.libraries()[-1] == ("Anime", "Сериалы · Тег: Anime", False) and walk.strings["lib_6"] == "own1" and walk.strings["home_place_5"] == "shows_own1"
+    assert walk.at == TICKS and not [number for number in (MOVIES, SHOWS, BY_TAGS, BY_FOLDERS) if walk.can_focus(walk.one(number))]
+    walk.press("Night")
+    assert walk.own["own1"]["values"] == ["Anime", "Night"] and walk.ticks() == {"Anime": "", "Night": ""} and walk.names()[-1] == "Anime, Night"
+    walk.press("Anime")
+    assert walk.own["own1"]["values"] == ["Night"]
+    walk.press("Night")
+    assert walk.own["own1"]["values"] == ["Night"] and walk.ticks() == {"Night": STAYS}, "the last one stays"
+    assert walk.goes("up") == [str(ARROW)], "the choices are fixed"
+
+
+@pytest.mark.parametrize("way", ["left", "back"])
+def test_out_of_the_form_the_focus_is_on_the_new_library_and_the_next_form_is_empty(page, way):
+    walk = page(ADD)
+    walk.click().draw().press("Kids")
+    assert walk.goes(way) == [row(2)] and walk.beside()[0] == (NAME, "Kids")
+    walk.point(ADD).settle()
+    assert walk.properties.get("lm.form.slot", "") == walk.properties.get("lm.ticks", "") == "" and walk.picked() == [MOVIES, BY_TAGS]
+    walk.click().draw().press("Fun")
+    assert {slot: one["values"] for slot, one in walk.own.items()} == {"own1": ["Kids"], "own2": ["Fun"]}
+
+
+def test_a_click_on_add_library_out_of_the_form_of_another_one_begins_a_new_one(page):
+    walk = page(ADD)
+    walk.click().draw().press("Kids")
+    walk.click(ADD)
+    assert walk.at == MOVIES and walk.picked() == [MOVIES, BY_TAGS] and walk.properties.get("lm.form.slot", "") == "" and walk.properties["lm.settings.opener"] == ADD
+
+
+def test_without_tags_the_folders_come_first_and_the_tags_say_why(page):
+    walk = page(ADD, tags=((), ("Anime",)))
+    assert walk.click().picked() == [MOVIES, BY_FOLDERS]
+    walk.click(BY_TAGS)
+    assert walk.properties.get("lm.form.nothing", "") == "В Kodi нет тегов для фильмов" and not walk.shown(walk.one(TICKS)) and walk.goes("down", "down") == [BY_FOLDERS, BY_FOLDERS]
+    walk.click(BY_FOLDERS)
+    assert walk.shown(walk.one(TICKS)) and walk.properties.get("lm.form.nothing", "") == ""
+    assert walk.click(SHOWS).picked() == [SHOWS, BY_FOLDERS], "what the viewer has chosen stays"
+
+
+def test_the_folders_are_those_of_kodi_and_say_whose_they_are(page):
+    walk = page(ADD, folders={"movies": ["/films/"], "shows": ["/shows/"], "cartoons": ["/kids/"]})
+    walk.click().click(BY_FOLDERS).draw()
+    assert [(one["name"], one["detail"], one["shape"]) for one in walk.rows.values()] == [("Films", "Сейчас в «Фильмы»", "first"), ("Kids", "Сейчас в «Мультфильмы»", ""), ("Shows", "", ""),
+                                                                                       ("Выбрать другую папку", "", "other")]
+    walk.press("Kids")
+    assert walk.own == {"own1": {"kind": "movies", "by": "folders", "values": ["/kids/"], "name": ""}} and walk.names()[2] == "kids"
+    assert "/kids/" in walk.strings["rule_own1"].replace("%2F", "/") and walk.ticks() == {"Kids": STAYS}
+
+
+def test_another_folder_is_ticked_at_once(page):
+    walk = page(ADD)
+    walk.click().click(BY_FOLDERS).draw()
+    walk.answers = ["", "smb://user:secret@server/films/", "/usb/Rare/", "smb://user:secret@server/films/"]
+    walk.press("Выбрать другую папку")
+    assert walk.own == {} and walk.asked[0][0] == 0 and walk.asked[0][2] == "video"
+    walk.press("Выбрать другую папку")
+    assert walk.own == {} and walk.properties.get("lm.form.slot", "") == "", "a password is never written"
+    walk.press("Выбрать другую папку")
+    assert walk.own["own1"]["values"] == ["/usb/Rare/"] and walk.draw().ticks() == {"Rare": STAYS}
+    assert [one["name"] for one in walk.rows.values()] == ["Films", "Kids", "Shows", "Rare", "Выбрать другую папку"] and walk.at == TICKS
+    walk.press("Выбрать другую папку")
+    assert walk.own["own1"]["values"] == ["/usb/Rare/"]
+
+
+def test_the_tags_of_a_library_open_in_the_same_form_at_the_first_tick(page):
+    walk = page(row(2), own=[("movies", "tags", ["Kids", "Gone"], "")])
+    walk.click()
+    for tag in ("click", "right"):
+        walk.focus(TAGS)
+        walk.click() if tag == "click" else walk.key("onright")
+        assert (walk.at, walk.item, walk.properties["lm.settings.2"], walk.properties["lm.settings.at"]) == (TICKS, 1, "library_form", "2")
+        assert walk.ticks() == {"Kids": "", "Gone": ""} and [one["name"] for one in walk.rows.values()] == ["Fun", "Kids", "Gone"], "one that Kodi lacks by now stays"
+        assert walk.goes("left") == [TAGS] and walk.properties["lm.settings.2"] == "library_page" and walk.properties["lm.settings.at"] == "2"
+    walk.click().press("Gone")
+    assert walk.own["own1"]["values"] == ["Kids"] and walk.goes("back", "back") == [TAGS, row(2)]
+
+
+def test_the_folders_of_a_library_open_in_the_form(page):
+    walk = page(row(6), own=OWN)
+    walk.click().focus(FOLDERS)
+    walk.click()
+    assert walk.ticks() == {"Shows": "", "anime": ""} and walk.picked() == [SHOWS, BY_FOLDERS]
+
+
+def test_the_arrow_of_the_header_leads_out_of_the_form_and_the_page(page):
+    walk = page(row(2), own=OWN)
+    walk.click().focus(TAGS)
+    walk.click().point(ARROW)
+    assert walk.click().at == TAGS
+    walk.point(ARROW)
+    assert walk.click().at == row(2)
+    walk.point(ARROW)
+    assert walk.click().at == HUB
+
+
+def test_nothing_waits_for_ever_when_the_helper_does_not_answer(page):
+    walk = page(row(2), own=OWN)
+    walk.click().focus(TAGS)
+    walk.helper = lambda *_: None
+    assert walk.click().at == "5461" and walk.goes("back") == [TAGS]
+
+
+@pytest.mark.parametrize("meanwhile, at, shown", [("back", TAGS, "library_page"), ("moved", TICKS, "library_form")])
+def test_who_leaves_before_the_form_is_written_stays_out_and_a_moved_pointer_does_not_matter(page, meanwhile, at, shown):
+    walk = page(row(2), own=OWN)
+    walk.click().focus(TAGS)
+    calls = []
+    walk.helper, usual = lambda *given: calls.append(given), walk.helper
+    walk.click()
+    walk.key("onback") if meanwhile == "back" else walk.point(TAGS)
+    usual(*calls[0])
+    assert (walk.at, walk.properties["lm.settings.2"]) == (at, shown)
+
+
+# --- quick presses and a list that is drawn late
+
+
+def test_two_quick_presses_are_two_ticks(page):
+    walk = page(ADD)
+    walk.click().draw()
+    calls = []
+    walk.helper, usual = lambda *given: calls.append(given), walk.helper
+    walk.press("Fun").press("Kids")
+    threads = [Thread(target=usual, args=call) for call in calls]
+    for one in threads:
+        one.start()
+    for one in threads:
+        one.join()
+    assert sorted(walk.own["own1"]["values"]) == ["Fun", "Kids"] and len(walk.own) == 1
+    walk.helper = usual
+    walk.press("Fun").press("Fun").press("Kids")
+    assert walk.own["own1"]["values"] == ["Fun"]
+
+
+def test_a_late_press_of_the_form_before_makes_no_library(page):
+    walk = page(row(2), own=OWN)
+    walk.click().focus(TAGS)
+    assert walk.click().goes("left", "left") == [TAGS, row(2)]
+    walk.point(ADD).settle().press("Fun")
+    assert walk.properties.get("lm.form.slot", "") == "" and [*walk.own] == ["own1", "own2"] and walk.own["own1"]["values"] == ["Kids"]
+
+
+def test_a_press_means_the_row_that_is_drawn(page):
+    walk = page(ADD)
+    walk.click().draw()
+    walk.click(SHOWS)
+    walk.press("Kids")
+    assert walk.own == {}, "a tag of films, seen for a moment under TV shows"
+    walk.draw().click(BY_FOLDERS)
+    walk.answers = ["/usb/"]
+    walk.draw().press("Выбрать другую папку")
+    walk.press("Films")
+    assert walk.own["own1"]["values"] == ["/usb/", "/films/"] and walk.ticks() == {"Films": ""}, "the rows from before the picker are still right, and so are their ticks"
+
+
+def test_a_long_list_has_pages(page):
+    many = [f"Tag {number:03}" for number in range(700)]
+    walk = page(ADD, tags=(many, ()))
+    walk.click().draw()
+    assert len(walk.rows) == 301 and walk.rows[300]["name"] == "Загрузить ещё"
+    walk.press("Tag 007").press("Загрузить ещё").draw()
+    assert len(walk.rows) == 302 and walk.rows[1]["name"] == "Tag 300" and walk.ticks() == {} and walk.properties.get("lm.turning", "") == ""
+    walk.press("Tag 599")
+    assert walk.own["own1"]["values"] == ["Tag 007", "Tag 599"]
+    walk.press("Назад").draw()
+    assert walk.ticks() == {"Tag 007": ""}
+
+
+def test_no_row_is_ticked_because_its_stamp_is_a_part_of_another(page):
+    walk = page(ADD, tags=([f"Tag {number}" for number in range(20)], ()))
+    walk.click().draw().press("Tag 12")
+    assert walk.ticks() == {"Tag 12": STAYS}
+
+
+# --- room for eight
+
+
+FULL = [("movies", "tags", [f"Tag {number}"], "") for number in range(8)]
+
+
+def test_with_all_places_taken_add_library_is_dimmed_and_says_so(page):
+    walk = page(own=FULL)
+    assert not walk.can_focus(walk.one(ADD)) and len(walk.names()) == 13
+    texts = [walk.value(one.findtext("label")) for one in walk.parents[walk.one(ADD)].findall("control[@type='label']") if walk.shown(one)]
+    assert [all_strings()[text[10:-1]]["en"] for text in texts] == ["Add library", "8 is the most"]
+    from lexmedia import libraries
+    assert len(libraries.SLOTS) == 8
+    walk.point(row(12))
+    assert walk.goes("down", "up", "right", "down") == [MENU, row(12), up(12), MENU]
+
+
+def test_after_the_eighth_the_focus_goes_to_it(page):
+    walk = page(ADD, own=FULL[:7])
+    walk.click().draw().press("Kids")
+    assert walk.goes("left") == [row(9)] and walk.names()[9] == "Kids" and not walk.can_focus(walk.one(ADD))
+
+
+# --- the end of a library
+
+
+def test_a_library_is_deleted_only_after_a_yes(page):
+    walk = page(row(6), own=OWN)
+    walk.answers = [False, True]
+    walk.click().focus(DELETE)
+    walk.click()
+    assert walk.asked == [("Удалить медиатеку?", "Медиатека «Для вечера» исчезнет, её названия вернутся в «Сериалы». Файлы и теги не изменятся.", "222", "117")]
+    assert len(walk.own) == 2 and walk.at == DELETE
+    walk.click()
+    assert [*walk.own] == ["own1"] and walk.at == row(5) and walk.properties["lm.settings.at"] == "1" and walk.beside()[0][0] == CHOICE and walk.refused == []
+
+
+def test_the_library_after_a_deleted_one_gets_the_focus(page):
+    walk = page(row(2), own=OWN)
+    walk.answers = [True]
+    walk.click().focus(DELETE)
+    walk.click()
+    assert walk.at == row(2) and walk.names()[2] == "Музыка"
+
+
+def test_a_deleted_library_leaves_nothing_for_the_next_one_in_its_place(page):
+    walk = page(row(2), own=OWN)
+    from lexmedia import area_library, libraries
+    for slot in ("own1", "own2"):
+        walk.strings.update({f"{name}_{slot}": "1" for name in ("sort", "order", "view", "grouping", "tab")})
+        area_library.apply_filters(slot, {"genre": ["Drama"]})
+        area_library.keep(slot, '[{"kind": "movie"}]')
+        area_library.tree_state(slot)
+    walk.properties["lm.tab.owner"] = "own1"
+    walk.answers = [True]
+    walk.click().focus(DELETE)
+    walk.click()
+    assert not [name for name in walk.strings if re.fullmatch("(sort|order|view|grouping|tab)_own1", name)] and "own1" not in json.dumps(area_library.kept_filters())
+    assert walk.properties["lm.pages.kept"] == "own2" and not any(walk.properties.get(f"lm.{name}.own1") for name in ("pages", "chosen", "where", "filters"))
+    assert [*area_library.TREES] == ["own2"] and walk.strings["sort_own2"] == "1" and "own2" in area_library.kept_filters()
+    walk.strings.update(library="own1", library_tab="genres")
+    area_library.bring_tab()
+    assert walk.strings.get("library_tab", "") == "", "a new library in this place begins at its first tab"
+    assert libraries.free_slot(walk.now()) == "own1"
+
+
+@pytest.mark.parametrize("shown, how, hidden, now", [("own2", "delete", (), "shows"), ("own2", "hide", (), "shows"), ("own2", "hide", ("shows",), "own2"), ("own1", "delete", (), "own1"), ("own1", "hide", (), "own1")])
+def test_the_library_page_behind_does_not_stay_at_what_is_gone_or_hidden(page, shown, how, hidden, now):
+    """own2 goes, or is hidden, in each case. With no other of its kind the page looks for one of the other kind as it opens."""
+    walk = page(row(6), own=OWN, hidden=hidden)
+    walk.strings["library"], walk.answers = shown, [True]
+    walk.click().click(DELETE if how == "delete" else SHOWN)
+    assert walk.strings["library"] == now
+
+
+# --- the words
+
+
+@pytest.mark.parametrize("language", ["English", "Russian"])
+def test_every_text_of_the_helper_is_filled(page, language):
+    walk = page(own=OWN, language=language, folders={"movies": ["/films/"]})
+    assert "{" not in "".join(text for name, text in walk.properties.items() if name.startswith("lm.libs."))

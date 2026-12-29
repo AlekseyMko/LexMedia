@@ -25,10 +25,10 @@ def profile(monkeypatch, tmp_path):
 
 def test_profile_preserves_other_choices_and_reset(profile):
     assert folders.load() == {}
-    folders.save("series", ["/shows/a", "/shows/b/", "/shows/a/"])
+    folders.save("shows", ["/shows/a", "/shows/b/", "/shows/a/"])
     folders.save("cartoons", ["/films/Kids & Family/"])
     assert folders.selected("shows") == ("/shows/a/", "/shows/b/")
-    folders.save("series", [])
+    folders.save("shows", [])
     assert folders.load() == {"cartoons": ["/films/Kids & Family/"]}
 
 
@@ -48,7 +48,7 @@ def test_settings_apply_choices_to_home(profile, monkeypatch):
         monkeypatch.setattr(area_settings, "xbmc", Mock(getLocalizedString=str))
         area_settings.COMMANDS["library_folders"]("cartoons")
         api.call.assert_called_once_with("Files.GetSources", {"media": "video"})
-        assert props["lm.folders.cartoons"] == "1"
+        assert area_settings.library_folders.selected("cartoons") == ("/kids/",)
         monkeypatch.setattr(area_home, "xbmc", Mock(getCondVisibility=lambda flag: False))
         monkeypatch.setattr(area_home, "kodi", api)
         monkeypatch.setattr(area_home, "show_row", Mock())
@@ -82,14 +82,19 @@ def test_changed_roots_drop_previous_track_count_even_at_same_url(profile, monke
 
 
 def test_the_number_of_the_chosen_folders_is_told_and_goes_on_reset(profile):
-    """The rules they make are told by library_list, see test_library_list."""
+    """Of the radio, on the page General. Those of the others have names in Manage libraries, and the rules they make are told by library_list."""
     props = {}
-    folders.save("cartoons", ["/films/Kids & Family/", "/usb/Movies/"])
+    folders.save("radio", ["/radio/A & B/", "/usb/Radio/"])
     folders.publish(props.__setitem__)
-    assert props["lm.folders.cartoons"] == "2"
-    folders.save("cartoons", [])
+    assert props == {"lm.folders.radio": "2"}
+    folders.save("radio", [])
     folders.publish(props.__setitem__)
-    assert not props["lm.folders.cartoons"]
+    assert props == {"lm.folders.radio": ""}
+
+
+def test_folders_of_one_name_go_by_their_addresses(profile):
+    sources = [{"label": "Films", "file": "/a/films/"}, {"label": "Films", "file": "/b/films/"}, {"label": "Two", "file": "multipath://%2fc%2f/%2fd%2f/"}, {"label": "Private", "file": "smb://user:password@server/x/"}]
+    assert folders.named(sources, ["/usb/Kids/", "/a/films/"]) == {"/a/films/": "/a/films/", "/b/films/": "/b/films/", "/c/": "/c/", "/d/": "/d/", "/usb/Kids/": "Kids"}
 
 
 def test_multiple_selection_cancel_keeps_profile(profile):
@@ -154,6 +159,8 @@ def test_radio_general_and_manage_share_picker(skin_built):
     root = ET.parse(skin_built / "xml/Includes_LexMedia_Settings.xml")
     assert "lm.folders.radio" in root.findtext("variable[@name='LMV_station_songs']/value")
     assert not any("station_root" in (node.text or "") for node in root.iter("onclick"))
+    clicks = [node.text for node in root.iter("onclick") if "library_folders" in (node.text or "")]
+    assert "NotifyAll(script.lexmedia,library_folders|radio)" in clicks and any("$ESCVAR[LM_Chosen_id]" in one for one in clicks) and len(clicks) == 2
 
 
 def test_legacy_recording_folder_is_selected_until_cleared(profile):

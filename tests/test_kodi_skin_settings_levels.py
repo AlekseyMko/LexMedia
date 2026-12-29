@@ -87,6 +87,8 @@ def test_the_left_column_has_the_focus_and_the_right_one_shows_what_belongs_to_i
             values = focused(control(drawn, row["control"]), {})
             right = pages.beside(row)
             wanted = {pages.list_of(page): 88}
+            if page in pages.RIGHT:  # these stay where they are, beside the list of the libraries
+                wanted = {pages.list_of("manage_libraries"): 88, pages.list_of(page): 88 + 594}
             if right:
                 wanted[pages.list_of(right) if right in pages.tree() else "sample" if right.startswith(("sample_", "kodi_")) else pages.text_label(pages.HELP[pages.help_name(row)])] = 88 + 594
             assert on_screen(drawn, values) == wanted, (page, row["id"])
@@ -99,13 +101,13 @@ def test_all_columns_have_the_same_width_and_begin_at_the_same_height():
     assert {(float(node.findtext("top")) / SCALE, float(node.findtext("width")) / SCALE) for node in lists} == {(58, 570)}
     whole = root.find("control")
     assert {one.get("end") for one in whole.findall("animation")} == {f"{-594 * SCALE:g},0"}
-    assert not [one for column in whole.findall("control") for one in column.iter("animation") if one.get("effect") == "slide"]  # nothing moves on its own
+    assert {one.get("time") for column in whole.findall("control") for one in column.iter("animation") if one.get("effect") == "slide"} == {"0"}  # only a name goes up for a second line, at once
 
 
 def test_up_and_down_move_nothing(drawn):
     for page in pages.tree():
         places = {on_screen(drawn, focused(control(drawn, row["control"]), {}))[pages.list_of(page)] for row in pages.page_rows(page)}
-        assert places == {88}, page
+        assert places == {88 + 594 if page in pages.RIGHT else 88}, page
 
 
 def test_ok_and_right_go_one_level_deeper_and_left_and_back_return_to_the_row(drawn):
@@ -113,7 +115,7 @@ def test_ok_and_right_go_one_level_deeper_and_left_and_back_return_to_the_row(dr
         if page == "hub":
             continue
         rows = {str(row["control"]) for row in pages.page_rows(page)}
-        for tag in ("onclick", "onright"):
+        for tag in ("onclick", "onright") if page not in pages.RIGHT else ():  # see test_manage_libraries
             first, *rest = [action for action in actions(control(drawn, opener), tag) if "lm.settings." not in action or ".way" in action]
             assert first == way(level)
             targets = [action[9:-1] for action in rest]
@@ -122,7 +124,7 @@ def test_ok_and_right_go_one_level_deeper_and_left_and_back_return_to_the_row(dr
         for number in rows:
             button = control(drawn, number)
             assert actions(button, "onleft") == actions(button, "onback") and actions(button, "onleft")[-2:] == [way(level - 1), str(opener)]
-            assert page == "library_order" or not [node for node in button.findall("onback") if node.get("condition")]  # there a new order is told to the helper
+            assert not [node for node in button.findall("onback") if node.get("condition")]
         assert pages.level_of(parent) == level - 1
 
 
@@ -492,7 +494,7 @@ def helper(monkeypatch):
 
 @pytest.mark.parametrize(("command", "given", "wanted"), [
     ("library_shown", ["movies"], {"hidden": ["movies"]}), ("library_shown", ["radio"], {"hidden": []}), ("in_menu", ["favourites"], {"no_menu": ["libraries"]}), ("in_menu", ["libraries"], {"no_menu": ["favourites"]}),
-    ("out_of_menu", ["live_tv"], {"no_menu": ["libraries", "live_tv", "favourites"]}), ("library_move", ["0", "1"], {"order": "3142"}), ("library_move", ["3", "-1"], {"order": "1324"}), ("library_move", ["0", "-1"], {})])
+    ("out_of_menu", ["live_tv"], {"no_menu": ["libraries", "live_tv", "favourites"]}), ("library_move", ["1", "1"], {"order": "3142"}), ("library_move", ["4", "-1"], {"order": "1324"}), ("library_move", ["0", "-1"], {})])
 def test_the_switches_and_arrows_of_the_libraries_change_the_list(helper, monkeypatch, command, given, wanted):
     """The values come as texts. Twice out of the menu is out of the menu."""
     from lexmedia import libraries

@@ -234,7 +234,7 @@ def test_after_an_update_home_that_came_first_gets_its_rows(helper):
 
 
 @pytest.mark.parametrize(("name", "given", "named"), [
-    ("set_hidden", ["own1"], {"hidden": True}), ("toggled", ["live_tv"], {"where": "no_menu"}), ("move", ["shows"], {"step": 1}), ("move_row", [3], {"step": -1}), ("move_entry", ["files"], {"step": -1}),
+    ("set_hidden", ["own1"], {"hidden": True}), ("toggled", ["live_tv"], {"where": "no_menu"}), ("move", ["shows"], {"step": 1}), ("move_at", [3], {"step": -1}), ("move_entry", ["files"], {"step": -1}),
     ("add", ["shows", "tags", "Anime"], {}), ("set_values", ["own1"], {"values": ["Kids", "Fun"]}), ("rename", ["own1"], {"name": "Kinder"}), ("delete", ["own1"], {}), ("set_in_menu", ["search"], {"inside": False})])
 def test_every_change_is_stored_and_printed_with_the_settings_of_an_older_version(helper, name, given, named):
     kodi = helper()
@@ -403,7 +403,7 @@ def test_the_folder_picker_of_the_settings_prints_the_new_rules(helper, monkeypa
     monkeypatch.setitem(sys.modules, "lexmedia.area_library", Mock())
     monkeypatch.setattr(sys.modules["lexmedia"], "area_library", Mock(), raising=False)
     sys.modules["xbmc"].getLocalizedString = str
-    area_settings.choose_folders("series")
+    area_settings.choose_folders("shows")
     assert "shows" in kodi.strings["rule_shows"]
 
 

@@ -1,10 +1,9 @@
 """Cards, pills, circles and the faces of the type. A change here shows on every screen: keep the comparison of phase 1 green."""
 import json
 from dataclasses import dataclass
-from itertools import permutations
 
 import numpy as np
-from lexmedia import home_places, libraries
+from lexmedia import home_places, libraries, order
 
 from .. import layout, shapes
 from ..template import fill
@@ -326,20 +325,6 @@ HEADS = {"files": first_page(FILES_NAME, FILES_LIST), "files_folder": Head(name=
          "favourites": first_page("$LOCALIZE[1036]", 50)}  # {page: Head}, as every area has them
 
 
-ORDER_NAMES = {"1": "movies", "2": "series", "3": "music", "4": "radio"}
-ORDER_DEFAULT = "1342"
-
-
-def orders():
-    return ["".join(order) for order in permutations("1234")]
-
-
-def order_when(digits):
-    same = f"String.IsEqual(Skin.String(library_order),{digits})"
-    return f"[String.IsEmpty(Skin.String(library_order)) | {same}]" if digits == ORDER_DEFAULT else same
-
-
-LIBRARY_ICONS = {"movies": "Movie", "cartoons": "Movie", "series": "Tv", "music": "MusicNote", "radio": "Radio", "podcasts": "Podcasts"}
 # The helper prints what stands in each place of the side menu and of the chips of Home, without gaps, see libraries.printed. ((the control, the string of the skin), ...)
 MENU_PLACES = tuple((9020 + place, f"entry_{place}") for place in range(1, libraries.ENTRIES + 1))
 CHIP_PLACES = tuple((150 + place, f"lib_{place}") for place in range(1, libraries.VISIBLE + 1))
@@ -349,7 +334,7 @@ PLACE_NAMES = (*((place, LIBRARY_NAMES) for _, place in CHIP_PLACES),
 
 
 # see Startup.xml
-NEVER_TOLD = " + ".join(["String.IsEmpty(Skin.String(entry_1))", f"[String.IsEmpty(Skin.String(library_order)) | String.IsEqual(Skin.String(library_order),{ORDER_DEFAULT})]",
+NEVER_TOLD = " + ".join(["String.IsEmpty(Skin.String(entry_1))", f"[String.IsEmpty(Skin.String(library_order)) | String.IsEqual(Skin.String(library_order),{order.DEFAULT})]",
                          *(f"!Skin.HasSetting({name})" for name in libraries.SWITCHES)])
 NO_SECTIONS = " + ".join(f"String.IsEmpty({home_places.string_of(home_places.setting(place))})" for place in range(1, home_places.COUNT + 1))
 

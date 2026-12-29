@@ -1,1 +1,1 @@
-- **Settings > Manage libraries > Change order** now has two arrows, up and down, beside every library, as the music queue has. They work with a remote, a mouse and touch, and a library no longer has to be picked up first.
+- **Settings > Manage libraries** has two arrows, up and down, beside every library to change the order, as the music queue has. They work with a remote, a mouse and touch, and a library no longer has to be picked up first.

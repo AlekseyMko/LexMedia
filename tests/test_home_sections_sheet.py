@@ -139,14 +139,14 @@ def test_the_arrows_at_the_ends_are_dimmed(menu, count, words):
     assert [at for at in range(8) if walk.shown(walk.one(row(at)))] == [*range(count)]
 
 
-def test_the_arrows_are_those_of_change_order(menu, skin_built):
+def test_the_arrows_are_those_of_the_libraries(menu, skin_built):
     """The same size, circle, icons and room between them, in the middle of the row."""
     def looks(root, number):
         button = root.find(f".//control[@id='{number}']")
         return [button.findtext(name) for name in ("width", "height", "texturefocus", "texturenofocus")]
     ours = menu().root
     from kodi_walk import drawn
-    assert looks(ours, down(0)) == looks(drawn(skin_built, "Settings.xml"), settings.order_arrow(0, 1))
+    assert looks(ours, down(0)) == looks(drawn(skin_built, "Settings.xml"), settings.ARROWS_DOWN)
     left = [float(ours.find(f".//control[@id='{number}']").findtext("left")) / SCALE for number in (up(1), down(1))]
     top = float(ours.find(f".//control[@id='{up(1)}']").findtext("top")) / SCALE
     assert left == [432 - 48 - 12 - 48, 432 - 48] and top == (60 - 48) / 2
