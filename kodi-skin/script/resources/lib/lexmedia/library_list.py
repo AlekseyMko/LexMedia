@@ -99,12 +99,15 @@ def in_settings(state, label):
 
 
 def called(name, state):
-    """The name of any library in the language of Kodi."""
-    return xbmc.getLocalizedString(home_places.NAMES[name]) if name in home_places.NAMES else libraries.name_of(name, state)
+    """The name of any entry of the side menu in the language of Kodi."""
+    texts = {**home_places.NAMES, **libraries.NAMES}
+    return xbmc.getLocalizedString(texts[name]) if name in texts else libraries.name_of(name, state)
 
 
 def tell(state):
-    """The rows of the page Manage libraries: every library, hidden ones too. `by` is empty for the radio, whose folders are on the page General."""
+    """The rows of the list "Side menu", and those of the page Manage libraries: every library, hidden ones too. `by` is empty for the radio, whose folders are on the
+    page General."""
+    kodi.write_rows("side", [{"name": called(entry, state), "on": "" if entry in state["no_menu"] else "1"} for entry in libraries.listed(state)], profile_marks.ROWS["side"])
     folders, say, rows = library_folders.load(), languages.said(TEXT, kodi.spoken()), []
     for name in libraries.in_order(state):
         kind, own = libraries.kind(name, state), state["own"].get(name)
@@ -192,8 +195,9 @@ def change(how, *given, **named):
         if state != before:
             save(state)
         written = write(state)
-    if libraries.holdings(state) != libraries.holdings(before):
+    elsewhere = libraries.holdings(state) != libraries.holdings(before)
+    if elsewhere:
         moved()
         if xbmc.getSkinDir() == SKIN:
             step_aside(before, state)
-    show_on_home(written)
+    show_on_home(written and elsewhere)

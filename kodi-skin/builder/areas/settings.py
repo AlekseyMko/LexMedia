@@ -63,7 +63,7 @@ AT_ONCE = 'time="0"'
 MOTIONS = ((GLIDE, "![$EXP[lm_reduced]]"), (AT_ONCE, "$EXP[lm_reduced]"))
 TITLE, TITLE_ICON, TITLE_THEME = 16, 54, 78  # where the name of a row begins: alone, after an icon, after the colours of a theme
 SWATCH, SWATCH_RING = 30, 34
-MENU_ROWS, RESET = 185, 199
+RESET = 199
 
 CAPTIONS = translations.read(AREA / "captions.json", AREA / "captions.overrides.json")
 OWN = CAPTIONS["OWN"]
@@ -494,11 +494,8 @@ def library_rows():
             | ({"visible": f"!String.IsEmpty({of_library(place, 'name')})"} if place >= len(libraries.KINDS) else {}) for place in range(libraries.VISIBLE)]
     rows.append({"id": "library_add", "label": "$LOCALIZE[31982]", "detail": "$LOCALIZE[31987]", "with_detail": f"!{HAS_ROOM}", "muted": f"!{HAS_ROOM}", "icon_picture": "lexmedia/icons/Add.png",
                  "shape": "library", "section": 2, "opens": "library_form", "enabled": HAS_ROOM, "notes": [f"SetProperty({OPENER},{libraries.ADD},home)", "LexMedia(library_form)"]})
-    return rows + [{"id": name, "title": own(name), "shape": "switch", "section": 3, "heading": HELP["side_menu"], "icon": icon, "state": state, "click": f"LexMedia(in_menu,{entry})",
-                    "control": MENU_ROWS + number} for number, (name, icon, state, entry) in enumerate((
-                        ("menu_libraries", "video-library", "!Skin.HasSetting(no_menu_libraries)", "libraries"),
-                        ("menu_favourites", "star", "Skin.HasSetting(menu_favourites)", "favourites"),
-                        ("menu_live_tv", "live_tv", "!Skin.HasSetting(no_menu_live_tv)", "live_tv")))]
+    rows.append({"id": "menu_list", "title": HELP["side_menu"], "icon": "list-all", "shape": "page", "section": 3, "deeper": True, "click": ["SetProperty(lm.sheet,side,home)", "ActivateWindow(1142)"]})
+    return rows
 
 
 def text_key(text):
@@ -1805,7 +1802,7 @@ def files():
 
 
 NAMES = {"ROUND": ROUND, "ROUND_GAP": ROUND_GAP, "surface_xml": surface_xml, "level_expressions": level_expressions, "chosen_expressions": chosen_expressions, "setting_variables": value_variables,
-         "page_window": page_window, "menu_strip": menu_strip, "has_desktop": has_desktop, "own_label": lambda name: text_label(own(name))}
+         "page_window": page_window, "menu_strip": menu_strip, "has_desktop": has_desktop, "own_label": lambda name: text_label(own(name)), "SIDE_MENU": text_label(HELP["side_menu"])}
 HEADS = {"settings": settings_head(text_label(page_title("hub")), str(WAY_IN), arrow=False, right=str(LIST), up=str(LIST)),
          "settings_page": settings_head("$VAR[LM_SettingsTitle]", str(WAY_IN)),
          "kodi_settings": settings_head("$VAR[LM_KodiSettingsTitle]", KODI_BELOW, KODI_UP)}

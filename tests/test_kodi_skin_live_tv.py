@@ -212,13 +212,11 @@ def test_without_any_pvr_add_on_the_start_on_live_tv_opens_home_at_once(skin_bui
     assert loads["!String.IsEqual(System.StartupWindow,10700) | System.HasPVRAddon"] == "ReplaceWindow($INFO[System.StartupWindow])"
 
 
-def test_live_tv_is_on_by_default_and_can_be_hidden_with_the_other_side_menu_settings():
-    rows = {row["id"]: row for row in settings.page_rows("manage_libraries")}
-    row = rows["menu_live_tv"]
-    assert row["section"] == rows["menu_libraries"]["section"]
-    assert row["state"] == "!Skin.HasSetting(no_menu_live_tv)"
-    assert row["click"] == "LexMedia(in_menu,live_tv)"
-    assert row["title"]["en"] == "Live TV (beta)" and row["title"]["de"] == "Live-TV (Beta)"
+def test_live_tv_is_on_by_default_and_the_page_without_channels_takes_it_out_of_the_list():
+    from lexmedia import libraries
+    state = libraries.from_settings("", ())
+    out = libraries.set_in_menu("live_tv", state, inside=False)
+    assert "live_tv" in libraries.menu(state) and "live_tv" not in libraries.menu(out) and libraries.tick_at(libraries.listed(out).index("live_tv"), out) == state
 
 
 def test_the_start_on_live_tv_falls_back_to_home_without_tv_channels():

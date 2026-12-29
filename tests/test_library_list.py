@@ -558,7 +558,7 @@ def hears(helper, monkeypatch):
 
 def test_quick_presses_change_the_list_in_their_order(hears):
     """A row is told by its place, and the second press means the list after the first."""
-    presses = ["library_move|0|1", "library_move|1|1", "library_shown|movies", "in_menu|live_tv", "out_of_menu|live_tv"]
+    presses = ["library_move|0|1", "library_move|1|1", "library_shown|movies", "menu_move|0|1", "in_menu|1", "out_of_menu|live_tv"]
     assert hears(*presses) == presses
 
 

@@ -17,7 +17,7 @@ HEARS_EVERY_S = 0.015
 LISTENING = "lm.listening"
 KODI_STARTED = "lm.kodi.started"
 # Each means the list of the libraries, the form or the menu as the one before has left it. None may wait for the viewer.
-IN_TURN = ("library_shown", "library_move", "in_menu", "out_of_menu", "library_form", "library_open", "library_set", "library_tick",
+IN_TURN = ("library_shown", "library_move", "in_menu", "menu_move", "out_of_menu", "library_form", "library_open", "library_set", "library_tick",
            "sections_move", "sections_open", "sections_new", "sections_press", "sections_delete", "sections_back")
 
 
