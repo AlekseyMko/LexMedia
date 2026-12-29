@@ -11,7 +11,7 @@ from builder.areas import settings
 from builder.areas.shared import ARROW
 from builder.assemble import all_strings
 from builder.template import SCALE
-from kodi_walk import Walk
+from kodi_walk import Walk, decided
 from test_kodi_skin_calls import split_by_kodi
 
 LIB = Path(__file__).resolve().parents[1] / "kodi-skin/script/resources/lib"
@@ -22,7 +22,6 @@ MENU = "185"
 CALL = "NotifyAll(script.lexmedia,"
 SOURCES = [{"label": "Films", "file": "/films/"}, {"label": "Kids", "file": "/kids/"}, {"label": "Shows", "file": "/shows/"}]
 STAYS = "Чтобы убрать, удалите медиатеку"
-FIVE = ["cartoons", "movies", "music", "radio", "shows"]
 
 
 def row(at):
@@ -162,9 +161,21 @@ class Page(Walk):
         return [number for number in (MOVIES, SHOWS, BY_TAGS, BY_FOLDERS) if self.holds(self.one(number).findtext("selected"))]
 
     def ticks(self):
-        """{name: its second line} of what is ticked, as the skin sees it."""
-        ticks, last = (self.properties.get(name, "") for name in ("lm.ticks", "lm.ticks.last"))
-        return {one["name"]: last for one in self.rows.values() if one["stamp"] and one["stamp"] in ticks}
+        """{name: its second line} of what is ticked, by the layout of the skin."""
+        found = {}
+        for one in self.rows.values():
+            def fact(asked, one=one):
+                field = re.search(r"ListItem\.Property\((\w+)\)", asked)
+                if not field:
+                    return self.fact(asked)
+                held = one[field[1]]
+                return not held if asked.startswith("String.IsEmpty(") else held in self.properties.get("lm.ticks", "") if asked.startswith("String.Contains(") else held == asked[:-1].rpartition(",")[2]
+            seen = [part for part in self.one(TICKS).find("itemlayout/control").findall("control") if decided(part.findtext("visible"), fact)]
+            signs, lines = ([part.findtext(tag) for part in seen if part.findtext(tag)] for tag in ("texture", "label"))
+            assert lines[0] == "$INFO[ListItem.Label]" and len(lines) < 3 and len([sign for sign in signs if "tick_" in sign or "Add" in sign]) == (0 if one["turn"] else 1)
+            if "lexmedia/xml/dialogs/tick_on.png" in signs:
+                found[one["name"]] = "".join(all_strings()[line[10:-1]]["ru"] if line.startswith("$LOCALIZE") else one["detail"] for line in lines[1:])
+        return found
 
     @property
     def own(self):
@@ -555,6 +566,12 @@ def test_no_row_is_ticked_because_its_stamp_is_a_part_of_another(page):
     walk = page(ADD, tags=([f"Tag {number}" for number in range(20)], ()))
     walk.click().draw().press("Tag 12")
     assert walk.ticks() == {"Tag 12": STAYS}
+
+
+def test_a_row_takes_no_text_from_home(page):
+    """Kodi 21 writes such a text anew only when the item changes, and the line of the last tick stood on after the second one."""
+    texts = {one.findtext("label") for layout in ("itemlayout", "focusedlayout") for one in page().one(TICKS).find(layout).iter("control") if one.get("type") == "label"}
+    assert texts == {"$INFO[ListItem.Label]", "$INFO[ListItem.Property(detail)]", "$LOCALIZE[31988]"}
 
 
 # --- room for eight

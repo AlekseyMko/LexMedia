@@ -431,10 +431,11 @@ def chosen(place):
 
 def chosen_expressions():
     """lm_chosen_BY: what the library on the page beside the list is made of. lm_chosen_hidden: whether it is hidden."""
-    asked = {by: f"String.IsEqual({{}},{by})" for by in ("tags", "folders", "built_in")}
-    found = {by: " | ".join(f"[{chosen(place)} + {when.format(of_library(place, 'by'))}]" for place in range(libraries.VISIBLE)) for by, when in asked.items()}
-    found["hidden"] = " | ".join(f"[{chosen(place)} + !String.IsEmpty({of_library(place, 'hidden')})]" for place in range(libraries.VISIBLE))
-    return "".join(f'\t<expression name="lm_chosen_{name}">{when}</expression>\n' for name, when in found.items())
+    out = ""
+    for name, when in (*((by, f"String.IsEqual(%s,{by})") for by in ("tags", "folders", "built_in")), ("hidden", "!String.IsEmpty(%s)")):
+        places = " | ".join(f"[{chosen(place)} + {when % of_library(place, 'hidden' if name == 'hidden' else 'by')}]" for place in range(libraries.VISIBLE))
+        out += f'\t<expression name="lm_chosen_{name}">{places}</expression>\n'
+    return out
 
 
 def chosen_variables():
@@ -1349,22 +1350,23 @@ TICK_TOP = 720 + GAP - TICK_ROWS * (ROW + GAP)
 
 
 def ticks_xml(choices):
-    """The tags or the folders of the form. Which of them are ticked the helper says in one property of Home, for Kodi looks there in every picture and at the
-    properties of an item only once a second."""
+    """The tags or the folders of the form. Which of them are ticked the helper says in one property of Home, for the conditions of a row look there in every picture and
+    at the properties of its item only once a second. No text of a row may come from Home: Kodi keeps it until the item changes."""
     rows, focus, stamp = libraries.TICKS, f"Control.HasFocus({libraries.TICKS})", "ListItem.Property(stamp)"
-    detail, shape, last = "ListItem.Property(detail)", "ListItem.Property(shape)", "Window(home).Property(lm.ticks.last)"
+    detail, shape = "ListItem.Property(detail)", "ListItem.Property(shape)"
     ticked = f"[!String.IsEmpty({stamp}) + String.Contains(Window(home).Property(lm.ticks),{stamp})]"
-    second = f"[!{ticked} + !String.IsEmpty({detail})] | [{ticked} + !String.IsEmpty({last})]"
+    leaves, stays = f"!{ticked} + !String.IsEmpty({detail})", f"{ticked} + !String.IsEmpty(Window(home).Property(lm.ticks.last))"
     other = f"String.IsEqual({shape},other)"
 
     def line(text, ink, when):
-        return label(TITLE, 30, SIGN_LEFT - TITLE - 12, 20, "lm_caption", ink, f"$INFO[{text}]", extra=f"<visible>{escape(when)}</visible>\n")
+        return label(TITLE, 30, SIGN_LEFT - TITLE - 12, 20, "lm_caption", ink, text, extra=f"<visible>{escape(when)}</visible>\n")
 
     def look(ink, muted, fill, when):
         signs = {"dialogs/tick_on": ticked, "dialogs/tick_off": f"!{ticked} + !{other} + String.IsEmpty(ListItem.Property(turn))"}
         return group_xml(f"<visible>{when}</visible>\n", image(0, 0, WIDTH, ROW, tex("st_row_mid"), fill, f"String.IsEmpty({shape})", border=20), image(0, 0, WIDTH, ROW, tex("st_row_last"), fill, other, border=20),
                          image(0, 0, WIDTH, ROW, f"$INFO[{shape},lexmedia/xml/st_row_,.png]", fill, f"!String.IsEmpty({shape}) + !{other}", border=20),
-                         label(TITLE, 0, SIGN_LEFT - TITLE - 12, ROW, "lm_body", ink, "$INFO[ListItem.Label]", extra=lifted(second)), line(detail, muted, f"!{ticked}"), line(last, muted, ticked),
+                         label(TITLE, 0, SIGN_LEFT - TITLE - 12, ROW, "lm_body", ink, "$INFO[ListItem.Label]", extra=lifted(f"[{leaves}] | [{stays}]")),
+                         line(f"$INFO[{detail}]", muted, leaves), line("$LOCALIZE[31988]", muted, stays),
                          *(image(SIGN_LEFT, (ROW - SIGN) / 2, SIGN, SIGN, tex(name), ink, shown) for name, shown in signs.items()),
                          image(SIGN_LEFT, (ROW - SIGN) / 2, SIGN, SIGN, "lexmedia/icons/Add.png", ink, other))
 

@@ -71,7 +71,7 @@ def shape(row):
 def show_ticks(values):
     """The skin looks for the stamp of a row here in every picture, but at the row itself only once a second."""
     put("ticks", " ".join(row["stamp"] for row in area_library.drawn_rows("tick", FORM["shown"]) if row.get("value") in values))
-    put("ticks.last", texts()["last"] if len(values) == 1 else "")
+    put("ticks.last", "1" if len(values) == 1 else "")
 
 
 def begin(slot=""):
