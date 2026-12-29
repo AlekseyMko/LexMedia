@@ -245,7 +245,7 @@ def test_video_names_are_asked_once_while_the_search_is_open(area):
     index = [method for method in area.calls if method in ("VideoLibrary.GetMovies", "VideoLibrary.GetTVShows", "VideoLibrary.GetEpisodes", "PVR.GetChannels")]
     assert index == ["VideoLibrary.GetMovies"] * 3 + ["VideoLibrary.GetTVShows", "VideoLibrary.GetEpisodes", "PVR.GetChannels"], "the films, then which of them each library has"
     assert [params["properties"] for method, params in area.asked if method == "VideoLibrary.GetMovies"] == [["title", "originaltitle", "cast"], [], []]
-    assert dict(area.asked)["VideoLibrary.GetEpisodes"] == {"properties": ["title"]}
+    assert dict(area.asked)["VideoLibrary.GetEpisodes"] == {"properties": ["title", "tvshowid"]}, "Kodi tells the show of an episode only when it is asked"
     area.calls.clear()
     area.field[0] = "cat"
     module.find("open")
@@ -254,7 +254,7 @@ def test_video_names_are_asked_once_while_the_search_is_open(area):
 
 def test_only_shown_rows_ask_for_their_details(area, monkeypatch):
     module = area.module
-    area.episodes[:] = [{"episodeid": n, "title": f"Cat episode {n}", "showtitle": "Cat show", "season": 1, "episode": n, "art": {}} for n in range(20)]
+    area.episodes[:] = [{"episodeid": n, "tvshowid": 3, "title": f"Cat episode {n}", "showtitle": "Cat show", "season": 1, "episode": n, "art": {}} for n in range(20)]
     module.show_results("cat")
     assert area.calls.count("VideoLibrary.GetEpisodeDetails") == module.search.LIMIT["episodes"]
     assert dict(area.asked)["VideoLibrary.GetEpisodeDetails"]["properties"] == module.DETAILS["episodes"][3]
