@@ -847,7 +847,7 @@
 				<include>LM_HideWhenCovered</include>
 				<left>{{12}}</left>
 				<control type="button" id="9009">
-					<description>The way in for keys: it notes that they are in the menu, which unfolds it unless the look is icons only. The pointer reaches the items without it and leaves the menu folded.</description>
+					<description>The way in for keys: it notes that they are in the menu, which unfolds it unless the look is icons only. The pointer reaches the items without it and leaves the menu folded. Back in the menu of Home leads here too, and a section may be opening by itself in that moment.</description>
 					<left>{{-1300}}</left>
 					<width>1</width>
 					<height>1</height>
@@ -857,6 +857,7 @@
 					<onfocus condition="$EXP[lm_from_bar]">SetFocus($INFO[Window(home).Property(lm.before.bar)])</onfocus>
 					<onfocus condition="![$EXP[lm_from_bar]]">SetProperty(lm.menu,open,home)</onfocus>
 					<onfocus condition="![$EXP[lm_from_bar]]">ClearProperty(lm.menu.left,home)</onfocus>
+					<onfocus condition="![$EXP[lm_from_bar]] + $EXP[lm_menu_itself] + Window.IsActive(home)">LexMedia(menu_step)</onfocus>
 					<onfocus condition="![$EXP[lm_from_bar]]">SetFocus($VAR[LM_MenuWayIn])</onfocus>
 					<include content="LM_PageBack"/>
 					<onup>9001</onup>

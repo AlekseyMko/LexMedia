@@ -58,6 +58,16 @@ def test_each_step_of_a_key_is_told_to_the_helper_and_the_pointer_tells_nothing(
     assert menu.done == []
 
 
+@pytest.mark.parametrize("look, told", [("itself", [STEP]), ("icons", []), ("", [])])
+def test_back_in_the_menu_of_home_is_a_step_too(skin_built, look, told):
+    menu = walk(skin_built, look=look)
+    menu.focus(9024)
+    assert menu.key("onback").at == "9001" and menu.done == told
+    playlist = walk(skin_built, "Custom_1143_LexMediaPlaylist.xml", "1143", look=look)
+    playlist.focus(9009)
+    assert (playlist.at, playlist.done) == ("9001", []), "a page that is no section keeps standing when the keys only come into its menu"
+
+
 def test_an_editor_with_a_change_opens_nothing_by_itself(skin_built):
     for dirty, told in (("1", []), ("", [STEP])):
         menu = walk(skin_built, "Custom_1144_LexMediaEdit.xml", "1144", lm_ed_dirty=dirty)
