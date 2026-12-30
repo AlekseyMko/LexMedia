@@ -209,6 +209,17 @@ def test_a_key_goes_on_to_the_menu_while_kodi_is_busy(skin_built, way, passed):
     assert [way.text.replace("\ufdd0", "|") for way in dialog.find(".//control[@id='9900']").findall("onback")] == ["NotifyAll(script.lexmedia,menu_back)"]
 
 
+@pytest.mark.parametrize("holds, given, seen", [
+    ({"lm_menu_stays": "1"}, (), True), ({"lm_menu": "open"}, ("Window.IsVisible(busydialog)",), True), ({"lm_menu_stays": "1"}, ("Integer.IsGreater(Container(50).NumItems,0)",), False), ({"lm_menu": "open"}, (), False),
+    ({"lm_menu": "open", "look": "icons"}, ("Window.IsVisible(busydialog)",), False), ({"lm_menu_stays": "1"}, ("Skin.HasSetting(music_tree)",), False)])
+def test_empty_covers_stand_in_music_until_its_list_is_there(skin_built, holds, given, seen):
+    """Not in a window that goes, which still has its list, nor in a library without albums."""
+    albums = ("String.StartsWith(Container.FolderPath,plugin://script.lexmedia/albums)", "String.IsEqual(Container.FolderPath,plugin://script.lexmedia/albums)")
+    music = walk(skin_built, "MyMusicNav.xml", "music", facts=(*albums, *given), **holds)
+    covers = [group for group in music.one(5000).findall("control") if len(group.findall("control[@type='image']")) > 4]
+    assert covers and any(music.shown(group) for group in covers) == seen
+
+
 def test_the_list_of_another_library_is_not_seen(skin_built):
     fades = [one.get("condition") for one in walk(skin_built, "Custom_1140_LexMediaLibrary.xml", "1140").one(50).findall("animation") if one.get("end") == "0"]
     for anew, facts, hidden in (("1", ("Container(50).IsUpdating",), True), ("1", (), False), ("", ("Container(50).IsUpdating",), False)):
