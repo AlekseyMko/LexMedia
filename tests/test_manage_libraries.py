@@ -1086,6 +1086,17 @@ def test_a_library_is_deleted_only_after_a_yes(page):
     assert [*walk.own] == ["own1"] and walk.at == row(4) and walk.properties["lm.settings.at"] == "1" and walk.beside()[0][0] == CHOICE and walk.refused == []
 
 
+@pytest.mark.parametrize("folders, told", [
+    ({"shows": ["/series/"]}, "Для медиатеки «Сериалы» выбраны папки: из «Для вечера» туда вернётся только то, что в них лежит. Остальное не будет видно ни в одной медиатеке. Файлы, теги и жанры не изменятся."),
+    ({"movies": ["/films/"]}, "Всё из медиатеки «Для вечера» снова появится в «Сериалы». Файлы, теги и жанры не изменятся.")], ids=["its own kind", "the other kind"])
+def test_with_folders_chosen_for_the_built_in_library_not_all_comes_back(page, folders, told):
+    walk = page(row(5), own=OWN, folders=folders)
+    walk.answers = [False]
+    walk.click().focus(DELETE)
+    walk.click()
+    assert [question[1] for question in walk.asked] == [told]
+
+
 def test_the_library_after_a_deleted_one_gets_the_focus(page):
     walk = page(row(1), own=OWN)
     walk.answers = [True]

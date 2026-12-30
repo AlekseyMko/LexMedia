@@ -8099,7 +8099,8 @@
     "taken": "Now in \"{}\"",
     "other": "Choose another folder",
     "delete": "Delete library?",
-    "deleted": "Everything in \"{}\" will be back in \"{}\". Files, tags and genres stay as they are."
+    "deleted": "Everything in \"{}\" will be back in \"{}\". Files, tags and genres stay as they are.",
+    "deleted_partly": "Folders are chosen for \"{1}\": only what lies in them comes back there from \"{0}\". The rest will not be in any library. Files, tags and genres stay as they are."
    },
    "ru": {
     "genres": "Жанр: {}",
@@ -8112,7 +8113,8 @@
     "taken": "Сейчас в «{}»",
     "other": "Выбрать другую папку",
     "delete": "Удалить медиатеку?",
-    "deleted": "Всё из медиатеки «{}» снова появится в «{}». Файлы, теги и жанры не изменятся."
+    "deleted": "Всё из медиатеки «{}» снова появится в «{}». Файлы, теги и жанры не изменятся.",
+    "deleted_partly": "Для медиатеки «{1}» выбраны папки: из «{0}» туда вернётся только то, что в них лежит. Остальное не будет видно ни в одной медиатеке. Файлы, теги и жанры не изменятся."
    },
    "az": {
     "genres": "Janr: {}",

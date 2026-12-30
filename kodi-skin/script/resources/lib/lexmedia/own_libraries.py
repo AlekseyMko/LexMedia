@@ -263,9 +263,9 @@ def rename(slot):
 @asks
 def delete(slot):
     """The focus goes before the page of the library does."""
-    state, _ = library_list.now()
-    say, places = texts(), libraries.in_order(state)
-    told = say["deleted"].format(libraries.name_of(slot, state), library_list.called(state["own"][slot]["kind"], state))
+    state, folders = library_list.now()
+    say, places, kind = texts(), libraries.in_order(state), state["own"][slot]["kind"]
+    told = say["deleted_partly" if folders.get(kind) else "deleted"].format(libraries.name_of(slot, state), library_list.called(kind, state))
     if not xbmcgui.Dialog().yesno(say["delete"], told, nolabel=xbmc.getLocalizedString(CANCEL), yeslabel=xbmc.getLocalizedString(DELETE)):
         return
     kodi.wait_for(lambda: not xbmc.getCondVisibility("System.HasVisibleModalDialog"))
