@@ -179,11 +179,11 @@ def open_where_it_rests(step):
     for _ in range(MENU_TRIES):
         with MENU_OPENS:
             wait_out_a_list()
+            kodi.home().clearProperty("lm.menu.left")
             at = int(focused() or 0)
-            if step is not MENU_STEP or not menu_has_keys() or is_open(at) or not opens_itself(entry_at(at)):
+            if step is not MENU_STEP or not (kodi.menu_walks() and menu_has_keys()) or is_open(at) or not opens_itself(entry_at(at)):
                 return
             kodi.home().setProperty("lm.menu.at", str(at))
-            kodi.home().clearProperty("lm.menu.left")
             open_section(entry_at(at))
 
 

@@ -223,13 +223,14 @@ class Kodi:
             monkeypatch.delitem(sys.modules, name)
         self.shared = shared = importlib.import_module("lexmedia.area_shared")
         self.at, self.section, self.in_menu, self.dialog = "9022", "", True, False
-        self.properties, self.opened, self.holds, self.during = {}, [], set(), lambda: None
+        self.properties, self.opened, self.holds, self.during = {"lm.menu": "open"}, [], set(), lambda: None
         home = SimpleNamespace(getProperty=lambda name: self.properties.get(name, ""), setProperty=self.properties.__setitem__, clearProperty=lambda name: self.properties.pop(name, None))
         monkeypatch.setattr(shared.kodi, "home", lambda: home)
         monkeypatch.setattr(shared, "xbmc", SimpleNamespace(sleep=lambda _: self.during(), getCondVisibility=self.true, executebuiltin=self.opened.append,
                                                             getInfoLabel=lambda name: self.at if name == "System.CurrentControlID" else {"Skin.String(entry_2)": "own1", "Skin.String(entry_3)": "files", "Skin.String(entry_4)": "radio"}[name]))
         monkeypatch.setattr(shared.kodi, "wait_for", lambda ready, *_: ready())
         monkeypatch.setattr(shared.kodi, "run", self.run)
+        monkeypatch.setattr(shared.kodi, "menu_walks", lambda: self.properties.get("lm.menu") == "open" and not self.properties.get("lm.menu.left"))
         monkeypatch.setattr(shared.area_library, "open_library", lambda name: self.open(name))
         monkeypatch.setitem(shared.OPENS_ITSELF, "radio", lambda: self.open("radio"))
         monkeypatch.setattr(shared, "MENU_OPENS", threading.Lock())
@@ -289,7 +290,14 @@ def test_a_key_that_the_helper_has_not_heard_of_yet_is_no_rest(helper, told):
 def test_what_waits_for_ok_and_a_page_that_asks_open_nothing(helper, at, dialog):
     helper.at, helper.dialog = at, dialog
     helper.shared.menu_step()
-    assert helper.opened == [] and helper.properties == {}
+    assert helper.opened == [] and helper.properties == {"lm.menu": "open"}
+
+
+def test_home_after_back_opens_nothing(helper):
+    """It comes up with the focus on the entry where the keys have left it, before it gives it to the page."""
+    helper.during = lambda: helper.properties.pop("lm.menu", None)
+    helper.shared.menu_came()
+    assert helper.opened == []
 
 
 def test_a_focus_that_has_left_the_menu_opens_nothing(helper):
@@ -355,3 +363,51 @@ def test_sections_on_the_way_do_not_pile_up(helper, monkeypatch, stays, at_home,
     helper.properties["lm.menu.stays"] = stays
     kodi.open_window("ActivateWindow(Music,x,return)")
     assert done == [opened]
+
+
+# --- what a page does for its first focus
+
+
+@pytest.fixture
+def pages(helper, monkeypatch):
+    """The pages of the helper with one Kodi under them. done: what it was asked for; helper.properties: those of Home."""
+    done = []
+    kodi = SimpleNamespace(executebuiltin=lambda command, *_: done.append(command), getCondVisibility=lambda _: False, getInfoLabel=lambda name: "",
+                           sleep=lambda _: None)
+    for area in (helper.shared.area_library, helper.shared.area_music, helper.shared.kodi):
+        monkeypatch.setattr(area, "xbmc", kodi)
+    return SimpleNamespace(done=done, library=helper.shared.area_library, music=helper.shared.area_music, properties=helper.properties)
+
+
+@pytest.mark.parametrize("menu, given", [("open", []), ("", ["SetFocus(601)"])])
+def test_the_first_focus_of_a_page_stays_out_of_the_menu(pages, monkeypatch, menu, given):
+    pages.properties["lm.menu"] = menu
+    monkeypatch.setattr(pages.library.kodi, "menu_walks", lambda: menu == "open")
+    pages.music.focus_head("/a/", 601)
+    assert pages.done == given
+    pages.done.clear()
+    monkeypatch.setattr(pages.library, "wait_for", lambda *_: True)
+    monkeypatch.setattr(pages.library, "landing", lambda page, focus: 601)
+    monkeypatch.setattr(pages.library, "page_is_open", lambda: True)
+    pages.library.give_focus({"kind": "movie"}, None, lambda act, *told: act(*told))
+    assert pages.done == given
+
+
+@pytest.mark.parametrize("stays, left, given", [("1", "", False), ("1", "1", True), ("", "", True)])
+def test_another_library_in_the_same_window_takes_the_focus_only_for_a_key_that_goes_into_it(pages, monkeypatch, stays, left, given):
+    pages.properties.update({"lm.menu.stays": stays, "lm.menu.left": left})
+    for name in ("enter_folder", "bring_tab", "fill_tab"):
+        monkeypatch.setattr(pages.library, name, lambda: None)
+    pages.library.opened("movies")
+    assert ("SetFocus(301)" in pages.done) == given
+
+
+def test_a_folder_of_music_that_kodi_brings_back_by_itself_is_not_opened_once_more(pages, monkeypatch):
+    pages.properties["lm.left.music"] = "/music/a/b/"
+    asked = []
+    monkeypatch.setattr(pages.music, "music_roots", lambda: ["/music/"])
+    monkeypatch.setattr(pages.music.music, "folder_chain", lambda path, roots: ["/music/", "/music/a/", path])
+    monkeypatch.setattr(pages.music, "label", lambda name: "/music/a/b/")
+    monkeypatch.setattr(pages.music, "wait_for", lambda ready, *_: asked.append(ready) or True)
+    pages.music.restore("music")
+    assert pages.done == ['ActivateWindow(Music,"plugin://script.lexmedia/albums",return)'] and len(asked) == 1
