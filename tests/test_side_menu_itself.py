@@ -155,8 +155,8 @@ def test_music_keeps_the_keys_in_its_menu_when_its_list_has_been_read(skin_built
         assert not came.at.startswith("90")
 
 
-def test_the_icon_stays_while_the_dialog_of_a_busy_kodi_has_the_focus(skin_built):
-    menu = walk(skin_built, "MyMusicNav.xml", "music", lm_menu="open", lm_menu_at="9024", facts=("Window.IsVisible(busydialog)",))
+def test_the_icon_stays_while_a_dialog_has_the_focus(skin_built):
+    menu = walk(skin_built, "MyMusicNav.xml", "music", lm_menu="open", lm_menu_at="9024", facts=("System.HasActiveModalDialog",))
     assert lit(menu)[1] == [menu.entry("9024")]
 
 
