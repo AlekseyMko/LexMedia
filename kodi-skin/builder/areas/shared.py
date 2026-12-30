@@ -212,7 +212,7 @@ class Button:
 
 
 MUSIC_REFRESHING = "Library.IsScanningMusic | !String.IsEmpty(Window(home).Property(lm.music.scan.next))"  # the second: a chosen folder waits for its turn
-ARROW, EMPTY_PART = 9980, 5291 # the arrow back and what takes the pointer beside the controls of a header, the same on every page
+ARROW, EMPTY_PART = 9980, 5291  # the arrow back and what takes the pointer beside the controls of a header, the same on every page
 PILL, PILL_ICON = 5290, 5292  # the weather and the time, and what takes the pointer over the icon of the weather for them
 SWITCH = (52, 32)  # the size of a switch
 
