@@ -532,10 +532,31 @@ def test_marks_in_a_large_library_ask_for_the_marked_films_alone(area):
     assert area.module.SEARCH_INDEX["movies"][1] is held, "nothing to find by has changed"
     assert [len(answer["movies"]) for answer in answers if "movies" in answer] == [1]
     answers.clear()
-    for number in range(1, 251):
+    for number in range(1, 201):
         tells(area, number=number, playcount=1)
     found_now(area, "cat 5")
-    assert [len(answer["movies"]) for answer in answers if "movies" in answer] == [100, 100, 50]
+    assert [len(answer["movies"]) for answer in answers if "movies" in answer] == [100, 100]
+
+
+def test_more_than_two_hundred_marks_read_the_whole_kind_once(area):
+    many_cats(area, 5000)
+    found_now(area, "cat")
+    for number in range(1, 202):
+        tells(area, number=number, playcount=1)
+    area.calls.clear()
+    area.asked.clear()
+    found_now(area, "cat 5")
+    assert asked_for_all(area) == ["VideoLibrary.GetMovies"] and area.calls.count("VideoLibrary.GetMovies") == 1
+    assert area.calls.count("VideoLibrary.GetMovieDetails") <= area.module.search.ROWS, "the rows alone"
+
+
+def test_two_films_of_one_title_stand_once_each_after_one_was_marked(area):
+    films = area.library.video["Movie"]
+    films[1]["title"] = films[0]["title"]
+    both = sorted([films[0]["movieid"], films[1]["movieid"]])
+    assert sorted(found_now(area, films[0]["title"])) == both
+    tells(area, number=films[0]["movieid"], playcount=1)
+    assert sorted(found_now(area, films[0]["title"][:-1])) == both
 
 
 def test_the_titles_of_a_scan_are_not_read_one_by_one(area):
@@ -591,6 +612,30 @@ def test_a_new_name_reaches_the_results_on_screen(area, monkeypatch, on_a_result
     tells(area)
     assert found_now(area, "cat") == (before if on_a_result else before[1:])
     assert area.props["r.0.name"] == ("Paper Cities" if on_a_result else "Cat cartoon")
+
+
+def test_the_old_rows_are_searched_anew_when_the_focus_leaves_them(area, monkeypatch):
+    """The field and the chips set q.stale then, see the test of the skin below."""
+    on_a_result = [True]
+    monkeypatch.setattr(area.module.xbmc, "getCondVisibility",
+                        lambda condition: condition == "Window.IsActive(1107)" or on_a_result[0] and condition == area.module.ON_A_RESULT)
+    before = found_now(area, "cat")
+    area.library.video["Movie"][0]["title"] = "Paper Cities"
+    tells(area)
+    assert found_now(area, "cat") == before and area.props["q.renamed"]
+    on_a_result[0] = False
+    area.props["q.stale"] = "1"
+    area.module.find()
+    assert area.module.SEARCH_CACHE[2]["movies"] == [item for item in area.module.SEARCH_CACHE[2]["movies"] if item["movieid"] != 1]
+    assert area.props["r.0.name"] == "Cat cartoon" and not area.props.get("q.renamed")
+
+
+def test_the_field_and_the_chips_have_renamed_rows_searched_anew():
+    src = LIB.parents[2] / "src/areas/library"
+    renamed, search_anew = "!String.IsEmpty(Window(home).Property(lm.q.renamed))", "SetProperty(lm.q.stale,1,home)"
+    field = next(node for node in ET.parse(src / "timers.xml").getroot() if node.findtext("name") == "lm_field")
+    assert (renamed, search_anew) in [(one.get("condition"), one.text) for one in field.iter("onstart")]
+    assert f'<onfocus condition="{renamed}">{search_anew}</onfocus>\n\t\t\t\t\t<onclick>LexMedia(only,' in (src / "windows/Custom_1107_SearchDialog.xml").read_text()
 
 
 def test_names_are_simplified_again_only_after_items_came_or_went(area):

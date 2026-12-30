@@ -25,7 +25,7 @@ OF_NO_PROFILE = (
     "manager.list", "menu", "menu.button", "menu.from", "menu.last", "menu.last.in", "music.files", "music.tab.chosen", "music.turned", "np.queue", "panel", "panel.back", "panel.row",
     "result.at", "return", "row", "search.focus", "settings.*", "kodi.at.*", "kodi.category", "sheet", "sheet.settling",
     # what the service or a call is doing now
-    "asking", "baking", "fixing", "folder.browse", "folder.picker", "kodi.started", "listening", "music.scan.next", "q.building", "q.stale", "q.typed", "ready", "scan", "sign", "signals", "turning",
+    "asking", "baking", "fixing", "folder.browse", "folder.picker", "kodi.started", "listening", "music.scan.next", "q.building", "q.renamed", "q.stale", "q.typed", "ready", "scan", "sign", "signals", "turning",
     # times and flags that make a list or a picture be asked for
     "asked.*", "baked", "baked.albums", "folder.stamp",
 )
