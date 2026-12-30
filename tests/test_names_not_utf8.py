@@ -61,7 +61,13 @@ def door(monkeypatch):
             return lambda *given, **named: self.said.append((name, *(taken_whole(one) for one in given), *(taken_whole(one) for one in named.values())))
 
     told = []
-    plugin = SimpleNamespace(addDirectoryItems=lambda handle, items, count: told.extend(taken(path) for path, _, _ in items), setPluginCategory=lambda _, name: told.append(taken(name)))
+    given_up = 2
+
+    def rows(handle, items, count):
+        told.extend(taken(path) for path, _, _ in items)
+        return handle != given_up
+
+    plugin = SimpleNamespace(addDirectoryItems=rows, setPluginCategory=lambda _, name: told.append(taken(name)))
     files = SimpleNamespace(**{name: lambda path, *more: (taken(path), *more) for name in ("exists", "delete", "listdir", "File", "Stat", "translatePath")})
     gui = SimpleNamespace(Window=Window, ListItem=ListItem, Dialog=lambda: Strict(told))
     for name, module in (("xbmcgui", gui), ("xbmcvfs", files), ("xbmcplugin", plugin)):
@@ -86,6 +92,11 @@ def test_kodi_gets_the_name_as_the_disk_has_it(door):
     door.plugin.addDirectoryItems(1, [(ODD, item, True)], 1)
     door.plugin.setPluginCategory(1, ODD)
     assert door.told == [ODD, "/music/Café/"]
+
+
+def test_kodis_word_on_whether_it_still_takes_rows_comes_through(door):
+    """main.end leaves without the end of the list when it does not."""
+    assert door.plugin.addDirectoryItems(1, [], 0) is True and door.plugin.addDirectoryItems(2, [], 0) is False
 
 
 @pytest.mark.parametrize("ask", ["exists", "delete", "listdir", "File", "Stat", "translatePath"])

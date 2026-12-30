@@ -1,4 +1,5 @@
 """Finds the area that answers: PAGES are lists (plugin://script.lexmedia/<page>?...), COMMANDS are RunScript(script.lexmedia,<command>,...)."""
+import sys
 from urllib.parse import parse_qsl, urlsplit
 
 import xbmc
@@ -19,14 +20,23 @@ def directory(address, handle, query):
     if items is None:
         items = listed(place, name, options)
     if items is None:
-        xbmcplugin.endOfDirectory(handle, succeeded=False)
-        return
+        return end(handle, [], succeeded=False)
     if title := options.get("title") or options.get("name"):
         xbmcplugin.setPluginCategory(handle, title)
-    xbmcplugin.addDirectoryItems(handle, items, len(items))
-    xbmcplugin.endOfDirectory(handle, cacheToDisc=False)
-    if name in area_music.PAGES and same_list.asks_for_more():
-        xbmc.executebuiltin(same_list.LOAD_ANEW)
+    try:
+        end(handle, items, cacheToDisc=False)
+    finally:
+        if name in area_music.PAGES and same_list.asks_for_more():
+            xbmc.executebuiltin(same_list.LOAD_ANEW)
+
+
+def end(handle, items, **how):
+    """After Back Kodi takes no more rows. Told of the end nevertheless, Kodi 21 stops the script at the moment when that ends by itself, with a Python that is gone by
+    then (CPythonInvoker::stop), and crashes. It waits for a script that says nothing, and has nothing left to stop when that is over. Only an exit ends the thread of a
+    script whose Python Kodi keeps for the next list; after a return Kodi would wait 30 seconds and stop it then. A Back between the two calls below can still meet the crash."""
+    if not xbmcplugin.addDirectoryItems(handle, items, len(items)):
+        sys.exit()
+    xbmcplugin.endOfDirectory(handle, **how)
 
 
 def listed(place, name, options):
