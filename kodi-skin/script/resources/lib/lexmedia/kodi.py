@@ -56,6 +56,18 @@ def ask_one_at_a_time():
     xbmc.getInfoLabel, xbmc.getCondVisibility = alone(xbmc.getInfoLabel), alone(xbmc.getCondVisibility)
 
 
+def skin_strings(names):
+    """{Skin.String(name): its text}, without a label for each: one that is new to Kodi 21 brings it down when its own thread meets another new one at that moment, as it
+    does for every window it loads (see ask_one_at_a_time). Kodi tells the settings of the skin in one answer, but only those it had when it loaded the skin. For the
+    rest there is a condition first: it holds up the loading of windows, and what it names is not new any more."""
+    said = {f"Skin.String({one['id']})": one["value"] for one in call("Settings.GetSkinSettings", {}).get("settings", [])}
+    labels = [f"Skin.String({name})" for name in names]
+    since = [label for label in labels if label not in said]
+    if since:
+        xbmc.getCondVisibility(" | ".join(since))
+    return {label: said[label] if label in said else xbmc.getInfoLabel(label) for label in labels}
+
+
 def home():
     return xbmcgui.Window(HOME)
 

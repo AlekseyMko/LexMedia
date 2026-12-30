@@ -1,4 +1,5 @@
 """The calls of the helper run in threads of their own, but Kodi must not get two of their questions at once."""
+import re
 import sys
 import threading
 import time
@@ -40,3 +41,8 @@ def test_the_service_sees_to_it_before_its_first_call():
     source = (LIB / "lexmedia/listener.py").read_text(encoding="utf-8")
     serving = source[source.index("def serve("):]
     assert serving.index("kodi.ask_one_at_a_time()") < serving.index("next_episode.forget()") < serving.index('listener.start(["refresh"])')
+
+
+def test_nobody_hands_the_question_on_for_a_whole_row_of_strings():
+    """Each of them would be a label of its own, see kodi.skin_strings."""
+    assert [path.name for path in (LIB / "lexmedia").glob("*.py") if re.search(r"xbmc\.getInfoLabel[,)]", path.read_text(encoding="utf-8"))] == ["kodi.py"]

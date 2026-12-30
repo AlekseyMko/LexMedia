@@ -68,6 +68,8 @@ class Kodi:
 
     def answer(self, request):
         method, params = request["method"], request["params"]
+        if method == "Settings.GetSkinSettings":
+            return {"id": request["id"], "result": {}}
         self.log.append(method)
         if method in ("VideoLibrary.GetInProgressTVShows", "VideoLibrary.GetMovieSets"):
             return {"id": request["id"], "result": {}}

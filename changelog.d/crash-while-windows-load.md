@@ -1,0 +1,1 @@
+- Kodi could crash, though rarely, just as LexMedia started, came back after another skin, or opened a library or the settings. LexMedia now asks Kodi for its own settings in one go at such moments, which leaves far less room for this.

@@ -17,7 +17,7 @@ def settings(monkeypatch, tmp_path):
         monkeypatch.setattr(area_settings, "saved_path", lambda: profile / "custom_theme.json")
         monkeypatch.setattr(area_settings, "read_kodi", lambda _: "custom")
         monkeypatch.setattr(area_settings, "skin_string", lambda _: "custom")
-        monkeypatch.setattr(area_settings, "mirror", Mock())
+        monkeypatch.setattr(area_settings.library_list, "tell_skin", Mock())
         monkeypatch.setattr(area_settings, "put_string", Mock())
         monkeypatch.setattr(area_settings.kodi, "spoken", lambda: "en")
         monkeypatch.setattr(area_settings, "colour_data", lambda: {"stock": {}, "roles": {}})
@@ -111,16 +111,16 @@ def test_custom_palette_is_profile_local(settings, tmp_path, monkeypatch):
     six = {**dict.fromkeys(settings.palette.SIX, "FF101010"), "text": "FFABCDEF"}
     settings.keep_custom(six)
     assert settings.saved_six() == six
-    settings.mirror.reset_mock()
+    settings.library_list.tell_skin.reset_mock()
     settings.theme_at_start()
-    settings.mirror.assert_any_call("custom_focusFill", six["text"])
+    assert settings.library_list.tell_skin.call_args.args[0]["custom_focusFill"] == six["text"]
     monkeypatch.setattr(settings, "saved_path", lambda: tmp_path / "second.json")
     settings.saved_path().write_text("null")
     assert settings.saved_six() == {}
     settings.keep_custom({**six, "text": "FF202020"})
-    settings.mirror.reset_mock()
+    settings.library_list.tell_skin.reset_mock()
     settings.theme_at_start()
-    settings.mirror.assert_any_call("custom_focusFill", "FF202020")
+    assert settings.library_list.tell_skin.call_args.args[0]["custom_focusFill"] == "FF202020"
 
 
 def test_profile_colours_cover_native_rows_and_lexmedia(skin_built):

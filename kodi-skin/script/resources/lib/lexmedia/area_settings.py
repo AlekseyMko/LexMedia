@@ -47,7 +47,7 @@ def read_kodi(setting, hidden=""):
 
 def show_rows(settings=None):
     """The rows of these settings of Kodi, of all without them: what each holds, and which have no setting to show."""
-    cache, put = {}, kodi.home().setProperty
+    cache, shown, put = {}, {}, kodi.home().setProperty
 
     def read(setting):
         if setting not in cache:
@@ -62,7 +62,8 @@ def show_rows(settings=None):
             held = settingmap.hidden_value(entry, read(settingmap.BACKGROUND))
         put(f"lm.absent.{entry['id']}", "1" if held is None else "")
         if held is not None:
-            mirror_setting(entry, settingmap.to_original(entry, held))
+            shown.update(strings_of(entry, settingmap.to_original(entry, held)))
+    library_list.tell_skin(shown)
 
 
 def write_kodi(setting, text):
@@ -120,10 +121,8 @@ def put_string(name, value):
     xbmc.executebuiltin(f"Skin.SetString({name},{quoted(value) if ',' in value else value})" if value else f"Skin.Reset({name})")
 
 
-def mirror_setting(entry, value):
-    mirror(f"k_{entry['id']}", value)
-    if entry["kind"] == "colour":
-        mirror(f"k_{entry['id']}_hex", palette.display(palette.colour(value) or value))
+def strings_of(entry, value):
+    return {f"k_{entry['id']}": value, **({f"k_{entry['id']}_hex": palette.display(palette.colour(value) or value)} if entry["kind"] == "colour" else {})}
 
 
 def skin_string(name):
@@ -305,13 +304,10 @@ def keep_custom(six):
 
 def mirror_custom(six, made=True):
     switched("custom_made", made)
-    for role, value in palette.whole(six).items():
-        if isinstance(value, str):
-            mirror(f"custom_{role}", value)
-    for role in palette.SIX:
-        mirror(f"custom_{role}_hex", palette.display(six[role]) if role in six else "")
     ratio = palette.contrast(six["text"], six["background"]) if six else 0
-    mirror("custom_contrast", palette.ratio(six["text"], six["background"], kodi.spoken()) if six else "")
+    library_list.tell_skin({**{f"custom_{role}": value for role, value in palette.whole(six).items() if isinstance(value, str)},
+                            **{f"custom_{role}_hex": palette.display(six[role]) if role in six else "" for role in palette.SIX},
+                            "custom_contrast": palette.ratio(six["text"], six["background"], kodi.spoken()) if six else ""})
     switched("custom_low", bool(six) and ratio < palette.LOW_CONTRAST)
 
 
