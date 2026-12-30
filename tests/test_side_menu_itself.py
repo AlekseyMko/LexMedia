@@ -206,6 +206,7 @@ def test_a_key_goes_on_to_the_menu_while_kodi_is_busy(skin_built, way, passed):
     ways = {action.get("condition"): action.text for action in dialog.find(".//control[@id='9900']").findall(way)}
     for name in [*SECTIONS.values(), "settings", *(file[7:11] for file in with_the_menu(skin_built) if file.startswith("Custom_"))]:
         assert ways[f"Window.IsActive({name})"] == f"Action({passed},{name})"
+    assert [way.text.replace("\ufdd0", "|") for way in dialog.find(".//control[@id='9900']").findall("onback")] == ["NotifyAll(script.lexmedia,menu_back)"]
 
 
 def test_the_list_of_another_library_is_not_seen(skin_built):
@@ -295,6 +296,14 @@ def test_what_waits_for_ok_and_a_page_that_asks_open_nothing(helper, at, dialog)
     helper.at, helper.dialog = at, dialog
     helper.shared.menu_step()
     assert helper.opened == [] and helper.properties == {"lm.menu": "open"}
+
+
+def test_back_waits_until_the_list_has_been_read(helper, monkeypatch):
+    helper.dialog, waited = True, []
+    helper.holds.add("Window.IsVisible(busydialog)")
+    monkeypatch.setattr(helper.shared.kodi, "wait_for", lambda ready, *_: waited.append(helper.opened[:]) or ready())
+    helper.shared.menu_back()
+    assert waited == [[], []] and helper.opened == ["Action(Back)"]
 
 
 def test_home_after_back_opens_nothing(helper):

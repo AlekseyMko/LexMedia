@@ -154,8 +154,6 @@ def menu_came(_=""):
 
 def menu_enter(at):
     """Right or OK on an entry that is not open yet: its section opens at once with the focus on the page, and no later key takes its place. It may just have opened by itself."""
-    global MENU_STEP
-    MENU_STEP = None
     with MENU_OPENS:
         wait_out_a_list()
         kodi.home().setProperty("lm.menu.left", "1")
@@ -165,6 +163,12 @@ def menu_enter(at):
             xbmc.executebuiltin("SetFocus(5000)")
         kodi.home().clearProperty("lm.menu.left")
     list_has_come()
+
+
+def menu_back(_=""):
+    """Back while the window behind reads its list."""
+    wait_out_a_list()
+    xbmc.executebuiltin("Action(Back)")
 
 
 def open_where_it_rests(step):
@@ -241,7 +245,7 @@ def list_has_come():
 
 
 PAGES = {}
-COMMANDS = {"menu_step": menu_step, "menu_came": menu_came, "menu_enter": menu_enter, "keys": keys.handle, "start": start, "ask_profile": ask_profile, "switch_profile": switch_profile, "files": files, "file_way": write_file_way, "key_offer": own_keys.ask, "letters": library_letters,
+COMMANDS = {"menu_step": menu_step, "menu_came": menu_came, "menu_enter": menu_enter, "menu_back": menu_back, "keys": keys.handle, "start": start, "ask_profile": ask_profile, "switch_profile": switch_profile, "files": files, "file_way": write_file_way, "key_offer": own_keys.ask, "letters": library_letters,
             "parent_items": parent_items.toggle, "parent_items_saved": parent_items.saved,
             "clock_menu": clock_menu.menu, "clock_hours": clock_menu.change_hours, "clock_unit": clock_menu.change_unit, "clock_zone": clock_menu.zone,
             "weather_settings": clock_menu.weather_settings, "weather_add": clock_menu.add_weather}

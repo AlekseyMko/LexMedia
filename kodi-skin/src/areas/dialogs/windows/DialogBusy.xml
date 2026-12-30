@@ -6,7 +6,7 @@
 	<depth>DepthMax</depth>
 	<controls>
 		<control type="button" id="9900">
-			<description>Kodi gives the keys to this dialog while a window reads its list, and they would be lost. In the look of the side menu that opens a section by itself they go on to that window, which has them as soon as it has read. It gives them to nobody while the dialog fades out, so then it does not.</description>
+			<description>Kodi gives the keys to this dialog while a window reads its list, and they would be lost. In the look of the side menu that opens a section by itself they go on to that window, which has them as soon as it has read. Back would end the reading halfway, so the helper keeps it until then. Kodi gives the keys to nobody while the dialog fades out, so then it does not.</description>
 			<left>{{-1300}}</left>
 			<width>1</width>
 			<height>1</height>
@@ -19,6 +19,7 @@
 			</repeat>
 			</repeat>
 			<onleft>noop</onleft>
+			<onback>LexMedia(menu_back)</onback>
 		</control>
 		<control type="group">
 			<visible>!Window.IsActive(startup) + !Player.Caching</visible>
