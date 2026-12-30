@@ -73,28 +73,24 @@
 		</repeat>
 		<value>9999</value>
 	</variable>
-	<!-- The way in for the pointer, which passes 9009 by. While a section opens Kodi gives its window the focus that it had last. -->
-	<expression name="lm_menu_entered">String.IsEqual(Skin.String(menu_look),itself) + !ControlGroup(9000).HasFocus + String.IsEmpty(Window(home).Property(lm.menu.stays))</expression>
+	<!-- The way in for the pointer, which passes 9009 by. While a section opens Kodi gives its window the focus that it had last. As a control gets the focus the group around it has none for Kodi, also when a key has led there from the entry before. -->
+	<expression name="lm_menu_entered">String.IsEqual(Skin.String(menu_look),itself) + $EXP[lm_pointer] + String.IsEmpty(Window(home).Property(lm.menu.stays))</expression>
 	<expression name="lm_menu_noted">String.IsEqual(Skin.String(menu_look),itself) + !String.IsEmpty(Window(home).Property(lm.menu.at))</expression>
-	<expression name="lm_music_returns">!String.IsEmpty(Window(home).Property(lm.music.icon)) + String.IsEqual(Container.FolderPath,Window(home).Property(lm.music.icon.in))</expression>
 	<include name="LM_MenuGoesAlong">
-		<description>In every window with the side menu, see assemble.with_menu. When a section opens by itself, the window that goes notes the entry with the focus, wherever a key has led it by then, and the one that comes begins there. Kodi draws the first picture of a window with what held before its onload, so lm_menu_on goes by the note and not by the focus until then. Kodi gives Music its first focus once more when the list of the helper has been read, and would take it out of the menu: that is the control with the focus as Music was left, so Music is always left on 9011, which leads back to where the focus belongs. lm.music.icon: the entry that had the focus when a window that is no section came over Music, for the way back, see lm_music_returns. A window may lack "Now playing", which stands between Home and the first place: a key that has just gone there goes on. lm.menu.stays names the section, and lm.menu.late says that Back has led to Home before Kodi came to open it: it still does, and then Home opens once more.</description>
+		<description>In every window with the side menu, see assemble.with_menu. When a section opens by itself, the window that goes notes the entry with the focus, wherever a key has led it by then, and the one that comes begins there. Kodi draws the first picture of a window with what held before its onload, so lm_menu_on goes by the note and not by the focus until then. Kodi gives Music its first focus once more when the list of the helper has been read, and would take it out of the menu: that is the control with the focus as Music was left, so Music is always left on 9011, which leads back to where the focus belongs. A window may lack "Now playing", which stands between Home and the first place: a key that has just gone there goes on, to Settings when no place is taken. lm.menu.stays names the section, and lm.menu.late says that Back has led to Home before Kodi came to open it: it still does, and then Home opens once more.</description>
 		<definition>
 			<onunload condition="![$EXP[lm_menu_stays]] | !ControlGroup(9000).HasFocus">ClearProperty(lm.menu.at,home)</onunload>
 			<onunload condition="$EXP[lm_menu_stays] + ControlGroup(9000).HasFocus">SetProperty(lm.menu.at,$INFO[System.CurrentControlID],home)</onunload>
 			<set name="leaves_music" value="'Window.IsActive(music) + String.IsEqual(Skin.String(menu_look),itself)'"/>
 			<onunload condition="[[leaves_music]] + ControlGroup(9000).HasFocus">ClearProperty(lm.music.focus,home)</onunload>
 			<onunload condition="[[leaves_music]] + !ControlGroup(9000).HasFocus">SetProperty(lm.music.focus,$INFO[System.CurrentControlID],home)</onunload>
-			<set name="to_no_section" value="leaves_music + ' + ControlGroup(9000).HasFocus + String.IsEmpty(Window(home).Property(lm.menu.stays))'"/>
-			<onunload condition="[[to_no_section]]">SetProperty(lm.music.icon,$INFO[System.CurrentControlID],home)</onunload>
-			<onunload condition="[[to_no_section]]">SetProperty(lm.music.icon.in,$ESCINFO[Container.FolderPath],home)</onunload>
 			<onunload condition="[[leaves_music]]">SetProperty(lm.music.leaves,1,home)</onunload>
 			<onunload condition="[[leaves_music]]">SetFocus(9011)</onunload>
 			<onunload condition="[[leaves_music]]">ClearProperty(lm.music.leaves,home)</onunload>
 			<onload condition="$EXP[lm_menu_stays] + !String.IsEmpty(Window(home).Property(lm.menu.at))">SetProperty(lm.menu,open,home)</onload>
 			<onload condition="$EXP[lm_menu_stays] + !String.IsEmpty(Window(home).Property(lm.menu.at))">SetFocus($INFO[Window(home).Property(lm.menu.at)])</onload>
-			<repeat no,to="(('!', 9001), ('', MENU_PLACES[0][0]))">
-			<onload condition="$EXP[lm_menu_stays] + String.IsEqual(Window(home).Property(lm.menu.at),9002) + ![$EXP[lm_bar]] + [[no]]String.IsEqual(Window(home).Property(lm.menu.stays),home)">SetFocus([[to]])</onload>
+			<repeat no,first,to="(('!', '', 9001), ('', ' + !String.IsEmpty(Skin.String(entry_1))', MENU_PLACES[0][0]), ('', ' + String.IsEmpty(Skin.String(entry_1))', 9006))">
+			<onload condition="$EXP[lm_menu_stays] + String.IsEqual(Window(home).Property(lm.menu.at),9002) + ![$EXP[lm_bar]] + [[no]]String.IsEqual(Window(home).Property(lm.menu.stays),home)[[first]]">SetFocus([[to]])</onload>
 			</repeat>
 			<onload>ClearProperty(lm.menu.stays,home)</onload>
 			<onunload condition="Window.Next(home) + !String.IsEmpty(Window(home).Property(lm.menu.stays)) + !String.IsEqual(Window(home).Property(lm.menu.stays),home)">SetProperty(lm.menu.late,1,home)</onunload>

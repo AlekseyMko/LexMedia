@@ -217,7 +217,7 @@ def is_open(control):
 def open_section(entry):
     """What OK does on this entry when it is not the section on the screen. lm.library.anew: the list of the library page is still that of the library shown there last."""
     home = kodi.home()
-    for name in ("lm.menu.last", "lm.from", "lm.before.bar", "lm.music.icon"):
+    for name in ("lm.menu.last", "lm.from", "lm.before.bar"):
         home.clearProperty(name)
     if entry == "home":
         home.setProperty("lm.home.pick", "1")

@@ -207,8 +207,8 @@ class Walk:
         return self
 
     def focus(self, number):
-        """Kodi leaves the focus where it is when a control cannot have it. What a control does as it gets the focus is decided while the one before still counts,
-        and done once the focus has moved."""
+        """Kodi leaves the focus where it is when a control cannot have it. What a control does as it gets the focus is decided while none has it,
+        and done once it has it."""
         one = self.one(number)
         if one is None:
             return
@@ -221,6 +221,7 @@ class Walk:
             if found is not None:
                 self.focus(found.get("id"))
         elif self.takes_focus(one):
+            self.at = ""  # the control before has lost it already, and this one does not have it yet
             texts = self.due(self.on_focus(one))
             self.at = str(number)
             for group in self.groups(self.at):

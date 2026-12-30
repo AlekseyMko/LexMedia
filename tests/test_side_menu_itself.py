@@ -21,7 +21,6 @@ SECTIONS = {"Home.xml": "home", "Custom_1140_LexMediaLibrary.xml": "1140", "Cust
 EACH_SECTION = pytest.mark.parametrize("file, active", SECTIONS.items())
 OTHER_LOOKS = pytest.mark.parametrize("look", ["", "icons"], ids=["unfolds", "icons"])
 STEP = "NotifyAll(script.lexmedia,menu_step)"
-SAME_FOLDER = "String.IsEqual(Container.FolderPath,Window(home).Property(lm.music.icon.in))"
 # what Kodi calls the windows of a file; one of ours goes by its number
 KODI_NAMES = {"Home.xml": ["home"], "MyMusicNav.xml": ["music"], "MyVideoNav.xml": ["videos"], "MyPVRChannels.xml": ["tvchannels", "radiochannels"], "MyPVRGuide.xml": ["tvguide", "radioguide"], "MyFavourites.xml": ["favouritesbrowser"],
               "FileManager.xml": ["filemanager"], "AddonBrowser.xml": ["addonbrowser"], "EventLog.xml": ["eventlog"], "SettingsSystemInfo.xml": ["systeminfo"], "SettingsProfile.xml": ["profiles"], "Settings.xml": ["settings"], "SkinSettings.xml": ["skinsettings"],
@@ -192,51 +191,24 @@ def test_music_comes_back_to_what_had_the_focus_on_its_page(skin_built):
         assert "lm.music.focus" not in act(came, "onunload").properties, "left in the menu, another page of Music may come next, without that control"
 
 
-def music_again(skin_built, left, facts=(SAME_FOLDER,)):
-    """Music left and opened once more."""
-    act(left, "onunload")
-    came = walk(skin_built, "MyMusicNav.xml", "music", facts=facts)
-    came.properties.update(left.properties)
-    came.focus(9011)
-    return act(came, "onload")
-
-
-@pytest.mark.parametrize("icon", ["9002", "9024"])
-def test_music_comes_back_to_its_icon_from_a_window_that_is_no_section(skin_built, icon):
-    left = walk(skin_built, "MyMusicNav.xml", "music", lm_menu="open", lm_menu_left="1", facts=("Player.HasAudio",))
-    left.at = icon
-    came = music_again(skin_built, left, (SAME_FOLDER, "Player.HasAudio"))
-    assert (came.at, lit(came)[1], came.holds("$EXP[lm_menu_walks]")) == (icon, [came.entry(icon)], True)
-    came.key("ondown")
-    stands = came.at
-    came.focus(9011)
-    assert came.at == stands != icon, "the list has been read, and the key counts"
-    came.key("onright")
-    came.focus(9011)
-    assert not came.at.startswith("90")
-
-
-def test_music_begins_on_its_page_when_it_is_opened_anew(skin_built):
-    left = walk(skin_built, "MyMusicNav.xml", "music", lm_menu="open")
-    left.at = "9024"
-    assert not music_again(skin_built, left, ()).at.startswith("90"), "another folder"
-    home = walk(skin_built)
-    home.properties.update(left.properties)
-    came = walk(skin_built, "MyMusicNav.xml", "music", facts=(SAME_FOLDER,))
-    came.properties.update(act(home, "onload").properties)
-    came.focus(9011)
-    assert not act(came, "onload").at.startswith("90"), "by way of Home"
-    left = walk(skin_built, "MyMusicNav.xml", "music", lm_menu="open", lm_menu_stays="radio")
-    left.at = "9025"
-    assert "lm.music.icon" not in act(left, "onunload").properties, "a section has taken its place"
-
-
 @EACH_SECTION
 @pytest.mark.parametrize("stays, on", [("home", "9021"), ("own1", "9001")], ids=["down from Home", "up"])
 def test_now_playing_is_passed_over_in_a_window_that_does_not_have_it(skin_built, file, active, stays, on):
     for facts, at in (((), on), (("Player.HasAudio",), "9002")):
         came = act(first_focus(walk(skin_built, file, active, lm_menu_stays=stays, lm_menu_at="9002", facts=facts)), "onload")
         assert (came.at, came.properties["lm.menu.at"], lit(came)[1]) == (at, at, [came.entry(at)])
+
+
+def test_with_no_place_taken_settings_come_after_home(skin_built):
+    came = first_focus(walk(skin_built, "Custom_1140_LexMediaLibrary.xml", "1140", lm_menu_stays="home", lm_menu_at="9002"))
+    for name in [name for name in came.properties if name.startswith("Skin.String(entry_")]:
+        came.properties[name] = ""
+    assert act(came, "onload").at == "9006"
+
+
+def test_a_key_for_no_window_goes_nowhere(skin_built):
+    """An action without the name of a window is given to the dialog on top, which is the one that sends it, and so on without end."""
+    assert walk(skin_built, active="startup").value("$VAR[LM_MenuWindow]") == "9999"
 
 
 @OTHER_LOOKS
@@ -246,20 +218,27 @@ def test_the_pointer_unfolds_nothing_after_another_look_has_been_chosen(skin_bui
     assert "lm.menu" not in menu.properties
 
 
-def test_the_pointer_brings_the_keys_back_into_the_menu(skin_built):
+@pytest.mark.parametrize("number", ["9024", "9010"])
+def test_the_pointer_brings_the_keys_back_into_the_menu(skin_built, number):
     """Else the first key after it waits for a section that nobody goes into."""
-    menu = walk(skin_built, "Custom_1140_LexMediaLibrary.xml", "1140", library="own1")
+    menu = walk(skin_built, "Custom_1140_LexMediaLibrary.xml", "1140", library="own1", facts=("Window.IsVisible(99)",))
     menu.focus(9009)
     menu.key("onright")
     assert menu.properties["lm.menu.left"] == "1" and not menu.at.startswith("90")
-    menu.point("9024")
+    menu.point(number)
     assert "lm.menu.left" not in menu.properties
-    menu.key("onright")
-    menu.key("ondown")
-    assert menu.properties["lm.menu.left"] == "1", "the helper still goes into that one"
-    came = walk(skin_built, "MyPVRChannels.xml", "radiochannels", lm_menu_left="1", lm_menu_stays="radio")
+    came = walk(skin_built, "MyPVRChannels.xml", "radiochannels", lm_menu_left="1", lm_menu_stays="radio", facts=("Window.IsVisible(99)",))
     came.focus(9023)
     assert came.properties["lm.menu.left"] == "1", "Kodi gives a window what had its focus last"
+
+
+def test_a_key_after_right_leaves_the_section_that_was_asked_for(skin_built):
+    """The section may still be on its way, so the keys are on the icon: the helper goes into it all the same."""
+    for start, way in (("9024", "ondown"), ("9010", "onup"), ("9006", "ondown")):
+        menu = walk(skin_built, "Custom_1140_LexMediaLibrary.xml", "1140", library="own1", lm_menu="open", lm_menu_left="1")
+        menu.at = start
+        menu.key(way)
+        assert menu.at not in ("", start) and menu.at.startswith("90") and menu.properties["lm.menu.left"] == "1", (start, menu.at)
 
 
 @OTHER_LOOKS
@@ -277,7 +256,7 @@ def test_the_other_looks_know_nothing_of_it(skin_built, look):
                 menu.focus(9009)
                 menu.focus(number)
                 menu.click() if way == "ok" else menu.key(way)
-                assert not {"lm.menu.left", "lm.menu.at", "lm.menu.stays", "lm.music.icon"} & {*act(menu, "onunload").properties}, (file, number, way)
+                assert not {"lm.menu.left", "lm.menu.at", "lm.menu.stays"} & {*act(menu, "onunload").properties}, (file, number, way)
                 assert not any("menu_" in text for text in menu.done), (file, number, way)
     busy = walk(skin_built, "MyMusicNav.xml", "music", look=look, lm_menu="open")
     assert [way.text for way in window(skin_built, "DialogBusy.xml").findall("onload") if busy.holds(way.get("condition"))] == []
@@ -639,12 +618,12 @@ PAGE = json.dumps([{"kind": "movie", "id": 7}])
 def test_a_section_opens_on_what_it_was_left_on_in_place_of_the_one_before(pages, monkeypatch, entry, kept, opened, origin):
     for area, name, said in ((pages.library, "describe", None), (pages.library, "give_focus", None), (pages.library, "keep_name", None), (pages.music, "station_overrides", {}), (pages.music, "station_roots", ()), (pages.music, "music_roots", ())):
         monkeypatch.setattr(area, name, lambda *_, said=said: said)
-    pages.properties.update({"lm.from": "search", "lm.menu.last": "x", "lm.before.bar": "50", "lm.music.icon": "9024", **kept})
+    pages.properties.update({"lm.from": "search", "lm.menu.last": "x", "lm.before.bar": "50", **kept})
     pages.open_section(entry)
     assert [text for text in pages.done if "Window(" in text] == [opened]
     assert pages.properties.get("lm.from", "") == origin
     assert (pages.properties.get("lm.home.pick") == "1") == (entry == "home")
-    assert not {"lm.menu.last", "lm.before.bar", "lm.music.icon"} & {*pages.properties}
+    assert not {"lm.menu.last", "lm.before.bar"} & {*pages.properties}
 
 
 @pytest.mark.parametrize("stays, left, given", [("1", "", False), ("1", "1", True), ("", "", True)])
