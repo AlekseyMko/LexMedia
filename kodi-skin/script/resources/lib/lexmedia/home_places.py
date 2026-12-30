@@ -10,6 +10,8 @@ COUNT = len(ROW_NUMBERS)
 USUAL = ("movies", "music", "radio", "shows")  # what stands in the first places while their strings are empty
 NOTHING = "none"
 FRESH = ("movies", "shows", "music", NOTHING, NOTHING)
+SAID = (*(f"home_place_{place}" for place in range(1, COUNT + 1)), *(f"kind_{slot}" for slot in libraries.SLOTS))  # the strings that `read` and `printed` ask for
+KINDS = tuple(f"row_{place}_kind" for place in range(1, COUNT + 1))  # and `is_old`
 NAMES = {"movies": 31956, "music": 31957, "radio": 31958, "shows": 31959}  # the texts of the skin
 IN_A_ROW = (*USUAL, *libraries.SLOTS)
 
@@ -159,5 +161,5 @@ def printed(state, folders, label):
 
 def is_old(loaded, label):
     """Whether Home shows other kinds of rows than the strings say. loaded: what it said of them as it was opened, nothing when it was not. A row of films shows shows as well."""
-    now = "-".join(label(string_of(f"row_{place}_kind")) for place in range(1, COUNT + 1))
+    now = "-".join(label(string_of(name)) for name in KINDS)
     return loaded != "" and loaded.replace("shows", "movies") != now.replace("shows", "movies")

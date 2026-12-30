@@ -134,8 +134,9 @@ def fill_tab():
 
 def grouping_to_tab():
     """Folders were a grouping of Browse once, always as a tree."""
+    said = kodi.skin_strings([f"grouping_{name}" for name in library.LIBRARIES])
     for name in library.LIBRARIES:
-        if skin_string(f"grouping_{name}") == "folders":
+        if said[f"Skin.String(grouping_{name})"] == "folders":
             skin_set(f"grouping_{name}", "")
             skin_set(f"tab_{name}", "folders")
             if name == current_library():

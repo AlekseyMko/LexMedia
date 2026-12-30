@@ -59,7 +59,7 @@ class Kodi:
     def __init__(self, module, props, films=(), shows=(), episodes=(), sources=((FILMS, "Films"),)):
         self.module, self.props = module, props
         self.films, self.shows, self.episodes, self.sources = list(films), list(shows), list(episodes), sources
-        self.skin, self.flags, self.on = {}, set(), {IN_PANEL}
+        self.skin, self.flags, self.on, self.by_label = {}, set(), {IN_PANEL}, []
         self.asked, self.each, self.builtins, self.rows, self.read, self.at, self.reads, self.stuck = [], Counter(), [], [], None, 0, 0, False
 
     def call(self, method, params):
@@ -145,7 +145,8 @@ def opened(area, monkeypatch):
         area.props.clear()
         for name in ("call", "call_each"):
             monkeypatch.setattr(module.kodi, name, getattr(kodi, name))
-        monkeypatch.setattr(module, "skin_string", lambda name: kodi.skin.get(name, ""))
+        monkeypatch.setattr(module, "skin_string", lambda name: kodi.by_label.append(name) or kodi.skin.get(name, ""))
+        monkeypatch.setattr(module.kodi, "skin_strings", lambda names: {f"Skin.String({name})": kodi.skin.get(name, "") for name in names}, raising=False)
         monkeypatch.setattr(module, "flag", kodi.flags.__contains__)
         monkeypatch.setattr(module, "once", lambda act: act())
         monkeypatch.setattr(module.xbmc, "getInfoLabel", kodi.label, raising=False)
@@ -517,6 +518,12 @@ def test_the_old_view_of_folders_becomes_the_tab_with_the_tree_once(two_levels, 
     kodi.module.COMMANDS["tab"]("genres")
     kodi.module.COMMANDS["tab_sync"]()
     assert not kodi.flags and kodi.skin["library_tab"] == "genres"
+
+
+def test_a_library_that_opens_asks_no_label_for_each_library_there_can_be(two_levels):
+    """Kodi loads the page at that moment, see kodi.skin_strings."""
+    two_levels.module.COMMANDS["tab_sync"]()
+    assert two_levels.by_label and not [name for name in two_levels.by_label if name.startswith("grouping_")]
 
 
 def test_the_grouping_no_longer_knows_folders(two_levels):

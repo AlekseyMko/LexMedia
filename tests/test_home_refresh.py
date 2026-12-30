@@ -36,6 +36,7 @@ def home(music_area, monkeypatch):  # noqa: F811
 
     running = lambda condition: condition == VIDEO and "video" in state.scans or condition == MUSIC and "music" in state.scans
     monkeypatch.setattr(area.kodi, "call", call)
+    monkeypatch.setattr(area.kodi, "skin_strings", lambda names: {f"Skin.String({name})": area.xbmc.getInfoLabel(f"Skin.String({name})") for name in names}, raising=False)
     monkeypatch.setattr(area.kodi, "read", None, raising=False)
     monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda condition: running(condition) or condition in state.flags)
     monkeypatch.setattr(area.xbmc, "executebuiltin", lambda command, *_: begin("video", command))

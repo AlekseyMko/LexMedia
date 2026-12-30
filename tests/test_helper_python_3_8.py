@@ -116,7 +116,7 @@ def test_an_artist_leads_to_the_albums_of_the_same_choice(areas, monkeypatch):
 
 def test_only_songs_of_the_library_are_listed_with_their_number(areas, monkeypatch):
     monkeypatch.setattr(areas.music, "label", lambda name: "x")
-    monkeypatch.setattr(areas.music, "audio_rows", lambda: [("0", "/a.mp3", 9), ("1", "/b.mp3", None)])
+    monkeypatch.setattr(areas.music, "audio_rows", lambda *_: [("0", "/a.mp3", 9), ("1", "/b.mp3", None)])
     assert [(song["file"], song.get("songid")) for song in areas.music.listed_songs()] == [("/a.mp3", 9), ("/b.mp3", None)]
 
 

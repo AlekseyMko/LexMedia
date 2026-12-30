@@ -99,7 +99,7 @@ def menu(_=""):
         state, _ = library_list.now()
         MENU["state"] = state if xbmc.getCondVisibility("PVR.HasRadioChannels") else libraries.set_hidden("radio", state, True)
         if MENU["rows"] == MENU["stored"]:
-            MENU["rows"] = MENU["stored"] = places.read(xbmc.getInfoLabel, places.kinds(state))
+            MENU["rows"] = MENU["stored"] = places.read(kodi.skin_strings(places.SAID).get, places.kinds(state))
         to_list(0)
 
 

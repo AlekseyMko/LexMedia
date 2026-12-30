@@ -48,7 +48,7 @@ def tell_titles():
             total = library.together(kodi.call, one, {"properties": [], "limits": {"start": 0, "end": 1}}, state, folders).get("limits", {}).get("total") or ""
             if str(total) != home.getProperty(f"lm.held.{name}").partition("-")[0]:
                 home.setProperty(f"lm.held.{name}", f"{total}-{time.time()}" if total else "")
-        for mark, inside in (*home_places.sections(xbmc.getInfoLabel, state), ("any", library.LIBRARIES)):
+        for mark, inside in (*home_places.sections(kodi.skin_strings(home_places.SAID).get, state), ("any", library.LIBRARIES)):
             home.setProperty(f"lm.held.{mark}", "".join(home.getProperty(f"lm.held.{name}") for name in inside))
         COUNTED[:] = [(state, folders)]
 
@@ -83,7 +83,7 @@ def first_videos():
     """The names of what stands in the rows of videos, from the top."""
     names, (state, folders) = ["-".join(card) for card in row_fields("continue", "dbtype", "dbid")], library_list.now()
     asked = {"properties": [], "sort": {"method": "dateadded", "order": "descending"}, "limits": {"start": 0, "end": continue_watching.LIMIT}}
-    for _, inside in home_places.sections(xbmc.getInfoLabel, state):
+    for _, inside in home_places.sections(kodi.skin_strings(home_places.SAID).get, state):
         if inside and libraries.kind(inside[0], state) in libraries.WITH_RULES:
             _, key = library.METHODS[libraries.kind(inside[0], state)]
             names += [f"{key[:-1]}-{item[key[:-1] + 'id']}" for item in library.together(kodi.call, inside, asked, state, folders).get(key, [])]

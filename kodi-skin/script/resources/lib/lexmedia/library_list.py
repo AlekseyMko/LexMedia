@@ -130,14 +130,17 @@ def write(state):
     if xbmc.getSkinDir() != SKIN:
         return False
     tell(state)
-    return tell_skin(in_settings(state, xbmc.getInfoLabel))
+    return tell_skin(in_settings(state, kodi.skin_strings(home_places.SAID).get))
 
 
-def tell_skin(settings):
-    """Those of the skin that say something else, and whether there were any."""
+def tell_skin(settings, said=None):
+    """Those of the skin that say something else, and whether there were any. said: what the strings said before the values were read, when that takes a while: what the
+    viewer chooses meanwhile stays."""
     told = []
+    if said is None:
+        said = kodi.skin_strings([name for name, value in settings.items() if not isinstance(value, bool)])
     for name, value in settings.items():
-        if value != (xbmc.getCondVisibility(f"Skin.HasSetting({name})") if isinstance(value, bool) else xbmc.getInfoLabel(f"Skin.String({name})")):
+        if value != (xbmc.getCondVisibility(f"Skin.HasSetting({name})") if isinstance(value, bool) else said[f"Skin.String({name})"]):
             told.append(f"Skin.SetBool({name})" if value is True else f"Skin.SetString({name},{quoted(value)})" if value else f"Skin.Reset({name})")
     for command in told[:-1]:
         xbmc.executebuiltin(command)
@@ -149,7 +152,7 @@ def tell_skin(settings):
 def home_is_old():
     """Home is on screen with other kinds of rows than the strings say."""
     return (xbmc.getSkinDir() == SKIN and xbmc.getCondVisibility("Window.IsActive(home)")
-            and home_places.is_old(kodi.home().getProperty("lm.home.kinds"), xbmc.getInfoLabel))
+            and home_places.is_old(kodi.home().getProperty("lm.home.kinds"), kodi.skin_strings(home_places.KINDS).get))
 
 
 def show_on_home(changed):

@@ -488,6 +488,7 @@ def helper(monkeypatch):
         from lexmedia import area_settings
         for name in ("mirror", "write_kodi"):
             monkeypatch.setattr(area_settings, name, Mock())
+        monkeypatch.setattr(area_settings.library_list, "tell_skin", Mock())
         monkeypatch.setattr(area_settings, "xbmc", Mock())
         yield area_settings
 
@@ -531,6 +532,7 @@ def test_a_colour_whose_code_is_left_as_it_was_stays_the_same(helper, monkeypatc
                 assert answers.offered[0] == "#" + (value[2:] if value.startswith("FF") else value) and not answers.typed
                 assert [act for act in ("replace_contents", "write_kodi", "mirror", "apply") if getattr(helper, act).called] == [], (role, typed)
                 helper.xbmc.executebuiltin.assert_not_called()
+                helper.library_list.tell_skin.assert_not_called()
 
 
 @pytest.mark.parametrize("typed, wanted", [("#FFFFFF", "FFFFFFFF"), ("20ffffff", "20FFFFFF"), ("#1FFF8000", "1FFF8000")])
