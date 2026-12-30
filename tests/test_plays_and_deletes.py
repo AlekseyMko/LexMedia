@@ -1,10 +1,13 @@
 """What played, deleted or did nothing against the word of the viewer."""
+import contextlib
+import os
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
 from fake_kodi_library import libraries_are
-from lexmedia import menu, segments
+from lexmedia import menu, playlists, segments
 from test_kodi_skin_file_safety import area  # noqa: F401
 from test_kodi_skin_queue_edits import music_area  # noqa: F401
 
@@ -99,6 +102,57 @@ def test_nothing_is_deleted_when_kodi_does_not_say_what_the_file_holds(area):
     area.xbmcgui.Dialog().yesno.assert_not_called()
     area.xbmcvfs.delete.assert_not_called()
     assert not removed(area)
+
+
+@pytest.mark.parametrize("sure", [True, False])
+@pytest.mark.parametrize("before, after, named", [
+    (TWO[:1], TWO, ["First", "Second"]),
+    (TWO, TWO[:1], []),
+    (TWO[:1], TWO[1:], ["Second"])], ids=["one more", "one less", "another one"])
+def test_the_question_comes_again_when_the_file_holds_other_episodes_by_then(area, before, after, named, sure):
+    """Another client may write to the library while the question is open."""
+    held = [*before]
+    library(area, held)
+
+    def answer(*_, **buttons):
+        held[:] = after
+        return sure or area.xbmcgui.Dialog().yesno.call_count == 1
+    area.xbmcgui.Dialog().yesno.side_effect = answer
+    area.delete_item("episode", 1, TWO[0], area.menu.texts("en"))
+    assert len(questions(area)) == 2
+    assert [name for name in ("First", "Second") if name in questions(area)[1][1]] == named
+    assert area.xbmcvfs.delete.call_count == sure
+    assert removed(area) == ([one["episodeid"] for one in after] if sure else [])
+
+
+@pytest.mark.parametrize("answer", [{}, "OK"], ids=["refused", "said to be done"])
+@pytest.mark.parametrize("kind, ident, item", [("episode", 1, TWO[0]), ("movie", 12, {"file": "/films/Dusk.mkv", "title": "Dusk"})])
+def test_a_file_that_is_gone_is_told_and_the_screen_read_again_whatever_the_library_does(area, monkeypatch, kind, ident, item, answer):
+    """Kodi says OK also for an entry that it could not take out, and an error only when it cannot open its library."""
+    library(area, TWO)
+    usual = area.kodi.call.side_effect
+    area.kodi.call.side_effect = lambda method, params: answer if method.startswith("VideoLibrary.Remove") else files(item["file"]) if method == "Files.GetDirectory" else usual(method, params)
+    told = []
+    monkeypatch.setattr(area, "changed", lambda titles=False: told.append(titles))
+    area.delete_item(kind, ident, item, area.menu.texts("en"))
+    area.xbmcvfs.delete.assert_called_once_with(item["file"])
+    assert removed(area) == ([1, 2] if kind == "episode" else [])
+    area.playlist_notice.assert_called_once_with(item["title"], "File deleted")
+    assert told == [True]
+    area.xbmc.executebuiltin.assert_called_once_with("Container.Refresh")
+
+
+def test_the_page_of_a_deleted_file_closes_though_its_entry_stays(area, monkeypatch):
+    library(area, TWO)
+    usual = area.kodi.call.side_effect
+    area.kodi.call.side_effect = lambda method, params: {} if method == "VideoLibrary.RemoveEpisode" else usual(method, params)
+    closed = []
+    monkeypatch.setattr(area, "back", lambda: closed.append(True))
+    monkeypatch.setattr(area, "stack", lambda: [{"kind": "episode", "id": 1}])
+    monkeypatch.setattr(area, "page_is_open", lambda: True)
+    area.delete_item("episode", 1, TWO[0], area.menu.texts("en"))
+    assert closed == [True]
+    area.area_home.refresh.assert_called_once_with("list")
 
 
 FILM, OTHER_CUT = "/films/Dusk/Dusk.mkv", "/films/Dusk/Dusk directors cut.mkv"
@@ -278,6 +332,75 @@ def test_the_cards_count_a_playlist_without_asking_for_its_files(area, tmp_path)
         return {"files": [{"file": area.PLAYLIST_FOLDER + "One.m3u"}]}
     area.kodi.call.side_effect = call
     assert [card["count"] for card in area.playlist_cards()] == ["1"] and asked == [area.PLAYLIST_FOLDER]
+
+
+@pytest.mark.parametrize("music", [False, True])
+@pytest.mark.parametrize("line, inside", [("media/Dusk.mkv", "media/Dusk.mkv"), ("./media/Dusk.mkv", "media/Dusk.mkv"), ("media\\Dusk.mkv", "media/Dusk.mkv"), ("../../Dusk.mkv", "../../Dusk.mkv")])
+def test_a_lone_relative_entry_is_a_file_beside_its_playlist(area, tmp_path, music, line, inside):
+    folder = tmp_path / "playlists" / ("music" if music else "video")
+    (folder / "One.m3u8").write_text(f"#EXTM3U\n{line}\n")
+    wanted, asked = os.path.normpath(folder / inside), []
+
+    def call(method, params):
+        if method == "Files.GetFileDetails":
+            asked.append(params["file"])
+            return {"filedetails": {"file": params["file"], "label": "Dusk", "type": "movie", "id": 3}}
+        return {}
+    area.kodi.call.side_effect = call
+    (item,) = area.playlist_items((area.PLAYLIST_MUSIC_FOLDER if music else area.PLAYLIST_FOLDER) + "One.m3u8", music)
+    assert (item["file"], item["id"]) == (wanted, 3) and asked == [wanted]
+
+
+@pytest.mark.parametrize("folder, line, whole", [
+    ("/home/me/playlists/video", "media/Dusk.mkv", "/home/me/playlists/video/media/Dusk.mkv"),
+    ("/home/me/playlists/video", "/films/Dusk.mkv", "/films/Dusk.mkv"),
+    ("/home/me/playlists/video", "smb://nas/films/../Dusk.mkv", "smb://nas/films/../Dusk.mkv"),
+    ("/home/me/playlists/video", "http://asleep/stream?a=../b", "http://asleep/stream?a=../b"),
+    ("/home/me/playlists/video", "plugin://plugin.video.example/?id=1", "plugin://plugin.video.example/?id=1"),
+    ("/home/me/playlists/video", r"C:\Films\Dusk.mkv", r"C:\Films\Dusk.mkv"),
+    ("/home/me/playlists/video", r"\\nas\films\Dusk.mkv", r"\\nas\films\Dusk.mkv"),
+    (r"C:\Users\me\playlists\video", r"media\Dusk.mkv", r"C:\Users\me\playlists\video\media\Dusk.mkv"),
+    (r"C:\Users\me\playlists\video", "../media/Dusk.mkv", r"C:\Users\me\playlists\media\Dusk.mkv"),
+    (r"C:\Users\me\playlists\video", r"\media\Dusk.mkv", r"C:\Users\me\playlists\video\media\Dusk.mkv"),
+    (r"C:\Users\me\playlists\video", r"D:\Films\Dusk.mkv", r"D:\Films\Dusk.mkv"),
+    (r"C:\Users\me\playlists\video", "smb://nas/films/Dusk.mkv", "smb://nas/films/Dusk.mkv"),
+    (r"\\nas\kodi\playlists\video", "media/Dusk.mkv", r"\\nas\kodi\playlists\video\media\Dusk.mkv")])
+def test_a_line_of_a_playlist_leads_where_kodi_goes(folder, line, whole):
+    assert playlists.whole(folder, line) == whole
+
+
+@pytest.mark.parametrize("text, alone", [
+    ("#EXTM3U\n# made by hand\nmedia/Dusk.mkv\n", ("", "media/Dusk.mkv")),
+    ("#EXTM3U\r\n#PLAYLIST:Mine\r\n#EXTINF:12,Dusk, late\r\n#EXTVLCOPT:network-caching=1000\r\n  media/Dusk.mkv  \r\n", ("Dusk, late", "media/Dusk.mkv")),
+    ("#EXTINF:12,Gone\n# and nothing after it\n", None), ("a.mkv\n# two\nb.mkv\n", None), ("", None)])
+def test_a_lone_entry_is_read_past_what_kodi_passes_over(text, alone):
+    assert playlists.lone(text) == alone
+
+
+def test_comments_hide_no_entry_and_still_keep_the_playlist_from_being_edited(area, tmp_path):
+    (tmp_path / "playlists/video/One.m3u").write_text("#EXTM3U\n# made by hand\n/media/Dusk.mkv\n")
+    area.kodi.call.side_effect = lambda *_: {}
+    path = area.PLAYLIST_FOLDER + "One.m3u"
+    assert [item["file"] for item in area.playlist_items(path)] == ["/media/Dusk.mkv"]
+    assert area.playlist_entries(path) is None and not area.playlist_store(path, [])
+
+
+@pytest.mark.parametrize("line", ["media/Dusk.mkv", "media\\Dusk.mkv"])
+def test_a_relative_line_is_shown_whole_and_kept_as_it_stands(area, monkeypatch, tmp_path, line):
+    target = tmp_path / "playlists/video/One.m3u8"
+    target.write_text(f"#EXTM3U\n{line}\n")
+    props = {"pl.file": area.PLAYLIST_FOLDER + "One.m3u8", "pl.0.file": str(tmp_path / "playlists/video/media/Dusk.mkv"), "pl.count": "1"}
+    monkeypatch.setattr(area, "place", lambda name: props.get(name, ""))
+    path = props["pl.file"]
+    entries = area.playlist_entries(path)
+    assert entries == [line] and area.playlist_matches_rows(path, entries)
+    props["pl.0.file"] = area.PLAYLIST_FOLDER + "media/Dusk.mkv"  # as Kodi gives it in a playlist of two entries or more
+    assert area.playlist_matches_rows(path, entries)
+    props["pl.0.file"] = area.PLAYLIST_FOLDER + "media/Dawn.mkv"
+    assert not area.playlist_matches_rows(path, entries)
+    area.xbmcvfs.File = lambda name, mode: contextlib.closing(SimpleNamespace(write=lambda data: Path(name).write_bytes(data), close=lambda: None))
+    assert area.playlist_store(path, [*entries, "/media/b.mkv"], entries)
+    assert target.read_text() == f"#EXTM3U\n{line}\n/media/b.mkv\n"
 
 
 @pytest.mark.parametrize("known", [{}, {"filedetails": {"file": "http://asleep/stream", "label": "stream"}}])

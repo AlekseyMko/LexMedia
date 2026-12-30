@@ -127,9 +127,10 @@ def test_video_library_events_invalidate_without_rebuilding(music_area, monkeypa
     calls = player.calls.copy()
     listener.onScanFinished("video")
     listener.onCleanFinished("video")
-    listener.onNotification("xbmc", "VideoLibrary.OnUpdate", "{}")
-    listener.onNotification("xbmc", "VideoLibrary.OnRemove", "{}")
-    assert invalidated == [True, True, False, True]
+    monkeypatch.setattr(video_area, "title_told", lambda told: invalidated.append(told["id"]), raising=False)
+    listener.onNotification("xbmc", "VideoLibrary.OnUpdate", '{"id": 7, "type": "movie"}')
+    listener.onNotification("xbmc", "VideoLibrary.OnRemove", '{"id": 7, "type": "movie"}')
+    assert invalidated == [True, True, 7, False, True], "the search must find the number when it is told to look"
     assert player.calls == calls
     listener.onCleanFinished("music")
-    assert len(invalidated) == 4
+    assert len(invalidated) == 5

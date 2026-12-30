@@ -117,14 +117,14 @@ def stepped(chosen, name, step):
     return {**chosen, name: WATCHED[(at + step) % len(WATCHED)]}
 
 
-def question(library, properties, state, folders, chosen=None):
-    """(method, parameters, key of the answer) for everything a library holds. state and folders: as in `libraries`."""
+def question(library, properties, state, folders, chosen=None, also=()):
+    """(method, parameters, key of the answer) for everything a library holds. state and folders: as in `libraries`; also: rules besides the chosen filters."""
     method, key = METHODS[libraries.kind(library, state)]
     asked = {"properties": properties}
     held = libraries.rules(library, state, folders)
     if held:
         asked["filter"] = held
-    selected = rules(chosen or {})
+    selected = [*rules(chosen or {}), *also]
     if selected:
         if held:
             selected.insert(0, held)
@@ -132,23 +132,24 @@ def question(library, properties, state, folders, chosen=None):
     return method, asked, key
 
 
-def items(call, library, properties, state, folders, chosen=None):
+def items(call, library, properties, state, folders, chosen=None, also=()):
     """Nothing for a library that is gone."""
     if not libraries.kind(library, state):
         return []
-    method, asked, key = question(library, properties, state, folders, chosen)
+    method, asked, key = question(library, properties, state, folders, chosen, also)
     return call(method, asked).get(key, [])
 
 
-def placed(call, kind, properties, state, folders):
-    """The titles in the visible libraries of a kind, each with the first one that holds it."""
+def placed(call, kind, properties, state, folders, *also):
+    """The titles in the visible libraries of a kind that keep to the rules of `also`, each with the first library that holds it."""
     names = libraries.visible_of(kind, state)
     if len(names) < 2:
-        return [{**item, "lexmedia_library": name} for name in names for item in items(call, name, properties, state, folders)]
+        return [{**item, "lexmedia_library": name} for name in names for item in items(call, name, properties, state, folders, also=also)]
     (method, key), places = METHODS[kind], {}
-    everything, number = call(method, {"properties": properties}).get(key, []), f"{key[:-1]}id"
+    asked = {"properties": properties, **({"filter": category_paths.group("and", also)} if also else {})}
+    everything, number = call(method, asked).get(key, []), f"{key[:-1]}id"
     for name in names:
-        for item in items(call, name, [], state, folders):
+        for item in items(call, name, [], state, folders, also=also):
             places.setdefault(item[number], name)
     return [{**item, "lexmedia_library": places[item[number]]} for item in everything if item[number] in places]
 
