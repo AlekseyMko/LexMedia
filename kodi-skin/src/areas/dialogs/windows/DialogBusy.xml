@@ -5,22 +5,27 @@
 	<animation effect="fade" start="100" end="0" time="150" condition="![$EXP[lm_menu_walks]]">WindowClose</animation>
 	<depth>DepthMax</depth>
 	<controls>
-		<control type="button" id="9900">
-			<description>Kodi gives the keys to this dialog while a window reads its list, and they would be lost. In the look of the side menu that opens a section by itself they go on to that window, which has them as soon as it has read. Back would end the reading halfway, so the helper keeps it until then. Kodi gives the keys to nobody while the dialog fades out, so then it does not.</description>
+		<repeat id,back="((9900, 9901), (9901, 9900))">
+		<control type="button" id="[[id]]">
+			<description>Kodi gives the keys to this dialog while a window reads its list, and they would be lost. In the look of the side menu that opens a section by itself they go on to that window, which has them as soon as it has read. It gives them to nobody while the dialog fades out, so then it does not. Back would end the reading halfway, which Kodi 21.3 does not always survive, unless it leads to another control: 9901 does the same as 9900, and the helper keeps Back until the list is there.</description>
 			<left>{{-1300}}</left>
 			<width>1</width>
 			<height>1</height>
 			<texturefocus/>
 			<texturenofocus/>
 			<label/>
+			<repeat f="(1,) if id == 9901 else ()">
+			<onfocus>LexMedia(menu_back)</onfocus>
+			</repeat>
 			<repeat tag,action="(('onup','Up'),('ondown','Down'),('onright','Right'),('onclick','Right'))">
 			<repeat window="MENU_WINDOWS">
 			<[[tag]] condition="Window.IsActive([[window]])">Action([[action]],[[window]])</[[tag]]>
 			</repeat>
 			</repeat>
 			<onleft>noop</onleft>
-			<onback>LexMedia(menu_back)</onback>
+			<onback>[[back]]</onback>
 		</control>
+		</repeat>
 		<control type="group">
 			<visible>!Window.IsActive(startup) + !Player.Caching</visible>
 			<control type="image">

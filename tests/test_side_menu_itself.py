@@ -9,7 +9,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
-from kodi_walk import decided
+from kodi_walk import Walk, decided
 from test_kodi_skin_next_episode import window
 from test_side_menu import CIRCLE, Menu, drawn, full, name_of, with_the_menu
 
@@ -203,10 +203,10 @@ def test_a_key_goes_on_to_the_menu_while_kodi_is_busy(skin_built, way, passed):
     """Kodi shows its dialog over any window, not only over one that reads a list."""
     dialog, menu = window(skin_built, "DialogBusy.xml"), walk(skin_built, lm_menu="open")
     assert [one.text for one in dialog.findall("onload") if menu.holds(one.get("condition"))] == ["SetFocus(9900)"]
-    ways = {action.get("condition"): action.text for action in dialog.find(".//control[@id='9900']").findall(way)}
-    for name in [*SECTIONS.values(), "settings", *(file[7:11] for file in with_the_menu(skin_built) if file.startswith("Custom_"))]:
-        assert ways[f"Window.IsActive({name})"] == f"Action({passed},{name})"
-    assert [way.text.replace("\ufdd0", "|") for way in dialog.find(".//control[@id='9900']").findall("onback")] == ["NotifyAll(script.lexmedia,menu_back)"]
+    for number in ("9900", "9901"):
+        ways = {action.get("condition"): action.text for action in dialog.find(f".//control[@id='{number}']").findall(way)}
+        for name in [*SECTIONS.values(), "settings", *(file[7:11] for file in with_the_menu(skin_built) if file.startswith("Custom_"))]:
+            assert ways[f"Window.IsActive({name})"] == f"Action({passed},{name})"
 
 
 @pytest.mark.parametrize("holds, given, seen", [
@@ -218,6 +218,14 @@ def test_empty_covers_stand_in_music_until_its_list_is_there(skin_built, holds, 
     music = walk(skin_built, "MyMusicNav.xml", "music", facts=(*albums, *given), **holds)
     covers = [group for group in music.one(5000).findall("control") if len(group.findall("control[@type='image']")) > 4]
     assert covers and any(music.shown(group) for group in covers) == seen
+
+
+def test_back_does_not_end_the_reading_of_a_list(skin_built):
+    """Kodi asks the dialog itself, which ends it, unless Back leads from the control with the focus to another one."""
+    dialog = Walk(skin_built, "DialogBusy.xml")
+    dialog.focus(9900)
+    assert [dialog.key("onback").at for _ in range(3)] == ["9901", "9900", "9901"]
+    assert {*dialog.done} == {"NotifyAll(script.lexmedia,menu_back)"}
 
 
 def test_the_list_of_another_library_is_not_seen(skin_built):
