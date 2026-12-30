@@ -171,8 +171,9 @@ def opened(name=""):
         return
     bring_tab()
     put("lettered", "")
-    xbmc.executebuiltin("SetFocus(60,0,absolute)")
-    xbmc.executebuiltin("SetFocus(301)")
+    if not place("menu.stays"):
+        xbmc.executebuiltin("SetFocus(60,0,absolute)")
+        xbmc.executebuiltin("SetFocus(301)")
     fill_tab()
 
 
@@ -1234,7 +1235,9 @@ def give_focus(page, focus, now):
     if not wait_for(f"Window.IsActive({PAGE})"):
         return
     now(on_page, put, "row", {"movie": "title", "episode": "title", "tvshow": "episodes" if place("season") else "title"}.get(page["kind"], "grid"))
-    now(on_page, xbmc.executebuiltin, f"SetFocus({landing(page, focus)})")
+    control = landing(page, focus)
+    if not kodi.in_menu():
+        now(on_page, xbmc.executebuiltin, f"SetFocus({control})")
 
 
 def landing(page, focus):

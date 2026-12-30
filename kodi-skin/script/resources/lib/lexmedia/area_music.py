@@ -731,7 +731,7 @@ def page(value=""):
 
 def focus_head(path, control):
     """The timer has given the focus for the folder it saw. Another one may have been opened before the helper was asked."""
-    if kodi.home().getProperty("lm.page.asked") != path:
+    if kodi.home().getProperty("lm.page.asked") != path and not kodi.home().getProperty("lm.menu"):
         xbmc.executebuiltin(f"SetFocus({control})")
 
 
@@ -824,7 +824,9 @@ def restore(owner=""):
     xbmc.executebuiltin(f'ActivateWindow(Music,"{music.ALBUMS}",return)')
     shown = music.ALBUMS
     for folder in chain:
-        if not wait_for(lambda: xbmc.getCondVisibility("Window.IsActive(music)") and label("Container.FolderPath").rstrip("/") == shown.rstrip("/")):
+        if not wait_for(lambda: xbmc.getCondVisibility("Window.IsActive(music)") and label("Container.FolderPath").rstrip("/") in (shown.rstrip("/"), path.rstrip("/"))):
+            return
+        if label("Container.FolderPath").rstrip("/") == path.rstrip("/"):  # Kodi has come back to it by itself
             return
         xbmc.executebuiltin(f"Container.Update({quoted(folder)})")
         shown = folder

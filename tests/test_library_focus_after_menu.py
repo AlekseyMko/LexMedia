@@ -51,5 +51,5 @@ def test_the_focus_is_never_in_the_folded_menu(library, left_from, comes_back, f
 
 
 def test_the_content_takes_the_focus_as_with_right_in_the_menu(library):
-    right = {way.text for one in library.iter("control") if one.get("id") in ("9009", "9010", "9022") for way in one.findall("onright") if not way.text.startswith("SetProperty")}
+    right = {way.text for one in library.iter("control") if one.get("id") in ("9009", "9010", "9022") for way in one.findall("onright") if way.text.isdigit()}
     assert right == {"5000"}

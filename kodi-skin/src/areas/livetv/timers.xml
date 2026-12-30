@@ -6,7 +6,7 @@
 		<pending>start</pending>
 		<stop>!Window.IsActive(tvchannels) | String.IsEqual(Container.Viewmode,$LOCALIZE[19019])</stop>
 		<onstart>Container.SetViewMode(56)</onstart>
-		<onstart>SetFocus(56)</onstart>
+		<onstart condition="String.IsEmpty(Window(home).Property(lm.menu))">SetFocus(56)</onstart>
 	</timer>
 	<timer>
 		<name>lm_tv_arrived</name>

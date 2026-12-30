@@ -459,7 +459,7 @@ def test_up_from_a_category_forgets_settings_that_are_no_longer_open(kodi):
 
 def test_kodis_settings_do_not_open_on_the_header(skin_built):
     walk = Walk(skin_built, KODI, {"lm.settings.inside": "1"})
-    opening = [(one.get("condition"), one.text) for one in walk.root.findall("onload")]
+    opening = [(one.get("condition"), one.text) for one in walk.root.findall("onload") if one.text.startswith("SetFocus")]
     for walk.at in (CATCHER, str(ARROW), "9602"):
         assert [text for when, text in opening if walk.holds(when)] == ["SetFocus($VAR[LM_KodiSettingsBelow])"]
     walk.at = "20"

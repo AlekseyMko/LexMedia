@@ -81,6 +81,11 @@ def run(command, steps=WAIT_STEPS):
     return done
 
 
+def in_menu():
+    """Whether the focus is in the side menu of the window. What a page does for its first focus leaves it there."""
+    return xbmc.getCondVisibility("ControlGroup(9000).HasFocus")
+
+
 def close_dialog(window, at_once=False):
     """One that fades out counts as closed already."""
     xbmc.executebuiltin(f"Dialog.Close({window}{',true' if at_once else ''})")

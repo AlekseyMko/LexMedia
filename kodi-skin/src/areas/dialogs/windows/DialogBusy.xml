@@ -1,9 +1,25 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <window>
+	<defaultcontrol always="true">9900</defaultcontrol>
 	<animation effect="fade" start="0" end="100" time="200">WindowOpen</animation>
-	<animation effect="fade" start="100" end="0" time="150">WindowClose</animation>
+	<animation effect="fade" start="100" end="0" time="150" condition="!String.IsEqual(Window(home).Property(lm.menu),open)">WindowClose</animation>
 	<depth>DepthMax</depth>
 	<controls>
+		<control type="button" id="9900">
+			<description>Kodi gives the keys to this dialog while a window reads its list, and they would be lost. When the focus is in the side menu behind, they go on to that window, which has them as soon as it has read. It gives them to nobody while the dialog fades out, so then it does not.</description>
+			<left>{{-1300}}</left>
+			<width>1</width>
+			<height>1</height>
+			<texturefocus/>
+			<texturenofocus/>
+			<label/>
+			<repeat tag,action="(('onup','Up'),('ondown','Down'),('onright','Right'),('onclick','Right'))">
+			<repeat window="MENU_WINDOWS">
+			<[[tag]] condition="Window.IsActive([[window]]) + String.IsEqual(Window(home).Property(lm.menu),open)">Action([[action]],[[window]])</[[tag]]>
+			</repeat>
+			</repeat>
+			<onleft>noop</onleft>
+		</control>
 		<control type="group">
 			<visible>!Window.IsActive(startup) + !Player.Caching</visible>
 			<control type="image">

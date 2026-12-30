@@ -134,6 +134,11 @@ FOCUSED_ROW = re.compile(r'(<focusedlayout\b[^>]*?)(?: infoupdate="\d+")?>(.*?</
 ROW_FILL = re.compile(r'colordiffuse="\$VAR\[LM_\w*Fill\]"')  # these change when the mouse pointer appears or leaves
 
 
+def with_menu(text):
+    """Every window with the side menu can be opened from it with the focus staying there."""
+    return text.replace("<controls>", "<include>LM_MenuGoesAlong</include>\n\t<controls>", 1) if "LM_SideMenu" in text else text
+
+
 def with_fresh_fills(text):
     """Focused rows whose fill follows the pointer. In a list Kodi renews the colour of a text with every frame, but that of a picture
     only when the row changes or after `infoupdate` milliseconds: without it the text turns white while its row is still white."""
@@ -387,7 +392,7 @@ def build(out):
     for area, text in filled_includes():
         (xml / include_file(area)).write_text(with_fresh_fills(calls.written(text)))
     for name, file in windows.items():
-        (xml / name).write_text(with_fresh_fills(calls.written(fill(file.read_text(), names()))))
+        (xml / name).write_text(with_fresh_fills(with_menu(calls.written(fill(file.read_text(), names())))))
 
     profile_colours(target, palettes["oled"])
     mark_modified_xml(target / "addon.xml")
