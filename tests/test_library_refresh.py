@@ -140,6 +140,21 @@ def test_the_folders_of_another_library_of_films_do_not_count(kodi):
     assert kodi.log == [[FILMS]]
 
 
+@pytest.mark.parametrize("by, values", [("tags", ["Cartoons"]), ("genres", ["Animation"])])
+@pytest.mark.parametrize("kind, chosen, folders", [("movies", [FILMS], [FILMS, CARTOONS, "/new films/"]), ("shows", [SHOWS], [SHOWS, "/new films/"])])
+def test_a_library_of_a_tag_or_a_genre_is_looked_for_beyond_the_folders_of_movies_or_shows(kodi, by, values, kind, chosen, folders):
+    """What has the tag may lie in any source, also in one that belongs to another library of folders."""
+    kodi.library.sources = (*SOURCES, "/new films/")
+    kodi.chosen = {kind: chosen}
+    kodi.libraries = kodi.own.add(kind, "folders", [CARTOONS if kind == "movies" else SHOWS], kodi.own.add(kind, by, values, kodi.own.sound({})))
+    kodi.pressed("own1")
+    ends(kodi)
+    kodi.pressed("own2")
+    ends(kodi)
+    kodi.pressed(kind)
+    assert kodi.log == [folders, [CARTOONS if kind == "movies" else SHOWS], chosen], "those of folders look through theirs alone"
+
+
 @pytest.mark.parametrize("sources, held", [((), {}), ((SHOWS,), {"episodes": HELD["episodes"]}), ((SHOWS, "/downloads/"), {"episodes": HELD["episodes"]})],
                          ids=["nothing at all", "none of this kind", "none of this kind and a source of nothing"])
 def test_the_first_film_is_looked_for_everywhere(kodi, sources, held):

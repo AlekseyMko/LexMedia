@@ -93,16 +93,17 @@ def chosen(name, state, selections):
 
 def folders(name):
     """Where new titles of a library can be: the folders chosen for it, else every source with titles of its kind, films or episodes, or with nothing yet.
-    Nothing stands for everywhere: for the first title of a kind, and when some of them are outside all of these. A tag comes with the scan, so a library
-    of tags looks where the built-in one of its kind does."""
+    Nothing stands for everywhere: for the first title of a kind, and when some of them are outside all of these. A tag or a genre comes with the scan and in
+    any source, so for a library of those the folders of the others do not count."""
     state, selections = library_list.now()
     kind = libraries.kind(name, state)
     if not kind:  # all, or one that is gone
         return []
-    mine = chosen(name, state, selections) or name in state["own"] and chosen(kind, state, selections)
+    mine = chosen(name, state, selections)
     if mine:
         return mine
-    elsewhere = category_paths.excluded(category_paths.roots(folder for other in libraries.of_kind(kind, state) for folder in chosen(other, state, selections)))
+    others = [] if name in state["own"] else libraries.of_kind(kind, state)
+    elsewhere = category_paths.excluded(category_paths.roots(folder for other in others for folder in chosen(other, state, selections)))
     found = []
     for source in kodi.call("Files.GetSources", {"media": "video"}).get("sources", []):
         roots = category_paths.roots([source["file"]])

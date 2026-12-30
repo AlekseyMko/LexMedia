@@ -218,14 +218,15 @@ def scanned(area, monkeypatch, state, name, folders=None, **held):
     return video_scan.folders(name)
 
 
-def test_a_library_of_folders_is_scanned_in_them_and_one_of_tags_like_the_built_in_one(area, monkeypatch):
+def test_a_library_of_folders_is_scanned_in_them_and_one_of_tags_wherever_its_kind_is(area, monkeypatch):
     state = with_own(("movies", "folders", ["/kids/", "smb://nas/more/"]), ("movies", "tags", ["Comedies"]), ("shows", "tags", ["Anime"]))
     held = {"movies": (film(1), film(2, "/kids/")), "episodes": (episode(1, 1),)}
     look = lambda name, folders=None: scanned(area, monkeypatch, state, name, folders, **held)
     assert look("own1") == ["/kids/", "smb://nas/more/"]
-    assert look("own2") == look("movies") == ["/films/"], "the folders of the first one are looked through for that one"
+    assert look("movies") == ["/films/"], "the folders of the first one are looked through for that one"
+    assert look("own2") == look("own2", {"movies": ["/films/new/"]}) == ["/films/", "/kids/"], "a film with the tag can lie among those too"
     assert look("own3") == look("shows") == ["/shows/"]
-    assert look("own2", {"movies": ["/films/new/"]}) == ["/films/new/"] and look("own3", {"shows": ["/shows/new/"]}) == ["/shows/new/"]
+    assert look("own3", {"shows": ["/shows/new/"]}) == ["/shows/"]
 
 
 def test_a_library_that_is_deleted_while_it_waits_for_its_scan_holds_nobody_up(area, monkeypatch):

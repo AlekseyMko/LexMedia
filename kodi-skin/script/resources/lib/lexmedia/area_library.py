@@ -1325,8 +1325,9 @@ def describe_movie(page, say, faces, put):
     if not item:
         return
     describe_title(item, say, faces, put)
-    if item.get("setid", 0) > 0 and item.get("set"):
-        put("p.set", library.address("movies", library.set_rest(item["set"], item["title"])))
+    seen = seen_rules("movies")
+    if item.get("setid", 0) > 0 and item.get("set") and seen is not None:
+        put("p.set", library.address("movies", [*library.set_rest(item["set"], item["title"]), *seen]))
         put("p.set.name", item["set"])
     describe_streams(item.get("streamdetails", {}), say, put)
     put("p.file", item["file"])
@@ -1433,44 +1434,67 @@ def describe_show(page, say, faces, put):
     put("p.row", same.index(landing) if landing in same else max(0, titles.season_card(same, None) - 1))
 
 
-def films_of(name):
-    """(films he plays in or directed, shows)"""
-    rule = [{"field": field, "operator": "is", "value": [name]} for field in ("actor", "director")]
-    films = kodi.call("VideoLibrary.GetMovies", {"filter": {"or": rule}, "properties": ["cast"]}).get("movies", [])
-    shows = kodi.call("VideoLibrary.GetTVShows", {"filter": rule[0], "properties": ["cast"]}).get("tvshows", [])
-    return films, shows
+def seen_rules(kind):
+    """What lets through the titles that may stand among others: those of the visible libraries of this kind. None when there is no such library."""
+    state, selections = library_list.now()
+    rule = libraries.any_of(libraries.visible_of(kind, state), state, selections)
+    return None if rule is None else [rule] if rule else []
+
+
+def titles_with(kind, person):
+    """(those he plays in, for films also those he directed, Kodi's own list of them)"""
+    (method, key), seen = library.METHODS[kind], seen_rules(kind)
+    if seen is None:
+        return [], ""
+    his = [{"field": field, "operator": "is", "value": [person]} for field in (("actor", "director") if kind == "movies" else ("actor",))]
+    rules = [category_paths.group("or", his), *seen]
+    found = kodi.call(method, {"filter": category_paths.group("and", rules), "properties": ["cast"]}).get(key, [])
+    return found, library.address(key, rules) if found else ""
 
 
 SET_QUESTION = {"properties": ["title", "plot", "art"], "movies": {"properties": BRIEF, "sort": {"method": "year", "order": "ascending"}}}
 
 
 def set_details(number):
-    return kodi.call("VideoLibrary.GetMovieSetDetails", {**SET_QUESTION, "setid": number}).get("setdetails", {})
+    return with_seen_films(kodi.call("VideoLibrary.GetMovieSetDetails", {**SET_QUESTION, "setid": number}).get("setdetails", {}))
+
+
+def with_seen_films(collection):
+    """The collection without the films of hidden libraries."""
+    if not collection.get("movies"):
+        return collection
+    state, selections = library_list.now()
+    seen = library.ids(kodi.call, "movies", libraries.visible_of("movies", state), state, selections, {"field": "set", "operator": "is", "value": [collection["title"]]})
+    return collection if seen is None else {**collection, "movies": [film for film in collection["movies"] if film["movieid"] in seen]}
 
 
 def describe_person(page, say, faces, put):
-    films, shows = films_of(page["id"])
+    (films, films_at), (shows, shows_at) = (titles_with(kind, page["id"]) for kind in library.METHODS)
     portraits = [one.get("thumbnail") for film in [*films, *shows] for one in film.get("cast", []) if one["name"] == page["id"] and one.get("thumbnail")]
     put("p.name", page["id"])
     put("p.role", page.get("role"))
     put("p.count", titles.counted(len(films) + len(shows), kodi.spoken()))
     put("p.poster", portraits[0] if portraits else "")
-    put("p.titles", library.person_address(page["id"]) if films else "")
-    put("p.shows", library.address("tvshows", [{"field": "actor", "operator": "is", "value": [page["id"]]}]) if shows else "")
+    put("p.titles", films_at)
+    put("p.shows", shows_at)
+    put("p.failed", "" if films or shows else say["no_items"])
 
 
 def describe_set(page, say, faces, put):
     item = fetch("VideoLibrary.GetMovieSetDetails", {**SET_QUESTION, "setid": page["id"]}, "setdetails", say, put)
     if not item:
         return
-    films = item.get("movies", [])
+    films, seen = with_seen_films(item).get("movies", []), seen_rules("movies")
     put("p.fanart", item.get("art", {}).get("fanart") or next((film["art"]["fanart"] for film in films if film.get("art", {}).get("fanart")), ""))
     put("p.poster", item.get("art", {}).get("poster"))
     describe_text(item.get("title", ""), item.get("plot", ""), faces, put, SIDE_WIDTH)
     years = [film["year"] for film in films if film.get("year")]
     span = f"  ·  {min(years)}–{max(years)}" if years and min(years) != max(years) else ""
     put("p.count", titles.counted(len(films), kodi.spoken(), "item") + span)
-    put("p.titles", f"videodb://movies/sets/{page['id']}/")
+    if not films:
+        put("p.failed", say["no_items"])
+        return
+    put("p.titles", library.address("movies", seen, within=f"sets/{page['id']}") if seen else f"videodb://movies/sets/{page['id']}/")
 
 
 def show_episodes(asked):
@@ -1682,7 +1706,7 @@ def mark(kind, ident, seen):
             if bool(one["playcount"]) != seen:
                 kodi.call(*menu.watched_call("episode", one["episodeid"], seen))
     elif kind == "set":
-        for one in kodi.call("VideoLibrary.GetMovieSetDetails", {"setid": ident, "movies": {"properties": ["playcount"]}}).get("setdetails", {}).get("movies", []):
+        for one in set_details(ident).get("movies", []):
             if bool(one["playcount"]) != seen:
                 kodi.call(*menu.watched_call("movie", one["movieid"], seen))
     elif kind == "tvshow":
@@ -2447,14 +2471,20 @@ def describe_cast(item, put):
 
 
 def describe_similar(item, kind, put):
+    """Chosen among the titles that can be seen. All others count for the names, by which Kodi finds the chosen ones."""
+    of, (state, selections) = {"movie": "movies", "tvshow": "shows"}[kind], library_list.now()
+    seen = library.ids(kodi.call, of, libraries.visible_of(of, state), state, selections)
+    if seen == set():
+        return
     compared = ["title", "year", "genre", "file"]
     method, key, wanted, field = {"movie": ("GetMovies", "movies", [*compared, "director", "set"], "filename"), "tvshow": ("GetTVShows", "tvshows", compared, "title")}[kind]
     everything = kodi.call(f"VideoLibrary.{method}", {"properties": wanted}).get(key, [])
+    others = everything if seen is None else [one for one in everything if one[f"{kind}id"] in seen]
 
     def named(one):
         return (file_name(one["file"]), file_folder(one["file"])) if kind == "movie" else (one["title"], one["file"])
 
-    put("p.similar", library.exactly(key, field, [named(one) for one in titles.similar(item, everything, f"{kind}id")], [named(one) for one in everything]))
+    put("p.similar", library.exactly(key, field, [named(one) for one in titles.similar(item, others, f"{kind}id")], [named(one) for one in everything]))
 
 
 def genres(_=""):

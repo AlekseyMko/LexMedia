@@ -53,7 +53,7 @@ def begun_films(call, state, folders):
 
 def begun_shows(call, state, folders):
     """(the episodes left half way, the next episode of every show in progress). Watched episodes are not among the first, so their show offers the next unwatched one."""
-    shows = library.show_ids(call, libraries.visible_of("shows", state), state, folders)
+    shows = library.ids(call, "shows", libraries.visible_of("shows", state), state, folders)
     if shows == set():
         return [], []
     cut = library.cut(call, state, folders)
