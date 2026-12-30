@@ -3,7 +3,7 @@ from lexmedia import backdrops, home_places, libraries
 
 from ..layout import CAPTIONS, FOCUS_ROOM, MINI_HEIGHT
 from .settings import ROUND, ROUND_GAP, row_arrows
-from .shared import CHIP_PLACES, Button, Chip, Head, always
+from .shared import CHIP_PLACES, MUSIC_REFRESHING, Button, Chip, Head, always
 
 SHELF_HEADER = 32
 SHELF_HEADER_GAP = 6
@@ -99,7 +99,7 @@ FIRST_WAIT = tuple(("$EXP[lm_home_first]", action)
 HEADS = {"home": Head(group=CHIP_ROW, default=0, below=f"SetFocus($VAR[LM_HomeBelow_{CHIP_ROW}])", leave="SetProperty(lm.home.way,down,home)", remember_bar=f"$EXP[lm_HomeBelow_{CHIP_ROW}_to_bar]", waits=FIRST_WAIT,
                       sets=always(*(Chip(number, "link", f"$VAR[LM_NameOf_{place}]", "noop", f"$INFO[Skin.String({place}_icon),lexmedia/icons/,.png]", f"!String.IsEmpty(Skin.String({place}))",
                                          focus=REMEMBERED, library=place) for number, place in CHIP_PLACES)),
-                      buttons=(Button(REFRESH, "Refresh", "LexMedia(refresh,all)", focus=REMEMBERED, busy="Library.IsScanningVideo"),
+                      buttons=(Button(REFRESH, "Refresh", "LexMedia(refresh,all)", focus=REMEMBERED, busy=f"Library.IsScanningVideo | {MUSIC_REFRESHING}"),
                                Button(MORE, "MoreVert", "SetProperty(lm.sheet,home,home)", "ActivateWindow(1142)", focus=REMEMBERED)),
                       pill_focus=REMEMBERED)}
 
