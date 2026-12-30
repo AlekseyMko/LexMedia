@@ -179,6 +179,12 @@ def cut(call, state, folders):
     return roots, show_ids(call, own, state, folders) if roots and own else set()
 
 
+def on_page(episode, cut):
+    """Whether the page of its show has this episode. cut: see there."""
+    roots, whole = cut
+    return not roots or bool(whole and episode["tvshowid"] in whole) or any(category_paths.contains(root, episode["file"]) for root in roots)
+
+
 def scoped_episodes(call, asked, cut, shows=None):
     """cut: see there. shows: the ones that count, None for all."""
     roots, whole = cut
@@ -189,9 +195,7 @@ def scoped_episodes(call, asked, cut, shows=None):
     found = call("VideoLibrary.GetEpisodes", asked).get("episodes", [])
     if shows is not None:
         found = [item for item in found if item["tvshowid"] in shows]
-    if roots:
-        found = [item for item in found if whole and item["tvshowid"] in whole or any(category_paths.contains(root, item["file"]) for root in roots)]
-    return found
+    return [item for item in found if on_page(item, cut)]
 
 
 def episodes(call, library, properties, state, folders):

@@ -12,7 +12,7 @@ import time
 
 import xbmc
 
-from . import area_settings, kodi, segments, up_next, video_sleep
+from . import area_settings, kodi, library, library_list, segments, up_next, video_sleep
 
 WINDOW, SHEET = 1132, 1131
 BESIDE_ICON = " " * 6
@@ -56,11 +56,12 @@ def plays_on():
 
 def in_playlist():
     """A list the user plays, not a film with the next episode waiting behind it."""
-    return xbmc.getCondVisibility("Integer.IsGreater(Playlist.Length(video),1)") and not up_next.waiting()
+    return xbmc.getCondVisibility("Integer.IsGreater(Playlist.Length(video),1)") and not (up_next.waiting() and up_next.alone())
 
 
 def upcoming():
-    """The next episode of the show that plays; None for a film and where Kodi goes on by itself: in a playlist and on repeat."""
+    """The next episode of the show that plays; None for a film and where Kodi goes on by itself: in a playlist and on repeat.
+    None too when the page of the show leaves that episode out: a later one is not the next."""
     if in_playlist() or xbmc.getCondVisibility(REPEATS):
         return None
     film = playing_file()
@@ -71,8 +72,9 @@ def upcoming():
         return None
     episodes = kodi.call("VideoLibrary.GetEpisodes", {"tvshowid": playing["tvshowid"], "properties": EPISODE}).get("episodes", [])
     after = segments.following(episodes, playing["season"], playing["episode"], playing.get("file", ""))
-    if after:
-        follows[film] = after
+    if not after or not library.on_page(after, library.cut(kodi.call, *library_list.now())):
+        return None
+    follows[film] = after
     return after
 
 
@@ -334,7 +336,7 @@ def press(_=""):
         now, whole = times()
         if whole and whole - now < GOES_ON_ITSELF_S and not video_sleep.paused():
             kodi.home().clearProperty("lm.next.ready")  # no page after this end
-            up_next.put_in(episode)
+            up_next.bring(episode)
         else:
             up_next.go(episode)
     elif kind:
