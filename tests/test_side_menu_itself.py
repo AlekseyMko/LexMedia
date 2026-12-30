@@ -226,6 +226,8 @@ def test_back_does_not_end_the_reading_of_a_list(skin_built):
     dialog.focus(9900)
     assert [dialog.key("onback").at for _ in range(3)] == ["9901", "9900", "9901"]
     assert {*dialog.done} == {"NotifyAll(script.lexmedia,menu_back)"}
+    first = dialog.root.find("defaultcontrol")
+    assert (first.text, first.get("always")) == ("0", "true"), "else Kodi gives the focus to 9901 again as the dialog opens the next time, and that would be Back"
 
 
 def test_the_list_of_another_library_is_not_seen(skin_built):
