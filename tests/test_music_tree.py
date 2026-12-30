@@ -590,6 +590,98 @@ def test_a_cue_sheet_plays_from_the_first_song_of_the_pressed_file_on(tree):
     assert tree.queued[0][0] == [f"{JAZZ}1 loose.mp3", *[f"{JAZZ}2 album.flac"] * 3, f"{JAZZ}3 single.mp3"]
 
 
+def by_press(tree, at):
+    tree.area.music_tree_ok(tree.rows("stamp")[at])
+
+
+def by_menu(tree, at):
+    assert menu(tree, "55", at + 1)[0]
+    tree.area.play_row()
+
+
+WAYS = pytest.mark.parametrize("play", [by_press, by_menu])
+FIRST, SHARED, LAST = (f"{ADDON}play?id={number}" for number in (1, 2, 3))
+
+
+def asked_of(tree):
+    (files, asked), = tree.queued
+    return files, asked["first"], asked["source"]
+
+
+@WAYS
+@pytest.mark.parametrize("at,queue", [(2, ([FIRST, SHARED], 1, "A")), (4, ([SHARED, LAST], 0, "B"))])
+def test_a_song_that_stands_in_two_folders_plays_the_one_it_was_pressed_in(tree, play, at, queue):
+    tree.disk.update({f"{ADDON}a": [song(FIRST, "One"), song(SHARED, "Two")], f"{ADDON}b": [song(SHARED, "Also two"), song(LAST, "Three")]})
+    tree.show(["A", f"{ADDON}a", "", ""], ["B", f"{ADDON}b", "", ""])
+    tree.press("A")
+    tree.press("B")
+    assert tree.rows() == ["A", "One", "Two", "B", "Also two", "Three"]
+    play(tree, at)
+    assert asked_of(tree) == queue
+
+
+@WAYS
+@pytest.mark.parametrize("at,first", [(2, 0), (4, 2)])
+def test_a_song_that_stands_twice_in_a_folder_plays_from_where_it_was_pressed(tree, play, at, first):
+    tree.disk[f"{ADDON}a"] = [folder(f"{ADDON}inner"), song(SHARED, "Two"), song(FIRST, "One"), song(SHARED, "Two")]
+    tree.show(["A", f"{ADDON}a", "", ""])
+    tree.press("A")
+    play(tree, at)
+    assert asked_of(tree) == ([SHARED, FIRST, SHARED], first, "A")
+
+
+@WAYS
+@pytest.mark.parametrize("at,source", [(2, "Evening"), (5, "Morning")])
+def test_a_folder_below_two_others_is_named_as_it_was_where_the_song_was_pressed(tree, play, at, source):
+    inner = f"{ADDON}inner"
+    tree.disk.update({f"{ADDON}a": [{**folder(inner), "label": "Evening"}], f"{ADDON}b": [{**folder(inner), "label": "Morning"}], inner: [song(SHARED, "Two")]})
+    tree.show(["A", f"{ADDON}a", "", ""], ["B", f"{ADDON}b", "", ""])
+    for name in ("A", "B", "Evening"):
+        tree.press(name)
+    assert tree.rows() == ["A", "Evening", "Two", "B", "Morning", "Two"]
+    play(tree, at)
+    assert asked_of(tree) == ([SHARED], 0, source)
+
+
+@WAYS
+def test_a_cue_sheet_that_stands_twice_plays_from_its_first_song_where_it_was_pressed(tree, play):
+    sheet, loose = f"{JAZZ}album.flac", f"{JAZZ}loose.mp3"
+    tree.disk.update({f"{ADDON}a": [song(loose), song(sheet)], f"{ADDON}b": [song(sheet), song(loose), song(sheet)]})
+    tree.library_songs = [{"file": sheet, "disc": 1, "track": track, "songid": 30 + track} for track in (2, 1)]
+    tree.true.add("Library.HasContent(music)")
+    tree.show(["A", f"{ADDON}a", "", ""], ["B", f"{ADDON}b", "", ""])
+    tree.press("A")
+    tree.press("B")
+    play(tree, 6)
+    assert asked_of(tree) == ([sheet, sheet, loose, sheet, sheet], 3, "B") and tree.queued[0][1]["song_ids"] == [31, 32, 0, 31, 32]
+
+
+def test_the_menu_of_a_song_stays_about_it_while_its_folder_is_read_again(tree):
+    tree.disk.update({f"{ADDON}a": [song(SHARED, "Two")], f"{ADDON}b": [song(SHARED, "Two")]})
+    tree.show(["A", f"{ADDON}a", "", ""], ["B", f"{ADDON}b", "", ""])
+    tree.press("A")
+    tree.press("B")
+    assert menu(tree, "55", 4)[0]
+    tree.disk[f"{ADDON}b"] = [song(FIRST, "One"), song(SHARED, "Two")]
+    tree.stamp = b"2"
+    tree.area.music_tree()
+    tree.area.play_row()
+    assert asked_of(tree) == ([FIRST, SHARED], 1, "B")
+
+
+def test_a_song_that_has_gone_from_its_folder_plays_nothing_from_another_one(tree):
+    tree.disk.update({f"{ADDON}a": [song(SHARED, "Two")], f"{ADDON}b": [song(SHARED, "Two"), song(LAST, "Three")]})
+    tree.show(["A", f"{ADDON}a", "", ""], ["B", f"{ADDON}b", "", ""])
+    tree.press("A")
+    tree.press("B")
+    assert menu(tree, "55", 4)[0]
+    tree.disk[f"{ADDON}b"] = [song(LAST, "Three")]
+    tree.stamp = b"2"
+    tree.area.music_tree()
+    tree.area.play_row()
+    assert not tree.queued
+
+
 def test_the_queue_takes_songs_without_a_number_by_their_file(tree):
     from importlib import reload
     area, queued = reload(tree.area), []

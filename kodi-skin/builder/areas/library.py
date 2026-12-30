@@ -9,7 +9,7 @@ from lexmedia.home_places import NAMES as TEXTS
 from .. import shapes
 from ..layout import CAPTIONS, CONTENT, FOCUS_ROOM, GUTTER, MINI_HEIGHT, SCREEN, growth, size
 from ..template import fill
-from .shared import ARROW, QUARTER_ICONS, Back, Button, Chip, Head, always, quarter
+from .shared import ARROW, MUSIC_REFRESHING, QUARTER_ICONS, Back, Button, Chip, Head, always, quarter
 
 COLUMNS = {1: 6, 2: 4, 3: 4, 4: 4, 5: 3}
 RAIL = 40
@@ -314,7 +314,7 @@ HEADS = {
                   buttons=(Button(516, "Dashboard", "LexMedia(music_view,tiles)", rest="$VAR[LM_MusicTint_516]", shown="$EXP[lm_music_folders]"),
                            Button(517, "SetListAll", "LexMedia(music_view,tree)", rest="$VAR[LM_MusicTint_517]", shown="$EXP[lm_music_folders]"),
                            Button(514, "Shuffle", "LexMedia(music_all)"),
-                           Button(518, "Refresh", "LexMedia(music_refresh)", busy="Library.IsScanningMusic | !String.IsEmpty(Window(home).Property(lm.music.scan.next))"),
+                           Button(518, "Refresh", "LexMedia(music_refresh)", busy=MUSIC_REFRESHING),
                            Button(515, "MoreVert", "LexMedia(music_sheet,more)"))),
     "radio": Head(group=529, default=521, below=BELOW_RADIO,
                   sets=always(Chip(521, "icon", "$LOCALIZE[31411]", "LexMedia(music_sheet,library)", "lexmedia/icons/Radio.png"),

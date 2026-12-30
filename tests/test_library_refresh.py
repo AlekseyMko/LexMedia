@@ -9,7 +9,7 @@ from types import ModuleType, SimpleNamespace
 from urllib.parse import unquote
 
 import pytest
-from builder.areas.shared import HeaderPlace
+from builder.areas.shared import CHIP_PLACES, HeaderPlace
 from builder.template import SCALE
 from fake_kodi_library import FakeKodi
 from kodi_walk import Walk
@@ -395,14 +395,15 @@ def test_the_button_of_a_library_asks_for_the_one_that_is_shown(areas, monkeypat
 
 # the button
 
-VIDEO, VIDEO_FOLDER, MUSIC, DOTS = "317", "316", "518", "752"
+HOME, VIDEO, VIDEO_FOLDER, MUSIC, DOTS = "116", "317", "316", "518", "752"
 SCANS_VIDEO, SCANS_MUSIC = "Library.IsScanningVideo", "Library.IsScanningMusic"
 FOLDER = {"Skin.String(library_tab)": "folders", "lm.folder.at": "/films/", "lm.folder.name": "Films"}
 
 
 def turning(skin_built, number, waiting, *facts, **properties):
     """Whether the button turns; it is one picture in any case, and the button takes the focus all the time."""
-    file, here = ("MyMusicNav.xml", (*MUSIC_TAB, "Window.IsActive(music)")) if number == MUSIC else ("Custom_1140_LexMediaLibrary.xml", ("Window.IsActive(1140)",))
+    file, here = {MUSIC: ("MyMusicNav.xml", (*MUSIC_TAB, "Window.IsActive(music)")),
+                  HOME: ("Home.xml", ("Window.IsActive(home)",))}.get(number, ("Custom_1140_LexMediaLibrary.xml", ("Window.IsActive(1140)",)))
     names = [f"String.Contains(Window(home).Property(lm.scan),{name})" for name in waiting.split(",") if name]
     found = set()
     for at in ("", number):
@@ -435,6 +436,14 @@ def test_the_button_turns_while_its_library_waits_or_is_scanned(skin_built, numb
 def test_the_button_of_music_turns_until_the_last_chosen_folder_is_scanned(skin_built):
     assert turning(skin_built, MUSIC, "", SCANS_MUSIC) and turning(skin_built, MUSIC, "", **{"lm.music.scan.next": "key:1"})
     assert not turning(skin_built, MUSIC, "movies", SCANS_VIDEO)
+
+
+@pytest.mark.parametrize("libraries", [{}, {f"Skin.String({CHIP_PLACES[0][1]})": "movies", f"Skin.String({CHIP_PLACES[1][1]})": "music"}])
+def test_the_button_of_home_turns_while_films_or_music_are_scanned_or_music_waits(skin_built, libraries):
+    turns = lambda *facts, **properties: turning(skin_built, HOME, "", *facts, **libraries, **properties)
+    assert turns(SCANS_VIDEO) and turns(SCANS_MUSIC) and turns(SCANS_VIDEO, SCANS_MUSIC)
+    assert turns(**{"lm.music.scan.next": "key:1"}), "between two chosen folders of music no scan runs"
+    assert not turns()
 
 
 def test_the_dots_of_a_library_lead_to_its_folders_alone(skin_built):

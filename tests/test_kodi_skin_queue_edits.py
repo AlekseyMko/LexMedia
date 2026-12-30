@@ -246,6 +246,8 @@ def scanned_music(music_area, monkeypatch, tmp_path):
     def call(method, params):
         assert held(), "a scan can be over before Kodi has told of its start"
         state.done.append((params.get("directory"), state.waits))
+        if state.starts == "OK":
+            area.scan_begun()
         return state.starts
 
     monkeypatch.setattr(area, "label", lambda name: "/my/music" if name == "Skin.String(music_root)" else "")
