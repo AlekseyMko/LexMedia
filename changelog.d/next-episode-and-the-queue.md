@@ -1,4 +1,4 @@
-- When folders are chosen for TV shows, an episode outside them is no longer offered or played as the next one.
+- When folders are chosen for TV shows, an episode outside them is no longer offered or played as the next one; a show that was started from outside them goes on as before.
 - Videos that another app adds to the queue while the next episode waits in it show in the player's menu right away, and they are never taken out.
 - Play next episode works when another app has changed the queue in the meantime.
 - Confirming a seek time, or another number of the settings, without changing it leaves Kodi's own value as it is.

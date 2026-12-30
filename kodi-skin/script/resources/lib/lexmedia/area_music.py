@@ -35,6 +35,7 @@ NEXT_SCAN = "lm.music.scan.next"  # the chosen folders and the place of the next
 SCAN_RUNS = threading.Event()  # or a clean, as Kodi tells the service; its conditions stay what they were while it draws nothing
 SCAN_ASKED = threading.Event()  # and Kodi has not told of its start
 NEXT_FOLDER = threading.Lock()
+PUT_AWAY_STEPS = 2400  # of kodi.wait_for: 60 s
 LOADS, LOADS_BEGIN_S, LOADS_STEPS = threading.Lock(), 0.5, 600  # Kodi has begun to load the open list by then, and has 15 s for it
 READING_WAITS = 100  # of three seconds each
 DATA = "special://profile/addon_data/script.lexmedia/"
@@ -2554,7 +2555,8 @@ def music_scanned():
     """Whether another scan runs or follows. The next chosen folder waits until the open list is loaded, or its scan could end within that load, see same_list."""
     home, monitor = kodi.home(), xbmc.Monitor()
     pending = home.getProperty(NEXT_SCAN)
-    kodi.wait_for(lambda: not same_list.scan_runs())  # Kodi tells of the end first, and a scan asked for before that only stops the old one
+    # Kodi tells of the end first, and a scan asked for before that only stops the old one. After a clean it swallows one until the database is compacted.
+    kodi.wait_for(lambda: not same_list.scan_runs(), PUT_AWAY_STEPS)
     load_anew()
     if monitor.abortRequested():
         return True

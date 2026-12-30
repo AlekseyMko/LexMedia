@@ -1,4 +1,4 @@
 - When another device adds an episode to a file while you are asked whether to delete it, you are asked again with all its episodes named.
 - When a file was deleted but Kodi keeps its entry, you read that the file is deleted, and the page is up to date. Before, it said the file could not be deleted.
 - When Kodi says that a film, a show or an episode has changed while Search is open, it is found by its new name. Kodi says nothing when an app changes only the name: open Search again then.
-- A playlist with a single entry now also plays when the entry is given by its place next to the playlist, or when the playlist has comments. Playlists with such entries can be edited.
+- A playlist with a single entry now also plays when the entry is given by its place next to the playlist, or when the playlist has comments. Playlists with relative entries can be edited.

@@ -1520,7 +1520,8 @@ def play(_=""):
 
 def details(kind, number):
     if kind == "set":
-        return kodi.call("VideoLibrary.GetMovieSetDetails", {"setid": number, "properties": ["title", "playcount", "art"]}).get("setdetails", {})
+        collection = set_details(number)  # Kodi's own playcount counts the films of hidden libraries too
+        return {**collection, "playcount": min((film["playcount"] for film in collection.get("movies", [])), default=0)} if collection else {}
     method = {"movie": "GetMovieDetails", "episode": "GetEpisodeDetails", "tvshow": "GetTVShowDetails", "season": "GetSeasonDetails"}.get(kind)
     if method is None:
         return {}
@@ -1662,12 +1663,12 @@ def act(entry, item, kind, ident):
             files = show_files(ident)
         start_playlist(files, False, shuffled=entry == "shuffle")
     elif kind == "set" and entry in ("play", "shuffle"):
-        files = [one["file"] for one in set_details(ident).get("movies", [])]
+        files = [one["file"] for one in item.get("movies", [])]
         start_playlist(files, False, shuffled=entry == "shuffle")
     elif entry in ("play", "beginning"):
         play_title(kind, ident, False)
     elif entry in ("watched", "unwatched"):
-        mark(kind, ident, entry == "watched")
+        mark(kind, ident, entry == "watched", item.get("movies", []))
     elif entry == "forget":
         kodi.call(*menu.forget_call(kind, ident))
         changed()
@@ -1699,14 +1700,14 @@ def turn_page(way):
         xbmc.executebuiltin(f"Page{way}(761)")
 
 
-def mark(kind, ident, seen):
+def mark(kind, ident, seen, films=()):
     if kind == "season":
         season = details("season", ident)
         for one in show_episodes({"tvshowid": season["tvshowid"], "season": season["season"], "properties": ["playcount"]}):
             if bool(one["playcount"]) != seen:
                 kodi.call(*menu.watched_call("episode", one["episodeid"], seen))
     elif kind == "set":
-        for one in set_details(ident).get("movies", []):
+        for one in films:
             if bool(one["playcount"]) != seen:
                 kodi.call(*menu.watched_call("movie", one["movieid"], seen))
     elif kind == "tvshow":
@@ -1971,16 +1972,17 @@ def delete_item(kind, ident, item, say):
     while True:
         held = titles_of(kind, path, ["title", "season", "episode"]) if kind == "episode" else [{"movieid": ident}]
         others = other_versions(ident, path) if kind == "movie" else []
-        if not held or others is None:  # Kodi did not say what else the file holds
+        numbers = sorted(one[f"{kind}id"] for one in held)
+        if not held or others is None or not asked and ident not in numbers:  # Kodi did not say what else the file holds
             playlist_notice(title, say["delete_failed"])
             return
-        if (held, others) == asked:
-            break
-        asked, numbers = (held, others), sorted(one[f"{kind}id"] for one in held)
         lines = [f"{titles.episode_code(one['season'], one['episode'], kodi.spoken())}  {one['title']}" for one in held] if numbers != [ident] else []
         heading, told = say[f"delete_{kind}_title"], [*lines, name, folder]
         if others:
             heading, told = say["delete_movie"], [say["delete_file"], name, folder, "", say["delete_others"], *names_beside(path, others)]
+        if (numbers, heading, told) == asked:
+            break
+        asked = numbers, heading, told
         if not xbmcgui.Dialog().yesno(heading, "\n".join(told), nolabel=say["cancel"], yeslabel=say[f"delete_{kind}"]):
             return
     if not file_deletion_allowed() or not xbmcvfs.delete(path):
@@ -2517,6 +2519,7 @@ DETAILS = {"movies": ("VideoLibrary.GetMovieDetails", "movieid", "moviedetails",
            "songs": ("AudioLibrary.GetSongDetails", "songid", "songdetails", ["title", "artist", "album", "thumbnail"])}
 SEARCH_KINDS = {"movie": "movies", "tvshow": "shows", "episode": "episodes"}
 TITLES_TOLD, NAMES_AT_ONCE = set(), 100  # SQLite takes a rule of no more than a thousand parts
+TITLES_BY_ONE = 200  # with more of a kind, all of it is read
 # The field of a song that Kodi compares with the text while there is no names file.
 MUSIC = {"artists": "artist", "albums": "album", "songs": "title"}
 
@@ -2558,19 +2561,24 @@ def read_told(state, selections):
         numbers = take_told(kind) if revision == (ITEMS_REVISION, state, selections) else set()
         if not numbers:
             continue
-        method, field, key, _ = DETAILS[kind]
-        answers = kodi.call_each(method, [{field: number, "properties": ["title"]} for number in numbers])
-        names = [answer[key]["title"] for answer in answers if key in answer]
-        named = [{"field": "title", "operator": "is", "value": names[start:start + NAMES_AT_ONCE]} for start in range(0, len(names), NAMES_AT_ONCE)]
-        now = {item[field]: item for rule in named for item in holding(kind, state, selections, rule) if item[field] in numbers}
-        fresh = [now.pop(item[field], None) if item[field] in numbers else item for item in items]
-        fresh = [*filter(None, fresh), *now.values()]
+        if len(numbers) > TITLES_BY_ONE:
+            fresh = holding(kind, state, selections)
+        else:
+            method, field, key, _ = DETAILS[kind]
+            answers = kodi.call_each(method, [{field: number, "properties": ["title"]} for number in numbers])
+            names = [answer[key]["title"] for answer in answers if key in answer]
+            named = [{"field": "title", "operator": "is", "value": names[start:start + NAMES_AT_ONCE]} for start in range(0, len(names), NAMES_AT_ONCE)]
+            now = {item[field]: item for rule in named for item in holding(kind, state, selections, rule) if item[field] in numbers}
+            fresh = [now.pop(item[field], None) if item[field] in numbers else item for item in items]
+            fresh = [*filter(None, fresh), *now.values()]
         if fresh == items:
             continue
         SEARCH_INDEX[kind] = revision, fresh
         if kind == "shows" and places_of(fresh) != places_of(items):
             SEARCH_INDEX.pop("episodes", None)  # they come and go with their show
-        if not xbmc.getCondVisibility(ON_A_RESULT):
+        if xbmc.getCondVisibility(ON_A_RESULT):
+            put("q.renamed", "1")  # the rows stay until the field or a chip has the focus
+        else:
             SEARCH_CACHE = None, b"", {}
 
 
@@ -2847,7 +2855,8 @@ def show_results(raw, reuse=False):
     query = raw.strip()
     key = search_key(query)
     read_told(*key[1:3])
-    if reuse and SEARCH_CACHE[0] == key:
+    on_a_result = xbmc.getCondVisibility(ON_A_RESULT)
+    if reuse and SEARCH_CACHE[0] == key and (on_a_result or not place("q.renamed")):
         _, names, found = SEARCH_CACHE
     else:
         names = usable_names(key)
@@ -2877,6 +2886,8 @@ def show_results(raw, reuse=False):
             put("q.stale", "1")  # the text may be the old one again, and so are the rows on screen
         return False
     SEARCH_CACHE = key, names, found
+    if not on_a_result:
+        put("q.renamed", "")
     put("q.only", only)
     put("q.kinds", " ".join(present))
     put("q.many", "1" if len(present) > 1 else "")

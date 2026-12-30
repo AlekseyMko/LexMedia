@@ -104,6 +104,28 @@ def test_nothing_is_deleted_when_kodi_does_not_say_what_the_file_holds(area):
     assert not removed(area)
 
 
+def test_nothing_is_asked_when_the_file_no_longer_holds_the_pressed_episode(area):
+    library(area, TWO[1:])
+    area.delete_item("episode", 1, TWO[0], area.menu.texts("en"))
+    area.xbmcgui.Dialog().yesno.assert_not_called()
+    area.xbmcvfs.delete.assert_not_called()
+    area.playlist_notice.assert_called_once_with("First", area.menu.texts("en")["delete_failed"])
+
+
+@pytest.mark.parametrize("held, asked", [(TWO[:1], 1), (TWO, 2)], ids=["its title is not in the question", "its title is in the question"])
+def test_the_question_comes_again_only_when_what_it_names_has_changed(area, held, asked):
+    now = [dict(one) for one in held]
+    library(area, now)
+
+    def answer(*_, **__):
+        now[0] = {**now[0], "title": "Renamed"}
+        return True
+    area.xbmcgui.Dialog().yesno.side_effect = answer
+    area.delete_item("episode", 1, TWO[0], area.menu.texts("en"))
+    assert len(questions(area)) == asked
+    area.xbmcvfs.delete.assert_called_once_with(FILE)
+
+
 @pytest.mark.parametrize("sure", [True, False])
 @pytest.mark.parametrize("before, after, named", [
     (TWO[:1], TWO, ["First", "Second"]),

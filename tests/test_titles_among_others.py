@@ -84,10 +84,10 @@ def test_a_collection_shows_plays_and_marks_what_can_be_seen(page, monkeypatch):
     monkeypatch.setattr(module.menu, "watched_call", lambda kind, ident, seen: marked.append(ident) or ("VideoLibrary.GetMovies", {}))
     module.play()
     module.shuffle("page")
-    module.act("play", {}, "set", 7)
-    module.act("shuffle", {}, "set", 7)
+    module.act("play", module.details("set", 7), "set", 7)
+    module.act("shuffle", module.details("set", 7), "set", 7)
     assert played == [["/films/1.mkv", "/films/3.mkv"]] * 4
-    module.mark("set", 7, True)
+    module.menu_pick("set", "7", "watched")
     assert marked == [1, 3]
 
 
@@ -153,3 +153,21 @@ def test_without_a_visible_library_of_films_no_film_is_asked_for(page):
     assert page.ids("titles") == [] and page.ids("shows") == [1] and page.questions() == ["VideoLibrary.GetTVShows"]
     describe(module, "movie", 1)
     assert page.props["p.file"] == "/films/1.mkv" and not page.props["p.similar"] and not page.props["p.set"] and page.questions()[1:] == ["VideoLibrary.GetMovieDetails"]
+
+
+@pytest.mark.parametrize("state, watched", [(PRIVATE, 1), (None, 0)])
+def test_a_collection_is_watched_when_all_of_it_that_can_be_seen_is(page, monkeypatch, state, watched):
+    """Else the menu of a collection with a hidden film offers to mark it for ever. One question for the films, whatever is done with them."""
+    films = [{**one, "playcount": int(one["movieid"] != 2)} for one in FILMS]
+    module = page.opened(films, state=state)
+    assert module.details("set", 7)["playcount"] == watched
+    marked = []
+    monkeypatch.setattr(module, "changed", lambda: None)
+    monkeypatch.setattr(module, "playlist_notice", lambda *_: None)
+    monkeypatch.setattr(module, "start_playlist", lambda *_, **__: None)
+    monkeypatch.setattr(module.menu, "watched_call", lambda kind, ident, seen: marked.append(ident) or ("VideoLibrary.GetMovies", {}))
+    for entry in ("unwatched", "play", "shuffle"):
+        page.library.asked.clear()
+        module.menu_pick("set", "7", entry)
+        assert page.questions().count("VideoLibrary.GetMovieSetDetails") == 1, entry
+    assert marked == [1, 3], "each of them that can be seen and was watched"
