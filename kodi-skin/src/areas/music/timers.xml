@@ -6,9 +6,9 @@
 		<pending>start</pending>
 		<stop>!Window.IsActive(music) | String.StartsWith(Container.FolderPath,plugin://script.lexmedia/albums) | String.IsEqual(Container.FolderPath,Window(home).Property(lm.page.path))</stop>
 		<onstart>SetProperty(lm.page.asked,$ESCINFO[Container.FolderPath],home)</onstart>
-		<onstart condition="String.IsEqual(Container.FolderPath,plugin://script.lexmedia/tagtracks?group=tracks)">SetFocus(512)</onstart>
-		<onstart condition="!$EXP[lm_songs_empty] + ![!String.StartsWith(Container.FolderPath,plugin://) + Container.HasFolders] + !String.IsEqual(Container.FolderPath,plugin://script.lexmedia/tagtracks?group=tracks) + ![[!String.IsEmpty(Window(home).Property(lm.station.open)) + String.IsEqual(Window(home).Property(lm.station.open),Container.FolderPath)] | String.StartsWith(Container.FolderPath,plugin://script.lexmedia/station)]">SetFocus(601)</onstart>
-		<onstart condition="[!String.IsEmpty(Window(home).Property(lm.station.open)) + String.IsEqual(Window(home).Property(lm.station.open),Container.FolderPath)] | String.StartsWith(Container.FolderPath,plugin://script.lexmedia/station)">SetFocus(604)</onstart>
+		<onstart condition="![$EXP[lm_menu_walks]] + [String.IsEqual(Container.FolderPath,plugin://script.lexmedia/tagtracks?group=tracks)]">SetFocus(512)</onstart>
+		<onstart condition="![$EXP[lm_menu_walks]] + [!$EXP[lm_songs_empty] + ![!String.StartsWith(Container.FolderPath,plugin://) + Container.HasFolders] + !String.IsEqual(Container.FolderPath,plugin://script.lexmedia/tagtracks?group=tracks) + ![[!String.IsEmpty(Window(home).Property(lm.station.open)) + String.IsEqual(Window(home).Property(lm.station.open),Container.FolderPath)] | String.StartsWith(Container.FolderPath,plugin://script.lexmedia/station)]]">SetFocus(601)</onstart>
+		<onstart condition="![$EXP[lm_menu_walks]] + [[!String.IsEmpty(Window(home).Property(lm.station.open)) + String.IsEqual(Window(home).Property(lm.station.open),Container.FolderPath)] | String.StartsWith(Container.FolderPath,plugin://script.lexmedia/station)]">SetFocus(604)</onstart>
 		<onstart>LexMedia(music_page)</onstart>
 	</timer>
 	<timer>
@@ -17,9 +17,9 @@
 		<start>Window.IsActive(music) + String.StartsWith(Container.FolderPath,plugin://script.lexmedia/albums)</start>
 		<pending>Window.IsActive(music) + String.StartsWith(Container.FolderPath,plugin://script.lexmedia/albums) + [String.IsEmpty(Window(home).Property(lm.albums.seen)) | !String.IsEmpty(Window(home).Property(lm.page.path))]</pending>
 		<stop>!Window.IsActive(music) | !String.StartsWith(Container.FolderPath,plugin://script.lexmedia/albums)</stop>
-		<onstart condition="$EXP[lm_albums_root] + [String.IsEmpty(Window(home).Property(lm.albums.seen)) | String.IsEqual(Window(home).Property(lm.page.path),plugin://script.lexmedia/tagtracks?group=tracks)]">SetFocus(512)</onstart>
-		<onstart condition="[!$EXP[lm_albums_root] + !ControlGroup(8100).HasFocus] | [$EXP[lm_back_from_page] + !$EXP[lm_music_tree]]">SetFocus(50)</onstart>
-		<onstart condition="$EXP[lm_music_tree] + $EXP[lm_back_from_page]">SetFocus($VAR[LM_MusicBelow])</onstart>
+		<onstart condition="![$EXP[lm_menu_walks]] + [$EXP[lm_albums_root] + [String.IsEmpty(Window(home).Property(lm.albums.seen)) | String.IsEqual(Window(home).Property(lm.page.path),plugin://script.lexmedia/tagtracks?group=tracks)]]">SetFocus(512)</onstart>
+		<onstart condition="![$EXP[lm_menu_walks]] + [[!$EXP[lm_albums_root] + !ControlGroup(8100).HasFocus] | [$EXP[lm_back_from_page] + !$EXP[lm_music_tree]]]">SetFocus(50)</onstart>
+		<onstart condition="![$EXP[lm_menu_walks]] + [$EXP[lm_music_tree] + $EXP[lm_back_from_page]]">SetFocus($VAR[LM_MusicBelow])</onstart>
 		<onstart>SetProperty(lm.albums.seen,1,home)</onstart>
 		<onstart>ClearProperty(lm.music.files,home)</onstart>
 		<onstart>ClearProperty(lm.page.path,home)</onstart>

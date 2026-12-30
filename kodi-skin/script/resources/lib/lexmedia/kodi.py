@@ -133,6 +133,20 @@ def run(command, steps=WAIT_STEPS):
     return done
 
 
+def menu_walks(besides="true"):
+    """Whether a key walks through the side menu in the look that opens a section by itself. What a page does for its first focus leaves it there. besides: what has
+    to hold in the same moment."""
+    return xbmc.getCondVisibility(f"{besides} + String.IsEqual(Skin.String(menu_look),itself) + String.IsEqual(Window(home).Property(lm.menu),open) + String.IsEmpty(Window(home).Property(lm.menu.left))")
+
+
+def open_window(command):
+    """ActivateWindow for a section. One that the side menu opens in the look "opens by itself" takes the place of the one before: nothing piles up on the way through
+    the menu, and Back leads to Home, or to the library when the walk began on a page that had been opened there."""
+    if home().getProperty("lm.menu.stays") and not xbmc.getCondVisibility("Window.IsActive(home)"):
+        command = command.replace("ActivateWindow(", "ReplaceWindow(", 1)
+    xbmc.executebuiltin(command)
+
+
 def close_dialog(window, at_once=False):
     """One that fades out counts as closed already."""
     xbmc.executebuiltin(f"Dialog.Close({window}{',true' if at_once else ''})")

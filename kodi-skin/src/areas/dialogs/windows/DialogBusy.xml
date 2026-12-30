@@ -1,16 +1,37 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <window>
+	<defaultcontrol always="true">0</defaultcontrol>
+	<onload condition="$EXP[lm_menu_walks]">SetFocus(9900)</onload>
 	<animation effect="fade" start="0" end="100" time="200">WindowOpen</animation>
-	<animation effect="fade" start="100" end="0" time="150">WindowClose</animation>
+	<animation effect="fade" start="100" end="0" time="150" condition="![$EXP[lm_menu_walks]]">WindowClose</animation>
 	<depth>DepthMax</depth>
 	<controls>
+		<repeat id,back="((9900, 9901), (9901, 9900))">
+		<control type="button" id="[[id]]">
+			<description>Kodi gives the keys to this dialog while a window reads its list, and they would be lost. In the look of the side menu that opens a section by itself they go on to that window, which has them as soon as it has read. It gives them to nobody while the dialog fades out, so then it does not. Back would end the reading halfway, which Kodi 21.3 does not always survive, unless it leads to another control: 9901 does the same as 9900, and the helper keeps Back until the list is there, for ten seconds; in a longer reading Back is lost. Kodi must not begin there the next time, so the default control is none, always.</description>
+			<left>{{-1300}}</left>
+			<width>1</width>
+			<height>1</height>
+			<texturefocus/>
+			<texturenofocus/>
+			<label/>
+			<repeat f="(1,) if id == 9901 else ()">
+			<onfocus>LexMedia(menu_back)</onfocus>
+			</repeat>
+			<repeat tag,action="(('onup','Up'),('ondown','Down'),('onright','Right'),('onclick','Right'))">
+			<[[tag]]>Action([[action]],$VAR[LM_MenuWindow])</[[tag]]>
+			</repeat>
+			<onleft>noop</onleft>
+			<onback>[[back]]</onback>
+		</control>
+		</repeat>
 		<control type="group">
 			<visible>!Window.IsActive(startup) + !Player.Caching</visible>
 			<control type="image">
 				<width>{{1280}}</width>
 				<height>{{720}}</height>
 				<texture colordiffuse="99000000">lexmedia/white.png</texture>
-				<visible>!Window.IsVisible(fullscreenvideo) + !Window.IsVisible(FullscreenGame)</visible>
+				<visible>!Window.IsVisible(fullscreenvideo) + !Window.IsVisible(FullscreenGame) + ![$EXP[lm_menu_walks]]</visible>
 			</control>
 			<control type="image">
 				<left>{{604}}</left>
@@ -18,7 +39,8 @@
 				<width>{{72}}</width>
 				<height>{{72}}</height>
 				<texture colordiffuse="FFFFFFFF">lexmedia/spinner.png</texture>
-				<animation effect="fade" start="0" end="100" delay="400" time="150">WindowOpen</animation>
+				<animation effect="fade" start="0" end="100" delay="400" time="150" condition="![$EXP[lm_menu_walks]]">WindowOpen</animation>
+				<animation effect="fade" start="0" end="100" delay="2000" time="150" condition="$EXP[lm_menu_walks]">WindowOpen</animation>
 				<animation effect="rotate" start="0" end="-360" center="auto" time="1100" loop="true" condition="true">Conditional</animation>
 			</control>
 		</control>

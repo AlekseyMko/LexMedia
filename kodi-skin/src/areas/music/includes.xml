@@ -575,6 +575,21 @@
 	<repeat d="1..5">
 	<set name="w" value="size('square',d)[0]"/><set name="h" value="size('square',d)[1]"/>
 	<set name="step" value="h+10+56+16"/><set name="rows" value="rows_seen(52, step)"/>
+	<include name="LM_MusicGridComes_[[d]]">
+		<description>Empty covers in the places of the grid while its list is read, when the side menu has opened Music by itself: the page before gives way to them and not to a dark screen.</description>
+		<control type="group">
+			<visible>!Integer.IsGreater(Container(50).NumItems,0) + [$EXP[lm_menu_stays] | [$EXP[lm_menu_walks] + Window.IsVisible(busydialog)]] + $EXP[lm_albums] + ![$EXP[lm_music_plist]] + ![$EXP[lm_music_tree]]</visible>
+			<repeat row,column="[(row, column) for row in range(rows) for column in range(int((1280 - 72) // (w + 16)))]">
+			<control type="image">
+				<left>{{72 + 16 + column * (w + 16)}}</left>
+				<top>{{52 + 16 + row * step}}</top>
+				<width>{{w}}</width>
+				<height>{{h}}</height>
+				<texture border="{{12}}" colordiffuse="lm_surfaceHigh">lexmedia/xml/box12.png</texture>
+			</control>
+			</repeat>
+		</control>
+	</include>
 	<include name="LM_MusicGrid_[[d]]">
 		<description>The grid of albums and of stations: the cards of the shelves, two lines of title at density 1 and 2. Its last row stands below the edge of the screen until the focus is there, as in the libraries of films.</description>
 		<param name="line">$INFO[ListItem.Property(subtitle)]</param>

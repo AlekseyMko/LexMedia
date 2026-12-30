@@ -138,7 +138,7 @@ def test_a_folder_left_by_the_arrow_opens_on_its_list_the_next_time(skin_built, 
 
 def test_the_list_of_files_keeps_its_row_when_the_window_comes_back(skin_built):
     walk = files(skin_built, VIDEO).point(LIST[VIDEO])
-    assert walk.due([(action.get("condition"), action.text) for action in walk.root.findall("onload")]) == ["SetFocus(50)"], "no row is named, so Kodi keeps the one of the film"
+    assert walk.due([(action.get("condition"), action.text) for action in walk.root.findall("onload") if action.text.startswith("SetFocus")]) == ["SetFocus(50)"], "no row is named, so Kodi keeps the one of the film"
 
 
 def test_the_bar_keeps_the_focus_when_files_come_back(skin_built):

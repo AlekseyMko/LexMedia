@@ -207,8 +207,8 @@ class Walk:
         return self
 
     def focus(self, number):
-        """Kodi leaves the focus where it is when a control cannot have it. What a control does as it gets the focus is decided while the one before still counts,
-        and done once the focus has moved."""
+        """Kodi leaves the focus where it is when a control cannot have it. What a control does as it gets the focus is decided while none has it,
+        and done once it has it."""
         one = self.one(number)
         if one is None:
             return
@@ -216,10 +216,12 @@ class Walk:
             inside = [child for child in one.iter("control") if child is not one and self.can_focus(child)]
             default = one.find("defaultcontrol")
             wanted = [default.text] if default is not None and default.get("always") == "true" else [self.last.get(str(number)), default.text if default is not None else None]
-            found = next((child for name in wanted if name for child in inside if child.get("id") == name), inside[0] if inside else None)
+            groups = [child for child in one.iter("control") if child is not one and child.get("type") in ("group", "grouplist") and self.shown(child) and any(other in inside for other in child.iter("control"))]
+            found = next((child for name in wanted if name for child in (*inside, *groups) if child.get("id") == name), inside[0] if inside else None)
             if found is not None:
                 self.focus(found.get("id"))
         elif self.takes_focus(one):
+            self.at = ""  # the control before has lost it already, and this one does not have it yet
             texts = self.due(self.on_focus(one))
             self.at = str(number)
             for group in self.groups(self.at):

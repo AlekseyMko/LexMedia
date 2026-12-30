@@ -134,7 +134,7 @@ def section_arrows(at, left, top):
 # The list "Side menu" of the same sheet: its first row and the arrows of that, and the row "Look" below it. The helper writes the rows, see library_list.tell.
 # The level "Look": its head, its values as (control, text, what the string of the skin says), and what the focus passes on the way back from there.
 ENTRIES, ENTRY, ENTRY_UP, ENTRY_DOWN = libraries.ENTRIES, 1001, 1021, 1041
-LOOK, LOOK_HEAD, LOOKS, LOOK_LEFT = ENTRY + ENTRIES, 1060, ((1061, 31947, ""), (1062, 31948, "icons")), 1063
+LOOK, LOOK_HEAD, LOOKS, LOOK_LEFT = ENTRY + ENTRIES, 1060, ((1061, 31947, ""), (1062, 31948, "icons"), (1063, 31969, "itself")), 1064
 
 
 def entry_arrows(at, left, top):
