@@ -180,8 +180,9 @@ def menu_enter(at):
 
 
 def menu_back(to_home=""):
-    """Back while the window behind reads its list, or before that window had come."""
-    wait_out_a_list()
+    """Back while the window behind reads its list, or before that window had come. For the length of a picture Kodi still says that its dialog is not there."""
+    kodi.wait_for(busy, MENU_COMES)
+    kodi.wait_for(lambda: not busy(), MENU_WAITS)
     xbmc.executebuiltin("ActivateWindow(Home)" if to_home else "Action(Back)")
 
 
@@ -195,8 +196,12 @@ def menu_has_keys():
 
 def wait_out_a_list():
     """While a window reads its list, a dialog has the keys."""
-    if not kodi.wait_for(menu_has_keys, MENU_COMES) and xbmc.getCondVisibility("Window.IsVisible(busydialog)"):
-        kodi.wait_for(lambda: not xbmc.getCondVisibility("Window.IsVisible(busydialog)"), MENU_WAITS)
+    if not kodi.wait_for(menu_has_keys, MENU_COMES) and busy():
+        kodi.wait_for(lambda: not busy(), MENU_WAITS)
+
+
+def busy():
+    return xbmc.getCondVisibility("Window.IsVisible(busydialog)")
 
 
 def entry_at(control):

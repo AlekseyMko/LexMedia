@@ -333,11 +333,11 @@ def test_what_waits_for_ok_and_a_page_that_asks_open_nothing(helper, at, dialog)
 
 
 def test_back_waits_until_the_list_has_been_read(helper, monkeypatch):
-    helper.dialog, waited = True, []
-    helper.holds.add("Window.IsVisible(busydialog)")
-    monkeypatch.setattr(helper.shared.kodi, "wait_for", lambda ready, *_: waited.append(helper.opened[:]) or ready())
+    seen = iter([False, False, True, True, True, False])  # Kodi says of its dialog that it is there a picture late
+    monkeypatch.setattr(helper.shared, "busy", lambda: next(seen, False))
+    monkeypatch.setattr(helper.shared.kodi, "wait_for", lambda ready, *_: any(ready() for _ in range(9)))
     helper.shared.menu_back()
-    assert waited == [[], []] and helper.opened == ["Action(Back)"]
+    assert next(seen, "gone") == "gone" and helper.opened == ["Action(Back)"]
     helper.shared.menu_back("home")
     assert helper.opened[1:] == ["ActivateWindow(Home)"]
 
