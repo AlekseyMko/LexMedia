@@ -5,7 +5,7 @@ import json
 import re
 import string
 
-from lexmedia.category_paths import file_folder, first_file
+from lexmedia.category_paths import file_folder, file_name, first_file
 
 NOCASE = str.maketrans(string.ascii_uppercase, string.ascii_lowercase)
 JOINED = {"artist", "artistid"}
@@ -105,6 +105,10 @@ class FakeKodi:
             return rule["operator"] == "is" and values == [self.role] and any(item["artistid"] in song.get("artistid", []) for song in self.songs)
         if field == "path" and kind in ("movies", "tvshows", "episodes", "musicvideos"):
             texts = [file_folder(first_file(item["file"]))]
+        elif field == "filename" and kind == "movies":
+            texts = [file_name(item["file"])]
+        elif field == "actor":
+            texts = [one["name"] for one in item.get("cast", [])]
         elif field in ("path", "filename"):
             songs = [item] if kind == "songs" else self.songs_of(f"{kind[:-1]}id", item[f"{kind[:-1]}id"])
             if kind == "artists":
@@ -163,6 +167,9 @@ class FakeKodi:
             return {"channels": [self.answered(item, params, "channels") for item in self.stations]}
         if method == "VideoLibrary.GetInProgressTVShows":
             return {"tvshows": [self.answered(show, params, "tvshows") for show in self.video["TVShow"] if self.is_begun(show)]}
+        if method == "VideoLibrary.GetMovieSetDetails":
+            films = [one for one in self.video["Movie"] if one.get("setid") == params["setid"]]
+            return {"setdetails": {"setid": params["setid"], "title": films[0]["set"], "movies": [self.answered(one, params.get("movies", {}), "movies") for one in films]}} if films else {}
         if method == "VideoLibrary.GetSeasons":
             episodes = self.listed("episodes", self.video["Episode"], {"tvshowid": params["tvshowid"], "properties": ["season", "playcount"]})["episodes"]
             return {"seasons": [{"seasonid": params["tvshowid"] * 100 + season, "season": season, "title": "", "episode": len(of_season), "watchedepisodes": sum(map(bool, of_season))}

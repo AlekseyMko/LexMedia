@@ -11,6 +11,11 @@ def tagged(folders):
     return category_paths.group("and", [{"field": "tag", "operator": "is", "value": TAG}, *category_paths.excluded(category_paths.roots(folders.get("movies", [])))])
 
 
+def are_away(said, folders):
+    """Hidden ones by the tag beside folders chosen for Movies, which kept their films with the tag. An own library would take those along, and the others are in none without it."""
+    return said.get(HIDES) == "true" and bool(folders.get("movies")) and not folders.get(OLD)
+
+
 def with_library(state, said, folders, name):
     """In front of Movies, where it stood in every order."""
     chosen, at = folders.get(OLD), state["order"].index("movies")

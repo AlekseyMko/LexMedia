@@ -78,10 +78,10 @@ def fragment(chosen):
     return "".join(quote("," + json.dumps(rule, ensure_ascii=False, separators=(",", ":")), safe="") for rule in rules(chosen))
 
 
-def address(kind, rules, how="and"):
+def address(kind, rules, how="and", within="titles"):
     """Kodi's own list of what the rules let through."""
-    wanted = json.dumps({"rules": {how: rules}, "type": kind}, ensure_ascii=False, separators=(",", ":"))
-    return f"videodb://{kind}/titles/?xsp={quote(wanted, safe='')}"
+    wanted = json.dumps({"rules": category_paths.xsp_rule({how: rules}), "type": kind}, ensure_ascii=False, separators=(",", ":"))
+    return f"videodb://{kind}/{within}/?xsp={quote(wanted, safe='')}"
 
 
 def exactly(kind, field, wanted, everything):
@@ -103,10 +103,6 @@ def set_rest(name, title):
     return [{"field": "set", "operator": "is", "value": [name]}, {"field": "title", "operator": "isnot", "value": [title]}]
 
 
-def person_address(name):
-    return address("movies", [{"field": field, "operator": "is", "value": [name]} for field in ("actor", "director")], "or")
-
-
 def count(chosen):
     return sum(wanted(name, value) for name, value in chosen.items())
 
@@ -121,14 +117,14 @@ def stepped(chosen, name, step):
     return {**chosen, name: WATCHED[(at + step) % len(WATCHED)]}
 
 
-def question(library, properties, state, folders, chosen=None):
-    """(method, parameters, key of the answer) for everything a library holds. state and folders: as in `libraries`."""
+def question(library, properties, state, folders, chosen=None, also=()):
+    """(method, parameters, key of the answer) for everything a library holds. state and folders: as in `libraries`; also: rules besides the chosen filters."""
     method, key = METHODS[libraries.kind(library, state)]
     asked = {"properties": properties}
     held = libraries.rules(library, state, folders)
     if held:
         asked["filter"] = held
-    selected = rules(chosen or {})
+    selected = [*rules(chosen or {}), *also]
     if selected:
         if held:
             selected.insert(0, held)
@@ -136,23 +132,24 @@ def question(library, properties, state, folders, chosen=None):
     return method, asked, key
 
 
-def items(call, library, properties, state, folders, chosen=None):
+def items(call, library, properties, state, folders, chosen=None, also=()):
     """Nothing for a library that is gone."""
     if not libraries.kind(library, state):
         return []
-    method, asked, key = question(library, properties, state, folders, chosen)
+    method, asked, key = question(library, properties, state, folders, chosen, also)
     return call(method, asked).get(key, [])
 
 
-def placed(call, kind, properties, state, folders):
-    """The titles in the visible libraries of a kind, each with the first one that holds it."""
+def placed(call, kind, properties, state, folders, *also):
+    """The titles in the visible libraries of a kind that keep to the rules of `also`, each with the first library that holds it."""
     names = libraries.visible_of(kind, state)
     if len(names) < 2:
-        return [{**item, "lexmedia_library": name} for name in names for item in items(call, name, properties, state, folders)]
+        return [{**item, "lexmedia_library": name} for name in names for item in items(call, name, properties, state, folders, also=also)]
     (method, key), places = METHODS[kind], {}
-    everything, number = call(method, {"properties": properties}).get(key, []), f"{key[:-1]}id"
+    asked = {"properties": properties, **({"filter": category_paths.group("and", also)} if also else {})}
+    everything, number = call(method, asked).get(key, []), f"{key[:-1]}id"
     for name in names:
-        for item in items(call, name, [], state, folders):
+        for item in items(call, name, [], state, folders, also=also):
             places.setdefault(item[number], name)
     return [{**item, "lexmedia_library": places[item[number]]} for item in everything if item[number] in places]
 
@@ -166,17 +163,24 @@ def together(call, names, asked, state, folders, *also):
     return call(method, {**asked, **({"filter": rule} if rule else {})})
 
 
-def show_ids(call, names, state, folders):
-    """The shows of these libraries, None for all there are."""
+def ids(call, kind, names, state, folders, *also):
+    """The titles of these libraries, which are all of this kind, None for all there are. also: as in `together`."""
     if libraries.any_of(names, state, folders) == {}:
         return None
-    return {item["tvshowid"] for item in together(call, names, {"properties": []}, state, folders).get("tvshows", [])}
+    _, key = METHODS[kind]
+    return {item[f"{key[:-1]}id"] for item in together(call, names, {"properties": []}, state, folders, *also).get(key, [])}
 
 
 def cut(call, state, folders):
     """(the folders chosen for Shows, the shows they do not cut down): a show has only its episodes in these folders, but one in an own library has them all."""
     roots, own = category_paths.roots(folders.get("shows", [])), [name for name in libraries.of_kind("shows", state) if name in state["own"]]
-    return roots, show_ids(call, own, state, folders) if roots and own else set()
+    return roots, ids(call, "shows", own, state, folders) if roots and own else set()
+
+
+def on_page(episode, cut):
+    """Whether the page of its show has this episode. cut: see there."""
+    roots, whole = cut
+    return not roots or bool(whole and episode["tvshowid"] in whole) or any(category_paths.contains(root, episode["file"]) for root in roots)
 
 
 def scoped_episodes(call, asked, cut, shows=None):
@@ -189,14 +193,12 @@ def scoped_episodes(call, asked, cut, shows=None):
     found = call("VideoLibrary.GetEpisodes", asked).get("episodes", [])
     if shows is not None:
         found = [item for item in found if item["tvshowid"] in shows]
-    if roots:
-        found = [item for item in found if whole and item["tvshowid"] in whole or any(category_paths.contains(root, item["file"]) for root in roots)]
-    return found
+    return [item for item in found if on_page(item, cut)]
 
 
 def episodes(call, library, properties, state, folders):
     """All of a library of shows."""
-    return scoped_episodes(call, {"properties": properties}, cut(call, state, folders), show_ids(call, [library], state, folders))
+    return scoped_episodes(call, {"properties": properties}, cut(call, state, folders), ids(call, "shows", [library], state, folders))
 
 
 def rating(text):

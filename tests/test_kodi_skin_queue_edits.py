@@ -246,6 +246,8 @@ def scanned_music(music_area, monkeypatch, tmp_path):
     def call(method, params):
         assert held(), "a scan can be over before Kodi has told of its start"
         state.done.append((params.get("directory"), state.waits))
+        if state.starts == "OK":
+            area.scan_begun()
         return state.starts
 
     monkeypatch.setattr(area, "label", lambda name: "/my/music" if name == "Skin.String(music_root)" else "")
@@ -1174,6 +1176,14 @@ def test_the_menu_of_a_row_opens_from_the_row_and_its_buttons(crossed, monkeypat
     monkeypatch.setattr(area, "say", lambda: {})
     area.open_menu("queue")
     assert sheets == ["sheet"] and player.getProperty("lm.menu.button") == button
+
+
+def test_the_next_folder_waits_for_a_database_that_is_still_compacted(scanned_music):
+    """Kodi tells of the end of a clean first and swallows a scan until it has compacted the database."""
+    scanned_music.roots = ("/first/", "/second/")
+    scanned_music.area.refresh()
+    scanned_music.steps = [{SCANS}] * 1600 + [set()]
+    assert scanned_music.scan_ends() and scanned_music.done[-1][0] == "/second/" and scanned_music.done[-1][1] >= 1600, "40 s"
 
 
 def test_the_labels_of_many_rows_are_named_for_some_rows_at_a_time_before_they_are_asked(music_area, monkeypatch):  # see kodi.name_labels

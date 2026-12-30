@@ -1,5 +1,9 @@
 """Kodi's playlists: which files are shown, the lines of an .m3u, and the rows of a playlist's page."""
+import ntpath
+import posixpath
+
 from . import languages, music, titles
+from .category_paths import separator
 from .text import readable
 from .translations import HELPER
 
@@ -17,9 +21,33 @@ def listed(names):
     return sorted(found, key=lambda one: one["name"].casefold())
 
 
+def lines(text):
+    return text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+
+
+def lone(text):
+    """(name, line) of a playlist with one entry, None for any other. Kodi passes over every comment and over directives that it does not know."""
+    name, found = "", []
+    for line in map(str.strip, lines(text)):
+        if line.startswith("#EXTINF:"):
+            name = line.partition(",")[2]
+        elif line and not line.startswith("#"):
+            found.append((name, line))
+    return found[0] if len(found) == 1 else None
+
+
+def whole(folder, line):
+    """The address a line stands for, as Kodi's CUtil::GetQualifiedFilename finds it: a relative one is a place beside the playlist, with the slashes of its folder."""
+    if "://" in line or line[1:2] == ":" or line.startswith("\\\\"):
+        return line
+    if separator(folder) == "\\":
+        return ntpath.normpath(f"{folder}\\{line}")
+    return line if line.startswith("/") else posixpath.normpath(f"{folder}/{line}".replace("\\", "/"))
+
+
 def editable_entries(text):
     entries, pending, header = [], "", False
-    for line in text.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
+    for line in lines(text):
         if not line.strip():
             continue
         if line == "#EXTM3U" and not (header or pending or entries):

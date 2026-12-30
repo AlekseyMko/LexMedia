@@ -155,7 +155,6 @@ def test_video_shuffle_activates_kodis_shuffle_mode_on_every_entry_point(area, r
     monkeypatch.setattr(area, "show_files", lambda *args: files.copy())
     monkeypatch.setattr(area, "season_files", lambda *args: files.copy())
     monkeypatch.setattr(area, "page_files", lambda: [{"file": file} for file in files])
-    monkeypatch.setattr(area, "set_details", lambda ident: {"movies": [{"file": file} for file in files]})
     if entry == "detail":
         area.shuffle("page")
     elif entry == "playlist":
@@ -167,7 +166,7 @@ def test_video_shuffle_activates_kodis_shuffle_mode_on_every_entry_point(area, r
         monkeypatch.setattr(area.xbmcgui, "Dialog", lambda: SimpleNamespace(contextmenu=lambda _: 1), raising=False)
         area.tree_menu()
     else:
-        area.act("shuffle", {}, entry, 42)
+        area.act("shuffle", {"movies": [{"file": file} for file in files]} if entry == "set" else {}, entry, 42)
     assert opened(rpc)["options"]["shuffled"] is True
     assert sorted(files_added(rpc)) == sorted(files)
 

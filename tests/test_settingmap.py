@@ -31,7 +31,11 @@ USUAL_STEPS = "-600,-300,-180,-60,-30,-10,10,30,60,180,300,600"
     ("large", "45", "-10,10", "-45,-10,10,45"),
     ("small", "15", "-60,60", "-60,-15,15,60"),  # the one step was the long jump too, and that stays
     ("large", "10", "-20,-7,30,60", "-20,-7,30,60"),  # no longer than the short one that is shown
-    ("small", "15", "-20,-7,30,60", "-20,-15,15,60")])  # somebody goes back in other steps than forward
+    ("small", "15", "-20,-7,30,60", "-20,-15,15,60"),  # somebody goes back in other steps than forward
+    ("small", "10", "-60,-20,-5,10,30,60", "-60,-20,-5,10,30,60"),  # what is shown already
+    ("large", "30", "-60,-20,-5,10,30,60", "-60,-20,-5,10,30,60"),
+    ("small", "7", "-20,-7", "-20,-7"),
+    ("small", "12", "-60,-20,-5,10,30,60", "-60,-20,-12,12,30,60")])
 def test_a_jump_changes_its_own_step_and_keeps_the_others(size, given, before, after):
     """Kodi takes the next step with every further press, and its own page of settings offers all of them."""
     assert settingmap.writes(entry(f"seek_time_{size}"), given, {"videoplayer.seeksteps": before}) == {"videoplayer.seeksteps": after}
@@ -40,6 +44,13 @@ def test_a_jump_changes_its_own_step_and_keeps_the_others(size, given, before, a
 @pytest.mark.parametrize("steps, small, large", [(USUAL_STEPS, "10", "30"), ("-60,60", "60", "60"), ("-20,-7,30,60", "30", "60"), ("-20,-7", "7", "20"), ("", "", "")])
 def test_the_jumps_are_the_first_two_steps_forward(steps, small, large):
     assert [settingmap.to_original(entry(f"seek_time_{size}"), steps) for size in ("small", "large")] == [small, large]
+
+
+@pytest.mark.parametrize("name, held", [("display_switch_delay", "4"), ("display_switch_delay", "25"), ("subtitle_position", "4.7"), ("subtitle_border_size", "27"), ("subtitle_font_size", "42")])
+def test_a_number_confirmed_as_it_is_shown_changes_nothing(name, held):
+    """Kodi keeps finer steps than the row shows."""
+    row = entry(name)
+    assert settingmap.writes(row, settingmap.to_original(row, held), {row["setting"]: held}) == {row["setting"]: held}
 
 
 def test_style_bits_are_one_setting_for_bold_and_italic():

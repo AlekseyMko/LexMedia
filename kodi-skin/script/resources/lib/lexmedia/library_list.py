@@ -64,7 +64,7 @@ def made():
         return state, {}
     folders = library_folders.load()
     asked = {"properties": [], "filter": cartoons.tagged(folders), "limits": {"start": 0, "end": 1}}
-    used = folders.get(cartoons.OLD) or kodi.call("VideoLibrary.GetMovies", asked).get("limits", {}).get("total") != 0
+    used = not cartoons.are_away(said, folders) and (folders.get(cartoons.OLD) or kodi.call("VideoLibrary.GetMovies", asked).get("limits", {}).get("total") != 0)
     return cartoons.brought(state, said, folders, titles.texts(kodi.spoken())["lib_cartoons"] if used else "")
 
 
