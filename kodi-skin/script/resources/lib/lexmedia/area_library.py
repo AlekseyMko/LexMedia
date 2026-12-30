@@ -1988,12 +1988,12 @@ def playlist_text(name):
     return playlists.texts(kodi.spoken())[name]
 
 
-def playlist_entries(path):
+def playlist_entries(path, read=playlists.editable_entries):
     target = playlist_target(path)
     if target is None:
         return None
     try:
-        return playlists.editable_entries(target.read_bytes().decode("utf-8-sig"))
+        return read(target.read_bytes().decode("utf-8-sig"))
     except (OSError, ValueError):
         return None
 
@@ -2036,12 +2036,13 @@ def playlist_items(path, music_files=False):
 
 def lone_entry(path, media):
     """Kodi opens a playlist as a folder only when it holds two entries or more."""
-    entries = playlist_entries(path) or []
-    if len(entries) != 1:
+    alone = playlist_entries(path, playlists.lone)
+    if not alone:
         return []
-    told, _, file = entries[0].rpartition("\n")
+    name, line = alone
+    file = playlists.whole(str(playlist_target(path).parent), line)
     known = kodi.call("Files.GetFileDetails", {"file": file, "media": media, "properties": PLAYLIST_ITEM}).get("filedetails", {})
-    return [{**known, "file": file, "label": told.partition(",")[2] or known.get("label") or file_name(file)}]
+    return [{**known, "file": file, "label": name or known.get("label") or file_name(file)}]
 
 
 def playlist_bytes(target):
@@ -2268,7 +2269,7 @@ def playlist_matches_rows(path, entries):
             continue
         if not shown or "://" in raw or "://" in shown:
             return False
-        expected = os.path.normcase(os.path.normpath(target.parent / raw))
+        expected = os.path.normcase(os.path.normpath(playlists.whole(str(target.parent), raw)))
         if expected != os.path.normcase(os.path.normpath(shown)):
             return False
     return True
