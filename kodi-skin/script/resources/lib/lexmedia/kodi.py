@@ -81,9 +81,17 @@ def run(command, steps=WAIT_STEPS):
     return done
 
 
-def in_menu():
-    """Whether the focus is in the side menu of the window. What a page does for its first focus leaves it there."""
-    return xbmc.getCondVisibility("ControlGroup(9000).HasFocus")
+def menu_walks():
+    """Whether a key walks through the side menu in the look that opens a section by itself. What a page does for its first focus leaves it there."""
+    return xbmc.getCondVisibility("String.IsEqual(Skin.String(menu_look),itself) + String.IsEqual(Window(home).Property(lm.menu),open) + String.IsEmpty(Window(home).Property(lm.menu.left))")
+
+
+def open_window(command):
+    """ActivateWindow for a section. One that the side menu opens in the look "opens by itself" takes the place of the one before: nothing piles up on the way through
+    the menu, and Back leads to Home."""
+    if home().getProperty("lm.menu.stays") and not xbmc.getCondVisibility("Window.IsActive(home)"):
+        command = command.replace("ActivateWindow(", "ReplaceWindow(", 1)
+    xbmc.executebuiltin(command)
 
 
 def close_dialog(window, at_once=False):

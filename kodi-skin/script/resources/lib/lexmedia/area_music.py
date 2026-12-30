@@ -731,7 +731,7 @@ def page(value=""):
 
 def focus_head(path, control):
     """The timer has given the focus for the folder it saw. Another one may have been opened before the helper was asked."""
-    if kodi.home().getProperty("lm.page.asked") != path and not kodi.home().getProperty("lm.menu"):
+    if kodi.home().getProperty("lm.page.asked") != path and not kodi.menu_walks():
         xbmc.executebuiltin(f"SetFocus({control})")
 
 
@@ -819,9 +819,9 @@ def restore(owner=""):
         mark_station(music.station_of(path, station_overrides(), station_roots()), path)
     chain = music.folder_chain(path, music_roots()) if owner == "music" and path and not path.startswith("plugin://") else []
     if not chain:
-        xbmc.executebuiltin(f"ActivateWindow(Music,{quoted(path)},return)")
+        kodi.open_window(f"ActivateWindow(Music,{quoted(path)},return)")
         return
-    xbmc.executebuiltin(f'ActivateWindow(Music,"{music.ALBUMS}",return)')
+    kodi.open_window(f'ActivateWindow(Music,"{music.ALBUMS}",return)')
     shown = music.ALBUMS
     for folder in chain:
         if not wait_for(lambda: xbmc.getCondVisibility("Window.IsActive(music)") and label("Container.FolderPath").rstrip("/") in (shown.rstrip("/"), path.rstrip("/"))):
@@ -2924,7 +2924,7 @@ def radio_builtin():
 
 
 def radio(value=""):
-    xbmc.executebuiltin(radio_builtin())
+    kodi.open_window(radio_builtin())
 
 
 SWITCH_CHIPS = {"music": ("music", "511"), "radio": ("radiochannels", "521")}

@@ -8,21 +8,36 @@ from unittest.mock import MagicMock
 
 import pytest
 from test_kodi_skin_next_episode import window
-from test_side_menu import Menu, drawn, full, name_of, with_the_menu
+from test_side_menu import CIRCLE, Menu, drawn, full, name_of, with_the_menu
 
 SECTIONS = {"Home.xml": "home", "Custom_1140_LexMediaLibrary.xml": "1140", "Custom_1141_LexMediaPage.xml": "1141", "MyMusicNav.xml": "music", "MyPVRChannels.xml": "radiochannels", "MyPVRGuide.xml": "tvguide",
             "Custom_1171_LexMediaLiveTv.xml": "1171", "MyFavourites.xml": "favouritesbrowser"}
-STEP, CAME = "NotifyAll(script.lexmedia,menu_step)", "NotifyAll(script.lexmedia,menu_step|came)"
+EACH_SECTION = pytest.mark.parametrize("file, active", SECTIONS.items())
+OTHER_LOOKS = pytest.mark.parametrize("look", ["", "icons"], ids=["unfolds", "icons"])
+STEP, CAME = "NotifyAll(script.lexmedia,menu_step)", "NotifyAll(script.lexmedia,menu_came)"
 WAITS = ("search", "files", "settings", "power")
 
 
-def walk(built, file="Home.xml", active="home", look="itself", **more):
-    return Menu(built, full(), file, active, look=look, **{"lm_listening": "1", **more})
+def walk(built, file="Home.xml", active="home", look="itself", facts=(), **more):
+    return Menu(built, full(), file, active, look=look, facts=facts, **{"lm_listening": "1", **more})
 
 
 def act(menu, tag):
     menu.run([(way.get("condition"), way.text) for way in menu.root.findall(tag)])
     return menu
+
+
+def first_focus(menu):
+    menu.focus(menu.root.findtext("defaultcontrol"))
+    return menu
+
+
+def lit(menu):
+    """The entries with the filled circle, and those whose icon has the colour that goes on it."""
+    rows = menu.rows()
+    circles = [entry for entry, number in rows.items() if any((menu.value(one.findtext("texture", "")), menu.value(one.find("texture").get("colordiffuse"))) == (CIRCLE, "lm_focusFill")
+                                                             for one in menu.one(int(number) + 100).iter("control") if one.get("type") == "image" and menu.shown(one))]
+    return circles, [entry for entry, number in rows.items() if menu.variable(f"LM_MenuColour_{number}") == "lm_onFocusFill"]
 
 
 @pytest.mark.parametrize("look, told", [("itself", [STEP]), ("icons", []), ("", [])])
@@ -47,16 +62,21 @@ def test_an_editor_with_a_change_opens_nothing_by_itself(skin_built):
         assert menu.key("ondown").done == told
 
 
-def test_right_goes_into_the_section_of_the_icon_and_from_what_waits_for_ok_back_to_the_page(skin_built):
-    for entry in walk(skin_built).rows():
-        menu = walk(skin_built)
-        menu.focus(menu.rows()[entry])
-        menu.key("onright")
+def test_right_and_ok_go_into_the_section_of_the_icon_and_right_on_what_waits_for_ok_back_to_the_page(skin_built):
+    for entry, number in walk(skin_built).rows().items():
         opens = entry not in ("home", *WAITS)
-        assert [text.replace("\ufdd0", "|") for text in menu.done] == ([f"NotifyAll(script.lexmedia,menu_enter|{entry})"] if opens else []), entry
-        assert menu.at.startswith("90") == opens, entry
-        menu = walk(skin_built)
-        assert ([text.replace("\ufdd0", "|") for text in menu.ok(entry)] == [f"NotifyAll(script.lexmedia,menu_enter|{entry})"]) == opens, entry
+        for press in ("onright", "ok"):
+            menu = walk(skin_built)
+            menu.focus(number)
+            if press == "ok":
+                menu.click()
+            else:
+                menu.key(press)
+                assert menu.at.startswith("90") == opens, entry
+            assert ([text.replace("\ufdd0", "|") for text in menu.done] == [f"NotifyAll(script.lexmedia,menu_enter|{number})"]) == opens, (entry, press)
+            assert menu.properties["lm.menu.left"] == "1", "so that no later key takes its place"
+            menu.focus(9009)
+            assert "lm.menu.left" not in menu.properties, "a key is in the menu again"
 
 
 def test_without_the_helper_ok_opens_as_ever(skin_built):
@@ -76,41 +96,97 @@ def test_the_name_goes_once_the_page_says_it(skin_built):
     assert drawn(menu)[0] == [name_of("search", full())], "what waits for OK keeps it"
 
 
-@pytest.mark.parametrize("file, active", SECTIONS.items())
+@EACH_SECTION
 def test_the_window_that_comes_begins_in_its_menu_where_the_keys_have_led(skin_built, file, active):
     left = walk(skin_built, **{"lm_menu_stays": "1", "lm_menu_last": "x"})
     left.focus(9024)
     act(left, "onunload")
     came = walk(skin_built, file, active)
     came.properties.update(left.properties)
-    came.focus(came.root.findtext("defaultcontrol"))
-    act(came, "onload")
+    act(first_focus(came), "onload")
     assert (came.at, came.properties["lm.menu"], came.done.count(CAME)) == ("9024", "open", 1)
     assert "lm.menu.stays" not in came.properties
     came.key("ondown")
-    came.focus(came.root.findtext("defaultcontrol"))  # Kodi does this once more when a list of the helper has been read
-    if file != "MyMusicNav.xml":
-        return
-    assert came.at == "9025"
-    came.key("onright")
-    came.properties["lm.menu.at"] = "9025"  # Kodi writes it down once more after the key
-    came.focus(came.root.findtext("defaultcontrol"))
-    assert not came.at.startswith("90")
+    assert came.at == "9025" and came.properties["lm.menu.at"] == "9025"
 
 
-@pytest.mark.parametrize("file, active", SECTIONS.items())
-def test_ok_and_any_other_way_in_begins_on_the_page(skin_built, file, active):
-    left = act(walk(skin_built, "MyPVRChannels.xml", "radiochannels", lm_menu_at="9023"), "onunload")
-    came = walk(skin_built, file, active)
-    came.properties.update(left.properties)
-    came.focus(9023)  # Kodi gives a window what had its focus last
-    assert "lm.menu" not in came.properties
+@EACH_SECTION
+@pytest.mark.parametrize("before", ["9030", "", "9010"], ids=["left in the menu", "left on the page", "left on power"])
+def test_the_first_picture_lights_the_entry_where_the_keys_are(skin_built, file, active, before):
+    """Kodi draws it with what held before the onload of the window, when the focus is still where the window was left."""
+    came = walk(skin_built, file, active, library="movies", lm_menu_stays="1", lm_menu_at="9024")
+    came.at = before or first_focus(came).at
+    entry = came.entry("9024")
+    assert lit(came) == ([entry], [entry])
+    assert came.variable("LM_MenuColour_9010") == "lm_text"
     act(came, "onload")
-    assert CAME not in came.done and "lm.menu.at" not in came.properties
-    menu = walk(skin_built, lm_menu_stays="1", lm_menu_at="9024")
-    menu.focus(9024)
-    menu.click()
-    assert not {"lm.menu.stays", "lm.menu.at"} & {*menu.properties}
+    assert lit(came) == ([entry], [entry])
+
+
+def test_music_keeps_the_keys_in_its_menu_when_its_list_has_been_read(skin_built):
+    """Kodi gives the window its first focus once more then: to what had it as Music was left, or to the default control the first time."""
+    left = act(first_focus(walk(skin_built, "MyMusicNav.xml", "music")), "onunload")
+    assert left.at == "9011" and "lm.music.leaves" not in left.properties
+    for last in ("9011", ""):
+        came = act(walk(skin_built, "MyMusicNav.xml", "music", lm_menu_stays="1", lm_menu_at="9024"), "onload")
+        came.key("ondown")
+        came.at = "9011"
+        assert lit(came) == ([came.entry("9025")], [came.entry("9025")]), "also in the picture in between"
+        came.focus(last) if last else first_focus(came)
+        assert came.at == "9025"
+        came.key("onright")
+        came.properties["lm.menu.at"] = "9025"  # Kodi writes it down once more after the key
+        came.focus(last) if last else first_focus(came)
+        assert not came.at.startswith("90")
+
+
+def test_the_icon_stays_while_the_dialog_of_a_busy_kodi_has_the_focus(skin_built):
+    menu = walk(skin_built, "MyMusicNav.xml", "music", lm_menu="open", lm_menu_at="9024", facts=("Window.IsVisible(busydialog)",))
+    assert lit(menu)[1] == [menu.entry("9024")]
+
+
+def test_music_comes_back_to_what_had_the_focus_on_its_page(skin_built):
+    for last in ("8001", "512"):
+        left = walk(skin_built, "MyMusicNav.xml", "music")
+        left.at = last
+        act(left, "onunload")
+        came = walk(skin_built, "MyMusicNav.xml", "music")
+        came.properties.update(left.properties)
+        texts = [way.text for way in came.numbered["9011"][0].findall("onfocus") if came.holds(way.get("condition"))]
+        assert texts == ["SetFocus($INFO[Window(home).Property(lm.music.focus)])"] and came.properties["lm.music.focus"] == last
+
+
+@OTHER_LOOKS
+def test_the_other_looks_know_nothing_of_it(skin_built, look):
+    music = first_focus(walk(skin_built, "MyMusicNav.xml", "music", look=look))
+    page = music.at
+    assert page and not page.startswith("90")
+    act(music, "onunload")
+    assert music.at == page and "lm.music.focus" not in music.properties
+    for file in with_the_menu(skin_built):
+        menu = walk(skin_built, file, look=look, facts=("Player.HasAudio",))
+        for number in (*menu.rows().values(), "9010"):
+            for way in ("ondown", "onup", "onright", "ok"):
+                menu.focus(9009)
+                menu.focus(number)
+                menu.click() if way == "ok" else menu.key(way)
+                assert not {"lm.menu.left", "lm.menu.at", "lm.menu.stays"} & {*menu.properties}, (file, number, way)
+                assert not any("menu_" in text for text in menu.done), (file, number, way)
+    busy = walk(skin_built, "MyMusicNav.xml", "music", look=look, lm_menu="open")
+    assert [way.text for way in window(skin_built, "DialogBusy.xml").findall("onload") if busy.holds(way.get("condition"))] == []
+
+
+@EACH_SECTION
+def test_ok_and_any_other_way_in_begins_on_the_page(skin_built, file, active):
+    for noted in ({"lm_menu_at": "9023"}, {"lm_menu_at": "9023", "lm_menu_stays": "1", "lm_menu_left": "1"}):
+        left = walk(skin_built, "MyPVRChannels.xml", "radiochannels", **noted)
+        left.focus(9023)
+        act(left, "onunload")
+        came = walk(skin_built, file, active)
+        came.properties.update(left.properties)
+        came.focus(9023)  # Kodi gives a window what had its focus last
+        act(came, "onload")
+        assert CAME not in came.done and not {"lm.menu", "lm.menu.at", "lm.menu.stays"} & {*came.properties}
 
 
 def test_every_window_with_the_menu_takes_part(skin_built):
@@ -121,17 +197,24 @@ def test_every_window_with_the_menu_takes_part(skin_built):
 @pytest.mark.parametrize("way, passed", [("onup", "Up"), ("ondown", "Down"), ("onright", "Right"), ("onclick", "Right")])
 def test_a_key_goes_on_to_the_menu_while_kodi_is_busy(skin_built, way, passed):
     """Kodi shows its dialog over any window, not only over one that reads a list."""
-    button = window(skin_built, "DialogBusy.xml").find(".//control[@id='9900']")
-    ways = {action.get("condition"): action.text for action in button.findall(way)}
+    dialog, menu = window(skin_built, "DialogBusy.xml"), walk(skin_built, lm_menu="open")
+    assert [one.text for one in dialog.findall("onload") if menu.holds(one.get("condition"))] == ["SetFocus(9900)"]
+    ways = {action.get("condition"): action.text for action in dialog.find(".//control[@id='9900']").findall(way)}
     for name in [*SECTIONS.values(), "settings", *(file[7:11] for file in with_the_menu(skin_built) if file.startswith("Custom_"))]:
-        assert ways[f"Window.IsActive({name}) + String.IsEqual(Window(home).Property(lm.menu),open)"] == f"Action({passed},{name})"
+        assert ways[f"Window.IsActive({name})"] == f"Action({passed},{name})"
+
+
+def test_the_list_of_another_library_is_not_seen(skin_built):
+    fades = [one.get("condition") for one in walk(skin_built, "Custom_1140_LexMediaLibrary.xml", "1140").one(50).findall("animation") if one.get("end") == "0"]
+    for anew, facts, hidden in (("1", ("Container(50).IsUpdating",), True), ("1", (), False), ("", ("Container(50).IsUpdating",), False)):
+        assert any(walk(skin_built, "Custom_1140_LexMediaLibrary.xml", "1140", lm_library_anew=anew, facts=facts).holds(when) for when in fades) == hidden
 
 
 # --- the helper
 
 
 class Kodi:
-    """A Kodi whose side menu has the focus on an entry. holds: conditions that are true besides."""
+    """A Kodi whose side menu has the focus on an entry. holds: conditions that are true besides. during: what happens while the helper waits."""
 
     def __init__(self, monkeypatch):
         for name in ("xbmc", "xbmcaddon", "xbmcgui", "xbmcplugin", "xbmcvfs"):
@@ -139,12 +222,12 @@ class Kodi:
         for name in [name for name in sys.modules if name.partition(".")[0] == "lexmedia"]:
             monkeypatch.delitem(sys.modules, name)
         self.shared = shared = importlib.import_module("lexmedia.area_shared")
-        self.at, self.section, self.properties, self.opened, self.holds, self.during = "9022", "", {}, [], {"ControlGroup(9000).HasFocus"}, lambda: None
+        self.at, self.section, self.in_menu, self.dialog = "9022", "", True, False
+        self.properties, self.opened, self.holds, self.during = {}, [], set(), lambda: None
         home = SimpleNamespace(getProperty=lambda name: self.properties.get(name, ""), setProperty=self.properties.__setitem__, clearProperty=lambda name: self.properties.pop(name, None))
         monkeypatch.setattr(shared.kodi, "home", lambda: home)
         monkeypatch.setattr(shared, "xbmc", SimpleNamespace(sleep=lambda _: self.during(), getCondVisibility=self.true, executebuiltin=self.opened.append,
                                                             getInfoLabel=lambda name: self.at if name == "System.CurrentControlID" else {"Skin.String(entry_2)": "own1", "Skin.String(entry_3)": "files", "Skin.String(entry_4)": "radio"}[name]))
-        monkeypatch.setattr(shared.kodi, "in_menu", lambda: self.true("ControlGroup(9000).HasFocus"))
         monkeypatch.setattr(shared.kodi, "wait_for", lambda ready, *_: ready())
         monkeypatch.setattr(shared.kodi, "run", self.run)
         monkeypatch.setattr(shared.area_library, "open_library", lambda name: self.open(name))
@@ -152,11 +235,13 @@ class Kodi:
         monkeypatch.setattr(shared, "MENU_OPENS", threading.Lock())
 
     def true(self, condition):
+        if condition == "ControlGroup(9000).HasFocus + !System.HasActiveModalDialog":
+            return self.in_menu and not self.dialog
         return condition in self.holds or condition == f"Control.IsVisible({int(self.at) + 200})" and self.section == self.at
 
     def open(self, name):
-        self.opened.append((name, self.properties.get("lm.menu.stays", "")))
-        self.section = self.at
+        self.opened.append((name, self.properties.get("lm.menu.at", ""), self.properties.get("lm.menu.stays", ""), self.properties.get("lm.menu.left", "")))
+        self.section, self.in_menu = self.at, not self.properties.get("lm.menu.left")
 
     def run(self, command, *_):
         self.properties.pop(command[len("ClearProperty("):-len(",home)")], None)
@@ -167,9 +252,12 @@ def helper(monkeypatch):
     return Kodi(monkeypatch)
 
 
+OWN, RADIO = ("own1", "9022", "1", ""), ("radio", "9024", "1", "")
+
+
 def test_a_section_opens_once_and_the_focus_stays(helper):
     helper.shared.menu_step()
-    assert helper.opened == [("own1", "1")] and "lm.menu.stays" not in helper.properties
+    assert helper.opened == [OWN] and "lm.menu.stays" not in helper.properties
     helper.shared.menu_step()
     assert len(helper.opened) == 1, "it is on the screen"
 
@@ -180,7 +268,7 @@ def test_what_was_only_passed_does_not_open(helper):
         helper.shared.menu_step()
     helper.during = on
     helper.shared.menu_step()
-    assert helper.opened == [("radio", "1")]
+    assert helper.opened == [RADIO]
 
 
 def test_a_step_leaves_it_to_the_one_after(helper):
@@ -189,29 +277,81 @@ def test_a_step_leaves_it_to_the_one_after(helper):
     assert helper.opened == []
 
 
-def test_a_key_that_the_helper_has_not_heard_of_yet_is_no_rest(helper):
+@pytest.mark.parametrize("told", ["menu_step", "menu_came"])
+def test_a_key_that_the_helper_has_not_heard_of_yet_is_no_rest(helper, told):
     steps = iter(["9022", "9024", "9024", "9024"])
     helper.during = lambda: setattr(helper, "at", next(steps))
-    helper.shared.menu_step()
-    assert helper.opened == [("radio", "1")]
+    getattr(helper.shared, told)()
+    assert helper.opened == [RADIO]
 
 
-@pytest.mark.parametrize("at, holds", [("9023", ()), ("9006", ()), ("9010", ()), ("9022", ("System.HasActiveModalDialog",))])
-def test_what_waits_for_ok_and_a_page_that_asks_open_nothing(helper, at, holds):
-    helper.at = at
-    helper.holds.update(holds)
+@pytest.mark.parametrize("at, dialog", [("9023", False), ("9006", False), ("9010", False), ("9009", False), ("9002", False), ("9022", True)])
+def test_what_waits_for_ok_and_a_page_that_asks_open_nothing(helper, at, dialog):
+    helper.at, helper.dialog = at, dialog
     helper.shared.menu_step()
     assert helper.opened == [] and helper.properties == {}
 
 
 def test_a_focus_that_has_left_the_menu_opens_nothing(helper):
-    helper.during = helper.holds.clear
+    helper.during = lambda: setattr(helper, "in_menu", False)
     helper.shared.menu_step()
     assert helper.opened == []
 
 
-def test_right_opens_at_once_and_leaves_the_menu(helper):
-    helper.shared.menu_enter("own1")
-    assert helper.opened == [("own1", "")]
-    helper.shared.menu_enter("own1")
-    assert helper.opened[1:] == ["Action(Right)"], "it had opened by itself in the same moment"
+def test_right_opens_at_once_and_goes_into_the_page(helper):
+    helper.shared.menu_enter("9022")
+    assert helper.opened == [("own1", "", "1", "1")] and not {"lm.menu.stays", "lm.menu.left"} & {*helper.properties}
+    helper.in_menu = True
+    helper.shared.menu_enter("9022")
+    assert helper.opened[1:] == ["SetFocus(5000)"], "it had opened by itself in the same moment"
+
+
+def test_a_key_after_right_does_not_take_its_place(helper):
+    def right():
+        helper.during = lambda: None
+        helper.shared.menu_enter("9022")
+    helper.during = right
+    helper.shared.menu_step()
+    assert helper.opened == [("own1", "", "1", "1")], "nor does the step before it"
+    helper.at = "9024"
+    helper.shared.menu_step()
+    assert len(helper.opened) == 1
+
+
+def test_a_key_after_right_waits_until_the_section_of_that_is_open(helper, monkeypatch):
+    """The helper may come to the later key first when the box has much to do. The skin has noted Right at once."""
+    helper.properties["lm.menu.left"] = "1"
+
+    def wait(ready, *_):
+        if not ready() and helper.properties.get("lm.menu.left"):
+            helper.shared.menu_enter("9022")
+        return ready()
+    monkeypatch.setattr(helper.shared.kodi, "wait_for", wait)
+    helper.shared.menu_step()
+    assert helper.opened == [("own1", "", "1", "1")]
+
+
+def test_a_key_after_a_right_that_came_to_nothing_walks_on(helper):
+    helper.properties["lm.menu.left"] = "1"
+    helper.shared.menu_step()
+    assert helper.opened == [OWN]
+
+
+def test_the_list_before_is_hidden_until_the_new_one_is_there(helper):
+    seen = []
+    helper.shared.area_library.open_library = lambda name: seen.append(helper.properties.get("lm.library.anew"))
+    helper.shared.menu_enter("9022")
+    assert seen == ["1"] and "lm.library.anew" not in helper.properties
+    helper.shared.area_library.opened = lambda name: seen.append(helper.properties.get("lm.library.anew"))
+    helper.holds.add("Window.IsActive(1140)")
+    helper.shared.menu_enter("9022")
+    assert seen == ["1", None], "in the same window the page before stays until then"
+
+
+@pytest.mark.parametrize("stays, at_home, opened", [("1", False, "ReplaceWindow(Music,x,return)"), ("1", True, "ActivateWindow(Music,x,return)"), ("", False, "ActivateWindow(Music,x,return)")])
+def test_sections_on_the_way_do_not_pile_up(helper, monkeypatch, stays, at_home, opened):
+    done, kodi = [], helper.shared.kodi
+    monkeypatch.setattr(kodi, "xbmc", SimpleNamespace(executebuiltin=done.append, getCondVisibility=lambda condition: at_home and condition == "Window.IsActive(home)"))
+    helper.properties["lm.menu.stays"] = stays
+    kodi.open_window("ActivateWindow(Music,x,return)")
+    assert done == [opened]

@@ -4,7 +4,7 @@ from pathlib import Path
 
 TIMERS = Path(__file__).resolve().parents[1] / "kodi-skin/src/areas/music/timers.xml"
 FIRST_ENTRY = "String.IsEmpty(Window(home).Property(lm.albums.seen))"
-NOT_IN_MENU = "String.IsEmpty(Window(home).Property(lm.menu))"
+NOT_IN_MENU = "![$EXP[lm_menu_walks]]"
 PAGE_PRESENT = "!String.IsEmpty(Window(home).Property(lm.page.path))"
 TRACKS_ROOT = "String.IsEqual(Window(home).Property(lm.page.path),plugin://script.lexmedia/tagtracks?group=tracks)"
 

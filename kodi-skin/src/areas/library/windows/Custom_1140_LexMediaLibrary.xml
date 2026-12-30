@@ -40,6 +40,7 @@
 				</repeat>
 				<control type="panel" id="50">
 					<visible>!$EXP[lm_folder_tree]</visible>
+					<animation effect="fade" start="100" end="0" time="0" condition="!String.IsEmpty(Window(home).Property(lm.library.anew)) + Container(50).IsUpdating">Conditional</animation>
 					<left>{{72}}</left>
 					<top>{{52}}</top>
 					<repeat d="1..5">

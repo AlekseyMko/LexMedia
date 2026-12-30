@@ -12,7 +12,7 @@ from test_home_sections_sheet import MANAGE, SECTIONS, SHEET, Menu
 from test_labels_fit import width
 from test_side_menu import Menu as Behind
 
-SIDE, LOOK, BACK, UNFOLDS, ICONS, BESIDE = "794", "1018", "1060", "1061", "1062", "690"
+SIDE, LOOK, BACK, UNFOLDS, ICONS, ITSELF, BESIDE = "794", "1018", "1060", "1061", "1062", "1063", "690"
 USUAL = ["Медиатеки", "Мультфильмы", "Фильмы", "Музыка", "Радио", "Сериалы", "Телеканалы", "Избранное", "Поиск", "Файлы"]
 TICKED = [name for name in USUAL if name not in ("Медиатеки", "Избранное")]
 FULL = [("shows" if number % 2 else "movies", f"Kids {number}") for number in range(7)]
@@ -243,30 +243,33 @@ def test_a_press_on_home_counts_no_titles_and_loads_no_rows_anew(side):
 # --- the look
 
 
-def test_the_look_says_what_applies_and_leads_to_two_values(side):
+def test_the_look_says_what_applies_and_leads_to_its_values(side):
     walk = side(LOOK)
 
     def says():
         return [walk.value(one.findtext("label")) for one in walk.one(f"{LOOK}0").findall("control[@type='label']") if walk.shown(one)]
 
     def chosen():
-        return [any(walk.shown(one) for one in walk.one(f"{number}0").findall("control[@type='image']") if one.findtext("texture") == "lexmedia/icons/Check.png") for number in (UNFOLDS, ICONS)]
-    assert says() == ["$LOCALIZE[31947]"] and walk.click().at == UNFOLDS and chosen() == [True, False]
-    assert walk.goes("down", "down", "up", "up", "up", "down") == [ICONS, ICONS, UNFOLDS, BACK, BACK, UNFOLDS]
+        return [any(walk.shown(one) for one in walk.one(f"{number}0").findall("control[@type='image']") if one.findtext("texture") == "lexmedia/icons/Check.png") for number in (UNFOLDS, ICONS, ITSELF)]
+    assert says() == ["$LOCALIZE[31947]"] and walk.click().at == UNFOLDS and chosen() == [True, False, False]
+    assert walk.goes("down", "down", "down", "up", "up", "up", "up", "down") == [ICONS, ITSELF, ITSELF, ICONS, UNFOLDS, BACK, BACK, UNFOLDS]
+    walk.click(ITSELF)
+    assert (walk.properties["Skin.String(menu_look)"], walk.at, chosen(), walk.done) == ("itself", ITSELF, [False, False, True], [])
+    assert walk.goes("back") == [LOOK] and says() == ["$LOCALIZE[31969]"] and walk.click().at == ITSELF
     walk.click(ICONS)
-    assert (walk.properties["Skin.String(menu_look)"], walk.at, chosen(), walk.done) == ("icons", ICONS, [False, True], [])
+    assert (walk.properties["Skin.String(menu_look)"], walk.at, chosen(), walk.done) == ("icons", ICONS, [False, True, False], [])
     assert walk.goes("back") == [LOOK] and walk.properties["lm.sheet"] == "side" and says() == ["$LOCALIZE[31948]"] and walk.done == []
     assert walk.click().at == ICONS, "on the one that applies"
     walk.click(UNFOLDS)
-    assert walk.properties["Skin.String(menu_look)"] == "" and chosen() == [True, False]
+    assert walk.properties["Skin.String(menu_look)"] == "" and chosen() == [True, False, False]
     assert walk.click(BACK).at == LOOK and walk.names() == USUAL
 
 
-@pytest.mark.parametrize("at", [UNFOLDS, ICONS, BACK])
+@pytest.mark.parametrize("at", [UNFOLDS, ICONS, ITSELF, BACK])
 def test_back_leads_one_level_up_from_everywhere(side, at):
     walk = side(LOOK).click().point(at)
     ways = [way.text for way in walk.one(at).findall("onback") if walk.holds(way.get("condition")) and way.text.isdigit()]
-    assert ways == ["1063"], "Kodi still shows the level when it goes there, so a value would keep the focus"
+    assert ways == ["1064"], "Kodi still shows the level when it goes there, so a value would keep the focus"
     assert walk.goes("back") == [LOOK] and walk.done == []
     walk.key("onback")
     assert walk.done == ["closed"], "Back on the list, as in the sections"

@@ -57,16 +57,29 @@
 	<expression name="lm_from_bar">!String.IsEmpty(Window(home).Property(lm.bar.in)) + $EXP[lm_bar] + !String.IsEmpty(Window(home).Property(lm.before.bar))</expression>
 	<!-- lm.menu says that the keys are in the menu. Whether it unfolds for them is the look: with icons only it stays folded, and the name of the entry with the focus stands beside its icon. -->
 	<expression name="lm_menu_icons">String.IsEqual(Skin.String(menu_look),icons) | String.IsEqual(Skin.String(menu_look),itself)</expression>
+	<!-- The look in which a section opens by itself while the focus rests on its icon, see area_shared.menu_step. walks: a key walks through its menu and has not gone into a section. stays: a section opens and the focus stays in the menu (lm.menu.stays),
+	     unless Right or OK has gone into one (lm.menu.left). at: the entry of the menu with the focus, noted from the first section that has opened so. on: the entry that is lit: by the note
+	     while the focus is on its way there, or with the dialog of a window that reads its list. -->
 	<expression name="lm_menu_itself">String.IsEqual(Skin.String(menu_look),itself) + !String.IsEmpty(Window(home).Property(lm.listening))</expression>
+	<expression name="lm_menu_walks">String.IsEqual(Skin.String(menu_look),itself) + String.IsEqual(Window(home).Property(lm.menu),open) + String.IsEmpty(Window(home).Property(lm.menu.left))</expression>
+	<expression name="lm_menu_stays">!String.IsEmpty(Window(home).Property(lm.menu.stays)) + String.IsEmpty(Window(home).Property(lm.menu.left))</expression>
+	<repeat id="(9001, 9002, *(id for id, _ in MENU_PLACES), 9006, 9010)">
+	<expression name="lm_menu_on_[[id]]">[Control.HasFocus([[id]]) + ![$EXP[lm_menu_stays]]] | [String.IsEqual(Window(home).Property(lm.menu.at),[[id]]) + [ $EXP[lm_menu_stays] | [$EXP[lm_menu_walks] + [Control.HasFocus(9011) | Window.IsVisible(busydialog)]] ]]</expression>
+	</repeat>
 	<include name="LM_MenuGoesAlong">
-		<description>In every window with the side menu, see assemble.with_menu. A section that opens by itself (lm.menu.stays, see area_shared.menu_step) leaves the focus where it is in the menu, and Right or OK on one that is not open yet goes into it: the window that goes notes the entry in lm.menu.at, wherever a key has led it by then, and the one that comes begins there. For Music see its control 9011.</description>
+		<description>In every window with the side menu, see assemble.with_menu. When a section opens by itself, the window that goes notes the entry with the focus, wherever a key has led it by then, and the one that comes begins there. Kodi draws the first picture of a window with what held before its onload, so lm_menu_on goes by the note and not by the focus until then. Kodi gives Music its first focus once more when the list of the helper has been read, and would take it out of the menu: that is the control with the focus as Music was left, so Music is always left on 9011, which leads back to where the focus belongs.</description>
 		<definition>
-			<onunload condition="String.IsEmpty(Window(home).Property(lm.menu.stays))">ClearProperty(lm.menu.at,home)</onunload>
-			<onunload condition="!String.IsEmpty(Window(home).Property(lm.menu.stays)) + ControlGroup(9000).HasFocus">ClearProperty(lm.menu.left,home)</onunload>
-			<onunload condition="!String.IsEmpty(Window(home).Property(lm.menu.stays)) + ControlGroup(9000).HasFocus">SetProperty(lm.menu.at,$INFO[System.CurrentControlID],home)</onunload>
-			<onload condition="!String.IsEmpty(Window(home).Property(lm.menu.stays)) + !String.IsEmpty(Window(home).Property(lm.menu.at))">SetProperty(lm.menu,open,home)</onload>
-			<onload condition="!String.IsEmpty(Window(home).Property(lm.menu.stays)) + !String.IsEmpty(Window(home).Property(lm.menu.at))">SetFocus($INFO[Window(home).Property(lm.menu.at)])</onload>
-			<onload condition="!String.IsEmpty(Window(home).Property(lm.menu.stays)) + !String.IsEmpty(Window(home).Property(lm.menu.at))">LexMedia(menu_step,came)</onload>
+			<onunload condition="![$EXP[lm_menu_stays]] | !ControlGroup(9000).HasFocus">ClearProperty(lm.menu.at,home)</onunload>
+			<onunload condition="$EXP[lm_menu_stays] + ControlGroup(9000).HasFocus">SetProperty(lm.menu.at,$INFO[System.CurrentControlID],home)</onunload>
+			<set name="leaves_music" value="'Window.IsActive(music) + String.IsEqual(Skin.String(menu_look),itself)'"/>
+			<onunload condition="[[leaves_music]] + ControlGroup(9000).HasFocus">ClearProperty(lm.music.focus,home)</onunload>
+			<onunload condition="[[leaves_music]] + !ControlGroup(9000).HasFocus">SetProperty(lm.music.focus,$INFO[System.CurrentControlID],home)</onunload>
+			<onunload condition="[[leaves_music]]">SetProperty(lm.music.leaves,1,home)</onunload>
+			<onunload condition="[[leaves_music]]">SetFocus(9011)</onunload>
+			<onunload condition="[[leaves_music]]">ClearProperty(lm.music.leaves,home)</onunload>
+			<onload condition="$EXP[lm_menu_stays] + !String.IsEmpty(Window(home).Property(lm.menu.at))">SetProperty(lm.menu,open,home)</onload>
+			<onload condition="$EXP[lm_menu_stays] + !String.IsEmpty(Window(home).Property(lm.menu.at))">SetFocus($INFO[Window(home).Property(lm.menu.at)])</onload>
+			<onload condition="$EXP[lm_menu_stays] + !String.IsEmpty(Window(home).Property(lm.menu.at))">LexMedia(menu_came)</onload>
 			<onload>ClearProperty(lm.menu.stays,home)</onload>
 		</definition>
 	</include>
@@ -370,10 +383,6 @@
 				<width>{{224}}</width>
 				<height>{{48}}</height>
 				<visible>$PARAM[visible]</visible>
-				<control type="group" id="$PARAM[enters]">
-					<description>Whether the helper goes into the section for Right and OK, because it may be opening it by itself in that moment.</description>
-					<visible>$EXP[lm_menu_itself] + [$PARAM[itself]] + !Control.IsVisible($PARAM[mark]) + !$EXP[lm_leave_asks]</visible>
-				</control>
 				<control type="group" id="$PARAM[mark]">
 					<description>The section on the screen. What OK does asks for this group: Kodi writes an expression out wherever it stands, in every window, and this one is long.</description>
 					<visible>$PARAM[current]</visible>
@@ -390,6 +399,10 @@
 						<visible>$EXP[lm_menu_open] + !Control.HasFocus($PARAM[id])</visible>
 					</control>
 				</control>
+				<control type="group" id="$PARAM[enters]">
+					<description>Whether the helper goes into the section for Right and OK, because it may be opening it by itself in that moment. It stands after the mark: Kodi asks once in a picture whether that is seen.</description>
+					<visible>$EXP[lm_menu_itself] + [$PARAM[itself]] + !Control.IsVisible($PARAM[mark]) + !$EXP[lm_leave_asks]</visible>
+				</control>
 				<control type="image">
 					<width>{{224}}</width>
 					<height>{{48}}</height>
@@ -400,7 +413,7 @@
 					<width>{{48}}</width>
 					<height>{{48}}</height>
 					<texture colordiffuse="$VAR[LM_MenuCircle]">lexmedia/circle.png</texture>
-					<visible>![$EXP[lm_menu_open]] + Control.HasFocus($PARAM[id])</visible>
+					<visible>![$EXP[lm_menu_open]] + $EXP[lm_menu_on_$PARAM[id]]</visible>
 				</control>
 				<control type="button" id="$PARAM[id]">
 					<width>{{224}}</width>
@@ -413,10 +426,8 @@
 					<onclick condition="!$EXP[lm_leave_asks]">ClearProperty(lm.menu.last,home)</onclick>
 					<onclick condition="!$EXP[lm_leave_asks]">ClearProperty(lm.from,home)</onclick>
 					<onclick condition="!$EXP[lm_leave_asks]">ClearProperty(lm.before.bar,home)</onclick>
-					<onclick condition="!$EXP[lm_leave_asks]">ClearProperty(lm.menu.stays,home)</onclick>
-					<onclick condition="!$EXP[lm_leave_asks]">ClearProperty(lm.menu.at,home)</onclick>
-					<onclick condition="!$EXP[lm_leave_asks]">SetProperty(lm.menu.left,1,home)</onclick>
-					<onclick condition="Control.IsVisible($PARAM[enters])">LexMedia(menu_enter,$PARAM[name])</onclick>
+					<onclick condition="$EXP[lm_menu_itself] + !$EXP[lm_leave_asks]">SetProperty(lm.menu.left,1,home)</onclick>
+					<onclick condition="Control.IsVisible($PARAM[enters])">LexMedia(menu_enter,$PARAM[id])</onclick>
 					<include content="$PARAM[opens]">
 						<param name="free">!$EXP[lm_leave_asks] + !Control.IsVisible($PARAM[enters])</param>
 						<param name="here">Control.IsVisible($PARAM[mark])</param>
@@ -436,12 +447,10 @@
 					<ondown condition="$EXP[lm_menu_itself] + !$EXP[lm_leave_asks]">LexMedia(menu_step)</ondown>
 					<ondown>$PARAM[down]</ondown>
 					<onleft>SetProperty(lm.menu,open,home)</onleft>
-					<onright>ClearProperty(lm.menu.stays,home)</onright>
-					<onright>ClearProperty(lm.menu.at,home)</onright>
-					<onright>SetProperty(lm.menu.left,1,home)</onright>
+					<onright condition="$EXP[lm_menu_itself]">SetProperty(lm.menu.left,1,home)</onright>
 					<onright>SetProperty(lm.menu.last,$PARAM[name],home)</onright>
 					<onright>SetProperty(lm.menu.last.in,$INFO[Window.Property(xmlfile)],home)</onright>
-					<onright condition="Control.IsVisible($PARAM[enters])">LexMedia(menu_enter,$PARAM[name])</onright>
+					<onright condition="Control.IsVisible($PARAM[enters])">LexMedia(menu_enter,$PARAM[id])</onright>
 					<onright condition="!Control.IsVisible($PARAM[enters])">$PARAM[content]</onright>
 				</control>
 				<control type="image">
@@ -516,7 +525,7 @@
 				<texturenofocus border="{{10}}" colordiffuse="FF262626">lexmedia/xml/box10.png</texturenofocus>
 				<label>$PARAM[label]</label>
 				<enable>false</enable>
-				<visible>$EXP[lm_menu_icons] + Control.HasFocus($PARAM[id]) + ![$PARAM[said]]</visible>
+				<visible>$EXP[lm_menu_icons] + $EXP[lm_menu_on_$PARAM[id]] + ![$PARAM[said]]</visible>
 				<include content="LM_PageBack"/>
 				<repeat tag="('onup','ondown','onleft','onright')">
 				<[[tag]]>noop</[[tag]]>
@@ -530,17 +539,17 @@
 	</variable>
 	<repeat id="(9001, *(id for id, _ in MENU_PLACES), 9006)">
 	<variable name="LM_MenuColour_[[id]]">
-		<value condition="Control.HasFocus([[id]]) + [$EXP[lm_menu_open] | $EXP[lm_menu_icons]]">$VAR[LM_FocusInk]</value>
+		<value condition="$EXP[lm_menu_on_[[id]]] + [$EXP[lm_menu_open] | $EXP[lm_menu_icons]]">$VAR[LM_FocusInk]</value>
 		<value condition="$EXP[lm_section_[[id]]]">lm_text</value>
 		<value>lm_textMuted</value>
 	</variable>
 	</repeat>
 	<variable name="LM_MenuColour_9002">
-		<value condition="Control.HasFocus(9002) + [$EXP[lm_menu_open] | $EXP[lm_menu_icons]]">$VAR[LM_FocusInk]</value>
+		<value condition="$EXP[lm_menu_on_9002] + [$EXP[lm_menu_open] | $EXP[lm_menu_icons]]">$VAR[LM_FocusInk]</value>
 		<value>lm_textMuted</value>
 	</variable>
 	<variable name="LM_MenuColour_9010">
-		<value condition="Control.HasFocus(9010)">$VAR[LM_FocusInk]</value>
+		<value condition="$EXP[lm_menu_on_9010]">$VAR[LM_FocusInk]</value>
 		<value>lm_text</value>
 	</variable>
 	<repeat place,names="PLACE_NAMES">
@@ -846,6 +855,7 @@
 					<label/>
 					<onfocus condition="$EXP[lm_from_bar]">SetFocus($INFO[Window(home).Property(lm.before.bar)])</onfocus>
 					<onfocus condition="![$EXP[lm_from_bar]]">SetProperty(lm.menu,open,home)</onfocus>
+					<onfocus condition="![$EXP[lm_from_bar]]">ClearProperty(lm.menu.left,home)</onfocus>
 					<onfocus condition="![$EXP[lm_from_bar]]">SetFocus($VAR[LM_MenuWayIn])</onfocus>
 					<include content="LM_PageBack"/>
 					<onup>9001</onup>
@@ -952,7 +962,7 @@
 						<width>{{48}}</width>
 						<height>{{48}}</height>
 						<texture colordiffuse="lm_surfaceHigh">lexmedia/circle.png</texture>
-						<visible>!Control.HasFocus(9010)</visible>
+						<visible>![$EXP[lm_menu_on_9010]]</visible>
 					</control>
 					<repeat lang,spoken="LANGUAGES">
 					<control type="image">
@@ -966,7 +976,7 @@
 						<width>{{48}}</width>
 						<height>{{48}}</height>
 						<texture colordiffuse="$VAR[LM_FocusFill]">lexmedia/circle.png</texture>
-						<visible>![$EXP[lm_menu_open]] + Control.HasFocus(9010)</visible>
+						<visible>![$EXP[lm_menu_open]] + $EXP[lm_menu_on_9010]</visible>
 					</control>
 					<control type="button" id="9010">
 						<width>{{pw}}</width>

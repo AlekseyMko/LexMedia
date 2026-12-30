@@ -34,7 +34,7 @@ def live_tv(value=""):
         builtin = f"ActivateWindow({HINT})"
     if value == "replace":
         builtin = builtin.replace("ActivateWindow(", "ReplaceWindow(", 1).replace(",return)", ")")
-    xbmc.executebuiltin(builtin)
+    kodi.open_window(builtin)
 
 
 def live_tv_addons(value=""):

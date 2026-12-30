@@ -171,7 +171,7 @@ def opened(name=""):
         return
     bring_tab()
     put("lettered", "")
-    if not place("menu.stays"):
+    if place("menu.left") or not place("menu.stays"):
         xbmc.executebuiltin("SetFocus(60,0,absolute)")
         xbmc.executebuiltin("SetFocus(301)")
     fill_tab()
@@ -749,7 +749,7 @@ def info(kind, ident, name=""):
 
 def open_library(name):
     xbmc.executebuiltin(f"Skin.SetString(library,{name})")
-    xbmc.executebuiltin("ActivateWindow(1140)")
+    kodi.open_window("ActivateWindow(1140)")
 
 
 SETTLE = 3.0
@@ -1094,7 +1094,7 @@ def show(asked, page, opens, focus=None):
     with contextlib.suppress(AnotherPage):
         if opens:
             clear_page(page, write)
-            now(xbmc.executebuiltin, f"ActivateWindow({PAGE})")
+            now(kodi.open_window, f"ActivateWindow({PAGE})")
         describe(page, write)
         now(keep_name)
         give_focus(page, focus, now)
@@ -1186,7 +1186,7 @@ def page_restore(owner=""):
     if owner not in ("home", "search"):
         xbmc.executebuiltin(f"Skin.SetString(library,{owner})", True)
     if not pages:
-        xbmc.executebuiltin("ActivateWindow(Home)" if owner == "home" else f"ActivateWindow({SEARCH})" if owner == "search" else f"ActivateWindow({LIBRARY})")
+        kodi.open_window("ActivateWindow(Home)" if owner == "home" else f"ActivateWindow({SEARCH})" if owner == "search" else f"ActivateWindow({LIBRARY})")
         return
     put("from", owner if owner in ("home", "search") else "library")
     with PAGE_LOCK:
@@ -1236,7 +1236,7 @@ def give_focus(page, focus, now):
         return
     now(on_page, put, "row", {"movie": "title", "episode": "title", "tvshow": "episodes" if place("season") else "title"}.get(page["kind"], "grid"))
     control = landing(page, focus)
-    if not kodi.in_menu():
+    if not kodi.menu_walks():
         now(on_page, xbmc.executebuiltin, f"SetFocus({control})")
 
 

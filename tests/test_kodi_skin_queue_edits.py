@@ -84,9 +84,9 @@ def music_area(monkeypatch, tmp_path):
     monkeypatch.setitem(sys.modules, package.__name__, package)
     for submodule in ("area_library", "wrap"):
         monkeypatch.setitem(sys.modules, f"{package.__name__}.{submodule}", ModuleType(submodule))
-    kodi = SimpleNamespace(call=player.call, home=lambda: player, spoken=lambda: "en", wait_for=lambda check, steps=1: check(), sheet_gone=lambda: True)
+    kodi = SimpleNamespace(call=player.call, home=lambda: player, spoken=lambda: "en", wait_for=lambda check, steps=1: check(), sheet_gone=lambda: True, menu_walks=lambda: False)
     kodi.call_each = lambda method, many: [kodi.call(method, params) for params in many]
-    kodi.run = lambda command, steps=1: sys.modules["xbmc"].executebuiltin(command)
+    kodi.run = kodi.open_window = lambda command, steps=1: sys.modules["xbmc"].executebuiltin(command)
     monkeypatch.setitem(sys.modules, f"{package.__name__}.kodi", kodi)
     monkeypatch.setitem(sys.modules, "xbmc", SimpleNamespace(getInfoLabel=player.label, getCondVisibility=player.visible, executebuiltin=player.builtin,
                                                                     Monitor=lambda: SimpleNamespace(abortRequested=lambda: False)))

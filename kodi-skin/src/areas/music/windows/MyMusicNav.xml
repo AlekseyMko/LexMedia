@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <window>
-	<defaultcontrol always="true">9011</defaultcontrol>
+	<defaultcontrol>9011</defaultcontrol>
 	<backgroundcolor>lm_background</backgroundcolor>
 	<views>50,51,52</views>
 	<onload condition="String.IsEqual(Window(home).Property(lm.music.files),1)">SetFocus(52)</onload>
@@ -15,27 +15,29 @@
 	<onload condition="String.IsEqual(Skin.String(music_tab),playlists) + !String.IsEmpty(Window(home).Property(lm.return))">SetFocus(76,0,absolute)</onload>
 	<onload>ClearProperty(lm.return,home)</onload>
 	<onunload>ClearProperty(lm.menu,home)</onunload>
-	<onunload condition="ControlGroup(9000).HasFocus">ClearProperty(lm.music.focus,home)</onunload>
-	<onunload condition="!ControlGroup(9000).HasFocus">SetProperty(lm.music.focus,$INFO[System.CurrentControlID],home)</onunload>
 	<onunload>ClearProperty(lm.opening,home)</onunload>
 	<animation effect="fade" start="0" end="100" time="220" condition="![$EXP[lm_reduced]]">WindowOpen</animation>
 	<controls>
 		<control type="button" id="9011">
-			<description>Kodi gives a window its first focus once more when a list of the helper has been read, and would take it out of the side menu. So it comes here and goes on: into the menu, after the list, when the section has opened by itself, see LM_MenuGoesAlong, else to what had it on the page as the window was left. lm.menu.left says that a key has left the menu meanwhile: Kodi may still write the entry down after that.</description>
+			<description>Where the first focus of Music goes in the look "opens by itself", see LM_MenuGoesAlong: on into the menu when the section has opened by itself and no key has left it, else to what had the focus on the page. In the other looks the page around, which has the same number, takes it. lm.music.leaves: it gets the focus only to be remembered; what it did then, Kodi would do in the next window.</description>
+			<visible>String.IsEqual(Skin.String(menu_look),itself)</visible>
 			<left>{{-1300}}</left>
 			<width>1</width>
 			<height>1</height>
 			<texturefocus/>
 			<texturenofocus/>
 			<label/>
-			<onfocus condition="String.IsEmpty(Window(home).Property(lm.menu.stays)) + !String.IsEmpty(Window(home).Property(lm.menu.at)) + String.IsEmpty(Window(home).Property(lm.menu.left))">SetFocus($INFO[Window(home).Property(lm.menu.at)])</onfocus>
-			<onfocus condition="[String.IsEmpty(Window(home).Property(lm.menu.at)) | !String.IsEmpty(Window(home).Property(lm.menu.left))] + !String.IsEmpty(Window(home).Property(lm.music.focus))">SetFocus($INFO[Window(home).Property(lm.music.focus)])</onfocus>
-			<onfocus condition="[String.IsEmpty(Window(home).Property(lm.menu.at)) | !String.IsEmpty(Window(home).Property(lm.menu.left))] + String.IsEmpty(Window(home).Property(lm.music.focus))">SetFocus(5000)</onfocus>
+			<set name="back" value="'$EXP[lm_menu_walks] + !String.IsEmpty(Window(home).Property(lm.menu.at))'"/>
+			<onfocus condition="[[back]]">SetFocus($INFO[Window(home).Property(lm.menu.at)])</onfocus>
+			<onfocus condition="![$EXP[lm_menu_stays]] + String.IsEmpty(Window(home).Property(lm.music.leaves)) + ![ [[back]] ] + !String.IsEmpty(Window(home).Property(lm.music.focus))">SetFocus($INFO[Window(home).Property(lm.music.focus)])</onfocus>
+			<onfocus condition="![$EXP[lm_menu_stays]] + String.IsEmpty(Window(home).Property(lm.music.leaves)) + ![ [[back]] ] + String.IsEmpty(Window(home).Property(lm.music.focus))">SetFocus(5000)</onfocus>
 			<include content="LM_PageBack"/>
 			<repeat tag="('onup','ondown','onleft','onright')">
 			<[[tag]]>5000</[[tag]]>
 			</repeat>
 		</control>
+		<control type="group" id="9011">
+		<defaultcontrol>5000</defaultcontrol>
 		<control type="group" id="5000">
 			<description>Kodi gives the focus of a control that cannot have it any more to the default control of the window. It would also give it to a chip whose header is hidden; a group looks for one that is seen.</description>
 			<defaultcontrol>512</defaultcontrol>
@@ -47,6 +49,7 @@
 			</include>
 			<repeat d="1..5">
 			<include condition="$EXP[lm_density_[[d]]]">LM_AlbumsView_[[d]]</include>
+			<include condition="$EXP[lm_density_[[d]]]">LM_MusicGridComes_[[d]]</include>
 			</repeat>
 			<control type="label" id="5391">
 				<left>{{144}}</left>
@@ -248,6 +251,7 @@
 				<visible>![$EXP[lm_albums_root]] + ![$EXP[lm_music_files]]</visible>
 				<include>LM_Header_music_page</include>
 			</control>
+		</control>
 		</control>
 		<include content="LM_SideMenu">
 			<param name="content">5000</param>

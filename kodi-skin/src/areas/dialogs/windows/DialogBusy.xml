@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <window>
-	<defaultcontrol always="true">9900</defaultcontrol>
+	<onload condition="$EXP[lm_menu_walks]">SetFocus(9900)</onload>
 	<animation effect="fade" start="0" end="100" time="200">WindowOpen</animation>
-	<animation effect="fade" start="100" end="0" time="150" condition="!String.IsEqual(Window(home).Property(lm.menu),open)">WindowClose</animation>
+	<animation effect="fade" start="100" end="0" time="150" condition="![$EXP[lm_menu_walks]]">WindowClose</animation>
 	<depth>DepthMax</depth>
 	<controls>
 		<control type="button" id="9900">
-			<description>Kodi gives the keys to this dialog while a window reads its list, and they would be lost. When the focus is in the side menu behind, they go on to that window, which has them as soon as it has read. It gives them to nobody while the dialog fades out, so then it does not.</description>
+			<description>Kodi gives the keys to this dialog while a window reads its list, and they would be lost. In the look of the side menu that opens a section by itself they go on to that window, which has them as soon as it has read. It gives them to nobody while the dialog fades out, so then it does not.</description>
 			<left>{{-1300}}</left>
 			<width>1</width>
 			<height>1</height>
@@ -15,7 +15,7 @@
 			<label/>
 			<repeat tag,action="(('onup','Up'),('ondown','Down'),('onright','Right'),('onclick','Right'))">
 			<repeat window="MENU_WINDOWS">
-			<[[tag]] condition="Window.IsActive([[window]]) + String.IsEqual(Window(home).Property(lm.menu),open)">Action([[action]],[[window]])</[[tag]]>
+			<[[tag]] condition="Window.IsActive([[window]])">Action([[action]],[[window]])</[[tag]]>
 			</repeat>
 			</repeat>
 			<onleft>noop</onleft>
@@ -26,7 +26,7 @@
 				<width>{{1280}}</width>
 				<height>{{720}}</height>
 				<texture colordiffuse="99000000">lexmedia/white.png</texture>
-				<visible>!Window.IsVisible(fullscreenvideo) + !Window.IsVisible(FullscreenGame)</visible>
+				<visible>!Window.IsVisible(fullscreenvideo) + !Window.IsVisible(FullscreenGame) + ![$EXP[lm_menu_walks]]</visible>
 			</control>
 			<control type="image">
 				<left>{{604}}</left>
@@ -34,7 +34,8 @@
 				<width>{{72}}</width>
 				<height>{{72}}</height>
 				<texture colordiffuse="FFFFFFFF">lexmedia/spinner.png</texture>
-				<animation effect="fade" start="0" end="100" delay="400" time="150">WindowOpen</animation>
+				<animation effect="fade" start="0" end="100" delay="400" time="150" condition="![$EXP[lm_menu_walks]]">WindowOpen</animation>
+				<animation effect="fade" start="0" end="100" delay="2000" time="150" condition="$EXP[lm_menu_walks]">WindowOpen</animation>
 				<animation effect="rotate" start="0" end="-360" center="auto" time="1100" loop="true" condition="true">Conditional</animation>
 			</control>
 		</control>
