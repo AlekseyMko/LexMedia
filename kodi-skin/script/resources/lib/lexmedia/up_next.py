@@ -2,13 +2,17 @@
 
 Every film that plays is an entry of that list, alone in it unless the user plays a playlist. The music has a list of its own.
 Kodi looks for the next entry only when a film is over, so it may be put in late and taken out again until then.
+Other clients change the list too, and the same episode may be theirs. So the entry put in here carries a mark, which stays with it wherever it moves.
 """
 import threading
+
+import xbmc
 
 from . import kodi
 
 VIDEOS = {"playlistid": 1}
 WAITING = "lm.next.waiting"
+MARK = "lexmedia.next"
 lock = threading.RLock()
 
 
@@ -17,19 +21,49 @@ def waiting():
     return kodi.home().getProperty(WAITING)
 
 
-def places():
-    """Where it stands in the list, None when it is not there, where the film that plays stands, and how long the list is."""
+def videos():
+    """The id of each episode in the list as a text, None for any other entry, and where the film that plays stands."""
     items = kodi.call("Playlist.GetItems", VIDEOS).get("items", [])
-    place = next((at for at, item in enumerate(items) if item.get("type") == "episode" and str(item.get("id")) == waiting()), None)
-    return place, kodi.call("Player.GetProperties", {"playerid": 1, "properties": ["position"]}).get("position", -1), len(items)
+    return ([str(item.get("id")) if item.get("type") == "episode" else None for item in items],
+            kodi.call("Player.GetProperties", {"playerid": 1, "properties": ["position"]}).get("position", -1))
+
+
+def entries():
+    """The list itself, for the marks: Kodi tells them to nobody else."""
+    return xbmc.PlayList(xbmc.PLAYLIST_VIDEO)
+
+
+def places():
+    """Where the entry put in here stands in the list, None when it is not there, where the film that plays stands, and how long the list is."""
+    listed, playing = videos()
+    place = next((at for at, ident in enumerate(listed) if ident == waiting() and entries()[at].getProperty(MARK)), None)
+    return place, playing, len(listed)
+
+
+def over():
+    """Kodi has come to the end of the list and goes on to nothing."""
+    return not xbmc.getInfoLabel("Playlist.Position(video)")
+
+
+def alone():
+    """Nothing stands in the list but a film and the episode put in behind it."""
+    with lock:
+        place, _, length = places()
+    return place is not None and length == 2
 
 
 def put_in(episode):
+    """Once: whoever takes it out does not want it."""
     with lock:
-        if waiting() != str(episode):
-            take_out()
-            kodi.home().setProperty(WAITING, str(episode))
-            kodi.call("Playlist.Add", {**VIDEOS, "item": {"episodeid": int(episode)}})
+        if waiting() == str(episode):
+            return
+        take_out()
+        kodi.home().setProperty(WAITING, str(episode))
+        listed, playing = videos()
+        place = playing + 1 if 0 <= playing < len(listed) else len(listed)
+        kodi.call("Playlist.Insert", {**VIDEOS, "position": place, "item": {"episodeid": int(episode)}})
+        if videos()[0][place:place + 1] == [str(episode)]:
+            entries()[place].setProperty(MARK, "1")
 
 
 def take_out():
@@ -45,11 +79,27 @@ def take_out():
         kodi.home().clearProperty(WAITING)
 
 
+def bring(episode):
+    """The place right behind the film that plays, where the episode stands now, whatever others have made of the list. One of theirs that stands there will do."""
+    with lock:
+        listed, playing = videos()
+        there = listed[playing + 1:playing + 2] == [str(episode)]
+        if not there or places()[0] != playing + 1:
+            take_out()
+        if there:
+            return playing + 1
+        put_in(episode)
+        return places()[0]
+
+
 def go(episode):
     with lock:
-        put_in(episode)
-        place, _, _ = places()
-        if place is not None:
+        place = bring(episode)
+        if place is None:
+            return
+        if over():
+            kodi.call("Player.Open", {"item": {**VIDEOS, "position": place}})
+        else:
             kodi.call("Player.GoTo", {"playerid": 1, "to": place})
 
 

@@ -37,6 +37,16 @@ def episode(season, number, show=7):
             "playcount": 0, "resume": {"position": 0}, "lastplayed": ""}
 
 
+class Entry(int):
+    """An episode in Kodi's list of videos. What Python notes at an entry stays with it wherever it moves."""
+
+    def __init__(self, _):
+        self.notes = {}
+
+    getProperty = lambda self, name: self.notes.get(name, "")
+    setProperty = lambda self, name, value: self.notes.__setitem__(name, value)
+
+
 class Kodi:
     """One film that plays, its playlist, the settings and the windows. Time goes on only while the helper waits.
     The page, its cover and a film started from the page are there a few waits after they were asked for."""
@@ -52,8 +62,9 @@ class Kodi:
         self.opens_file, self.start_fails, self.counted_before = False, False, False
         self.pressed = -10
         self.number, self.count, self.ranges, self.clock, self.whole, self.moving, self.waits = "", "", "", 0.0, 0, True, []
-        self.queue, self.position = [11], 0  # Kodi's list of videos: the episodes in it and the one that plays; entries counts more of the user's own
+        self.queue, self.position = [Entry(11)], 0  # Kodi's list of videos: the episodes in it and the one that plays; entries counts more of the user's own
         self.files = []  # what somebody else has put into it
+        self.held = []  # the shows that own libraries hold
         self.length = 2520
 
     def getProperty(self, name):
@@ -96,7 +107,7 @@ class Kodi:
         film = self.film or {}
         return {"Player.Filenameandpath": film.get("file", ""), "Player.FilenameAndPath": film.get("file", ""), "Player.TimeRemaining(secs)": self.seconds_left(),
                 "Player.Chapter": self.number or ("2" if self.chapter else ""), "Player.ChapterName": self.chapter,
-                "Player.ChapterCount": self.count, "Player.Chapters": self.ranges, "Skin.String(next_countdown)": self.delay,
+                "Playlist.Position(video)": str(self.position + 1) if self.film else "", "Player.ChapterCount": self.count, "Player.Chapters": self.ranges, "Skin.String(next_countdown)": self.delay,
                 "Skin.String(skip_credits)": self.credits}.get(name, "")
 
     def times(self):
@@ -157,14 +168,21 @@ class Kodi:
                   "VideoLibrary.GetSeasonDetails": {"seasondetails": {"season": asked.get("seasonid", 70) - 70, "tvshowid": 7, "title": "Season"}},
                   "VideoLibrary.GetEpisodeDetails": {"episodedetails": next((one for one in self.episodes if one["episodeid"] == asked.get("episodeid")), None)},
                   "Playlist.GetItems": {"items": self.listed()}, "Player.GetProperties": {"position": self.position, **self.times()}}
-        if method == "Playlist.Add":
-            self.queue.append(asked["item"]["episodeid"])
+        if method == "VideoLibrary.GetTVShows":
+            answer[method] = {"tvshows": [{"tvshowid": show} for show in self.held]}
+        if method == "Playlist.Insert":
+            assert asked["position"] >= 0, "Kodi takes no place before the first"
+            self.position += asked["position"] < len(self.queue) and asked["position"] <= self.position
+            self.queue.insert(asked["position"], Entry(asked["item"]["episodeid"]))
         if method == "Playlist.Remove":
             assert asked["position"] != self.position, "Kodi refuses to take out the entry that plays"
             self.queue.pop(asked["position"])
             self.position -= asked["position"] < self.position
-        if method == "Player.GoTo":
+        if method == "Player.GoTo" and self.film:
             self.goes_to(asked["to"], "OK")
+        if method == "Player.Open":
+            assert asked["item"]["playlistid"] == 1
+            self.goes_to(asked["item"]["position"], "OK")
         return json.dumps({"id": 1, "result": answer.get(method, {})})
 
     def seconds_left(self):
@@ -217,6 +235,7 @@ def kodi(monkeypatch, tmp_path):
     monkeypatch.setitem(sys.modules, "xbmc", SimpleNamespace(
         getInfoLabel=state.label, getCondVisibility=state.sees, executebuiltin=state.builtin, executeJSONRPC=state.rpc, getLanguage=lambda _: "English (UK)",
         getSkinDir=lambda: "skin.lexmedia", Monitor=lambda: SimpleNamespace(waitForAbort=state.wait), ENGLISH_NAME=1, LOGWARNING=2, log=lambda *_: None,
+        PLAYLIST_VIDEO=1, PlayList=lambda number: {1: state.queue}[number],
         getLocalizedString=lambda ident: {25010: "Chapter {0:d}"}.get(ident, str(ident))))
     monkeypatch.setitem(sys.modules, "xbmcgui", SimpleNamespace(Window=lambda _: state, WindowXMLDialog=object))
     for name in ("xbmcvfs", "xbmcaddon", "xbmcplugin"):
@@ -491,7 +510,8 @@ def test_the_start_of_the_same_film_told_again_keeps_what_waits(kodi):
 def test_a_longer_list_of_the_user_loses_nothing(kodi):
     kodi.plays_on = [1, 2]
     kodi.call("next_ahead")
-    kodi.queue, kodi.position, kodi.film = [11, 12, 21], 1, kodi.episodes[1]
+    kodi.queue.append(Entry(21))
+    kodi.position, kodi.film = 1, kodi.episodes[1]
     kodi.call("film_started")
     assert kodi.queue == [11, 12, 21] and not kodi.getProperty("lm.next.waiting")
 
@@ -695,6 +715,178 @@ def test_the_sheet_offers_no_list_for_the_next_episode_that_waits(kodi):
     assert len(player.panel_rows("settings")) == len(single) + 1, "a list of the user has its row"
 
 
+def queue_rows(state):
+    return [row for row in state.module("area_player").panel_rows("settings") if row["choice"] == "page:queue"]
+
+
+def test_what_somebody_adds_behind_the_next_episode_makes_a_list_of_the_user(kodi):
+    """Another client, such as a remote app, adds to Kodi's list while the next episode waits in it."""
+    kodi.plays_on = [1, 2]
+    kodi.call("next_ahead")
+    kodi.queue.append(Entry(21))
+    assert queue_rows(kodi)
+    kodi.left = 5
+    kodi.call("near_end")
+    assert not [one for one in kodi.done if one != ON], "a list goes on without a button"
+    kodi.call("film_started")
+    assert kodi.queue == [11, 12, 21] and queue_rows(kodi)
+
+
+def test_only_the_next_episode_leaves_a_list_that_somebody_has_added_to(kodi):
+    kodi.plays_on = [1, 2]
+    kodi.call("next_ahead")
+    kodi.queue.append(Entry(21))
+    ends(kodi, by_itself=False)
+    assert kodi.queue == [11, 21]
+
+
+@pytest.mark.parametrize("change", ["next episode", "stop", "jump back"])
+@pytest.mark.parametrize("ours", ["removed", "behind it"])
+def test_the_same_episode_put_in_by_the_user_is_his(kodi, change, ours):
+    kodi.plays_on = [1, 2]
+    kodi.call("next_ahead")
+    his = Entry(12)
+    kodi.queue[1:] = [his] if ours == "removed" else [his, kodi.queue[1]]
+    assert queue_rows(kodi)
+    if change == "next episode":
+        kodi.goes_to(1, "over")
+        kodi.call("film_started")
+    elif change == "stop":
+        ends(kodi, by_itself=False)
+    else:
+        kodi.left = 300
+        kodi.call("next_ahead")
+    assert kodi.queue[1] is his and kodi.queue[0] == 11 and queue_rows(kodi)
+
+
+def test_the_next_episode_that_somebody_took_out_is_not_put_in_again_by_itself(kodi):
+    kodi.plays_on = [1, 2]
+    kodi.call("next_ahead")
+    kodi.queue.pop()
+    kodi.call("next_ahead")
+    assert kodi.queue == [11]
+
+
+HIS = Entry(21)
+IN_THE_PROMPT = {"removed": ([], [11, 12]), "removed for another": ([HIS], [11, 12, 21]), "one before it": ([HIS, None], [11, 12, 21]), "one behind it": ([None, HIS], [11, 12, 21]),
+                 "his own": ([Entry(12)], [11, 12]), "his own before it": ([Entry(12), None], [11, 12]), "his own and more": ([Entry(12), HIS], [11, 12, 21])}
+
+
+@pytest.mark.parametrize("how", IN_THE_PROMPT)
+@pytest.mark.parametrize("last_moment", [False, True])
+def test_ok_plays_the_episode_of_the_button_whatever_has_become_of_the_list(kodi, how, last_moment):
+    behind, after = IN_THE_PROMPT[how]
+    kodi.plays_on, kodi.left = [1, 2], 5
+    if last_moment:
+        kodi.whole = 1000
+
+    def changed():
+        kodi.queue[1:] = [one or kodi.queue[1] for one in behind]
+
+    def pressed():
+        kodi.clock = 999.5 if last_moment else 0
+        kodi.call("prompt")
+        assert (kodi.done[-1] == OK) == (not last_moment)
+    kodi.later = [(1.1, changed), (2.1, pressed)]
+    kodi.call("near_end")
+    while last_moment and kodi.film is kodi.episodes[0] and kodi.now < 10:
+        kodi.wait(0.25)
+    assert kodi.film["file"] == NEXT and kodi.queue == after
+    assert not [one for one in behind if one and not any(one is entry for entry in kodi.queue)], "what is his stays"
+
+
+def test_ok_plays_the_episode_of_the_button_after_the_list_was_emptied(kodi):
+    kodi.plays_on, kodi.left = [1, 2], 5
+    kodi.later = [(1.1, kodi.queue.clear), (2.1, lambda: kodi.call("prompt"))]
+    kodi.call("near_end")
+    assert kodi.done[-1] == OK
+
+
+@pytest.mark.parametrize("listed", [[11], []])
+@pytest.mark.parametrize("ends_before", ["it is put in", "Kodi sees it"])
+def test_ok_just_as_the_list_has_ended_for_kodi_plays_the_episode_of_the_button(kodi, monkeypatch, listed, ends_before):
+    """Kodi has decided that nothing follows, and the episode comes into the list a moment later."""
+    kodi.plays_on, kodi.clock, kodi.whole = [1, 2], 99, 100
+    kodi.queue[:] = [Entry(one) for one in listed]
+    kodi.properties.update({"lm.next.waiting": "12", "lm.prompt": "next", "lm.prompt.episode": "12", "lm.prompt.film": kodi.film["file"]})
+    rpc = kodi.rpc
+
+    def is_over():
+        kodi.film, kodi.position = None, -1
+
+    def over_meanwhile(text):
+        if '"Playlist.Insert"' in text and ends_before == "it is put in":
+            is_over()
+        return rpc(text)
+    monkeypatch.setattr(sys.modules["xbmc"], "executeJSONRPC", over_meanwhile)
+    if ends_before == "Kodi sees it":
+        monkeypatch.setattr(sys.modules["xbmc"], "Monitor", lambda: SimpleNamespace(waitForAbort=lambda _: is_over()))
+    kodi.call("prompt")
+    assert kodi.done[-1] == OK and kodi.queue == [*listed, 12]
+
+
+@pytest.mark.parametrize("after", ["stopped by the user", "went on"])
+def test_after_ok_in_the_last_moment_nothing_is_started_a_second_time(kodi, monkeypatch, after):
+    kodi.plays_on, kodi.clock, kodi.whole = [1, 2], 99, 100
+    kodi.properties.update({"lm.prompt": "next", "lm.prompt.episode": "12", "lm.prompt.film": kodi.film["file"]})
+
+    def then(_):
+        if after == "went on":
+            kodi.goes_to(1, "over")
+        else:
+            kodi.film, kodi.position = None, -1
+            kodi.call("film_over", "")
+    monkeypatch.setattr(sys.modules["xbmc"], "Monitor", lambda: SimpleNamespace(waitForAbort=then))
+    kodi.call("prompt")
+    assert OK not in kodi.done and not {"Player.Open", "Player.GoTo"} & {*kodi.asked}
+
+
+FOLDERS = {"shows": ["/chosen/"]}
+
+
+@pytest.fixture
+def folders(kodi, monkeypatch):
+    """The second episode of the show lies outside the folders chosen for TV shows, the third inside again."""
+    for one, folder in zip(kodi.episodes, ("chosen", "left out", "chosen")):
+        one["file"] = f"/{folder}/{one['episodeid']}.mkv"
+    listed = SimpleNamespace(library_list=kodi.module("library_list"))
+    return lambda own=None, hidden=(): libraries_are(monkeypatch, listed, FOLDERS, listed.library_list.libraries.sound({"own": own or {}, "hidden": [*hidden]}))
+
+
+@pytest.mark.parametrize("own", [None, {"own1": {"kind": "shows", "by": "genres", "values": ["Drama"]}}])
+def test_an_episode_that_the_page_of_its_show_leaves_out_is_not_the_next_one_and_none_takes_its_place(kodi, folders, monkeypatch, own):
+    folders(own)
+    kodi.held = [8]
+    kodi.plays_on, kodi.chapter = [1, 2], "Credits"
+    offered = []
+    monkeypatch.setattr(kodi.module("prompt"), "offer", lambda kind, *_, **__: offered.append(kind))
+    for call in ("next_ahead", "chapter", "near_end"):
+        kodi.call(call)
+    assert kodi.queue == [11] and offered == ["credits"]
+    kodi.plays_on = []
+    kodi.call("next_ahead")
+    ends(kodi)
+    assert kodi.done == [], "no page either"
+
+
+def test_an_episode_whose_next_one_stands_on_the_page_of_the_show_goes_on(kodi, folders):
+    folders()
+    kodi.episodes[1]["file"] = "/chosen/12.mkv"
+    kodi.plays_on = [1, 2]
+    kodi.call("next_ahead")
+    assert kodi.queue == [11, 12]
+
+
+@pytest.mark.parametrize("hidden", [(), ("own1",), ("own1", "shows")])
+def test_an_own_library_holds_a_show_as_a_whole_and_so_it_goes_on_also_when_it_is_hidden(kodi, folders, hidden):
+    folders({"own1": {"kind": "shows", "by": "genres", "values": ["Drama"]}}, hidden)
+    kodi.held, kodi.plays_on, kodi.left = [7], [1, 2], 5
+    kodi.call("next_ahead")
+    assert kodi.queue == [11, 12]
+    kodi.call("near_end")
+    assert kodi.asked.count("VideoLibrary.GetTVShows") == 1 and ("over", kodi.episodes[1]["file"]) in kodi.done, "asked once for a film, not every second"
+
+
 @pytest.mark.parametrize("plays_on", [[], [1, 2]])
 @pytest.mark.parametrize("chapter", ["", "Credits"])
 def test_a_playlist_plays_on_with_nothing_on_top(kodi, plays_on, chapter):
@@ -879,7 +1071,7 @@ def test_continue_to_next_episode_switched_on_with_the_end_at_hand_puts_the_next
     kodi.left, put_in = left, []
     kodi.windows |= {"videoosd", "1131"}
     rpc = kodi.rpc
-    monkeypatch.setattr(sys.modules["xbmc"], "executeJSONRPC", lambda text: ('"Playlist.Add"' in text and put_in.append(kodi.now)) or rpc(text))
+    monkeypatch.setattr(sys.modules["xbmc"], "executeJSONRPC", lambda text: ('"Playlist.Insert"' in text and put_in.append(kodi.now)) or rpc(text))
     switched_on()
     assert put_in == [0] and ON in kodi.done and kodi.now <= left + 0.5
 
