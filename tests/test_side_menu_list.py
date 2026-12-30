@@ -7,6 +7,7 @@ import pytest
 from builder.assemble import all_strings, text_width
 from builder.template import SCALE
 from kodi_walk import Walk, drawn
+from lexmedia import languages
 from test_home_sections_menu import opened  # noqa: F401 - fixture
 from test_home_sections_sheet import MANAGE, SECTIONS, SHEET, Menu
 from test_labels_fit import width
@@ -304,7 +305,9 @@ def test_the_names_end_before_the_tick_and_the_ticks_before_the_arrows(side):
         for number in ("31941", "31942", "31956", "31957", "31958", "31959"):
             assert width(number, code, "lm_body") <= room, (number, code)
         assert text_width(all_strings()["31949"][code], 12) * 1.03 <= 400
-        assert width("31946", code, "lm_body") + max(width(number, code, "lm_plain") for number in ("31947", "31948")) <= 400
+    for code in languages.CODES:
+        assert width("31946", code, "lm_body") + max(width(number, code, "lm_plain") for number in ("31947", "31948", "31969")) <= 400, code
+        assert width("31969", code, "lm_plain") <= 200 and width("31969", code, "lm_body") <= room, code
 
 
 def test_the_last_row_can_be_read_in_the_light_theme_and_ends_above_the_edge_of_the_screen(side):
@@ -320,8 +323,9 @@ def test_the_last_row_can_be_read_in_the_light_theme_and_ends_above_the_edge_of_
 
 def test_the_words_of_the_list():
     texts = all_strings()
-    assert {number: (texts[number]["en"], texts[number]["ru"]) for number in ("31946", "31947", "31948", "31949")} == {
+    assert {number: (texts[number]["en"], texts[number]["ru"]) for number in ("31946", "31947", "31948", "31949", "31969")} == {
         "31946": ("Look", "Вид"), "31947": ("Unfolds", "Раскрывается"), "31948": ("Icons only", "Только значки"),
+        "31969": ("Icons, open at once", "Значки, сразу открывать"),
         "31949": ("Home and Settings are always there", "«Главная» и «Настройки» есть всегда")}
 
 
