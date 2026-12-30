@@ -13,6 +13,7 @@ from builder.areas.shared import ARROW
 from builder.assemble import all_strings
 from builder.layout import MINI_HEIGHT, SCREEN
 from builder.template import SCALE
+from fake_kodi_library import settings_of_the_skin
 from kodi_walk import Walk, decided
 from test_kodi_skin_calls import split_by_kodi
 
@@ -101,6 +102,8 @@ class Page(Walk):
     def json_rpc(self, text):
         call = json.loads(text)
         method, given = call["method"], call["params"]
+        if method == "Settings.GetSkinSettings":
+            return settings_of_the_skin(self.strings)
         if method == "Files.GetSources":
             return json.dumps({"id": 1, "result": {"sources": self.sources}})
         key, (field,) = {"VideoLibrary.GetMovies": "movies", "VideoLibrary.GetTVShows": "tvshows"}[method], given["properties"]

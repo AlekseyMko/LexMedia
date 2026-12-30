@@ -28,6 +28,7 @@ NEWEST_SONGS = 1000
 FEW_FOLDERS, FEW_ALBUMS = 20, 100
 SORT_CHIPS = {"name": 513, "date": 510}
 GRID, ROWS, SHEET, SHEET_LIST, QUEUE_LIST = 50, 51, 1152, 50, 50
+ROWS_AT_ONCE = 20
 DOTS = range(5311, 5321)
 WAIT_STEPS, WAIT_STEP_MS = 60, 50
 DIALOG_STEP_S = 0.25  # Kodi answers between two pictures, and steady questions a few pictures apart make it draw ever fewer
@@ -700,7 +701,7 @@ def kept_picture(folder):
 def page_album():
     """Whether the songs of the page are one album, and whether each of them has its number there."""
     names, numbered = set(), True
-    for at, *_ in audio_rows():
+    for at, *_ in audio_rows("Album", "TrackNumber"):
         names.add(label(f"{at}.Album"))
         numbered = numbered and bool(label(f"{at}.TrackNumber"))
         if len(names) > 1 or "" in names:
@@ -800,7 +801,7 @@ def write_head():
     tell(page_facts=music.facts(label(f"{first}.Year") if one_album and not station else "", len(native), label("Container.TotalTime"), words))
     if one_album and not cover:
         wait_for(lambda: label("Container.FolderPath") != path or label(f"{first}.Art(thumb)"))  # Kodi reads the covers after the list is there
-        cover = next(filter(None, (label(f"{at}.Art(thumb)") for at, *_ in audio_rows())), "")
+        cover = next(filter(None, (label(f"{at}.Art(thumb)") for at, *_ in audio_rows("Art(thumb)"))), "")
         if label("Container.FolderPath") == path:
             tell(page_cover=cover)
     elif native_page and not station and not cover:
@@ -990,10 +991,14 @@ def music_rows():
     return range(first, first + rows)
 
 
-def audio_rows():
+def audio_rows(*fields):
+    """fields: what the caller asks of each row. Kodi is told of some rows at a time, not once for every label."""
     tagged = label("Container.FolderPath").startswith(tag_music.SONGS)
-    for row in music_rows():
+    rows = music_rows()
+    for row in rows:
         at = f"Container({ROWS}).ListItemAbsolute({row})"
+        if (row - rows.start) % ROWS_AT_ONCE == 0:
+            kodi.name_labels(f"Container({ROWS}).ListItemAbsolute({one}).{field}" for one in rows[row - rows.start:][:ROWS_AT_ONCE] for field in ("FileNameAndPath", *(["DBID"] if tagged else []), *fields))
         file = label(f"{at}.FileNameAndPath")
         if tagged:
             dbid = label(f"{at}.DBID")
@@ -1005,7 +1010,7 @@ def audio_rows():
 
 def listed_songs():
     """The tracks of the page as they stand in it, with the tags the list has read; Kodi would put a folder's files in an order of its own."""
-    return [{"file": file, "title": label(f"{at}.Title"), "artist": label(f"{at}.Artist"), "album": label(f"{at}.Album"), "cover": label(f"{at}.Art(thumb)"), **({"songid": dbid} if dbid else {})} for at, file, dbid in audio_rows()]
+    return [{"file": file, "title": label(f"{at}.Title"), "artist": label(f"{at}.Artist"), "album": label(f"{at}.Album"), "cover": label(f"{at}.Art(thumb)"), **({"songid": dbid} if dbid else {})} for at, file, dbid in audio_rows("Title", "Artist", "Album", "Art(thumb)")]
 
 
 def shows_part():

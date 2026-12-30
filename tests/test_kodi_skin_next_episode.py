@@ -543,6 +543,19 @@ def test_another_film_started_meanwhile_keeps_its_own_list(kodi):
     assert kodi.queue == [21], "a list of the user stays as he made it"
 
 
+def test_the_length_of_the_countdown_is_read_once_while_the_button_stands(kodi, monkeypatch, counted):
+    prompt, reads = kodi.module("prompt"), []
+
+    def label(name):
+        reads.append(name)
+        return kodi.label(name)
+    monkeypatch.setattr(prompt.xbmc, "getInfoLabel", label)
+    kodi.plays_on, kodi.left = [1, 2], 5
+    prompt.offer("next", kodi.episodes[1], at_end=True)
+    assert [number for number, _ in counted] == [5, 4, 3, 2, 1]
+    assert reads.count("Skin.String(next_countdown)") == 1
+
+
 def test_a_key_stops_the_countdown_and_the_episode_ends_alone(kodi, counted):
     kodi.plays_on, kodi.left = [1, 2], 12
     kodi.call("next_ahead")

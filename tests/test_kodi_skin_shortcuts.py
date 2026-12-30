@@ -5,6 +5,8 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 import pytest
+from fake_kodi_library import settings_of_the_skin
+from test_kodi_skin_calls import split_by_kodi
 
 
 LIB = Path(__file__).resolve().parents[1] / "kodi-skin/script/resources/lib"
@@ -25,7 +27,7 @@ def settings(monkeypatch, tmp_path):
             if action.startswith("Skin.SetBool("):
                 flags.add(name)
             elif action.startswith("Skin.SetString("):
-                strings[name] = value
+                strings[name] = split_by_kodi(action)[1]
             elif action.startswith("Skin.Reset("):
                 flags.discard(name)
                 strings.pop(name, None)
@@ -42,9 +44,12 @@ def settings(monkeypatch, tmp_path):
         shipped = tmp_path / "keymap.xml"
         shipped.write_text("<keymap><FullscreenVideo><keyboard><return>PlayPause</return><up>OSD</up><down>OSD</down></keyboard></FullscreenVideo></keymap>")
         monkeypatch.setattr(area_settings.own_keys, "SHIPPED", shipped)
+        xbmc.executeJSONRPC.side_effect = lambda text: settings_of_the_skin(strings)
         for module in (area_settings, area_settings.own_keys):
             monkeypatch.setattr(module, "xbmc", xbmc)
             monkeypatch.setattr(module, "xbmcvfs", filesystem)
+        for module in (area_settings.library_list, area_settings.kodi):
+            monkeypatch.setattr(module, "xbmc", xbmc)
         monkeypatch.setattr(area_settings, "xbmcgui", Mock(Dialog=Mock(return_value=dialog)))
         monkeypatch.setattr(area_settings.kodi, "spoken", lambda: "en")
         ask = Mock(side_effect=lambda on_key: on_key(ask.code))
@@ -131,6 +136,22 @@ def test_reset_leaves_the_usual_keys_and_other_maps(settings, own):
     assert own or does(master, "touch") == {"longpress": "noop"}
     assert not statefile(profile).exists() and flags == ({"own_keys"} if own else set()) and area.skin_string("player_arrows") == ""
     assert other.read_text() == "<keymap/>"
+
+
+def test_the_names_of_the_keys_are_asked_for_in_one_question(settings):
+    """Eleven actions in 24 languages, and Kodi may be loading a window, see kodi.skin_strings."""
+    area, _, builtin, *_ = settings
+    labels, questions = area.xbmc.getInfoLabel, area.xbmc.executeJSONRPC
+    tails = ["", *(f"_{area.languages.slug(code)}" for code in area.languages.CODES[1:])]
+    names, every = {f"key_mute_toggle{tail}" for tail in tails}, [f"key_{action}{tail}" for action in area.shortcuts.ACTIONS for tail in tails]
+    questions.side_effect = lambda text: settings_of_the_skin({name: labels.side_effect(f"Skin.String({name})") for name in every})
+    for change, command in ((lambda: area.rebind("mute_toggle"), "Skin.SetString"), (area.keys_reset, "Skin.Reset"), (area.keys_reset, None)):
+        for asked in (labels, questions, builtin):
+            asked.reset_mock()
+        change()
+        told = [call.args[0] for call in builtin.call_args_list if "(key_" in call.args[0]]
+        assert {split_by_kodi(one)[0] for one in told} == (names if command else set()) and all(one.startswith(f"{command}(") for one in told)
+        assert questions.call_count == 1 and not [call for call in labels.call_args_list if "(key_" in call.args[0]]
 
 
 @pytest.mark.parametrize("broken", ["keymap", "state"])

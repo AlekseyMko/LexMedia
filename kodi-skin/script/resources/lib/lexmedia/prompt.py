@@ -205,8 +205,8 @@ def offer(kind, after=None, at_end=False):
     file = playing_file()
     if kind == "next" and (get(".cancelled") == file or video_sleep.blocks_next()):
         return
-    token, monitor = os.urandom(8).hex(), xbmc.Monitor()
-    left = segments.left_of_film(countdown(), video_sleep.remaining()) if at_end else segments.wait_of(kind, {name: mode(name) for name in ("intro", "credits")}, number("skip_delay", 5), countdown(), plays_on())
+    token, monitor, counted = os.urandom(8).hex(), xbmc.Monitor(), countdown()  # every key that could lead to its setting ends the count
+    left = segments.left_of_film(counted, video_sleep.remaining()) if at_end else segments.wait_of(kind, {name: mode(name) for name in ("intro", "credits")}, number("skip_delay", 5), counted, plays_on())
     if kind != "next" and not segments.counts_down(segments.skip_key(kind, kodi.home().getProperty("lm.chapter")), skipped()):
         left = None
     text, shown = BESIDE_ICON + segments.text_of(kind, kodi.spoken(), after), 0
@@ -254,7 +254,7 @@ def offer(kind, after=None, at_end=False):
                 put(".stopped", file)
                 up_next.take_out()
         if at_end and left is not None:
-            left = segments.left_of_film(countdown(), remaining)
+            left = segments.left_of_film(counted, remaining)
             put(".text", f"{text}  {left}")
         if now < next_second:
             continue

@@ -8,6 +8,7 @@ from threading import Thread
 from unittest.mock import Mock
 
 import pytest
+from fake_kodi_library import settings_of_the_skin
 
 LIB = Path(__file__).resolve().parents[1] / "kodi-skin/script/resources/lib"
 WORDS = {31956: "Фильмы", 31957: "Музыка", 31958: "Радио", 31959: "Сериалы", 31941: "Медиатеки", 31942: "Телеканалы", 1036: "Избранное", 137: "Поиск", 744: "Файлы"}
@@ -47,6 +48,8 @@ class Kodi:
         known = {"PVR.HasRadioChannels": self.stations, "Window.IsVisible(1142) | Window.IsVisible(1152)": self.sheet, "System.HasActiveModalDialog": self.sheet, "Window.IsActive(home)": self.window == "home"}
         if condition in known:
             return known[condition]
+        if condition.startswith("Skin.String("):
+            return any(self.strings.get(name) for name in re.findall(r"\((\w+)\)", condition))
         flag = re.fullmatch(r"Skin\.HasSetting\((\w+)\)", condition)[1]
         return self.strings.get(flag) is True or flag in {HIDE.get(name) for name in self.hidden}
 
@@ -77,6 +80,8 @@ class Kodi:
 
     def json_rpc(self, text):
         call = json.loads(text)
+        if call["method"] == "Settings.GetSkinSettings":
+            return settings_of_the_skin(self.strings)
         if call["method"] == "VideoLibrary.GetMovies":
             return json.dumps({"id": 1, "result": {"limits": {"total": 1}}})
         self.asked.append({"method": call["method"], "params": call["params"]})

@@ -47,22 +47,23 @@ def read_kodi(setting, hidden=""):
 
 def show_rows(settings=None):
     """The rows of these settings of Kodi, of all without them: what each holds, and which have no setting to show."""
-    cache, put = {}, kodi.home().setProperty
+    cache, shown, put = {}, {}, kodi.home().setProperty
 
     def read(setting):
         if setting not in cache:
             cache[setting] = read_kodi(setting, hidden=None)
         return cache[setting]
 
-    for entry in entries().values():
-        if entry["how"] != "kodi" or (settings is not None and entry["setting"] not in settings):
-            continue
+    rows = [entry for entry in entries().values() if entry["how"] == "kodi" and (settings is None or entry["setting"] in settings)]
+    said = kodi.skin_strings([f"k_{entry['id']}{tail}" for entry in rows for tail in (("", "_hex") if entry["kind"] == "colour" else ("",))])
+    for entry in rows:
         held = read(entry["setting"])
         if held is None and entry.get("conv") == "background":
             held = settingmap.hidden_value(entry, read(settingmap.BACKGROUND))
         put(f"lm.absent.{entry['id']}", "1" if held is None else "")
         if held is not None:
-            mirror_setting(entry, settingmap.to_original(entry, held))
+            shown.update(strings_of(entry, settingmap.to_original(entry, held)))
+    library_list.tell_skin(shown, said)
 
 
 def write_kodi(setting, text):
@@ -120,10 +121,8 @@ def put_string(name, value):
     xbmc.executebuiltin(f"Skin.SetString({name},{quoted(value) if ',' in value else value})" if value else f"Skin.Reset({name})")
 
 
-def mirror_setting(entry, value):
-    mirror(f"k_{entry['id']}", value)
-    if entry["kind"] == "colour":
-        mirror(f"k_{entry['id']}_hex", palette.display(palette.colour(value) or value))
+def strings_of(entry, value):
+    return {f"k_{entry['id']}": value, **({f"k_{entry['id']}_hex": palette.display(palette.colour(value) or value)} if entry["kind"] == "colour" else {})}
 
 
 def skin_string(name):
@@ -305,13 +304,10 @@ def keep_custom(six):
 
 def mirror_custom(six, made=True):
     switched("custom_made", made)
-    for role, value in palette.whole(six).items():
-        if isinstance(value, str):
-            mirror(f"custom_{role}", value)
-    for role in palette.SIX:
-        mirror(f"custom_{role}_hex", palette.display(six[role]) if role in six else "")
     ratio = palette.contrast(six["text"], six["background"]) if six else 0
-    mirror("custom_contrast", palette.ratio(six["text"], six["background"], kodi.spoken()) if six else "")
+    library_list.tell_skin({**{f"custom_{role}": value for role, value in palette.whole(six).items() if isinstance(value, str)},
+                            **{f"custom_{role}_hex": palette.display(six[role]) if role in six else "" for role in palette.SIX},
+                            "custom_contrast": palette.ratio(six["text"], six["background"], kodi.spoken()) if six else ""})
     switched("custom_low", bool(six) and ratio < palette.LOW_CONTRAST)
 
 
@@ -505,6 +501,11 @@ def rebind(name="", *_):
         key_window.ask(lambda code: bind_key(name, code))
 
 
+def key_strings(name):
+    """{string of the skin: the language in which it says the key of this action}."""
+    return {f"key_{name}": languages.CODES[0], **{f"key_{name}_{languages.slug(other)}": other for other in languages.CODES[1:]}}
+
+
 def bind_key(name, code):
     bound = own_keys.bound_keys()
     if any(other != name and value == code for other, value in bound.items()):
@@ -512,19 +513,14 @@ def bind_key(name, code):
         return
     if not change_keys(bound={**bound, name: code}):
         return
-    mirror(f"key_{name}", shortcuts.name_of(code))
-    for other in languages.CODES[1:]:
-        mirror(f"key_{name}_{languages.slug(other)}", shortcuts.name_of(code, other))
+    library_list.tell_skin({string: shortcuts.name_of(code, language) for string, language in key_strings(name).items()})
 
 
 def keys_reset(*_):
     with KEY_LOCK:
         if not change_keys(bound={}, player_arrows="", **dict.fromkeys(own_keys.SWITCHES, False)):
             return
-        for name in shortcuts.ACTIONS:
-            mirror(f"key_{name}", "")
-            for other in languages.CODES[1:]:
-                mirror(f"key_{name}_{languages.slug(other)}", "")
+        library_list.tell_skin({string: "" for name in shortcuts.ACTIONS for string in key_strings(name)})
 
 
 def manage_libraries(_=""):

@@ -1,6 +1,7 @@
 """A library that answers as Kodi 21.3 does: only the fields asked for, an empty result for a missing item, Latin letters alone without case.
 
 Kodi joins songs with their artists. So a song without one is counted but not returned when its artist is asked, and it has no details."""
+import json
 import re
 import string
 
@@ -37,6 +38,12 @@ def like(value, text):
 def holds(rule, title):
     """Whether Kodi lets a film or a show through that has a folder, tags and genres."""
     return not rule or FakeKodi().lets_through(rule, {"file": f"{title['path']}film.mkv", "tag": title["tags"], "genre": title.get("genres", [])}, "movies")
+
+
+def settings_of_the_skin(strings, names=None):
+    """The answer to Settings.GetSkinSettings. names: those that Kodi had as it loaded the skin, without them all."""
+    said = {name: strings.get(name, "") for name in (strings if names is None else sorted(names))}
+    return json.dumps({"id": 1, "result": {"skin": "skin.lexmedia", "settings": [{"id": name, "type": "boolean" if value is True else "string", "value": value} for name, value in said.items()]}})
 
 
 def libraries_are(monkeypatch, module, folders=None, state=None, hidden=()):
@@ -144,6 +151,8 @@ class FakeKodi:
             return {name: self.changes[name] for name in params["properties"]}
         if method == "Settings.GetSettingValue":
             return {"value": False}
+        if method == "Settings.GetSkinSettings":
+            return {"settings": []}
         if method == "Player.Open":
             return "OK"
         if method == "AudioLibrary.GetGenres":

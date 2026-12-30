@@ -3,6 +3,7 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 import pytest
+from fake_kodi_library import settings_of_the_skin
 
 
 @pytest.fixture
@@ -20,6 +21,7 @@ def settings(monkeypatch, tmp_path):
         monkeypatch.setattr(area_settings, "xbmc", xbmc)
         monkeypatch.setattr(area_settings.own_keys, "xbmc", xbmc)
         monkeypatch.setattr(area_settings.own_keys, "xbmcvfs", Mock(translatePath=lambda path: tmp_path / path.split("://")[1]))
+        area_settings.kodi.xbmc.executeJSONRPC.side_effect = lambda text: settings_of_the_skin({})
         monkeypatch.setattr(area_settings.kodi, "home", Mock())
         area_settings.kodi.home().getProperty.return_value = "video_player_navigation"
         yield area_settings, calls, tmp_path / "masterprofile/keymaps/00-lexmedia.xml"

@@ -40,7 +40,8 @@ def test_language_setting_routes_uninstalled_pack_to_native_settings(monkeypatch
         held = {"locale.language": "resource.language.en_gb"}
         monkeypatch.setattr(area_settings, "read_kodi", lambda setting, hidden="": held.get(setting, hidden))
         monkeypatch.setattr(area_settings, "write_kodi", Mock(side_effect=held.__setitem__))
-        monkeypatch.setattr(area_settings, "mirror", Mock())
+        monkeypatch.setattr(area_settings.library_list, "tell_skin", Mock())
+        monkeypatch.setattr(area_settings.kodi, "skin_strings", lambda names: {})
 
         entry = area_settings.entries()["language"]
         area_settings.apply(entry, "fr")
@@ -48,11 +49,11 @@ def test_language_setting_routes_uninstalled_pack_to_native_settings(monkeypatch
         if installed:
             calls.executebuiltin.assert_not_called()
             area_settings.write_kodi.assert_called_once_with("locale.language", "resource.language.fr_fr")
-            area_settings.mirror.assert_any_call("k_language", "fr")
+            area_settings.library_list.tell_skin.assert_called_once_with({"k_language": "fr"}, {})
         else:
             assert [call.args[0] for call in calls.executebuiltin.call_args_list] == [
                 "ClearProperty(lm.settings.through,home)", 'SetProperty(lm.settings.category,"Regional",home)', "SetProperty(lm.settings.inside,1,home)",
                 "ActivateWindow(InterfaceSettings,locale.language)"]
             calls.getLocalizedString.assert_called_once_with(14222)
             area_settings.write_kodi.assert_not_called()
-            area_settings.mirror.assert_not_called()
+            area_settings.library_list.tell_skin.assert_not_called()
