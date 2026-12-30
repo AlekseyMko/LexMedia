@@ -308,7 +308,7 @@ def tags_save(_=""):
     done = result == "OK" and not error
     if done:
         area_library.title_told({"type": TAGS["kind"], "id": TAGS["id"]})
-        record_recent("label",[one for one in TAGS["tags"] if one not in TAGS["original"]])
+        record_recent("label", [one for one in TAGS["tags"] if one not in TAGS["original"]])
     area_library.playlist_notice("", text["metadataUpdated" if done else "metadataUpdateFailed"])
     if not done:
         TAGS["saving"] = False

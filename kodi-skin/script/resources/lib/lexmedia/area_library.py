@@ -2477,9 +2477,9 @@ NAMES_PAUSE_S, NAMES_VIDEO_PAUSE_S, NAMES_SHOW_PAUSE_S = 0.1, 2, 0.5
 BUILD_NAMES = "NotifyAll(script.lexmedia,music_names)"
 ON_A_RESULT = "ControlGroup(5100).HasFocus"
 # What a shown row asks for: (method, its number, key of the answer, fields of the line).
-DETAILS = {"movies": ("VideoLibrary.GetMovieDetails", "movieid", "moviedetails", ["title", "year","mpaa", "runtime", "ratings", "plot", "art", "playcount", "resume"]),
-           "shows": ("VideoLibrary.GetTVShowDetails", "tvshowid", "tvshowdetails", ["title", "year","mpaa", "ratings", "plot", "art", "playcount", "episode", "watchedepisodes"]),
-           "episodes": ("VideoLibrary.GetEpisodeDetails", "episodeid", "episodedetails", ["title", "showtitle","season", "episode", "plot", "art", "playcount", "resume", "runtime"]),
+DETAILS = {"movies": ("VideoLibrary.GetMovieDetails", "movieid", "moviedetails", ["title", "year", "mpaa", "runtime", "ratings", "plot", "art", "playcount", "resume"]),
+           "shows": ("VideoLibrary.GetTVShowDetails", "tvshowid", "tvshowdetails", ["title", "year", "mpaa", "ratings", "plot", "art", "playcount", "episode", "watchedepisodes"]),
+           "episodes": ("VideoLibrary.GetEpisodeDetails", "episodeid", "episodedetails", ["title", "showtitle", "season", "episode", "plot", "art", "playcount", "resume", "runtime"]),
            "artists": ("AudioLibrary.GetArtistDetails", "artistid", "artistdetails", ["thumbnail"]),
            "albums": ("AudioLibrary.GetAlbumDetails", "albumid", "albumdetails", ["title", "artist", "thumbnail"]),
            "songs": ("AudioLibrary.GetSongDetails", "songid", "songdetails", ["title", "artist", "album", "thumbnail"])}

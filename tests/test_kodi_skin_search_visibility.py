@@ -546,6 +546,17 @@ def test_the_titles_of_a_scan_are_not_read_one_by_one(area):
     assert "VideoLibrary.GetMovies" not in area.calls and area.calls.count("VideoLibrary.GetMovieDetails") == 1, "only its row"
 
 
+def test_what_changed_before_all_names_were_read_is_not_read_again(area):
+    tells(area, playcount=1)
+    found_now(area, "cat")
+    tells(area, playcount=0)
+    area.module.invalidate_trees()
+    found_now(area, "cat m")
+    found_now(area, "cat mo")
+    assert [params for method, params in area.asked if method == "VideoLibrary.GetMovies"] == [{"properties": ["title", "originaltitle", "cast"]}] * 2
+    assert ["title"] not in [params["properties"] for method, params in area.asked if method == "VideoLibrary.GetMovieDetails"]
+
+
 def test_a_film_that_kodi_has_read_anew_is_found_with_its_new_number(area):
     """Refresh takes the film out of the library and puts it in with another number."""
     found_now(area, "cat")

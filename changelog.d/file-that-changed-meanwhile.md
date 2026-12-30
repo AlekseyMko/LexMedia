@@ -1,0 +1,4 @@
+- When another device adds an episode to a file while you are asked whether to delete it, you are asked again with all its episodes named.
+- When a file was deleted but Kodi keeps its entry, you read that the file is deleted, and the page is up to date. Before, it said the file could not be deleted.
+- A film, a show or an episode that gets another name while Search is open is found by the new name.
+- A playlist with a single entry now also plays when the entry is given by its place next to the playlist, or when the playlist has comments.
