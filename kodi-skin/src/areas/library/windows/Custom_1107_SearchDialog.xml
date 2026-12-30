@@ -329,6 +329,7 @@
 					<ondown>1000</ondown>
 					<onfocus>ClearProperty(lm.menu,home)</onfocus>
 					<onfocus>SetProperty(lm.row,chips,home)</onfocus>
+					<onfocus condition="!String.IsEmpty(Window(home).Property(lm.q.renamed))">SetProperty(lm.q.stale,1,home)</onfocus>
 					<onclick>LexMedia(only,[[kind]])</onclick>
 				</control>
 				</repeat>

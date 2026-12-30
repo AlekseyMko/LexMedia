@@ -1,0 +1,2 @@
+- The films and shows of a hidden library no longer stand among others: in Similar titles, on the page of an actor or a director, in a collection. Playing, shuffling and marking a collection leaves them out too. What is outside the folders chosen for Movies or TV shows and in no library of yours is left out in the same way. A hidden title still has its own page when Kodi or a remote app opens it.
+- Refresh in a library made from genres or tags looks through every source with films or shows, also when folders are chosen for Movies or TV shows. It looked only in those folders.

@@ -4,10 +4,11 @@ from itertools import product
 from urllib.parse import unquote
 
 import pytest
-from fake_kodi_library import holds
+from fake_kodi_library import FakeKodi, holds
 from test_library_list import ESTUARY, LEXMEDIA, assert_in_step, helper  # noqa: F401 - fixture
+from test_own_libraries import film
 
-from lexmedia import category_paths, libraries
+from lexmedia import category_paths, continue_watching, libraries, library
 
 FILMS, KIDS, INSIDE = "/films/", "/kids/", "/films/kids/"
 TITLES = [{"path": path, "tags": tags} for path in (FILMS, KIDS, INSIDE, "/other/") for tags in ([], ["Cartoons"], ["Horror"])]
@@ -67,7 +68,8 @@ def test_every_film_stays_where_it_was_and_so_do_the_libraries_in_the_menu_and_o
         kodi.fails = fails
         looks = kodi.list.now()[0]
         kodi.list.publish()
-        used = bool("cartoons" in folders or fails or any(holds(old_rule("cartoons", folders), {"path": path, "tags": ["Cartoons"]}) for path in TAGGED[tagged]))
+        apart = hidden and [*folders] == ["movies"]  # what they hid was in no visible library anyway, and Movies had the rest
+        used = not apart and bool("cartoons" in folders or fails or any(holds(old_rule("cartoons", folders), {"path": path, "tags": ["Cartoons"]}) for path in TAGGED[tagged]))
         state, case = kodi.held(), (digits, hidden, sections, fails, joined)
         assert looks == state, "a task that asks before the list is written has the same one"
         assert_in_step(kodi, state, folders)
@@ -94,8 +96,33 @@ def test_every_film_stays_where_it_was_and_so_do_the_libraries_in_the_menu_and_o
                     assert now == ["own1"], "also out of a folder chosen for Movies"
                 else:
                     assert now == renamed(was, True), (case, title)
+        elif apart:
+            for title in TITLES:
+                assert holds(rule(kodi, "movies"), title) == holds(old_rule("movies", folders), title), (case, title)
         elif not folders:
             assert "rule_movies" not in kodi.strings
+
+
+@pytest.mark.parametrize("folders", CHOSEN, ids=lambda folders: "+".join(folders) or "no folders")
+def test_what_could_be_seen_before_the_update_can_be_seen_after_it_while_cartoons_are_hidden(updated, folders):
+    films = [film(number, title["path"], *title["tags"]) for number, title in enumerate(TITLES)]
+    before = {number for number, title in enumerate(TITLES) if holds(old_rule("movies", folders), title)}
+    kodi = updated({"hide_cartoons": True}, folders, tagged=[KIDS])
+    kodi.list.publish()
+    asked, row = FakeKodi(films), next(name for name, text in kodi.strings.items() if name.startswith("row_") and text == "movies" and name.endswith("_library"))
+    of_row = json.loads(unquote(kodi.strings.get(row.replace("library", "rule"), "")) or "{}")
+    found = {"search": {one["movieid"] for one in library.placed(asked.call, "movies", ["title"], *kodi.list.now())},
+             "continue watching": {one["dbid"] for one in continue_watching.collect(asked.call, *kodi.list.now())},
+             "home": {number for number, title in enumerate(TITLES) if holds(of_row, title)}, "library page": {number for number, title in enumerate(TITLES) if holds(rule(kodi, "movies"), title)}}
+    assert found == dict.fromkeys(found, before)
+
+
+def test_cartoons_that_hid_nothing_of_movies_are_not_asked_for(updated):
+    kodi = updated({"hide_cartoons": True, "library": "cartoons", "library_tab": "genres"}, {"movies": [FILMS]}, tagged=[KIDS], sections=("cartoons", "shows", "none", "none", "none"))
+    kodi.keeps("filters.json", json.dumps({"cartoons": CHOICE}))
+    kodi.list.publish()
+    assert kodi.held()["own"] == {} and not [call for call in kodi.calls if call[0].startswith("VideoLibrary.")]
+    assert kodi.strings["library"] == "movies" and kodi.strings["home_place_1"] == "shows" and "own1" not in (kodi.data / "filters.json").read_text()
 
 
 REMEMBERED = {"sort_cartoons": "year", "order_cartoons": "descending", "view_cartoons": "list", "grouping_cartoons": "folders", "tab_cartoons": "genres",

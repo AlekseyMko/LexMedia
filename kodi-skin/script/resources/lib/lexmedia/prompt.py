@@ -12,7 +12,7 @@ import time
 
 import xbmc
 
-from . import area_settings, kodi, segments, up_next, video_sleep
+from . import area_settings, kodi, library, library_list, segments, up_next, video_sleep
 
 WINDOW, SHEET = 1132, 1131
 BESIDE_ICON = " " * 6
@@ -26,6 +26,7 @@ OFFERED_AGAIN_S = 60  # with more than this to go the skin's timer lm_near_end i
 NEW_FILM_STEPS = 40
 ALL_READ_S = 15  # Kodi reads some nine seconds ahead
 GOES_ON_ITSELF_S = 2  # Kodi told to play another entry while it closes the file closes that one too, and nothing plays
+GOES_ON_STEPS = 200
 lock = threading.RLock()  # each call of the skin has a thread of its own: a button is put up or taken away as a whole
 follows = {}  # the file that plays: its next episode. A long show is read once for each film; the start of a film empties it
 
@@ -56,11 +57,18 @@ def plays_on():
 
 def in_playlist():
     """A list the user plays, not a film with the next episode waiting behind it."""
-    return xbmc.getCondVisibility("Integer.IsGreater(Playlist.Length(video),1)") and not up_next.waiting()
+    return xbmc.getCondVisibility("Integer.IsGreater(Playlist.Length(video),1)") and not (up_next.waiting() and up_next.alone())
+
+
+def left_out(playing, after):
+    """Whether the page of the show has the one that plays and not the one after it. One that was started from elsewhere, from Kodi's own window or a remote app, goes on."""
+    cut = library.cut(kodi.call, *library_list.now())
+    return library.on_page(playing, cut) and not library.on_page(after, cut)
 
 
 def upcoming():
-    """The next episode of the show that plays; None for a film and where Kodi goes on by itself: in a playlist and on repeat."""
+    """The next episode of the show that plays; None for a film and where Kodi goes on by itself: in a playlist and on repeat.
+    None too when the page of the show leaves that episode out: a later one is not the next."""
     if in_playlist() or xbmc.getCondVisibility(REPEATS):
         return None
     film = playing_file()
@@ -71,8 +79,9 @@ def upcoming():
         return None
     episodes = kodi.call("VideoLibrary.GetEpisodes", {"tvshowid": playing["tvshowid"], "properties": EPISODE}).get("episodes", [])
     after = segments.following(episodes, playing["season"], playing["episode"], playing.get("file", ""))
-    if after:
-        follows[film] = after
+    if not after or left_out(playing, after):
+        return None
+    follows[film] = after
     return after
 
 
@@ -205,8 +214,8 @@ def offer(kind, after=None, at_end=False):
     file = playing_file()
     if kind == "next" and (get(".cancelled") == file or video_sleep.blocks_next()):
         return
-    token, monitor = os.urandom(8).hex(), xbmc.Monitor()
-    left = segments.left_of_film(countdown(), video_sleep.remaining()) if at_end else segments.wait_of(kind, {name: mode(name) for name in ("intro", "credits")}, number("skip_delay", 5), countdown(), plays_on())
+    token, monitor, counted = os.urandom(8).hex(), xbmc.Monitor(), countdown()  # every key that could lead to its setting ends the count
+    left = segments.left_of_film(counted, video_sleep.remaining()) if at_end else segments.wait_of(kind, {name: mode(name) for name in ("intro", "credits")}, number("skip_delay", 5), counted, plays_on())
     if kind != "next" and not segments.counts_down(segments.skip_key(kind, kodi.home().getProperty("lm.chapter")), skipped()):
         left = None
     text, shown = BESIDE_ICON + segments.text_of(kind, kodi.spoken(), after), 0
@@ -254,7 +263,7 @@ def offer(kind, after=None, at_end=False):
                 put(".stopped", file)
                 up_next.take_out()
         if at_end and left is not None:
-            left = segments.left_of_film(countdown(), remaining)
+            left = segments.left_of_film(counted, remaining)
             put(".text", f"{text}  {left}")
         if now < next_second:
             continue
@@ -334,7 +343,11 @@ def press(_=""):
         now, whole = times()
         if whole and whole - now < GOES_ON_ITSELF_S and not video_sleep.paused():
             kodi.home().clearProperty("lm.next.ready")  # no page after this end
-            up_next.put_in(episode)
+            film = playing_file()
+            up_next.bring(episode)
+            kodi.wait_for(lambda: up_next.over() or playing_file() not in ("", film), GOES_ON_STEPS)
+            if up_next.over() and up_next.waiting() == episode:  # the list had ended for Kodi before the episode was there
+                up_next.go(episode)
         else:
             up_next.go(episode)
     elif kind:

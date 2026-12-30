@@ -336,6 +336,16 @@ def test_after_a_save_that_failed_the_sheet_goes_on(quick):
     assert quick.written[-1] == ["Drama", "Action", "Comedy"] and quick.recent == [["Action", "Comedy"]]
 
 
+@pytest.mark.parametrize("answer, told", [(("OK", ""), [{"type": "movie", "id": 7}]), (({}, "locked"), [])], ids=["saved", "failed"])
+def test_the_search_below_learns_which_film_has_other_tags(quick, monkeypatch, answer, told):
+    """Kodi tells nobody of tags that were written, and they may put the film into another library."""
+    heard = []
+    monkeypatch.setattr(quick.edit.area_library, "title_told", heard.append)
+    quick.answer = answer
+    quick.edit.tags_save()
+    assert heard == told
+
+
 def test_after_a_save_the_next_sheet_takes_changes(quick):
     quick.edit.tags_save()
     quick.edit.open_tags("quick", "movie", 8, "label", [])

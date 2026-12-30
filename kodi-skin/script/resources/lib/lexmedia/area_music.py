@@ -28,11 +28,15 @@ NEWEST_SONGS = 1000
 FEW_FOLDERS, FEW_ALBUMS = 20, 100
 SORT_CHIPS = {"name": 513, "date": 510}
 GRID, ROWS, SHEET, SHEET_LIST, QUEUE_LIST = 50, 51, 1152, 50, 50
+ROWS_AT_ONCE = 20
 DOTS = range(5311, 5321)
 WAIT_STEPS, WAIT_STEP_MS = 60, 50
 DIALOG_STEP_S = 0.25  # Kodi answers between two pictures, and steady questions a few pictures apart make it draw ever fewer
 NEXT_SCAN = "lm.music.scan.next"  # the chosen folders and the place of the next one, while they are scanned one after the other
-SCAN_RUNS = threading.Event()  # as Kodi tells the service; its conditions stay what they were while it draws nothing
+SCAN_RUNS = threading.Event()  # or a clean, as Kodi tells the service; its conditions stay what they were while it draws nothing
+SCAN_ASKED = threading.Event()  # and Kodi has not told of its start
+NEXT_FOLDER = threading.Lock()
+PUT_AWAY_STEPS = 2400  # of kodi.wait_for: 60 s
 LOADS, LOADS_BEGIN_S, LOADS_STEPS = threading.Lock(), 0.5, 600  # Kodi has begun to load the open list by then, and has 15 s for it
 READING_WAITS = 100  # of three seconds each
 DATA = "special://profile/addon_data/script.lexmedia/"
@@ -700,7 +704,7 @@ def kept_picture(folder):
 def page_album():
     """Whether the songs of the page are one album, and whether each of them has its number there."""
     names, numbered = set(), True
-    for at, *_ in audio_rows():
+    for at, *_ in audio_rows("Album", "TrackNumber"):
         names.add(label(f"{at}.Album"))
         numbered = numbered and bool(label(f"{at}.TrackNumber"))
         if len(names) > 1 or "" in names:
@@ -800,7 +804,7 @@ def write_head():
     tell(page_facts=music.facts(label(f"{first}.Year") if one_album and not station else "", len(native), label("Container.TotalTime"), words))
     if one_album and not cover:
         wait_for(lambda: label("Container.FolderPath") != path or label(f"{first}.Art(thumb)"))  # Kodi reads the covers after the list is there
-        cover = next(filter(None, (label(f"{at}.Art(thumb)") for at, *_ in audio_rows())), "")
+        cover = next(filter(None, (label(f"{at}.Art(thumb)") for at, *_ in audio_rows("Art(thumb)"))), "")
         if label("Container.FolderPath") == path:
             tell(page_cover=cover)
     elif native_page and not station and not cover:
@@ -992,10 +996,14 @@ def music_rows():
     return range(first, first + rows)
 
 
-def audio_rows():
+def audio_rows(*fields):
+    """fields: what the caller asks of each row. Kodi is told of some rows at a time, not once for every label."""
     tagged = label("Container.FolderPath").startswith(tag_music.SONGS)
-    for row in music_rows():
+    rows = music_rows()
+    for row in rows:
         at = f"Container({ROWS}).ListItemAbsolute({row})"
+        if (row - rows.start) % ROWS_AT_ONCE == 0:
+            kodi.name_labels(f"Container({ROWS}).ListItemAbsolute({one}).{field}" for one in rows[row - rows.start:][:ROWS_AT_ONCE] for field in ("FileNameAndPath", *(["DBID"] if tagged else []), *fields))
         file = label(f"{at}.FileNameAndPath")
         if tagged:
             dbid = label(f"{at}.DBID")
@@ -1007,7 +1015,7 @@ def audio_rows():
 
 def listed_songs():
     """The tracks of the page as they stand in it, with the tags the list has read; Kodi would put a folder's files in an order of its own."""
-    return [{"file": file, "title": label(f"{at}.Title"), "artist": label(f"{at}.Artist"), "album": label(f"{at}.Album"), "cover": label(f"{at}.Art(thumb)"), **({"songid": dbid} if dbid else {})} for at, file, dbid in audio_rows()]
+    return [{"file": file, "title": label(f"{at}.Title"), "artist": label(f"{at}.Artist"), "album": label(f"{at}.Album"), "cover": label(f"{at}.Art(thumb)"), **({"songid": dbid} if dbid else {})} for at, file, dbid in audio_rows("Title", "Artist", "Album", "Art(thumb)")]
 
 
 def shows_part():
@@ -1140,8 +1148,8 @@ TREE_CONTROLS = {str(TREE_ROWS), *map(str, range(TREE_BUTTONS, TREE_BUTTONS + 20
 TREE_VIEWS = {"tiles": (516, "Skin.Reset(music_tree)"), "tree": (517, "Skin.SetBool(music_tree)")}
 TREE_PROPERTIES = ["title", "artist", "album", "duration", "thumbnail", "art", "lastmodified"]
 TREE_LOCK, TREE_WRITING = threading.Lock(), threading.Lock()
-# key: what the folders were read for. stale: those read before that has changed. asked: those whose folder.jpg was looked for since.
-TREE_STATE = {"expanded": set(), "children": {}, "loading": set(), "rows": [], "page": 1, "key": None, "stale": set(), "asked": set(), "pictures": {}}
+# key: what the folders were read for. stale: those read before that has changed. asked: those whose folder.jpg was looked for since. menu: the song whose menu was opened last.
+TREE_STATE = {"expanded": set(), "children": {}, "loading": set(), "rows": [], "page": 1, "key": None, "stale": set(), "asked": set(), "pictures": {}, "menu": None}
 
 
 def music_view(mode):
@@ -1330,33 +1338,29 @@ def music_tree_ok(stamp):
             TREE_STATE["expanded"] = tree.toggled(TREE_STATE["expanded"], row["path"])
         show_music_tree()
     else:
-        play_tree_song(row["path"])
+        play_tree_song(row)
 
 
-def play_tree_song(path):
-    """As OK on it in the page of its folder: all songs of the folder, from this one on."""
+def play_tree_song(row):
+    """As OK on it in the page of its folder: all songs of the folder, from this one on. The folder may have been read again since the row was drawn."""
+    path, folder = row["path"], row["within"]["path"]
     with TREE_LOCK:
-        children = TREE_STATE["children"]
-        folder = next((folder for folder, entries in children.items() if path in tree_songs(entries)), None)
-        if folder is None:
-            return
-        found = tree_songs(children[folder])
-        title = next((entry["label"] for entries in children.values() for entry in entries if entry["file"] == folder), "")
-    songs = numbered_songs(found)
-    files = [file for file, _ in songs]
-    queue_up(files, first=files.index(path), source=title, folder=folder if path.startswith(folder) else "", song_ids=[number for _, number in songs])
-
-
-def tree_songs(entries):
-    return [entry["file"] for entry in entries if entry["filetype"] != "directory"]
+        songs = [(place, entry["file"]) for place, entry in enumerate(TREE_STATE["children"].get(folder, [])) if entry["filetype"] != "directory"]
+    same = [index for index, (_, file) in enumerate(songs) if file == path]
+    if not same:
+        return
+    at = min(same, key=lambda one: abs(songs[one][0] - row["place"]))
+    parts = numbered_songs([file for _, file in songs])
+    files, numbers = zip(*itertools.chain(*parts))
+    queue_up(list(files), first=sum(map(len, parts[:at])), source=row["within"]["name"], folder=folder if path.startswith(folder) else "", song_ids=list(numbers))
 
 
 def numbered_songs(files):
-    """(file, its number in the library or 0) of each song: a file with a cue sheet holds several, which only their numbers tell apart."""
+    """[(file, its number in the library or 0), ...] for each file: one with a cue sheet holds several songs, which only their numbers tell apart."""
     known = {}
     for path, song in library_songs(files, ["file", "disc", "track"]):
         known.setdefault(path, []).append((song["disc"], song["track"], song["songid"]))
-    return [(file, number) for file in files for *_, number in sorted(known.get(os.path.normpath(file), [(0, 0, 0)]))]
+    return [[(file, number) for *_, number in sorted(known.get(os.path.normpath(file), [(0, 0, 0)]))] for file in files]
 
 
 def music_tree_play(how, stamp):
@@ -1375,6 +1379,7 @@ def tree_menu(button):
     if row["folder"]:
         track_menu(button, "folder", row["path"], row["name"], cover=entry["cover"])
     else:
+        TREE_STATE["menu"] = row
         track_menu(button, "track", row["path"], row["name"], artist=", ".join(entry.get("artist") or []),
                    album=entry.get("album", ""), cover=entry["cover"])
 
@@ -2163,7 +2168,7 @@ def play_row():
         play_whole_folder(home.getProperty("lm.menu.title"), home.getProperty("lm.menu.file"), "ordered")
         return
     if home.getProperty("lm.menu.button") in TREE_CONTROLS:
-        play_tree_song(home.getProperty("lm.menu.file"))
+        play_tree_song(TREE_STATE["menu"])
         return
     if label("Container.FolderPath").startswith(tag_music.SONGS):
         number = home.getProperty("lm.menu.song")
@@ -2514,6 +2519,7 @@ def scan():
 def ask_for_scan(where):
     """The file of the scan is there before it: a short one is over before Kodi tells of its start."""
     same_list.scan_begun()
+    SCAN_ASKED.set()
     return kodi.call("AudioLibrary.Scan", {**where, "showdialogs": False}) == "OK"
 
 
@@ -2522,17 +2528,23 @@ def scan_selection_key(roots):
 
 
 def scan_selected_music(roots, start):
+    """Kodi says OK to a scan even when it cannot open its database, and never begins it. No other folder is asked for then: that would stop a scan that is only late."""
     key = scan_selection_key(roots)
     for index in range(start, len(roots)):
         kodi.home().setProperty(NEXT_SCAN, f"{key}:{index + 1}:{uuid.uuid4().hex}")
         if ask_for_scan({"directory": roots[index]}):
-            return True
+            return kodi.wait_for(lambda: not SCAN_ASKED.is_set()) or same_list.scan_runs()
     return False
 
 
 def scan_begun():
+    SCAN_ASKED.clear()
     SCAN_RUNS.set()
     same_list.scan_begun()
+
+
+def clean_begun():
+    SCAN_RUNS.set()
 
 
 def scan_ended():
@@ -2555,18 +2567,20 @@ def music_scanned():
     """Whether another scan runs or follows. The next chosen folder waits until the open list is loaded, or its scan could end within that load, see same_list."""
     home, monitor = kodi.home(), xbmc.Monitor()
     pending = home.getProperty(NEXT_SCAN)
-    kodi.wait_for(lambda: not same_list.scan_runs())  # Kodi tells of the end first, and a scan asked for before that only stops the old one
+    # Kodi tells of the end first, and a scan asked for before that only stops the old one. After a clean it swallows one until the database is compacted.
+    kodi.wait_for(lambda: not same_list.scan_runs(), PUT_AWAY_STEPS)
     load_anew()
     if monitor.abortRequested():
         return True
-    if SCAN_RUNS.is_set() or home.getProperty(NEXT_SCAN) != pending:  # somebody else scans, or Refresh was pressed again
-        return True
-    key, position, _ = pending.split(":") if pending else ("", "", "")
-    roots = library_folders.selected("music")
-    if pending and key == scan_selection_key(roots) and scan_selected_music(roots, int(position)):
-        return True
-    home.clearProperty(NEXT_SCAN)
-    return False
+    with NEXT_FOLDER:
+        if SCAN_RUNS.is_set() or home.getProperty(NEXT_SCAN) != pending:  # somebody else scans or cleans, or Refresh was pressed again
+            return True
+        key, position, _ = pending.split(":") if pending else ("", "", "")
+        roots = library_folders.selected("music")
+        if pending and key == scan_selection_key(roots) and scan_selected_music(roots, int(position)):
+            return True
+        home.clearProperty(NEXT_SCAN)
+        return False
 
 
 def load_anew(_=""):

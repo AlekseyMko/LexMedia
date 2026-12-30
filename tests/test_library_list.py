@@ -1,5 +1,6 @@
 """The file with the list of the libraries and its copy in the settings of the skin: made once from those of an older version, written only where it differs."""
 import json
+import random
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -11,7 +12,7 @@ from unittest.mock import Mock
 from urllib.parse import unquote
 
 import pytest
-from fake_kodi_library import FakeKodi
+from fake_kodi_library import FakeKodi, settings_of_the_skin
 from test_kodi_skin_calls import split_by_kodi
 
 LEXMEDIA, ESTUARY = "skin.lexmedia", "skin.estuary"
@@ -27,23 +28,40 @@ class Kodi:
         self.window = SimpleNamespace(getProperty=lambda name: self.marks.get(name, ""), clearProperty=lambda name: self.marks.pop(name, None), setProperty=lambda name, text: self.marks.update({name: text}))
         self.marks, self.on_screen, self.calls = {}, (), []
         self.films, self.fails, self.language = [], False, "English (UK)"
+        self.asked, self.met, self.unsafe, self.loaded = [], {*()}, [], {*()}
         for name, value in (settings or {}).items():
             self.strings[name] = value
         if settings and skin == LEXMEDIA:
             self.saves()
+
+    def loads_the_skin(self):
+        """From here on Kodi tells these settings in one answer, and none that comes later."""
+        self.loaded = {*self.strings, *self.met}
 
     def saves(self):
         """Half a second after the last change."""
         said = "".join(f'<setting id="{name}" type="{"bool" if value is True else "string"}">{"true" if value is True else value}</setting>' for name, value in self.strings.items())
         self.settings_file(f"<settings>{said}</settings>")
 
+    def meets(self, text, locked):
+        """Kodi keeps every label it is asked for. A new one that is not asked under its lock, as those of a condition are, can bring it down while it loads windows."""
+        for name in re.findall(r"Skin\.String\(\w+\)", text):
+            self.unsafe += [name] if not locked and name[len("Skin.String("):-1] not in self.met else []
+            self.met.add(name[len("Skin.String("):-1])
+
     def label(self, name):
+        self.asked.append(name)
+        self.meets(name, locked=False)
         found = self.strings.get(re.fullmatch(r"Skin\.String\((\w+)\)", name)[1], "")
         return found if isinstance(found, str) else ""
 
     def holds(self, condition):
         if condition in ("Window.IsActive(home)", "System.HasActiveModalDialog"):
             return condition in self.on_screen
+        if condition.startswith("Skin.String("):
+            self.asked.append(condition)
+            self.meets(condition, locked=True)
+            return any(self.strings.get(name) for name in re.findall(r"\((\w+)\)", condition))
         return self.strings.get(re.fullmatch(r"Skin\.HasSetting\((\w+)\)", condition)[1]) is True
 
     def builtin(self, command, *wait):
@@ -55,6 +73,9 @@ class Kodi:
         self.calls.append((call["method"], call["params"]))
         if self.fails:
             return json.dumps({"id": 1, "error": {"code": -32603, "message": "Internal error."}})
+        if call["method"] == "Settings.GetSkinSettings":
+            self.calls.pop()
+            return settings_of_the_skin(self.strings, self.loaded)
         return json.dumps({"id": 1, "result": FakeKodi(self.films).call(call["method"], call["params"]) if call["method"] == "VideoLibrary.GetMovies" else "OK"})
 
     def opens_home(self):
@@ -151,6 +172,85 @@ def test_only_the_strings_that_differ_are_written_and_done_when_it_is_over(helpe
     kodi.list.change(kodi.libraries.set_hidden, "shows", hidden=True)
     assert sorted(kodi.told) == ["entry_4", "entry_4_for", "entry_4_icon", "entry_5", "entry_5_icon", "entry_6", "entry_6_icon", "entry_7", "entry_7_icon", "hide_series", "lib_4", "lib_4_icon", "row_4_kind", "row_4_library"]
     assert kodi.waiting == [] and [name for name in kodi.marks if name.startswith("lm.done.")] == []
+
+
+# --- Kodi 21 can crash over a label that is new to it while it loads windows, see kodi.skin_strings
+
+
+def test_at_a_start_no_label_is_asked_for_the_strings_of_the_skin(helper):
+    kodi = helper()
+    kodi.keeps("libraries.json", json.dumps({"own": {"own1": KIDS}}))
+    kodi.list.publish()
+    kodi.loads_the_skin()
+    kodi.met, kodi.asked, kodi.told = {*()}, [], []
+    kodi.opens_home()
+    kodi.list.publish()
+    assert kodi.asked == [] and kodi.told == [] and kodi.calls == []
+
+
+def test_strings_that_came_since_the_skin_was_loaded_are_asked_for_in_a_condition_first(helper):
+    """After an update all of them are new. Kodi locks its list of labels for a condition, so none of them is new when it is asked by itself."""
+    kodi = helper(settings={"library_order": "1342"})
+    kodi.loads_the_skin()
+    kodi.list.publish()
+    assert_in_step(kodi, kodi.held())
+    assert kodi.asked and kodi.unsafe == []
+    kodi.told = []
+    kodi.list.publish()
+    assert kodi.told == [] and kodi.unsafe == []
+    kodi.list.change(kodi.libraries.set_hidden, "shows", hidden=True)
+    assert "row_4_library" not in kodi.strings and "lib_4" not in kodi.strings, "one that has to go is seen too"
+    assert_in_step(kodi, kodi.held())
+
+
+@pytest.mark.parametrize("told", ["all", "none"])
+def test_after_a_reset_of_the_settings_of_the_skin_all_strings_are_there_again(helper, told):
+    kodi = helper()
+    kodi.keeps("libraries.json", json.dumps({"own": {"own1": KIDS}, "hidden": ["radio"]}))
+    kodi.list.publish()
+    if told == "all":
+        kodi.loads_the_skin()
+    before = dict(kodi.strings)
+    kodi.strings.clear()
+    kodi.list.publish()
+    assert kodi.strings == before and kodi.unsafe == []
+
+
+@pytest.mark.parametrize("seed", range(40))
+def test_what_is_written_is_what_a_look_at_every_string_would_write(helper, seed):
+    """Whatever stands in the strings, and whichever of them came since the skin was loaded."""
+    kodi, chance = helper(), random.Random(seed)
+    kodi.keeps("libraries.json", json.dumps({"own": {"own1": KIDS, "own2": {**KIDS, "kind": "shows"}}, "hidden": chance.sample(["movies", "own1", "music"], 1)}))
+    kodi.list.publish()
+    usual = dict(kodi.strings)
+    for name in chance.sample([*usual], len(usual) // 3):
+        if chance.random() < .5:
+            del kodi.strings[name]
+        elif isinstance(usual[name], str):
+            kodi.strings[name] = chance.choice(["movies", "own2", "other", "none"])
+    kodi.strings.update({name: "left" for name in ("entry_16_name", "row_8_title", "name_own7") if chance.random() < .5})
+    kodi.loaded = {*chance.sample(sorted({*usual, *kodi.met}), chance.randrange(len(usual)))}
+    wanted = kodi.list.in_settings(kodi.list.load(), kodi.label)
+    differs = [name for name, value in wanted.items() if value != (kodi.holds(f"Skin.HasSetting({name})") if isinstance(value, bool) else kodi.label(f"Skin.String({name})"))]
+    kodi.told = []
+    kodi.list.publish()
+    assert kodi.told == differs and len(differs) > 5
+
+
+def test_when_kodi_does_not_tell_its_settings_nothing_is_written_that_stands_already(helper):
+    kodi = helper()
+    kodi.list.publish()
+    kodi.told, kodi.fails = [], True
+    kodi.list.publish()
+    assert kodi.told == [] and kodi.unsafe == []
+
+
+@pytest.mark.parametrize("settings, said", [({}, {}), ({"hide_series": True}, {}), ({"hide_series": True}, None)])
+def test_where_no_string_is_to_be_told_none_is_asked(helper, monkeypatch, settings, said):
+    kodi, asked = helper(), []
+    monkeypatch.setattr(kodi.list.kodi, "call", lambda method, params: asked.append(method) or {})
+    assert kodi.list.tell_skin(settings, said) == bool(settings)
+    assert asked == [] == kodi.asked and kodi.told == [*settings]
 
 
 # --- what follows a change of the list

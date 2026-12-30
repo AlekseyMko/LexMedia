@@ -203,7 +203,11 @@ def bool_write(entry, given, current):
 
 
 def writes(entry, given, current):
-    """{Kodi setting: value as text} to write when the original's value becomes `given`; `current` holds what Kodi has now."""
+    """{Kodi setting: value as text} to write when the original's value becomes `given`; `current` holds what Kodi has now.
+    A number confirmed as it is shown stays as it is, for Kodi may hold more than the row shows: a finer value, or another step back than forward."""
+    held = current.get(entry["setting"])
+    if held and entry["kind"] == "number" and given == to_original(entry, held):
+        return {entry["setting"]: held}
     if entry["setting"] == SEEK:
         return seek_write(entry, given, current)
     kind = entry["kind"]

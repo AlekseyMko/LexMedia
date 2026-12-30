@@ -87,6 +87,7 @@
 		<stop>!Window.IsActive(1107) | !Control.HasFocus(2)</stop>
 		<onstart>SetProperty(lm.row,field,home)</onstart>
 		<onstart>ClearProperty(lm.menu,home)</onstart>
+		<onstart condition="!String.IsEmpty(Window(home).Property(lm.q.renamed))">SetProperty(lm.q.stale,1,home)</onstart>
 	</timer>
 	<timer>
 		<name>lm_genres</name>

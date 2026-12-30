@@ -6,19 +6,21 @@ def parent_of(folder):
 
 
 def rows(root, expanded, children, loading=frozenset()):
+    """within: the row of the folder this one stands in; place: where it stands there, for the same path can be there twice, and in other folders too."""
     out = []
 
-    def walk(folder, above):
-        for entry in children.get(folder, []):
+    def walk(folder, above, within=None):
+        for place, entry in enumerate(children.get(folder, [])):
             if entry["label"] == ".." or entry["file"] == parent_of(folder) or entry["file"] in above:
                 continue
             path = entry["file"]
             is_folder = entry.get("filetype") == "directory"
             is_open = is_folder and path in expanded
-            out.append({"path": path, "name": entry["label"], "depth": len(above), "folder": is_folder, "open": is_open,
-                        "loading": is_open and path in loading and path not in children, "item": entry})
+            row = {"path": path, "name": entry["label"], "depth": len(above), "folder": is_folder, "open": is_open,
+                   "loading": is_open and path in loading and path not in children, "item": entry, "within": within, "place": place}
+            out.append(row)
             if is_open:
-                walk(path, (*above, path))
+                walk(path, (*above, path), row)
 
     walk(root, ())
     return out

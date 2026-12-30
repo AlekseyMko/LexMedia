@@ -1,6 +1,8 @@
 """Refresh on Home looks for new files, video and music alike. The end of a scan shows them and never starts another one."""
 import importlib
 import sys
+import time
+from threading import Barrier, Thread
 from types import ModuleType, SimpleNamespace
 
 import pytest
@@ -34,6 +36,7 @@ def home(music_area, monkeypatch):  # noqa: F811
 
     running = lambda condition: condition == VIDEO and "video" in state.scans or condition == MUSIC and "music" in state.scans
     monkeypatch.setattr(area.kodi, "call", call)
+    monkeypatch.setattr(area.kodi, "skin_strings", lambda names: {f"Skin.String({name})": area.xbmc.getInfoLabel(f"Skin.String({name})") for name in names}, raising=False)
     monkeypatch.setattr(area.kodi, "read", None, raising=False)
     monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda condition: running(condition) or condition in state.flags)
     monkeypatch.setattr(area.xbmc, "executebuiltin", lambda command, *_: begin("video", command))
@@ -117,8 +120,94 @@ def test_a_scan_that_somebody_else_began_shows_what_is_new_and_begins_none(home,
 def test_a_cleaned_library_shows_what_is_left(home):
     home.listener.onCleanFinished("video")
     assert home.log == ["row continue", "row albums"]
+    home.listener.onCleanStarted("music")
     home.listener.onCleanFinished("music")
-    assert len(home.log) == 2
+    assert len(home.log) == 2 and not home.area.area_music.SCAN_RUNS.is_set()
+
+
+def waits(home):
+    return bool(home.area.kodi.home().getProperty("lm.music.scan.next"))
+
+
+def test_a_chosen_folder_waits_for_the_end_of_a_clean_and_is_not_passed_over(home, monkeypatch):
+    """An add-on can clean the library as soon as a scan is over. Kodi says OK to a scan then, and does nothing."""
+    home.roots = ("/songs/", "/more/")
+    home.area.refresh("all")
+    home.listener.onScanFinished(home.scans.pop(0))
+    load_anew = home.area.area_music.load_anew
+
+    def cleans():
+        load_anew()
+        monkeypatch.setattr(home.area.area_music, "load_anew", load_anew)
+        home.scans.append("music")
+        home.listener.onCleanStarted("music")
+
+    monkeypatch.setattr(home.area.area_music, "load_anew", cleans)
+    home.listener.onScanFinished(home.scans.pop(0))
+    assert scans(home) == ["UpdateLibrary(video)", "scan /songs/"] and waits(home)
+    home.scans.clear()
+    home.listener.onCleanFinished("music")
+    assert scans(home)[1:] == ["scan /songs/", "scan /more/"] and waits(home)
+    home.scan_ends()
+    assert scans(home)[1:] == ["scan /songs/", "scan /more/"] and not waits(home)
+
+
+def test_a_clean_that_ends_under_another_skin_leaves_no_folder_waiting(home):
+    home.roots = ("/songs/", "/more/")
+    home.area.refresh("all")
+    home.skin = "skin.estuary"
+    home.listener.onCleanFinished("music")
+    assert not waits(home) and scans(home) == ["UpdateLibrary(video)", "scan /songs/"]
+
+
+@pytest.mark.parametrize("at", [0, 1])
+def test_a_scan_that_kodi_never_begins_leaves_no_folder_waiting(home, monkeypatch, at):
+    """Without its music database Kodi says OK and tells of no scan. No other folder is asked for either: were it only late, that would stop it."""
+    home.roots, call, asked = ("/songs/", "/more/", "/last/"), home.area.kodi.call, []
+
+    def never(method, params):
+        if method != "AudioLibrary.Scan" or params["directory"] != home.roots[at]:
+            return call(method, params)
+        asked.append(params["directory"])
+        return "OK"
+
+    monkeypatch.setattr(home.area.kodi, "call", never)
+    home.area.refresh("all")
+    home.scan_ends()
+    assert asked == [home.roots[at]] and scans(home)[1:] == ["scan /songs/"][:at] and not waits(home)
+    monkeypatch.setattr(home.area.kodi, "call", call)
+    home.area.refresh("all")
+    home.scan_ends()
+    assert scans(home)[-3:] == ["scan /songs/", "scan /more/", "scan /last/"]
+
+
+def test_a_scan_that_waits_in_kodi_keeps_its_place(home, monkeypatch):
+    home.roots = ("/songs/", "/more/")
+    call = home.area.kodi.call
+    monkeypatch.setattr(home.area.kodi, "call", lambda method, params: home.scans.append("music") or "OK")
+    home.area.area_music.scan()
+    assert waits(home)
+    monkeypatch.setattr(home.area.kodi, "call", call)
+    home.listener.onScanStarted("music")
+    home.scan_ends()
+    assert scans(home) == ["scan /more/"] and not waits(home)
+
+
+def test_two_ends_that_are_heard_together_ask_for_the_next_folder_once(home, monkeypatch):
+    """As of a scan and of a short clean right after it."""
+    music = home.area.area_music
+    home.roots = ("/songs/", "/more/")
+    home.area.refresh("all")
+    home.scans.clear()
+    music.scan_ended()
+    monkeypatch.setattr(music, "load_anew", Barrier(2).wait)
+    monkeypatch.setattr(music.library_folders, "selected", lambda name: time.sleep(.1) or home.roots)
+    threads = [Thread(target=music.music_scanned) for _ in range(2)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(10)
+    assert scans(home) == ["UpdateLibrary(video)", "scan /songs/", "scan /more/"]
 
 
 def test_home_is_known_to_be_empty_only_after_the_albums_were_looked_for(home, monkeypatch):

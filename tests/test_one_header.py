@@ -5,6 +5,7 @@ from copy import deepcopy
 from pathlib import Path
 
 import pytest
+from builder.areas.shared import MUSIC_REFRESHING
 from builder.template import SCALE
 from lexmedia import languages
 from test_empty_library import given
@@ -460,7 +461,7 @@ def test_the_chips_of_home_reach_the_side_menu_and_the_buttons(built):
 
 def test_the_refresh_button_turns_while_the_library_is_scanned(built):
     refresh, dots = [effective(built, use) for use in home_parts(built)[2].findall("include[@content='LM_RoundButton']")]
-    assert (refresh["click"], refresh["spinner"], dots["spinner"]) == ("NotifyAll(script.lexmedia,refresh|all)", "Library.IsScanningVideo", "false")
+    assert (refresh["click"], refresh["spinner"], dots["spinner"]) == ("NotifyAll(script.lexmedia,refresh|all)", f"Library.IsScanningVideo | {MUSIC_REFRESHING}", "false")
     definition = include(built, "LM_RoundButton").find("definition/control/control")
     spinners = [group for group in definition.findall("control[@type='group']")]
     assert len(spinners) == 2

@@ -84,7 +84,7 @@ def music_area(monkeypatch, tmp_path):
     monkeypatch.setitem(sys.modules, package.__name__, package)
     for submodule in ("area_library", "wrap"):
         monkeypatch.setitem(sys.modules, f"{package.__name__}.{submodule}", ModuleType(submodule))
-    kodi = SimpleNamespace(call=player.call, home=lambda: player, spoken=lambda: "en", wait_for=lambda check, steps=1: check(), sheet_gone=lambda: True, menu_walks=lambda: False)
+    kodi = SimpleNamespace(call=player.call, home=lambda: player, spoken=lambda: "en", wait_for=lambda check, steps=1: check(), sheet_gone=lambda: True, name_labels=list, menu_walks=lambda: False)
     kodi.call_each = lambda method, many: [kodi.call(method, params) for params in many]
     kodi.run = kodi.open_window = lambda command, steps=1: sys.modules["xbmc"].executebuiltin(command)
     monkeypatch.setitem(sys.modules, f"{package.__name__}.kodi", kodi)
@@ -246,6 +246,8 @@ def scanned_music(music_area, monkeypatch, tmp_path):
     def call(method, params):
         assert held(), "a scan can be over before Kodi has told of its start"
         state.done.append((params.get("directory"), state.waits))
+        if state.starts == "OK":
+            area.scan_begun()
         return state.starts
 
     monkeypatch.setattr(area, "label", lambda name: "/my/music" if name == "Skin.String(music_root)" else "")
@@ -919,6 +921,17 @@ def test_a_station_without_a_logo_has_the_picture_of_its_folder_or_of_a_song(ope
     assert opened.head()["cover"] == shown
 
 
+def test_the_pictures_of_the_rows_are_named_together_before_the_cover_is_looked_for(opened, monkeypatch):  # see kodi.name_labels
+    named = set()
+    opened.show(FOLDER, [song_row("One"), song_row("Two", "own.jpg")])
+    monkeypatch.setattr(opened.area, "page_album", lambda: (True, False))
+    monkeypatch.setattr(opened.area, "listed_songs", lambda: [{"artist": "A", "album": "A", "cover": ""}])
+    monkeypatch.setattr(opened.area.kodi, "name_labels", named.update)
+    opened.area.page()
+    assert opened.head()["cover"] == "own.jpg"
+    assert {f"Container({opened.area.ROWS}).ListItemAbsolute({row}).Art(thumb)" for row in (0, 1)} <= named
+
+
 def test_the_late_cover_of_an_album_that_was_left_changes_nothing(opened):
     opened.show(FOLDER, [{**song_row("One", "own.jpg"), "Album": "A"}])
     new_head = dict.fromkeys(opened.head(), "new")
@@ -1163,3 +1176,33 @@ def test_the_menu_of_a_row_opens_from_the_row_and_its_buttons(crossed, monkeypat
     monkeypatch.setattr(area, "say", lambda: {})
     area.open_menu("queue")
     assert sheets == ["sheet"] and player.getProperty("lm.menu.button") == button
+
+
+def test_the_next_folder_waits_for_a_database_that_is_still_compacted(scanned_music):
+    """Kodi tells of the end of a clean first and swallows a scan until it has compacted the database."""
+    scanned_music.roots = ("/first/", "/second/")
+    scanned_music.area.refresh()
+    scanned_music.steps = [{SCANS}] * 1600 + [set()]
+    assert scanned_music.scan_ends() and scanned_music.done[-1][0] == "/second/" and scanned_music.done[-1][1] >= 1600, "40 s"
+
+
+def test_the_labels_of_many_rows_are_named_for_some_rows_at_a_time_before_they_are_asked(music_area, monkeypatch):  # see kodi.name_labels
+    area, _ = music_area
+    named, times, rows = set(), [], 120
+
+    def name_labels(labels):
+        some = list(labels)
+        assert len(some) <= 100, "one condition takes no more, see kodi.NAMED_AT_ONCE"
+        times.append(1)
+        named.update(some)
+
+    def label(name):
+        if ".ListItemAbsolute(" not in name or name.endswith("(0).Label"):
+            return {f"Container({area.ROWS}).NumItems": str(rows), "Container.FolderPath": "/songs/"}.get(name, "")
+        assert name in named, name
+        return "/songs/a.mp3" if name.endswith("FileNameAndPath") else "x"
+    monkeypatch.setattr(area, "label", label)
+    monkeypatch.setattr(area.kodi, "name_labels", name_labels)
+    assert len(area.listed_songs()) == rows and len(times) == 6
+    times.clear()
+    assert area.page_album() == (True, True) and times
