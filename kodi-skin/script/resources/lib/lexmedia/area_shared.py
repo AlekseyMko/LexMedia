@@ -238,6 +238,8 @@ def open_section(entry):
 
 
 def list_has_come():
+    if not kodi.home().getProperty("lm.library.anew"):
+        return
     kodi.wait_for(lambda: not xbmc.getCondVisibility("Container(50).IsUpdating"), MENU_WAITS)
     kodi.home().clearProperty("lm.library.anew")
 

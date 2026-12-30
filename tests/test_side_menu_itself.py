@@ -405,12 +405,6 @@ def test_what_was_only_passed_does_not_open(helper):
     assert helper.opened == [RADIO]
 
 
-def test_a_step_leaves_it_to_the_one_after(helper):
-    helper.during = lambda: setattr(helper.shared, "MENU_STEP", object())
-    helper.shared.menu_step()
-    assert helper.opened == []
-
-
 def test_a_key_that_the_helper_has_not_heard_of_yet_is_no_rest(helper):
     steps = iter(["9022", "9024", "9024", "9024"])
     helper.during = lambda: setattr(helper, "at", next(steps))
@@ -476,7 +470,18 @@ def test_a_step_that_was_overtaken_waits_for_nothing(helper, monkeypatch):
     helper.during = lambda: setattr(helper.shared, "MENU_STEP", object())
     monkeypatch.setattr(helper.shared, "wait_out_a_list", lambda: pytest.fail("the later step waits for that"))
     helper.shared.menu_step()
-    assert helper.properties["lm.menu.left"] == "1"
+    assert helper.properties["lm.menu.left"] == "1" and helper.opened == []
+
+
+def test_only_a_library_that_opens_anew_is_waited_for(helper, monkeypatch):
+    """Steady questions make Kodi draw fewer pictures."""
+    asked = []
+    monkeypatch.setattr(helper.shared.kodi, "wait_for", lambda ready, *_: asked.append(ready()))
+    helper.shared.list_has_come()
+    assert asked == []
+    helper.properties["lm.library.anew"] = "1"
+    helper.shared.list_has_come()
+    assert asked == [True] and "lm.library.anew" not in helper.properties
 
 
 def test_a_section_that_kodi_has_refused_is_asked_for_again(helper):
