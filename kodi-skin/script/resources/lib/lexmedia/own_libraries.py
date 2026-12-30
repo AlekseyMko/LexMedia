@@ -95,11 +95,15 @@ def counted_rows(numbers, values):
     return [*({"name": name, "value": held.pop(alike(name), name), "count": number} for name, number in numbers.items()), *({"name": value, "value": value} for value in held.values())]
 
 
+def among(path, roots):
+    return any(category_paths.contains(root, path) for root in roots)
+
+
 def folder_rows(kind, values, state, folders):
     """The folders of Kodi's sources and those of the library. One that the built-in library was made of says so: it leaves that one."""
     say, rows = texts(), []
     for path, name in library_folders.named(kodi.call("Files.GetSources", {"media": FOLDER}).get("sources", []), values).items():
-        taken = any(category_paths.contains(root, path) for root in folders.get(kind, []))
+        taken = among(path, folders.get(kind, []))
         rows.append({"name": name, "value": path, "detail": say["taken"].format(library_list.called(kind, state)) if taken else ""})
     return [*rows, {"name": say["other"]}]
 
@@ -264,8 +268,10 @@ def rename(slot):
 def delete(slot):
     """The focus goes before the page of the library does."""
     state, folders = library_list.now()
-    say, places, kind = texts(), libraries.in_order(state), state["own"][slot]["kind"]
-    told = say["deleted_partly" if folders.get(kind) else "deleted"].format(libraries.name_of(slot, state), library_list.called(kind, state))
+    say, places, one = texts(), libraries.in_order(state), state["own"][slot]
+    chosen = folders.get(one["kind"], [])
+    partly = chosen and not (one["by"] == "folders" and all(among(path, chosen) for path in one["values"]))
+    told = say["deleted_partly" if partly else "deleted"].format(libraries.name_of(slot, state), library_list.called(one["kind"], state))
     if not xbmcgui.Dialog().yesno(say["delete"], told, nolabel=xbmc.getLocalizedString(CANCEL), yeslabel=xbmc.getLocalizedString(DELETE)):
         return
     kodi.wait_for(lambda: not xbmc.getCondVisibility("System.HasVisibleModalDialog"))

@@ -1075,22 +1075,27 @@ def test_after_the_eighth_the_focus_goes_to_it(page):
 # --- the end of a library
 
 
+ALL_BACK = "Всё из медиатеки «Для вечера» снова появится в «Сериалы». Файлы, теги и жанры не изменятся."
+PARTLY_BACK = "Для медиатеки «Сериалы» выбраны папки: из «Для вечера» туда вернётся только то, что в них лежит. Остальное не будет видно ни в одной медиатеке. Файлы, теги и жанры не изменятся."
+
+
 def test_a_library_is_deleted_only_after_a_yes(page):
     walk = page(row(5), own=OWN)
     walk.answers = [False, True]
     walk.click().focus(DELETE)
     walk.click()
-    assert walk.asked == [("Удалить медиатеку?", "Всё из медиатеки «Для вечера» снова появится в «Сериалы». Файлы, теги и жанры не изменятся.", "222", "117")]
+    assert walk.asked == [("Удалить медиатеку?", ALL_BACK, "222", "117")]
     assert len(walk.own) == 2 and walk.at == DELETE
     walk.click()
     assert [*walk.own] == ["own1"] and walk.at == row(4) and walk.properties["lm.settings.at"] == "1" and walk.beside()[0][0] == CHOICE and walk.refused == []
 
 
-@pytest.mark.parametrize("folders, told", [
-    ({"shows": ["/series/"]}, "Для медиатеки «Сериалы» выбраны папки: из «Для вечера» туда вернётся только то, что в них лежит. Остальное не будет видно ни в одной медиатеке. Файлы, теги и жанры не изменятся."),
-    ({"movies": ["/films/"]}, "Всё из медиатеки «Для вечера» снова появится в «Сериалы». Файлы, теги и жанры не изменятся.")], ids=["its own kind", "the other kind"])
-def test_with_folders_chosen_for_the_built_in_library_not_all_comes_back(page, folders, told):
-    walk = page(row(5), own=OWN, folders=folders)
+@pytest.mark.parametrize("folders, by, values, told", [
+    ({"shows": ["/series/"]}, "folders", ["/shows/"], PARTLY_BACK), ({"shows": ["/shows/"]}, "folders", ["/shows/new/", "/anime/"], PARTLY_BACK), ({"shows": ["/shows/"]}, "tags", ["Night"], PARTLY_BACK),
+    ({"shows": ["/shows/", "/anime/"]}, "folders", ["/shows/new/", "/anime/"], ALL_BACK), ({"movies": ["/films/"]}, "folders", ["/shows/"], ALL_BACK)],
+    ids=["outside", "some inside", "a tag", "all inside", "folders of the other kind"])
+def test_with_folders_chosen_for_the_built_in_library_not_all_comes_back(page, folders, by, values, told):
+    walk = page(row(5), own=[OWN[0], ("shows", by, values, "Для вечера")], folders=folders)
     walk.answers = [False]
     walk.click().focus(DELETE)
     walk.click()

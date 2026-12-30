@@ -8184,7 +8184,7 @@
     "other": "Anderen Ordner auswählen",
     "delete": "Bibliothek löschen?",
     "deleted": "Alles aus „{}“ erscheint wieder in „{}“. Dateien, Tags und Genres bleiben unverändert.",
-    "deleted_partly": "Für „{1}“ sind Ordner ausgewählt: Aus „{0}“ kehrt nur zurück, was in ihnen liegt. Der Rest erscheint in keiner Bibliothek. Dateien, Tags und Genres bleiben unverändert."
+    "deleted_partly": "Für „{1}“ sind Ordner ausgewählt: Aus „{0}“ kehrt nur das dorthin zurück, was in ihnen liegt. Der Rest erscheint in keiner Bibliothek. Dateien, Tags und Genres bleiben unverändert."
    },
    "es": {
     "genres": "Género: {}",
@@ -8212,7 +8212,7 @@
     "other": "Choisir un autre dossier",
     "delete": "Supprimer la médiathèque ?",
     "deleted": "Tout le contenu de « {} » réapparaîtra dans « {} ». Les fichiers, les étiquettes et les genres ne changeront pas.",
-    "deleted_partly": "Des dossiers sont choisis pour « {1} » : seul ce qui s’y trouve y reviendra depuis « {0} ». Le reste n’apparaîtra dans aucune médiathèque. Les fichiers, les étiquettes et les genres ne changeront pas."
+    "deleted_partly": "Des dossiers ont été choisis pour « {1} » : seul le contenu de « {0} » qui se trouve dans ces dossiers y reviendra. Le reste n’apparaîtra dans aucune médiathèque. Les fichiers, les étiquettes et les genres ne changeront pas."
    },
    "hu": {
     "genres": "Műfaj: {}",
@@ -8240,7 +8240,7 @@
     "other": "Scegli un’altra cartella",
     "delete": "Eliminare la libreria?",
     "deleted": "Tutto il contenuto di «{}» tornerà in «{}». File, tag e generi non cambieranno.",
-    "deleted_partly": "Per «{1}» sono scelte delle cartelle: da «{0}» vi tornerà solo ciò che si trova in esse. Il resto non apparirà in nessuna libreria. File, tag e generi non cambieranno."
+    "deleted_partly": "Per «{1}» sono state scelte delle cartelle: da «{0}» vi tornerà solo ciò che si trova in esse. Il resto non apparirà in nessuna libreria. File, tag e generi non cambieranno."
    },
    "ja": {
     "genres": "ジャンル：{}",
@@ -8408,7 +8408,7 @@
     "other": "选择其他文件夹",
     "delete": "删除媒体库？",
     "deleted": "“{}”中的所有内容将重新出现在“{}”中。文件、标签和类型不会改变。",
-    "deleted_partly": "“{1}”已选择文件夹：“{0}”中只有位于这些文件夹内的内容会回到那里。其余内容不会出现在任何媒体库中。文件、标签和类型不会改变。"
+    "deleted_partly": "已为“{1}”选择文件夹：“{0}”中只有位于这些文件夹内的内容会回到那里。其余内容不会出现在任何媒体库中。文件、标签和类型不会改变。"
    },
    "zh-Hant": {
     "genres": "類型：{}",
@@ -8422,7 +8422,7 @@
     "other": "選擇其他資料夾",
     "delete": "刪除媒體庫？",
     "deleted": "「{}」中的所有內容將重新出現在「{}」中。檔案、標籤和類型不會改變。",
-    "deleted_partly": "「{1}」已選擇資料夾：「{0}」中只有位於這些資料夾內的內容會回到那裡。其餘內容不會出現在任何媒體庫中。檔案、標籤和類型不會改變。"
+    "deleted_partly": "已為「{1}」選擇資料夾：「{0}」中只有位於這些資料夾內的內容會回到那裡。其餘內容不會出現在任何媒體庫中。檔案、標籤和類型不會改變。"
    }
   }
  },
