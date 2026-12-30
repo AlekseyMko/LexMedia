@@ -126,6 +126,18 @@ def test_the_first_picture_lights_the_entry_where_the_keys_are(skin_built, file,
     assert lit(came) == ([entry], [entry])
 
 
+@pytest.mark.parametrize("asked, following, back", [("music", "home", True), ("home", "home", False), ("music", "music", False), ("", "home", False)])
+def test_a_section_that_comes_after_back_has_led_to_home_leads_there_again(skin_built, asked, following, back):
+    movies = walk(skin_built, "Custom_1140_LexMediaLibrary.xml", "1140", lm_menu_stays=asked, facts=(f"Window.Next({following})",))
+    movies.focus(9022)
+    home, music = walk(skin_built), walk(skin_built, "MyMusicNav.xml", "music")
+    for left, came in ((movies, home), (home, music)):
+        act(left, "onunload")
+        came.properties.update({name: text for name, text in left.properties.items() if name.startswith("lm.")})
+        act(came, "onload")
+        assert ("NotifyAll(script.lexmedia,menu_back|home)" in [text.replace("\ufdd0", "|") for text in came.done]) == (back and came is music)
+
+
 def test_music_keeps_the_keys_in_its_menu_when_its_list_has_been_read(skin_built):
     """Kodi gives the window its first focus once more then: to what had it as Music was left, or to the default control the first time."""
     left = act(first_focus(walk(skin_built, "MyMusicNav.xml", "music")), "onunload")
@@ -279,12 +291,13 @@ def helper(monkeypatch):
     return Kodi(monkeypatch)
 
 
-OWN, RADIO = ("own1", "9022", "1", ""), ("radio", "9024", "1", "")
+OWN, RADIO = ("own1", "9022", "own1", ""), ("radio", "9024", "radio", "")
 
 
 def test_a_section_opens_once_and_the_focus_stays(helper):
+    helper.properties["lm.menu.late"] = "1"
     helper.shared.menu_step()
-    assert helper.opened == [OWN] and "lm.menu.stays" not in helper.properties
+    assert helper.opened == [OWN] and not {"lm.menu.stays", "lm.menu.late"} & {*helper.properties}
     helper.shared.menu_step()
     assert len(helper.opened) == 1, "it is on the screen"
 
@@ -325,6 +338,8 @@ def test_back_waits_until_the_list_has_been_read(helper, monkeypatch):
     monkeypatch.setattr(helper.shared.kodi, "wait_for", lambda ready, *_: waited.append(helper.opened[:]) or ready())
     helper.shared.menu_back()
     assert waited == [[], []] and helper.opened == ["Action(Back)"]
+    helper.shared.menu_back("home")
+    assert helper.opened[1:] == ["ActivateWindow(Home)"]
 
 
 def test_home_after_back_opens_nothing(helper):
@@ -342,7 +357,7 @@ def test_a_focus_that_has_left_the_menu_opens_nothing(helper):
 
 def test_right_opens_at_once_and_goes_into_the_page(helper):
     helper.shared.menu_enter("9022")
-    assert helper.opened == [("own1", "", "1", "1")] and not {"lm.menu.stays", "lm.menu.left"} & {*helper.properties}
+    assert helper.opened == [("own1", "", "own1", "1")] and not {"lm.menu.stays", "lm.menu.left"} & {*helper.properties}
     helper.in_menu = True
     helper.shared.menu_enter("9022")
     assert helper.opened[1:] == ["SetFocus(5000)"], "it had opened by itself in the same moment"
@@ -354,7 +369,7 @@ def test_a_key_after_right_does_not_take_its_place(helper):
         helper.shared.menu_enter("9022")
     helper.during = right
     helper.shared.menu_step()
-    assert helper.opened == [("own1", "", "1", "1")], "nor does the step before it"
+    assert helper.opened == [("own1", "", "own1", "1")], "nor does the step before it"
     helper.at = "9024"
     helper.shared.menu_step()
     assert len(helper.opened) == 1
@@ -370,7 +385,7 @@ def test_a_key_after_right_waits_until_the_section_of_that_is_open(helper, monke
         return ready()
     monkeypatch.setattr(helper.shared.kodi, "wait_for", wait)
     helper.shared.menu_step()
-    assert helper.opened == [("own1", "", "1", "1")]
+    assert helper.opened == [("own1", "", "own1", "1")]
 
 
 def test_a_key_after_a_right_that_came_to_nothing_walks_on(helper):

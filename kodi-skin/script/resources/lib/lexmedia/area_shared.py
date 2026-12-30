@@ -165,10 +165,10 @@ def menu_enter(at):
     list_has_come()
 
 
-def menu_back(_=""):
-    """Back while the window behind reads its list."""
+def menu_back(to_home=""):
+    """Back while the window behind reads its list, or before that window had come."""
     wait_out_a_list()
-    xbmc.executebuiltin("Action(Back)")
+    xbmc.executebuiltin("ActivateWindow(Home)" if to_home else "Action(Back)")
 
 
 def open_where_it_rests(step):
@@ -224,7 +224,7 @@ def open_section(entry):
         home.clearProperty(name)
     if entry == "home":
         home.setProperty("lm.home.pick", "1")
-    home.setProperty("lm.menu.stays", "1")
+    home.setProperty("lm.menu.stays", entry)
     if entry in home.getProperty("lm.pages.kept").split():
         area_library.page_restore(entry)
     elif home.getProperty(f"lm.left.{entry}"):
@@ -236,7 +236,8 @@ def open_section(entry):
     else:
         home.setProperty("lm.library.anew", "1")
         area_library.open_library(entry)
-    kodi.run("ClearProperty(lm.menu.stays,home)", MENU_WAITS)
+    for name in ("stays", "late"):
+        kodi.run(f"ClearProperty(lm.menu.{name},home)", MENU_WAITS)
 
 
 def list_has_come():
