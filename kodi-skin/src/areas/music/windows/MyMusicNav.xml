@@ -14,6 +14,10 @@
 	<onload condition="String.IsEqual(Skin.String(music_tab),playlists) + !String.IsEmpty(Window(home).Property(lm.return))">LexMedia(music_tab_sync)</onload>
 	<onload condition="String.IsEqual(Skin.String(music_tab),playlists) + !String.IsEmpty(Window(home).Property(lm.return))">SetFocus(76,0,absolute)</onload>
 	<onload>ClearProperty(lm.return,home)</onload>
+	<repeat does="('SetProperty(lm.menu.at,$INFO[Window(home).Property(lm.music.icon)],home)', 'SetProperty(lm.menu,open,home)', 'ClearProperty(lm.menu.left,home)', 'SetFocus($INFO[Window(home).Property(lm.music.icon)])')">
+	<onload condition="$EXP[lm_music_returns]">[[does]]</onload>
+	</repeat>
+	<onload>ClearProperty(lm.music.icon,home)</onload>
 	<onunload>ClearProperty(lm.menu,home)</onunload>
 	<onunload>ClearProperty(lm.opening,home)</onunload>
 	<animation effect="fade" start="0" end="100" time="220" condition="![$EXP[lm_reduced]]">WindowOpen</animation>
@@ -29,8 +33,9 @@
 			<label/>
 			<set name="back" value="'$EXP[lm_menu_walks] + !String.IsEmpty(Window(home).Property(lm.menu.at))'"/>
 			<onfocus condition="[[back]]">SetFocus($INFO[Window(home).Property(lm.menu.at)])</onfocus>
-			<onfocus condition="![$EXP[lm_menu_stays]] + String.IsEmpty(Window(home).Property(lm.music.leaves)) + ![ [[back]] ] + !String.IsEmpty(Window(home).Property(lm.music.focus))">SetFocus($INFO[Window(home).Property(lm.music.focus)])</onfocus>
-			<onfocus condition="![$EXP[lm_menu_stays]] + String.IsEmpty(Window(home).Property(lm.music.leaves)) + ![ [[back]] ] + String.IsEmpty(Window(home).Property(lm.music.focus))">SetFocus(5000)</onfocus>
+			<set name="to_page" value="f'![$EXP[lm_menu_stays]] + String.IsEmpty(Window(home).Property(lm.music.leaves)) + ![ {back} ] + ![$EXP[lm_music_returns]]'"/>
+			<onfocus condition="[[to_page]] + !String.IsEmpty(Window(home).Property(lm.music.focus))">SetFocus($INFO[Window(home).Property(lm.music.focus)])</onfocus>
+			<onfocus condition="[[to_page]] + String.IsEmpty(Window(home).Property(lm.music.focus))">SetFocus(5000)</onfocus>
 			<include content="LM_PageBack"/>
 			<repeat tag="('onup','ondown','onleft','onright')">
 			<[[tag]]>5000</[[tag]]>

@@ -141,7 +141,7 @@ def menu_walks(besides="true"):
 
 def open_window(command):
     """ActivateWindow for a section. One that the side menu opens in the look "opens by itself" takes the place of the one before: nothing piles up on the way through
-    the menu, and Back leads to Home."""
+    the menu, and Back leads to Home, or to the library when the walk began on a page that had been opened there."""
     if home().getProperty("lm.menu.stays") and not xbmc.getCondVisibility("Window.IsActive(home)"):
         command = command.replace("ActivateWindow(", "ReplaceWindow(", 1)
     xbmc.executebuiltin(command)

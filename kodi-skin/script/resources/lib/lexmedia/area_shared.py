@@ -153,6 +153,8 @@ def menu_step(_=""):
     kodi.wait_for(lambda: not kodi.home().getProperty("lm.menu.left"))
     for _ in range(MENU_TRIES):
         with MENU_OPENS:
+            if step is not MENU_STEP:
+                return
             wait_out_a_list()
             kodi.home().clearProperty("lm.menu.left")
             at, window = int(focused() or 0), xbmcgui.getCurrentWindowId()
@@ -215,7 +217,7 @@ def is_open(control):
 def open_section(entry):
     """What OK does on this entry when it is not the section on the screen. lm.library.anew: the list of the library page is still that of the library shown there last."""
     home = kodi.home()
-    for name in ("lm.menu.last", "lm.from", "lm.before.bar"):
+    for name in ("lm.menu.last", "lm.from", "lm.before.bar", "lm.music.icon"):
         home.clearProperty(name)
     if entry == "home":
         home.setProperty("lm.home.pick", "1")

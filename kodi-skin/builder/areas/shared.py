@@ -329,7 +329,7 @@ HEADS = {"files": first_page(FILES_NAME, FILES_LIST), "files_folder": Head(name=
 # The helper prints what stands in each place of the side menu and of the chips of Home, without gaps, see libraries.printed. ((the control, the string of the skin), ...)
 MENU_PLACES = tuple((9020 + place, f"entry_{place}") for place in range(1, libraries.ENTRIES + 1))
 # The windows with the side menu, as Kodi's conditions and actions name them.
-MENU_WINDOWS = ("home", "videos", "music", "radiochannels", "tvchannels", "tvguide", "favouritesbrowser", "filemanager", "addonbrowser", "eventlog", "systeminfo", "profiles", "settings", "skinsettings",
+MENU_WINDOWS = ("home", "videos", "music", "radiochannels", "tvchannels", "tvguide", "radioguide", "favouritesbrowser", "filemanager", "addonbrowser", "eventlog", "systeminfo", "profiles", "settings", "skinsettings",
                 "playersettings", "mediasettings", "pvrsettings", "servicesettings", "interfacesettings", "systemsettings", "gamesettings", 1107, 1140, 1141, 1143, 1144, 1160, 1161, 1163, 1165, 1166, 1167, 1170, 1171)
 CHIP_PLACES = tuple((150 + place, f"lib_{place}") for place in range(1, libraries.VISIBLE + 1))
 LIBRARY_NAMES = tuple(home_places.NAMES.items())

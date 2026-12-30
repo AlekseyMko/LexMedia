@@ -1236,8 +1236,8 @@ def give_focus(page, focus, now):
     if not wait_for(f"Window.IsActive({PAGE})"):
         return
     now(on_page, put, "row", {"movie": "title", "episode": "title", "tvshow": "episodes" if place("season") else "title"}.get(page["kind"], "grid"))
-    control = landing(page, focus)
-    if not kodi.menu_walks():
+    control = "" if kodi.menu_walks() else landing(page, focus)
+    if control and not kodi.menu_walks():
         now(on_page, xbmc.executebuiltin, f"SetFocus({control})")
 
 

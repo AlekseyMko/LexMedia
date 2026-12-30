@@ -1,9 +1,12 @@
 """The look of the side menu in which a section opens by itself while the focus rests on its icon: the skin tells the helper of each step, the helper opens, and the window that
 comes begins in its menu."""
 import importlib
+import json
+import re
 import sys
 import threading
 import xml.etree.ElementTree as ET
+from itertools import product
 from random import Random
 from types import SimpleNamespace
 from unittest.mock import MagicMock
@@ -18,7 +21,13 @@ SECTIONS = {"Home.xml": "home", "Custom_1140_LexMediaLibrary.xml": "1140", "Cust
 EACH_SECTION = pytest.mark.parametrize("file, active", SECTIONS.items())
 OTHER_LOOKS = pytest.mark.parametrize("look", ["", "icons"], ids=["unfolds", "icons"])
 STEP = "NotifyAll(script.lexmedia,menu_step)"
+SAME_FOLDER = "String.IsEqual(Container.FolderPath,Window(home).Property(lm.music.icon.in))"
+# what Kodi calls the windows of a file; one of ours goes by its number
+KODI_NAMES = {"Home.xml": ["home"], "MyMusicNav.xml": ["music"], "MyVideoNav.xml": ["videos"], "MyPVRChannels.xml": ["tvchannels", "radiochannels"], "MyPVRGuide.xml": ["tvguide", "radioguide"], "MyFavourites.xml": ["favouritesbrowser"],
+              "FileManager.xml": ["filemanager"], "AddonBrowser.xml": ["addonbrowser"], "EventLog.xml": ["eventlog"], "SettingsSystemInfo.xml": ["systeminfo"], "SettingsProfile.xml": ["profiles"], "Settings.xml": ["settings"], "SkinSettings.xml": ["skinsettings"],
+              "SettingsCategory.xml": ["playersettings", "mediasettings", "pvrsettings", "servicesettings", "interfacesettings", "systemsettings", "gamesettings"]}
 WAITS = ("search", "files", "settings", "power")
+BUSY = "Window.IsVisible(busydialog)"
 
 
 def walk(built, file="Home.xml", active="home", look="itself", facts=(), **more):
@@ -179,6 +188,78 @@ def test_music_comes_back_to_what_had_the_focus_on_its_page(skin_built):
         came.properties.update(left.properties)
         texts = [way.text for way in came.numbered["9011"][0].findall("onfocus") if came.holds(way.get("condition"))]
         assert texts == ["SetFocus($INFO[Window(home).Property(lm.music.focus)])"] and came.properties["lm.music.focus"] == last
+        came.at = "9024"
+        assert "lm.music.focus" not in act(came, "onunload").properties, "left in the menu, another page of Music may come next, without that control"
+
+
+def music_again(skin_built, left, facts=(SAME_FOLDER,)):
+    """Music left and opened once more."""
+    act(left, "onunload")
+    came = walk(skin_built, "MyMusicNav.xml", "music", facts=facts)
+    came.properties.update(left.properties)
+    came.focus(9011)
+    return act(came, "onload")
+
+
+@pytest.mark.parametrize("icon", ["9002", "9024"])
+def test_music_comes_back_to_its_icon_from_a_window_that_is_no_section(skin_built, icon):
+    left = walk(skin_built, "MyMusicNav.xml", "music", lm_menu="open", lm_menu_left="1", facts=("Player.HasAudio",))
+    left.at = icon
+    came = music_again(skin_built, left, (SAME_FOLDER, "Player.HasAudio"))
+    assert (came.at, lit(came)[1], came.holds("$EXP[lm_menu_walks]")) == (icon, [came.entry(icon)], True)
+    came.key("ondown")
+    stands = came.at
+    came.focus(9011)
+    assert came.at == stands != icon, "the list has been read, and the key counts"
+    came.key("onright")
+    came.focus(9011)
+    assert not came.at.startswith("90")
+
+
+def test_music_begins_on_its_page_when_it_is_opened_anew(skin_built):
+    left = walk(skin_built, "MyMusicNav.xml", "music", lm_menu="open")
+    left.at = "9024"
+    assert not music_again(skin_built, left, ()).at.startswith("90"), "another folder"
+    home = walk(skin_built)
+    home.properties.update(left.properties)
+    came = walk(skin_built, "MyMusicNav.xml", "music", facts=(SAME_FOLDER,))
+    came.properties.update(act(home, "onload").properties)
+    came.focus(9011)
+    assert not act(came, "onload").at.startswith("90"), "by way of Home"
+    left = walk(skin_built, "MyMusicNav.xml", "music", lm_menu="open", lm_menu_stays="radio")
+    left.at = "9025"
+    assert "lm.music.icon" not in act(left, "onunload").properties, "a section has taken its place"
+
+
+@EACH_SECTION
+@pytest.mark.parametrize("stays, on", [("home", "9021"), ("own1", "9001")], ids=["down from Home", "up"])
+def test_now_playing_is_passed_over_in_a_window_that_does_not_have_it(skin_built, file, active, stays, on):
+    for facts, at in (((), on), (("Player.HasAudio",), "9002")):
+        came = act(first_focus(walk(skin_built, file, active, lm_menu_stays=stays, lm_menu_at="9002", facts=facts)), "onload")
+        assert (came.at, came.properties["lm.menu.at"], lit(came)[1]) == (at, at, [came.entry(at)])
+
+
+@OTHER_LOOKS
+def test_the_pointer_unfolds_nothing_after_another_look_has_been_chosen(skin_built, look):
+    menu = walk(skin_built, look=look, lm_menu_at="9022")
+    menu.point("9024")
+    assert "lm.menu" not in menu.properties
+
+
+def test_the_pointer_brings_the_keys_back_into_the_menu(skin_built):
+    """Else the first key after it waits for a section that nobody goes into."""
+    menu = walk(skin_built, "Custom_1140_LexMediaLibrary.xml", "1140", library="own1")
+    menu.focus(9009)
+    menu.key("onright")
+    assert menu.properties["lm.menu.left"] == "1" and not menu.at.startswith("90")
+    menu.point("9024")
+    assert "lm.menu.left" not in menu.properties
+    menu.key("onright")
+    menu.key("ondown")
+    assert menu.properties["lm.menu.left"] == "1", "the helper still goes into that one"
+    came = walk(skin_built, "MyPVRChannels.xml", "radiochannels", lm_menu_left="1", lm_menu_stays="radio")
+    came.focus(9023)
+    assert came.properties["lm.menu.left"] == "1", "Kodi gives a window what had its focus last"
 
 
 @OTHER_LOOKS
@@ -196,7 +277,7 @@ def test_the_other_looks_know_nothing_of_it(skin_built, look):
                 menu.focus(9009)
                 menu.focus(number)
                 menu.click() if way == "ok" else menu.key(way)
-                assert not {"lm.menu.left", "lm.menu.at", "lm.menu.stays"} & {*menu.properties}, (file, number, way)
+                assert not {"lm.menu.left", "lm.menu.at", "lm.menu.stays", "lm.music.icon"} & {*act(menu, "onunload").properties}, (file, number, way)
                 assert not any("menu_" in text for text in menu.done), (file, number, way)
     busy = walk(skin_built, "MyMusicNav.xml", "music", look=look, lm_menu="open")
     assert [way.text for way in window(skin_built, "DialogBusy.xml").findall("onload") if busy.holds(way.get("condition"))] == []
@@ -223,12 +304,21 @@ def test_every_window_with_the_menu_takes_part(skin_built):
 @pytest.mark.parametrize("way, passed", [("onup", "Up"), ("ondown", "Down"), ("onright", "Right"), ("onclick", "Right")])
 def test_a_key_goes_on_to_the_menu_while_kodi_is_busy(skin_built, way, passed):
     """Kodi shows its dialog over any window, not only over one that reads a list."""
-    dialog, menu = window(skin_built, "DialogBusy.xml"), walk(skin_built, lm_menu="open")
-    assert [one.text for one in dialog.findall("onload") if menu.holds(one.get("condition"))] == ["SetFocus(9900)"]
-    for number in ("9900", "9901"):
-        ways = {action.get("condition"): action.text for action in dialog.find(f".//control[@id='{number}']").findall(way)}
-        for name in [*SECTIONS.values(), "settings", *(file[7:11] for file in with_the_menu(skin_built) if file.startswith("Custom_"))]:
-            assert ways[f"Window.IsActive({name})"] == f"Action({passed},{name})"
+    dialog = window(skin_built, "DialogBusy.xml")
+    for file in with_the_menu(skin_built):
+        for name in KODI_NAMES.get(file) or [ET.parse(skin_built / "xml" / file).getroot().get("id")]:
+            menu = walk(skin_built, active=name, lm_menu="open")
+            assert [one.text for one in dialog.findall("onload") if menu.holds(one.get("condition"))] == ["SetFocus(9900)"]
+            for number in ("9900", "9901"):
+                actions = dialog.find(f".//control[@id='{number}']").findall(way)
+                assert [menu.value(one.text) for one in actions if menu.holds(one.get("condition"))] == [f"Action({passed},{name})"], file
+
+
+@EACH_SECTION
+def test_a_section_that_opens_by_itself_does_not_fade_in(skin_built, file, active):
+    for noted, fades in (({"lm_menu_stays": "1"}, False), ({"lm_menu_stays": "1", "lm_menu_left": "1"}, True), ({}, True)):
+        came = walk(skin_built, file, active, **noted)
+        assert any(came.holds(one.get("condition")) for one in came.root.findall("animation") if one.text == "WindowOpen") == fades
 
 
 @pytest.mark.parametrize("holds, given, seen", [
@@ -270,24 +360,30 @@ class Kodi:
         for name in [name for name in sys.modules if name.partition(".")[0] == "lexmedia"]:
             monkeypatch.delitem(sys.modules, name)
         self.shared = shared = importlib.import_module("lexmedia.area_shared")
-        self.at, self.section, self.in_menu, self.dialog, self.window = "9022", "", True, False, 10000
+        self.at, self.section, self.in_menu, self.dialog, self.window, self.look = "9022", "", True, False, 10000, "itself"
         self.properties, self.opened, self.holds, self.during = {"lm.menu": "open"}, [], set(), lambda: None
         home = SimpleNamespace(getProperty=lambda name: self.properties.get(name, ""), setProperty=self.properties.__setitem__, clearProperty=lambda name: self.properties.pop(name, None))
         monkeypatch.setattr(shared.kodi, "home", lambda: home)
-        monkeypatch.setattr(shared, "xbmc", SimpleNamespace(sleep=lambda _: self.during(), getCondVisibility=self.true, executebuiltin=self.opened.append,
-                                                            getInfoLabel=lambda name: self.at if name == "System.CurrentControlID" else {"Skin.String(entry_2)": "own1", "Skin.String(entry_3)": "files", "Skin.String(entry_4)": "radio"}[name]))
+        kodi = SimpleNamespace(sleep=lambda _: self.during(), getCondVisibility=self.true, executebuiltin=self.opened.append,
+                               getInfoLabel=lambda name: self.at if name == "System.CurrentControlID" else {"Skin.String(entry_2)": "own1", "Skin.String(entry_3)": "files", "Skin.String(entry_4)": "radio"}[name])
+        for module in (shared, shared.kodi):
+            monkeypatch.setattr(module, "xbmc", kodi)
         monkeypatch.setattr(shared.kodi, "wait_for", lambda ready, *_: ready())
         monkeypatch.setattr(shared.kodi, "run", self.run)
-        monkeypatch.setattr(shared.kodi, "menu_walks", lambda besides: self.true(besides) and self.properties.get("lm.menu") == "open" and not self.properties.get("lm.menu.left"))
         monkeypatch.setattr(shared, "xbmcgui", SimpleNamespace(getCurrentWindowId=lambda: self.window))
+        self.opens = shared.area_library.open_library, shared.area_music.radio
         monkeypatch.setattr(shared.area_library, "open_library", lambda name: self.open(name))
-        monkeypatch.setitem(shared.OPENS_ITSELF, "radio", lambda: self.open("radio"))
+        monkeypatch.setattr(shared.area_music, "radio", lambda: self.open("radio"))
         monkeypatch.setattr(shared, "MENU_OPENS", threading.Lock())
 
     def true(self, condition):
-        if condition == "ControlGroup(9000).HasFocus + !System.HasActiveModalDialog":
-            return self.in_menu and not self.dialog
-        return condition in self.holds or condition == f"Control.IsVisible({int(self.at) + 200})" and self.section == self.at
+        return decided(condition, self.fact)
+
+    def fact(self, fact):
+        if found := re.fullmatch(r"String\.Is(?:Empty|Equal)\(Window\(home\)\.Property\(([\w.]+)\)(?:,(.*))?\)", fact):
+            return self.properties.get(found[1], "") == (found[2] or "")
+        return {"true": True, "ControlGroup(9000).HasFocus": self.in_menu, "System.HasActiveModalDialog": self.dialog, "String.IsEqual(Skin.String(menu_look),itself)": self.look == "itself",
+                f"Control.IsVisible({int(self.at) + 200})": self.section == self.at}.get(fact, fact in self.holds)
 
     def open(self, name):
         self.opened.append((name, self.properties.get("lm.menu.at", ""), self.properties.get("lm.menu.stays", ""), self.properties.get("lm.menu.left", "")))
@@ -303,6 +399,14 @@ def helper(monkeypatch):
 
 
 OWN, RADIO = ("own1", "9022", "own1", ""), ("radio", "9024", "radio", "")
+
+
+def test_the_helper_and_the_skin_mean_the_same_by_keys_in_the_menu(helper, skin_built):
+    for look, menu, left in product(("itself", "icons", ""), ("open", ""), ("", "1")):
+        helper.look = look
+        helper.properties.update({"lm.menu": menu, "lm.menu.left": left})
+        skin = walk(skin_built, look=look, lm_menu=menu, lm_menu_left=left).holds("$EXP[lm_menu_walks]")
+        assert helper.shared.kodi.menu_walks() == skin == ((look, menu, left) == ("itself", "open", ""))
 
 
 def test_a_section_opens_once_and_the_focus_stays(helper):
@@ -369,6 +473,31 @@ def test_a_section_that_back_has_left_at_once_is_not_opened_again(helper):
     helper.shared.area_library.open_library = back
     helper.shared.menu_step()
     assert helper.opened == ["own1"]
+
+
+@pytest.mark.parametrize("ask", [lambda shared: shared.menu_step(), lambda shared: shared.menu_enter("9022")], ids=["a rest", "Right"])
+def test_a_section_opens_once_the_list_before_has_been_read_and_nothing_else_opens_meanwhile(helper, monkeypatch, ask):
+    """Kodi refuses a window until then."""
+    helper.in_menu, seen = False, []
+    helper.holds.add(BUSY)
+
+    def wait(ready, steps=0):
+        if steps == helper.shared.MENU_WAITS:
+            helper.holds.discard(BUSY)
+            helper.in_menu = True
+        return ready()
+    monkeypatch.setattr(helper.shared.kodi, "wait_for", wait)
+    helper.shared.area_library.open_library = lambda name: seen.append((name, helper.true(BUSY), helper.shared.MENU_OPENS.locked())) or helper.open(name)
+    ask(helper.shared)
+    assert seen == [("own1", False, True)]
+
+
+def test_a_step_that_was_overtaken_waits_for_nothing(helper, monkeypatch):
+    helper.properties["lm.menu.left"] = "1"
+    helper.during = lambda: setattr(helper.shared, "MENU_STEP", object())
+    monkeypatch.setattr(helper.shared, "wait_out_a_list", lambda: pytest.fail("the later step waits for that"))
+    helper.shared.menu_step()
+    assert helper.properties["lm.menu.left"] == "1"
 
 
 def test_a_section_that_kodi_has_refused_is_asked_for_again(helper):
@@ -449,25 +578,73 @@ def test_sections_on_the_way_do_not_pile_up(helper, monkeypatch, stays, at_home,
 def pages(helper, monkeypatch):
     """The pages of the helper with one Kodi under them. done: what it was asked for; helper.properties: those of Home."""
     done = []
-    kodi = SimpleNamespace(executebuiltin=lambda command, *_: done.append(command), getCondVisibility=lambda _: False, getInfoLabel=lambda name: "",
+    kodi = SimpleNamespace(executebuiltin=lambda command, *_: done.append(command), getCondVisibility=helper.true, getInfoLabel=lambda name: "",
                            sleep=lambda _: None)
-    for area in (helper.shared.area_library, helper.shared.area_music, helper.shared.kodi):
+    shared = helper.shared
+    for area in (shared.area_library, shared.area_music, shared.kodi):
         monkeypatch.setattr(area, "xbmc", kodi)
-    return SimpleNamespace(done=done, library=helper.shared.area_library, music=helper.shared.area_music, properties=helper.properties)
+    shared.area_library.open_library, shared.area_music.radio = helper.opens
+    return SimpleNamespace(done=done, library=shared.area_library, music=shared.area_music, properties=helper.properties, open_section=shared.open_section)
 
 
 @pytest.mark.parametrize("menu, given", [("open", []), ("", ["SetFocus(601)"])])
 def test_the_first_focus_of_a_page_stays_out_of_the_menu(pages, monkeypatch, menu, given):
     pages.properties["lm.menu"] = menu
-    monkeypatch.setattr(pages.library.kodi, "menu_walks", lambda: menu == "open")
     pages.music.focus_head("/a/", 601)
     assert pages.done == given
     pages.done.clear()
+    landed = []
     monkeypatch.setattr(pages.library, "wait_for", lambda *_: True)
-    monkeypatch.setattr(pages.library, "landing", lambda page, focus: 601)
+    monkeypatch.setattr(pages.library, "landing", lambda page, focus: landed.append(page) or 601)
     monkeypatch.setattr(pages.library, "page_is_open", lambda: True)
     pages.library.give_focus({"kind": "movie"}, None, lambda act, *told: act(*told))
-    assert pages.done == given
+    assert pages.done == given and len(landed) == len(given), "a page waits for its rows only when it takes the focus"
+    pages.done.clear()
+    monkeypatch.setattr(pages.library, "landing", lambda page, focus: pages.properties.update({"lm.menu": "open"}) or 601)
+    pages.library.give_focus({"kind": "movie"}, None, lambda act, *told: act(*told))
+    assert pages.done == [], "a key has gone into the menu meanwhile"
+
+
+@pytest.mark.parametrize("path, control", [("/music/", 50), ("plugin://script.lexmedia/station?name=x", 604)], ids=["folder of folders", "station"])
+def test_the_head_of_a_page_that_music_was_left_on_leaves_the_keys_in_the_menu(pages, monkeypatch, path, control):
+    """It asks Kodi again until the page has the focus, and a key may go into the menu meanwhile."""
+    monkeypatch.setattr(pages.music, "label", {"Container.FolderPath": path}.get)
+    for name, said in {"folder_grid": path == "/music/", "station_overrides": {}, "station_roots": (), "channel": {}, "say": {}}.items():
+        monkeypatch.setattr(pages.music, name, lambda *_, said=said: said)
+    pages.properties["lm.page.asked"] = path
+    asked = []
+
+    def wait(ready):
+        asked.append([ready() for _ in range(3)])
+        pages.properties["lm.menu"] = "open"
+        pages.done.append("menu")
+        assert ready()
+    monkeypatch.setattr(pages.music, "wait_for", wait)
+    pages.music.write_head()
+    assert pages.done == ["menu"]
+    pages.done.clear()
+    pages.properties["lm.menu"] = ""
+    pages.music.write_head()
+    assert pages.done == [f"SetFocus({control})"] * 3 + ["menu"] and asked[-1] == [False] * 3
+
+
+PAGE = json.dumps([{"kind": "movie", "id": 7}])
+
+
+@pytest.mark.parametrize("entry, kept, opened, origin", [
+    ("own1", {"lm.pages.kept": "shows own1", "lm.pages.own1": PAGE}, "ReplaceWindow(1141)", "library"), ("home", {"lm.pages.kept": "home", "lm.pages.home": PAGE}, "ReplaceWindow(1141)", "home"),
+    ("own1", {"lm.pages.kept": "shows"}, "ReplaceWindow(1140)", ""), ("home", {}, "ReplaceWindow(Home)", ""),
+    ("music", {"lm.left.music": "/a/"}, 'ReplaceWindow(Music,"/a/",return)', ""), ("music", {"lm.left.radio": "/x/"}, "ReplaceWindow(Music,plugin://script.lexmedia/albums,return)", ""),
+    ("radio", {"lm.left.radio": "/x/"}, 'ReplaceWindow(Music,"/x/",return)', ""), ("radio", {}, "ReplaceWindow(RadioChannels)", "")])
+def test_a_section_opens_on_what_it_was_left_on_in_place_of_the_one_before(pages, monkeypatch, entry, kept, opened, origin):
+    for area, name, said in ((pages.library, "describe", None), (pages.library, "give_focus", None), (pages.library, "keep_name", None), (pages.music, "station_overrides", {}), (pages.music, "station_roots", ()), (pages.music, "music_roots", ())):
+        monkeypatch.setattr(area, name, lambda *_, said=said: said)
+    pages.properties.update({"lm.from": "search", "lm.menu.last": "x", "lm.before.bar": "50", "lm.music.icon": "9024", **kept})
+    pages.open_section(entry)
+    assert [text for text in pages.done if "Window(" in text] == [opened]
+    assert pages.properties.get("lm.from", "") == origin
+    assert (pages.properties.get("lm.home.pick") == "1") == (entry == "home")
+    assert not {"lm.menu.last", "lm.before.bar", "lm.music.icon"} & {*pages.properties}
 
 
 @pytest.mark.parametrize("stays, left, given", [("1", "", False), ("1", "1", True), ("", "", True)])

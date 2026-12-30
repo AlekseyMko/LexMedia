@@ -92,7 +92,7 @@ def wait_for(ready):
 def give_focus(control):
     """Asked again until it has it: Kodi 22 drops the request while a list is still at work."""
     def there():
-        if label("System.CurrentControlID") == str(control):
+        if kodi.menu_walks() or label("System.CurrentControlID") == str(control):
             return True
         xbmc.executebuiltin(f"SetFocus({control})")
         return False
