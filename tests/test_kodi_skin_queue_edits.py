@@ -84,7 +84,7 @@ def music_area(monkeypatch, tmp_path):
     monkeypatch.setitem(sys.modules, package.__name__, package)
     for submodule in ("area_library", "wrap"):
         monkeypatch.setitem(sys.modules, f"{package.__name__}.{submodule}", ModuleType(submodule))
-    kodi = SimpleNamespace(call=player.call, home=lambda: player, spoken=lambda: "en", wait_for=lambda check, steps=1: check(), sheet_gone=lambda: True)
+    kodi = SimpleNamespace(call=player.call, home=lambda: player, spoken=lambda: "en", wait_for=lambda check, steps=1: check(), sheet_gone=lambda: True, name_labels=list)
     kodi.call_each = lambda method, many: [kodi.call(method, params) for params in many]
     kodi.run = lambda command, steps=1: sys.modules["xbmc"].executebuiltin(command)
     monkeypatch.setitem(sys.modules, f"{package.__name__}.kodi", kodi)
@@ -1163,3 +1163,19 @@ def test_the_menu_of_a_row_opens_from_the_row_and_its_buttons(crossed, monkeypat
     monkeypatch.setattr(area, "say", lambda: {})
     area.open_menu("queue")
     assert sheets == ["sheet"] and player.getProperty("lm.menu.button") == button
+
+
+def test_the_labels_of_many_rows_are_named_for_some_rows_at_a_time_before_they_are_asked(music_area, monkeypatch):  # see kodi.name_labels
+    area, _ = music_area
+    named, times, rows = set(), [], 120
+
+    def label(name):
+        if ".ListItemAbsolute(" not in name or name.endswith("(0).Label"):
+            return {f"Container({area.ROWS}).NumItems": str(rows), "Container.FolderPath": "/songs/"}.get(name, "")
+        assert name in named, name
+        return "/songs/a.mp3" if name.endswith("FileNameAndPath") else "x"
+    monkeypatch.setattr(area, "label", label)
+    monkeypatch.setattr(area.kodi, "name_labels", lambda labels: times.append(1) or named.update(labels))
+    assert len(area.listed_songs()) == rows and len(times) == 5
+    times.clear()
+    assert area.page_album() == (True, True) and times

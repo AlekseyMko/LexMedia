@@ -12,6 +12,7 @@ import xbmcvfs
 from . import languages
 
 HOME = 10000
+NAMED, NAMED_AT_ONCE = set(), 100  # the labels that Kodi has in its list
 WAIT_STEPS, WAIT_STEP_MS = 80, 25
 SHEET_LIST = 50
 SHEET_FOCUS_TRIES = 40
@@ -43,29 +44,47 @@ def call_each(method, many, size=50):
 
 
 def ask_one_at_a_time():
-    """Kodi 21 keeps everything it was ever asked for in one list (CGUIInfoManager::AddMultiInfo), which getInfoLabel extends without a lock. Two calls of the
-    helper that ask at the same moment bring Kodi down, most likely at its start."""
-    asking = threading.Lock()
+    """Kodi 21 keeps every label it was ever asked for in one list (CGUIInfoManager::AddMultiInfo), which getInfoLabel makes longer without a lock. When its own thread
+    adds the label of a window at that moment, or another call of the helper one of its own, Kodi crashes. So one call asks at a time, and a label that is new is
+    named in a condition first, see name_labels. Kodi keeps the Python of a list for the next one, and with it what is done here."""
+    if xbmc.getInfoLabel.__module__ == __name__:
+        return
+    asking, label, condition = threading.Lock(), xbmc.getInfoLabel, xbmc.getCondVisibility
 
-    def alone(ask):
-        def asked(*arguments):
-            with asking:
-                return ask(*arguments)
-        return asked
+    def ask_label(name):
+        if name.startswith("Skin.String(") and name not in NAMED:
+            return skin_strings([name[len("Skin.String("):-1]])[name]
+        if "(" in name or name in ("Container.Content", "Container.SortMethod"):  # no other label that the helper asks goes to the list
+            name_labels([name])
+        with asking:
+            if name.startswith("Skin."):  # Kodi lists its number, and numbers the strings anew with each load of a skin
+                NAMED.discard(name)
+            return label(name)
 
-    xbmc.getInfoLabel, xbmc.getCondVisibility = alone(xbmc.getInfoLabel), alone(xbmc.getCondVisibility)
+    def ask_condition(text):
+        with asking:
+            return condition(text)
+
+    xbmc.getInfoLabel, xbmc.getCondVisibility = ask_label, ask_condition
+
+
+def name_labels(labels):
+    """A condition holds up Kodi's own thread, which loads the windows, so what it names is added in peace, and is in the list from then on. Kodi reads conditions in
+    small letters: a parameter with a capital would be another label."""
+    new = [name for name in dict.fromkeys(labels) if name not in NAMED]
+    for start in range(0, len(new), NAMED_AT_ONCE):
+        some = new[start:start + NAMED_AT_ONCE]
+        xbmc.getCondVisibility(" | ".join(some))
+        NAMED.update(some)
 
 
 def skin_strings(names):
-    """{Skin.String(name): its text}, without a label for each: one that is new to Kodi 21 brings it down when its own thread meets another new one at that moment, as it
-    does for every window it loads (see ask_one_at_a_time). Kodi tells the settings of the skin in one answer, but only those it had when it loaded the skin. For the
-    rest there is a condition first: it holds up the loading of windows, and what it names is not new any more."""
-    said = {f"Skin.String({one['id']})": one["value"] for one in call("Settings.GetSkinSettings", {}).get("settings", [])}
-    labels = [f"Skin.String({name})" for name in names]
-    since = [label for label in labels if label not in said]
-    if since:
-        xbmc.getCondVisibility(" | ".join(since))
-    return {label: said[label] if label in said else xbmc.getInfoLabel(label) for label in labels}
+    """{Skin.String(name): its text}. Kodi tells the settings of the skin in one answer, without a label and without a wait for its own thread, but only those it had
+    when it loaded the skin, and some in small letters."""
+    said = {one["id"].lower(): one["value"] for one in call("Settings.GetSkinSettings", {}).get("settings", []) if one["type"] == "string"}
+    since = [f"Skin.String({name})" for name in names if name.lower() not in said]
+    name_labels(since)
+    return {**{f"Skin.String({name})": said[name.lower()] for name in names if name.lower() in said}, **{label: xbmc.getInfoLabel(label) for label in since}}
 
 
 def home():

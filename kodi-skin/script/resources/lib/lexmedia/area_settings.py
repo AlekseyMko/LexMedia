@@ -54,16 +54,16 @@ def show_rows(settings=None):
             cache[setting] = read_kodi(setting, hidden=None)
         return cache[setting]
 
-    for entry in entries().values():
-        if entry["how"] != "kodi" or (settings is not None and entry["setting"] not in settings):
-            continue
+    rows = [entry for entry in entries().values() if entry["how"] == "kodi" and (settings is None or entry["setting"] in settings)]
+    said = kodi.skin_strings([f"k_{entry['id']}{tail}" for entry in rows for tail in (("", "_hex") if entry["kind"] == "colour" else ("",))])
+    for entry in rows:
         held = read(entry["setting"])
         if held is None and entry.get("conv") == "background":
             held = settingmap.hidden_value(entry, read(settingmap.BACKGROUND))
         put(f"lm.absent.{entry['id']}", "1" if held is None else "")
         if held is not None:
             shown.update(strings_of(entry, settingmap.to_original(entry, held)))
-    library_list.tell_skin(shown)
+    library_list.tell_skin(shown, said)
 
 
 def write_kodi(setting, text):

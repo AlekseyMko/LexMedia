@@ -133,9 +133,10 @@ def write(state):
     return tell_skin(in_settings(state, kodi.skin_strings(home_places.SAID).get))
 
 
-def tell_skin(settings):
-    """Those of the skin that say something else, and whether there were any."""
-    told, said = [], kodi.skin_strings([name for name, value in settings.items() if not isinstance(value, bool)])
+def tell_skin(settings, said=None):
+    """Those of the skin that say something else, and whether there were any. said: what the strings said before the values were read, when that takes a while: what the
+    viewer chooses meanwhile stays."""
+    told, said = [], said or kodi.skin_strings([name for name, value in settings.items() if not isinstance(value, bool)])
     for name, value in settings.items():
         if value != (xbmc.getCondVisibility(f"Skin.HasSetting({name})") if isinstance(value, bool) else said[f"Skin.String({name})"]):
             told.append(f"Skin.SetBool({name})" if value is True else f"Skin.SetString({name},{quoted(value)})" if value else f"Skin.Reset({name})")

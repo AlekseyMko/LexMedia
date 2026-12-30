@@ -143,7 +143,8 @@ def test_the_background_is_off_while_kodi_hides_its_opacity(monkeypatch, given, 
         monkeypatch.setattr(area_settings.kodi, "call", lambda method, params: {"subtitles.bgopacity": given, "subtitles.backgroundtype": {"value": kind}}.get(params["setting"], {}))
         monkeypatch.setattr(area_settings.kodi, "home", Mock())
         monkeypatch.setattr(area_settings, "mirror", written.__setitem__)
-        monkeypatch.setattr(area_settings.library_list, "tell_skin", written.update)
+        monkeypatch.setattr(area_settings.library_list, "tell_skin", lambda shown, said=None: written.update(shown))
+        monkeypatch.setattr(area_settings.kodi, "skin_strings", lambda names: {})
         for name in ("sync_theme", "custom_sync", "library_folders", "kodi_pages", "xbmc"):
             monkeypatch.setattr(area_settings, name, Mock())
         monkeypatch.setattr(area_settings.library_list, "tell_again", Mock())
@@ -171,7 +172,8 @@ def test_both_jumps_show_what_kodi_holds_after_the_change(monkeypatch, name, giv
         monkeypatch.setattr(area_settings.kodi, "home", Mock())
         monkeypatch.setattr(area_settings.kodi, "call", call)
         monkeypatch.setattr(area_settings, "mirror", mirrored.__setitem__)
-        monkeypatch.setattr(area_settings.library_list, "tell_skin", mirrored.update)
+        monkeypatch.setattr(area_settings.library_list, "tell_skin", lambda shown, said=None: mirrored.update(shown))
+        monkeypatch.setattr(area_settings.kodi, "skin_strings", lambda names: {})
         area_settings.apply(entry(name), given)
     assert held == {"videoplayer.seeksteps": steps}
     assert (mirrored["k_seek_time_small"], mirrored["k_seek_time_large"]) == shown
@@ -188,7 +190,8 @@ class Settings:
         self.held, self.hidden, self.frozen, self.strings = held, set(hidden), set(frozen), dict(strings)
         monkeypatch.setattr(area_settings, "entries", lambda: ENTRIES)
         monkeypatch.setattr(area_settings, "mirror", self.strings.__setitem__)
-        monkeypatch.setattr(area_settings.library_list, "tell_skin", self.strings.update)
+        monkeypatch.setattr(area_settings.library_list, "tell_skin", lambda shown, said=None: self.strings.update(shown))
+        monkeypatch.setattr(area_settings.kodi, "skin_strings", lambda names: {})
         monkeypatch.setattr(area_settings, "skin_string", lambda name: self.strings.get(name, ""))
         monkeypatch.setattr(area_settings.kodi, "call", self.call)
         monkeypatch.setattr(area_settings, "xbmc", Mock())
@@ -327,9 +330,10 @@ def test_a_page_of_the_settings_that_opens_asks_no_label_for_its_values(monkeypa
     """Kodi loads the window at that moment, see kodi.skin_strings."""
     held = {one["setting"]: "0" for one in ENTRIES.values() if one["how"] == "kodi"}
     asked, told, xbmc = [], {}, sys.modules["xbmc"]
+    # Kodi saves a name in small letters when a condition named it first
     known = {"settings": [{"id": name, "type": "string", "value": "0"} for one in ENTRIES for name in (f"k_{one}", f"k_{one}_hex")]}
     six = dict.fromkeys(area_settings.palette.SIX, "FF101010")
-    known["settings"] += [{"id": name, "type": "string", "value": "FF101010"} for name in [f"custom_{role}" for role in area_settings.palette.whole(six)] + [f"custom_{role}_hex" for role in six] + ["custom_contrast"]]
+    known["settings"] += [{"id": name.lower(), "type": "string", "value": "FF101010"} for name in [f"custom_{role}" for role in area_settings.palette.whole(six)] + [f"custom_{role}_hex" for role in six] + ["custom_contrast"]]
     monkeypatch.setattr(area_settings.kodi, "call", lambda method, params: known if method == "Settings.GetSkinSettings" else {"value": held.get(params["setting"], "0")})
     monkeypatch.setattr(area_settings.kodi, "home", Mock())
     monkeypatch.setattr(area_settings.kodi, "run", lambda command: told.update({command: 1}))
@@ -339,6 +343,31 @@ def test_a_page_of_the_settings_that_opens_asks_no_label_for_its_values(monkeypa
     area_settings.show_rows()
     area_settings.custom_sync()
     assert asked == [] and told, "what differs is told all the same"
+
+
+def test_what_the_viewer_chooses_while_a_page_reads_the_settings_stays(monkeypatch, area_settings):
+    """A press between two reads gives Kodi the new value and the skin its string. What was read before that is old by then."""
+    rows = [one for one in ENTRIES.values() if one["how"] == "kodi"]
+    held, last = {one["setting"]: "FF000000" if one["kind"] == "colour" else "0" for one in rows}, rows[-1]["setting"]
+    row, strings = entry("subtitle_bold"), {}
+    for one in rows:
+        strings.update(area_settings.strings_of(one, area_settings.settingmap.to_original(one, held[one["setting"]])))
+    shows = f"k_{row['id']}"
+    before = strings[shows]
+
+    def call(method, params):
+        if method == "Settings.GetSkinSettings":
+            return {"settings": [{"id": name, "type": "string", "value": text} for name, text in strings.items()]}
+        if params["setting"] == last:
+            strings[shows] = "chosen"
+        return {"value": held[params["setting"]]}
+    monkeypatch.setattr(area_settings.kodi, "call", call)
+    monkeypatch.setattr(area_settings.kodi, "home", Mock())
+    told = []
+    monkeypatch.setattr(area_settings.kodi, "run", told.append)
+    sys.modules["xbmc"].executebuiltin = told.append
+    area_settings.show_rows()
+    assert strings[shows] == "chosen" != before and told == []
 
 
 def absent(properties):
@@ -404,7 +433,8 @@ def test_a_switch_turned_off_and_on_gives_back_what_kodi_had(monkeypatch, name, 
         monkeypatch.setattr(area_settings.kodi, "call", call)
         monkeypatch.setattr(area_settings.kodi, "home", Mock())
         monkeypatch.setattr(area_settings, "mirror", strings.__setitem__)
-        monkeypatch.setattr(area_settings.library_list, "tell_skin", strings.update)
+        monkeypatch.setattr(area_settings.library_list, "tell_skin", lambda shown, said=None: strings.update(shown))
+        monkeypatch.setattr(area_settings.kodi, "skin_strings", lambda names: {})
         monkeypatch.setattr(area_settings, "skin_string", lambda name: strings.get(name, ""))
         area_settings.apply(entry(name), "")
         assert held == {setting: off}
