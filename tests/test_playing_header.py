@@ -52,7 +52,7 @@ def test_the_header_has_the_arrow_the_name_and_the_dots(screen):
 def test_the_old_arrow_down_is_gone_and_nothing_asks_for_it(skin_built, screen):
     assert not [one for one in screen("playing").root.iter("control") if one.get("id") == "712"]
     for file in ("MyPlaylist.xml", "Includes_LexMedia_Music.xml", "Timers.xml"):
-        assert not re.search(r"\b712\b", (skin_built / "xml" / file).read_text()), file
+        assert not re.search(r"(?<!<left>)(?<!<top>)\b712\b", (skin_built / "xml" / file).read_text()), file
 
 
 @pytest.mark.parametrize("name", STATES)

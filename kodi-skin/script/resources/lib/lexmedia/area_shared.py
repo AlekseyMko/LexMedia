@@ -135,7 +135,7 @@ MENU_HOME, MENU_PLACES, MENU_MARK = 9001, 9020, 200
 MENU_STEP, MENU_OPENS = None, threading.Lock()
 MENU_HAS_KEYS = "ControlGroup(9000).HasFocus + !System.HasActiveModalDialog"
 OPENS_ITSELF = {"home": lambda: kodi.open_window("ActivateWindow(Home)"), "libraries": lambda: kodi.open_window("ActivateWindow(1140)"),
-                "music": lambda: kodi.open_window(f"ActivateWindow(Music,{music.ALBUMS},return)"), "radio": area_music.radio, "live_tv": area_livetv.live_tv,
+                "music": lambda: kodi.open_window(f"ActivateWindow(Music,{music.ALBUMS},return)"), "radio": lambda: area_music.radio(), "live_tv": lambda: area_livetv.live_tv(),
                 "favourites": lambda: kodi.open_window("ActivateWindow(favouritesbrowser)")}
 
 
