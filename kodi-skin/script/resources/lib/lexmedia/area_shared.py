@@ -133,6 +133,7 @@ def library_letters(_=""):
 MENU_RESTS_MS, MENU_HEARD_MS, MENU_TRIES, MENU_COMES, MENU_WAITS = 350, 100, 3, 8, 400
 MENU_HOME, MENU_PLACES, MENU_MARK = 9001, 9020, 200
 MENU_STEP, MENU_OPENS = None, threading.Lock()
+MENU_HAS_KEYS = "ControlGroup(9000).HasFocus + !System.HasActiveModalDialog"
 OPENS_ITSELF = {"home": lambda: kodi.open_window("ActivateWindow(Home)"), "libraries": lambda: kodi.open_window("ActivateWindow(1140)"),
                 "music": lambda: kodi.open_window(f"ActivateWindow(Music,{music.ALBUMS},return)"), "radio": area_music.radio, "live_tv": area_livetv.live_tv,
                 "favourites": lambda: kodi.open_window("ActivateWindow(favouritesbrowser)")}
@@ -140,15 +141,28 @@ OPENS_ITSELF = {"home": lambda: kodi.open_window("ActivateWindow(Home)"), "libra
 
 def menu_step(_=""):
     """The look "opens by itself" of the side menu: a key has led to another entry. Once the focus rests, the section of that entry opens behind the menu, and the focus stays, see
-    LM_MenuGoesAlong. A later key takes over from this one."""
+    LM_MenuGoesAlong. A later key takes over from this one, but one that came after Right or OK waits for that: lm.menu.left is noted by the skin at once, and menu_enter
+    takes it back when it is done. Kodi refuses a window while the one before still reads its list, so this tries again."""
     global MENU_STEP
-    MENU_STEP = object()
-    open_where_it_rests(MENU_STEP)
-
-
-def menu_came(_=""):
-    """A window has come up with the focus in its menu. A key that had not reached the helper by then may have led on."""
-    open_where_it_rests(MENU_STEP)
+    step = MENU_STEP = object()
+    xbmc.sleep(MENU_RESTS_MS)
+    focus, before = focused(), None
+    while step is MENU_STEP and focus != before:  # the helper hears of a key that much later than the focus moves
+        xbmc.sleep(MENU_HEARD_MS)
+        focus, before = focused(), focus
+    kodi.wait_for(lambda: not kodi.home().getProperty("lm.menu.left"))
+    for _ in range(MENU_TRIES):
+        with MENU_OPENS:
+            wait_out_a_list()
+            kodi.home().clearProperty("lm.menu.left")
+            at, window = int(focused() or 0), xbmcgui.getCurrentWindowId()
+            entry = entry_at(at)
+            if step is not MENU_STEP or not (entry in OPENS_ITSELF or entry in library.LIBRARIES) or is_open(at) or not kodi.menu_walks(MENU_HAS_KEYS):
+                return
+            kodi.home().setProperty("lm.menu.at", str(at))
+            open_section(entry)
+            if xbmcgui.getCurrentWindowId() != window:
+                break
     list_has_come()
 
 
@@ -171,45 +185,12 @@ def menu_back(to_home=""):
     xbmc.executebuiltin("ActivateWindow(Home)" if to_home else "Action(Back)")
 
 
-def open_where_it_rests(step):
-    """Kodi refuses a window while the one before still reads its list, so this looks again whether the section is there. A key that came after Right or OK waits for
-    that one: lm.menu.left is noted by the skin at once, and menu_enter takes it back when it is done."""
-    xbmc.sleep(MENU_RESTS_MS)
-    focus, before = focused(), None
-    while step is MENU_STEP and focus != before:  # the helper hears of a key that much later than the focus moves
-        xbmc.sleep(MENU_HEARD_MS)
-        focus, before = focused(), focus
-    kodi.wait_for(lambda: not kodi.home().getProperty("lm.menu.left"))
-    for _ in range(MENU_TRIES):
-        with MENU_OPENS:
-            wait_out_a_list()
-            kodi.home().clearProperty("lm.menu.left")
-            if step is not MENU_STEP or not (kodi.menu_walks() and menu_has_keys()) or not note_agrees():
-                return
-            at = int(focused() or 0)
-            if is_open(at) or not opens_itself(entry_at(at)):
-                return
-            kodi.home().setProperty("lm.menu.at", str(at))
-            open_section(entry_at(at))
-
-
-def note_agrees():
-    """Kodi notes the entry with the focus a picture later, see LM_MenuItem. When Back has led to Home in that picture, the note says on Home that a key walks through the menu."""
-    home = kodi.home()
-    if kodi.wait_for(lambda: home.getProperty("lm.menu.at") in ("", focused())):
-        return True
-    for name in ("lm.menu", "lm.menu.at"):
-        home.clearProperty(name)
-    xbmc.executebuiltin("SetFocus(5000)")
-    return False
-
-
 def focused():
     return xbmc.getInfoLabel("System.CurrentControlID")
 
 
 def menu_has_keys():
-    return xbmc.getCondVisibility("ControlGroup(9000).HasFocus + !System.HasActiveModalDialog")
+    return xbmc.getCondVisibility(MENU_HAS_KEYS)
 
 
 def wait_out_a_list():
@@ -224,10 +205,6 @@ def entry_at(control):
 
 def is_open(control):
     return xbmc.getCondVisibility(f"Control.IsVisible({control + MENU_MARK})")
-
-
-def opens_itself(entry):
-    return entry in OPENS_ITSELF or entry in library.LIBRARIES
 
 
 def open_section(entry):
@@ -259,7 +236,7 @@ def list_has_come():
 
 
 PAGES = {}
-COMMANDS = {"menu_step": menu_step, "menu_came": menu_came, "menu_enter": menu_enter, "menu_back": menu_back, "keys": keys.handle, "start": start, "ask_profile": ask_profile, "switch_profile": switch_profile, "files": files, "file_way": write_file_way, "key_offer": own_keys.ask, "letters": library_letters,
+COMMANDS = {"menu_step": menu_step, "menu_enter": menu_enter, "menu_back": menu_back, "keys": keys.handle, "start": start, "ask_profile": ask_profile, "switch_profile": switch_profile, "files": files, "file_way": write_file_way, "key_offer": own_keys.ask, "letters": library_letters,
             "parent_items": parent_items.toggle, "parent_items_saved": parent_items.saved,
             "clock_menu": clock_menu.menu, "clock_hours": clock_menu.change_hours, "clock_unit": clock_menu.change_unit, "clock_zone": clock_menu.zone,
             "weather_settings": clock_menu.weather_settings, "weather_add": clock_menu.add_weather}

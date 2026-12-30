@@ -81,9 +81,10 @@ def run(command, steps=WAIT_STEPS):
     return done
 
 
-def menu_walks():
-    """Whether a key walks through the side menu in the look that opens a section by itself. What a page does for its first focus leaves it there."""
-    return xbmc.getCondVisibility("String.IsEqual(Skin.String(menu_look),itself) + String.IsEqual(Window(home).Property(lm.menu),open) + String.IsEmpty(Window(home).Property(lm.menu.left))")
+def menu_walks(besides="true"):
+    """Whether a key walks through the side menu in the look that opens a section by itself. What a page does for its first focus leaves it there. besides: what has
+    to hold in the same moment."""
+    return xbmc.getCondVisibility(f"{besides} + String.IsEqual(Skin.String(menu_look),itself) + String.IsEqual(Window(home).Property(lm.menu),open) + String.IsEmpty(Window(home).Property(lm.menu.left))")
 
 
 def open_window(command):

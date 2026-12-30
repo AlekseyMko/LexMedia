@@ -17,7 +17,7 @@ SECTIONS = {"Home.xml": "home", "Custom_1140_LexMediaLibrary.xml": "1140", "Cust
             "Custom_1171_LexMediaLiveTv.xml": "1171", "MyFavourites.xml": "favouritesbrowser"}
 EACH_SECTION = pytest.mark.parametrize("file, active", SECTIONS.items())
 OTHER_LOOKS = pytest.mark.parametrize("look", ["", "icons"], ids=["unfolds", "icons"])
-STEP, CAME = "NotifyAll(script.lexmedia,menu_step)", "NotifyAll(script.lexmedia,menu_came)"
+STEP = "NotifyAll(script.lexmedia,menu_step)"
 WAITS = ("search", "files", "settings", "power")
 
 
@@ -107,7 +107,7 @@ def test_the_window_that_comes_begins_in_its_menu_where_the_keys_have_led(skin_b
     came = walk(skin_built, file, active)
     came.properties.update(left.properties)
     act(first_focus(came), "onload")
-    assert (came.at, came.properties["lm.menu"], came.done.count(CAME)) == ("9024", "open", 1)
+    assert (came.at, came.properties["lm.menu"]) == ("9024", "open")
     assert "lm.menu.stays" not in came.properties
     came.key("ondown")
     assert came.at == "9025" and came.properties["lm.menu.at"] == "9025"
@@ -202,7 +202,7 @@ def test_ok_and_any_other_way_in_begins_on_the_page(skin_built, file, active):
         came.properties.update(left.properties)
         came.focus(9023)  # Kodi gives a window what had its focus last
         act(came, "onload")
-        assert CAME not in came.done and not {"lm.menu", "lm.menu.at", "lm.menu.stays"} & {*came.properties}
+        assert not {"lm.menu", "lm.menu.at", "lm.menu.stays"} & {*came.properties}
 
 
 def test_every_window_with_the_menu_takes_part(skin_built):
@@ -260,7 +260,7 @@ class Kodi:
         for name in [name for name in sys.modules if name.partition(".")[0] == "lexmedia"]:
             monkeypatch.delitem(sys.modules, name)
         self.shared = shared = importlib.import_module("lexmedia.area_shared")
-        self.at, self.section, self.in_menu, self.dialog = "9022", "", True, False
+        self.at, self.section, self.in_menu, self.dialog, self.window = "9022", "", True, False, 10000
         self.properties, self.opened, self.holds, self.during = {"lm.menu": "open"}, [], set(), lambda: None
         home = SimpleNamespace(getProperty=lambda name: self.properties.get(name, ""), setProperty=self.properties.__setitem__, clearProperty=lambda name: self.properties.pop(name, None))
         monkeypatch.setattr(shared.kodi, "home", lambda: home)
@@ -268,7 +268,8 @@ class Kodi:
                                                             getInfoLabel=lambda name: self.at if name == "System.CurrentControlID" else {"Skin.String(entry_2)": "own1", "Skin.String(entry_3)": "files", "Skin.String(entry_4)": "radio"}[name]))
         monkeypatch.setattr(shared.kodi, "wait_for", lambda ready, *_: ready())
         monkeypatch.setattr(shared.kodi, "run", self.run)
-        monkeypatch.setattr(shared.kodi, "menu_walks", lambda: self.properties.get("lm.menu") == "open" and not self.properties.get("lm.menu.left"))
+        monkeypatch.setattr(shared.kodi, "menu_walks", lambda besides: self.true(besides) and self.properties.get("lm.menu") == "open" and not self.properties.get("lm.menu.left"))
+        monkeypatch.setattr(shared, "xbmcgui", SimpleNamespace(getCurrentWindowId=lambda: self.window))
         monkeypatch.setattr(shared.area_library, "open_library", lambda name: self.open(name))
         monkeypatch.setitem(shared.OPENS_ITSELF, "radio", lambda: self.open("radio"))
         monkeypatch.setattr(shared, "MENU_OPENS", threading.Lock())
@@ -280,7 +281,7 @@ class Kodi:
 
     def open(self, name):
         self.opened.append((name, self.properties.get("lm.menu.at", ""), self.properties.get("lm.menu.stays", ""), self.properties.get("lm.menu.left", "")))
-        self.section, self.in_menu = self.at, not self.properties.get("lm.menu.left")
+        self.section, self.in_menu, self.window = self.at, not self.properties.get("lm.menu.left"), self.window + 1
 
     def run(self, command, *_):
         self.properties.pop(command[len("ClearProperty("):-len(",home)")], None)
@@ -317,11 +318,10 @@ def test_a_step_leaves_it_to_the_one_after(helper):
     assert helper.opened == []
 
 
-@pytest.mark.parametrize("told", ["menu_step", "menu_came"])
-def test_a_key_that_the_helper_has_not_heard_of_yet_is_no_rest(helper, told):
+def test_a_key_that_the_helper_has_not_heard_of_yet_is_no_rest(helper):
     steps = iter(["9022", "9024", "9024", "9024"])
     helper.during = lambda: setattr(helper, "at", next(steps))
-    getattr(helper.shared, told)()
+    helper.shared.menu_step()
     assert helper.opened == [RADIO]
 
 
@@ -345,14 +345,26 @@ def test_back_waits_until_the_list_has_been_read(helper, monkeypatch):
 def test_home_after_back_opens_nothing(helper):
     """It comes up with the focus on the entry where the keys have left it, before it gives it to the page."""
     helper.during = lambda: helper.properties.pop("lm.menu", None)
-    helper.shared.menu_came()
+    helper.shared.menu_step()
     assert helper.opened == []
 
 
-def test_a_note_of_the_window_that_back_has_left_does_not_hold_the_keys_in_the_menu_of_home(helper):
-    helper.properties["lm.menu.at"] = "9024"
-    helper.shared.menu_came()
-    assert helper.opened == ["SetFocus(5000)"] and helper.properties == {}
+def test_a_section_that_back_has_left_at_once_is_not_opened_again(helper):
+    """Home comes up with the focus on the entry where the keys have left it, and Kodi may still say there that they walk."""
+    helper.window = 11140
+
+    def back(name):
+        helper.opened.append(name)
+        helper.at, helper.window = "9024", 10000
+    helper.shared.area_library.open_library = back
+    helper.shared.menu_step()
+    assert helper.opened == ["own1"]
+
+
+def test_a_section_that_kodi_has_refused_is_asked_for_again(helper):
+    helper.shared.area_library.open_library = lambda name: helper.opened.append(name) or setattr(helper.shared.area_library, "open_library", helper.open)
+    helper.shared.menu_step()
+    assert helper.opened == ["own1", OWN]
 
 
 def test_a_focus_that_has_left_the_menu_opens_nothing(helper):

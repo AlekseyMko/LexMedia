@@ -79,7 +79,6 @@
 			<onunload condition="[[leaves_music]]">ClearProperty(lm.music.leaves,home)</onunload>
 			<onload condition="$EXP[lm_menu_stays] + !String.IsEmpty(Window(home).Property(lm.menu.at))">SetProperty(lm.menu,open,home)</onload>
 			<onload condition="$EXP[lm_menu_stays] + !String.IsEmpty(Window(home).Property(lm.menu.at))">SetFocus($INFO[Window(home).Property(lm.menu.at)])</onload>
-			<onload condition="$EXP[lm_menu_stays] + !String.IsEmpty(Window(home).Property(lm.menu.at))">LexMedia(menu_came)</onload>
 			<onload>ClearProperty(lm.menu.stays,home)</onload>
 			<onunload condition="Window.Next(home) + !String.IsEmpty(Window(home).Property(lm.menu.stays)) + !String.IsEqual(Window(home).Property(lm.menu.stays),home)">SetProperty(lm.menu.late,1,home)</onunload>
 			<onload condition="!Window.IsActive(home) + !String.IsEmpty(Window(home).Property(lm.menu.late))">LexMedia(menu_back,home)</onload>
