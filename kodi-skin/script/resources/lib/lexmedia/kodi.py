@@ -13,6 +13,7 @@ from . import languages
 
 HOME = 10000
 NAMED, NAMED_AT_ONCE = set(), 100  # the labels that Kodi has in its list
+ASKING = threading.Lock()
 WAIT_STEPS, WAIT_STEP_MS = 80, 25
 SHEET_LIST = 50
 SHEET_FOCUS_TRIES = 40
@@ -49,42 +50,52 @@ def ask_one_at_a_time():
     named in a condition first, see name_labels. Kodi keeps the Python of a list for the next one, and with it what is done here."""
     if xbmc.getInfoLabel.__module__ == __name__:
         return
-    asking, label, condition = threading.Lock(), xbmc.getInfoLabel, xbmc.getCondVisibility
+    label, condition = xbmc.getInfoLabel, xbmc.getCondVisibility
 
     def ask_label(name):
-        if name.startswith("Skin.String(") and name not in NAMED:
+        if name.startswith("Skin.String("):
             return skin_string(name[len("Skin.String("):-1])
         if "(" in name or name in ("Container.Content", "Container.SortMethod") or name.startswith("ListItem."):  # no other label that the helper asks goes to the list
-            name_labels([name])
-        with asking:
-            if name.startswith("Skin."):  # Kodi lists its number, and numbers the strings anew with each load of a skin
-                NAMED.discard(name)
+            return named_first([name])[name]
+        with ASKING:
             return label(name)
 
     def ask_condition(text):
-        with asking:
+        with ASKING:
             return condition(text)
 
+    ask_label.__wrapped__ = label
     xbmc.getInfoLabel, xbmc.getCondVisibility = ask_label, ask_condition
 
 
 def name_labels(labels):
     """A condition holds up Kodi's own thread, which loads the windows, so what it names is added in peace, and is in the list from then on. Kodi reads conditions in
-    small letters: a parameter with a capital would be another label."""
+    small letters: a parameter with a capital would be another label. Of a string of the skin Kodi lists the number, and numbers them anew with each load of a skin."""
     new = [name for name in dict.fromkeys(labels) if name not in NAMED]
     for start in range(0, len(new), NAMED_AT_ONCE):
         some = new[start:start + NAMED_AT_ONCE]
         xbmc.getCondVisibility(" | ".join(some))
-        NAMED.update(some)
+        NAMED.update(name for name in some if not name.startswith("Skin."))
+
+
+def named_first(labels):
+    """{label: its text}, asked of Kodi itself."""
+    name_labels(labels)
+    label, texts = getattr(xbmc.getInfoLabel, "__wrapped__", xbmc.getInfoLabel), {}
+    for name in labels:
+        with ASKING:
+            texts[name] = label(name)
+    return texts
 
 
 def skin_strings(names):
     """{Skin.String(name): its text}. Kodi tells the settings of the skin in one answer, without a label and without a wait for its own thread, but only those it had
     when it loaded the skin, and some in small letters."""
+    if not names:
+        return {}
     said = {one["id"].lower(): one["value"] for one in call("Settings.GetSkinSettings", {}).get("settings", []) if one["type"] == "string"}
-    since = [f"Skin.String({name})" for name in names if name.lower() not in said]
-    name_labels(since)
-    return {**{f"Skin.String({name})": said[name.lower()] for name in names if name.lower() in said}, **{label: xbmc.getInfoLabel(label) for label in since}}
+    return {**{f"Skin.String({name})": said[name.lower()] for name in names if name.lower() in said},
+            **named_first([f"Skin.String({name})" for name in names if name.lower() not in said])}
 
 
 def skin_string(name):
@@ -93,7 +104,8 @@ def skin_string(name):
     for said in call_each("Settings.GetSkinSettingValue", [{"setting": one} for one in dict.fromkeys((name, name.lower()))]):
         if isinstance(said.get("value"), str):
             return said["value"]
-    return skin_strings([name])[f"Skin.String({name})"]
+    label = f"Skin.String({name})"
+    return named_first([label])[label]
 
 
 def home():

@@ -245,6 +245,14 @@ def test_when_kodi_does_not_tell_its_settings_nothing_is_written_that_stands_alr
     assert kodi.told == [] and kodi.unsafe == []
 
 
+@pytest.mark.parametrize("settings, said", [({}, {}), ({"hide_series": True}, {}), ({"hide_series": True}, None)])
+def test_where_no_string_is_to_be_told_none_is_asked(helper, monkeypatch, settings, said):
+    kodi, asked = helper(), []
+    monkeypatch.setattr(kodi.list.kodi, "call", lambda method, params: asked.append(method) or {})
+    assert kodi.list.tell_skin(settings, said) == bool(settings)
+    assert asked == [] == kodi.asked and kodi.told == [*settings]
+
+
 # --- what follows a change of the list
 
 

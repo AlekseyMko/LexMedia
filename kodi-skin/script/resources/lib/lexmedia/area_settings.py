@@ -501,6 +501,11 @@ def rebind(name="", *_):
         key_window.ask(lambda code: bind_key(name, code))
 
 
+def key_strings(name):
+    """{string of the skin: the language in which it says the key of this action}."""
+    return {f"key_{name}": languages.CODES[0], **{f"key_{name}_{languages.slug(other)}": other for other in languages.CODES[1:]}}
+
+
 def bind_key(name, code):
     bound = own_keys.bound_keys()
     if any(other != name and value == code for other, value in bound.items()):
@@ -508,19 +513,14 @@ def bind_key(name, code):
         return
     if not change_keys(bound={**bound, name: code}):
         return
-    mirror(f"key_{name}", shortcuts.name_of(code))
-    for other in languages.CODES[1:]:
-        mirror(f"key_{name}_{languages.slug(other)}", shortcuts.name_of(code, other))
+    library_list.tell_skin({string: shortcuts.name_of(code, language) for string, language in key_strings(name).items()})
 
 
 def keys_reset(*_):
     with KEY_LOCK:
         if not change_keys(bound={}, player_arrows="", **dict.fromkeys(own_keys.SWITCHES, False)):
             return
-        for name in shortcuts.ACTIONS:
-            mirror(f"key_{name}", "")
-            for other in languages.CODES[1:]:
-                mirror(f"key_{name}_{languages.slug(other)}", "")
+        library_list.tell_skin({string: "" for name in shortcuts.ACTIONS for string in key_strings(name)})
 
 
 def manage_libraries(_=""):

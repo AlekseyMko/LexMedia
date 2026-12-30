@@ -30,7 +30,7 @@ def test_two_threads_never_ask_kodi_at_once(monkeypatch):
 
         monkeypatch.setattr(kodi, "xbmc", SimpleNamespace(getInfoLabel=question("label"), getCondVisibility=question("condition")))
         kodi.ask_one_at_a_time()
-        threads = [threading.Thread(target=lambda ask=ask, number=number: answers.extend(ask(f"{number}.{at}") for at in range(10)))
+        threads = [threading.Thread(target=lambda ask=ask, number=number: answers.extend(ask(f"{number}.{at}" if at % 2 else f"Player.Time({number}.{at})") for at in range(10)))
                    for number, ask in enumerate((kodi.xbmc.getInfoLabel, kodi.xbmc.getCondVisibility) * 3)]
         for thread in threads:
             thread.start()
@@ -80,7 +80,7 @@ class Kodi:
         self.asked.append(name)
         if self.LISTED.search(name) and name not in self.known:
             self.unsafe.append(name)
-        return self.strings.get(name[len("Skin.String("):-1], "") if name.startswith("Skin.String(") else f"text of {name}"
+        return self.strings.get(name[len("Skin.String("):-1].lower(), "") if name.startswith("Skin.String(") else f"text of {name}"
 
     def condition(self, text):
         self.conditions.append(text)
@@ -133,11 +133,30 @@ def test_one_string_of_the_skin_is_asked_alone_as_named_and_in_small_letters(ask
     assert asks.asked == [] == asks.conditions == asks.warnings
 
 
-def test_a_string_that_kodi_has_with_other_capitals_comes_from_the_list_of_all(asks):
-    asks.told.append({"id": "PlayerArrows", "type": "string", "value": "seek"})
-    assert asks.ask("Skin.String(playerArrows)") == "seek"
-    assert [method for method, _ in asks.methods] == ["Settings.GetSkinSettingValue"] * 2 + ["Settings.GetSkinSettings"]
-    assert asks.asked == [] == asks.conditions == asks.warnings
+def test_a_string_that_kodi_does_not_tell_is_named_and_asked_at_once(asks):
+    """The list of all has nothing that the two questions did not find, but for other capitals, and the label finds the string in any."""
+    for _ in range(2):
+        assert asks.ask("Skin.String(Late)") == "new"
+    assert asks.methods == [("Settings.GetSkinSettingValue", "Late"), ("Settings.GetSkinSettingValue", "late")] * 2
+    assert asks.conditions == asks.asked == ["Skin.String(Late)"] * 2 and asks.unsafe == asks.warnings == []
+
+
+def test_strings_that_kodi_does_not_tell_are_named_together_and_asked_once_each(asks):
+    names = [f"new_{at}" for at in range(250)]
+    assert asks.helper.skin_strings([*names, "density"]) == {**dict.fromkeys((f"Skin.String({name})" for name in names), ""), "Skin.String(density)": "2"}
+    assert asks.methods == [("Settings.GetSkinSettings", None)] and len(asks.conditions) == 3
+    assert asks.asked == [f"Skin.String({name})" for name in names] and asks.unsafe == []
+
+
+def test_no_strings_are_no_question(asks):
+    assert asks.helper.skin_strings([]) == {} and asks.methods == asks.conditions == asks.asked == []
+
+
+def test_a_string_that_was_named_before_the_skin_was_loaded_is_named_anew(asks):
+    asks.helper.name_labels(["Skin.String(late)", "Player.Time(secs)"])
+    asks.loads_the_skin()
+    assert asks.ask("Skin.String(late)") == "new" and asks.ask("Player.Time(secs)")
+    assert asks.unsafe == [] and asks.conditions == ["Skin.String(late) | Player.Time(secs)", "Skin.String(late)"]
 
 
 def test_many_strings_are_told_by_one_list_whatever_capitals_kodi_keeps(asks):
