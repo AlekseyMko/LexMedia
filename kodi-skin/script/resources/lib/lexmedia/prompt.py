@@ -60,6 +60,12 @@ def in_playlist():
     return xbmc.getCondVisibility("Integer.IsGreater(Playlist.Length(video),1)") and not (up_next.waiting() and up_next.alone())
 
 
+def left_out(playing, after):
+    """Whether the page of the show has the one that plays and not the one after it. One that was started from elsewhere, from Kodi's own window or a remote app, goes on."""
+    cut = library.cut(kodi.call, *library_list.now())
+    return library.on_page(playing, cut) and not library.on_page(after, cut)
+
+
 def upcoming():
     """The next episode of the show that plays; None for a film and where Kodi goes on by itself: in a playlist and on repeat.
     None too when the page of the show leaves that episode out: a later one is not the next."""
@@ -73,7 +79,7 @@ def upcoming():
         return None
     episodes = kodi.call("VideoLibrary.GetEpisodes", {"tvshowid": playing["tvshowid"], "properties": EPISODE}).get("episodes", [])
     after = segments.following(episodes, playing["season"], playing["episode"], playing.get("file", ""))
-    if not after or not library.on_page(after, library.cut(kodi.call, *library_list.now())):
+    if not after or left_out(playing, after):
         return None
     follows[film] = after
     return after

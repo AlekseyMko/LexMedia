@@ -877,6 +877,17 @@ def test_an_episode_whose_next_one_stands_on_the_page_of_the_show_goes_on(kodi, 
     assert kodi.queue == [11, 12]
 
 
+def test_an_episode_played_from_outside_the_chosen_folders_goes_on(kodi, folders):
+    """Kodi's own window and a remote app play what no page of ours has. The folders say nothing about it then."""
+    folders()
+    for one in kodi.episodes[:2]:
+        one["file"] = f"/left out/{one['episodeid']}.mkv"
+    kodi.plays_on = [1, 2]
+    kodi.call("next_ahead")
+    assert kodi.queue == [11, 12]
+
+
+
 @pytest.mark.parametrize("hidden", [(), ("own1",), ("own1", "shows")])
 def test_an_own_library_holds_a_show_as_a_whole_and_so_it_goes_on_also_when_it_is_hidden(kodi, folders, hidden):
     folders({"own1": {"kind": "shows", "by": "genres", "values": ["Drama"]}}, hidden)
