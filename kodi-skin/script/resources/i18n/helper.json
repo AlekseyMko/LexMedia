@@ -8099,7 +8099,8 @@
     "taken": "Now in \"{}\"",
     "other": "Choose another folder",
     "delete": "Delete library?",
-    "deleted": "Everything in \"{}\" will be back in \"{}\". Files, tags and genres stay as they are."
+    "deleted": "Everything in \"{}\" will be back in \"{}\". Files, tags and genres stay as they are.",
+    "deleted_partly": "Folders are chosen for \"{1}\": only what lies in them comes back there from \"{0}\". The rest will not be in any library. Files, tags and genres stay as they are."
    },
    "ru": {
     "genres": "Жанр: {}",
@@ -8112,7 +8113,8 @@
     "taken": "Сейчас в «{}»",
     "other": "Выбрать другую папку",
     "delete": "Удалить медиатеку?",
-    "deleted": "Всё из медиатеки «{}» снова появится в «{}». Файлы, теги и жанры не изменятся."
+    "deleted": "Всё из медиатеки «{}» снова появится в «{}». Файлы, теги и жанры не изменятся.",
+    "deleted_partly": "Для медиатеки «{1}» выбраны папки: из «{0}» туда вернётся только то, что в них лежит. Остальное не будет видно ни в одной медиатеке. Файлы, теги и жанры не изменятся."
    },
    "az": {
     "genres": "Janr: {}",
@@ -8125,7 +8127,8 @@
     "taken": "İndi \"{}\" kitabxanasındadır",
     "other": "Başqa qovluq seç",
     "delete": "Kitabxana silinsin?",
-    "deleted": "\"{}\" kitabxanasındakı hər şey yenidən \"{}\" kitabxanasında görünəcək. Fayllar, teqlər və janrlar dəyişməyəcək."
+    "deleted": "\"{}\" kitabxanasındakı hər şey yenidən \"{}\" kitabxanasında görünəcək. Fayllar, teqlər və janrlar dəyişməyəcək.",
+    "deleted_partly": "\"{1}\" üçün qovluqlar seçilib: \"{0}\" kitabxanasından ora yalnız həmin qovluqlarda olanlar qayıdacaq. Qalanları heç bir kitabxanada görünməyəcək. Fayllar, teqlər və janrlar dəyişməyəcək."
    },
    "bg": {
     "genres": "Жанр: {}",
@@ -8138,7 +8141,8 @@
     "taken": "Сега в библиотека „{}“",
     "other": "Избор на друга папка",
     "delete": "Да се изтрие ли библиотеката?",
-    "deleted": "Всичко от библиотека „{}“ ще се появи отново в библиотека „{}“. Файловете, етикетите и жанровете няма да се променят."
+    "deleted": "Всичко от библиотека „{}“ ще се появи отново в библиотека „{}“. Файловете, етикетите и жанровете няма да се променят.",
+    "deleted_partly": "За библиотека „{1}“ са избрани папки: от „{0}“ там ще се върне само това, което е в тях. Останалото няма да се вижда в никоя библиотека. Файловете, етикетите и жанровете няма да се променят."
    },
    "cs": {
     "genres": "Žánr: {}",
@@ -8151,7 +8155,8 @@
     "taken": "Nyní v knihovně „{}“",
     "other": "Vybrat jinou složku",
     "delete": "Odstranit knihovnu?",
-    "deleted": "Vše z knihovny „{}“ se znovu objeví v knihovně „{}“. Soubory, štítky a žánry se nezmění."
+    "deleted": "Vše z knihovny „{}“ se znovu objeví v knihovně „{}“. Soubory, štítky a žánry se nezmění.",
+    "deleted_partly": "Pro knihovnu „{1}“ jsou vybrány složky: z knihovny „{0}“ se do ní vrátí jen to, co je v nich. Zbytek nebude v žádné knihovně. Soubory, štítky a žánry se nezmění."
    },
    "da": {
     "genres": "Genre: {}",
@@ -8164,7 +8169,8 @@
     "taken": "Nu i \"{}\"",
     "other": "Vælg en anden mappe",
     "delete": "Slet biblioteket?",
-    "deleted": "Alt i \"{}\" vises igen i \"{}\". Filer, mærkater og genrer ændres ikke."
+    "deleted": "Alt i \"{}\" vises igen i \"{}\". Filer, mærkater og genrer ændres ikke.",
+    "deleted_partly": "Der er valgt mapper til \"{1}\": kun det fra \"{0}\", der ligger i dem, kommer tilbage dertil. Resten vises ikke i noget bibliotek. Filer, mærkater og genrer ændres ikke."
    },
    "de": {
     "genres": "Genre: {}",
@@ -8177,7 +8183,8 @@
     "taken": "Jetzt in „{}“",
     "other": "Anderen Ordner auswählen",
     "delete": "Bibliothek löschen?",
-    "deleted": "Alles aus „{}“ erscheint wieder in „{}“. Dateien, Tags und Genres bleiben unverändert."
+    "deleted": "Alles aus „{}“ erscheint wieder in „{}“. Dateien, Tags und Genres bleiben unverändert.",
+    "deleted_partly": "Für „{1}“ sind Ordner ausgewählt: Aus „{0}“ kehrt nur das dorthin zurück, was in ihnen liegt. Der Rest erscheint in keiner Bibliothek. Dateien, Tags und Genres bleiben unverändert."
    },
    "es": {
     "genres": "Género: {}",
@@ -8190,7 +8197,8 @@
     "taken": "Ahora en «{}»",
     "other": "Elegir otra carpeta",
     "delete": "¿Eliminar la biblioteca?",
-    "deleted": "Todo lo de «{}» volverá a aparecer en «{}». Los archivos, las etiquetas y los géneros no cambiarán."
+    "deleted": "Todo lo de «{}» volverá a aparecer en «{}». Los archivos, las etiquetas y los géneros no cambiarán.",
+    "deleted_partly": "«{1}» tiene carpetas elegidas: de «{0}» solo volverá allí lo que esté en ellas. El resto no aparecerá en ninguna biblioteca. Los archivos, las etiquetas y los géneros no cambiarán."
    },
    "fr": {
     "genres": "Genre : {}",
@@ -8203,7 +8211,8 @@
     "taken": "Actuellement dans « {} »",
     "other": "Choisir un autre dossier",
     "delete": "Supprimer la médiathèque ?",
-    "deleted": "Tout le contenu de « {} » réapparaîtra dans « {} ». Les fichiers, les étiquettes et les genres ne changeront pas."
+    "deleted": "Tout le contenu de « {} » réapparaîtra dans « {} ». Les fichiers, les étiquettes et les genres ne changeront pas.",
+    "deleted_partly": "Des dossiers ont été choisis pour « {1} » : seul le contenu de « {0} » qui se trouve dans ces dossiers y reviendra. Le reste n’apparaîtra dans aucune médiathèque. Les fichiers, les étiquettes et les genres ne changeront pas."
    },
    "hu": {
     "genres": "Műfaj: {}",
@@ -8216,7 +8225,8 @@
     "taken": "Jelenleg itt: „{}”",
     "other": "Másik mappa választása",
     "delete": "Törlöd a médiatárat?",
-    "deleted": "A(z) „{}” médiatár teljes tartalma újra itt jelenik meg: „{}”. A fájlok, a címkék és a műfajok nem változnak."
+    "deleted": "A(z) „{}” médiatár teljes tartalma újra itt jelenik meg: „{}”. A fájlok, a címkék és a műfajok nem változnak.",
+    "deleted_partly": "Ehhez a médiatárhoz mappák vannak kiválasztva: „{1}”. A(z) „{0}” tartalmából csak az kerül vissza oda, ami ezekben van. A többi egyik médiatárban sem jelenik meg. A fájlok, a címkék és a műfajok nem változnak."
    },
    "it": {
     "genres": "Genere: {}",
@@ -8229,7 +8239,8 @@
     "taken": "Ora in «{}»",
     "other": "Scegli un’altra cartella",
     "delete": "Eliminare la libreria?",
-    "deleted": "Tutto il contenuto di «{}» tornerà in «{}». File, tag e generi non cambieranno."
+    "deleted": "Tutto il contenuto di «{}» tornerà in «{}». File, tag e generi non cambieranno.",
+    "deleted_partly": "Per «{1}» sono state scelte delle cartelle: da «{0}» vi tornerà solo ciò che si trova in esse. Il resto non apparirà in nessuna libreria. File, tag e generi non cambieranno."
    },
    "ja": {
     "genres": "ジャンル：{}",
@@ -8242,7 +8253,8 @@
     "taken": "現在「{}」にあります",
     "other": "別のフォルダーを選択",
     "delete": "ライブラリを削除しますか？",
-    "deleted": "「{}」の内容はすべて「{}」に再び表示されます。ファイル、タグ、ジャンルは変わりません。"
+    "deleted": "「{}」の内容はすべて「{}」に再び表示されます。ファイル、タグ、ジャンルは変わりません。",
+    "deleted_partly": "「{1}」にはフォルダーが選択されています。「{0}」から戻るのは、そのフォルダーにあるものだけです。残りはどのライブラリにも表示されません。ファイル、タグ、ジャンルは変わりません。"
    },
    "kk": {
     "genres": "Жанр: {}",
@@ -8255,7 +8267,8 @@
     "taken": "Қазір \"{}\" кітапханасында",
     "other": "Басқа қалтаны таңдау",
     "delete": "Кітапхана жойылсын ба?",
-    "deleted": "\"{}\" кітапханасындағының бәрі \"{}\" кітапханасында қайта көрінеді. Файлдар, тегтер мен жанрлар өзгермейді."
+    "deleted": "\"{}\" кітапханасындағының бәрі \"{}\" кітапханасында қайта көрінеді. Файлдар, тегтер мен жанрлар өзгермейді.",
+    "deleted_partly": "\"{1}\" үшін қалталар таңдалған: \"{0}\" кітапханасынан ол жерге тек сол қалталардағылар қайтады. Қалғандары ешбір кітапханада көрінбейді. Файлдар, тегтер мен жанрлар өзгермейді."
    },
    "ko": {
     "genres": "장르: {}",
@@ -8268,7 +8281,8 @@
     "taken": "현재 \"{}\"에 있음",
     "other": "다른 폴더 선택",
     "delete": "라이브러리를 삭제할까요?",
-    "deleted": "\"{}\"의 모든 항목이 \"{}\"에 다시 표시됩니다. 파일, 태그, 장르는 변경되지 않습니다."
+    "deleted": "\"{}\"의 모든 항목이 \"{}\"에 다시 표시됩니다. 파일, 태그, 장르는 변경되지 않습니다.",
+    "deleted_partly": "\"{1}\"에는 폴더가 선택되어 있습니다. \"{0}\"의 항목 중 해당 폴더에 있는 것만 다시 표시됩니다. 나머지는 어떤 라이브러리에도 표시되지 않습니다. 파일, 태그, 장르는 변경되지 않습니다."
    },
    "nb": {
     "genres": "Sjanger: {}",
@@ -8281,7 +8295,8 @@
     "taken": "Nå i «{}»",
     "other": "Velg en annen mappe",
     "delete": "Slette biblioteket?",
-    "deleted": "Alt i «{}» vises igjen i «{}». Filer, etiketter og sjangre endres ikke."
+    "deleted": "Alt i «{}» vises igjen i «{}». Filer, etiketter og sjangre endres ikke.",
+    "deleted_partly": "Det er valgt mapper for «{1}»: bare det fra «{0}» som ligger i dem, kommer tilbake dit. Resten vises ikke i noe bibliotek. Filer, etiketter og sjangre endres ikke."
    },
    "nl": {
     "genres": "Genre: {}",
@@ -8294,7 +8309,8 @@
     "taken": "Nu in ‘{}’",
     "other": "Andere map kiezen",
     "delete": "Bibliotheek verwijderen?",
-    "deleted": "Alles uit ‘{}’ verschijnt weer in ‘{}’. Bestanden, tags en genres veranderen niet."
+    "deleted": "Alles uit ‘{}’ verschijnt weer in ‘{}’. Bestanden, tags en genres veranderen niet.",
+    "deleted_partly": "Voor ‘{1}’ zijn mappen gekozen: uit ‘{0}’ komt daar alleen terug wat in die mappen staat. De rest verschijnt in geen enkele bibliotheek. Bestanden, tags en genres veranderen niet."
    },
    "pl": {
     "genres": "Gatunek: {}",
@@ -8307,7 +8323,8 @@
     "taken": "Teraz w bibliotece „{}”",
     "other": "Wybierz inny folder",
     "delete": "Usunąć bibliotekę?",
-    "deleted": "Wszystko z biblioteki „{}” pojawi się znowu w bibliotece „{}”. Pliki, tagi i gatunki się nie zmienią."
+    "deleted": "Wszystko z biblioteki „{}” pojawi się znowu w bibliotece „{}”. Pliki, tagi i gatunki się nie zmienią.",
+    "deleted_partly": "Dla biblioteki „{1}” wybrano foldery: z biblioteki „{0}” wróci tam tylko to, co się w nich znajduje. Reszty nie będzie w żadnej bibliotece. Pliki, tagi i gatunki się nie zmienią."
    },
    "pt": {
     "genres": "Gênero: {}",
@@ -8320,7 +8337,8 @@
     "taken": "Agora em “{}”",
     "other": "Escolher outra pasta",
     "delete": "Excluir a biblioteca?",
-    "deleted": "Todo o conteúdo de “{}” voltará a aparecer em “{}”. Os arquivos, as tags e os gêneros não mudarão."
+    "deleted": "Todo o conteúdo de “{}” voltará a aparecer em “{}”. Os arquivos, as tags e os gêneros não mudarão.",
+    "deleted_partly": "Há pastas escolhidas para “{1}”: de “{0}”, só voltará para lá o que estiver nelas. O restante não aparecerá em nenhuma biblioteca. Os arquivos, as tags e os gêneros não mudarão."
    },
    "pt-PT": {
     "genres": "Género: {}",
@@ -8333,7 +8351,8 @@
     "taken": "Agora em «{}»",
     "other": "Escolher outra pasta",
     "delete": "Eliminar a biblioteca?",
-    "deleted": "Todo o conteúdo de «{}» voltará a aparecer em «{}». Os ficheiros, as etiquetas e os géneros não mudarão."
+    "deleted": "Todo o conteúdo de «{}» voltará a aparecer em «{}». Os ficheiros, as etiquetas e os géneros não mudarão.",
+    "deleted_partly": "Há pastas escolhidas para «{1}»: de «{0}», só voltará para lá o que estiver nelas. O resto não aparecerá em nenhuma biblioteca. Os ficheiros, as etiquetas e os géneros não mudarão."
    },
    "sv": {
     "genres": "Genre: {}",
@@ -8346,7 +8365,8 @@
     "taken": "Nu i ”{}”",
     "other": "Välj en annan mapp",
     "delete": "Ta bort biblioteket?",
-    "deleted": "Allt i ”{}” visas igen i ”{}”. Filer, taggar och genrer ändras inte."
+    "deleted": "Allt i ”{}” visas igen i ”{}”. Filer, taggar och genrer ändras inte.",
+    "deleted_partly": "Mappar är valda för ”{1}”: bara det från ”{0}” som ligger i dem kommer tillbaka dit. Resten visas inte i något bibliotek. Filer, taggar och genrer ändras inte."
    },
    "tr": {
     "genres": "Tür: {}",
@@ -8359,7 +8379,8 @@
     "taken": "Şu anda \"{}\" kitaplığında",
     "other": "Başka bir klasör seç",
     "delete": "Kitaplık silinsin mi?",
-    "deleted": "\"{}\" kitaplığındaki her şey yeniden \"{}\" kitaplığında görünecek. Dosyalar, etiketler ve türler değişmeyecek."
+    "deleted": "\"{}\" kitaplığındaki her şey yeniden \"{}\" kitaplığında görünecek. Dosyalar, etiketler ve türler değişmeyecek.",
+    "deleted_partly": "\"{1}\" için klasörler seçili: \"{0}\" kitaplığından oraya yalnızca bu klasörlerde olanlar dönecek. Geri kalanlar hiçbir kitaplıkta görünmeyecek. Dosyalar, etiketler ve türler değişmeyecek."
    },
    "uz": {
     "genres": "Janr: {}",
@@ -8372,7 +8393,8 @@
     "taken": "Hozir \"{}\" kutubxonasida",
     "other": "Boshqa jildni tanlash",
     "delete": "Kutubxona o‘chirilsinmi?",
-    "deleted": "\"{}\" kutubxonasidagi hamma narsa yana \"{}\" kutubxonasida ko‘rinadi. Fayllar, teglar va janrlar o‘zgarmaydi."
+    "deleted": "\"{}\" kutubxonasidagi hamma narsa yana \"{}\" kutubxonasida ko‘rinadi. Fayllar, teglar va janrlar o‘zgarmaydi.",
+    "deleted_partly": "\"{1}\" uchun jildlar tanlangan: \"{0}\" kutubxonasidan u yerga faqat shu jildlardagilar qaytadi. Qolganlari hech bir kutubxonada ko‘rinmaydi. Fayllar, teglar va janrlar o‘zgarmaydi."
    },
    "zh": {
     "genres": "类型：{}",
@@ -8385,7 +8407,8 @@
     "taken": "目前在“{}”中",
     "other": "选择其他文件夹",
     "delete": "删除媒体库？",
-    "deleted": "“{}”中的所有内容将重新出现在“{}”中。文件、标签和类型不会改变。"
+    "deleted": "“{}”中的所有内容将重新出现在“{}”中。文件、标签和类型不会改变。",
+    "deleted_partly": "已为“{1}”选择文件夹：“{0}”中只有位于这些文件夹内的内容会回到那里。其余内容不会出现在任何媒体库中。文件、标签和类型不会改变。"
    },
    "zh-Hant": {
     "genres": "類型：{}",
@@ -8398,7 +8421,8 @@
     "taken": "目前在「{}」中",
     "other": "選擇其他資料夾",
     "delete": "刪除媒體庫？",
-    "deleted": "「{}」中的所有內容將重新出現在「{}」中。檔案、標籤和類型不會改變。"
+    "deleted": "「{}」中的所有內容將重新出現在「{}」中。檔案、標籤和類型不會改變。",
+    "deleted_partly": "已為「{1}」選擇資料夾：「{0}」中只有位於這些資料夾內的內容會回到那裡。其餘內容不會出現在任何媒體庫中。檔案、標籤和類型不會改變。"
    }
   }
  },

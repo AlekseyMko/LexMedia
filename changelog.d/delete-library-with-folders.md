@@ -1,0 +1,1 @@
+- **Delete library** now says when only a part of its titles comes back: with folders chosen for Movies or TV shows, a title outside of them is in no library afterwards.
