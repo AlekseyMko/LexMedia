@@ -26,6 +26,7 @@ OFFERED_AGAIN_S = 60  # with more than this to go the skin's timer lm_near_end i
 NEW_FILM_STEPS = 40
 ALL_READ_S = 15  # Kodi reads some nine seconds ahead
 GOES_ON_ITSELF_S = 2  # Kodi told to play another entry while it closes the file closes that one too, and nothing plays
+GOES_ON_STEPS = 200
 lock = threading.RLock()  # each call of the skin has a thread of its own: a button is put up or taken away as a whole
 follows = {}  # the file that plays: its next episode. A long show is read once for each film; the start of a film empties it
 
@@ -336,7 +337,11 @@ def press(_=""):
         now, whole = times()
         if whole and whole - now < GOES_ON_ITSELF_S and not video_sleep.paused():
             kodi.home().clearProperty("lm.next.ready")  # no page after this end
+            film = playing_file()
             up_next.bring(episode)
+            kodi.wait_for(lambda: up_next.over() or playing_file() not in ("", film), GOES_ON_STEPS)
+            if up_next.over() and up_next.waiting() == episode:  # the list had ended for Kodi before the episode was there
+                up_next.go(episode)
         else:
             up_next.go(episode)
     elif kind:

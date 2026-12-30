@@ -40,6 +40,11 @@ def places():
     return place, playing, len(listed)
 
 
+def over():
+    """Kodi has come to the end of the list and goes on to nothing."""
+    return not xbmc.getInfoLabel("Playlist.Position(video)")
+
+
 def alone():
     """Nothing stands in the list but a film and the episode put in behind it."""
     with lock:
@@ -55,7 +60,7 @@ def put_in(episode):
         take_out()
         kodi.home().setProperty(WAITING, str(episode))
         listed, playing = videos()
-        place = min(playing + 1, len(listed))
+        place = playing + 1 if 0 <= playing < len(listed) else len(listed)
         kodi.call("Playlist.Insert", {**VIDEOS, "position": place, "item": {"episodeid": int(episode)}})
         if videos()[0][place:place + 1] == [str(episode)]:
             entries()[place].setProperty(MARK, "1")
@@ -90,7 +95,11 @@ def bring(episode):
 def go(episode):
     with lock:
         place = bring(episode)
-        if place is not None:
+        if place is None:
+            return
+        if over():
+            kodi.call("Player.Open", {"item": {**VIDEOS, "position": place}})
+        else:
             kodi.call("Player.GoTo", {"playerid": 1, "to": place})
 
 
