@@ -70,6 +70,8 @@ class Kodi:
         method, params = request["method"], request["params"]
         if method == "Settings.GetSkinSettings":
             return {"id": request["id"], "result": {}}
+        if method == "Settings.GetSkinSettingValue":
+            return {"id": request["id"], "error": {"code": -32602, "message": "Invalid params."}}
         self.log.append(method)
         if method in ("VideoLibrary.GetInProgressTVShows", "VideoLibrary.GetMovieSets"):
             return {"id": request["id"], "result": {}}

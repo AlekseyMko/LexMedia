@@ -919,6 +919,17 @@ def test_a_station_without_a_logo_has_the_picture_of_its_folder_or_of_a_song(ope
     assert opened.head()["cover"] == shown
 
 
+def test_the_pictures_of_the_rows_are_named_together_before_the_cover_is_looked_for(opened, monkeypatch):  # see kodi.name_labels
+    named = set()
+    opened.show(FOLDER, [song_row("One"), song_row("Two", "own.jpg")])
+    monkeypatch.setattr(opened.area, "page_album", lambda: (True, False))
+    monkeypatch.setattr(opened.area, "listed_songs", lambda: [{"artist": "A", "album": "A", "cover": ""}])
+    monkeypatch.setattr(opened.area.kodi, "name_labels", named.update)
+    opened.area.page()
+    assert opened.head()["cover"] == "own.jpg"
+    assert {f"Container({opened.area.ROWS}).ListItemAbsolute({row}).Art(thumb)" for row in (0, 1)} <= named
+
+
 def test_the_late_cover_of_an_album_that_was_left_changes_nothing(opened):
     opened.show(FOLDER, [{**song_row("One", "own.jpg"), "Album": "A"}])
     new_head = dict.fromkeys(opened.head(), "new")
@@ -1169,13 +1180,19 @@ def test_the_labels_of_many_rows_are_named_for_some_rows_at_a_time_before_they_a
     area, _ = music_area
     named, times, rows = set(), [], 120
 
+    def name_labels(labels):
+        some = list(labels)
+        assert len(some) <= 100, "one condition takes no more, see kodi.NAMED_AT_ONCE"
+        times.append(1)
+        named.update(some)
+
     def label(name):
         if ".ListItemAbsolute(" not in name or name.endswith("(0).Label"):
             return {f"Container({area.ROWS}).NumItems": str(rows), "Container.FolderPath": "/songs/"}.get(name, "")
         assert name in named, name
         return "/songs/a.mp3" if name.endswith("FileNameAndPath") else "x"
     monkeypatch.setattr(area, "label", label)
-    monkeypatch.setattr(area.kodi, "name_labels", lambda labels: times.append(1) or named.update(labels))
-    assert len(area.listed_songs()) == rows and len(times) == 5
+    monkeypatch.setattr(area.kodi, "name_labels", name_labels)
+    assert len(area.listed_songs()) == rows and len(times) == 6
     times.clear()
     assert area.page_album() == (True, True) and times

@@ -53,8 +53,8 @@ def ask_one_at_a_time():
 
     def ask_label(name):
         if name.startswith("Skin.String(") and name not in NAMED:
-            return skin_strings([name[len("Skin.String("):-1]])[name]
-        if "(" in name or name in ("Container.Content", "Container.SortMethod"):  # no other label that the helper asks goes to the list
+            return skin_string(name[len("Skin.String("):-1])
+        if "(" in name or name in ("Container.Content", "Container.SortMethod") or name.startswith("ListItem."):  # no other label that the helper asks goes to the list
             name_labels([name])
         with asking:
             if name.startswith("Skin."):  # Kodi lists its number, and numbers the strings anew with each load of a skin
@@ -85,6 +85,15 @@ def skin_strings(names):
     since = [f"Skin.String({name})" for name in names if name.lower() not in said]
     name_labels(since)
     return {**{f"Skin.String({name})": said[name.lower()] for name in names if name.lower() in said}, **{label: xbmc.getInfoLabel(label) for label in since}}
+
+
+def skin_string(name):
+    """The text of one setting of the skin, some are asked every second, so not with the list of them all. Kodi tells one by its exact id, capitals counted, and saves
+    some in small letters. A miss is no fault to log, so call_each and not call."""
+    for said in call_each("Settings.GetSkinSettingValue", [{"setting": one} for one in dict.fromkeys((name, name.lower()))]):
+        if isinstance(said.get("value"), str):
+            return said["value"]
+    return skin_strings([name])[f"Skin.String({name})"]
 
 
 def home():

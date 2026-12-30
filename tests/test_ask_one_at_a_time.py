@@ -1,4 +1,5 @@
 """The calls of the helper run in threads of their own, but Kodi must not get two of their questions at once."""
+import json
 import re
 import sys
 import threading
@@ -53,12 +54,31 @@ def test_nobody_hands_the_question_on_for_a_whole_row_of_strings():
 class Kodi:
     """The list of labels: one that is not in it is to be named in a condition before it is asked by itself. Kodi reads a condition in small letters."""
 
+    # Kodi 21.3, GUIInfoManager.cpp: what AddMultiInfo takes into the list, of the kinds of label that the helper asks.
+    LISTED = re.compile(r"\(|^Container\.(Content|SortMethod)$|^ListItem\.")
+
     def __init__(self, **strings):
         self.strings, self.known, self.conditions, self.unsafe, self.asked = strings, set(), [], [], []
+        self.told, self.methods, self.warnings = [], [], []
+
+    def json_rpc(self, text):
+        """One setting is told by its exact id, capitals counted; a batch of calls gets all its answers at once."""
+        given = json.loads(text)
+        answers = []
+        for one in given if isinstance(given, list) else [given]:
+            self.methods.append((one["method"], one["params"].get("setting")))
+            values = {setting["id"]: setting["value"] for setting in self.told}
+            if one["method"] == "Settings.GetSkinSettings":
+                answers.append({"id": one["id"], "result": {"settings": self.told}})
+            elif one["params"]["setting"] in values:
+                answers.append({"id": one["id"], "result": {"value": values[one["params"]["setting"]]}})
+            else:
+                answers.append({"id": one["id"], "error": {"code": -32602, "message": "Invalid params."}})
+        return json.dumps(answers if isinstance(given, list) else answers[0])
 
     def label(self, name):
         self.asked.append(name)
-        if ("(" in name or name in ("Container.Content", "Container.SortMethod")) and name not in self.known:
+        if self.LISTED.search(name) and name not in self.known:
             self.unsafe.append(name)
         return self.strings.get(name[len("Skin.String("):-1], "") if name.startswith("Skin.String(") else f"text of {name}"
 
@@ -74,14 +94,14 @@ class Kodi:
 
 @pytest.fixture
 def asks(monkeypatch):
-    """The helper with its questions in turn. told: the settings that Kodi tells in one answer."""
+    """The helper with its questions in turn. told: the settings that Kodi had as it loaded the skin."""
     with patch.dict(sys.modules, {name: Mock() for name in ("xbmc", "xbmcgui", "xbmcvfs")}):
         from lexmedia import kodi as helper
         kodi = Kodi(density="2", late="new")
         kodi.told = [{"id": "density", "type": "string", "value": "2"}, {"id": "both", "type": "boolean", "value": True}]
         monkeypatch.setattr(helper, "NAMED", set())
-        monkeypatch.setattr(helper, "xbmc", SimpleNamespace(getInfoLabel=kodi.label, getCondVisibility=kodi.condition))
-        monkeypatch.setattr(helper, "call", lambda method, _: {"settings": kodi.told})
+        monkeypatch.setattr(helper, "xbmc", SimpleNamespace(getInfoLabel=kodi.label, getCondVisibility=kodi.condition, executeJSONRPC=kodi.json_rpc,
+                                                            log=lambda text, level: kodi.warnings.append(text), LOGWARNING=2))
         helper.ask_one_at_a_time()
         kodi.helper, kodi.ask = helper, helper.xbmc.getInfoLabel
         yield kodi
@@ -102,6 +122,35 @@ def test_a_label_that_never_comes_to_the_list_waits_for_nothing(asks):
 
 def test_a_string_of_the_skin_is_no_label_when_kodi_tells_it_with_all_others(asks):
     assert asks.ask("Skin.String(density)") == "2" and asks.asked == [] == asks.conditions
+
+
+@pytest.mark.parametrize("kept, asked, looks", [("density", "density", ["density"]), ("sort_by", "Sort_By", ["Sort_By", "sort_by"]),
+                                                ("PlayerArrows", "PlayerArrows", ["PlayerArrows", "playerarrows"])])
+def test_one_string_of_the_skin_is_asked_alone_as_named_and_in_small_letters(asks, kept, asked, looks):
+    asks.told = [{"id": kept, "type": "string", "value": "told"}]
+    assert asks.ask(f"Skin.String({asked})") == "told"
+    assert asks.methods == [("Settings.GetSkinSettingValue", one) for one in looks]
+    assert asks.asked == [] == asks.conditions == asks.warnings
+
+
+def test_a_string_that_kodi_has_with_other_capitals_comes_from_the_list_of_all(asks):
+    asks.told.append({"id": "PlayerArrows", "type": "string", "value": "seek"})
+    assert asks.ask("Skin.String(playerArrows)") == "seek"
+    assert [method for method, _ in asks.methods] == ["Settings.GetSkinSettingValue"] * 2 + ["Settings.GetSkinSettings"]
+    assert asks.asked == [] == asks.conditions == asks.warnings
+
+
+def test_many_strings_are_told_by_one_list_whatever_capitals_kodi_keeps(asks):
+    asks.told.append({"id": "PlayerArrows", "type": "string", "value": "seek"})
+    said = asks.helper.skin_strings(["playerarrows", "Density"])
+    assert said == {"Skin.String(playerarrows)": "seek", "Skin.String(Density)": "2"}
+    assert asks.methods == [("Settings.GetSkinSettings", None)] and asks.asked == [] == asks.conditions
+
+
+@pytest.mark.parametrize("name", ["ListItem.DBTYPE", "ListItem.DBID", "ListItem.FileNameAndPath", "ListItem.Label"])
+def test_a_label_of_the_focused_item_is_named_first_too(asks, name):
+    assert asks.ask(name) == f"text of {name}"
+    assert asks.conditions == [name] and asks.unsafe == []
 
 
 def test_a_string_that_came_later_is_named_anew_after_each_load_of_the_skin(asks):

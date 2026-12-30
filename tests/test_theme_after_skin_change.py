@@ -78,6 +78,8 @@ class Kodi:
 
     def json_rpc(self, text):
         request = json.loads(text)
+        if isinstance(request, list):  # one setting of the skin is asked in a batch, and this Kodi tells none
+            return json.dumps([{"id": one["id"], "error": {"code": -32602, "message": "Invalid params."}} for one in request])
         result = {}
         if request["method"] == "Settings.GetSettingValue":
             result = {"value": self.colours}
