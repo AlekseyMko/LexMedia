@@ -271,7 +271,7 @@ TITLES = ["Trio", "Rock & Roll", 'The "Best" of', "AC#DC", "A, B (C) [D] $INFO[x
 def helper(monkeypatch):
     """main.directory with what it tells Kodi, and with empty lists in place of the areas."""
     told = []
-    plugin = SimpleNamespace(setPluginCategory=lambda handle, name: told.append(("name", handle, name)), addDirectoryItems=lambda handle, items, size: told.append(("items", handle, size)),
+    plugin = SimpleNamespace(setPluginCategory=lambda handle, name: told.append(("name", handle, name)), addDirectoryItems=lambda handle, items, size: told.append(("items", handle, size)) or True,
                              endOfDirectory=lambda handle, **how: told.append(("end", handle)))
     package = ModuleType("directory_fixture")
     package.__path__ = [str(LIB)]
