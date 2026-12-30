@@ -349,6 +349,12 @@ def test_home_after_back_opens_nothing(helper):
     assert helper.opened == []
 
 
+def test_a_note_of_the_window_that_back_has_left_does_not_hold_the_keys_in_the_menu_of_home(helper):
+    helper.properties["lm.menu.at"] = "9024"
+    helper.shared.menu_came()
+    assert helper.opened == ["SetFocus(5000)"] and helper.properties == {}
+
+
 def test_a_focus_that_has_left_the_menu_opens_nothing(helper):
     helper.during = lambda: setattr(helper, "in_menu", False)
     helper.shared.menu_step()

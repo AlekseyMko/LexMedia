@@ -184,11 +184,24 @@ def open_where_it_rests(step):
         with MENU_OPENS:
             wait_out_a_list()
             kodi.home().clearProperty("lm.menu.left")
+            if step is not MENU_STEP or not (kodi.menu_walks() and menu_has_keys()) or not note_agrees():
+                return
             at = int(focused() or 0)
-            if step is not MENU_STEP or not (kodi.menu_walks() and menu_has_keys()) or is_open(at) or not opens_itself(entry_at(at)):
+            if is_open(at) or not opens_itself(entry_at(at)):
                 return
             kodi.home().setProperty("lm.menu.at", str(at))
             open_section(entry_at(at))
+
+
+def note_agrees():
+    """Kodi notes the entry with the focus a picture later, see LM_MenuItem. When Back has led to Home in that picture, the note says on Home that a key walks through the menu."""
+    home = kodi.home()
+    if kodi.wait_for(lambda: home.getProperty("lm.menu.at") in ("", focused())):
+        return True
+    for name in ("lm.menu", "lm.menu.at"):
+        home.clearProperty(name)
+    xbmc.executebuiltin("SetFocus(5000)")
+    return False
 
 
 def focused():
