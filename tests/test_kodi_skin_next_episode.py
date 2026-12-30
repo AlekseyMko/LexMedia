@@ -2187,3 +2187,21 @@ def test_the_player_names_the_chapter_between_its_buttons(skin_built):
     assert widest <= float(hint.findtext("width"))
     assert float(hint.findtext("left")) + float(hint.findtext("width")) < float(buttons["608"]["x"])
     assert (buttons["607"]["next"], buttons["608"]["prev"]) == ("608", "607")
+
+
+def test_an_entry_of_another_client_that_comes_first_to_the_place_is_not_marked_as_ours(kodi, monkeypatch):
+    """It can come between the insert and the mark. A mark on it would have it taken out one day."""
+    rpc, his = sys.modules["xbmc"].executeJSONRPC, Entry(21)
+
+    def meanwhile(text):
+        answer = rpc(text)
+        if '"Playlist.Insert"' in text:
+            kodi.queue.insert(1, his)
+        return answer
+
+    monkeypatch.setattr(sys.modules["xbmc"], "executeJSONRPC", meanwhile)
+    kodi.plays_on = [1, 2]
+    kodi.call("next_ahead")
+    assert kodi.queue == [11, 21, 12] and not his.notes
+    ends(kodi, by_itself=False)
+    assert his in kodi.queue

@@ -1520,7 +1520,8 @@ def play(_=""):
 
 def details(kind, number):
     if kind == "set":
-        return kodi.call("VideoLibrary.GetMovieSetDetails", {"setid": number, "properties": ["title", "playcount", "art"]}).get("setdetails", {})
+        collection = set_details(number)  # Kodi's own playcount counts the films of hidden libraries too
+        return {**collection, "playcount": min((film["playcount"] for film in collection.get("movies", [])), default=0)} if collection else {}
     method = {"movie": "GetMovieDetails", "episode": "GetEpisodeDetails", "tvshow": "GetTVShowDetails", "season": "GetSeasonDetails"}.get(kind)
     if method is None:
         return {}
@@ -1662,12 +1663,12 @@ def act(entry, item, kind, ident):
             files = show_files(ident)
         start_playlist(files, False, shuffled=entry == "shuffle")
     elif kind == "set" and entry in ("play", "shuffle"):
-        files = [one["file"] for one in set_details(ident).get("movies", [])]
+        files = [one["file"] for one in item.get("movies", [])]
         start_playlist(files, False, shuffled=entry == "shuffle")
     elif entry in ("play", "beginning"):
         play_title(kind, ident, False)
     elif entry in ("watched", "unwatched"):
-        mark(kind, ident, entry == "watched")
+        mark(kind, ident, entry == "watched", item.get("movies", []))
     elif entry == "forget":
         kodi.call(*menu.forget_call(kind, ident))
         changed()
@@ -1699,14 +1700,14 @@ def turn_page(way):
         xbmc.executebuiltin(f"Page{way}(761)")
 
 
-def mark(kind, ident, seen):
+def mark(kind, ident, seen, films=()):
     if kind == "season":
         season = details("season", ident)
         for one in show_episodes({"tvshowid": season["tvshowid"], "season": season["season"], "properties": ["playcount"]}):
             if bool(one["playcount"]) != seen:
                 kodi.call(*menu.watched_call("episode", one["episodeid"], seen))
     elif kind == "set":
-        for one in set_details(ident).get("movies", []):
+        for one in films:
             if bool(one["playcount"]) != seen:
                 kodi.call(*menu.watched_call("movie", one["movieid"], seen))
     elif kind == "tvshow":
