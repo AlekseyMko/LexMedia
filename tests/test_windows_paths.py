@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 import pytest
+from fake_kodi_library import libraries_are
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "kodi-skin/script/resources/lib"))
 
@@ -113,6 +114,7 @@ def test_similar_films_are_asked_for_by_the_name_of_the_file(areas, monkeypatch)
     film = {"title": "A", "file": "C:\\Films\\A\\A (2020).mkv"}
     monkeypatch.setattr(areas.library.kodi, "call", lambda method, params: {"movies": [film]})
     monkeypatch.setattr(areas.library.titles, "similar", lambda *args: [film])
+    libraries_are(monkeypatch, areas.library)
     areas.library.describe_similar({}, "movie", kept.__setitem__)
     assert kept["p.similar"] == areas.library.library.address("movies", [{"field": "filename", "operator": "is", "value": ["A (2020).mkv"]}])
 

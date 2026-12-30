@@ -78,10 +78,10 @@ def fragment(chosen):
     return "".join(quote("," + json.dumps(rule, ensure_ascii=False, separators=(",", ":")), safe="") for rule in rules(chosen))
 
 
-def address(kind, rules, how="and"):
+def address(kind, rules, how="and", within="titles"):
     """Kodi's own list of what the rules let through."""
-    wanted = json.dumps({"rules": {how: rules}, "type": kind}, ensure_ascii=False, separators=(",", ":"))
-    return f"videodb://{kind}/titles/?xsp={quote(wanted, safe='')}"
+    wanted = json.dumps({"rules": category_paths.xsp_rule({how: rules}), "type": kind}, ensure_ascii=False, separators=(",", ":"))
+    return f"videodb://{kind}/{within}/?xsp={quote(wanted, safe='')}"
 
 
 def exactly(kind, field, wanted, everything):
@@ -101,10 +101,6 @@ def exactly(kind, field, wanted, everything):
 def set_rest(name, title):
     """The rules for the other films of a collection."""
     return [{"field": "set", "operator": "is", "value": [name]}, {"field": "title", "operator": "isnot", "value": [title]}]
-
-
-def person_address(name):
-    return address("movies", [{"field": field, "operator": "is", "value": [name]} for field in ("actor", "director")], "or")
 
 
 def count(chosen):
@@ -166,17 +162,18 @@ def together(call, names, asked, state, folders, *also):
     return call(method, {**asked, **({"filter": rule} if rule else {})})
 
 
-def show_ids(call, names, state, folders):
-    """The shows of these libraries, None for all there are."""
+def ids(call, kind, names, state, folders, *also):
+    """The titles of these libraries, which are all of this kind, None for all there are. also: as in `together`."""
     if libraries.any_of(names, state, folders) == {}:
         return None
-    return {item["tvshowid"] for item in together(call, names, {"properties": []}, state, folders).get("tvshows", [])}
+    _, key = METHODS[kind]
+    return {item[f"{key[:-1]}id"] for item in together(call, names, {"properties": []}, state, folders, *also).get(key, [])}
 
 
 def cut(call, state, folders):
     """(the folders chosen for Shows, the shows they do not cut down): a show has only its episodes in these folders, but one in an own library has them all."""
     roots, own = category_paths.roots(folders.get("shows", [])), [name for name in libraries.of_kind("shows", state) if name in state["own"]]
-    return roots, show_ids(call, own, state, folders) if roots and own else set()
+    return roots, ids(call, "shows", own, state, folders) if roots and own else set()
 
 
 def scoped_episodes(call, asked, cut, shows=None):
@@ -196,7 +193,7 @@ def scoped_episodes(call, asked, cut, shows=None):
 
 def episodes(call, library, properties, state, folders):
     """All of a library of shows."""
-    return scoped_episodes(call, {"properties": properties}, cut(call, state, folders), show_ids(call, [library], state, folders))
+    return scoped_episodes(call, {"properties": properties}, cut(call, state, folders), ids(call, "shows", [library], state, folders))
 
 
 def rating(text):

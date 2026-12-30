@@ -59,7 +59,7 @@ def test_without_folders_and_own_libraries_nothing_is_left_out():
 
 
 def test_addresses_hold_whole_names():
-    address = library.person_address('Ким "Ли" & Со')
+    address = library.address("movies", [{"field": field, "operator": "is", "value": 'Ким "Ли" & Со'} for field in ("actor", "director")], "or")
     assert address.startswith("videodb://movies/titles/?xsp=") and "&" not in address
     asked = json.loads(unquote(address.split("xsp=")[1]))
     assert asked["type"] == "movies" and [rule["field"] for rule in asked["rules"]["or"]] == ["actor", "director"]
