@@ -766,7 +766,7 @@ def test_the_next_episode_that_somebody_took_out_is_not_put_in_again_by_itself(k
 
 HIS = Entry(21)
 IN_THE_PROMPT = {"removed": ([], [11, 12]), "removed for another": ([HIS], [11, 12, 21]), "one before it": ([HIS, None], [11, 12, 21]), "one behind it": ([None, HIS], [11, 12, 21]),
-                 "his own": ([Entry(12)], [11, 12]), "his own and more": ([Entry(12), HIS], [11, 12, 21])}
+                 "his own": ([Entry(12)], [11, 12]), "his own before it": ([Entry(12), None], [11, 12]), "his own and more": ([Entry(12), HIS], [11, 12, 21])}
 
 
 @pytest.mark.parametrize("how", IN_THE_PROMPT)

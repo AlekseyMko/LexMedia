@@ -42,7 +42,8 @@ def places():
 
 def alone():
     """Nothing stands in the list but a film and the episode put in behind it."""
-    place, _, length = places()
+    with lock:
+        place, _, length = places()
     return place is not None and length == 2
 
 
@@ -77,9 +78,11 @@ def bring(episode):
     """The place right behind the film that plays, where the episode stands now, whatever others have made of the list. One of theirs that stands there will do."""
     with lock:
         listed, playing = videos()
-        if listed[playing + 1:playing + 2] == [str(episode)]:
+        there = listed[playing + 1:playing + 2] == [str(episode)]
+        if not there or places()[0] != playing + 1:
+            take_out()
+        if there:
             return playing + 1
-        take_out()
         put_in(episode)
         return places()[0]
 
