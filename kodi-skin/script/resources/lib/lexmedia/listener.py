@@ -71,6 +71,8 @@ class Listener(xbmc.Monitor):
                 self.start(["refresh", "scanned"])
 
     def onNotification(self, sender, method, data):
+        if method == "VideoLibrary.OnUpdate":
+            area_library.title_told(json.loads(data))
         if method in ("VideoLibrary.OnUpdate", "VideoLibrary.OnRemove"):
             area_library.invalidate_trees(items=method == "VideoLibrary.OnRemove")
         if method in ("Playlist.OnAdd", "Playlist.OnRemove", "Playlist.OnClear") and json.loads(data).get("playlistid") == area_music.QUEUE:

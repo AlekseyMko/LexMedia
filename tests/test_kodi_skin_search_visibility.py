@@ -443,6 +443,145 @@ def test_a_watched_mark_does_not_read_all_names_again(area):
     assert area.calls.count("VideoLibrary.GetMovies") == 1 and area.calls.count("VideoLibrary.GetTVShows") == 1
 
 
+OF_A_KIND = {"movie": ("Movie", "movieid", "movies"), "tvshow": ("TVShow", "tvshowid", "shows"), "episode": ("Episode", "episodeid", "episodes")}
+
+
+def tells(area, kind="movie", number=1, **more):
+    """Kodi names a title that has changed, as VideoDatabase.cpp does for one it writes and as AnnouncementManager.cpp does for one it plays or marks."""
+    title = {"id": number, "type": kind}
+    area.module.title_told({"item": title, **more} if more else title)
+    area.module.invalidate_trees(items=False)
+
+
+def found_now(area, typed, kind="movies"):
+    area.field[0] = typed
+    area.module.find()
+    field = "name" if kind == "people" else area.module.DETAILS[kind][1]
+    return [item[field] for item in area.module.SEARCH_CACHE[2].get(kind, [])]
+
+
+def asked_for_all(area):
+    """The questions for a whole library of films, shows or episodes."""
+    return [method for method, params in area.asked if method in ("VideoLibrary.GetMovies", "VideoLibrary.GetTVShows", "VideoLibrary.GetEpisodes")
+            and "'title'" not in repr(params.get("filter"))]
+
+
+@pytest.mark.parametrize("more", [{}, {"playcount": 1}, {"added": True}], ids=["written", "marked", "read again"])
+@pytest.mark.parametrize("kind", OF_A_KIND)
+def test_a_title_renamed_while_the_search_is_open_is_found_by_its_new_name_alone(area, kind, more):
+    name, field, group = OF_A_KIND[kind]
+    title = area.library.video[name][0]
+    assert found_now(area, "cat", group)[0] == title[field]
+    title["title"] = "Paper Cities"
+    area.asked.clear()
+    tells(area, kind, title[field], **more)
+    assert found_now(area, "paper", group) == [title[field]]
+    assert title[field] not in found_now(area, "cat", group)
+    assert not asked_for_all(area)
+
+
+def test_a_new_cast_is_found_while_the_search_is_open(area):
+    found_now(area, "cat")
+    area.library.video["Movie"][0]["cast"] = [{"name": "Ada Quill", "thumbnail": ""}]
+    tells(area)
+    assert found_now(area, "quill", "people") == ["Ada Quill"] and "Cat Movie" not in found_now(area, "cat", "people")
+
+
+@pytest.mark.parametrize("hidden, where", [((), "own1"), (("own1",), None)])
+def test_a_film_with_another_tag_is_in_its_other_library(area, monkeypatch, hidden, where):
+    from lexmedia import libraries
+    state = with_cartoons(())
+    for slot in hidden:
+        state = libraries.set_hidden(slot, state, True)
+    libraries_are(monkeypatch, area.module, state=state)
+    assert 1 in found_now(area, "cat")
+    area.library.video["Movie"][0]["tag"] = ["Cartoons"]
+    area.asked.clear()
+    tells(area)
+    assert (1 in found_now(area, "cat movie")) is bool(where)
+    assert {item["movieid"]: item["lexmedia_library"] for item in area.module.SEARCH_INDEX["movies"][1]}.get(1) == where
+    assert not asked_for_all(area)
+    area.library.video["Movie"][0]["tag"] = []
+    tells(area)
+    assert 1 in found_now(area, "cat")
+
+
+def test_the_episodes_go_and_come_with_a_show_that_changes_its_library(area, monkeypatch):
+    from lexmedia import libraries
+    libraries_are(monkeypatch, area.module, state=libraries.set_hidden("own1", libraries.add("shows", "tags", ["Late"], libraries.sound({})), True))
+    show = area.library.video["TVShow"][0]
+    show.update(tag=[], file="/fixtures/Video/TV Shows/Cat/")
+    assert found_now(area, "cat", "episodes") == [4]
+    for tag, left in ((["Late"], []), ([], [4])):
+        show["tag"] = tag
+        tells(area, "tvshow", 3)
+        assert found_now(area, "cat ep", "episodes") == found_now(area, "cat", "episodes") == left
+
+
+def many_cats(area, count):
+    area.library.video["Movie"][:] = [{"movieid": number, "title": f"Cat {number}", "file": f"/media/films/{number}.mkv", "tag": [], "cast": [], "art": {}} for number in range(1, count + 1)]
+
+
+def test_marks_in_a_large_library_ask_for_the_marked_films_alone(area):
+    many_cats(area, 5000)
+    found_now(area, "cat")
+    held, answers, usual = area.module.SEARCH_INDEX["movies"][1], [], area.library.listed
+    area.library.listed = lambda *asked: answers.append(usual(*asked)) or answers[-1]
+    tells(area, number=17, playcount=1)
+    found_now(area, "cat 4")
+    assert area.module.SEARCH_INDEX["movies"][1] is held, "nothing to find by has changed"
+    assert [len(answer["movies"]) for answer in answers if "movies" in answer] == [1]
+    answers.clear()
+    for number in range(1, 251):
+        tells(area, number=number, playcount=1)
+    found_now(area, "cat 5")
+    assert [len(answer["movies"]) for answer in answers if "movies" in answer] == [100, 100, 50]
+
+
+def test_the_titles_of_a_scan_are_not_read_one_by_one(area):
+    found_now(area, "cat")
+    area.calls.clear()
+    tells(area, added=True, transaction=True)
+    found_now(area, "cat m")
+    assert "VideoLibrary.GetMovies" not in area.calls and area.calls.count("VideoLibrary.GetMovieDetails") == 1, "only its row"
+
+
+def test_a_film_that_kodi_has_read_anew_is_found_with_its_new_number(area):
+    """Refresh takes the film out of the library and puts it in with another number."""
+    found_now(area, "cat")
+    film = area.library.video["Movie"].pop(0)
+    area.module.invalidate_trees()
+    assert found_now(area, "cat m") == []
+    area.library.video["Movie"].append({**film, "movieid": 9})
+    tells(area, number=9, added=True)
+    assert found_now(area, "cat movie") == [9]
+
+
+def test_a_name_that_changes_while_the_names_are_read_is_not_lost(area):
+    usual = area.library.listed
+
+    def listed(kind, *asked):
+        answer = usual(kind, *asked)
+        if kind == "movies" and area.library.video["Movie"][0]["title"] != "Paper Cities":
+            area.library.video["Movie"][0]["title"] = "Paper Cities"
+            tells(area)
+        return answer
+    area.library.listed = listed
+    found_now(area, "cat")
+    assert found_now(area, "paper") == [1]
+
+
+@pytest.mark.parametrize("on_a_result", [False, True])
+def test_a_new_name_reaches_the_results_on_screen(area, monkeypatch, on_a_result):
+    """They are searched anew. While one has the focus they stay where they are, or OK could open another than the one seen, and only the name is new."""
+    monkeypatch.setattr(area.module.xbmc, "getCondVisibility", lambda condition: condition == "Window.IsActive(1107)" or on_a_result and condition == area.module.ON_A_RESULT)
+    before = found_now(area, "cat")
+    area.library.video["Movie"][0]["title"] = "Paper Cities"
+    tells(area)
+    assert found_now(area, "cat") == (before if on_a_result else before[1:])
+    assert area.props["r.0.name"] == ("Paper Cities" if on_a_result else "Cat cartoon")
+
+
 def test_names_are_simplified_again_only_after_items_came_or_went(area):
     """Simplifying the names of a large library takes seconds on a slow box, and they do not change when Search is opened again."""
     module, counted = area.module, area.module.search.simplified_once

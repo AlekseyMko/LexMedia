@@ -1942,29 +1942,28 @@ def delete_item(kind, ident, item, say):
     if kind not in ("movie", "episode") or not file_deletion_allowed() or not menu.deletable(path) or not xbmcvfs.exists(path):
         playlist_notice(title, say["delete_failed"])
         return
-    held = titles_of(kind, path, ["title", "season", "episode"]) if kind == "episode" else [{"movieid": ident}]
-    numbers = sorted(one[f"{kind}id"] for one in held)
-    if ident not in numbers:  # Kodi did not say what else the file holds
-        playlist_notice(title, say["delete_failed"])
-        return
     folder, name = ntpath.split(path)
-    lines = [f"{titles.episode_code(one['season'], one['episode'], kodi.spoken())}  {one['title']}" for one in held] if len(held) > 1 else []
     asked = None
     while True:
+        held = titles_of(kind, path, ["title", "season", "episode"]) if kind == "episode" else [{"movieid": ident}]
         others = other_versions(ident, path) if kind == "movie" else []
-        if others is None:
+        if not held or others is None:  # Kodi did not say what else the file holds
             playlist_notice(title, say["delete_failed"])
             return
-        if others == asked:
+        if (held, others) == asked:
             break
-        asked, heading, told = others, say[f"delete_{kind}_title"], [*lines, name, folder]
+        asked, numbers = (held, others), sorted(one[f"{kind}id"] for one in held)
+        lines = [f"{titles.episode_code(one['season'], one['episode'], kodi.spoken())}  {one['title']}" for one in held] if numbers != [ident] else []
+        heading, told = say[f"delete_{kind}_title"], [*lines, name, folder]
         if others:
             heading, told = say["delete_movie"], [say["delete_file"], name, folder, "", say["delete_others"], *names_beside(path, others)]
         if not xbmcgui.Dialog().yesno(heading, "\n".join(told), nolabel=say["cancel"], yeslabel=say[f"delete_{kind}"]):
             return
-    if not file_deletion_allowed() or not xbmcvfs.delete(path) or not all([kodi.call(*menu.remove_call(kind, number)) == "OK" for number in numbers]):
+    if not file_deletion_allowed() or not xbmcvfs.delete(path):
         playlist_notice(title, say["delete_failed"])
         return
+    for number in numbers:  # the file is gone, whatever Kodi answers: it says OK also for an entry that it could not take out
+        kodi.call(*menu.remove_call(kind, number))
     playlist_notice(title, say["deleted"])
     held = stack()
     if page_is_open() and held and (held[-1]["kind"], held[-1]["id"]) == (kind, ident):
@@ -2477,12 +2476,14 @@ NAMES_PAUSE_S, NAMES_VIDEO_PAUSE_S, NAMES_SHOW_PAUSE_S = 0.1, 2, 0.5
 BUILD_NAMES = "NotifyAll(script.lexmedia,music_names)"
 ON_A_RESULT = "ControlGroup(5100).HasFocus"
 # What a shown row asks for: (method, its number, key of the answer, fields of the line).
-DETAILS = {"movies": ("VideoLibrary.GetMovieDetails", "movieid", "moviedetails", ["year", "mpaa", "runtime", "ratings", "plot", "art", "playcount", "resume"]),
-           "shows": ("VideoLibrary.GetTVShowDetails", "tvshowid", "tvshowdetails", ["year", "mpaa", "ratings", "plot", "art", "playcount", "episode", "watchedepisodes"]),
-           "episodes": ("VideoLibrary.GetEpisodeDetails", "episodeid", "episodedetails", ["showtitle", "season", "episode", "plot", "art", "playcount", "resume", "runtime"]),
+DETAILS = {"movies": ("VideoLibrary.GetMovieDetails", "movieid", "moviedetails", ["title", "year","mpaa", "runtime", "ratings", "plot", "art", "playcount", "resume"]),
+           "shows": ("VideoLibrary.GetTVShowDetails", "tvshowid", "tvshowdetails", ["title", "year","mpaa", "ratings", "plot", "art", "playcount", "episode", "watchedepisodes"]),
+           "episodes": ("VideoLibrary.GetEpisodeDetails", "episodeid", "episodedetails", ["title", "showtitle","season", "episode", "plot", "art", "playcount", "resume", "runtime"]),
            "artists": ("AudioLibrary.GetArtistDetails", "artistid", "artistdetails", ["thumbnail"]),
            "albums": ("AudioLibrary.GetAlbumDetails", "albumid", "albumdetails", ["title", "artist", "thumbnail"]),
            "songs": ("AudioLibrary.GetSongDetails", "songid", "songdetails", ["title", "artist", "album", "thumbnail"])}
+SEARCH_KINDS = {"movie": "movies", "tvshow": "shows", "episode": "episodes"}
+TITLES_TOLD, NAMES_AT_ONCE = set(), 100  # SQLite takes a rule of no more than a thousand parts
 # The field of a song that Kodi compares with the text while there is no names file.
 MUSIC = {"artists": "artist", "albums": "album", "songs": "title"}
 
@@ -2503,20 +2504,65 @@ def search_active():
     return search_open() and not search_covered()
 
 
+def title_told(told):
+    """Kodi names the title that has changed, not what of it: a watched mark looks like a new name. A scan names every title, and its end asks for all of them."""
+    title = told.get("item", told)
+    if title.get("type") in SEARCH_KINDS and title.get("id") and not told.get("transaction"):
+        TITLES_TOLD.add((SEARCH_KINDS[title["type"]], title["id"]))
+
+
+def take_told(kind):
+    taken = {(of, number) for of, number in [*TITLES_TOLD] if of == kind}
+    TITLES_TOLD.difference_update(taken)
+    return {number for _, number in taken}
+
+
+def read_told(state, selections):
+    """The titles that Kodi has named since are read again for the index, each with the library it is in now, and no others."""
+    global SEARCH_CACHE
+    for kind in SEARCH_KINDS.values():
+        revision, items = SEARCH_INDEX.get(kind, (None, []))
+        numbers = take_told(kind) if revision == (ITEMS_REVISION, state, selections) else set()
+        if not numbers:
+            continue
+        method, field, key, _ = DETAILS[kind]
+        answers = kodi.call_each(method, [{field: number, "properties": ["title"]} for number in numbers])
+        names = [answer[key]["title"] for answer in answers if key in answer]
+        named = [{"field": "title", "operator": "is", "value": names[start:start + NAMES_AT_ONCE]} for start in range(0, len(names), NAMES_AT_ONCE)]
+        now = {item[field]: item for rule in named for item in holding(kind, state, selections, rule) if item[field] in numbers}
+        fresh = [now.pop(item[field], None) if item[field] in numbers else item for item in items]
+        fresh = [*filter(None, fresh), *now.values()]
+        if fresh == items:
+            continue
+        SEARCH_INDEX[kind] = revision, fresh
+        if kind == "shows" and places_of(fresh) != places_of(items):
+            SEARCH_INDEX.pop("episodes", None)  # they come and go with their show
+        if not xbmc.getCondVisibility(ON_A_RESULT):
+            SEARCH_CACHE = None, b"", {}
+
+
+def places_of(shows):
+    return {(show["tvshowid"], show["lexmedia_library"]) for show in shows}
+
+
+def holding(kind, state, selections, *rules):
+    """What the visible libraries hold of a kind, by the fields to match and group by. rules: as Kodi's filters take them."""
+    if kind == "stations":
+        return kodi.call("PVR.GetChannels", {"properties": ["thumbnail"], "channelgroupid": "allradio"}).get("channels", [])
+    if kind == "episodes":
+        every_show = libraries.any_of(libraries.visible_of("shows", state), state, selections) == {}
+        shows = None if every_show else {item["tvshowid"] for item in indexed("shows", state, selections)}
+        asked = {"properties": ["title", "tvshowid"], **({"filter": category_paths.group("and", rules)} if rules else {})}
+        return library.scoped_episodes(kodi.call, asked, library.cut(kodi.call, state, selections), shows)
+    return library.placed(kodi.call, kind, ["title", "originaltitle", "cast"], state, selections, *rules)
+
+
 def indexed(kind, state, selections):
-    """What the visible libraries hold of a kind, by the fields to match and group by. Asked once while the search is open and neither an item nor a library
-    comes or goes."""
+    """What the visible libraries hold of a kind. Asked once while the search is open and neither an item nor a library comes or goes."""
     revision = ITEMS_REVISION, state, selections
     if SEARCH_INDEX.get(kind, (None, []))[0] != revision:
-        if kind == "stations":
-            found = kodi.call("PVR.GetChannels", {"properties": ["thumbnail"], "channelgroupid": "allradio"}).get("channels", [])
-        elif kind == "episodes":
-            every_show = libraries.any_of(libraries.visible_of("shows", state), state, selections) == {}
-            shows = None if every_show else {item["tvshowid"] for item in indexed("shows", state, selections)}
-            found = library.scoped_episodes(kodi.call, {"properties": ["title", "tvshowid"]}, library.cut(kodi.call, state, selections), shows)
-        else:
-            found = library.placed(kodi.call, kind, ["title", "originaltitle", "cast"], state, selections)
-        SEARCH_INDEX[kind] = revision, found
+        take_told(kind)
+        SEARCH_INDEX[kind] = revision, holding(kind, state, selections)
     return SEARCH_INDEX[kind][1]
 
 
@@ -2767,6 +2813,7 @@ def show_results(raw, reuse=False):
     global SEARCH_CACHE
     query = raw.strip()
     key = search_key(query)
+    read_told(*key[1:3])
     if reuse and SEARCH_CACHE[0] == key:
         _, names, found = SEARCH_CACHE
     else:

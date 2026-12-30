@@ -101,6 +101,57 @@ def test_nothing_is_deleted_when_kodi_does_not_say_what_the_file_holds(area):
     assert not removed(area)
 
 
+@pytest.mark.parametrize("sure", [True, False])
+@pytest.mark.parametrize("before, after, named", [
+    (TWO[:1], TWO, ["First", "Second"]),
+    (TWO, TWO[:1], []),
+    (TWO[:1], TWO[1:], ["Second"])], ids=["one more", "one less", "another one"])
+def test_the_question_comes_again_when_the_file_holds_other_episodes_by_then(area, before, after, named, sure):
+    """Another client may write to the library while the question is open."""
+    held = [*before]
+    library(area, held)
+
+    def answer(*_, **buttons):
+        held[:] = after
+        return sure or area.xbmcgui.Dialog().yesno.call_count == 1
+    area.xbmcgui.Dialog().yesno.side_effect = answer
+    area.delete_item("episode", 1, TWO[0], area.menu.texts("en"))
+    assert len(questions(area)) == 2
+    assert [name for name in ("First", "Second") if name in questions(area)[1][1]] == named
+    assert area.xbmcvfs.delete.call_count == sure
+    assert removed(area) == ([one["episodeid"] for one in after] if sure else [])
+
+
+@pytest.mark.parametrize("answer", [{}, "OK"], ids=["refused", "said to be done"])
+@pytest.mark.parametrize("kind, ident, item", [("episode", 1, TWO[0]), ("movie", 12, {"file": "/films/Dusk.mkv", "title": "Dusk"})])
+def test_a_file_that_is_gone_is_told_and_the_screen_read_again_whatever_the_library_does(area, monkeypatch, kind, ident, item, answer):
+    """Kodi says OK also for an entry that it could not take out, and an error only when it cannot open its library."""
+    library(area, TWO)
+    usual = area.kodi.call.side_effect
+    area.kodi.call.side_effect = lambda method, params: answer if method.startswith("VideoLibrary.Remove") else files(item["file"]) if method == "Files.GetDirectory" else usual(method, params)
+    told = []
+    monkeypatch.setattr(area, "changed", lambda titles=False: told.append(titles))
+    area.delete_item(kind, ident, item, area.menu.texts("en"))
+    area.xbmcvfs.delete.assert_called_once_with(item["file"])
+    assert removed(area) == ([1, 2] if kind == "episode" else [])
+    area.playlist_notice.assert_called_once_with(item["title"], "File deleted")
+    assert told == [True]
+    area.xbmc.executebuiltin.assert_called_once_with("Container.Refresh")
+
+
+def test_the_page_of_a_deleted_file_closes_though_its_entry_stays(area, monkeypatch):
+    library(area, TWO)
+    usual = area.kodi.call.side_effect
+    area.kodi.call.side_effect = lambda method, params: {} if method == "VideoLibrary.RemoveEpisode" else usual(method, params)
+    closed = []
+    monkeypatch.setattr(area, "back", lambda: closed.append(True))
+    monkeypatch.setattr(area, "stack", lambda: [{"kind": "episode", "id": 1}])
+    monkeypatch.setattr(area, "page_is_open", lambda: True)
+    area.delete_item("episode", 1, TWO[0], area.menu.texts("en"))
+    assert closed == [True]
+    area.area_home.refresh.assert_called_once_with("list")
+
+
 FILM, OTHER_CUT = "/films/Dusk/Dusk.mkv", "/films/Dusk/Dusk directors cut.mkv"
 
 
