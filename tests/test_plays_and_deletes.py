@@ -394,6 +394,10 @@ def test_a_relative_line_is_shown_whole_and_kept_as_it_stands(area, monkeypatch,
     path = props["pl.file"]
     entries = area.playlist_entries(path)
     assert entries == [line] and area.playlist_matches_rows(path, entries)
+    props["pl.0.file"] = area.PLAYLIST_FOLDER + "media/Dusk.mkv"  # as Kodi gives it in a playlist of two entries or more
+    assert area.playlist_matches_rows(path, entries)
+    props["pl.0.file"] = area.PLAYLIST_FOLDER + "media/Dawn.mkv"
+    assert not area.playlist_matches_rows(path, entries)
     area.xbmcvfs.File = lambda name, mode: contextlib.closing(SimpleNamespace(write=lambda data: Path(name).write_bytes(data), close=lambda: None))
     assert area.playlist_store(path, [*entries, "/media/b.mkv"], entries)
     assert target.read_text() == f"#EXTM3U\n{line}\n/media/b.mkv\n"

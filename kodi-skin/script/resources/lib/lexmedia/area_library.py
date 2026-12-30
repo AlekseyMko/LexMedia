@@ -2267,6 +2267,8 @@ def playlist_matches_rows(path, entries):
         raw = entry.rsplit("\n", 1)[-1]
         if raw == shown:
             continue
+        if shown.startswith("special://"):  # what Kodi makes of a relative line
+            shown = xbmcvfs.translatePath(shown)
         if not shown or "://" in raw or "://" in shown:
             return False
         expected = os.path.normcase(os.path.normpath(playlists.whole(str(target.parent), raw)))
