@@ -32,7 +32,8 @@ def directory(address, handle, query):
 
 def end(handle, items, **how):
     """After Back Kodi takes no more rows. Told of the end nevertheless, Kodi 21 stops the script at the moment when that ends by itself, with a Python that is gone by
-    then (CPythonInvoker::stop), and crashes. It waits for a script that says nothing, and has nothing left to stop when that is over."""
+    then (CPythonInvoker::stop), and crashes. It waits for a script that says nothing, and has nothing left to stop when that is over. Only an exit ends the thread of a
+    script whose Python Kodi keeps for the next list; after a return Kodi would wait 30 seconds and stop it then. A Back between the two calls below can still meet the crash."""
     if not xbmcplugin.addDirectoryItems(handle, items, len(items)):
         sys.exit()
     xbmcplugin.endOfDirectory(handle, **how)

@@ -1,1 +1,1 @@
-- Back while a list of LexMedia was still being read, such as that of Music, could crash Kodi 21. It does not any more.
+- Back while a list of LexMedia was still being read, such as that of Music, could crash Kodi 21. LexMedia now ends its part so that Kodi has nothing left to stop.
