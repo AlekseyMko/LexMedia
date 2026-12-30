@@ -17,7 +17,7 @@ FILMS, TURN = ("plugin://script.lexmedia/folders", "?library=movies"), ("plugin:
 @pytest.fixture
 def lists(monkeypatch, tmp_path):
     """`asks(list)` is Kodi that wants a list: what it is given. `locked`: Kodi holds the lock of its interface, and whoever needs it does not come back in time."""
-    state = SimpleNamespace(told=[], made=0, locked=False, asked=[], scans=False, meanwhile=lambda: None, turned=False)
+    state = SimpleNamespace(told=[], made=0, locked=False, asked=[], scans=False, meanwhile=lambda: None, turned=False, given_up=False)
 
     def page(options):
         assert not state.locked, "the interface was asked"
@@ -48,7 +48,7 @@ def lists(monkeypatch, tmp_path):
     window = Home()
     monkeypatch.setitem(sys.modules, "xbmcgui", SimpleNamespace(Window=lambda _: window))
     monkeypatch.setitem(sys.modules, "xbmcvfs", SimpleNamespace(translatePath=lambda path: str(tmp_path)))
-    note = lambda what: lambda handle, *said, **how: state.told.append((what, *said, *how.items()))
+    note = lambda what: lambda handle, *said, **how: state.told.append((what, *said, *how.items())) or not state.given_up
     monkeypatch.setitem(sys.modules, "xbmcplugin", SimpleNamespace(setPluginCategory=note("name"), addDirectoryItems=note("rows"), endOfDirectory=note("end")))
     main = importlib.import_module(f"{package.__name__}.main")
     state.same_list = main.same_list
@@ -116,7 +116,7 @@ def test_a_list_asked_for_after_the_end_is_not_read_at_all(lists):
     """Kodi may not have heard of the end yet. Nobody would get the rows, and reading them takes a TV box seconds, while the load that counts waits for the same database."""
     lists.same_list.scan_begun()
     assert lists.asks(ALBUMS) == [] and not lists.made and lists.asked == [ANEW]
-    assert lists.asks(TURN) == [] and lists.told == [("end", ("succeeded", False))] and lists.turned, "but the press on Load more counts"
+    assert lists.asks(TURN) == [] and lists.told == [("rows", [], 0), ("end", ("succeeded", False))] and lists.turned, "but the press on Load more counts"
 
 
 def test_a_list_that_was_not_read_always_asks(lists):
@@ -159,7 +159,7 @@ def test_a_list_turned_to_another_page_is_a_new_one(lists):
     lists.asks(TRACKS)
     lists.same_list.scan_begun()
     lists.scans = True
-    assert lists.asks(TURN) == [] and lists.told == [("end", ("succeeded", False))]
+    assert lists.asks(TURN) == [] and lists.told == [("rows", [], 0), ("end", ("succeeded", False))]
     assert lists.asks(TRACKS) == ["row 2"]
 
 
@@ -170,6 +170,23 @@ def test_the_end_of_a_scan_can_be_told_twice(lists):
     lists.same_list.scan_forgotten()
     lists.asks(ALBUMS)
     assert lists.asks(ALBUMS) == ["row 2"]
+
+
+@pytest.mark.parametrize("wanted", [ALBUMS, FILMS, TURN])
+def test_a_list_that_kodi_has_given_up_ends_the_script_and_says_no_end(lists, wanted):
+    """Back during the load. Kodi would stop a script that says the end of its list while it is ending, and crash over it, see main.end."""
+    lists.given_up = True
+    with pytest.raises(SystemExit):
+        lists.asks(wanted)
+    assert [said[0] for said in lists.told if said[0] != "name"] == ["rows"] and not lists.asked
+
+
+def test_a_list_given_up_at_the_end_of_a_scan_still_has_the_open_one_loaded_anew(lists):
+    lists.same_list.scan_begun()
+    lists.given_up = True
+    with pytest.raises(SystemExit):
+        lists.asks(ALBUMS)
+    assert lists.asked == [ANEW]
 
 
 def test_the_service_says_when_a_scan_runs(home, monkeypatch):  # noqa: F811
