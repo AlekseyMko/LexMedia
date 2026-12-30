@@ -1339,9 +1339,10 @@ def play_tree_song(row):
     path, folder = row["path"], row["within"]["path"]
     with TREE_LOCK:
         songs = [(place, entry["file"]) for place, entry in enumerate(TREE_STATE["children"].get(folder, [])) if entry["filetype"] != "directory"]
-    at = min((at for at, (_, file) in enumerate(songs) if file == path), key=lambda at: abs(songs[at][0] - row["place"]), default=None)
-    if at is None:
+    same = [index for index, (_, file) in enumerate(songs) if file == path]
+    if not same:
         return
+    at = min(same, key=lambda one: abs(songs[one][0] - row["place"]))
     parts = numbered_songs([file for _, file in songs])
     files, numbers = zip(*itertools.chain(*parts))
     queue_up(list(files), first=sum(map(len, parts[:at])), source=row["within"]["name"], folder=folder if path.startswith(folder) else "", song_ids=list(numbers))
@@ -2533,6 +2534,10 @@ def scan_begun():
     SCAN_ASKED.clear()
     SCAN_RUNS.set()
     same_list.scan_begun()
+
+
+def clean_begun():
+    SCAN_RUNS.set()
 
 
 def scan_ended():

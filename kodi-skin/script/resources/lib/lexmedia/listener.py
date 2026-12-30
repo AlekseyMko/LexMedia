@@ -64,13 +64,14 @@ class Listener(xbmc.Monitor):
 
     def onCleanStarted(self, library):
         if library == "music":
-            area_music.SCAN_RUNS.set()
+            area_music.clean_begun()
 
     def onCleanFinished(self, library):
         if library == "music":
-            area_music.scan_ended()
             if kodi.home().getProperty(area_music.NEXT_SCAN):  # Kodi scans nothing during a clean, so the next chosen folder has waited
                 self.onScanFinished(library)
+            else:
+                area_music.scan_ended()
         if library == "video":
             area_library.invalidate_trees()
             if not video_scan.KODI["busy"]:  # else it belongs to a scan, whose end comes next

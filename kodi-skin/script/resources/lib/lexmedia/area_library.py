@@ -1325,10 +1325,11 @@ def describe_movie(page, say, faces, put):
     if not item:
         return
     describe_title(item, say, faces, put)
-    seen = seen_rules("movies")
-    if item.get("setid", 0) > 0 and item.get("set") and seen is not None:
-        put("p.set", library.address("movies", [*library.set_rest(item["set"], item["title"]), *seen]))
-        put("p.set.name", item["set"])
+    if item.get("setid", 0) > 0 and item.get("set"):
+        seen = seen_rules("movies")
+        if seen is not None:
+            put("p.set", library.address("movies", [*library.set_rest(item["set"], item["title"]), *seen]))
+            put("p.set.name", item["set"])
     describe_streams(item.get("streamdetails", {}), say, put)
     put("p.file", item["file"])
     put("p.trailer", item.get("trailer"))
@@ -2555,7 +2556,6 @@ def take_told(kind):
 
 def read_told(state, selections):
     """The titles that Kodi has named since are read again for the index, each with the library it is in now, and no others."""
-    global SEARCH_CACHE
     for kind in SEARCH_KINDS.values():
         revision, items = SEARCH_INDEX.get(kind, (None, []))
         numbers = take_told(kind) if revision == (ITEMS_REVISION, state, selections) else set()
@@ -2576,10 +2576,7 @@ def read_told(state, selections):
         SEARCH_INDEX[kind] = revision, fresh
         if kind == "shows" and places_of(fresh) != places_of(items):
             SEARCH_INDEX.pop("episodes", None)  # they come and go with their show
-        if xbmc.getCondVisibility(ON_A_RESULT):
-            put("q.renamed", "1")  # the rows stay until the field or a chip has the focus
-        else:
-            SEARCH_CACHE = None, b"", {}
+        put("q.renamed", "1")  # while a result has the focus the rows stay, until the field or a chip has it
 
 
 def places_of(shows):

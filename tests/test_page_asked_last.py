@@ -189,3 +189,13 @@ def test_a_mark_set_while_back_is_on_its_way_takes_no_second_step(pages, monkeyp
     pages.control = "803"
     pages.module.changed()
     assert pages.focused()[1:] == ["SetFocus(803)"], "from the page itself it stays where it is"
+
+
+@pytest.mark.parametrize("set_id, asked", [(0, []), (3, ["movies"])])
+def test_only_a_film_of_a_collection_asks_who_may_stand_beside_it(pages, monkeypatch, set_id, asked):
+    seen = []
+    monkeypatch.setattr(pages.module, "seen_rules", lambda kind: seen.append(kind))
+    film = {**FILM, "setid": set_id, "set": "Harbors" if set_id else ""}
+    monkeypatch.setattr(pages.module.kodi, "ask", lambda method, params: ({"moviedetails": film}, ""))
+    pages.module.open_page("movie", 1)
+    assert pages.area.props["p.file"] == FILM["file"] and seen == asked

@@ -614,6 +614,17 @@ def test_a_new_name_reaches_the_results_on_screen(area, monkeypatch, on_a_result
     assert area.props["r.0.name"] == ("Paper Cities" if on_a_result else "Cat cartoon")
 
 
+def test_new_names_of_several_kinds_ask_once_where_the_focus_is(area, monkeypatch):
+    found_now(area, "cat")
+    asked = []
+    monkeypatch.setattr(area.module.xbmc, "getCondVisibility", lambda condition: asked.append(condition) or condition == "Window.IsActive(1107)")
+    for kind, held in (("movie", "Movie"), ("tvshow", "TVShow")):
+        area.library.video[held][0]["title"] += " anew"
+        tells(area, kind, number=area.library.video[held][0][f"{kind}id"])
+    assert area.module.show_results("cat")
+    assert asked.count(area.module.ON_A_RESULT) == 1
+
+
 def test_the_old_rows_are_searched_anew_when_the_focus_leaves_them(area, monkeypatch):
     """The field and the chips set q.stale then, see the test of the skin below."""
     on_a_result = [True]
