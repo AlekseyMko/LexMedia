@@ -17,8 +17,9 @@ LexMedia contributors, based on the original LexMedia interface catalogs.
 Labels of own libraries, 2026-12-29, by LexMedia contributors, based on
 the original LexMedia interface catalogs.
 
-Name of the side menu look that opens sections at once, 2026-12-30, by
-LexMedia contributors, based on the original LexMedia interface catalogs.
+Name of the side menu look that opens sections at once, and the question
+before a library with chosen folders is deleted, 2026-12-30, by LexMedia
+contributors, based on the original LexMedia interface catalogs.
 
 Help texts of the settings, 2026-12-23, by LexMedia contributors, based
 on the original LexMedia interface catalogs.
