@@ -3,10 +3,13 @@ comes begins in its menu."""
 import importlib
 import sys
 import threading
+import xml.etree.ElementTree as ET
+from random import Random
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
+from kodi_walk import decided
 from test_kodi_skin_next_episode import window
 from test_side_menu import CIRCLE, Menu, drawn, full, name_of, with_the_menu
 
@@ -161,6 +164,7 @@ def test_the_other_looks_know_nothing_of_it(skin_built, look):
     music = first_focus(walk(skin_built, "MyMusicNav.xml", "music", look=look))
     page = music.at
     assert page and not page.startswith("90")
+    assert not any(music.can_focus(one) for one in music.numbered["9011"] if one.get("type") == "button")
     act(music, "onunload")
     assert music.at == page and "lm.music.focus" not in music.properties
     for file in with_the_menu(skin_built):
@@ -411,3 +415,14 @@ def test_a_folder_of_music_that_kodi_brings_back_by_itself_is_not_opened_once_mo
     monkeypatch.setattr(pages.music, "wait_for", lambda ready, *_: asked.append(ready) or True)
     pages.music.restore("music")
     assert pages.done == ['ActivateWindow(Music,"plugin://script.lexmedia/albums",return)'] and len(asked) == 1
+
+
+@pytest.mark.parametrize("timer, gives", [("lm_page", 3), ("lm_albums", 3), ("lm_tv_view", 1)])
+def test_no_timer_takes_the_focus_out_of_the_menu(skin_built, timer, gives):
+    """Whatever else holds."""
+    random, ways = Random(8), [one.get("condition") for one in ET.parse(skin_built / "xml/Timers.xml").findall(f"timer[name='{timer}']/onstart") if one.text.startswith("SetFocus")]
+    assert len(ways) == gives
+    for menu, given in (("open", 0), ("", gives)):
+        kodi = walk(skin_built, lm_menu=menu)
+        found = {way for way in ways for _ in range(400) if decided(way, lambda fact: kodi.fact(fact) if any(name in fact for name in ("menu_look", "Property(lm.menu)", "Property(lm.menu.left)")) else random.random() < .5)}
+        assert len(found) == given
