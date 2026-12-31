@@ -410,3 +410,19 @@ def test_a_queue_that_empties_under_the_cross_leaves_the_focus_to_play(menu, mon
         monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda condition: condition == "PVR.IsPlayingRadio | !String.IsEmpty(Window(home).Property(lm.last))" or beside and condition == "Skin.HasSetting(queue_beside)")
         area.queue_remove("813")
         assert kodi["done"] == [control]
+
+
+HEARD = "Integer.IsLess(ListItem.CurrentItem,Playlist.Position(music))"
+
+
+def test_heard_songs_are_muted_by_what_kodi_asks_of_each_row(screen):
+    """Kodi 21.3 asks for the colour of a text in a list without its row, so a colour would mute all rows or none."""
+    rows = control(screen("playing").root, LIST)
+    for look, facts, muted in (("itemlayout", (), False), ("itemlayout", (HEARD,), True), ("focusedlayout", (HEARD,), True), ("focusedlayout", (HEARD, "Control.HasFocus(50)"), False)):
+        walk = screen("playing", *facts)
+        walk.at = LIST if len(facts) == 2 else ""
+        parts = [one for one in rows.find(look) if one.get("type") == "label" or one.findtext("texture") == "$VAR[LM_RowCover]"]
+        assert len(parts) == 7 and {one.findtext("textcolor") for one in parts if look == "itemlayout"} <= {None, "$VAR[LM_Profile_text]", "$VAR[LM_QueueSoft]"}
+        for part in parts:
+            (fade,) = part.findall("animation")
+            assert fade.get("effect") == "fade" and fade.get("time") == "0" and walk.holds(fade.get("condition")) == muted, (look, facts)

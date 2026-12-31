@@ -1089,8 +1089,9 @@
 			<preloaditems>3</preloaditems>
 			<repeat look,focus="('item','false'),('focused','Control.HasFocus(50)')">
 			<[[look]]layout width="{{rows.spot.wide}}" height="{{66}}">
-				<set name="ink" value="'$VAR[LM_SongInk_50]' if look == 'focused' else '$VAR[LM_QueueInk]'"/>
+				<set name="ink" value="'$VAR[LM_SongInk_50]' if look == 'focused' else '$VAR[LM_QueueInk]' if rows.opens else 'lm_text'"/>
 				<set name="soft" value="'$VAR[LM_RowSoft_50]' if look == 'focused' else '$VAR[LM_QueueSoft]'"/>
+				<set name="heard" value="() if rows.opens else ('Integer.IsLess(ListItem.CurrentItem,Playlist.Position(music))' + ('' if look == 'item' else ' + !Control.HasFocus(50)'),)"/>
 				<repeat box,texts,when="rows.widths">
 				<repeat b="(1,) if rows.boxed else ()">
 				<control type="image">
@@ -1113,6 +1114,9 @@
 					<height>{{44}}</height>
 					<aspectratio scalediffuse="false">scale</aspectratio>
 					<texture background="true" diffuse="lexmedia/xml/mask_mini.png">$VAR[LM_RowCover]</texture>
+					<repeat h="heard">
+					<animation effect="fade" start="50" end="50" time="0" condition="[[h]]">Conditional</animation>
+					</repeat>
 				</control>
 				<control type="group">
 					<left>{{12}}</left>
@@ -1145,6 +1149,9 @@
 					<selectedcolor>[[ink]]</selectedcolor>
 					<label>$VAR[LM_RowTitle]</label>
 					<visible>[[not_here]][ListItem.IsPlaying | $EXP[lm_row_waits]][[' + ' + when if when else '']]</visible>
+					<repeat h="heard">
+					<animation effect="fade" start="50" end="50" time="0" condition="[[h]]">Conditional</animation>
+					</repeat>
 				</control>
 				</repeat>
 				<control type="label">
@@ -1159,6 +1166,9 @@
 					<label>$VAR[LM_RowArtist]</label>
 					<repeat w="(when,) if when else ()">
 					<visible>[[w]]</visible>
+					</repeat>
+					<repeat h="heard">
+					<animation effect="fade" start="50" end="50" time="0" condition="[[h]]">Conditional</animation>
 					</repeat>
 				</control>
 				</repeat>
