@@ -207,18 +207,48 @@ def test_pictures_are_shown_while_others_are_still_read_and_albums_are_baked_onc
     assert all(map(oven.exists, ("movie-1", "movie-2", "albums/7", "albums/8")))
 
 
-def test_the_first_cards_of_the_rows_are_baked_first(oven, monkeypatch):
+def test_only_what_the_rows_show_is_baked_from_the_top(oven, monkeypatch):
     oven.films, oven.own = list(range(1, 101)), [3, 5]
     libraries_are(monkeypatch, oven.area, state=oven.area.libraries.add("movies", "tags", ["Kids"], oven.area.libraries.sound({})))
     monkeypatch.setattr(oven.area.xbmc, "getInfoLabel", lambda asked: {"Skin.String(home_place_1)": "own1", "Skin.String(home_place_2)": "movies"}.get(asked, ""))
     oven.home.flags.clear()
-    monkeypatch.setattr(oven.area.continue_watching, "collect", lambda *_: [{"dbtype": "movie", "dbid": number, "art": {}} for number in (50, 40)])
+    monkeypatch.setattr(oven.area.continue_watching, "collect", lambda *_: [{"dbtype": "movie", "dbid": number, "art": {"fanart": f"film{number}"}} for number in (50, 40)])
     monkeypatch.setattr(oven.area.continue_watching, "row", dict)
     oven.area.refresh()
     limit = oven.area.continue_watching.LIMIT
-    first = [50, 40, 5, 3, *range(100, 100 - limit, -1)]
-    assert oven.read[:len(first)] == [f"film{number}" for number in first]
-    assert len(oven.read) == len(set(oven.read)) == 100
+    assert oven.read == [f"film{number}" for number in (50, 40, 5, 3, *range(100, 100 - limit, -1))]
+    oven.home.flags.add("Skin.HasSetting(home_per_library)")
+    oven.area.refresh()
+    assert not oven.exists("movie-50") and oven.exists("movie-5"), "the row Continue watching is not on this Home"
+
+
+@pytest.mark.parametrize("what", ["list", "marks"])
+def test_a_title_that_comes_into_a_row_gets_its_picture(oven, what):
+    """A mark, a film deleted or a changed section: the rows take titles that were in none. The caller does not wait for their pictures."""
+    asked = []
+    oven.area.xbmc.executebuiltin = asked.append
+    oven.area.refresh(what)
+    assert not asked, "Home is not on the screen and asks for itself as it opens"
+    oven.home.flags.add("Window.IsActive(home)")
+    oven.area.refresh(what)
+    assert asked == ["NotifyAll(script.lexmedia,home_pictures)"] and not oven.read
+    oven.films = [1]
+    oven.area.COMMANDS["home_pictures"]()
+    assert oven.exists("movie-1")
+
+
+def test_a_change_while_pictures_are_baked_is_not_lost(oven):
+    oven.films, oven.slow = [1], {"film1"}
+    first = threading.Thread(target=oven.area.bake_videos)
+    first.start()
+    assert soon(lambda: "film1" in oven.read)
+    oven.films = [1, 2]
+    second = threading.Thread(target=oven.area.bake_videos)
+    second.start()
+    oven.go.set()
+    first.join(5)
+    second.join(5)
+    assert oven.exists("movie-1") and oven.exists("movie-2") and oven.read == ["film1", "film2"]
 
 
 @pytest.mark.parametrize("stored, first", [
@@ -227,18 +257,18 @@ def test_the_first_cards_of_the_rows_are_baked_first(oven, monkeypatch):
     ({"home_place_1": "none", "home_place_2": "podcasts"}, ["show"]), ({"home_place_1": "own1", "home_place_2": "none"}, [4, "show"]), ({"home_place_1": "movies_own2", "home_place_2": "none"}, [5, 3, 2, "show"])])
 def test_the_pictures_of_the_rows_come_in_the_order_of_the_places(home, monkeypatch, stored, first):  # noqa: F811
     """A row begins with its newest titles, and own2 is hidden."""
-    films = [{"movieid": 1, "tag": ["Late"]}, {"movieid": 2, "tag": []}, {"movieid": 3, "tag": ["Fun"]}, {"movieid": 4, "tag": ["Kids"]}, {"movieid": 5, "tag": []}]
+    films = [{"movieid": number, "tag": tag, "art": {"fanart": f"film{number}"}} for number, tag in enumerate((["Late"], [], ["Fun"], ["Kids"], []), 1)]
     area, libraries = home.area, home.area.libraries
     state = libraries.add("movies", "tags", ["Late"], libraries.add("movies", "tags", ["Kids"], libraries.sound({})))
     libraries_are(monkeypatch, area, state=libraries.set_hidden("own2", state, True))
     monkeypatch.setattr(area.xbmc, "getInfoLabel", lambda asked: stored.get(asked[len("Skin.String("):-1], ""))
-    monkeypatch.setattr(area, "row_fields", lambda *_: [])
+    monkeypatch.setattr(area.continue_watching, "collect", lambda *_: [])
 
     def call(method, asked):
         assert asked["sort"] == {"method": "dateadded", "order": "descending"} and asked["limits"]["end"] == area.continue_watching.LIMIT
-        return FakeKodi(films[::-1], [{"tvshowid": "show"}]).call(method, {"filter": asked.get("filter"), "properties": []})
+        return FakeKodi(films[::-1], [{"tvshowid": "show", "art": {"fanart": "filmshow"}}]).call(method, {"filter": asked.get("filter"), "properties": asked["properties"]})
     monkeypatch.setattr(area.kodi, "call", call)
-    assert area.first_videos() == [f"{'tvshow' if one == 'show' else 'movie'}-{one}" for one in first]
+    assert area.videos_of_rows() == [(f"{'tvshow' if one == 'show' else 'movie'}-{one}", f"film{one}") for one in first]
 
 
 def test_an_unreadable_picture_of_an_artist_gives_the_cover_and_is_not_read_again(oven):

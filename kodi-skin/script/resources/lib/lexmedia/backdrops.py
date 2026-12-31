@@ -6,7 +6,6 @@ A dark picture has only a few levels left on the screen, so its colours carry a 
 import io
 import json
 
-from . import continue_watching
 from .profile_files import replace_contents
 
 CELLS = 48
@@ -62,20 +61,8 @@ def render(data, fades, grain):
     return out.getvalue()
 
 
-def wanted(call, state, folders):
-    """(name, picture address) of everything the home rows can focus. state and folders: as in `libraries`."""
-    for kind, method in (("movie", "GetMovies"), ("tvshow", "GetTVShows")):
-        for item in call(f"VideoLibrary.{method}", {"properties": ["art"]}).get(f"{kind}s", []):
-            if picture := item["art"].get("fanart"):
-                yield f"{kind}-{item[kind + 'id']}", picture
-    for item in continue_watching.collect(call, state, folders):
-        picture = item["art"].get("fanart") or item["art"].get("tvshow.fanart")
-        if item["dbtype"] == "episode" and picture:
-            yield f"episode-{item['dbid']}", picture
-
-
 def of_albums(call_each, albums, unreadable):
-    """The same for the albums of the row on home, with the cover after the fanart. Kodi gives the fanart of an album, else that of its artist."""
+    """(number, addresses) of the albums of the row on home, with the cover after the fanart. Kodi gives the fanart of an album, else that of its artist."""
     asked = [{"albumid": int(album["dbid"]), "properties": ["fanart"]} for album in albums]
     for album, answer in zip(albums, call_each("AudioLibrary.GetAlbumDetails", asked)):
         given = [picture for picture in dict.fromkeys((answer.get("albumdetails", {}).get("fanart"), album["thumb"])) if picture]
@@ -98,9 +85,9 @@ def unused(pictures, existing):
     return existing - names if names else set()
 
 
-def bake(pictures, folder, read, stopped, first=tuple):
+def bake(pictures, folder, read, stopped):
     """(how many were made, how many addresses could not be read, those of them another picture was made instead of).
-    A picture is (name, address, addresses to take instead of an unreadable one). `first` gives the names to begin with."""
+    A picture is (name, address, addresses to take instead of an unreadable one)."""
     index_file = folder / "index.json"
 
     def keep():
@@ -125,8 +112,6 @@ def bake(pictures, folder, read, stopped, first=tuple):
         from PIL import Image
     except ImportError:
         return 0, len(work), []
-    places = {name: place for place, name in enumerate(first())}
-    work.sort(key=lambda row: places.get(row[0], len(places)))
     (fades, grain), done, failed, replaced = mask(Image), 0, 0, []
     for name, *choices in work:
         for at, picture in enumerate(choices):

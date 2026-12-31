@@ -312,7 +312,7 @@ def test_stale_playlist_selection_reloads_without_editing(area, monkeypatch, tmp
 
 
 def test_missing_pillow_does_not_break_backdrop_bake(tmp_path, monkeypatch):
-    from lexmedia import backdrops, libraries
+    from lexmedia import backdrops
     original_import = builtins.__import__
 
     def no_pillow(name, *args, **kwargs):
@@ -320,13 +320,8 @@ def test_missing_pillow_does_not_break_backdrop_bake(tmp_path, monkeypatch):
             raise ModuleNotFoundError("Synthetic missing Pillow")
         return original_import(name, *args, **kwargs)
 
-    def query(method, params):
-        if method == "VideoLibrary.GetMovies" and params == {"properties": ["art"]}:
-            return {"movies": [{"movieid": 1, "art": {"fanart": "image://synthetic/"}}]}
-        return {}
-
     monkeypatch.setattr(builtins, "__import__", no_pillow)
     read = Mock()
-    assert backdrops.bake(backdrops.wanted(query, libraries.sound({}), {}), tmp_path, read, lambda: False) == (0, 1, [])
+    assert backdrops.bake([("movie-1", "image://synthetic/")], tmp_path, read, lambda: False) == (0, 1, [])
     read.assert_not_called()
     assert not list(tmp_path.glob("*.png"))
