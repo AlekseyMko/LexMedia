@@ -58,6 +58,11 @@ def test_ink_that_no_theme_changes_stands_only_on_a_ground_that_no_theme_changes
     assert fixed - {*SAME_GROUND, *ESTUARYS_OWN} == set()
 
 
+def test_the_colours_of_a_row_over_a_video_stay_over_a_video(windows):
+    users = {stem for stem, root in windows.items() for node in root.iter() for text in (node.text or "", *node.attrib.values()) if re.search(r"\$VAR\[LM_Row(Fill|Ink|Muted)\]", text)}
+    assert users and {SAME_GROUND.get(stem) for stem in users} == {"over a video"}, users
+
+
 def test_the_name_of_a_season_takes_its_ink_from_the_theme(windows):
     buttons = [button for root in windows.values() for button in root.iter("control") if button.get("type") == "button" and (button.findtext("label") or "").startswith("$VAR[LM_Season_")]
     assert buttons

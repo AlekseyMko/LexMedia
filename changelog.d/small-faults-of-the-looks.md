@@ -1,0 +1,4 @@
+- In the light themes the facts, the plot and the library of the chosen search result, and the values in the menu of the clock, are readable again. They were black on black.
+- The queue of Now playing mutes the songs that were heard, and only those. It used to mute every song or none.
+- The icon of the side menu that has the focus no longer vanishes while a menu lies above, as with Power.
+- Back to Music from a section that was opened from its side menu always leads to the page. The focus stayed in the side menu now and then after Radio, and every time after Settings.

@@ -472,7 +472,7 @@
 					<param name="click">[[click]]</param>
 					<param name="then">[[then]]</param>
 					<param name="asks">[[asks]]</param>
-					<repeat c,ink,muted="('!','lm_text','lm_textMuted'),('','$VAR[LM_FocusInk]','$VAR[LM_RowMuted]')">
+					<repeat c,ink,muted="('!','lm_text','lm_textMuted'),('','$VAR[LM_FocusInk]','$VAR[LM_SetMuted]')">
 					<repeat o="(on,) if on else ()">
 					[[piece("switch_image", x=432 - 12 - SWITCH[0], y=24 - SWITCH[1] / 2, on=o, ink=ink, seen=f" + {c}Control.HasFocus({id})")]]
 					</repeat>

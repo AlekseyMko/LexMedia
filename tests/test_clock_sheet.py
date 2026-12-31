@@ -154,8 +154,8 @@ def test_kodis_choice_of_an_add_on_leads_to_more_of_them(skin_built):
 
 def test_a_value_is_drawn_once_in_the_ink_of_its_row(sheet):
     walk = sheet()
-    for number, ink in ((HOURS, "$VAR[LM_Profile_textMuted]"), (HOURS, "$VAR[LM_RowMuted]")):
-        walk.at = number if ink == "$VAR[LM_RowMuted]" else CLOCK
+    for number, ink in ((HOURS, "$VAR[LM_Profile_textMuted]"), (HOURS, "$VAR[LM_SetMuted]")):
+        walk.at = number if ink == "$VAR[LM_SetMuted]" else CLOCK
         drawn = [one for one in walk.parents[walk.one(number)].findall("control") if one.get("type") == "label" and walk.shown(one)]
         assert [one.findtext("textcolor") for one in drawn] == [ink]
 

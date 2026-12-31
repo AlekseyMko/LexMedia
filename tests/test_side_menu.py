@@ -63,6 +63,15 @@ class Menu(Walk):
         return self.done
 
 
+def inks(menu, number, dialog=False):
+    """The colours of the icon of an entry and of its name. dialog: one lies above, and Kodi asks that, not the window of the menu, for a focus that a colour names."""
+    drawn = [one for one in menu.parents[menu.one(number)].iter("control") if menu.shown(one)]
+    colours = [colour for one in drawn for colour in (one.findtext("textcolor"), *(texture.get("colordiffuse") for texture in one.findall("texture") if not re.search("circle|pill", texture.text))) if colour]
+    at, menu.at = menu.at, "" if dialog else menu.at
+    said, menu.at = {menu.value(colour) for colour in colours}, at
+    return said
+
+
 def name_of(entry, state):
     return libraries.name_of(entry, state) if entry in state["own"] else f"$LOCALIZE[{TEXTS[entry]}]"
 
@@ -75,8 +84,9 @@ def test_the_menu_shows_what_the_helper_printed_with_home_on_top_and_settings_at
     assert [*rows] == ["home", *(["playing"] if plays else []), *libraries.menu(state), "settings"]
     for entry in libraries.menu(state):
         row = menu.one(int(rows[entry]) + 100)
-        assert menu.value(row.find("control[@type='label']").findtext("label")) == name_of(entry, state)
-        assert menu.value(row.findall("control[@type='image']")[-1].findtext("texture")) == f"lexmedia/icons/{libraries.shown([entry], state)[0][2]}.png"
+        assert menu.value(row.find(".//control[@type='label']").findtext("label")) == name_of(entry, state)
+        pictures = [menu.value(one.findtext("texture")) for one in row.iter("control") if one.get("type") == "image" and menu.shown(one)]
+        assert [one for one in pictures if "/icons/" in one] == [f"lexmedia/icons/{libraries.shown([entry], state)[0][2]}.png"]
 
 
 @EVERY
@@ -130,7 +140,7 @@ SECTIONS = [("1140", "", "", "movies"), ("1140", "movies", "", "movies"), ("1140
 def test_one_entry_is_the_section_on_the_screen(skin_built, window, library, origin, section):
     menu = Menu(skin_built, full(), window=window, library=library, lm_from=origin)
     assert [entry for entry, number in menu.rows().items() if menu.holds(menu.one(int(number) + 200).findtext("visible"))] == [section]
-    assert menu.variable(f"LM_MenuColour_{menu.rows()[section]}") == "lm_text"
+    assert inks(menu, menu.rows()[section]) == {"lm_text"}
     assert menu.entry(menu.variable("LM_MenuWayIn")) == section
     held = {"movies", "own4", "music", "radio"}
     for left_out, due in (((), section), ((*libraries.KINDS, *libraries.SLOTS), "libraries" if section in held else section), ((section,), "libraries") if section in held else ((), section)):
@@ -232,7 +242,7 @@ def test_with_icons_only_the_entry_with_the_focus_is_a_filled_circle_with_its_na
         texts, pictures = drawn(menu)
         assert texts == [text_of(entry, state)] and not unfolded(menu)
         assert pictures.count((CIRCLE, "lm_focusFill")) == 1 and not [texture for texture, _ in pictures if "pill48" in texture]
-        assert menu.variable(f"LM_MenuColour_{menu.at}") == "lm_onFocusFill"
+        assert inks(menu, menu.at) == inks(menu, menu.at, dialog=True) == {"lm_onFocusFill"}
         assert {hit_width(menu, number) for number in [*menu.rows().values(), "9010"]} == {48}
         menu.key("ondown")
 
@@ -246,9 +256,21 @@ def test_the_pointer_sees_the_name_of_an_icon_only_with_icons_only(skin_built, l
         assert texts == ([text_of(entry, full())] if look else [])
         assert "lm.menu" not in menu.properties and not unfolded(menu) and hit_width(menu, number) == 48
         fill, ink = ("lm_surfaceHighest", "lm_text") if look or entry == "power" else ("lm_tonalRest", "lm_text" if entry == "home" else "lm_textMuted")
-        assert pictures.count((CIRCLE, fill)) == 1 and menu.variable(f"LM_MenuColour_{number}") == ink
+        assert pictures.count((CIRCLE, fill)) == 1 and inks(menu, number) == {ink}
     menu.focus(5200)
     assert not menu.at.startswith("90") and drawn(menu)[0] == []
+
+
+@pytest.mark.parametrize("look", ["", "icons", "itself"], ids=["unfolds", "icons", "opens at once"])
+def test_the_lit_entry_keeps_its_ink_under_a_dialog(skin_built, look):
+    menu = Menu(skin_built, full(), facts=MUSIC, look=look)
+    menu.focus(9009)
+    for entry in [*menu.rows(), "power"]:
+        assert menu.entry() == entry
+        for number in [*menu.rows().values(), "9010"]:
+            assert inks(menu, number, dialog=True) == inks(menu, number)
+            assert (inks(menu, number) == {"lm_onFocusFill"}) == (number == menu.at)
+        menu.key("ondown")
 
 
 def test_the_usual_look_unfolds_for_a_key_and_says_every_name_once(skin_built):

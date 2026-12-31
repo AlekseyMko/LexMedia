@@ -14,6 +14,9 @@
 	<onload condition="String.IsEqual(Skin.String(music_tab),playlists) + !String.IsEmpty(Window(home).Property(lm.return))">LexMedia(music_tab_sync)</onload>
 	<onload condition="String.IsEqual(Skin.String(music_tab),playlists) + !String.IsEmpty(Window(home).Property(lm.return))">SetFocus(76,0,absolute)</onload>
 	<onload>ClearProperty(lm.return,home)</onload>
+	<repeat to,anew="(512, ''), (5000, '!')">
+	<onunload condition="!String.IsEqual(Skin.String(menu_look),itself) + ControlGroup(9000).HasFocus + [[anew]][ [$EXP[lm_albums_root]] + [Window.Next(home) | Window.Next(videos) | Window.Next(radiochannels)]]">SetFocus([[to]])</onunload>
+	</repeat>
 	<onunload>ClearProperty(lm.menu,home)</onunload>
 	<onunload>ClearProperty(lm.opening,home)</onunload>
 	<animation effect="fade" start="0" end="100" time="220" condition="![$EXP[lm_reduced]]">WindowOpen</animation>

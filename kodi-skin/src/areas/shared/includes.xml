@@ -59,12 +59,12 @@
 	<expression name="lm_menu_icons">String.IsEqual(Skin.String(menu_look),icons) | String.IsEqual(Skin.String(menu_look),itself)</expression>
 	<!-- The look in which a section opens by itself while the focus rests on its icon, see area_shared.menu_step. walks: a key walks through its menu and has not gone into a section. stays: a section opens and the focus stays in the menu (lm.menu.stays),
 	     unless Right or OK has gone into one (lm.menu.left). at: the entry of the menu with the focus, noted from the first section that has opened so. on: the entry that is lit: by the note
-	     while the focus is on its way there, or while a dialog lies above, which Kodi asks for the colour of the icon. -->
+	     while the focus is on its way there. -->
 	<expression name="lm_menu_itself">String.IsEqual(Skin.String(menu_look),itself) + !String.IsEmpty(Window(home).Property(lm.listening))</expression>
 	<expression name="lm_menu_walks">String.IsEqual(Skin.String(menu_look),itself) + String.IsEqual(Window(home).Property(lm.menu),open) + String.IsEmpty(Window(home).Property(lm.menu.left))</expression>
 	<expression name="lm_menu_stays">!String.IsEmpty(Window(home).Property(lm.menu.stays)) + String.IsEmpty(Window(home).Property(lm.menu.left))</expression>
 	<repeat id="(9001, 9002, *(id for id, _ in MENU_PLACES), 9006, 9010)">
-	<expression name="lm_menu_on_[[id]]">[Control.HasFocus([[id]]) + ![$EXP[lm_menu_stays]]] | [String.IsEqual(Window(home).Property(lm.menu.at),[[id]]) + [ $EXP[lm_menu_stays] | [$EXP[lm_menu_walks] + [Control.HasFocus(9011) | System.HasActiveModalDialog]] ]]</expression>
+	<expression name="lm_menu_on_[[id]]">[Control.HasFocus([[id]]) + ![$EXP[lm_menu_stays]]] | [String.IsEqual(Window(home).Property(lm.menu.at),[[id]]) + [ $EXP[lm_menu_stays] | [$EXP[lm_menu_walks] + Control.HasFocus(9011)] ]]</expression>
 	</repeat>
 	<!-- The window that has the menu, for the keys that Kodi gives to its busy dialog. 9999 is no window: Kodi would give the key of an action without one to that dialog again, without end. -->
 	<variable name="LM_MenuWindow">
@@ -468,52 +468,58 @@
 					<onright condition="Control.IsVisible($PARAM[enters])">LexMedia(menu_enter,$PARAM[id])</onright>
 					<onright condition="!Control.IsVisible($PARAM[enters])">$PARAM[content]</onright>
 				</control>
-				<control type="image">
-					<left>{{12}}</left>
-					<top>{{12}}</top>
-					<width>{{24}}</width>
-					<height>{{24}}</height>
-					<texture colordiffuse="$VAR[LM_MenuColour_$PARAM[id]]">$PARAM[icon]</texture>
-					<visible>$PARAM[plain]</visible>
-				</control>
+				<repeat not_lit,ink="('!','$VAR[LM_MenuColour_$PARAM[id]]'),('','$VAR[LM_FocusInk]')">
 				<control type="group">
-					<left>{{15}}</left>
-					<top>{{15}}</top>
-					<visible>![$PARAM[plain]]</visible>
-					<include content="LM_Bars"><param name="ink">$VAR[LM_MenuColour_$PARAM[id]]</param></include>
+					<description>What lies on the fill of the focus is drawn apart: a colour that asks for the focus is asked in the dialog on top.</description>
+					<visible>[[not_lit]][$EXP[lm_menu_on_$PARAM[id]] + [$EXP[lm_menu_open] | $EXP[lm_menu_icons]]]</visible>
+					<control type="image">
+						<left>{{12}}</left>
+						<top>{{12}}</top>
+						<width>{{24}}</width>
+						<height>{{24}}</height>
+						<texture colordiffuse="[[ink]]">$PARAM[icon]</texture>
+						<visible>$PARAM[plain]</visible>
+					</control>
+					<control type="group">
+						<left>{{15}}</left>
+						<top>{{15}}</top>
+						<visible>![$PARAM[plain]]</visible>
+						<include content="LM_Bars"><param name="ink">[[ink]]</param></include>
+					</control>
+					<control type="label">
+						<left>{{56}}</left>
+						<width>{{164}}</width>
+						<height>{{48}}</height>
+						<aligny>center</aligny>
+						<font>lm_menu</font>
+						<textcolor>[[ink]]</textcolor>
+						<label>$PARAM[label]</label>
+						<visible>$EXP[lm_menu_open] + $PARAM[plain]</visible>
+					</control>
+					<control type="label">
+						<left>{{56}}</left>
+						<top>{{3}}</top>
+						<width>{{164}}</width>
+						<height>{{24}}</height>
+						<aligny>center</aligny>
+						<font>lm_menu</font>
+						<textcolor>[[ink]]</textcolor>
+						<label>$PARAM[label]</label>
+						<visible>$EXP[lm_menu_open] + ![$PARAM[plain]]</visible>
+					</control>
+					<control type="label">
+						<left>{{56}}</left>
+						<top>{{26}}</top>
+						<width>{{164}}</width>
+						<height>{{18}}</height>
+						<aligny>center</aligny>
+						<font>lm_caption</font>
+						<textcolor>[[ink]]</textcolor>
+						<label>$VAR[LM_MiniTitle]</label>
+						<visible>$EXP[lm_menu_open] + ![$PARAM[plain]]</visible>
+					</control>
 				</control>
-				<control type="label">
-					<left>{{56}}</left>
-					<width>{{164}}</width>
-					<height>{{48}}</height>
-					<aligny>center</aligny>
-					<font>lm_menu</font>
-					<textcolor>$VAR[LM_MenuColour_$PARAM[id]]</textcolor>
-					<label>$PARAM[label]</label>
-					<visible>$EXP[lm_menu_open] + $PARAM[plain]</visible>
-				</control>
-				<control type="label">
-					<left>{{56}}</left>
-					<top>{{3}}</top>
-					<width>{{164}}</width>
-					<height>{{24}}</height>
-					<aligny>center</aligny>
-					<font>lm_menu</font>
-					<textcolor>$VAR[LM_MenuColour_$PARAM[id]]</textcolor>
-					<label>$PARAM[label]</label>
-					<visible>$EXP[lm_menu_open] + ![$PARAM[plain]]</visible>
-				</control>
-				<control type="label">
-					<left>{{56}}</left>
-					<top>{{26}}</top>
-					<width>{{164}}</width>
-					<height>{{18}}</height>
-					<aligny>center</aligny>
-					<font>lm_caption</font>
-					<textcolor>$VAR[LM_MenuColour_$PARAM[id]]</textcolor>
-					<label>$VAR[LM_MiniTitle]</label>
-					<visible>$EXP[lm_menu_open] + ![$PARAM[plain]]</visible>
-				</control>
+				</repeat>
 				<include content="LM_MenuName">
 					<param name="id">$PARAM[id]</param>
 					<param name="name_id">$PARAM[name_id]</param>
@@ -554,18 +560,12 @@
 	</variable>
 	<repeat id="(9001, *(id for id, _ in MENU_PLACES), 9006)">
 	<variable name="LM_MenuColour_[[id]]">
-		<value condition="$EXP[lm_menu_on_[[id]]] + [$EXP[lm_menu_open] | $EXP[lm_menu_icons]]">$VAR[LM_FocusInk]</value>
 		<value condition="$EXP[lm_section_[[id]]]">lm_text</value>
 		<value>lm_textMuted</value>
 	</variable>
 	</repeat>
 	<variable name="LM_MenuColour_9002">
-		<value condition="$EXP[lm_menu_on_9002] + [$EXP[lm_menu_open] | $EXP[lm_menu_icons]]">$VAR[LM_FocusInk]</value>
 		<value>lm_textMuted</value>
-	</variable>
-	<variable name="LM_MenuColour_9010">
-		<value condition="$EXP[lm_menu_on_9010]">$VAR[LM_FocusInk]</value>
-		<value>lm_text</value>
 	</variable>
 	<repeat place,names="PLACE_NAMES">
 	<variable name="LM_NameOf_[[place]]">
@@ -1013,23 +1013,28 @@
 						<onright>$PARAM[content]</onright>
 						<onclick>ActivateWindow(shutdownmenu)</onclick>
 					</control>
-					<control type="image">
-						<left>{{12}}</left>
-						<top>{{12}}</top>
-						<width>{{24}}</width>
-						<height>{{24}}</height>
-						<texture colordiffuse="$VAR[LM_MenuColour_9010]">lexmedia/icons/Power.png</texture>
+					<repeat not_lit,ink="('!','lm_text'),('','$VAR[LM_FocusInk]')">
+					<control type="group">
+						<visible>[[not_lit]][$EXP[lm_menu_on_9010]]</visible>
+						<control type="image">
+							<left>{{12}}</left>
+							<top>{{12}}</top>
+							<width>{{24}}</width>
+							<height>{{24}}</height>
+							<texture colordiffuse="[[ink]]">lexmedia/icons/Power.png</texture>
+						</control>
+						<control type="label">
+							<left>{{56}}</left>
+							<width>{{160}}</width>
+							<height>{{48}}</height>
+							<aligny>center</aligny>
+							<font>lm_title</font>
+							<textcolor>[[ink]]</textcolor>
+							<label>$LOCALIZE[31943]</label>
+							<visible>$EXP[lm_menu_open]</visible>
+						</control>
 					</control>
-					<control type="label">
-						<left>{{56}}</left>
-						<width>{{160}}</width>
-						<height>{{48}}</height>
-						<aligny>center</aligny>
-						<font>lm_title</font>
-						<textcolor>$VAR[LM_MenuColour_9010]</textcolor>
-						<label>$LOCALIZE[31943]</label>
-						<visible>$EXP[lm_menu_open]</visible>
-					</control>
+					</repeat>
 					<include content="LM_MenuName">
 						<param name="id">9010</param>
 						<param name="name_id">9410</param>
