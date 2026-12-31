@@ -2025,7 +2025,7 @@ def queue_remove(button="50"):
 
 
 def follow_song(value=""):
-    """The queue beside the cover goes to the song that plays or waits. Not when the pointer has taken it away from the song before: Play lets go of that one."""
+    """The queue beside the cover goes to the song that plays or waits. Not when the pointer has taken it away from the song before: a key that leaves it for Play lets go of that one, and Shuffle does."""
     place, size = label("Window(home).Property(lm.queue.place)" if queue_waits() else "Playlist.Position(music)"), label("Playlist.Length(music)")
     song, before = int(place or 0) - 1, int(label("Window(home).Property(lm.queue.followed)") or 0) - 1
     if song >= int(label(f"Container({QUEUE_LIST}).NumItems") or 0):

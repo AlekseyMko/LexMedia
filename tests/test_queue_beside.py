@@ -263,18 +263,20 @@ def test_a_timer_asks_and_nothing_of_it_runs_in_the_usual_layout(skin_built, scr
     assert screen("playing", *BESIDE_IS_ON).holds(timer.findtext("start")) and not screen("playing", "Window.IsActive(musicplaylist)").holds(timer.findtext("start"))
 
 
-@pytest.mark.parametrize("start, follows", [(PLAY, True), (SHUFFLE, True), (NEXT, False)])
-def test_the_list_is_let_go_by_play_and_by_shuffle(screen, start, follows):
+@pytest.mark.parametrize("name, start, key", [("playing", LIST, "onleft"), ("playing", LIST, "onback"), ("playing", LYRICS, "onleft"), ("playing", EDIT, "onback"), ("editing", SAVE, "onleft"),
+                                              ("radio, a queue waits", EDIT, "onleft")])
+def test_a_key_that_leaves_the_queue_for_play_lets_go_of_the_list(screen, name, start, key):
+    walk = screen(name, lm_queue_followed="4").point(start).key(key)
+    assert walk.at == PLAY and "lm.queue.followed" not in walk.properties
+
+
+def test_shuffle_lets_go_of_it_too(screen):
+    assert "lm.queue.followed" not in screen("playing", lm_queue_followed="4").click(SHUFFLE).properties
+
+
+def test_play_alone_leaves_the_list_where_the_pointer_took_it(screen):
+    """Kodi gives the focus to Play also by itself, once the pointer has gone out of sight and another song begins."""
     walk = screen("playing", lm_queue_followed="4")
-    walk.focus(start)
-    if start == SHUFFLE:
-        assert walk.properties.get("lm.queue.followed") == "4"
-        walk.click()
-    assert ("lm.queue.followed" not in walk.properties) == follows
-
-
-def test_the_pointer_over_play_leaves_the_list_where_it_took_it(screen):
-    walk = screen("playing", "Window.IsVisible(99)", lm_queue_followed="4")
     walk.focus(PLAY)
     assert walk.properties["lm.queue.followed"] == "4"
 

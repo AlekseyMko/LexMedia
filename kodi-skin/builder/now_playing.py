@@ -141,11 +141,12 @@ PLAYS = f"{LISTED} + !$EXP[lm_queue_waits] + {KNOWN}"
 TO_SONG = ways((f"{LISTED} + $EXP[lm_queue_waits]", WAITING_SONG), (PLAYS, "SetFocus(50,$INFO[Playlist.Position(music)],absolute)"),
                (f"{PLAYS} + !String.IsEqual(Playlist.Position(music),Playlist.Length(music))", "Control.Move(50,-1)"),
                (f"{LISTED} + !$EXP[lm_queue_waits] + !{KNOWN}", "50"), (f"!{LISTED}", "707"))
+TO_PLAY = ways(LET_GO, "704")
 
 
 def step_back(control):
     """Ends the editing first and leaves the focus to this control."""
-    return ways((EDITS, f"SetFocus({control})"), (EDITS, "ClearProperty(lm.queue.edits,home)"), *((f"!{EDITS} + {when}", way) for when, way in ((FROM_THE_SCREEN, "SetFocus(704)"), *OUT)))
+    return ways((EDITS, f"SetFocus({control})"), (EDITS, "ClearProperty(lm.queue.edits,home)"), *((f"!{EDITS} + {when}", way) for when, way in ((FROM_THE_SCREEN, LET_GO), (FROM_THE_SCREEN, "SetFocus(704)"), *OUT)))
 
 
 STEPS_BACK = (9990, step_back(50)), (9992, step_back(914))  # from the rows and from the buttons above them
@@ -158,14 +159,14 @@ def above_the_queue(number, middle, icon, clicks, **more):
 BESIDE = NowPlaying(
     name="beside", cover=Spot(88, 64, 400), bars=(), source=Spot(88, 471, 400), title=Spot(88, 492, 400), title_font="lm_header", artist=Spot(88, 528, 400), seek=Spot(88, 557.3, 400), times_in=0,
     times_top=19.7, play=Spot(252, 614, 72), play_down=TO_SONG,
-    play_focus=ways(("!$EXP[lm_pointer]", LET_GO), ("!$EXP[lm_queue_behind]", "ClearProperty(lm.queue.edits,home)")),
+    play_focus=ways(("!$EXP[lm_queue_behind]", "ClearProperty(lm.queue.edits,home)")),
     presses=transport((Spot(88, 627, 46), Spot(172, 622, 56), Spot(348, 622, 56), Spot(442, 627, 46)), (TO_SONG,) * 4, TO_SONG, ((LET_GO, "true"),)),
     lyrics=Lyrics(Spot(0, 0, 648), 540, "left", 668, "707"),
-    rows=Rows(Spot(552, 126, 688), 720, ((688, 604, f"!{EDITS}"), (504, 424, EDITS)), 512, edits=EDITS, boxed=False, opens=False, up="914", left=ways("704"), right=ways((EDITS, "813"), "914"),
+    rows=Rows(Spot(552, 126, 688), 720, ((688, 604, f"!{EDITS}"), (504, 424, EDITS)), 512, edits=EDITS, boxed=False, opens=False, up="914", left=TO_PLAY, right=ways((EDITS, "813"), "914"),
               back=ways("9990"), enabled=("$EXP[lm_queue_behind]",), lit="Control.HasFocus(50) + !System.HasActiveModalDialog"),  # the list of a sheet that lies over this one is a 50 too
-    head=(above_the_queue(21, 1106, "lexmedia/icons/PlaylistAdd.png", (), left=ways("704"), right=ways("913"), shown=EDITS, enabled=EDITS),
+    head=(above_the_queue(21, 1106, "lexmedia/icons/PlaylistAdd.png", (), left=TO_PLAY, right=ways("913"), shown=EDITS, enabled=EDITS),
           above_the_queue(913, 1158, "lexmedia/icons/PlaylistRemove.png", (("LexMedia(queue_clear)", "true"),), left=ways("21"), right=ways("914"), shown=EDITS, enabled=EDITS),
-          above_the_queue(707, 1158, "lexmedia/icons/Lyrics.png", (LYRICS_COME, LYRICS_GO), left=ways("704"), right=ways("914"), down=ways(("$EXP[lm_lyrics_beside]", "7061"), "50"),
+          above_the_queue(707, 1158, "lexmedia/icons/Lyrics.png", (LYRICS_COME, LYRICS_GO), left=TO_PLAY, right=ways("914"), down=ways(("$EXP[lm_lyrics_beside]", "7061"), "50"),
                           shown=f"!{RADIO} + !{EDITS}", enabled=f"!{RADIO} + !{EDITS}", lit=LYRICS_SHOWN, dead="$EXP[lm_no_lyrics]"),
           above_the_queue(914, 1210, "", (("SetProperty(lm.queue.edits,1,home)", f"!{EDITS}"), ("ClearProperty(lm.queue.edits,home)", EDITS)), left=ways((EDITS, "913"), "707"), shown="![$EXP[lm_nothing_beside]]", enabled=LISTED,
                           faces=(("lexmedia/icons/Edit.png", f"!{EDITS}"), ("lexmedia/icons/Check.png", EDITS)))))
