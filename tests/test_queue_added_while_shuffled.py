@@ -739,6 +739,9 @@ CALLS = range(1, 200)
 def next_song(kodi):
     if kodi.at + 1 < len(kodi.songs):
         kodi.play(kodi.at + 1)
+    else:
+        kodi.plays = "nothing"
+        kodi.tell()
 
 
 def next_song_later(kodi):
@@ -775,12 +778,12 @@ def test_nothing_that_happens_in_the_middle_of_a_press_spoils_the_order(kodi, pr
         if press in ADDED and kodi.random:
             assert ADDED[press] in kodi.files()[kodi.at:kodi.at + 2], call
         following = kodi.files()[kodi.at + 1:]
-        assert following or happens == "a phone turns Shuffle off" or press == "Shuffle off and on", "the music goes on"  # on: the last of the mixed songs may have begun
+        assert following or kodi.plays == "nothing" or happens == "a phone turns Shuffle off" or press == "Shuffle off and on", "the music goes on"  # on: the last of the mixed songs may have begun
         if kodi.random:
             kodi.shuffle_off()
         old = [file for file in kodi.files() if file in ALBUM]
         later = heard and press.startswith("Shuffle off") and happens.startswith("the next song")  # the song that made room for the one that played comes after the one that has begun
-        assert sum(one > other for one, other in zip(old, old[1:])) <= bool(later), call
+        assert all(abs(place - right) <= bool(later) for place, right in enumerate(map(sorted(old).index, old))), call
 
 
 @pytest.mark.parametrize("press", PRESSES)

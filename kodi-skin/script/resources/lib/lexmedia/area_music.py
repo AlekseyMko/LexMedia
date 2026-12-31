@@ -1496,7 +1496,8 @@ def unmix(at):
     for turn in range(1, 4):  # Kodi may go on to the next of them meanwhile
         here, after = goes_on_from(), next_ones()
         places = {number: place for place, number in after.items()}
-        here, behind = here if here >= 0 else places.get(numbers.get(at, 0), at), places.get(0, -1) + 1
+        behind = places.get(0, -1) + 1
+        here = here if here >= 0 else places.get(numbers.get(at, 0), behind)  # there when the music has just stopped
         if not after.get(here) or here <= behind:
             break
         if behind not in after:
