@@ -44,9 +44,11 @@ DATA = "special://profile/addon_data/script.lexmedia/"
 BLURS = 40
 PLAY_STEPS = 200
 STATION_STEPS = 40
+NEAR = 20  # so many songs behind the playing one keep their order when a song goes in before them: the viewer may have moved them there
 LOOKUP_STEPS = 2400  # a minute; Kodi itself gives an add-on all the time it takes
 ADDRESSES = 5  # as many as Kodi follows when an add-on names an address of an add-on
 MARK = "script.lexmedia.queue"  # the sender of the helper's own words among those of Kodi
+NEXT, HELD, GOES = "plays_next", "held", "goes"  # what a song in Kodi's queue carries, see next_ones, put_mixed and remove_row
 TAB, PLAY, LISTEN = 512, 601, 604
 ALL_TRACKS = tag_music.address("tracks")
 COVER_FOLDERS = "NotifyAll(script.lexmedia,folder_covers)"
@@ -63,7 +65,8 @@ SESSION = {"stamp": None, "kept": None}  # the kept queue as it was read from th
 # told: how many songs Kodi has told of since the queue was last emptied. ended: these numbers of the queues that others emptied since the last list
 # began. asked, heard: the numbers of the last marks of `heard_all`. changed: what Kodi has told of since the queue was last kept, CHANGED, or EMPTIED
 # by others, 0 for nothing. words: how often it told of a change. loading: how often the kept queue goes into Kodi's without Kodi having told of all of it.
-WAITING = {"due": False, "cleared": False, "clears": 0, "echoes": 0, "coming": False, "late": [], "filling": None, "told": 0, "ended": [], "asked": 0, "heard": 0, "changed": 0, "words": 0, "loading": 0}
+# adding: a part of a list goes to the end of a queue in which nothing was added, so Shuffle need not wait for it. mixed: when the helper last turned Shuffle on.
+WAITING = {"due": False, "cleared": False, "clears": 0, "echoes": 0, "coming": False, "late": [], "filling": None, "told": 0, "ended": [], "asked": 0, "heard": 0, "changed": 0, "words": 0, "loading": 0, "adding": False, "mixed": 0}
 CHANGED, EMPTIED = 1, 2
 
 
@@ -888,13 +891,21 @@ def queue_up(files, shuffled=False, source="", first=0, song_ids=None, folder=""
             if WAITING["clears"] == clears:
                 mix()
     for start in range(added, len(items), BATCH):
+        time.sleep(.005)  # Python before 3.13 gives a lock at once to the thread that has just let it go, and a press would wait for the whole list
         with SESSION_LOCK:
             size = queue_size()
             if size != length:  # maybe another queue: Kodi tells of an emptied one only a moment later
                 heard_all()
             if WAITING["clears"] != clears:
                 return
-            length = add_part(items[start:start + BATCH], clears, size, late)
+            to_move = mixed() and next_ones(place_now(), 2)
+            WAITING["adding"] = not (to_move or late)
+            try:
+                length = add_part(items[start:start + BATCH], clears, size, late)
+            finally:
+                WAITING["adding"] = False
+            if to_move:
+                stand_next()
     if WAITING["filling"] == clears:
         WAITING["filling"] = None
     keep("queue")
@@ -1394,46 +1405,140 @@ def track_menu(button, kind, file, title, row="", song="", artist="", album="", 
 
 
 def shuffle(value=""):
-    """On: the playing song goes first and Kodi's shuffle mixes the others behind it. Off: Kodi brings the order back and keeps the song."""
-    if not music_plays():
-        queue_has_come()
-        if queue_waits():
-            shuffle_waiting()
-        return
-    if xbmc.getCondVisibility("Playlist.IsRandom(music)"):
-        kodi.call("Player.SetShuffle", {"playerid": PLAYER, "shuffle": False})
-        wait_for(lambda: not xbmc.getCondVisibility("Playlist.IsRandom(music)"))
-        keep("queue")
-        return
-    mix()
-    keep("queue")
-
-
-def mix():
-    """Kodi mixes the whole queue and goes on from wherever the playing song comes to stand. It goes first, or the songs before it would never play."""
-    kodi.call("Player.SetShuffle", {"playerid": PLAYER, "shuffle": True})
-    wait_for(lambda: xbmc.getCondVisibility("Playlist.IsRandom(music)"))
-    at = current_place()
-    if at > 0:
-        kodi.call("Playlist.Swap", {"playlistid": QUEUE, "position1": 0, "position2": at})
-
-
-def shuffle_waiting():
-    """The same without a player: Kodi has no current song then, so the waiting one is found again. While a station or a film plays Kodi shuffles nothing."""
-    if xbmc.getCondVisibility("Player.HasMedia"):
-        return
-    with SESSION_LOCK:
-        songs = queue_songs()
-        song, on = songs[waiting_now(len(songs))], not xbmc.getCondVisibility("Playlist.IsRandom(music)")
-        kodi.call("Player.SetShuffle", {"playerid": PLAYER, "shuffle": on})
-        if not wait_for(lambda: xbmc.getCondVisibility("Playlist.IsRandom(music)") == on):
+    """On: the playing or waiting song goes first and Kodi's shuffle mixes the others behind it. Off: Kodi brings the order back and keeps the song.
+    While a station or a film plays Kodi shuffles nothing."""
+    queue_has_come()
+    alone = False
+    while not (alone or WAITING["adding"]):
+        alone = SESSION_LOCK.acquire(timeout=.02)
+    try:
+        at = goes_on_from()
+        waits = at < 0 and queue_waits()
+        if at < 0 and (xbmc.getCondVisibility("Player.HasMedia") if waits else not music_plays()):
             return
-        at = queue_songs().index(song)
-        if on and at > 0:
-            kodi.call("Playlist.Swap", {"playlistid": QUEUE, "position1": 0, "position2": at})
-            at = 0
-        mark_waiting(at)
-        keep("queue")
+        if waits:
+            at = waiting_now(queue_size())
+        at = unmix(at) if mixed() else mix(at)
+        if waits:
+            mark_waiting(at)
+        if alone:  # else the list that loads keeps the queue once it is whole
+            keep("queue")
+    finally:
+        if alone:
+            SESSION_LOCK.release()
+
+
+def goes_on_from():
+    """The place in the music queue that Kodi goes on from, -1 when the queue waits. Known also between two songs, when Kodi has no player for a moment."""
+    return int(label("MusicPlayer.PlaylistPosition") or 0) - 1
+
+
+def place_now():
+    """The place of the song that plays, or of the one that waits."""
+    at = goes_on_from()
+    return at if at >= 0 else waiting_now(queue_size())
+
+
+def mixed():
+    return xbmc.getCondVisibility("Playlist.IsRandom(music)")
+
+
+def carried(name, first=0, count=None):
+    """What the songs in Kodi's queue carry under this name."""
+    playlist, marks = xbmc.PlayList(xbmc.PLAYLIST_MUSIC), []
+    with contextlib.suppress(RuntimeError):  # a phone has taken songs out meanwhile
+        for place in range(playlist.size())[first:][:count]:
+            marks.append(playlist[place].getProperty(name))
+    return marks
+
+
+def next_ones(first=0, count=None):
+    """{place: number} of the songs that went in to play next while the queue was shuffled, the lowest number for the first of them. Each song carries its
+    number in Kodi's queue, so it comes, moves and goes with it. One from before the last mixing was left by a phone that turned Shuffle off."""
+    numbers = ((place, int(number)) for place, number in enumerate(carried(NEXT, first, count), first) if number)
+    return {place: number for place, number in numbers if not -WAITING["mixed"] < number < 0}
+
+
+def swap(pairs):
+    if pairs:
+        kodi.call_each("Playlist.Swap", [{"playlistid": QUEUE, "position1": first, "position2": second} for first, second in pairs])
+        queue_size()  # Kodi swaps after its answer, but before it tells the size
+
+
+def stand_next(near=0):
+    """The songs that are to play next go right behind the one that plays or waits. When Kodi goes on to the next song just then, a swap takes that song along,
+    so all goes back and is done anew. `near`: so many songs behind them keep their order. While the page of the queue is open Kodi reads it anew for every swap."""
+    for _ in range(3):
+        at, numbers = place_now(), next_ones()
+        behind = range(at + 1, xbmc.PlayList(xbmc.PLAYLIST_MUSIC).size())
+        wanted = sorted((place for place in numbers if place > at), key=numbers.get) + [place for place in behind if place not in numbers][:near]
+        pairs = queue.swaps(dict(enumerate(wanted, at + 1)))
+        if not pairs or not mixed():
+            return
+        swap(pairs)
+        old = at + 1
+        for first, second in pairs:
+            old = queue.swapped_place(old, first, second)
+        if goes_on_from() == old:
+            swap(pairs[::-1])
+
+
+def unmix(at):
+    """Kodi brings the first order back, in which the songs that were to play next stand at the end. Those still to come go behind the song at `at`, which plays
+    or waits. One of them that plays itself goes behind the song that was before them, or nothing would follow it. Tells the new place of the song."""
+    playlist, numbers, clears = xbmc.PlayList(xbmc.PLAYLIST_MUSIC), next_ones(0, at + 1), WAITING["clears"]
+    before = next((place for place in range(at, -1, -1) if place not in numbers), None)
+    for place in numbers:
+        if place < at:
+            playlist[place].setProperty(NEXT, "")
+    if before is not None:
+        playlist[before].setProperty(NEXT, "0")
+    kodi.call("Player.SetShuffle", {"playerid": PLAYER, "shuffle": False})
+    if not wait_for(lambda: not mixed()):
+        return at
+    for turn in (1, 2):  # Kodi may go on to the next of them meanwhile
+        here, after = goes_on_from(), next_ones()
+        places = {number: place for place, number in after.items()}
+        behind = places.get(0, -1) + 1
+        here = here if here >= 0 else places.get(numbers.get(at, 0), behind)  # there when the music has just stopped
+        if not after.get(here) or here <= behind:
+            break
+        if behind not in after:
+            playlist[behind].setProperty(NEXT, str(turn))
+        if goes_on_from() >= 0:
+            playlist[here].setProperty(NEXT, "")
+        swap([(behind, here)])
+    for place in {here, behind - 1, *after} - {-1}:
+        playlist[place].setProperty(NEXT, "")
+    for place in (here, behind - 1):
+        after.pop(place, None)
+    if here + 1 in after:  # they stand there already, and Kodi may go on to the first of them at any time
+        swap(queue.swaps(dict(enumerate(sorted(after, key=after.get), here + 1))))
+        return here
+    songs = {}
+    for place, number in sorted(after.items(), reverse=True):
+        song = playlist[place]
+        if kodi.call("Playlist.Remove", {"playlistid": QUEUE, "position": place}) == "OK":  # not when it has just begun
+            songs[number] = song
+            here -= place < here
+    queue_size()
+    if goes_on_from() >= 0:
+        here = goes_on_from()
+    if WAITING["clears"] == clears:
+        for place, number in enumerate(sorted(songs), here + 1):
+            playlist.add(songs[number].getPath(), songs[number], place)
+    return here
+
+
+def mix(at=-1):
+    """Kodi mixes the whole queue and goes on from wherever the playing song comes to stand. That one, or the one that waits at `at`, goes first, or the songs
+    before it would never play."""
+    WAITING["mixed"] = time.monotonic_ns()
+    waiting = queue_songs()[at] if at >= 0 > goes_on_from() else None
+    kodi.call("Player.SetShuffle", {"playerid": PLAYER, "shuffle": True})
+    if wait_for(mixed):
+        swap(queue.swaps({0: queue_songs().index(waiting) if waiting else max(0, goes_on_from())}))
+    return 0
 
 
 def repeat(value=""):
@@ -1762,15 +1867,48 @@ def shares_file(file):
     return found.get("limits", {}).get("total") != 1
 
 
-def put(songs, position):
-    """Songs into the queue with the tags that are known: Kodi reads a tag only when a song is played, and a queue entry without one shows no title.
-    Kodi finds the part of a file with a cue sheet only by the number of its song. That takes longer, so many songs go in this way only if some share a file.
+def by_number(songs):
+    """Kodi finds the part of a file with a cue sheet only by the number of its song. That takes longer, so many songs go in this way only if some share a file.
     It also mixes a shuffled queue anew, so there a single song goes in this way only if others of the library share its file."""
-    if all(song.get("songid") for song in songs) and (
-            len({song["file"] for song in songs}) < len(songs)
-            or len(songs) == 1 and (not xbmc.getCondVisibility("Playlist.IsRandom(music)") or shares_file(songs[0]["file"]))):
+    return all(song.get("songid") for song in songs) and (
+        len({song["file"] for song in songs}) < len(songs) or len(songs) == 1 and (not mixed() or shares_file(songs[0]["file"])))
+
+
+def put(songs, position):
+    if by_number(songs):
         into_queue([{"songid": song["songid"]} for song in songs], position)
-        return
+    else:
+        put_with_tags(songs, position)
+
+
+def put_mixed(songs, at, after_current):
+    """Into a shuffled queue whose song at `at` plays or waits. Only a song that goes in at the end gets a number of its own from Kodi, by which it brings the
+    first order back: in the middle it would get the number of its place, which another song has too. So all go to the end, and swaps take them on from there."""
+    playlist, places = xbmc.PlayList(xbmc.PLAYLIST_MUSIC), {}
+    if by_number(songs):
+        for place in range(playlist.size()):
+            playlist[place].setProperty(HELD, str(place))
+        wanted = [song["songid"] for song in songs]
+        into_queue([{"songid": number} for number in wanted])
+        numbers, held = [number for _, number in queue_songs()], carried(HELD)
+        new = sorted((place for place, one in enumerate(held) if not one and numbers[place] in wanted), key=lambda place: wanted.index(numbers[place]))
+        places = {place: held.index(str(place)) for place in range(at, at + NEAR) if str(place) in held}
+        if not after_current:
+            places.update(enumerate(new, len(numbers) - len(new)))
+    else:
+        size = playlist.size()
+        put_with_tags(songs, None)
+        new = range(size, playlist.size())
+    if after_current:
+        for number, place in enumerate(new, -time.monotonic_ns()):
+            playlist[place].setProperty(NEXT, str(number))
+    if mixed():
+        swap(queue.swaps(places))
+    stand_next(NEAR)
+
+
+def put_with_tags(songs, position):
+    """Kodi reads a tag only when a song is played, and a queue entry without one shows no title."""
     playlist = xbmc.PlayList(xbmc.PLAYLIST_MUSIC)
     for number, song in enumerate(songs):
         item = xbmcgui.ListItem(music.path_title(song["file"]), path=song["file"])
@@ -1922,26 +2060,22 @@ def enqueue(songs, after_current):
 
 def add_songs(songs, after_current):
     """With nothing playing the songs wait paused on the first, and under a station or a film in the queue alone. In a shuffled queue that a list still
-    goes into they go in with the others: Kodi mixes all of them again with every part."""
-    if not music_plays() and (queue_waits() or xbmc.getCondVisibility("Player.HasMedia")):
-        length = int(label("Playlist.Length(music)") or 0)
+    goes into Kodi mixes the songs at the end again with every part."""
+    length = int(label("Playlist.Length(music)") or 0)
+    at = goes_on_from() if length else -1
+    waits = at < 0
+    if waits:
+        if not length and (music_plays() or not xbmc.getCondVisibility("Player.HasMedia")):
+            park(songs, 0)
+            keep("queue")
+            return
         at = waiting_now(length) if length else 0
+    if length and mixed():
+        put_mixed(songs, at, after_current)
+    else:
         put(songs, at + 1 if length and after_current else None)
+    if waits:
         mark_waiting(at)
-        keep("queue")
-        return
-    if not xbmc.getCondVisibility("Player.HasAudio") or label("Playlist.Length(music)") in ("", "0"):
-        park(songs, 0)
-        keep("queue")
-        return
-    at = kodi.call("Player.GetProperties", {"playerid": PLAYER, "properties": ["position"]}).get("position", 0)
-    in_order = xbmc.getCondVisibility("Playlist.IsRandom(music)") and (after_current or WAITING["filling"] != WAITING["clears"])
-    before = queued() if in_order else []
-    put(songs, at + 1 if after_current else None)
-    if in_order:
-        wanted = queue.inserted(before, at + 1 if after_current else len(before), [song["file"] for song in songs])
-        for first, second in queue.swaps(queued(), wanted):
-            kodi.call("Playlist.Swap", {"playlistid": QUEUE, "position1": first, "position2": second})
     keep("queue")
 
 
@@ -1969,35 +2103,43 @@ def queue_clear(value=""):
 
 
 def remove_row(row):
-    """Kodi refuses to remove the song that plays, so the player moves on first and the old place goes after."""
-    length = int(label("Playlist.Length(music)") or 0)
-    if not 0 <= row < length:
+    """Kodi refuses to remove the song that plays, so the player moves on first and the old place goes after. A list that loads may mix the queue before that."""
+    playlist, mark = xbmc.PlayList(xbmc.PLAYLIST_MUSIC), str(time.monotonic_ns())
+    if not 0 <= row < playlist.size():
         return
-    if queue_waits():
-        at = waiting_now(length)
-        removing_waiting = row == at
-        removed = kodi.call("Playlist.Remove", {"playlistid": QUEUE, "position": row})
-        if removed == "OK":
-            at = queue.remaining_place(length, row, at)
-        mark_waiting(at)
-        keep("queue", reset=removing_waiting and removed == "OK")
-        return
-    current = current_place()
-    step = queue.after_removal(length, row, current)
-    if step == "stop":
-        kodi.call("Player.Stop", {"playerid": PLAYER})
-        kodi.call("Playlist.Clear", {"playlistid": QUEUE})
-        keep("queue")
-        return
-    if step:
-        paused = xbmc.getCondVisibility("Player.Paused")
-        kodi.call("Player.GoTo", {"playerid": PLAYER, "to": current + 1 if step == "next" else current - 1})
-        if not wait_for(lambda: current_place() != current):
+    playlist[row].setProperty(GOES, mark)
+    with SESSION_LOCK:
+        if carried(GOES, row, 1) != [mark]:  # else no walk through the queue, which takes a while in a long one
+            marks = carried(GOES)
+            if mark not in marks:
+                return
+            row = marks.index(mark)
+        length = playlist.size()
+        if queue_waits():
+            at = waiting_now(length)
+            removing_waiting = row == at
+            removed = kodi.call("Playlist.Remove", {"playlistid": QUEUE, "position": row})
+            if removed == "OK":
+                at = queue.remaining_place(length, row, at)
+            mark_waiting(at)
+            keep("queue", reset=removing_waiting and removed == "OK")
             return
-        if paused and xbmc.getCondVisibility("Player.Paused"):
-            kodi.call("Player.PlayPause", {"playerid": PLAYER, "play": True})
-    kodi.call("Playlist.Remove", {"playlistid": QUEUE, "position": row})
-    keep("queue")
+        current = current_place()
+        step = queue.after_removal(length, row, current)
+        if step == "stop":
+            kodi.call("Player.Stop", {"playerid": PLAYER})
+            kodi.call("Playlist.Clear", {"playlistid": QUEUE})
+            keep("queue")
+            return
+        if step:
+            paused = xbmc.getCondVisibility("Player.Paused")
+            kodi.call("Player.GoTo", {"playerid": PLAYER, "to": current + 1 if step == "next" else current - 1})
+            if not wait_for(lambda: current_place() != current):
+                return
+            if paused and xbmc.getCondVisibility("Player.Paused"):
+                kodi.call("Player.PlayPause", {"playerid": PLAYER, "play": True})
+        kodi.call("Playlist.Remove", {"playlistid": QUEUE, "position": row})
+        keep("queue")
 
 
 def queue_remove(button="50"):

@@ -152,6 +152,9 @@ def test_a_music_playlist_is_the_source_of_its_songs(elsewhere, monkeypatch, com
     monkeypatch.setattr(elsewhere.music, "queue_items", lambda files: [{"file": file} for file in files])
     monkeypatch.setattr(elsewhere.music, "clear_queue", lambda: elsewhere.order.append("clear_queue"))
     monkeypatch.setattr(elsewhere.music, "keep", lambda *_: None)
+    monkeypatch.setattr(elsewhere.music, "goes_on_from", lambda: 0)
+    monkeypatch.setattr(elsewhere.music.xbmc, "PLAYLIST_MUSIC", 0, raising=False)
+    monkeypatch.setattr(elsewhere.music.xbmc, "PlayList", lambda _: SimpleNamespace(size=lambda: 0), raising=False)
     getattr(elsewhere.module, command)()
     changes = ("clear_queue", "Playlist.Clear", "Playlist.Add", "Player.Open")
     assert [entry for entry in elsewhere.order if entry in changes] == ["clear_queue" if music else "Playlist.Clear", "Playlist.Add", "Player.Open"]
