@@ -283,6 +283,9 @@
 				<texturenofocus/>
 				<label/>
 				<onfocus>SetFocus($VAR[LM_NowBeforePill])</onfocus>
+				<repeat tag="('onup','ondown','onleft','onright')">
+				<[[tag]]>noop</[[tag]]>
+				</repeat>
 			</control>
 		</control>
 	</controls>

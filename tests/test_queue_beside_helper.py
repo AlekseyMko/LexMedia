@@ -3,7 +3,6 @@ from types import SimpleNamespace
 
 import pytest
 
-from lexmedia import queue
 from test_kodi_skin_queue_edits import music_area  # noqa: F401
 
 
@@ -45,6 +44,7 @@ class Listing:
 
 @pytest.mark.parametrize("count", [1, 2, 8, 9, 10, 11, 25])
 def test_the_song_comes_to_the_second_row_from_wherever_the_list_was(count):
+    from lexmedia import queue
     last = max(0, count - 9)
     for offset in range(last + 1):
         for cursor in range(min(9, count)):
