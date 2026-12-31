@@ -257,6 +257,23 @@ def test_the_other_looks_know_nothing_of_it(skin_built, look):
     assert [way.text for way in window(skin_built, "DialogBusy.xml").findall("onload") if busy.holds(way.get("condition"))] == []
 
 
+MUSIC = ("Window.IsActive(music)", "Player.HasAudio")
+ALBUMS = (*MUSIC, "String.StartsWith(Container.FolderPath,plugin://script.lexmedia/albums)", "String.IsEqual(Container.FolderPath,plugin://script.lexmedia/albums)")
+
+
+@OTHER_LOOKS
+@pytest.mark.parametrize("facts, stood, left_at", [(ALBUMS, "512", "512"), (ALBUMS, "511", "512"), (ALBUMS, "50", "512"), (MUSIC, "601", "601"), (MUSIC, "51", "51")])
+def test_music_is_never_left_in_its_menu(skin_built, look, facts, stood, left_at):
+    """Kodi gives it what had the focus then a second time once its list has been read, whether or not the timer lm_albums has gone to the chip of the tab in between."""
+    music = walk(skin_built, "MyMusicNav.xml", "music", look=look, facts=facts)
+    music.focus(stood)
+    assert act(music, "onunload").at == stood
+    for number in ("9023", "9010"):
+        music.focus(stood)
+        music.focus(number)
+        assert act(music, "onunload").at == left_at
+
+
 @EACH_SECTION
 def test_ok_and_any_other_way_in_begins_on_the_page(skin_built, file, active):
     for noted in ({"lm_menu_at": "9023"}, {"lm_menu_at": "9023", "lm_menu_stays": "1", "lm_menu_left": "1"}):
