@@ -12,7 +12,7 @@ HEADS = {"music_page": Head(name="$VAR[LM_MusicPageName]", below="SetFocus($VAR[
                                     Button(619, "Shuffle", "LexMedia(music_play,shuffled)", shown="$EXP[lm_page_of_tiles]"),
                                     Button(616, "MoreVert", "LexMedia(music_menu,page)", shown="$EXP[lm_page_of_tiles]"))),
          "playing": Head(name="$LOCALIZE[31944]", below="SetFocus($VAR[LM_NowBelow])", back=Back(click="Action(Back)", left="noop"), pill=False,
-                         before_pill="SetFocus($VAR[LM_NowBeforePill])", pill_rests="SetFocus($VAR[LM_NowPillRests])",
+                         before_pill="9993", pill_rests="SetFocus($VAR[LM_NowPillRests])",
                          on_back=tuple((f"$EXP[lm_queue_open] + {when}", way) for when, way in QUEUE_BACK),
                          buttons=(Button(717, "Album", "LexMedia(now_layout,usual)", rest="$VAR[LM_NowTint_717]", shown=MUSIC_QUEUE),
                                   Button(718, "QueueMusic", "LexMedia(now_layout,beside)", rest="$VAR[LM_NowTint_718]", shown=MUSIC_QUEUE),

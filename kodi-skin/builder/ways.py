@@ -4,7 +4,7 @@ from pathlib import Path
 
 from .check import FOCUSABLE, NAVIGATION
 
-HIDDEN = {690, 9990, 9991, 9992}  # the area beside a sheet, the step back, the line that only the pointer uses, the step back from the buttons above the queue
+HIDDEN = {690, 9990, 9991, 9992, 9993}  # the area beside a sheet, the step back, the line that only the pointer uses, the step back from the buttons above the queue, the way from the pill of the playing screen
 
 
 def filled(text, given):
