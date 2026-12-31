@@ -64,6 +64,7 @@ class Rows:
     left: tuple
     right: tuple
     back: tuple
+    lit: str = "Control.HasFocus(50)"
 
 
 class Lyrics(NamedTuple):
@@ -160,7 +161,7 @@ BESIDE = NowPlaying(
     presses=transport((Spot(88, 627, 46), Spot(172, 622, 56), Spot(348, 622, 56), Spot(442, 627, 46)), (TO_SONG,) * 4, TO_SONG, ((LET_GO, "true"),)),
     lyrics=Lyrics(Spot(0, 0, 648), 570, "left", 668, "707"),
     rows=Rows(Spot(552, 126, 688), 720, ((688, 604, f"!{EDITS}"), (504, 424, EDITS)), 512, edits=EDITS, boxed=False, opens=False, up="914", left=ways("704"), right=ways((EDITS, "813"), "914"),
-              back=ways("9990")),
+              back=ways("9990"), lit="Control.HasFocus(50) + !System.HasActiveModalDialog"),  # the list of a sheet that lies over this one is a 50 too
     head=(above_the_queue(21, 1106, "lexmedia/icons/PlaylistAdd.png", (), left=ways("704"), right=ways("913"), shown=EDITS, enabled=EDITS),
           above_the_queue(913, 1158, "lexmedia/icons/PlaylistRemove.png", (("LexMedia(queue_clear)", "true"),), left=ways("21"), right=ways("914"), shown=EDITS, enabled=EDITS),
           above_the_queue(707, 1158, "lexmedia/icons/Lyrics.png", (LYRICS_COME, LYRICS_GO), left=ways("704"), right=ways("914"), down=ways(("$EXP[lm_lyrics_beside]", "7061"), "50"),

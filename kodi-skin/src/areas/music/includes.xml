@@ -43,7 +43,8 @@
 	<expression name="lm_queue_listed">$EXP[lm_queue_behind] + ![$EXP[lm_lyrics_beside]]</expression>
 	<expression name="lm_queue_edits">$EXP[lm_queue_behind] + !String.IsEmpty(Window(home).Property(lm.queue.edits))</expression>
 	<expression name="lm_nothing_beside">$EXP[lm_bar_radio] + !$EXP[lm_queue_behind]</expression>
-	<expression name="lm_queue_strays">$EXP[lm_queue_beside] + !System.HasActiveModalDialog + !ControlGroup(7100).HasFocus + Integer.IsGreater(Container(50).NumItems,0) + ![$EXP[lm_queue_waits] + String.IsEqual(Window(home).Property(lm.queue.place),Window(home).Property(lm.queue.followed))] + ![!$EXP[lm_queue_waits] + String.IsEqual(Playlist.Position(music),Window(home).Property(lm.queue.followed))]</expression>
+	<expression name="lm_queue_strays">$EXP[lm_queue_beside] + !System.HasActiveModalDialog + !ControlGroup(7100).HasFocus + Integer.IsGreater(Container(50).NumItems,0) + ![$EXP[lm_queue_followed] + String.IsEqual(Playlist.Length(music),Window(home).Property(lm.queue.counted))]</expression>
+	<expression name="lm_queue_followed">[$EXP[lm_queue_waits] + String.IsEqual(Window(home).Property(lm.queue.place),Window(home).Property(lm.queue.followed))] | [!$EXP[lm_queue_waits] + String.IsEqual(Playlist.Position(music),Window(home).Property(lm.queue.followed))]</expression>
 	<include name="LM_NowLayout">
 		<description>Kodi reads what stands in this include only if its condition holds while the window loads.</description>
 		<definition>
@@ -234,13 +235,13 @@
 	<variable name="LM_QueueSoft">
 		<value>lm_textMuted</value>
 	</variable>
-	<repeat id="50..51">
+	<repeat id,when="(50,' + ![$EXP[lm_queue_beside] + System.HasActiveModalDialog]'),(51,' + $EXP[lm_page_ready]')">
 	<variable name="LM_SongInk_[[id]]">
-		<value condition="Control.HasFocus([[id]]) + String.IsEmpty(Window(home).Property(lm.starting))[[' + $EXP[lm_page_ready]' if id == 51 else '']]">$VAR[LM_FocusInk]</value>
+		<value condition="Control.HasFocus([[id]]) + String.IsEmpty(Window(home).Property(lm.starting))[[when]]">$VAR[LM_FocusInk]</value>
 		<value>lm_text</value>
 	</variable>
 	<variable name="LM_RowSoft_[[id]]">
-		<value condition="Control.HasFocus([[id]]) + String.IsEmpty(Window(home).Property(lm.starting)) + ![$EXP[lm_pointer]][[' + $EXP[lm_page_ready]' if id == 51 else '']]">lm_onFocusSoft</value>
+		<value condition="Control.HasFocus([[id]]) + String.IsEmpty(Window(home).Property(lm.starting)) + ![$EXP[lm_pointer]][[when]]">lm_onFocusSoft</value>
 		<value>lm_textMuted</value>
 	</variable>
 	</repeat>
@@ -1087,11 +1088,11 @@
 			<onclick condition="PVR.IsPlayingRadio | !Player.HasAudio">LexMedia(queue_select)</onclick>
 			<scrolltime tween="cubic" easing="out">200</scrolltime>
 			<preloaditems>3</preloaditems>
-			<repeat look,focus="('item','false'),('focused','Control.HasFocus(50)')">
+			<repeat look,focus="('item','false'),('focused',rows.lit)">
 			<[[look]]layout width="{{rows.spot.wide}}" height="{{66}}">
 				<set name="ink" value="'$VAR[LM_SongInk_50]' if look == 'focused' else '$VAR[LM_QueueInk]' if rows.opens else 'lm_text'"/>
 				<set name="soft" value="'$VAR[LM_RowSoft_50]' if look == 'focused' else '$VAR[LM_QueueSoft]'"/>
-				<set name="heard" value="() if rows.opens else ('Integer.IsLess(ListItem.CurrentItem,Playlist.Position(music))' + ('' if look == 'item' else ' + !Control.HasFocus(50)'),)"/>
+				<set name="heard" value="() if rows.opens else ('Integer.IsLess(ListItem.CurrentItem,Playlist.Position(music))' + ('' if look == 'item' else ' + ![' + rows.lit + ']'),)"/>
 				<repeat box,texts,when="rows.widths">
 				<repeat b="(1,) if rows.boxed else ()">
 				<control type="image">

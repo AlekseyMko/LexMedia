@@ -1,5 +1,6 @@
 """The second layout of Now playing: the queue stands beside the cover."""
 import xml.etree.ElementTree as ET
+from types import SimpleNamespace
 
 import pytest
 from builder.assemble import without_expressions
@@ -93,6 +94,7 @@ class Beside(Walk):
         return super().takes_focus(one) and (one.get("id") != LIST or SONGS in self.facts)  # Kodi gives no focus to a list without rows
 
 
+SAME_SONG, SAME_LENGTH = "String.IsEqual(Playlist.Position(music),Window(home).Property(lm.queue.followed))", "String.IsEqual(Playlist.Length(music),Window(home).Property(lm.queue.counted))"
 BESIDE_IS_ON = ("Skin.HasSetting(queue_beside)", "Window.IsActive(musicplaylist)")
 RADIO = ("Player.HasMedia", "Player.HasAudio", "PVR.IsPlayingRadio")
 PLACE, LAST_SONG = "Integer.IsGreater(Playlist.Position(music),0)", "String.IsEqual(Playlist.Position(music),Playlist.Length(music))"
@@ -332,13 +334,16 @@ def listing(menu, monkeypatch):
     """What the list shows: 30 songs, the first row and the selected one from 0, the song before and now from 1."""
     area, kodi = menu
 
-    def follow(first, selected, before, now, waits="", count=30):
+    def follow(first, selected, before, now, waits="", count=30, later=30):
         monkeypatch.setattr(area, "queue_waits", lambda: bool(waits))
         kodi["done"].clear()
         kodi["told"].clear()
         kodi["labels"] = {"Container(50).CurrentItem": str(selected + 1), "Container(50).Position": str(selected - first), "Container(50).NumItems": str(count), "Playlist.Position(music)": now,
-                          "Window(home).Property(lm.queue.followed)": before, "Window(home).Property(lm.queue.place)": waits}
+                          "Window(home).Property(lm.queue.followed)": before, "Window(home).Property(lm.queue.place)": waits, "Playlist.Length(music)": str(count)}
+        monitor = SimpleNamespace(waitForAbort=lambda seconds: kodi["labels"].update({"Playlist.Length(music)": str(later)}))
+        monkeypatch.setattr(area.xbmc, "Monitor", lambda: monitor)
         area.follow_song()
+        assert kodi["told"].pop("queue_counted", str(count)) == str(count)
         rows = Listing(count, first, selected - first)
         for command in kodi["done"]:
             rows.move(int(command.removeprefix("Control.Move(50,").removesuffix(")")))
@@ -361,6 +366,12 @@ def test_it_goes_to_the_song_that_waits(listing):
     assert listing(0, 0, "", "", waits="12") == (10, {"queue_followed": "12"})
 
 
+@pytest.mark.parametrize("later, top", [(30, 11), (280, 4)], ids=["it is whole", "more songs have come meanwhile, and the timer asks again"])
+def test_a_queue_that_grows_is_put_right_once_it_rests(listing, later, top):
+    """Kodi lays the list out anew with every change, with the song in the last row."""
+    assert listing(4, 12, "13", "13", later=later)[0] == top
+
+
 def test_a_song_that_has_no_row_yet_is_looked_for_again(listing):
     assert listing(0, 0, "", "40") == (0, {})
     assert listing(0, 0, "3", "") == (0, {"queue_followed": ""}), "nothing plays from the queue"
@@ -372,8 +383,10 @@ def test_a_song_that_has_no_row_yet_is_looked_for_again(listing):
 def test_the_helper_is_asked_once_for_each_song_and_not_while_the_list_has_the_focus(screen, name, followed, facts, strays):
     own = {"lm_queue_followed": followed} if followed else {}
     playing = "4" if name == "playing" else ""
-    here = (*BESIDE_IS_ON, *facts, *([f"String.IsEqual(Playlist.Position(music),Window(home).Property(lm.queue.followed))"] if followed == playing else []))
-    assert screen(name, *here, **own).holds("$EXP[lm_queue_strays]") == strays
+    here = (*BESIDE_IS_ON, *facts, *([SAME_SONG] if followed == playing else []))
+    assert screen(name, SAME_LENGTH, *here, **own).holds("$EXP[lm_queue_strays]") == strays
+    if name == "playing" and not facts:
+        assert screen(name, *here, **own).holds("$EXP[lm_queue_strays]"), "songs have come or gone"
 
 
 def test_a_timer_asks_and_nothing_of_it_runs_in_the_usual_layout(skin_built, screen):
@@ -426,3 +439,17 @@ def test_heard_songs_are_muted_by_what_kodi_asks_of_each_row(screen):
         for part in parts:
             (fade,) = part.findall("animation")
             assert fade.get("effect") == "fade" and fade.get("time") == "0" and walk.holds(fade.get("condition")) == muted, (look, facts)
+
+
+def test_no_row_is_lit_behind_a_menu(screen, skin_built):
+    """The list of the sheets has the number of the queue, and Kodi asks the window on top which control has the focus."""
+    for open_menu, lit in ((False, True), (True, False)):
+        walk = screen("playing", *BESIDE_IS_ON, *(["System.HasActiveModalDialog"] if open_menu else []))
+        walk.at = LIST
+        box = next(one for one in control(walk.root, LIST).find("focusedlayout") if one.findtext("texture") == "lexmedia/xml/box4.png")
+        assert walk.holds(box.findtext("visible")) == lit
+        assert ("FocusInk" in walk.variables["LM_SongInk_50"].find("value").text and walk.holds(walk.variables["LM_SongInk_50"].find("value").get("condition"))) == lit
+        assert walk.holds(walk.variables["LM_RowSoft_50"].find("value").get("condition")) == lit
+    usual = Walk(skin_built, FILE, facts=("System.HasActiveModalDialog",))
+    usual.at = LIST
+    assert usual.holds(usual.variables["LM_SongInk_50"].find("value").get("condition")), "the usual layout and the lists of Music stay as they are"

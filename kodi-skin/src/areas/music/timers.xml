@@ -127,7 +127,7 @@
 	</timer>
 	<timer>
 		<name>lm_queue_follow</name>
-		<description>Another song plays or waits, or Play has let go of the list: the queue beside the cover goes there</description>
+		<description>Another song plays or waits, Play has let go of the list, or songs have come or gone: the queue beside the cover goes to the song</description>
 		<start>$EXP[lm_queue_strays]</start>
 		<stop>!$EXP[lm_queue_strays] | Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(lm_queue_follow),1)</stop>
 		<onstart>LexMedia(queue_follow)</onstart>

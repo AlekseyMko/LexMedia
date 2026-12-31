@@ -28,7 +28,7 @@ NEWEST_SONGS = 1000
 FEW_FOLDERS, FEW_ALBUMS = 20, 100
 SORT_CHIPS = {"name": 513, "date": 510}
 GRID, ROWS, SHEET, SHEET_LIST, QUEUE_LIST = 50, 51, 1152, 50, 50
-QUEUE_ROWS = 9  # that show beside the cover
+QUEUE_ROWS, QUEUE_RESTS_S = 9, 1.5  # the rows that show beside the cover; after so long without a new song the queue counts as whole
 ROWS_AT_ONCE = 20
 DOTS = range(5311, 5321)
 WAIT_STEPS, WAIT_STEP_MS = 60, 50
@@ -2026,12 +2026,16 @@ def queue_remove(button="50"):
 
 def follow_song(value=""):
     """The queue beside the cover goes to the song that plays or waits. Not when the pointer has taken it away from the song before: Play lets go of that one."""
-    place = label("Window(home).Property(lm.queue.place)" if queue_waits() else "Playlist.Position(music)")
+    place, size = label("Window(home).Property(lm.queue.place)" if queue_waits() else "Playlist.Position(music)"), label("Playlist.Length(music)")
     song, before = int(place or 0) - 1, int(label("Window(home).Property(lm.queue.followed)") or 0) - 1
-    selected, row, length = (int(label(f"Container({QUEUE_LIST}).{name}") or 0) for name in ("CurrentItem", "Position", "NumItems"))
-    if song >= length:
+    if song >= int(label(f"Container({QUEUE_LIST}).NumItems") or 0):
         return
-    tell(queue_followed=place)
+    tell(queue_followed=place, queue_counted=size)
+    if song == before:  # Kodi lays the list out anew with every part of the songs that comes, so it is put right once, after the last
+        xbmc.Monitor().waitForAbort(QUEUE_RESTS_S)
+        if label("Playlist.Length(music)") != size:
+            return
+    selected, row, length = (int(label(f"Container({QUEUE_LIST}).{name}") or 0) for name in ("CurrentItem", "Position", "NumItems"))
     seen = range(selected - 1 - row, selected - 1 - row + QUEUE_ROWS)
     if song < 0 or before >= 0 and before not in seen and song not in seen:
         return

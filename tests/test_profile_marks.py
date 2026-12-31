@@ -19,7 +19,7 @@ FAMILIES = {**{f"{kind}.*": LIBRARIES for kind in ("chosen", "where", "filters")
 OF_NO_PROFILE = (
     # what plays, its queue in Kodi and the sleep timer
     "chapter", "chapter.name", "chapter.path", "film.away", "film.path", "film.runs", "film.seen", "fit", "near_end.path", "next_ahead.path", "parking", "starting",
-    "prompt", "prompt.*", "queue.at", "queue.edits", "queue.followed", "queue.last", "queue.open", "queue.place", "queue.tail", "sleep.minutes", "sleep.token", "sleep.until",
+    "prompt", "prompt.*", "queue.at", "queue.counted", "queue.edits", "queue.followed", "queue.last", "queue.open", "queue.place", "queue.tail", "sleep.minutes", "sleep.token", "sleep.until",
     # where the focus is or was, what is open, and which way leads back
     "albums.seen", "at", "bar.in", "before.bar", "from", "hold", "home.anew", "home.kinds", "home.moved", "home.opened", "home.pick", "home.row", "home.way", "library.menu", "lettered", "library.anew", "lyrics", "lyrics.open",
     "manager.list", "menu", "menu.at", "menu.button", "menu.from", "menu.last", "menu.last.in", "menu.late", "menu.left", "menu.stays", "music.files", "music.focus", "music.leaves", "music.tab.chosen", "music.turned", "now.dots", "np.queue", "panel", "panel.back", "panel.row",
