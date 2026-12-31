@@ -64,7 +64,8 @@ SESSION = {"stamp": None, "kept": None}  # the kept queue as it was read from th
 # told: how many songs Kodi has told of since the queue was last emptied. ended: these numbers of the queues that others emptied since the last list
 # began. asked, heard: the numbers of the last marks of `heard_all`. changed: what Kodi has told of since the queue was last kept, CHANGED, or EMPTIED
 # by others, 0 for nothing. words: how often it told of a change. loading: how often the kept queue goes into Kodi's without Kodi having told of all of it.
-WAITING = {"due": False, "cleared": False, "clears": 0, "echoes": 0, "coming": False, "late": [], "filling": None, "told": 0, "ended": [], "asked": 0, "heard": 0, "changed": 0, "words": 0, "loading": 0}
+# adding: a part of a list goes to the end of a queue in which nothing was added, so Shuffle need not wait for it.
+WAITING = {"due": False, "cleared": False, "clears": 0, "echoes": 0, "coming": False, "late": [], "filling": None, "told": 0, "ended": [], "asked": 0, "heard": 0, "changed": 0, "words": 0, "loading": 0, "adding": False}
 CHANGED, EMPTIED = 1, 2
 
 
@@ -896,9 +897,11 @@ def queue_up(files, shuffled=False, source="", first=0, song_ids=None, folder=""
                 heard_all()
             if WAITING["clears"] != clears:
                 return
-            some_play_next = any(carried(NEXT, place_now() + 1, 1))
+            marks = carried(NEXT, place_now(), 2)
+            WAITING["adding"] = not (any(marks) or late)
             length = add_part(items[start:start + BATCH], clears, size, late)
-            if some_play_next:
+            WAITING["adding"] = False
+            if any(marks[1:]):
                 stand_next()
     if WAITING["filling"] == clears:
         WAITING["filling"] = None
@@ -1402,7 +1405,10 @@ def shuffle(value=""):
     """On: the playing or waiting song goes first and Kodi's shuffle mixes the others behind it. Off: Kodi brings the order back and keeps the song.
     While a station or a film plays Kodi shuffles nothing."""
     queue_has_come()
-    with SESSION_LOCK:
+    alone = False
+    while not (alone or WAITING["adding"]):
+        alone = SESSION_LOCK.acquire(timeout=.02)
+    try:
         at = goes_on_from()
         waits = at < 0 and queue_waits()
         if at < 0 and (xbmc.getCondVisibility("Player.HasMedia") if waits else not music_plays()):
@@ -1413,6 +1419,9 @@ def shuffle(value=""):
         if waits:
             mark_waiting(at)
         keep("queue")
+    finally:
+        if alone:
+            SESSION_LOCK.release()
 
 
 def goes_on_from():

@@ -1,4 +1,5 @@
 """Songs added while the queue is shuffled, and Shuffle off after that. Kodi keeps the first order as a number in every song."""
+import contextlib
 from random import Random
 from types import SimpleNamespace
 
@@ -14,6 +15,17 @@ PHONE = "/fixtures/Music/From a phone.flac"
 CUE = "/fixtures/Music/Live.flac"
 SONG = 9
 PLAYS = pytest.mark.parametrize("plays", ["music", "nothing", "a film", "a station"])
+
+
+class Turn:
+    """A lock that is told only by `with`."""
+
+    def acquire(self, timeout):
+        self.__enter__()
+        return True
+
+    def release(self):
+        self.__exit__()
 
 
 class Kodi:
@@ -358,7 +370,7 @@ def held(kodi, monkeypatch):
     """How often the helper holds its lock now."""
     held = []
 
-    class Lock:
+    class Lock(Turn):
         def __enter__(self):
             held.append(1)
 
@@ -384,7 +396,7 @@ def test_a_press_leaves_the_queue_to_nobody_until_it_is_done(kodi, held, press):
 
 
 def test_the_music_that_stops_before_shuffle_has_its_turn_leaves_a_queue_that_waits(kodi, monkeypatch):
-    class Lock:
+    class Lock(Turn):
         """A list that loads has it, and the music stops meanwhile."""
 
         def __enter__(self):
@@ -404,7 +416,7 @@ def test_the_music_that_stops_before_shuffle_has_its_turn_leaves_a_queue_that_wa
 
 
 def test_the_cross_takes_the_song_of_its_row_though_a_part_of_a_list_mixes_the_queue_before_it_has_its_turn(kodi, monkeypatch):
-    class Lock:
+    class Lock(Turn):
         def __enter__(self):
             if PHONE not in kodi.files():
                 kodi.told_to_insert([song(PHONE)])
@@ -419,7 +431,7 @@ def test_the_cross_takes_the_song_of_its_row_though_a_part_of_a_list_mixes_the_q
 
 
 def test_the_cross_takes_no_other_song_when_a_phone_has_taken_that_one(kodi, monkeypatch):
-    class Lock:
+    class Lock(Turn):
         def __enter__(self):
             if len(kodi.songs) == len(ALBUM):
                 kodi.remove(7)
@@ -478,6 +490,93 @@ def test_a_list_loads_to_its_end_though_a_phone_takes_a_song_out_while_the_helpe
     kodi.look = lambda: None
     assert gone and sorted([*kodi.files(), *gone]) == sorted([*LONG, *NEW[:2]])
     assert kodi.files()[1:3] == NEW[:2]
+
+
+class Busy(Exception):
+    """The lock is not free for the other press."""
+
+
+@pytest.fixture
+def pressed_while_loading(kodi, monkeypatch):
+    """Loads LONG and presses Shuffle in another thread at this call of the load, or as soon after it as Shuffle goes on without the lock or gets it. Tells whether that
+    was in the midst of a part, None when the load was over before."""
+    state = SimpleNamespace(depth=0, other=False, call=0, midst=None, first=lambda: None)
+
+    class Lock:
+        def acquire(self, timeout=-1):
+            if state.other and state.depth:
+                raise Busy
+            state.depth += not state.other
+            return True
+
+        def release(self):
+            state.depth -= not state.other
+
+        def __enter__(self):
+            self.acquire()
+
+        def __exit__(self, *_):
+            self.release()
+
+    def then():
+        state.call -= 1
+        if state.call > 0 or state.other or state.midst is not None or not kodi.heard or len(kodi.songs) < kodi.area.FIRST_BATCH:
+            return
+        state.other, before = True, kodi.random
+        with contextlib.suppress(Busy):
+            kodi.area.shuffle()
+        state.other = False
+        if kodi.random != before:
+            state.midst = state.depth > 0
+
+    def load(call, shuffled, first=lambda: None):
+        once = [first]
+
+        def between_two_parts(_):
+            if once:
+                once.pop()()
+            then()
+
+        kodi.heard, state.call, state.midst = None, call, None
+        with monkeypatch.context() as patch:
+            patch.setattr(kodi.area.time, "sleep", between_two_parts)
+            kodi.then = then
+            kodi.area.queue_up(LONG, shuffled=shuffled, song_ids=[0] * len(LONG))
+            kodi.then = lambda: None
+        return state.midst
+
+    monkeypatch.setattr(kodi.area.random, "randrange", lambda _: 0)
+    monkeypatch.setattr(kodi.area, "SESSION_LOCK", Lock())
+    return load
+
+
+@pytest.mark.parametrize("shuffled", [True, False])
+@pytest.mark.parametrize("added", ["nothing", "to play next", "one that plays", "to the end", "the music stops"])
+def test_shuffle_pressed_while_a_list_loads_spoils_nothing(kodi, pressed_while_loading, shuffled, added):
+    """At every call of the load. It waits for a part only when songs were added that it has to move, or that the part goes in before."""
+    def first():
+        if added == "the music stops":
+            kodi.plays = "nothing"
+            kodi.area.mark_waiting(0)
+            kodi.tell()
+        elif added != "nothing":
+            kodi.area.enqueue(songs(NEW[:2]), added != "to the end")
+        if added == "one that plays":
+            kodi.play(2)
+
+    midst = []
+    for call in CALLS:
+        midst.append(pressed_while_loading(call, shuffled, first))
+        if midst[-1] is None:
+            break
+        assert kodi.whole() and kodi.random != shuffled, call
+        if kodi.random:
+            kodi.shuffle_off()
+        files = kodi.files()
+        assert [file for file in files if file in LONG] == LONG and sorted(files) == sorted([*LONG, *(NEW[:2] if added not in ("nothing", "the music stops") else [])]) and files[kodi.here()] == (NEW[1] if added == "one that plays" else LONG[0]), call
+        if added == "to play next":
+            assert files[1:3] == NEW[:2] and not any(song.marks.get("plays_next") for song in kodi.songs), call
+    assert len(midst) > 10 and any(midst) == (added == "nothing" or not shuffled and added not in ("to the end", "the music stops"))
 
 
 @pytest.mark.parametrize("added", [songs(NEW[:1]), songs(NEW), parts(31)], ids=["a song", "an album", "a part of a file"])
@@ -566,7 +665,7 @@ def test_songs_that_play_next_stand_next_after_every_part_of_a_list_that_still_l
     """Kodi mixes all but the next song anew with every part. The presses come between the parts."""
     waiting, held = [NEW[1], NEW[0]], []
 
-    class Lock:
+    class Lock(Turn):
         def __enter__(self):
             held.append(1)
 
@@ -581,6 +680,7 @@ def test_songs_that_play_next_stand_next_after_every_part_of_a_list_that_still_l
                 kodi.area.enqueue(songs([waiting.pop()]), True)
 
     monkeypatch.setattr(kodi.area, "SESSION_LOCK", Lock())
+    monkeypatch.setattr(kodi.area.random, "randrange", lambda _: 0)
     swaps, call_each = [], kodi.area.kodi.call_each
     monkeypatch.setattr(kodi.area.kodi, "call_each", lambda method, many: swaps.append((len(kodi.songs), len(many))) or call_each(method, many))
     kodi.area.queue_up(LONG, shuffled=True, song_ids=[0] * len(LONG))
@@ -626,7 +726,7 @@ HAPPENS = {"the next song begins": next_song, "the next song is on its way": nex
            "a phone removes a song": lambda kodi: kodi.remove(kodi.at + 3), "a phone turns Shuffle off": lambda kodi: kodi.set_shuffle(False)}
 PRESSES = {"a song": lambda kodi: kodi.area.enqueue(songs(NEW[2:3]), True), "an album": lambda kodi: kodi.area.enqueue(songs(NEW[2:]), True),
            "a part": lambda kodi: kodi.area.enqueue(parts(31), True), "to the end": lambda kodi: kodi.area.enqueue(parts(31), False),
-           "Shuffle off": lambda kodi: kodi.area.shuffle(), "the cross": lambda kodi: kodi.area.remove_row(4)}
+           "Shuffle off": lambda kodi: kodi.area.shuffle(), "Shuffle off and on": lambda kodi: (kodi.area.shuffle(), kodi.area.shuffle()), "the cross": lambda kodi: kodi.area.remove_row(4)}
 
 
 ADDED = {"a song": NEW[2], "an album": NEW[2], "a part": CUE}
@@ -650,11 +750,11 @@ def test_nothing_that_happens_in_the_middle_of_a_press_spoils_the_order(kodi, pr
         if press in ADDED and kodi.random:
             assert ADDED[press] in kodi.files()[kodi.at:kodi.at + 2], call
         following = kodi.files()[kodi.at + 1:]
-        assert following or happens == "a phone turns Shuffle off", "the music goes on"
+        assert following or happens == "a phone turns Shuffle off" or press == "Shuffle off and on", "the music goes on"  # on: the last of the mixed songs may have begun
         if kodi.random:
             kodi.shuffle_off()
         old = [file for file in kodi.files() if file in ALBUM]
-        later = heard and press == "Shuffle off" and happens.startswith("the next song")  # the song that made room for the one that played comes after the one that has begun
+        later = heard and press.startswith("Shuffle off") and happens.startswith("the next song")  # the song that made room for the one that played comes after the one that has begun
         assert sum(one > other for one, other in zip(old, old[1:])) <= bool(later), call
 
 
@@ -678,5 +778,7 @@ def test_another_queue_that_starts_in_the_middle_of_a_press_gets_no_song_of_the_
         kodi.then = lambda: None
         if not happened():
             return
+        if kodi.random:
+            kodi.shuffle_off()
         assert kodi.whole() and [file for file in kodi.files() if file in OTHER] == OTHER or press == "the cross", call
         assert not {*ALBUM, *NEW[:2]} & {*kodi.files()}, call
