@@ -130,9 +130,8 @@ def test_the_playing_screen_shows_kodis_visualisation_under_a_shade_or_the_blurr
     assert all("LM_NowFades" in [include.text for include in control.findall("include")] for control in (cover, front))
 
 
-def test_the_playing_screen_takes_its_text_colours_from_the_theme(skin_built):
-    window = ET.parse(skin_built / "xml/MyPlaylist.xml").getroot()
-    colours = [node.text for node in window.iter("textcolor") if node.text != "00FFFFFF"]
+def test_the_playing_screen_takes_its_text_colours_from_the_theme(playing_screen):
+    colours = [node.text for node in playing_screen.iter("textcolor") if node.text != "00FFFFFF"]
     assert colours and all(colour.startswith("$VAR[") for colour in colours)
 
 

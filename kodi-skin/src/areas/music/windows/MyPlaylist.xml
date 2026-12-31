@@ -104,7 +104,7 @@
 						<aligny>center</aligny>
 						<font>lm_title</font>
 						<textcolor>lm_textMuted</textcolor>
-						<label>$VAR[LM_QueueCount]</label>
+						<label>$VAR[LM_QueueCount]$VAR[LM_QueueOrder]</label>
 						<visible>[[spoken]] + Window.IsActive(musicplaylist)</visible>
 					</control>
 					</repeat>

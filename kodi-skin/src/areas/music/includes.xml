@@ -273,6 +273,11 @@
 	<variable name="LM_QueueCount">
 [[counted_values('Playlist.Length(music)', (31407, 31408, 31409))]]
 	</variable>
+	<variable name="LM_QueueOrder">
+		<value condition="!$EXP[lm_queue_behind]"></value>
+		<value condition="Playlist.IsRandom(music)">, $LOCALIZE[31415]</value>
+		<value>, $LOCALIZE[31414]</value>
+	</variable>
 	<variable name="LM_NowArtist">
 		<value condition="$EXP[lm_idle]">$INFO[Window(home).Property(lm.last.artist)]</value>
 		<value>$INFO[MusicPlayer.Artist]</value>
