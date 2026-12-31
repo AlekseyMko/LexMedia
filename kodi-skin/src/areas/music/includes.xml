@@ -1096,6 +1096,7 @@
 				<set name="ink" value="'$VAR[LM_SongInk_50]' if look == 'focused' else '$VAR[LM_QueueInk]' if rows.opens else 'lm_text'"/>
 				<set name="soft" value="'$VAR[LM_RowSoft_50]' if look == 'focused' else '$VAR[LM_QueueSoft]'"/>
 				<set name="heard" value="() if rows.opens else ('Integer.IsLess(ListItem.CurrentItem,Playlist.Position(music))' + ('' if look == 'item' else ' + ![' + rows.lit + ']'),)"/>
+				<set name="round" value="4 if rows.boxed else 10"/>
 				<repeat box,texts,when="rows.widths">
 				<repeat b="(1,) if rows.boxed else ()">
 				<control type="image">
@@ -1107,7 +1108,7 @@
 				<control type="image">
 					<width>{{box}}</width>
 					<height>{{64}}</height>
-					<texture border="{{4}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/box4.png</texture>
+					<texture border="{{round}}" colordiffuse="$VAR[LM_FocusFill]">lexmedia/xml/box[[round]].png</texture>
 					<visible>[[focus + (' + ' + when if when else '')]]</visible>
 				</control>
 				</repeat>
