@@ -12,7 +12,7 @@ from kodi_walk import Walk
 from test_kodi_skin_next_episode import window
 from test_ready_signal import built_timers
 
-from lexmedia import category_paths, home_places, libraries, library
+from lexmedia import category_paths, continue_watching, home_places, libraries, library
 from lexmedia.calls import BETWEEN_FILLED
 
 PLACES = tuple(range(102, 110))
@@ -184,7 +184,7 @@ def test_every_place_shows_its_library(home, layout, rows):
     for row, word in [*page.words.items()][:rows]:
         assert page.shelf(row) == expected(page, word, row) and page.opens(row) == OPENS[word], row
         if word != "music":
-            assert sorting(page, row) == {"radio": ("pvr", "", "", "20", "auto")}.get(word, ("videos", "dateadded", "descending", "20", "auto"))
+            assert sorting(page, row) == {"radio": ("pvr", "", "", "20", "auto")}.get(word, ("videos", "dateadded", "descending", str(continue_watching.LIMIT), "auto"))
 
 
 def test_the_addresses_of_the_rows_without_chosen_folders(home):
@@ -287,7 +287,7 @@ def test_two_libraries_stand_in_one_row_without_a_hidden_one(home, folders, hidd
     page = home(SECTIONS, hidden=hidden, folders=FOLDERS[folders])
     shape, said, address, last = page.shelf(102)
     assert (shape, said, last) == ("poster", title, "NotifyAll(script.lexmedia,home_more|102)") and page.opens(102) == OPENS[JOINED]
-    assert sorting(page, 102) == ("videos", "dateadded", "descending", "20", "auto")
+    assert sorting(page, 102) == ("videos", "dateadded", "descending", str(continue_watching.LIMIT), "auto")
     assert films_of(address) == set().union(*(films_in(name, page.state, FOLDERS[folders]) for name in shows))
     if folders == "no folders" and not hidden:
         assert films_of(address) == {film["movieid"] for film in FILMS}

@@ -322,6 +322,6 @@ def test_missing_pillow_does_not_break_backdrop_bake(tmp_path, monkeypatch):
 
     monkeypatch.setattr(builtins, "__import__", no_pillow)
     read = Mock()
-    assert backdrops.bake([("movie-1", "image://synthetic/")], tmp_path, read, lambda: False) == (0, 1, [])
+    assert backdrops.bake([("movie-1", "image://synthetic/")], tmp_path, read, lambda: False, str) == (0, 1, [])
     read.assert_not_called()
     assert not list(tmp_path.glob("*.png"))

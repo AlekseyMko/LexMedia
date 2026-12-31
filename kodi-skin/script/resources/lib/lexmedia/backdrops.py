@@ -85,9 +85,9 @@ def unused(pictures, existing):
     return existing - names if names else set()
 
 
-def bake(pictures, folder, read, stopped):
+def bake(pictures, folder, read, stopped, appeared):
     """(how many were made, how many addresses could not be read, those of them another picture was made instead of).
-    A picture is (name, address, addresses to take instead of an unreadable one)."""
+    A picture is (name, address, addresses to take instead of an unreadable one). `appeared` is told the name of each file that was not there before."""
     index_file = folder / "index.json"
 
     def keep():
@@ -122,6 +122,8 @@ def bake(pictures, folder, read, stopped):
             except (OSError, ValueError, ImportError):
                 failed += 1
                 continue
+            if file_of(name) not in existing:
+                appeared(file_of(name))
             index[name] = [VERSION, picture]
             done += 1
             replaced += choices[:at]

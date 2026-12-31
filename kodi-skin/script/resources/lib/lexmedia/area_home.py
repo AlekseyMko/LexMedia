@@ -10,11 +10,12 @@ from . import area_music, backdrops, continue_watching, home_places, home_sectio
 
 BACKDROPS = "special://profile/addon_data/script.lexmedia/backdrops/"
 ALBUM_BACKDROPS = BACKDROPS + "albums/"
-ONE_AT_A_TIME, VIDEOS_AT_A_TIME = threading.Lock(), threading.Lock()  # an album that is slow to read does not hold the films
+ONE_AT_A_TIME, VIDEOS_AT_A_TIME, WAITS_FOR_VIDEOS = threading.Lock(), threading.Lock(), threading.Lock()  # an album that is slow to read does not hold the films
 COUNTING, COUNTED = threading.RLock(), []  # the list of the libraries whose titles were counted last
 UNREADABLE = set()
-FIELDS = ("label", "subtitle", "thumb", "dbtype", "dbid", "played", "path", "node.type")
+FIELDS = ("label", "subtitle", "thumb", "fanart", "dbtype", "dbid", "played", "path", "node.type")
 READ_AFTER_MS = 1100
+ASKED_ANEW_MS = 300
 ALL = {"node.type": "target_folder"}
 
 
@@ -60,19 +61,24 @@ def count_titles(_=""):
             tell_titles()
 
 
-def per_library():
-    return xbmc.getCondVisibility("Skin.HasSetting(home_per_library)")
-
-
 def show_albums():
     albums = area_music.newest(continue_watching.LIMIT) if music_shows() else []
     show_row("albums", [*albums, ALL] if albums else [])
 
 
 def bake(pictures, folder, flag):
-    """With the property `flag` the skin asks for the pictures, also for those that are not there yet."""
-    kodi.home().setProperty(flag, "1")
-    done, failed, replaced = backdrops.bake(pictures, Path(xbmcvfs.translatePath(folder)), kodi.read, xbmc.Monitor().abortRequested)
+    """With the property `flag` the skin asks for the pictures, also for those that are not there yet. Kodi asks only once for one that is missing, so the one of the card
+    with the focus is asked for anew."""
+    home = kodi.home()
+
+    def appeared(file):
+        if xbmc.getInfoLabel("$VAR[LM_Backdrop]").rpartition("/")[2] == file:
+            home.clearProperty(flag)
+            xbmc.sleep(ASKED_ANEW_MS)
+            home.setProperty(flag, "1")
+
+    home.setProperty(flag, "1")
+    done, failed, replaced = backdrops.bake(pictures, Path(xbmcvfs.translatePath(folder)), kodi.read, xbmc.Monitor().abortRequested, appeared)
     if done or failed:
         xbmc.log(f"script.lexmedia: backdrops baked {done}, failed {failed}", xbmc.LOGINFO)
     return replaced
@@ -86,14 +92,13 @@ def row_fields(name, *fields):
 def videos_of_rows():
     """(name, picture address) of what stands in the rows of videos, from the top."""
     state, folders = library_list.now()
-    entries = [] if per_library() else continue_watching.collect(kodi.call, state, folders)
-    found = {f"{entry['dbtype']}-{entry['dbid']}": continue_watching.art(entry)["fanart"] for entry in entries}
+    found = {f"{kind}-{number}": picture for kind, number, picture in row_fields("continue", "dbtype", "dbid", "fanart")}
     asked = {"properties": ["art"], "sort": {"method": "dateadded", "order": "descending"}, "limits": {"start": 0, "end": continue_watching.LIMIT}}
     for _, inside in home_places.sections(kodi.skin_strings(home_places.SAID).get, state):
         if inside and libraries.kind(inside[0], state) in libraries.WITH_RULES:
             _, key = library.METHODS[libraries.kind(inside[0], state)]
             found.update({f"{key[:-1]}-{item[key[:-1] + 'id']}": item.get("art", {}).get("fanart") for item in library.together(kodi.call, inside, asked, state, folders).get(key, [])})
-    return [(name, picture) for name, picture in found.items() if picture]
+    yield from ((name, picture) for name, picture in found.items() if picture)
 
 
 def bake_albums():
@@ -104,9 +109,11 @@ def bake_albums():
 
 
 def bake_videos(_=""):
-    """Whoever comes while others are baked waits, and looks then at what the rows show by now."""
-    with VIDEOS_AT_A_TIME:
-        bake(videos_of_rows(), BACKDROPS, "lm.baked")
+    """Whoever comes while others are baked waits, and looks then at what the rows show by now. One that waits looks for all who come after it."""
+    if WAITS_FOR_VIDEOS.acquire(blocking=False):
+        with VIDEOS_AT_A_TIME:
+            WAITS_FOR_VIDEOS.release()
+            bake(videos_of_rows(), BACKDROPS, "lm.baked")
 
 
 def music_scanned(_=""):
@@ -124,7 +131,8 @@ def refresh(what=""):
     profile_marks.tell_name()
     if what != "marks":
         tell_titles()
-    entries = [] if per_library() else continue_watching.collect(kodi.call, *library_list.now(), kodi.spoken())
+    per_library = xbmc.getCondVisibility("Skin.HasSetting(home_per_library)")
+    entries = [] if per_library else continue_watching.collect(kodi.call, *library_list.now(), kodi.spoken())
     show_row("continue", [continue_watching.row(entry) for entry in entries])
     kodi.home().setProperty("lm.continue.listed", "1")
     if what in ("list", "marks"):

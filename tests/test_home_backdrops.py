@@ -73,7 +73,7 @@ def test_pictures_of_an_older_version_go(tmp_path):
     (tmp_path / "movie-1.png").write_bytes(b"old")
     (tmp_path / "index.json").write_text(json.dumps({"movie-1": [1, "a"]}))
     raw = picture((48, 27), lambda x, y: (40, 40, 40))
-    assert backdrops.bake([("movie-1", "a")], tmp_path, lambda picture: raw, lambda: False) == (1, 0, [])
+    assert backdrops.bake([("movie-1", "a")], tmp_path, lambda picture: raw, lambda: False, str) == (1, 0, [])
     assert sorted(file.name for file in tmp_path.iterdir()) == ["index.json", f"movie-1.{backdrops.VERSION}.png"]
 
 
@@ -212,8 +212,7 @@ def test_only_what_the_rows_show_is_baked_from_the_top(oven, monkeypatch):
     libraries_are(monkeypatch, oven.area, state=oven.area.libraries.add("movies", "tags", ["Kids"], oven.area.libraries.sound({})))
     monkeypatch.setattr(oven.area.xbmc, "getInfoLabel", lambda asked: {"Skin.String(home_place_1)": "own1", "Skin.String(home_place_2)": "movies"}.get(asked, ""))
     oven.home.flags.clear()
-    monkeypatch.setattr(oven.area.continue_watching, "collect", lambda *_: [{"dbtype": "movie", "dbid": number, "art": {"fanart": f"film{number}"}} for number in (50, 40)])
-    monkeypatch.setattr(oven.area.continue_watching, "row", dict)
+    monkeypatch.setattr(oven.area.continue_watching, "collect", lambda *_: [{"dbtype": "movie", "dbid": number, "art": {"fanart": f"film{number}"}, "label": "", "subtitle": "", "played": ""} for number in (50, 40)])
     oven.area.refresh()
     limit = oven.area.continue_watching.LIMIT
     assert oven.read == [f"film{number}" for number in (50, 40, 5, 3, *range(100, 100 - limit, -1))]
@@ -235,6 +234,49 @@ def test_a_title_that_comes_into_a_row_gets_its_picture(oven, what):
     oven.films = [1]
     oven.area.COMMANDS["home_pictures"]()
     assert oven.exists("movie-1")
+
+
+def test_kodi_is_asked_anew_for_the_picture_it_had_looked_for_too_early(oven, monkeypatch):
+    """A film begun a moment ago stands in the row before its picture is there, and Kodi asks once for a picture that is missing."""
+    seen, focused = [], {"film": 2}
+    monkeypatch.setattr(oven.area.xbmc, "getInfoLabel", lambda asked: f"{FOLDER}{backdrops.file_of('movie-' + str(focused['film']))}" if asked == "$VAR[LM_Backdrop]" else "")
+    monkeypatch.setattr(oven.area.xbmc, "sleep", lambda _: seen.append((oven.props.getProperty("lm.baked"), oven.exists("movie-2"))))
+    oven.films = [1, 2, 3]
+    oven.area.bake_videos()
+    assert seen == [("", True)] and oven.props["lm.baked"] == "1"
+    oven.films, focused["film"] = [1, 2, 3, 4], 3
+    oven.area.bake_videos()
+    assert len(seen) == 1 and oven.exists("movie-4"), "a picture that is on the screen does not blink"
+
+
+def test_pictures_from_before_are_shown_while_the_library_is_asked(oven, monkeypatch):
+    call = oven.area.kodi.call
+    monkeypatch.setattr(oven.area.kodi, "call", lambda *asked: oven.asked.append(oven.props.get("lm.baked")) or call(*asked))
+    oven.area.bake_videos()
+    assert oven.asked and set(oven.asked) == {"1"}
+
+
+def test_an_episode_has_the_picture_of_its_show_and_a_title_without_one_is_left_out(oven, monkeypatch):
+    entries = [{"dbtype": "episode", "dbid": 5, "art": {"thumb": "still", "tvshow.fanart": "show"}}, {"dbtype": "movie", "dbid": 6, "art": {}}, {"dbtype": "movie", "dbid": 7, "art": {"fanart": "film7"}}]
+    monkeypatch.setattr(oven.area.continue_watching, "collect", lambda *_: [{**one, "label": "", "subtitle": "", "played": ""} for one in entries])
+    oven.home.flags.clear()
+    oven.area.refresh()
+    assert oven.read == ["show", "film7"] and oven.exists("episode-5") and oven.exists("movie-7")
+
+
+def test_one_call_at_most_waits_for_the_pictures(oven):
+    """An address that cannot be read may take a whole timeout, and Home is opened again and again meanwhile."""
+    oven.films, oven.slow, oven.dead = [1], {"film1"}, {"film1"}
+    calls = [threading.Thread(target=oven.area.bake_videos) for _ in range(8)]
+    calls[0].start()
+    assert soon(lambda: oven.read)
+    for call in calls[1:]:
+        call.start()
+    assert soon(lambda: sum(call.is_alive() for call in calls) == 2)
+    oven.go.set()
+    for call in calls:
+        call.join(5)
+    assert oven.read == ["film1"] * 2
 
 
 def test_a_change_while_pictures_are_baked_is_not_lost(oven):
@@ -262,13 +304,13 @@ def test_the_pictures_of_the_rows_come_in_the_order_of_the_places(home, monkeypa
     state = libraries.add("movies", "tags", ["Late"], libraries.add("movies", "tags", ["Kids"], libraries.sound({})))
     libraries_are(monkeypatch, area, state=libraries.set_hidden("own2", state, True))
     monkeypatch.setattr(area.xbmc, "getInfoLabel", lambda asked: stored.get(asked[len("Skin.String("):-1], ""))
-    monkeypatch.setattr(area.continue_watching, "collect", lambda *_: [])
+    monkeypatch.setattr(area, "row_fields", lambda *_: [])
 
     def call(method, asked):
         assert asked["sort"] == {"method": "dateadded", "order": "descending"} and asked["limits"]["end"] == area.continue_watching.LIMIT
         return FakeKodi(films[::-1], [{"tvshowid": "show", "art": {"fanart": "filmshow"}}]).call(method, {"filter": asked.get("filter"), "properties": asked["properties"]})
     monkeypatch.setattr(area.kodi, "call", call)
-    assert area.videos_of_rows() == [(f"{'tvshow' if one == 'show' else 'movie'}-{one}", f"film{one}") for one in first]
+    assert list(area.videos_of_rows()) == [(f"{'tvshow' if one == 'show' else 'movie'}-{one}", f"film{one}") for one in first]
 
 
 def test_an_unreadable_picture_of_an_artist_gives_the_cover_and_is_not_read_again(oven):
@@ -304,9 +346,9 @@ def test_kodi_killed_in_the_middle_goes_on_where_it_was(tmp_path):
         return raw
 
     with pytest.raises(Killed):
-        backdrops.bake(films, tmp_path, read, lambda: False)
+        backdrops.bake(films, tmp_path, read, lambda: False, str)
     again = []
-    backdrops.bake(films, tmp_path, lambda address: again.append(address) or raw, lambda: False)
+    backdrops.bake(films, tmp_path, lambda address: again.append(address) or raw, lambda: False, str)
     assert again == [address for _, address in films[100:]]
     assert not [file.name for file in tmp_path.iterdir() if file.suffix not in (".png", ".json")]
 

@@ -139,7 +139,7 @@ def test_bake_removes_what_the_library_no_longer_has(tmp_path):
     for name in ("movie-1", "movie-2"):
         (tmp_path / backdrops.file_of(name)).write_bytes(b"")
     (tmp_path / "index.json").write_text(json.dumps({"movie-1": [backdrops.VERSION, "a"], "movie-2": [backdrops.VERSION, "b"]}))
-    assert backdrops.bake([("movie-1", "a")], tmp_path, None, lambda: False) == (0, 0, [])
+    assert backdrops.bake([("movie-1", "a")], tmp_path, None, lambda: False, str) == (0, 0, [])
     assert {file.name for file in tmp_path.iterdir()} == {backdrops.file_of("movie-1"), "index.json"}
     assert list(json.loads((tmp_path / "index.json").read_text())) == ["movie-1"]
 
