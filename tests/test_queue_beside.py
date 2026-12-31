@@ -103,12 +103,12 @@ def test_a_row_ends_before_its_round_buttons(screen, editing):
     walk.at = LIST
     row = control(walk.root, LIST).find("focusedlayout")
     seen = [one for one in row if walk.holds(one.findtext("visible"))]
-    box, = (one for one in seen if one.findtext("texture") == "lexmedia/xml/box4.png")
+    box, = (one for one in seen if one.findtext("texture") == "lexmedia/xml/box10.png")
     texts = [number_of(one, "left") + number_of(one, "width") for one in seen if one.get("type") == "label"]
     assert 552 + number_of(box, "width") == (1056 if editing else 1240) and len(texts) == 2 and max(texts) < number_of(box, "width")
     assert len([one for one in seen if one.findtext("texture") == "lexmedia/circle.png"]) == (3 if editing else 0)
     calm = control(walk.root, LIST).find("itemlayout")
-    assert not [one for one in calm if one.findtext("texture") == "lexmedia/xml/box4.png" and walk.holds(one.findtext("visible"))], "no box without the focus"
+    assert not [one for one in calm if "/box" in (one.findtext("texture") or "") and walk.holds(one.findtext("visible"))], "no box without the focus"
 
 
 def taps(walk):
@@ -298,7 +298,7 @@ def test_no_row_is_lit_behind_a_menu(screen, skin_built):
     for open_menu, lit in ((False, True), (True, False)):
         walk = screen("playing", *BESIDE_IS_ON, *(["System.HasActiveModalDialog"] if open_menu else []))
         walk.at = LIST
-        box = next(one for one in control(walk.root, LIST).find("focusedlayout") if one.findtext("texture") == "lexmedia/xml/box4.png")
+        box = next(one for one in control(walk.root, LIST).find("focusedlayout") if one.findtext("texture") == "lexmedia/xml/box10.png")
         assert walk.holds(box.findtext("visible")) == lit
         assert ("FocusInk" in walk.variables["LM_SongInk_50"].find("value").text and walk.holds(walk.variables["LM_SongInk_50"].find("value").get("condition"))) == lit
         assert walk.holds(walk.variables["LM_RowSoft_50"].find("value").get("condition")) == lit
