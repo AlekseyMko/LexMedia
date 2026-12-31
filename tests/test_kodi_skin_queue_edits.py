@@ -44,6 +44,7 @@ class QueuePlayer:
     def label(self, name):
         return {"Playlist.Length(music)": str(len(self.files)), "Container(50).CurrentItem": str(self.row + 1),
                 "Player.FilenameAndPath": "pvr://station" if self.radio else self.files[self.at] if self.audio and self.files else "",
+                "MusicPlayer.PlaylistPosition": str(self.at + 1) if self.audio and not self.radio else "",
                 "Window(home).Property(lm.queue.at)": self.getProperty("lm.queue.at")}.get(name, "")
 
     def getProperty(self, name):

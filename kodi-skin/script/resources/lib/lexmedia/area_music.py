@@ -46,7 +46,7 @@ STATION_STEPS = 40
 LOOKUP_STEPS = 2400  # a minute; Kodi itself gives an add-on all the time it takes
 ADDRESSES = 5  # as many as Kodi follows when an add-on names an address of an add-on
 MARK = "script.lexmedia.queue"  # the sender of the helper's own words among those of Kodi
-NEXT, HELD = "lm.next", "lm.held"  # what a song in Kodi's queue carries, see next_ones and put_mixed
+NEXT, HELD = "plays_next", "held"  # what a song in Kodi's queue carries, see next_ones and put_mixed
 TAB, PLAY, LISTEN = 512, 601, 604
 ALL_TRACKS = tag_music.address("tracks")
 COVER_FOLDERS = "NotifyAll(script.lexmedia,folder_covers)"
@@ -1396,17 +1396,22 @@ def track_menu(button, kind, file, title, row="", song="", artist="", album="", 
 
 def shuffle(value=""):
     """On: the playing song goes first and Kodi's shuffle mixes the others behind it. Off: Kodi brings the order back and keeps the song."""
-    if not music_plays():
+    if goes_on_from() < 0:
         queue_has_come()
         if queue_waits():
             shuffle_waiting()
         return
     with SESSION_LOCK:
         if mixed():
-            unmix(current_place())
+            unmix(goes_on_from())
         else:
             mix()
         keep("queue")
+
+
+def goes_on_from():
+    """The place in the music queue that Kodi goes on from, -1 when the queue waits. Known also between two songs, when Kodi has no player for a moment."""
+    return int(label("MusicPlayer.PlaylistPosition") or 0) - 1
 
 
 def mixed():
@@ -1440,7 +1445,9 @@ def stand_next():
     for _ in range(3):
         if not mixed():
             return
-        at, numbers = current_place() if music_plays() else waiting_now(queue_size()), next_ones()
+        at, numbers = goes_on_from(), next_ones()
+        if at < 0:
+            at = waiting_now(queue_size())
         pairs = queue.swaps({at + 1 + number: place for number, place in enumerate(sorted((place for place in numbers if place > at), key=numbers.get))})
         if not pairs:
             return
@@ -1448,7 +1455,7 @@ def stand_next():
         behind = at + 1
         for first, second in pairs:
             behind = queue.swapped_place(behind, first, second)
-        if behind == at + 1 or not music_plays() or current_place() != behind or not mixed():
+        if behind == at + 1 or goes_on_from() != behind or not mixed():
             return
         swap(pairs[::-1])
 
@@ -1466,31 +1473,35 @@ def unmix(at):
     kodi.call("Player.SetShuffle", {"playerid": PLAYER, "shuffle": False})
     if not wait_for(lambda: not mixed()):
         return at
-    for _ in range(3):  # Kodi may go on to the next of them meanwhile
-        plays, after = current_place() if music_plays() else None, next_ones()
+    for turn in range(1, 4):  # Kodi may go on to the next of them meanwhile
+        here, after = goes_on_from(), next_ones()
         places = {number: place for place, number in after.items()}
-        here, behind = places.get(numbers.get(at, 0), at) if plays is None else plays, places.get(0, -1) + 1
+        here, behind = here if here >= 0 else places.get(numbers.get(at, 0), at), places.get(0, -1) + 1
         if not after.get(here) or here <= behind:
             break
         if behind not in after:
-            playlist[behind].setProperty(NEXT, "1")
+            playlist[behind].setProperty(NEXT, str(turn))
+        if goes_on_from() >= 0:
+            playlist[here].setProperty(NEXT, "")
         swap([(behind, here)])
     for place in {here, behind - 1} - {-1}:
         playlist[place].setProperty(NEXT, "")
         after.pop(place, None)
     songs = {}
     for place, number in sorted(after.items(), reverse=True):
+        playlist[place].setProperty(NEXT, "")
         song = playlist[place]
-        song.setProperty(NEXT, "")
         if kodi.call("Playlist.Remove", {"playlistid": QUEUE, "position": place}) == "OK":  # not when it has just begun
             songs[number] = song
             here -= place < here
     queue_size()
-    if music_plays():
-        here = current_place()
+    if goes_on_from() >= 0:
+        here = goes_on_from()
     if WAITING["clears"] == clears:
         for place, number in enumerate(sorted(songs), here + 1):
             playlist.add(songs[number].getPath(), songs[number], place)
+        if 1 in songs and here > behind:  # the next song has begun, and the one from its place goes before it
+            swap([(place, place - 1) for place in range(here + 1 + sorted(songs).index(1), behind + 1, -1)])
     return here
 
 
@@ -1499,7 +1510,7 @@ def mix():
     forget_next_ones()
     kodi.call("Player.SetShuffle", {"playerid": PLAYER, "shuffle": True})
     wait_for(mixed)
-    swap(queue.swaps({0: current_place()}))
+    swap(queue.swaps({0: max(0, goes_on_from())}))
 
 
 def shuffle_waiting():
@@ -2044,12 +2055,14 @@ def add_songs(songs, after_current):
     """With nothing playing the songs wait paused on the first, and under a station or a film in the queue alone. In a shuffled queue that a list still
     goes into Kodi mixes the songs at the end again with every part."""
     length = int(label("Playlist.Length(music)") or 0)
-    waits = not music_plays() and (length or xbmc.getCondVisibility("Player.HasMedia"))
-    if not waits and not (length and xbmc.getCondVisibility("Player.HasAudio")):
-        park(songs, 0)
-        keep("queue")
-        return
-    at = current_place() if not waits else waiting_now(length) if length else 0
+    at = goes_on_from() if length else -1
+    waits = at < 0
+    if waits:
+        if not length and (music_plays() or not xbmc.getCondVisibility("Player.HasMedia")):
+            park(songs, 0)
+            keep("queue")
+            return
+        at = waiting_now(length) if length else 0
     if length and mixed():
         put_mixed(songs, at if waits else None, after_current)
     else:

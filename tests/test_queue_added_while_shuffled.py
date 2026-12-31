@@ -19,16 +19,16 @@ PLAYS = pytest.mark.parametrize("plays", ["music", "nothing", "a film", "a stati
 class Kodi:
     """The music queue as CPlayList and CPlayListPlayer of Kodi 21.3 keep it. `at` is the place Kodi goes on from while music plays, and `heard` the song
     that sounds: they are the same as long as nobody spoils the queue. `played`: a queue that has never played is mixed as a whole with every song that
-    comes. `then` runs before Kodi answers a call of the helper, `asked`."""
+    comes. `then` runs before Kodi answers a call of the helper, `asked`. `gap`: for how many calls Kodi has no player yet for the next song."""
 
     def __init__(self, player, luck):
         self.player, self.luck = player, luck
         self.songs, self.at, self.random, self.played, self.plays, self.heard = [], SONG, False, True, "music", None
-        self.then, self.asked = lambda: None, None
+        self.then, self.asked, self.gap = lambda: None, None, 0
 
     def tell(self):
         self.player.files[:] = [song.file for song in self.songs]
-        self.player.audio, self.player.radio = self.plays in ("music", "a station"), self.plays == "a station"
+        self.player.audio, self.player.radio = self.plays in ("music", "a station") and not self.gap, self.plays == "a station"
         if self.plays == "music":
             self.player.at = self.at
 
@@ -91,7 +91,7 @@ class Kodi:
         return "OK"
 
     def call(self, method, params):
-        self.asked = method
+        self.asked, self.gap = method, max(0, self.gap - 1)
         self.then()
         answer = self.answer(method, params)
         self.tell()
@@ -181,11 +181,12 @@ def kodi(request, music_area, monkeypatch):  # noqa: F811
             self.tell()
 
     tag = SimpleNamespace(setTitle=lambda _: None, setArtist=lambda _: None, setAlbum=lambda _: None, setDbId=lambda *_: None)
-    visible = {"Playlist.IsRandom(music)": lambda: self.random, "Player.HasMedia": lambda: self.plays != "nothing"}
+    visible = {"Playlist.IsRandom(music)": lambda: self.random, "Player.HasMedia": lambda: self.plays != "nothing" and not self.gap}
     monkeypatch.setattr(area, "put", player.helper_put)
     monkeypatch.setattr(area, "wait_for", lambda check: check())
     monkeypatch.setattr(area.kodi, "call", self.call)
     monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda condition: visible[condition]() if condition in visible else player.visible(condition))
+    monkeypatch.setattr(area.xbmc, "getInfoLabel", lambda name: ("" if self.plays != "music" else str(self.at + 1)) if name == "MusicPlayer.PlaylistPosition" else player.label(name))
     monkeypatch.setattr(area.xbmc, "PLAYLIST_MUSIC", 0, raising=False)
     monkeypatch.setattr(area.xbmc, "PlayList", PlayList, raising=False)
     monkeypatch.setattr(area.xbmcgui, "ListItem", lambda label, path: SimpleNamespace(getMusicInfoTag=lambda: tag), raising=False)
@@ -326,12 +327,14 @@ def test_the_music_goes_on_when_the_songs_before_an_added_one_are_gone(kodi):
 
 def test_an_added_song_that_begins_while_shuffle_goes_off_is_in_the_queue_once(kodi):
     """The last song of the first order plays, so Kodi goes on to the added ones, which stand behind it."""
-    for call in range(1, 12):
+    for call in CALLS:
         kodi.begin(at=len(ALBUM) - 1)
         kodi.area.enqueue(songs(NEW), True)
-        kodi.then = after(kodi, call, lambda: next_song(kodi), False)
+        happened = after(kodi, call, lambda: next_song(kodi), False)
         kodi.area.shuffle()
         kodi.then = lambda: None
+        if not happened():
+            return
         assert kodi.whole() and sorted(kodi.files()) == sorted([*ALBUM, *NEW]) and kodi.files()[:len(ALBUM) - 1] == ALBUM[:-1], call
 
 
@@ -465,7 +468,11 @@ def after(kodi, call, act, of_others):
             left[0] = 1
         elif left[0] == 0:
             act()
-    return then
+    kodi.then = then
+    return lambda: left[0] <= 0
+
+
+CALLS = range(1, 60)
 
 
 def next_song(kodi):
@@ -473,7 +480,13 @@ def next_song(kodi):
         kodi.play(kodi.at + 1)
 
 
-HAPPENS = {"the next song begins": next_song, "a phone adds a song": lambda kodi: kodi.told_to_insert([song(PHONE)]),
+def next_song_later(kodi):
+    next_song(kodi)
+    kodi.gap = 5
+    kodi.tell()
+
+
+HAPPENS = {"the next song begins": next_song, "the next song is on its way": next_song_later, "a phone adds a song": lambda kodi: kodi.told_to_insert([song(PHONE)]),
            "a phone removes a song": lambda kodi: kodi.remove(kodi.at + 3)}
 PRESSES = {"a song": lambda kodi: kodi.area.enqueue(songs(NEW[2:3]), True), "an album": lambda kodi: kodi.area.enqueue(songs(NEW[2:]), True),
            "a part": lambda kodi: kodi.area.enqueue(parts(31), True), "to the end": lambda kodi: kodi.area.enqueue(parts(31), False),
@@ -484,24 +497,23 @@ PRESSES = {"a song": lambda kodi: kodi.area.enqueue(songs(NEW[2:3]), True), "an 
 @pytest.mark.parametrize("happens", HAPPENS)
 @pytest.mark.parametrize("press", PRESSES)
 def test_nothing_that_happens_in_the_middle_of_a_press_spoils_the_order(kodi, press, happens, heard):
-    """At every call of the press. `heard`: how many added songs have begun. When Shuffle goes off then and the song ends at once, the next song may change places with
-    its neighbour."""
-    neighbours = press == "Shuffle off" and happens == "the next song begins" and heard > 0
-    for call in range(1, 40):
+    """At every call of the press. `heard`: how many added songs have begun."""
+    for call in CALLS:
         kodi.begin()
         kodi.area.enqueue(songs(NEW[:2]), True)
         kodi.play(heard)
-        kodi.then = after(kodi, call, lambda: HAPPENS[happens](kodi), happens != "the next song begins")
+        happened = after(kodi, call, lambda: HAPPENS[happens](kodi), not happens.startswith("the next song"))
         PRESSES[press](kodi)
         kodi.then = lambda: None
+        if not happened():
+            return
         assert kodi.whole(), call
         following = kodi.files()[kodi.at + 1:]
         assert following, "the music goes on"
         if kodi.random:
             kodi.shuffle_off()
         old = [file for file in kodi.files() if file in ALBUM]
-        moved = [place - sorted(old).index(file) for place, file in enumerate(old)]
-        assert not any(moved) or neighbours and moved.count(0) == len(old) - 2 and max(moved) == 1, (call, old)
+        assert old == sorted(old), call
 
 
 @pytest.mark.parametrize("press", PRESSES)
@@ -513,15 +525,16 @@ def test_another_queue_that_starts_in_the_middle_of_a_press_gets_no_song_of_the_
         kodi.play(2)
         kodi.area.queue_cleared()
 
-    for call in range(1, 40):
+    for call in CALLS:
         kodi.begin()
         kodi.area.enqueue(songs(NEW[:2]), True)
-        kodi.then = after(kodi, call, start, True)
+        happened = after(kodi, call, start, True)
         try:
             PRESSES[press](kodi)
         except IndexError:  # as in Kodi: a place that the new queue does not have
             pass
         kodi.then = lambda: None
-        if OTHER[0] in kodi.files():
-            assert kodi.whole() and [file for file in kodi.files() if file in OTHER] == OTHER or press == "the cross", call
-            assert not {*ALBUM, *NEW[:2]} & {*kodi.files()}, call
+        if not happened():
+            return
+        assert kodi.whole() and [file for file in kodi.files() if file in OTHER] == OTHER or press == "the cross", call
+        assert not {*ALBUM, *NEW[:2]} & {*kodi.files()}, call
