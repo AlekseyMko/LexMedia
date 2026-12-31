@@ -441,19 +441,17 @@ def test_shuffle_tells_kodi_before_it_looks_through_the_queue(kodi):
         assert seen[0] <= 3
 
 
-def test_a_song_added_right_after_shuffle_still_plays_next_when_it_goes_off(kodi):
-    """Shuffle looks for songs that a phone has left, and may meet that one."""
-    def look():
-        if kodi.random:
-            kodi.look = lambda: None
-            kodi.area.enqueue(songs(NEW[:1]), True)
-
-    kodi.begin()
-    kodi.shuffle_off()
-    kodi.look = look
-    kodi.area.shuffle()
-    kodi.shuffle_off()
-    assert kodi.files() == [*ALBUM[:SONG + 1], NEW[0], *ALBUM[SONG + 1:]]
+def test_shuffle_on_and_the_cross_look_through_no_long_queue(kodi):
+    """Every look at a song waits for Kodi to draw: thousands of them take seconds on a weak box."""
+    for press in ("the cross", "Shuffle off"):
+        looks = []
+        kodi.begin()
+        if press == "Shuffle off":  # so it goes on
+            kodi.shuffle_off()
+        kodi.look = lambda: looks.append(1)
+        PRESSES[press](kodi)
+        kodi.look = lambda: None
+        assert len(looks) <= 3, press
 
 
 def test_the_cross_takes_no_other_song_when_a_phone_has_taken_that_one(kodi, monkeypatch):
@@ -491,8 +489,7 @@ def test_a_list_that_loads_looks_through_the_queue_only_for_songs_that_play_next
     monkeypatch.setattr(kodi.area.random, "randrange", lambda _: 0)
     kodi.look = lambda: looks.append(1)
     kodi.area.queue_up(LONG, shuffled=True, song_ids=[0] * len(LONG))
-    after_mixing = len(looks) - kodi.area.FIRST_BATCH
-    assert after_mixing <= 6 and len(kodi.songs) == len(LONG)
+    assert len(looks) <= 6 and len(kodi.songs) == len(LONG)
 
 
 def test_a_list_loads_to_its_end_though_a_phone_takes_a_song_out_while_the_helper_looks(kodi, monkeypatch):

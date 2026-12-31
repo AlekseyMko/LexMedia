@@ -64,8 +64,8 @@ SESSION = {"stamp": None, "kept": None}  # the kept queue as it was read from th
 # told: how many songs Kodi has told of since the queue was last emptied. ended: these numbers of the queues that others emptied since the last list
 # began. asked, heard: the numbers of the last marks of `heard_all`. changed: what Kodi has told of since the queue was last kept, CHANGED, or EMPTIED
 # by others, 0 for nothing. words: how often it told of a change. loading: how often the kept queue goes into Kodi's without Kodi having told of all of it.
-# adding: a part of a list goes to the end of a queue in which nothing was added, so Shuffle need not wait for it.
-WAITING = {"due": False, "cleared": False, "clears": 0, "echoes": 0, "coming": False, "late": [], "filling": None, "told": 0, "ended": [], "asked": 0, "heard": 0, "changed": 0, "words": 0, "loading": 0, "adding": False}
+# adding: a part of a list goes to the end of a queue in which nothing was added, so Shuffle need not wait for it. mixed: when the helper last turned Shuffle on.
+WAITING = {"due": False, "cleared": False, "clears": 0, "echoes": 0, "coming": False, "late": [], "filling": None, "told": 0, "ended": [], "asked": 0, "heard": 0, "changed": 0, "words": 0, "loading": 0, "adding": False, "mixed": 0}
 CHANGED, EMPTIED = 1, 2
 
 
@@ -897,11 +897,11 @@ def queue_up(files, shuffled=False, source="", first=0, song_ids=None, folder=""
                 heard_all()
             if WAITING["clears"] != clears:
                 return
-            marks = carried(NEXT, place_now(), 2)
-            WAITING["adding"] = not (any(marks) or late)
+            to_move = next_ones(place_now(), 2)
+            WAITING["adding"] = not (to_move or late)
             length = add_part(items[start:start + BATCH], clears, size, late)
             WAITING["adding"] = False
-            if any(marks[1:]):
+            if to_move:
                 stand_next()
     if WAITING["filling"] == clears:
         WAITING["filling"] = None
@@ -1449,10 +1449,11 @@ def carried(name, first=0, count=None):
     return marks
 
 
-def next_ones(count=None):
+def next_ones(first=0, count=None):
     """{place: number} of the songs that went in to play next while the queue was shuffled, the lowest number for the first of them. Each song carries its
-    number in Kodi's queue, so it comes, moves and goes with it."""
-    return {place: int(number) for place, number in enumerate(carried(NEXT, 0, count)) if number}
+    number in Kodi's queue, so it comes, moves and goes with it. One from before the last mixing was left by a phone that turned Shuffle off."""
+    numbers = ((place, int(number)) for place, number in enumerate(carried(NEXT, first, count), first) if number)
+    return {place: number for place, number in numbers if not -WAITING["mixed"] < number < 0}
 
 
 def swap(pairs):
@@ -1465,9 +1466,9 @@ def stand_next(near=0):
     """The songs that are to play next go right behind the one that plays or waits. When Kodi goes on to the next song just then, a swap takes that song along,
     so all goes back and is done anew. `near`: so many songs behind them keep their order. While the page of the queue is open Kodi reads it anew for every swap."""
     for _ in range(3):
-        at, marks = place_now(), carried(NEXT)
-        behind = range(at + 1, len(marks))
-        wanted = sorted((place for place in behind if marks[place]), key=lambda place: int(marks[place])) + [place for place in behind if not marks[place]][:near]
+        at, numbers = place_now(), next_ones()
+        behind = range(at + 1, xbmc.PlayList(xbmc.PLAYLIST_MUSIC).size())
+        wanted = sorted((place for place in numbers if place > at), key=numbers.get) + [place for place in behind if place not in numbers][:near]
         pairs = queue.swaps(dict(enumerate(wanted, at + 1)))
         if not pairs or not mixed():
             return
@@ -1482,7 +1483,7 @@ def stand_next(near=0):
 def unmix(at):
     """Kodi brings the first order back, in which the songs that were to play next stand at the end. Those still to come go behind the song at `at`, which plays
     or waits. One of them that plays itself goes behind the song that was before them, or nothing would follow it. Tells the new place of the song."""
-    playlist, numbers, clears = xbmc.PlayList(xbmc.PLAYLIST_MUSIC), next_ones(at + 1), WAITING["clears"]
+    playlist, numbers, clears = xbmc.PlayList(xbmc.PLAYLIST_MUSIC), next_ones(0, at + 1), WAITING["clears"]
     before = next((place for place in range(at, -1, -1) if place not in numbers), None)
     for place in numbers:
         if place < at:
@@ -1527,15 +1528,12 @@ def unmix(at):
 
 def mix(at=-1):
     """Kodi mixes the whole queue and goes on from wherever the playing song comes to stand. That one, or the one that waits at `at`, goes first, or the songs
-    before it would never play. Songs that a phone has left when it turned Shuffle off play next no more."""
-    began = -time.monotonic_ns()
+    before it would never play."""
+    WAITING["mixed"] = time.monotonic_ns()
     waiting = queue_songs()[at] if at >= 0 > goes_on_from() else None
     kodi.call("Player.SetShuffle", {"playerid": PLAYER, "shuffle": True})
     if wait_for(mixed):
         swap(queue.swaps({0: queue_songs().index(waiting) if waiting else max(0, goes_on_from())}))
-    for place, number in next_ones().items():  # a walk through a long queue takes a while, so it comes last
-        if number > began:
-            xbmc.PlayList(xbmc.PLAYLIST_MUSIC)[place].setProperty(NEXT, "")
     return 0
 
 
@@ -2107,10 +2105,12 @@ def remove_row(row):
         return
     playlist[row].setProperty(GOES, mark)
     with SESSION_LOCK:
-        marks = carried(GOES)
-        if mark not in marks:
-            return
-        length, row = len(marks), marks.index(mark)
+        if carried(GOES, row, 1) != [mark]:  # else no walk through the queue, which takes a while in a long one
+            marks = carried(GOES)
+            if mark not in marks:
+                return
+            row = marks.index(mark)
+        length = playlist.size()
         if queue_waits():
             at = waiting_now(length)
             removing_waiting = row == at
