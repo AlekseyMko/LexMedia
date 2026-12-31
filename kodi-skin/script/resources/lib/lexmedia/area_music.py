@@ -28,6 +28,7 @@ NEWEST_SONGS = 1000
 FEW_FOLDERS, FEW_ALBUMS = 20, 100
 SORT_CHIPS = {"name": 513, "date": 510}
 GRID, ROWS, SHEET, SHEET_LIST, QUEUE_LIST = 50, 51, 1152, 50, 50
+QUEUE_ROWS, QUEUE_RESTS_S = 9, 1.5  # the rows that show beside the cover; after so long without a new song the queue counts as whole
 ROWS_AT_ONCE = 20
 DOTS = range(5311, 5321)
 WAIT_STEPS, WAIT_STEP_MS = 60, 50
@@ -2152,7 +2153,7 @@ def queue_remove(button="50"):
         return
     if not left:
         stays = xbmc.getCondVisibility("PVR.IsPlayingRadio | !String.IsEmpty(Window(home).Property(lm.last))")
-        give_focus("911" if stays else "704")
+        give_focus("911" if stays and not xbmc.getCondVisibility("Skin.HasSetting(queue_beside)") else "704")
         return
     if not wait_for(lambda: int(label(f"Container({QUEUE_LIST}).NumItems") or 0) == left):
         return
@@ -2161,6 +2162,27 @@ def queue_remove(button="50"):
         xbmc.executebuiltin(f"Control.Move({QUEUE_LIST},{step})")
     if button != str(QUEUE_LIST):
         give_focus(button)
+
+
+def follow_song(value=""):
+    """The queue beside the cover goes to the song that plays or waits. Not when the pointer has taken it away from the song before: a key that leaves it for Play lets go of that one, and Shuffle does."""
+    place, size = label("Window(home).Property(lm.queue.place)" if queue_waits() else "Playlist.Position(music)"), label("Playlist.Length(music)")
+    song, before = int(place or 0) - 1, int(label("Window(home).Property(lm.queue.followed)") or 0) - 1
+    if song >= int(label(f"Container({QUEUE_LIST}).NumItems") or 0):
+        return
+    tell(queue_followed=place, queue_counted=size)
+    if song == before:  # Kodi lays the list out anew with every part of the songs that comes, so it is put right once, after the last
+        if xbmc.Monitor().waitForAbort(QUEUE_RESTS_S) or label("Playlist.Length(music)") != size or label("Window(home).Property(lm.queue.followed)") != place:
+            return
+    if xbmc.getCondVisibility("System.HasActiveModalDialog"):  # Kodi would ask and move the list of that one, which has the same number
+        tell(queue_counted="")
+        return
+    selected, row, length = (int(label(f"Container({QUEUE_LIST}).{name}") or 0) for name in ("CurrentItem", "Position", "NumItems"))
+    seen = range(selected - 1 - row, selected - 1 - row + QUEUE_ROWS)
+    if song < 0 or before >= 0 and before not in seen and song not in seen or xbmc.getCondVisibility("ControlGroup(7100).HasFocus"):
+        return
+    for step in queue.to_second_row(song, selected - 1, seen.start, length, QUEUE_ROWS):
+        xbmc.executebuiltin(f"Control.Move({QUEUE_LIST},{step})")
 
 
 def move_row(delta, button="50"):
@@ -2428,6 +2450,7 @@ def music_wait(value=""):
         mark_waiting(waiting_now(int(label("Playlist.Length(music)") or 0)) if queue_waits() else -1)
     if kodi.wait_for(music_plays, STATION_STEPS):  # only the pause between two songs
         return
+    tell(queue_followed="")
     with SESSION_LOCK:
         WAITING["due"] = not music_plays()
 
@@ -2617,6 +2640,15 @@ def pick(value=""):
      "folder": lambda: open_folder(music.slash(playing_folder())),
      "info": song_info, "queue": lambda: queue_choice(value), "visual": lambda: show_visual(value), "visual_get": lambda: get_visual(value), "visual_settings": visual_settings,
      "station": lambda: choose_station_folder(name) if value == "folder" else forget_station_folder(name)}[what]()
+
+
+def now_layout(name):
+    """Kodi chooses the includes of a window as it loads. The playing screen cannot take its own place, but window 1150 does and gives it back."""
+    if xbmc.getCondVisibility("Skin.HasSetting(queue_beside)") == (name == "beside"):
+        return
+    xbmc.executebuiltin("Skin.SetBool(queue_beside)" if name == "beside" else "Skin.Reset(queue_beside)")
+    tell(now_layout=name)
+    xbmc.executebuiltin("ReplaceWindow(1150)")
 
 
 def visual_settings():
@@ -3099,6 +3131,6 @@ COMMANDS = {"music_restore": restore, "folder_covers": cover_folders, "radio": r
             "radio_view": radio_view, "radio_back": radio_back, "radio_preview": radio_preview,
             "music_refresh": refresh, "music_load_anew": load_anew, "music_tab_sync": music_tab_sync, "music_wait": music_wait, "sleep_end": sleep_end,
             "music_close": close, "music_resume": resume, "music_repeat": repeat, "music_station": keep_station,
-            "queue_clear": queue_clear, "queue_move": move_row, "queue_remove": queue_remove, "music_park": park_last, "music_ok": ok, "music_back": music_back,
+            "queue_clear": queue_clear, "queue_move": move_row, "queue_remove": queue_remove, "queue_follow": follow_song, "now_layout": now_layout, "music_park": park_last, "music_ok": ok, "music_back": music_back,
             "queue_select": queue_select, "queue_told": queue_told, "music_resume_waiting": resume_waiting, "music_folder_play": play_folder,
             "music_view": music_view, "music_tree": music_tree, "music_tree_ok": music_tree_ok, "music_tree_play": music_tree_play}

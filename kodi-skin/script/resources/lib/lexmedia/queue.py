@@ -53,6 +53,14 @@ def swaps(wanted):
     return pairs
 
 
+def to_second_row(song, selected, first, length, rows):
+    """How far the selected row of a list has to move, in turn, until the song is selected below the one before it. first: the uppermost row that is seen; all from 0.
+    Kodi scrolls only when the selected row would leave what is seen."""
+    wanted = max(0, min(song - 1, length - rows))
+    edge = wanted + rows - 1 if wanted > first else wanted if wanted < first else selected
+    return [step for step in (edge - selected, song - edge) if step]
+
+
 def upcoming(length, position):
     """Places after the current one, highest first, so that removing one does not move the next."""
     return list(range(length - 1, position, -1))

@@ -74,6 +74,11 @@ def opened(skin_built):
     return walk
 
 
+def test_the_way_to_the_left_of_the_pill_is_a_number():
+    """Left goes through the start of the pill, which takes no focus, and from such a control Kodi follows only a number: SetFocus there does nothing."""
+    assert {page: str(head.left_of_pill) for page, head in HEADS.items() if not str(head.left_of_pill).isdigit()} == {}
+
+
 def seen(walk):
     return bool(walk.at) and walk.shown(walk.one(walk.at)) and walk.can_focus(walk.one(walk.at))
 

@@ -9,6 +9,7 @@ from test_page_header import box, control, name_label, number_of, stands_at
 
 FILE = "MyPlaylist.xml"
 CATCHER, ARROW, DOTS, PILL, SEEK, PLAY = "5291", "9980", "709", "5290", "701", "704"
+COVER_ALONE, WITH_QUEUE = LAYOUTS = "717", "718"
 SONG = ("Player.HasMedia", "Player.HasAudio", "Integer.IsGreater(Player.Duration(secs),0)")
 STREAM = SONG[:2]
 STATION = (*STREAM, "PVR.IsPlayingRadio")
@@ -25,7 +26,7 @@ IDLE = ("idle", "idle radio")
 def screen(skin_built):
     def opened(name, **properties):
         facts, own = STATES[name]
-        return Walk(skin_built, FILE, {**own, **properties}, facts)
+        return Walk(skin_built, FILE, {**own, **properties}, facts if name == "a film" else (*facts, "Window.IsActive(musicplaylist)"))
     return opened
 
 
@@ -41,7 +42,7 @@ def test_the_header_has_the_arrow_the_name_and_the_dots(screen):
     assert stands_at(root, ARROW) == (88, 8)
     label = name_label(root, "$LOCALIZE[31944]")
     left, top, wide, high = box(label)
-    assert (left, top, high) == (140, 8, 40) and wide == pytest.approx(848, abs=1), "one button beside the pill"
+    assert (left, top, high) == (140, 8, 40) and wide == pytest.approx(752, abs=1), "three buttons beside the pill"
     dots = control(root, DOTS)
     assert (number_of(dots, "width"), number_of(dots, "height")) == (40, 40)
     icons = [texture.text for texture in root.iter("texture") if texture.text]
@@ -57,13 +58,13 @@ def test_the_old_arrow_down_is_gone_and_nothing_asks_for_it(skin_built, screen):
 
 @pytest.mark.parametrize("name", STATES)
 def test_down_from_the_header_goes_to_the_first_thing_there(screen, name):
-    for start in (ARROW, CATCHER, *(() if name in IDLE else (DOTS,))):
+    for start in (ARROW, CATCHER, *(() if name == "a film" else LAYOUTS), *(() if name in IDLE else (DOTS,))):
         assert screen(name).point(start).key("ondown").at == BELOW[name], start
 
 
 @pytest.mark.parametrize("name", STATES)
-def test_up_from_the_first_thing_goes_to_the_dots_or_with_nothing_playing_to_the_arrow(screen, name):
-    assert screen(name).point(BELOW[name]).key("onup").at == (ARROW if name in IDLE else DOTS)
+def test_up_from_the_first_thing_goes_to_the_dots_or_with_nothing_playing_to_the_button_before_them(screen, name):
+    assert screen(name).point(BELOW[name]).key("onup").at == (WITH_QUEUE if name in IDLE else DOTS)
 
 
 @pytest.mark.parametrize("name", ["playing", "lyrics", "visualisation"])
@@ -80,10 +81,10 @@ def test_every_button_of_the_screen_reaches_the_header_with_up(screen, name):
             continue
         walk.point(start)
         for _ in range(4):
-            if walk.at in (ARROW, DOTS):
+            if walk.at in (*LAYOUTS, DOTS):
                 break
             walk.key("onup")
-        assert walk.at in (ARROW, DOTS), start
+        assert walk.at in (*LAYOUTS, DOTS), start
 
 
 @pytest.mark.parametrize("name", STATES)
@@ -92,11 +93,10 @@ def test_the_ways_to_the_sides(screen, name):
     assert "9000" not in [way.text for one in screen(name).root.iter("control") for way in one.findall("onleft")]
     assert screen(name).point(ARROW).key("onleft").at == ARROW and screen(name).point(ARROW).key("onup").at == ARROW
     assert screen(name).point(CATCHER).key("onleft").at == ARROW
-    if name in IDLE:
-        assert screen(name).point(ARROW).key("onright").at == PILL and not screen(name).can_focus(screen(name).one(DOTS))
-        return
-    assert screen(name).point(ARROW).key("onright").at == screen(name).point(CATCHER).key("onright").at == DOTS
-    assert screen(name).point(DOTS).key("onleft").at == ARROW and screen(name).point(DOTS).key("onright").at == PILL
+    row = [ARROW, *(() if name == "a film" else LAYOUTS), *(() if name in IDLE else (DOTS,)), PILL]
+    for left, right in zip(row, row[1:]):
+        assert screen(name).point(left).key("onright").at == right and screen(name).point(right).key("onleft").at == left, (left, right)
+    assert screen(name).point(CATCHER).key("onright").at == row[1] and screen(name).can_focus(screen(name).one(DOTS)) == (name not in IDLE)
 
 
 def test_right_of_repeat_is_nothing(screen):

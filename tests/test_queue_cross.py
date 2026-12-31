@@ -1,6 +1,4 @@
 """The round cross of a row of the music queue, which removes its song."""
-import xml.etree.ElementTree as ET
-
 import pytest
 from kodi_walk import Walk
 
@@ -9,8 +7,8 @@ MORE = "Integer.IsGreater(Container(50).NumItems,1)"
 
 
 @pytest.fixture
-def window(skin_built):
-    return ET.parse(skin_built / "xml/MyPlaylist.xml").getroot()
+def window(playing_screen):
+    return playing_screen
 
 
 @pytest.fixture
@@ -35,8 +33,8 @@ def test_right_and_left_walk_the_buttons_of_a_row(queue_keys, facts, chain):
 
 def test_the_cross_behaves_as_the_arrows_of_its_row(window, queue_keys):
     cross, up = (next(one for one in window.iter("control") if one.get("id") == number) for number in ("813", "811"))
-    for tag in ("onup", "ondown", "include"):
-        assert [node.text for node in cross.findall(tag)] == [node.text for node in up.findall(tag)]
+    for tag in ("onup", "ondown", "onback"):
+        assert [node.text for node in cross.findall(tag)] == [node.text for node in up.findall(tag)] != []
     assert [node.text for node in cross.findall("onfocus")] == ["SetProperty(lm.queue.open,1,home)", "SetProperty(lm.queue.last,813,home)"]
     walk = queue_keys(MORE).key("onright")
     assert walk.click().done == ["NotifyAll(script.lexmedia,queue_remove|813)"] and walk.at == "813"
