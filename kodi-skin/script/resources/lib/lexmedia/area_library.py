@@ -16,7 +16,7 @@ import xbmc
 import xbmcgui
 import xbmcvfs
 
-from . import area_home, category_paths, continue_watching, folders, kodi, libraries, library, library_list, menu,music, music_names, panel, playlists, profile_marks, queue, search, tag_music, titles, tree, video_scan, wrap
+from . import area_home, category_paths, continue_watching, folders, home_places, kodi, libraries, library, library_list, menu,music, music_names, panel, playlists, profile_marks, queue, search, tag_music, titles, tree, video_scan, wrap
 from .category_paths import file_folder, file_name, first_file, normalized_path
 from .profile_files import replace_contents
 from .text import from_address, in_address, natural, quoted, raw, without_prefix
@@ -749,8 +749,24 @@ def info(kind, ident, name=""):
 
 
 def open_library(name):
+    kodi.sheet_gone()
     xbmc.executebuiltin(f"Skin.SetString(library,{name})")
     kodi.open_window("ActivateWindow(1140)")
+
+
+def home_more(row):
+    """See all at the end of a row of Home. A row of several libraries asks which one, because the page of one lacks the titles of the others."""
+    from . import area_music
+    state, _ = library_list.now()
+    inside = dict(home_places.sections(kodi.skin_strings(home_places.SAID).get, state))[int(row)]
+    if len(inside) < 2:
+        for name in inside:
+            open_library(name)
+        return
+    put("sheet", "home_more")
+    put("sheet.title", area_music.say()["library"])
+    kodi.show_sheet(area_music.SHEET, "sheet", [{"label": library_list.called(name, state), "glyph": icon, "choice": f"run:NotifyAll(script.lexmedia,library|{name})"}
+                                                for name, _, icon in libraries.shown(inside, state)])
 
 
 SETTLE = 3.0
@@ -2973,7 +2989,7 @@ def season_focus(chip):
 
 COMMANDS = {"context_ok": context_ok, "season_card": season_card, "season_focus": season_focus, "season_step": season_step, "ok": ok, "episode_ok": episode_ok, "episode_hold": episode_hold, "play_page": play_page, "opened": opened, "page_done": page_done, "page_forget": page_forget, "page_restore": page_restore, "genre": genre, "genres": genres, "sort": sort, "order": order, "filters": filters,
             "shuffle": shuffle, "open": open_page, "person": lambda name, role="": open_page("person", name, role), "back": back, "describe_again": describe_again,
-            "play": play, "menu": menu_command, "episode_menu": episode_menu, "watched": watched, "lines": two_lines, "instead": instead, "info": info, "library": open_library, "library_refresh": lambda _="": video_scan.scan(current_library()), "switch_library": switch_library,
+            "play": play, "menu": menu_command, "episode_menu": episode_menu, "watched": watched, "lines": two_lines, "instead": instead, "info": info, "library": open_library, "home_more": home_more, "library_refresh": lambda _="": video_scan.scan(current_library()), "switch_library": switch_library,
             "find": find, "music_names": build_names, "only": only, "result": result, "clear": clear, "tree": show_tree, "tree_ok": tree_ok, "tree_play": tree_play, "grouping": grouping, "library_view": library_view,
             "folder_ok": folder_ok, "folder_up": folder_up, "folder_play": folder_play, "folder_view": folder_view,
             "playlists_tab": playlists_tab, "playlist_open": playlist_open, "playlist_play": playlist_play, "playlist_shuffle": playlist_shuffle,

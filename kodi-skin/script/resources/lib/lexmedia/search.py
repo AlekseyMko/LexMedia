@@ -148,14 +148,11 @@ def people(typed, films):
 
 
 def grouped(found, only=""):
-    """(kind, first of its kind, item) of every row. `only` is the chosen chip."""
-    out = []
-    for kind in KINDS:
-        if only and kind != only:
-            continue
-        limit = ROWS if only else LIMIT[kind]
-        out += [(kind, number == 0, item) for number, item in enumerate(found.get(kind, [])[:limit])]
-    return out[:ROWS]
+    """(kind, first of its kind, item) of every row. `only` is the chosen chip. Where they are too many, the kinds with the most give theirs up."""
+    counts = {kind: min(len(found.get(kind, [])), ROWS if only else LIMIT[kind]) for kind in KINDS if only in ("", kind)}
+    while sum(counts.values()) > ROWS:
+        counts[max(counts, key=counts.get)] -= 1
+    return [(kind, number == 0, item) for kind, count in counts.items() for number, item in enumerate(found.get(kind, [])[:count])]
 
 
 def present(found):
