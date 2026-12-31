@@ -9,7 +9,7 @@ from lexmedia.home_places import NAMES as TEXTS
 from .. import shapes
 from ..layout import CAPTIONS, CONTENT, FOCUS_ROOM, GUTTER, MINI_HEIGHT, SCREEN, growth, size
 from ..template import fill
-from .shared import ARROW, MUSIC_REFRESHING, QUARTER_ICONS, Back, Button, Chip, Head, always, quarter
+from .shared import ARROW, MUSIC_REFRESHING, QUARTER_ICONS, Back, Button, Chip, Head, always, quarter, view_switch
 
 COLUMNS = {1: 6, 2: 4, 3: 4, 4: 4, 5: 3}
 RAIL = 40
@@ -296,8 +296,8 @@ HEADS = {
                               Chip(304, "icon", "$VAR[LM_SortName]", "SetProperty(lm.sheet,sort,home)", "$VAR[LM_SortIcon]", SORTABLE_VIDEO, then=TO_SHEET),
                               Chip(305, "icon", "$VAR[LM_GroupingName]", "SetProperty(lm.sheet,grouping,home)", "lexmedia/icons/Category.png", "$EXP[lm_tab_browse]", then=TO_SHEET)),
                   beside_chips=3,
-                  buttons=(Button(311, "Dashboard", "LexMedia(folder_view,tiles)", rest="$VAR[LM_FolderTint_311]", shown="$EXP[lm_tab_folders]"),
-                           Button(312, "SetListAll", "LexMedia(folder_view,tree)", rest="$VAR[LM_FolderTint_312]", shown="$EXP[lm_tab_folders]"),
+                  buttons=(*view_switch((311, "Dashboard", "LexMedia(folder_view,tiles)", "$EXP[lm_folder_tiles]"),
+                                        (312, "SetListAll", "LexMedia(folder_view,tree)", "$EXP[lm_folder_tree]"), "$EXP[lm_tab_folders]"),
                            Button(306, "Shuffle", "LexMedia(shuffle,library)"),
                            Button(317, "Refresh", "LexMedia(library_refresh)", busy=REFRESHING),
                            Button(307, "MoreVert", "SetProperty(lm.sheet,more,home)", TO_SHEET))),
@@ -311,16 +311,15 @@ HEADS = {
                               Chip(512, "plain", "$VAR[LM_MusicTabName]", "LexMedia(music_sheet,tab)"),
                               Chip(513, "icon", "$LOCALIZE[31401]", "LexMedia(music_sheet,sort)", "$VAR[LM_MusicSortIcon]", f"!{BY_DATE} + ![$EXP[lm_music_plist]]"),
                               Chip(510, "icon", "$LOCALIZE[31402]", "LexMedia(music_sheet,sort)", "$VAR[LM_MusicSortIcon]", f"{BY_DATE} + ![$EXP[lm_music_plist]]")),
-                  buttons=(Button(516, "Dashboard", "LexMedia(music_view,tiles)", rest="$VAR[LM_MusicTint_516]", shown="$EXP[lm_music_folders]"),
-                           Button(517, "SetListAll", "LexMedia(music_view,tree)", rest="$VAR[LM_MusicTint_517]", shown="$EXP[lm_music_folders]"),
+                  buttons=(*view_switch((516, "Dashboard", "LexMedia(music_view,tiles)", "!$EXP[lm_music_tree]"),
+                                        (517, "SetListAll", "LexMedia(music_view,tree)", "$EXP[lm_music_tree]"), "$EXP[lm_music_folders]"),
                            Button(514, "Shuffle", "LexMedia(music_all)"),
                            Button(518, "Refresh", "LexMedia(music_refresh)", busy=MUSIC_REFRESHING),
                            Button(515, "MoreVert", "LexMedia(music_sheet,more)"))),
     "radio": Head(group=529, default=521, below=BELOW_RADIO,
                   sets=always(Chip(521, "icon", "$LOCALIZE[31411]", "LexMedia(music_sheet,library)", "lexmedia/icons/Radio.png"),
                               Chip(522, "icon", "$VAR[LM_RadioSortName]", "LexMedia(music_sheet,radio_sort)", "$VAR[LM_RadioSortIcon]")),
-                  buttons=(Button(523, "Dashboard", "LexMedia(radio_view,50)", rest="$VAR[LM_RadioTint_523]"),
-                           Button(520, "SetListAll", "LexMedia(radio_view,51)", rest="$VAR[LM_RadioTint_520]"))),
+                  buttons=view_switch((523, "Dashboard", "LexMedia(radio_view,50)", "Control.IsVisible(50)"), (520, "SetListAll", "LexMedia(radio_view,51)", "Control.IsVisible(51)"))),
     "page": Head(name="$INFO[Window(home).Property(lm.p.name)]", below="SetFocus($VAR[LM_Below_back])",
                  back=Back(click="SetProperty(lm.row,$VAR[LM_PageTop],home)", then="SetFocus(9990)", focus="SetProperty(lm.row,$VAR[LM_ArrowRow],home)"),
                  tap=(("$EXP[lm_below_hero]", "SetFocus(802)"),)),

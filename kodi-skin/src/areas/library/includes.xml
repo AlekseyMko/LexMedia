@@ -263,18 +263,6 @@
 		<value condition="Control.IsVisible(51)">51</value>
 		<value>50</value>
 	</variable>
-	<repeat id,view="(523,50),(520,51)">
-	<variable name="LM_RadioTint_[[id]]">
-		<value condition="Control.IsVisible([[view]])">lm_accentRest</value>
-		<value>lm_surfaceHigh</value>
-	</variable>
-	</repeat>
-	<repeat name,on="('FolderTint_311','$EXP[lm_folder_tiles]'),('FolderTint_312','$EXP[lm_folder_tree]'),('MusicTint_516','!$EXP[lm_music_tree]'),('MusicTint_517','$EXP[lm_music_tree]'),('NowTint_717','![$EXP[lm_queue_beside]]'),('NowTint_718','$EXP[lm_queue_beside]')">
-	<variable name="LM_[[name]]">
-		<value condition="[[on]]">lm_accentRest</value>
-		<value>lm_surfaceHigh</value>
-	</variable>
-	</repeat>
 	<variable name="LM_PlaceholderCard">
 		<value condition="!String.IsEmpty(ListItem.Property(plist))">lexmedia/icons/PlaylistPlay.png</value>
 		<value>$VAR[LM_PlaceholderVideo]</value>
