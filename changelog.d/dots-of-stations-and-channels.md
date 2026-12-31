@@ -1,0 +1,2 @@
+- **Three dots at the end of every row.** Radio as a list and the TV channels have the three dots of the songs: Right leads to them, OK or a click opens the menu of that row. The tiles of stations have them in the corner, for the mouse and a finger. Holding OK still opens the same menu.
+- Right in the list of stations no longer opens the page of the station. If you have chosen a folder for the recordings of the radio, or for one station, the menu of a station has it as its last row, Station page.

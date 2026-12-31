@@ -35,9 +35,19 @@ def save(name, paths):
     replace_contents(profile(), json.dumps(data, ensure_ascii=False).encode())
 
 
+def of_stations():
+    """{name of a station: the folder of its songs} for those that have one of their own."""
+    try:
+        return json.loads(profile().with_name("stations.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
 def publish(put):
-    """Those of the radio have a row on the page General. The page Manage libraries tells the others, see library_list.tell."""
+    """Those of the radio have a row on the page General. The page Manage libraries tells the others, see library_list.tell. Whoever has either has the page of a station
+    in the menu of Kodi, see addon.xml."""
     put("lm.folders.radio", str(len(selected("radio")) or ""))
+    put("lm.folders.stations", "1" if of_stations() else "")
 
 
 def named(sources, chosen):

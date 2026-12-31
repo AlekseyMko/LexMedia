@@ -316,7 +316,7 @@ def test_the_name_of_a_station_is_there_before_its_folder_opens(music_area, monk
     monkeypatch.setattr(area, "station_page", lambda name: STATION)
     monkeypatch.setattr(area, "station_overrides", lambda: {name: STATION})
     monkeypatch.setattr(area, "station_roots", tuple)
-    monkeypatch.setattr(area.kodi, "home", lambda: SimpleNamespace(getProperty=lambda _: STATION))
+    monkeypatch.setattr(area.kodi, "home", lambda: SimpleNamespace(getProperty=lambda _: STATION, setProperty=lambda *_: None))
     {"open": lambda: area.open_station(name), "restore": lambda: area.restore("radio"), "reopen": lambda: area.reopen_station(name)}[act]()
     named = next(at for at, one in enumerate(done) if isinstance(one, dict) and one.get("station_name") == name)
     opened = next(at for at, one in enumerate(done) if isinstance(one, str) and "Window(Music," in one)

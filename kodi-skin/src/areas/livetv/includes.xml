@@ -52,6 +52,9 @@
 				<ondown>8000</ondown>
 				<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
 				<onleft>9000</onleft>
+				<repeat k="range(8)">
+				<onright condition="Container([[TV_LIST]]).Position([[k]])">[[5450 + k]]</onright>
+				</repeat>
 				<onright>noop</onright>
 				<onfocus>ClearProperty(lm.menu,home)</onfocus>
 				<scrolltime tween="cubic" easing="out">200</scrolltime>
@@ -91,45 +94,26 @@
 							<texture background="true">$VAR[LM_TvLogo]</texture>
 						</control>
 					</control>
+					<repeat when,colour,wide="('ListItem.IsPlaying','lm_accent',358),('!ListItem.IsPlaying','lm_text',394)">
+					<repeat top,height,font,ink,text="(12,28,'lm_music_bar',colour,'$INFO[ListItem.ChannelNumberLabel,,  ]$INFO[ListItem.ChannelName]'),(40,22,'lm_body','lm_textMuted','$INFO[ListItem.Title]')">
 					<control type="label">
 						<left>{{82}}</left>
-						<top>{{12}}</top>
-						<width>{{418}}</width>
-						<height>{{28}}</height>
+						<top>{{top}}</top>
+						<width>{{wide}}</width>
+						<height>{{height}}</height>
 						<aligny>center</aligny>
-						<font>lm_music_bar</font>
-						<textcolor>[['lm_accent' if layout == 'item' else '$VAR[LM_TvFocus_lm_accent]']]</textcolor>
-						<selectedcolor>[['lm_accent' if layout == 'item' else '$VAR[LM_TvFocus_lm_accent]']]</selectedcolor>
-						<label>$INFO[ListItem.ChannelNumberLabel,,  ]$INFO[ListItem.ChannelName]</label>
-						<visible>ListItem.IsPlaying</visible>
+						<font>[[font]]</font>
+						<textcolor>[[ink if layout == 'item' else '$VAR[LM_TvFocus_' + ink + ']']]</textcolor>
+						<selectedcolor>[[ink if layout == 'item' else '$VAR[LM_TvFocus_' + ink + ']']]</selectedcolor>
+						<label>[[text]]</label>
+						<visible>[[when]]</visible>
 					</control>
-					<control type="label">
-						<left>{{82}}</left>
-						<top>{{12}}</top>
-						<width>{{418}}</width>
-						<height>{{28}}</height>
-						<aligny>center</aligny>
-						<font>lm_music_bar</font>
-						<textcolor>[['lm_text' if layout == 'item' else '$VAR[LM_TvFocus_lm_text]']]</textcolor>
-						<selectedcolor>[['lm_text' if layout == 'item' else '$VAR[LM_TvFocus_lm_text]']]</selectedcolor>
-						<label>$INFO[ListItem.ChannelNumberLabel,,  ]$INFO[ListItem.ChannelName]</label>
-						<visible>!ListItem.IsPlaying</visible>
-					</control>
-					<control type="label">
-						<left>{{82}}</left>
-						<top>{{40}}</top>
-						<width>{{418}}</width>
-						<height>{{22}}</height>
-						<aligny>center</aligny>
-						<font>lm_body</font>
-						<textcolor>[['lm_textMuted' if layout == 'item' else '$VAR[LM_TvFocus_lm_textMuted]']]</textcolor>
-						<selectedcolor>[['lm_textMuted' if layout == 'item' else '$VAR[LM_TvFocus_lm_textMuted]']]</selectedcolor>
-						<label>$INFO[ListItem.Title]</label>
-					</control>
+					</repeat>
+					</repeat>
 					<control type="progress">
 						<left>{{82}}</left>
 						<top>{{66}}</top>
-						<width>{{418}}</width>
+						<width>{{394}}</width>
 						<height>{{3}}</height>
 						<texturebg colordiffuse="lm_outline">lexmedia/white.png</texturebg>
 						<lefttexture/>
@@ -140,14 +124,16 @@
 						<visible>ListItem.HasEpg</visible>
 					</control>
 					<control type="group">
-						<left>{{514}}</left>
+						<left>{{454}}</left>
 						<top>{{30}}</top>
 						<visible>ListItem.IsPlaying</visible>
 						<include content="LM_Bars"><param name="ink">[['lm_accent' if layout == 'item' else '$VAR[LM_TvFocus_lm_accent]']]</param></include>
 					</control>
+					<include content="LM_RowDotsDrawn"><param name="ink">[['lm_text' if layout == 'item' else '$VAR[LM_TvFocus_lm_text]']]</param></include>
 				</[[layout]]layout>
 				</repeat>
 			</control>
+			<include>LM_RowDots_[[TV_LIST]]</include>
 			<control type="group">
 				<left>{{672}}</left>
 				<top>{{64}}</top>

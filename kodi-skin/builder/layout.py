@@ -14,6 +14,7 @@ GROWTH = 1.06
 GROWTH_LIMIT = 8
 CAPTIONS = 10 + 20 + 16
 FOCUS_ROOM = 12
+DOT_MARGIN, DOT_SIZE, DOT_ICON = 8, 32, 20  # the three dots in the corner of a card
 
 
 def card_width(columns):
@@ -46,4 +47,5 @@ def last_row_lift(top, step, edge=SCREEN[1]):
 def names():
     return {"size": size, "growth": growth, "rows_seen": rows_seen, "last_row_lift": last_row_lift, "GUTTER": GUTTER, "round": round, "min": min, "max": max, "int": int,
             "str": str, "range": range, "enumerate": enumerate, "len": len,
-            "MINI_HEIGHT": MINI_HEIGHT, "MINI_LEFT": MINI_LEFT, "POWER_TOP": POWER_TOP, "SCREEN": SCREEN}
+            "MINI_HEIGHT": MINI_HEIGHT, "MINI_LEFT": MINI_LEFT, "POWER_TOP": POWER_TOP, "SCREEN": SCREEN,
+            "DOT_MARGIN": DOT_MARGIN, "DOT_SIZE": DOT_SIZE, "DOT_ICON": DOT_ICON}

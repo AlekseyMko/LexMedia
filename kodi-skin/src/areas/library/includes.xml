@@ -1175,9 +1175,9 @@
 	</include>
 	<repeat d="1..5">
 	<set name="w" value="size('wide',d)[0]"/><set name="h" value="size('wide',d)[1]"/>
-	<set name="dot_margin" value="8"/>
-	<set name="dot_size" value="32"/>
-	<set name="dot_icon" value="20"/>
+	<set name="dot_margin" value="DOT_MARGIN"/>
+	<set name="dot_size" value="DOT_SIZE"/>
+	<set name="dot_icon" value="DOT_ICON"/>
 	<set name="dot_inset" value="(dot_size-dot_icon)//2"/>
 	<set name="slots" value="int((1280-88-dot_margin-dot_size)/(w+16))+1"/>
 	<variable name="LM_EpisodeDotFocus_[[d]]">

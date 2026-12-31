@@ -31,7 +31,7 @@ OF_NO_PROFILE = (
 )
 WRITTEN_BEFORE_IT_IS_SHOWN = (
     # at every start of the service
-    "folders.radio", "libs.full",
+    "folders.radio", "folders.stations", "libs.full",
     # before the number of their row, which profile_marks forgets, see test_home_of_another_profile
     "albums.*.*", "continue.*.*",
     # as the page, the sheet or the dialog opens

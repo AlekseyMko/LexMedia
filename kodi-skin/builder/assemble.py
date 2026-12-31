@@ -306,6 +306,13 @@ def add_strings(po, code):
     return "\n".join(out) + "\n"
 
 
+def helper_strings(code):
+    """The words that Kodi itself draws for the helper, which it reads only from a language file."""
+    texts = translations.HELPER["music"]["STATION_PAGE"]
+    return (f'# LexMedia translations (GPL-2.0-only)\nmsgid ""\nmsgstr ""\n"Content-Type: text/plain; charset=UTF-8\\n"\n"Language: {code}\\n"\n'
+            f'\nmsgctxt "#30000"\nmsgid "{po_text(texts["en"])}"\nmsgstr "{po_text(texts.get(code, texts["en"])) if code != "en" else ""}"\n')
+
+
 def patch(target):
     for change in (change for _, text in area_files("patches.json") for change in json.loads(text)):
         file = target / change["file"]
@@ -409,6 +416,10 @@ def build(out):
     shutil.rmtree(script, ignore_errors=True)
     shutil.copytree(ROOT / "script", script, ignore=shutil.ignore_patterns("__pycache__"))
     (script / "resources/i18n/choices.json").write_text(areas.module("settings").script_choices(), encoding="utf-8")
+    for code, folder in languages.FOLDERS.items():
+        words = script / f"resources/language/resource.language.{folder}/strings.po"
+        words.parent.mkdir(parents=True)
+        words.write_text(helper_strings(code))
     shutil.copytree(ROOT / "src/licenses", script / "licenses")
     shutil.copyfile(script / "licenses/GPL-2.0.txt", script / "LICENSE.txt")
     for addon in (target, script):

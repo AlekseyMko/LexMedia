@@ -7,6 +7,14 @@
 	<extension point="xbmc.python.pluginsource" library="plugin.py">
 		<provides></provides>
 	</extension>
+	<extension point="kodi.context.item">
+		<menu id="kodi.core.main">
+			<item library="station_page.py">
+				<label>30000</label>
+				<visible>String.IsEqual(Window(radiochannels).Property(lm.stations),recorded) | [String.IsEqual(Window(radiochannels).Property(lm.stations),shown) + [!String.IsEmpty(Window(home).Property(lm.folders.radio)) | !String.IsEmpty(Window(home).Property(lm.folders.stations))]]</visible>
+			</item>
+		</menu>
+	</extension>
 	<extension point="xbmc.addon.metadata">
 		<reuselanguageinvoker>true</reuselanguageinvoker>
 		<platform>all</platform>
