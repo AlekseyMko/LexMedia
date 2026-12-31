@@ -211,6 +211,20 @@ def test_every_button_at_the_left_reaches_the_dots(screen, name):
 
 # Back
 
+def test_only_while_editing_the_buttons_of_a_row_take_the_focus(screen):
+    """The helper gives it back to them once a song is gone or moved, and Back may have ended the editing by then."""
+    for name, there in (("editing", True), ("playing", False)):
+        walk = screen(name)
+        assert [walk.can_focus(walk.one(button)) for button in ("813", "811", "812")] == [there] * 3
+
+
+def test_a_visit_to_play_ends_the_way_out_to_the_bar(screen):
+    walk = screen("playing", lm_np_queue="1").point(LIST).key("onleft")
+    assert walk.at == PLAY
+    walk.point(LIST).key("onback")
+    assert walk.at == PLAY and not walk.done
+
+
 @pytest.mark.parametrize("start, to", [(LIST, LIST), ("813", LIST), ("811", LIST), ("5410", LIST), (SAVE, EDIT), (CLEAR, EDIT), (EDIT, EDIT)])
 @pytest.mark.parametrize("from_bar", [False, True])
 def test_back_ends_the_editing_first(screen, start, to, from_bar):
@@ -305,6 +319,41 @@ def test_no_row_is_lit_behind_a_menu(screen, skin_built):
     usual = Walk(skin_built, FILE, facts=("System.HasActiveModalDialog",))
     usual.at = LIST
     assert usual.holds(usual.variables["LM_SongInk_50"].find("value").get("condition")), "the usual layout and the lists of Music stay as they are"
+
+
+def test_the_queue_can_be_cleared(screen):
+    assert screen("editing").point(CLEAR).click().done == ["NotifyAll(script.lexmedia,queue_clear)"]
+
+
+def test_the_note_of_the_song_leaves_with_the_screen(screen):
+    assert "ClearProperty(lm.queue.followed,home)" in [way.text for way in screen("playing").root.findall("onunload")]
+
+
+def told(walk, label):
+    return any(label in (one.findtext("label") or "") and walk.shown(one) for one in walk.root.iter("control"))
+
+
+@pytest.mark.parametrize("name, count, empty", [("playing", True, False), ("lyrics", False, False), ("nothing at all", True, True), ("radio", False, False)])
+def test_the_words_of_the_right_column(screen, name, count, empty):
+    walk = screen(name, *([] if SONGS in STATES[name][0] else ["Integer.IsEqual(Container(50).NumItems,0)"]))
+    assert (told(walk, "LM_QueueCount"), told(walk, "$LOCALIZE[31413]")) == (count, empty)
+
+
+@pytest.mark.parametrize("name, seen", [("playing", True), ("radio", False)])
+def test_a_panel_lies_behind_the_column_over_a_visualisation(screen, name, seen):
+    for facts in ((), ("Visualisation.Enabled",)):
+        walk = screen(name, *facts)
+        walk.properties["Visualisation.Name"] = "Spectrum"
+        panel, = (one for one in walk.root.iter("control") if one.findtext("texture") == "lexmedia/xml/box16.png")
+        assert walk.shown(panel) == (seen and bool(facts))
+
+
+def test_the_playing_row_has_its_bars_and_a_long_title_scrolls(screen):
+    root = screen("playing").root
+    for look in ("itemlayout", "focusedlayout"):
+        assert any("ListItem.IsPlaying" in (one.findtext("visible") or "") for one in control(root, LIST).find(look).iter("control")), look
+    title, = (one for one in root.iter("control") if one.findtext("label") == "$VAR[LM_MiniTitle]")
+    assert title.findtext("scroll") == "true"
 
 
 def test_the_last_line_of_the_lyrics_is_whole(screen):

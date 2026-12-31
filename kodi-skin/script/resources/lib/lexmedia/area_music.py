@@ -1670,7 +1670,7 @@ def open_sheet(kind):
     title, rows = music.sheet(kind, say(), wanted, name,
                               int(label("Window(home).Property(lm.sleep.minutes)") or 0) if xbmc.getCondVisibility(f"System.HasAlarm({music.SLEEP_ALARM})") else 0,
                               held, tab=tab, groups=groups,
-                              manage=label("$LOCALIZE[31280]") if kind == "more" else "", tracks=tracks, visuals=visualisations(kind == "now") if kind in ("now", "visual", "visual_more") and not idle else None,
+                              manage=label("$LOCALIZE[31280]") if kind == "more" else "", tracks=tracks, visuals=visualisations(kind == "now") if kind in ("now", "visual", "visual_more") else None,
                               beside=(xbmc.getLocalizedString(31939), xbmc.getCondVisibility("Skin.HasSetting(queue_beside)")) if kind == "now" else ("", False), idle=idle,
                               current="radio" if xbmc.getCondVisibility("Window.IsActive(radiochannels) | !String.IsEmpty(Window(home).Property(lm.station.open))") else "music")
     if kind != "now" or name:
@@ -2032,9 +2032,11 @@ def follow_song(value=""):
         return
     tell(queue_followed=place, queue_counted=size)
     if song == before:  # Kodi lays the list out anew with every part of the songs that comes, so it is put right once, after the last
-        xbmc.Monitor().waitForAbort(QUEUE_RESTS_S)
-        if label("Playlist.Length(music)") != size:
+        if xbmc.Monitor().waitForAbort(QUEUE_RESTS_S) or label("Playlist.Length(music)") != size or label("Window(home).Property(lm.queue.followed)") != place:
             return
+    if xbmc.getCondVisibility("System.HasActiveModalDialog"):  # Kodi would ask and move the list of that one, which has the same number
+        tell(queue_counted="")
+        return
     selected, row, length = (int(label(f"Container({QUEUE_LIST}).{name}") or 0) for name in ("CurrentItem", "Position", "NumItems"))
     seen = range(selected - 1 - row, selected - 1 - row + QUEUE_ROWS)
     if song < 0 or before >= 0 and before not in seen and song not in seen or xbmc.getCondVisibility("ControlGroup(7100).HasFocus"):

@@ -141,7 +141,7 @@ PLAYS = f"{LISTED} + !$EXP[lm_queue_waits] + {KNOWN}"
 TO_SONG = ways((f"{LISTED} + $EXP[lm_queue_waits]", WAITING_SONG), (PLAYS, "SetFocus(50,$INFO[Playlist.Position(music)],absolute)"),
                (f"{PLAYS} + !String.IsEqual(Playlist.Position(music),Playlist.Length(music))", "Control.Move(50,-1)"),
                (f"{LISTED} + !$EXP[lm_queue_waits] + !{KNOWN}", "50"), (f"!{LISTED}", "707"))
-TO_PLAY = ways(LET_GO, "704")
+TO_PLAY = ways(LET_GO, "ClearProperty(lm.np.queue,home)", "704")
 
 
 def step_back(control):

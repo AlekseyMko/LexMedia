@@ -1221,6 +1221,9 @@
 			<texturefocus/>
 			<texturenofocus/>
 			<label/>
+			<repeat enabled="(rows.edits,) if rows.edits else ()">
+			<enable>[[enabled]]</enable>
+			</repeat>
 			<onup>Control.Move(50,-1)</onup>
 			<ondown>Control.Move(50,1)</ondown>
 			<repeat r="(1,) if id == 813 else ()">

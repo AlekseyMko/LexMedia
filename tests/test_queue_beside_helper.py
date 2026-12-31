@@ -88,16 +88,21 @@ def listing(menu, monkeypatch):
     """What the list shows: 30 songs, the first row and the selected one from 0, the song before and now from 1."""
     area, kodi = menu
 
-    def follow(first, selected, before, now, waits="", count=30, later=30):
+    def follow(first, selected, before, now, waits="", count=30, later=30, meanwhile={}, counted=None):
         monkeypatch.setattr(area, "queue_waits", lambda: bool(waits))
         kodi["done"].clear()
         kodi["told"].clear()
         kodi["labels"] = {"Container(50).CurrentItem": str(selected + 1), "Container(50).Position": str(selected - first), "Container(50).NumItems": str(count), "Playlist.Position(music)": now,
                           "Window(home).Property(lm.queue.followed)": before, "Window(home).Property(lm.queue.place)": waits, "Playlist.Length(music)": str(count)}
-        monitor = SimpleNamespace(waitForAbort=lambda seconds: kodi["labels"].update({"Playlist.Length(music)": str(later)}))
+
+        def wait(seconds):
+            kodi["labels"].update({"Window(home).Property(lm.queue.followed)": now, "Playlist.Length(music)": str(later), **meanwhile})
+            kodi["facts"].add(meanwhile.get("fact"))
+            return meanwhile.get("abort", False)
+        monitor = SimpleNamespace(waitForAbort=wait)
         monkeypatch.setattr(area.xbmc, "Monitor", lambda: monitor)
         area.follow_song()
-        assert kodi["told"].pop("queue_counted", str(count)) == str(count)
+        assert kodi["told"].pop("queue_counted", str(count)) == (str(count) if counted is None else counted)
         rows = Listing(count, first, selected - first)
         for command in kodi["done"]:
             rows.move(int(command[len("Control.Move(50,"):-1]))
@@ -124,6 +129,17 @@ def test_it_goes_to_the_song_that_waits(listing):
 def test_a_queue_that_grows_is_put_right_once_it_rests(listing, later, top):
     """Kodi lays the list out anew with every change, with the song in the last row."""
     assert listing(4, 12, "13", "13", later=later)[0] == top
+
+
+@pytest.mark.parametrize("meanwhile", [{"Window(home).Property(lm.queue.followed)": "14"}, {"abort": True}], ids=["the next song has begun, and its own call follows it", "Kodi ends"])
+def test_a_call_that_comes_too_late_moves_nothing(menu, listing, meanwhile):
+    assert listing(4, 12, "13", "13", meanwhile=meanwhile) == (4, {"queue_followed": "13"})
+
+
+def test_the_list_of_a_menu_that_was_opened_meanwhile_is_not_moved(menu, listing):
+    """Kodi asks and moves the list of the window on top, which has the same number. The timer asks again once the menu is gone."""
+    _, kodi = menu
+    assert listing(4, 12, "13", "13", meanwhile={"fact": "System.HasActiveModalDialog"}, counted="") == (4, {"queue_followed": "13"})
 
 
 def test_a_song_that_has_no_row_yet_is_looked_for_again(listing):
