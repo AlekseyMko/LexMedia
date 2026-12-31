@@ -239,7 +239,8 @@ def test_a_title_that_comes_into_a_row_gets_its_picture(oven, what):
 def test_kodi_is_asked_anew_for_the_picture_it_had_looked_for_too_early(oven, monkeypatch):
     """A film begun a moment ago stands in the row before its picture is there, and Kodi asks once for a picture that is missing."""
     seen, focused = [], {"film": 2}
-    monkeypatch.setattr(oven.area.xbmc, "getInfoLabel", lambda asked: f"{FOLDER}{backdrops.file_of('movie-' + str(focused['film']))}" if asked == "$VAR[LM_Backdrop]" else "")
+    oven.props["lm.row"] = "102"
+    monkeypatch.setattr(oven.area.xbmc, "getInfoLabel", lambda asked: {"Container(102).ListItem.DBTYPE": "movie", "Container(102).ListItem.DBID": str(focused["film"])}.get(asked, ""))
     monkeypatch.setattr(oven.area.xbmc, "sleep", lambda _: seen.append((oven.props.getProperty("lm.baked"), oven.exists("movie-2"))))
     oven.films = [1, 2, 3]
     oven.area.bake_videos()
@@ -247,6 +248,23 @@ def test_kodi_is_asked_anew_for_the_picture_it_had_looked_for_too_early(oven, mo
     oven.films, focused["film"] = [1, 2, 3, 4], 3
     oven.area.bake_videos()
     assert len(seen) == 1 and oven.exists("movie-4"), "a picture that is on the screen does not blink"
+    (oven.folder / "index.json").write_text("{}")
+    oven.area.bake_videos()
+    assert len(seen) == 1 and oven.read.count("film3") == 2, "nor does one that is made anew"
+
+
+@pytest.mark.parametrize("row, card, name", [("", {"Container(101).ListItem.Property(dbtype)": "episode", "Container(101).ListItem.Property(dbid)": "5"}, "episode-5"),
+                                             ("101", {"Container(101).ListItem.Property(dbtype)": "movie", "Container(101).ListItem.Property(dbid)": "6"}, "movie-6"),
+                                             ("103", {"Container(103).ListItem.DBTYPE": "tvshow", "Container(103).ListItem.DBID": "7"}, "tvshow-7"),
+                                             ("104", {"Container(104).ListItem.Property(dbid)": "8"}, "8"), ("chips", {}, None)])
+def test_the_picture_of_the_card_with_the_focus_is_told_apart_in_every_row(oven, monkeypatch, row, card, name):
+    """As LM_Backdrop of the skin names it. Kodi may crash when a script is the first to ask for a variable of the skin."""
+    asked = []
+    oven.props["lm.row"] = row
+    monkeypatch.setattr(oven.area.xbmc, "getInfoLabel", lambda label: asked.append(label) or card.get(label, ""))
+    for one in ("episode-5", "movie-6", "tvshow-7", "8", "movie-9"):
+        assert oven.area.on_the_screen(backdrops.file_of(one)) == (one == name)
+    assert not any("$VAR" in label for label in asked)
 
 
 def test_pictures_from_before_are_shown_while_the_library_is_asked(oven, monkeypatch):

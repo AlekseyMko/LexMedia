@@ -66,13 +66,22 @@ def show_albums():
     show_row("albums", [*albums, ALL] if albums else [])
 
 
+def on_the_screen(file):
+    """Whether this is the picture that LM_Backdrop of the skin names for the card with the focus."""
+    row = kodi.home().getProperty("lm.row") or "101"
+    if not row.isdigit():
+        return False
+    kind, number, dbtype, dbid = (xbmc.getInfoLabel(f"Container({row}).ListItem.{field}") for field in ("Property(dbtype)", "Property(dbid)", "DBTYPE", "DBID"))
+    return file in map(backdrops.file_of, (number, f"{kind}-{number}", f"{dbtype}-{dbid}"))
+
+
 def bake(pictures, folder, flag):
     """With the property `flag` the skin asks for the pictures, also for those that are not there yet. Kodi asks only once for one that is missing, so the one of the card
     with the focus is asked for anew."""
     home = kodi.home()
 
     def appeared(file):
-        if xbmc.getInfoLabel("$VAR[LM_Backdrop]").rpartition("/")[2] == file:
+        if on_the_screen(file):
             home.clearProperty(flag)
             xbmc.sleep(ASKED_ANEW_MS)
             home.setProperty(flag, "1")
