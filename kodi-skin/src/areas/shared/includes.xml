@@ -1439,14 +1439,14 @@
 					<onclick>$PARAM[click]</onclick>
 					<onclick>$PARAM[then]</onclick>
 				</control>
-				<repeat when,colour="(('[$PARAM[chosen]] + !','lm_primaryRest'),('','$VAR[LM_FocusFill]')) if half else ()">
+				<repeat when,colour="(('[$PARAM[chosen]] + ![Control.HasFocus($PARAM[id]) + !$EXP[lm_pointer]]','lm_primaryRest'),('![[$PARAM[chosen]] + $EXP[lm_pointer]] + Control.HasFocus($PARAM[id])','$VAR[LM_FocusFill]')) if half else ()">
 				<control type="image">
 					<left>{{3}}</left>
 					<top>{{3}}</top>
 					<width>{{34}}</width>
 					<height>{{34}}</height>
 					<texture colordiffuse="[[colour]]">lexmedia/circle.png</texture>
-					<visible>[[when]]Control.HasFocus($PARAM[id])</visible>
+					<visible>[[when]]</visible>
 				</control>
 				</repeat>
 				<repeat c,colour="(('[$PARAM[chosen]] + !','lm_text'),('![$PARAM[chosen]] + !','lm_textMuted'),('','$VAR[LM_FocusInk]')) if half else (('!','$PARAM[rest_ink]'),('','$VAR[LM_FocusInk]'))">

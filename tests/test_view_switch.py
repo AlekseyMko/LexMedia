@@ -60,6 +60,15 @@ def test_the_focus_fills_its_circle_and_the_other_one_still_says_what_is_on(page
         assert circles(walk, other) == (["lm_primaryRest"] if other == halves[right] else [])
 
 
+def test_the_pointer_does_not_put_out_the_view_that_is_on(page):
+    opened, halves = page
+    for number in halves:
+        walk = opened()
+        walk.facts.add("Window.IsVisible(99)")
+        walk.point(number)
+        assert circles(walk, halves[0]) == ["lm_primaryRest"] and circles(walk, halves[1]) == (["$VAR[LM_FocusFill]"] if number == halves[1] else [])
+
+
 def test_both_halves_lie_in_one_track_and_take_the_pointer_without_a_gap(page):
     opened, (left, right) = page
     walk = opened()
