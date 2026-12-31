@@ -1410,8 +1410,11 @@
 				<control type="button" id="$PARAM[id]">
 					<repeat h="(1,) if half else ()">
 					<left>$PARAM[press]</left>
+					<width>{{44}}</width>
 					</repeat>
-					<width>[["{{44}}" if half else "$PARAM[size]"]]</width>
+					<repeat h="() if half else (1,)">
+					<width>$PARAM[size]</width>
+					</repeat>
 					<height>$PARAM[size]</height>
 					<repeat h="() if half else (1,)">
 					<texturefocus colordiffuse="$VAR[LM_FocusFill]">lexmedia/circle.png</texturefocus>
@@ -1836,7 +1839,7 @@
 			<include content="LM_[['SwitchHalf' if button.half else 'RoundButton']]">
 				<repeat h="(button.half,) if button.half else ()">
 				<param name="chosen">[[button.chosen]]</param>
-				<param name="press">[["{{0}}" if h == 'left' else "{{-4}}"]]</param>
+				<param name="press">{{0 if h == 'left' else -4}}</param>
 				<param name="track">[['true' if h == 'left' else 'false']]</param>
 				</repeat>
 				<param name="id">[[button.id]]</param>
