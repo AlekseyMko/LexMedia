@@ -1,6 +1,7 @@
 """The watched mark and the progress on the results of the search, as on the pages of the libraries."""
 import sys
 import xml.etree.ElementTree as ET
+from collections import Counter
 from pathlib import Path
 
 import pytest
@@ -177,3 +178,19 @@ def test_the_marks_are_drawn_on_the_posters_and_can_be_hidden():
         assert check.findtext("visible") == f"!String.IsEmpty(Window(home).Property(lm.r.{row}.seen)) + !Skin.HasSetting(hide_watched_marks)"
         bar = next(control for control in result.iter("control") if "played_" in control.findtext("texture", ""))
         assert f"$INFO[Window(home).Property(lm.r.{row}.played)" in bar.findtext("texture")
+
+
+def test_with_very_many_hits_every_kind_still_has_its_rows(area):
+    search = area.module.search
+    rows = search.grouped({kind: list(range(100)) for kind in search.KINDS})
+    assert len(rows) == search.ROWS and Counter(kind for kind, *_ in rows) == dict.fromkeys(search.KINDS, 6)
+    assert len(search.grouped({"people": list(range(100))}, "people")) == search.ROWS
+
+
+@pytest.mark.parametrize("hits, rows", [
+    ({"movies": 100}, {"movies": 15}), ({"movies": 100, "shows": 100, "episodes": 100, "people": 100}, {"movies": 15, "shows": 10, "episodes": 8, "people": 6}),
+    ({"movies": 3, "shows": 100, "episodes": 100, "artists": 100, "albums": 100, "songs": 100, "people": 100, "stations": 1}, {"movies": 3, "shows": 10, "episodes": 8, "artists": 6, "albums": 6, "songs": 8, "people": 6, "stations": 1})])
+def test_what_one_kind_leaves_goes_to_the_others(area, hits, rows):
+    search = area.module.search
+    found = search.grouped({kind: list(range(count)) for kind, count in hits.items()})
+    assert Counter(kind for kind, *_ in found) == rows and [first for _, first, _ in found].count(True) == len(rows)

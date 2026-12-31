@@ -164,12 +164,12 @@ def home(skin_built):
     return lambda *given, **more: Home(skin_built, *given, **more)
 
 
-def expected(home, word):
+def expected(home, word, row):
     if word in SHOWS:
         return SHOWS[word]
     names = word.split("_")
     kind = "tvshows" if libraries.kind(names[0], home.state) == "shows" else "movies"
-    return "poster", TITLES[word], address_of(kind,category_paths.xsp_rule(libraries.any_of(names, home.state, home.folders))), f"NotifyAll(script.lexmedia,library{BETWEEN_FILLED}{names[0]})"
+    return "poster", TITLES[word], address_of(kind,category_paths.xsp_rule(libraries.any_of(names, home.state, home.folders))), f"NotifyAll(script.lexmedia,home_more|{row})"
 
 
 def sorting(home, row):
@@ -182,7 +182,7 @@ def test_every_place_shows_its_library(home, layout, rows):
     page = home(LAYOUTS[layout])
     assert page.drawn_rows() == list(ROWS[:rows + 1])
     for row, word in [*page.words.items()][:rows]:
-        assert page.shelf(row) == expected(page, word) and page.opens(row) == OPENS[word], row
+        assert page.shelf(row) == expected(page, word, row) and page.opens(row) == OPENS[word], row
         if word != "music":
             assert sorting(page, row) == {"radio": ("pvr", "", "", "20", "auto")}.get(word, ("videos", "dateadded", "descending", "20", "auto"))
 
@@ -211,7 +211,7 @@ def test_a_row_with_own_libraries_is_named_by_what_it_shows_and_follows_when_one
     """At once, for the row was loaded with all of them."""
     page = home((*places, *["none"] * 4)).hides(*hidden)
     _, said, address, last = page.shelf(102)
-    assert (said, last) == (title, f"NotifyAll(script.lexmedia,library{BETWEEN_FILLED}{library})")
+    assert (said, last) == (title, "NotifyAll(script.lexmedia,home_more|102)") and page.properties["Skin.String(row_1_library)"] == library
     kind = libraries.kind(library, page.state)
     left = [name for name in places[0].split("_") if name not in hidden]
     assert address == address_of({"movies": "movies", "shows": "tvshows"}[kind], category_paths.xsp_rule(libraries.any_of(left, page.state, {})))
@@ -221,7 +221,7 @@ def test_shows_take_the_place_of_films_without_another_load_of_home(home):
     page = home(("movies", "shows", "none", "none", "none"))
     page.places = ("shows", "movies", "none", "none", "none")
     page.hides()
-    assert page.shelf(102) == expected(page, "shows") and page.shelf(103) == expected(page, "movies") and page.drawn_rows() == [101, 102, 103]
+    assert page.shelf(102) == expected(page, "shows", 102) and page.shelf(103) == expected(page, "movies", 103) and page.drawn_rows() == [101, 102, 103]
 
 
 def test_a_row_of_another_kind_waits_until_home_is_loaded_anew(home):
@@ -286,7 +286,7 @@ def films_in(name, state, selections):
 def test_two_libraries_stand_in_one_row_without_a_hidden_one(home, folders, hidden, title, shows):
     page = home(SECTIONS, hidden=hidden, folders=FOLDERS[folders])
     shape, said, address, last = page.shelf(102)
-    assert (shape, said, last) == ("poster", title, f"NotifyAll(script.lexmedia,library{BETWEEN_FILLED}{shows[0]})") and page.opens(102) == OPENS[JOINED]
+    assert (shape, said, last) == ("poster", title, "NotifyAll(script.lexmedia,home_more|102)") and page.opens(102) == OPENS[JOINED]
     assert sorting(page, 102) == ("videos", "dateadded", "descending", "20", "auto")
     assert films_of(address) == set().union(*(films_in(name, page.state, FOLDERS[folders]) for name in shows))
     if folders == "no folders" and not hidden:
@@ -332,7 +332,7 @@ def test_a_hidden_library_is_not_asked_for(home, hidden, asks):
 
 def test_the_stations_keep_their_address_in_a_place_that_held_an_empty_row_of_films(home):
     page = home(("radio", "movies", "music", "own1", "shows"), **{"lm.asked.102": "5-1.5"})
-    assert page.shelf(102) == expected(page, "radio")
+    assert page.shelf(102) == expected(page, "radio", 102)
 
 
 @pytest.mark.parametrize("layout, gone, left, place", [

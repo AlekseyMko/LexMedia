@@ -264,7 +264,7 @@ def test_only_shown_rows_ask_for_their_details(area, monkeypatch):
     module = area.module
     area.episodes[:] = [{"episodeid": n, "tvshowid": 3, "title": f"Cat episode {n}", "showtitle": "Cat show", "season": 1, "episode": n, "art": {}} for n in range(20)]
     module.show_results("cat")
-    assert area.calls.count("VideoLibrary.GetEpisodeDetails") == module.search.LIMIT["episodes"]
+    assert area.calls.count("VideoLibrary.GetEpisodeDetails") == 8
     assert dict(area.asked)["VideoLibrary.GetEpisodeDetails"]["properties"] == module.DETAILS["episodes"][3]
     module.only("episodes")
     assert area.calls.count("VideoLibrary.GetEpisodeDetails") == 20
@@ -388,7 +388,7 @@ def test_a_removed_film_leaves_the_results_and_the_next_one_takes_its_place(area
     module.SEARCH_DETAILS.clear()
     module.find()
     assert area.props["q.done"] == "cat "
-    names = [area.props[f"r.{row}.name"] for row in range(module.search.LIMIT["movies"])]
+    names = [area.props[f"r.{row}.name"] for row in range(15)]
     assert names == [f"Cat {number:02}" for number in range(16) if number != 3]
     assert 3 not in [film["movieid"] for film in module.SEARCH_INDEX["movies"][1]]
 

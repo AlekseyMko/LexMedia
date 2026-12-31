@@ -64,7 +64,7 @@
 				<param name="flag">[[of_kind(row, *kinds)]] + [[NEEDS.get(kinds[0], 'true')]]</param>
 				<param name="title">$VAR[LM_RowTitle_[[row]]]</param>
 				<param name="path">$VAR[LM_RowPath_[[row]]]</param>
-				<param name="all">LexMedia(library,$INFO[[[row_string(row, 'library')]]])</param>
+				<param name="all">LexMedia(home_more,[[row]])</param>
 				<param name="up">SetFocus($VAR[LM_HomeAbove_[[row]]])</param>
 				<param name="down">SetFocus($VAR[LM_HomeBelow_[[row]]])</param>
 				<param name="to_bar">$EXP[lm_HomeBelow_[[row]]_to_bar]</param>
