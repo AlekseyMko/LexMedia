@@ -1357,8 +1357,10 @@
 			</control>
 		</definition>
 	</include>
-	<include name="LM_RoundButton">
-		<description>A round button with an icon, for both ends of a header and for the actions of a page. The caller may nest more actions. enabled: without it the button is dimmed, unless it shows its spinner. back: the include that says where Back leads.</description>
+	<repeat name,half="('RoundButton',False),('SwitchHalf',True)">
+	<include name="LM_[[name]]">
+		<description>A round button with an icon, for both ends of a header and for the actions of a page. The caller may nest more actions. enabled: without it the button is dimmed, unless it shows its spinner. back: the include that says where Back leads.
+		LM_SwitchHalf is one of the two that lie in one track and choose between two views. chosen: when its view is on; press: where it begins to take the pointer, up to the middle between both; track: the left one draws it.</description>
 		<param name="size">{{40}}</param>
 		<param name="icon_size">{{18}}</param>
 		<param name="inset">{{11}}</param>
@@ -1392,11 +1394,31 @@
 				<height>$PARAM[size]</height>
 				<animation effect="zoom" start="100" end="$PARAM[grown]" time="120" tween="cubic" easing="out" center="auto" condition="Control.HasFocus($PARAM[id]) + !$EXP[lm_pointer]">Conditional</animation>
 				<animation effect="fade" start="100" end="38" time="0" condition="![$PARAM[enabled]] + ![$PARAM[spinner]]">Conditional</animation>
+				<repeat h="(1,) if half else ()">
+				<control type="image">
+					<width>{{88}}</width>
+					<height>{{40}}</height>
+					<texture border="{{20}}" colordiffuse="$PARAM[rest]">lexmedia/xml/pill40.png</texture>
+					<visible>$PARAM[track]</visible>
+				</control>
+				</repeat>
 				<control type="button" id="$PARAM[id]">
+					<repeat h="(1,) if half else ()">
+					<left>$PARAM[press]</left>
+					<width>{{44}}</width>
+					</repeat>
+					<repeat h="() if half else (1,)">
 					<width>$PARAM[size]</width>
+					</repeat>
 					<height>$PARAM[size]</height>
+					<repeat h="() if half else (1,)">
 					<texturefocus colordiffuse="$VAR[LM_FocusFill]">lexmedia/circle.png</texturefocus>
 					<texturenofocus colordiffuse="$PARAM[rest]">lexmedia/circle.png</texturenofocus>
+					</repeat>
+					<repeat h="(1,) if half else ()">
+					<texturefocus/>
+					<texturenofocus/>
+					</repeat>
 					<label/>
 					<enable>$PARAM[enabled]</enable>
 					<onleft>$PARAM[prev]</onleft>
@@ -1412,7 +1434,17 @@
 					<onclick>$PARAM[click]</onclick>
 					<onclick>$PARAM[then]</onclick>
 				</control>
-				<repeat c,colour="('!','$PARAM[rest_ink]'),('','$VAR[LM_FocusInk]')">
+				<repeat when,colour="(('[$PARAM[chosen]] + ![Control.HasFocus($PARAM[id]) + !$EXP[lm_pointer]]','lm_primaryRest'),('![[$PARAM[chosen]] + $EXP[lm_pointer]] + Control.HasFocus($PARAM[id])','$VAR[LM_FocusFill]')) if half else ()">
+				<control type="image">
+					<left>{{3}}</left>
+					<top>{{3}}</top>
+					<width>{{34}}</width>
+					<height>{{34}}</height>
+					<texture colordiffuse="[[colour]]">lexmedia/circle.png</texture>
+					<visible>[[when]]</visible>
+				</control>
+				</repeat>
+				<repeat c,colour="(('[$PARAM[chosen]] + !','lm_text'),('![$PARAM[chosen]] + !','lm_textMuted'),('','$VAR[LM_FocusInk]')) if half else (('!','$PARAM[rest_ink]'),('','$VAR[LM_FocusInk]'))">
 				<control type="image">
 					<left>$PARAM[inset]</left>
 					<top>$PARAM[inset]</top>
@@ -1437,6 +1469,7 @@
 			</control>
 		</definition>
 	</include>
+	</repeat>
 	<!-- Asking Weather.IsFetched starts the weather add-on; Kodi reads this from the left up to the first false, so the switch comes first. -->
 	<expression name="lm_header_weather">!Skin.HasSetting(no_weather) + !String.IsEmpty(Weather.Plugin) + Weather.IsFetched + !String.IsEmpty(Window(Weather).Property(Current.FanartCode)) + !String.IsEqual(Window(Weather).Property(Current.FanartCode),na)</expression>
 	<expression name="lm_header_clock">!Skin.HasSetting(no_clock)</expression>
@@ -1798,7 +1831,12 @@
 			<align>right</align>
 			<itemgap>{{HEADER.gap}}</itemgap>
 			<repeat button,prev,next="head.buttons_and_ways">
-			<include content="LM_RoundButton">
+			<include content="LM_[['SwitchHalf' if button.half else 'RoundButton']]">
+				<repeat h="(button.half,) if button.half else ()">
+				<param name="chosen">[[button.chosen]]</param>
+				<param name="press">{{0 if h == 'left' else -4}}</param>
+				<param name="track">[['true' if h == 'left' else 'false']]</param>
+				</repeat>
 				<param name="id">[[button.id]]</param>
 				<param name="left">0</param>
 				<param name="top">0</param>

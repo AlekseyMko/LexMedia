@@ -75,12 +75,11 @@ def test_the_playlists_have_neither(skin_built):
 
 
 @pytest.mark.parametrize("facts, lit", [((), TILES_BUTTON), ((TREE,), TREE_BUTTON)])
-def test_the_view_in_use_is_tinted_as_in_radio(opened, facts, lit):
+def test_each_half_of_the_switch_opens_its_view(opened, facts, lit):
     walk = opened(*facts)
     for number, view, icon in ((TILES_BUTTON, "tiles", "Dashboard"), (TREE_BUTTON, "tree", "SetListAll")):
-        rest = walk.one(number).find("texturenofocus").get("colordiffuse")[len("$VAR["):-1]
-        tint = next(value.text for value in walk.variables[rest].findall("value") if walk.holds(value.get("condition")))
-        assert tint == f"$VAR[LM_Profile_{'accentRest' if number == lit else 'surfaceHigh'}]"
+        chosen = [one for one in walk.parents[walk.one(number)].iter("control") if one.find("texture") is not None and one.find("texture").get("colordiffuse") == "$VAR[LM_Profile_primaryRest]"]
+        assert [walk.shown(one) for one in chosen] == [number == lit]
         assert f"lexmedia/icons/{icon}.png" in [one.findtext("texture") for one in walk.parents[walk.one(number)].iter("control")]
         assert opened(*facts).click(number).done == [f"NotifyAll(script.lexmedia,music_view|{view})"]
 

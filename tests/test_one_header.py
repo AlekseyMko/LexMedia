@@ -86,6 +86,13 @@ def test_the_pages_with_chips_draw_the_one_header(skin_built, built, window, ins
         assert f"LM_Header_{page}" in [name_of(use) for use in include(built, inside).iter("include")]
 
 
+VIEWS = ("311", "312", "516", "517", "523", "520")  # the halves of the switches between two views
+
+
+def buttons_of(right):
+    return [use for use in right.findall("include") if use.get("content") in ("LM_RoundButton", "LM_SwitchHalf")]
+
+
 @pytest.mark.parametrize("page", PAGES)
 def test_the_right_part_stands_at_the_same_place(built, page):
     head, _, right = parts(built, page)
@@ -97,7 +104,7 @@ def test_the_right_part_stands_at_the_same_place(built, page):
     assert (x + width, y, height) == (1232, 8, 40)
     assert right.findtext("align") == "right" and right.findtext("orientation") == "horizontal" and right.findtext("itemgap") == f"{8 * SCALE:g}"
     uses = right.findall("include")
-    assert [name_of(use) for use in uses] == ["LM_RoundButton"] * (len(uses) - 1) + ["LM_HeaderStatusRoom"]
+    assert [name_of(use) for use in uses] == ["LM_SwitchHalf" if one[0] in VIEWS else "LM_RoundButton" for one in MAIN[page][-1]] + ["LM_HeaderStatusRoom"]
 
 
 @pytest.mark.parametrize("page", PAGES)
@@ -143,7 +150,7 @@ def test_a_click_in_the_header_reaches_nothing_below_it(built, page):
     assert not catcher.findtext("texturefocus") and not catcher.findtext("texturenofocus") and not catcher.findtext("label")
     assert catcher.findtext("onclick") == "noop" and catcher.findtext("onup") == "noop"
     assert catcher.findtext("onleft") == left.get("id")
-    buttons = right.findall("include[@content='LM_RoundButton']")
+    buttons = buttons_of(right)
     assert catcher.findtext("onright") == (given(buttons[0])["id"] if buttons else left.get("id"))
     assert [use.text for use in catcher.findall("include")] == [None] and catcher.find("include").get("content") == "LM_PageBack"
     assert catcher.findtext("ondown") == effective(built, left.find("include"))["below"]
@@ -170,7 +177,7 @@ def test_no_default_of_an_include_holds_a_parameter(skin_built):
 
 @pytest.mark.parametrize("page", PAGES)
 def test_the_round_buttons_of_the_header_are_as_wide_as_they_are_drawn(built, page):
-    for use in parts(built, page)[2].findall("include[@content='LM_RoundButton']"):
+    for use in buttons_of(parts(built, page)[2]):
         values = effective(built, use)
         assert values["width"] == values["size"] == f"{40 * SCALE:g}"
 
@@ -180,7 +187,7 @@ def test_a_round_button_in_a_row_takes_its_width(skin_built, built):
     for file in (skin_built / "xml").glob("*.xml"):
         for row in ET.parse(file).getroot().iter("control"):
             if row.get("type") == "grouplist" and row.findtext("orientation") == "horizontal":
-                for use in row.findall("include[@content='LM_RoundButton']"):
+                for use in buttons_of(row):
                     values = effective(built, use)
                     assert float(values["width"]) >= float(values["size"]), (file.name, values["id"])
                     seen += 1
@@ -293,12 +300,12 @@ def test_every_control_and_action_of_the_old_head_is_there(built, page):
     found = [effective(built, use) for use in left.findall("include")]
     assert [(one["id"], one["click"], one["then"]) for one in found] == chips
     assert {(one["below"], one["remember_bar"]) for one in found} == {(below, remember)}
-    found = [effective(built, use) for use in right.findall("include[@content='LM_RoundButton']")]
+    found = [effective(built, use) for use in buttons_of(right)]
     assert [(one["id"], one["click"], one["then"], one["prev"], one["next"]) for one in found] == buttons
     assert {(one["down"], one["remember_bar"], one["up"]) for one in found} <= {(below, remember, "noop")}
 
 
-@pytest.mark.parametrize("name, below", [("LM_HeaderChip", "below"), ("LM_PlainChip", "below"), ("LM_RoundButton", "down")])
+@pytest.mark.parametrize("name, below", [("LM_HeaderChip", "below"), ("LM_PlainChip", "below"), ("LM_RoundButton", "down"), ("LM_SwitchHalf", "down")])
 def test_down_from_a_control_of_the_header_is_one_way(built, name, below):
     definition = include(built, name).find("definition")
     before = [] if name == "LM_PlainChip" else [(None, "$PARAM[leave]")]
@@ -453,7 +460,7 @@ def test_the_chips_of_home_reach_the_side_menu_and_the_buttons(built):
     assert left.get("id") == "110"
     assert [(way.tag, way.text) for way in left if way.tag.startswith("on")] == [
         ("onup", "noop"), ("onleft", MENU), ("onleft", "9000"), ("onright", "116")]
-    refresh, dots = [effective(built, use) for use in right.findall("include[@content='LM_RoundButton']")]
+    refresh, dots = [effective(built, use) for use in buttons_of(right)]
     assert (refresh["prev"], refresh["next"], dots["prev"], dots["next"]) == ("110", "117", "116", "5290")
     assert {(one["up"], one["down"], one["focus"]) for one in (refresh, dots)} == {
         ("noop", "SetFocus($VAR[LM_HomeBelow_110])", "SetProperty(lm.home.row,110,home)")}
@@ -522,7 +529,7 @@ def test_the_header_of_home_counts_as_a_place_the_viewer_moved_to():
 def test_the_other_headers_have_nothing_of_home(built, page):
     head, left, right = parts(built, page)
     assert not [use for use in head.iter("include") if use.get("condition")]
-    for use in [*left.findall("include"), *right.findall("include[@content='LM_RoundButton']")]:
+    for use in [*left.findall("include"), *buttons_of(right)]:
         assert not {param.get("name") for param in use.findall("param")} & {"focus", "leave", "arrow", "end", "end_border"}
 
 
@@ -530,7 +537,7 @@ def test_down_from_every_control_of_the_header_of_home_says_the_way_first(built)
     head, left, right = home_parts(built)
     way = "SetProperty(lm.home.way,down,home)"
     assert [action.text for action in head.find("control[@id='5291']").findall("ondown")] == [way, "SetFocus($VAR[LM_HomeBelow_110])"]
-    for use in [*left.findall("include"), *right.findall("include[@content='LM_RoundButton']")]:
+    for use in [*left.findall("include"), *buttons_of(right)]:
         assert effective(built, use)["leave"] == way
 
 

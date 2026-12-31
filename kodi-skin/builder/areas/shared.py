@@ -209,6 +209,13 @@ class Button:
     busy: str = "false"  # while this holds, a turning spinner stands in for the icon
     shown: str = "true"
     enabled: str = "true"  # without it the button is dimmed and takes no focus
+    half: str = ""  # left or right: the button is this half of a switch between two views, see view_switch
+    chosen: str = "false"  # when the view of this half is on
+
+
+def view_switch(left, right, shown="true"):
+    """The two halves of one switch, each (id, icon, click, when its view is on)."""
+    return tuple(Button(ident, icon, click, shown=shown, half=half, chosen=chosen) for half, (ident, icon, click, chosen) in (("left", left), ("right", right)))
 
 
 MUSIC_REFRESHING = "Library.IsScanningMusic | !String.IsEmpty(Window(home).Property(lm.music.scan.next))"  # the second: a chosen folder waits for its turn

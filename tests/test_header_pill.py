@@ -108,7 +108,7 @@ def test_24_stay_free_between_the_last_button_and_the_pill(skin_built, page):
     assert len(rows) == bool(HEADS[page].buttons), "without a button nothing keeps a room"
     for row in rows:
         *_, last, space, room = [one for one in row if one.tag in ("control", "include")]
-        assert last.get("content") == "LM_RoundButton" and room.get("content") == "LM_HeaderStatusRoom"
+        assert last.get("content") in ("LM_RoundButton", "LM_SwitchHalf") and room.get("content") == "LM_HeaderStatusRoom"
         gap = number_of(row, "itemgap")
         assert (gap, 2 * gap + number_of(space, "width")) == (8, 24)
         assert space.findtext("visible") == "$EXP[lm_header_pill]", "without the pill the buttons stand in the corner"

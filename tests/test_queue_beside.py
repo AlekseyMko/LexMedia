@@ -39,12 +39,10 @@ def test_the_screen_comes_back_on_the_button_that_was_pressed_once(skin_built):
 @pytest.mark.parametrize("facts, properties, around", [(SONG, {}, ("9980", "709")), ((), {"lm.last": "music"}, ("9980", "5290")), (("Player.HasMedia", "Player.HasAudio", "PVR.IsPlayingRadio"), {}, ("9980", "709"))],
                          ids=["playing", "nothing plays", "radio"])
 def test_two_buttons_in_the_header_change_the_layout(skin_built, beside, facts, properties, around):
-    """As tiles and tree do in Music: the one in use is lit."""
+    """As tiles and tree do in Music, see test_view_switch."""
     def screen():
         return Walk(skin_built, FILE, dict(properties), ("Window.IsActive(musicplaylist)", *facts, *(["Skin.HasSetting(queue_beside)"] if beside else [])))
     assert screen().point(USUAL_ONE).click().done == ["NotifyAll(script.lexmedia,now_layout|usual)"] and screen().point(BESIDE_ONE).click().done == ["NotifyAll(script.lexmedia,now_layout|beside)"]
-    lit = [screen().variable(f"LM_NowTint_{number}") for number in (USUAL_ONE, BESIDE_ONE)]
-    assert ["accentRest" in one for one in lit] == [not beside, beside]
     assert screen().point(USUAL_ONE).key("onright").at == BESIDE_ONE and screen().point(BESIDE_ONE).key("onleft").at == USUAL_ONE
     assert (screen().point(USUAL_ONE).key("onleft").at, screen().point(BESIDE_ONE).key("onright").at) == around
     first = "704" if "Integer.IsGreater(Player.Duration(secs),0)" not in facts else "701"
