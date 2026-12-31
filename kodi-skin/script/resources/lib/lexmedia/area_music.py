@@ -1396,7 +1396,7 @@ def track_menu(button, kind, file, title, row="", song="", artist="", album="", 
 
 def shuffle(value=""):
     """On: the playing song goes first and Kodi's shuffle mixes the others behind it. Off: Kodi brings the order back and keeps the song."""
-    if goes_on_from() < 0:
+    if goes_on_from() < 0 and not music_plays():
         queue_has_come()
         if queue_waits():
             shuffle_waiting()
