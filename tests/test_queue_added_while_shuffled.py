@@ -596,6 +596,8 @@ def test_shuffle_pressed_while_a_list_loads_spoils_nothing(kodi, pressed_while_l
         if midst[-1] is None:
             break
         assert kodi.whole() and kodi.random != shuffled, call
+        kept = saved(kodi.area)[0]
+        assert added != "nothing" or kept == kodi.files()[:len(kept)] and len(kept) > 200, call
         if kodi.random:
             kodi.shuffle_off()
         files = kodi.files()

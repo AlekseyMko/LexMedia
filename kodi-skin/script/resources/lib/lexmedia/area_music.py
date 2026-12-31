@@ -1418,7 +1418,8 @@ def shuffle(value=""):
         at = unmix(at) if mixed() else mix(at)
         if waits:
             mark_waiting(at)
-        keep("queue")
+        if alone:  # else the list that loads keeps the queue once it is whole
+            keep("queue")
     finally:
         if alone:
             SESSION_LOCK.release()
