@@ -581,7 +581,10 @@ def test_songs_that_play_next_stand_next_after_every_part_of_a_list_that_still_l
                 kodi.area.enqueue(songs([waiting.pop()]), True)
 
     monkeypatch.setattr(kodi.area, "SESSION_LOCK", Lock())
+    swaps, call_each = [], kodi.area.kodi.call_each
+    monkeypatch.setattr(kodi.area.kodi, "call_each", lambda method, many: swaps.append((len(kodi.songs), len(many))) or call_each(method, many))
     kodi.area.queue_up(LONG, shuffled=True, song_ids=[0] * len(LONG))
+    assert max(count for size, count in swaps if size == len(LONG) + 2) <= 2, "Kodi reads the page of the queue anew for every one"
     assert not waiting and kodi.files()[1:3] == NEW[1::-1] and len(kodi.songs) == len(LONG) + 2
     kodi.shuffle_off()
     playing = LONG.index(kodi.heard.file)

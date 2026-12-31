@@ -1451,13 +1451,13 @@ def swap(pairs):
         queue_size()  # Kodi swaps after its answer, but before it tells the size
 
 
-def stand_next():
+def stand_next(near=0):
     """The songs that are to play next go right behind the one that plays or waits. When Kodi goes on to the next song just then, a swap takes that song along,
-    so all goes back and is done anew."""
+    so all goes back and is done anew. `near`: so many songs behind them keep their order. While the page of the queue is open Kodi reads it anew for every swap."""
     for _ in range(3):
         at, marks = place_now(), carried(NEXT)
         behind = range(at + 1, len(marks))
-        wanted = sorted((place for place in behind if marks[place]), key=lambda place: int(marks[place])) + [place for place in behind if not marks[place]][:NEAR]
+        wanted = sorted((place for place in behind if marks[place]), key=lambda place: int(marks[place])) + [place for place in behind if not marks[place]][:near]
         pairs = queue.swaps(dict(enumerate(wanted, at + 1)))
         if not pairs or not mixed():
             return
@@ -1890,7 +1890,7 @@ def put_mixed(songs, at, after_current):
             playlist[place].setProperty(NEXT, str(number))
     if mixed():
         swap(queue.swaps(places))
-    stand_next()
+    stand_next(NEAR)
 
 
 def put_with_tags(songs, position):
