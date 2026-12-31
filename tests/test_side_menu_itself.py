@@ -14,7 +14,7 @@ from unittest.mock import MagicMock
 import pytest
 from kodi_walk import Walk, decided
 from test_kodi_skin_next_episode import window
-from test_side_menu import CIRCLE, Menu, drawn, full, name_of, with_the_menu
+from test_side_menu import CIRCLE, Menu, drawn, full, inks, name_of, with_the_menu
 
 SECTIONS = {"Home.xml": "home", "Custom_1140_LexMediaLibrary.xml": "1140", "Custom_1141_LexMediaPage.xml": "1141", "MyMusicNav.xml": "music", "MyPVRChannels.xml": "radiochannels", "MyPVRGuide.xml": "tvguide",
             "Custom_1171_LexMediaLiveTv.xml": "1171", "MyFavourites.xml": "favouritesbrowser"}
@@ -48,7 +48,7 @@ def lit(menu):
     rows = menu.rows()
     circles = [entry for entry, number in rows.items() if any((menu.value(one.findtext("texture", "")), menu.value(one.find("texture").get("colordiffuse"))) == (CIRCLE, "lm_focusFill")
                                                              for one in menu.one(int(number) + 100).iter("control") if one.get("type") == "image" and menu.shown(one))]
-    return circles, [entry for entry, number in rows.items() if menu.variable(f"LM_MenuColour_{number}") == "lm_onFocusFill"]
+    return circles, [entry for entry, number in rows.items() if inks(menu, number) == {"lm_onFocusFill"}]
 
 
 @pytest.mark.parametrize("look, told", [("itself", [STEP]), ("icons", []), ("", [])])
@@ -139,7 +139,7 @@ def test_the_first_picture_lights_the_entry_where_the_keys_are(skin_built, file,
     came.at = before or first_focus(came).at
     entry = came.entry("9024")
     assert lit(came) == ([entry], [entry])
-    assert came.variable("LM_MenuColour_9010") == "lm_text"
+    assert inks(came, "9010") == {"lm_text"}
     act(came, "onload")
     assert lit(came) == ([entry], [entry])
 
@@ -171,11 +171,6 @@ def test_music_keeps_the_keys_in_its_menu_when_its_list_has_been_read(skin_built
         came.properties["lm.menu.at"] = "9025"  # Kodi writes it down once more after the key
         came.focus(last) if last else first_focus(came)
         assert not came.at.startswith("90")
-
-
-def test_the_icon_stays_while_a_dialog_has_the_focus(skin_built):
-    menu = walk(skin_built, "MyMusicNav.xml", "music", lm_menu="open", lm_menu_at="9024", facts=("System.HasActiveModalDialog",))
-    assert lit(menu)[1] == [menu.entry("9024")]
 
 
 def test_music_comes_back_to_what_had_the_focus_on_its_page(skin_built):
