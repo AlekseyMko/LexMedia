@@ -4359,7 +4359,29 @@
   },
   "STATION_PAGE": {
    "en": "Station page",
-   "ru": "Страница станции"
+   "ru": "Страница станции",
+   "az": "Stansiyanın səhifəsi",
+   "bg": "Страница на станцията",
+   "cs": "Stránka stanice",
+   "da": "Stationens side",
+   "de": "Seite des Senders",
+   "es": "Página de la emisora",
+   "fr": "Page de la station",
+   "hu": "Állomás oldala",
+   "it": "Pagina della stazione",
+   "ja": "放送局のページ",
+   "kk": "Станцияның беті",
+   "ko": "방송국 페이지",
+   "nb": "Stasjonens side",
+   "nl": "Pagina van de zender",
+   "pl": "Strona stacji",
+   "pt": "Página da estação",
+   "pt-PT": "Página da estação",
+   "sv": "Stationens sida",
+   "tr": "İstasyonun sayfası",
+   "uz": "Stansiyaning sahifasi",
+   "zh": "电台页面",
+   "zh-Hant": "電台頁面"
   }
  },
  "menu": {
