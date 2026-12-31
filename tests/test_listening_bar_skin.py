@@ -35,11 +35,6 @@ def bar(skin_built):
     return next(include for include in includes.findall("include") if include.get("name") == "LM_MiniPlayer")
 
 
-@pytest.fixture(scope="module")
-def playing_screen(skin_built):
-    return ET.parse(skin_built / "xml/MyPlaylist.xml").getroot()
-
-
 def control(tree, ident):
     return next(node for node in tree.iter("control") if node.get("id") == str(ident))
 

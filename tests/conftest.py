@@ -101,6 +101,12 @@ def skin_built(skin_out):
 
 
 @pytest.fixture(scope="session")
+def playing_screen(skin_built):
+    from test_kodi_skin_next_episode import window
+    return window(skin_built, "MyPlaylist.xml")
+
+
+@pytest.fixture(scope="session")
 def scale():
     from builder.template import SCALE
     return SCALE

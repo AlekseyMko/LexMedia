@@ -13,7 +13,7 @@ SAME_GROUND = {
     "LM_Episodes": "the number on the fade over an episode's picture, and the icon on its dark circle",
     "LM_MusicRow": "the bars on the darkened cover of the playing song",
     "LM_MusicGrid": "the same",
-    "MyPlaylist": "the same",
+    "LM_QueueRows_below": "the same",
     "DialogPVRChannelGuide": "the same",
     "DialogPVRChannelsOSD": "the same",
     "Custom_1141_LexMediaPage": "the icons on the dark circles of a title's page",

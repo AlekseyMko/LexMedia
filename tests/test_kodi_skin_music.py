@@ -115,7 +115,7 @@ def test_the_station_head_has_no_record_button_and_the_logo_is_fitted(skin_built
     everything = "".join(path.read_text() for path in our_files(built))
     assert "music_hours" not in everything and "lm.page.hours" not in everything and "Record.png" not in everything
     assert 'id="5391"' in (built / "xml/MyMusicNav.xml").read_text()
-    fitted = re.findall(r'<aspectratio scalediffuse="false">keep</aspectratio>\s*<texture[^>]*>\$VAR\[LM_NowCover\]', (built / "xml/MyPlaylist.xml").read_text())
+    fitted = re.findall(r'<aspectratio scalediffuse="false">keep</aspectratio>\s*<texture[^>]*>\$VAR\[LM_NowCover\]', (built / "xml/Includes_LexMedia_Music.xml").read_text())
     assert len(fitted) >= 2
 
 
@@ -136,14 +136,14 @@ def test_the_playing_screen_takes_its_text_colours_from_the_theme(skin_built):
     assert colours and all(colour.startswith("$VAR[") for colour in colours)
 
 
-def test_back_from_the_queue_leads_to_where_it_was_opened(skin_built):
-    window = ET.parse(skin_built / "xml/MyPlaylist.xml").getroot()
+def test_back_from_the_queue_leads_to_where_it_was_opened(skin_built, playing_screen):
+    window = playing_screen
     controls = {control.get("id"): control for control in window.iter("control")}
     queue = ("911", "26", "21", "913", "50", "813", "811", "812")
-    assert all("LM_QueueBack" in [include.text for include in controls[number].findall("include")] and controls[number].find("onback") is None for number in queue)
-    back = next(include for path in (skin_built / "xml").glob("*.xml") for include in ET.parse(path).getroot().findall("include") if include.get("name") == "LM_QueueBack")
     unmarked = "String.IsEmpty(Window(home).Property(lm.np.queue))"
-    assert [(way.get("condition"), way.text) for way in back.iter("onback")] == [(unmarked, "708"), ("!" + unmarked, "Action(PreviousMenu)"), ("!" + unmarked, "SetFocus($VAR[LM_QueueFrom])")]
+    for number in queue:
+        assert [(way.get("condition"), way.text) for way in controls[number].findall("onback")] == [
+            (unmarked, "708"), ("!" + unmarked, "Action(PreviousMenu)"), ("!" + unmarked, "SetFocus($VAR[LM_QueueFrom])")], number
     came_from = next(found for path in (skin_built / "xml").glob("*.xml") for found in ET.parse(path).getroot().findall("variable") if found.get("name") == "LM_QueueFrom")
     assert [(value.get("condition"), value.text) for value in came_from] == [("$EXP[lm_bar_radio] + !$EXP[lm_queue_behind]", "8000"), (None, "8008")], "an emptied queue under a station has no button"
     clear = "ClearProperty(lm.np.queue,home)"
@@ -164,9 +164,9 @@ def test_the_open_queue_has_an_arrow_that_closes_it_like_back(skin_built):
     assert "lexmedia/icons/KeyboardArrowDown.png" in [texture.text for texture in queue.iter("texture")]
 
 
-def test_the_queue_stays_open_when_the_pointer_leaves_it(skin_built):
+def test_the_queue_stays_open_when_the_pointer_leaves_it(playing_screen):
     """The pointer beside the list takes the focus from it; only the way up to the playing screen and leaving the window close the queue."""
-    window = ET.parse(skin_built / "xml" / "MyPlaylist.xml").getroot()
+    window = playing_screen
     controls = {control.get("id"): control for control in window.iter("control")}
     empty = "String.IsEmpty(Window(home).Property(lm.queue.open))"
     slides = [move.get("condition") for move in controls["7001"].findall("animation[@effect='slide']")]
@@ -181,7 +181,7 @@ def test_the_queue_stays_open_when_the_pointer_leaves_it(skin_built):
     assert controls["911"].findtext("onleft") == "912", "the arrow is for the keys too"
 
 
-def test_the_open_queue_gets_its_focus_back_when_the_pointer_took_it(skin_built):
+def test_the_open_queue_gets_its_focus_back_when_the_pointer_took_it(skin_built, playing_screen):
     """With nothing focused Back would leave the window past LM_QueueBack. A control that hands the focus on does it after Back, in the next window."""
     timer = next(timer for timer in ET.parse(skin_built / "xml/Timers.xml").findall("timer") if timer.findtext("name") == "lm_queue_focus")
     lost = ("Window.IsActive(musicplaylist) + [!String.IsEmpty(Window(home).Property(lm.queue.open))]"
@@ -191,8 +191,7 @@ def test_the_open_queue_gets_its_focus_back_when_the_pointer_took_it(skin_built)
     assert (timer.findtext("start"), timer.findtext("stop")) == (lost, f"![{lost}] | {again}"), "a pointer that keeps moving takes the focus again"
     songs = "Integer.IsGreater(Container(50).NumItems,0)"
     assert [(way.get("condition"), way.text) for way in timer.findall("onstart")] == [(songs, "SetFocus(50)"), (f"!{songs}", "SetFocus(911)")]
-    window = ET.parse(skin_built / "xml/MyPlaylist.xml").getroot()
-    assert not window.find(".//control[@id='704']").findall("onfocus")
+    assert not playing_screen.find(".//control[@id='704']").findall("onfocus")
 
 
 def the_bar(built):
