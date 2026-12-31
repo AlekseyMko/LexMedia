@@ -10,6 +10,24 @@ import pytest
 LIB = Path(__file__).resolve().parents[1] / "kodi-skin/script/resources/lib/lexmedia"
 
 
+class Song(str):
+    """A song of the queue, with what a script has written on it."""
+
+    def __new__(cls, file):
+        song = super().__new__(cls, file)
+        song.written = {}
+        return song
+
+    def getPath(self):
+        return str(self)
+
+    def getProperty(self, name):
+        return self.written.get(name, "")
+
+    def setProperty(self, name, value):
+        self.written[name] = value
+
+
 class QueuePlayer:
     def __init__(self):
         self.files = [f"/fixtures/Music/Jazz/{n:03}.flac" for n in range(120)]
@@ -69,6 +87,17 @@ class QueuePlayer:
         index = position if position is not None else len(self.files)
         self.files[index:index] = [song["file"] for song in songs]
 
+    def play_list(self, _):
+        """Kodi's queue as its Python shows it: a song that is asked for is the one in the queue and no copy."""
+        def song(_, place):
+            self.files[place] = self.files[place] if isinstance(self.files[place], Song) else Song(self.files[place])
+            return self.files[place]
+
+        def add(_, path, item, place):
+            self.files.insert(place if place >= 0 else len(self.files), item if isinstance(item, Song) else path)
+
+        return type("PlayList", (), {"__getitem__": song, "add": add, "size": lambda _: len(self.files)})()
+
     def builtin(self, command, wait=False):
         if command in {"Action(MoveItemUp)", "Action(MoveItemDown)"}:
             target = self.row + (-1 if command.endswith("Up)") else 1)
@@ -88,7 +117,7 @@ def music_area(monkeypatch, tmp_path):
     kodi.call_each = lambda method, many: [kodi.call(method, params) for params in many]
     kodi.run = kodi.open_window = lambda command, steps=1: sys.modules["xbmc"].executebuiltin(command)
     monkeypatch.setitem(sys.modules, f"{package.__name__}.kodi", kodi)
-    monkeypatch.setitem(sys.modules, "xbmc", SimpleNamespace(getInfoLabel=player.label, getCondVisibility=player.visible, executebuiltin=player.builtin,
+    monkeypatch.setitem(sys.modules, "xbmc", SimpleNamespace(getInfoLabel=player.label, getCondVisibility=player.visible, executebuiltin=player.builtin, PLAYLIST_MUSIC=0, PlayList=player.play_list,
                                                                     Monitor=lambda: SimpleNamespace(abortRequested=lambda: False)))
     monkeypatch.setitem(sys.modules, "xbmcgui", ModuleType("xbmcgui"))
     monkeypatch.setitem(sys.modules, "xbmcvfs", SimpleNamespace(translatePath=lambda _: str(tmp_path), exists=lambda _: False))

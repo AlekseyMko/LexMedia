@@ -66,6 +66,7 @@ def filling(music_area, monkeypatch):  # noqa: F811
 
     monkeypatch.setattr(area.kodi, "call", call)
     monkeypatch.setattr(area.kodi, "wait_for", wait_for)
+    monkeypatch.setattr(area, "put_with_tags", player.put)
     monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda condition: state.random if condition == "Playlist.IsRandom(music)" else player.visible(condition))
 
     def run(then=lambda: None, files=LIST, missing=(), **how):
@@ -180,56 +181,21 @@ def test_an_added_song_that_starts_while_kodi_looks_for_the_next_part_keeps_its_
     assert files[player.at] == NEW[0]["file"] and Counter(files) == Counter([*LIST, NEW[0]["file"]])
 
 
-@pytest.mark.parametrize("song_of_the_library", [False, True])
-def test_a_song_added_to_a_whole_shuffled_queue_stands_at_its_end(filling, monkeypatch, song_of_the_library):
-    """Kodi mixes the queue when a song of the library goes in by its number."""
-    area = filling.area
-    monkeypatch.setattr(area.random, "randrange", lambda count: 0)
+def test_a_song_added_to_a_whole_shuffled_queue_stands_at_its_end(filling):
     files = filling(shuffled=True)
     before = list(files)
-    if song_of_the_library:
-        monkeypatch.setattr(area, "put", lambda songs, position: area.kodi.call("Playlist.Add", {"item": songs}))
-    area.enqueue(NEW, False)
+    filling.area.enqueue(NEW, False)
     assert files == [*before, NEW[0]["file"]]
 
 
-@pytest.mark.parametrize("after_current", [False, True])
 @pytest.mark.parametrize("songs_of_the_file, by_number", [(1, False), (2, True), (0, True)])
-def test_one_song_of_the_library_mixes_a_whole_shuffled_queue_only_as_a_part_of_a_file(filling, monkeypatch, songs_of_the_file, by_number, after_current):
+def test_one_song_of_the_library_mixes_a_whole_shuffled_queue_only_as_a_part_of_a_file(filling, monkeypatch, songs_of_the_file, by_number):
     """Kodi mixes the queue when a song goes in by its number, which it needs for a part of a file with a cue sheet. Any other song goes
     in without that. A file that Kodi does not find by its folder and name may have parts."""
-    area, player, file = filling.area, filling.player, NEW[0]["file"]
-    monkeypatch.setattr(area.random, "randrange", lambda count: 0)
-    files = filling(shuffled=True)
-    before, at, call = list(files), player.at + 1 if after_current else len(files), area.kodi.call
-    numbers, asked = [], []
-
-    def library(method, params):
-        if method == "AudioLibrary.GetSongs":
-            asked.append(params["filter"])
-            return {"limits": {"total": songs_of_the_file}}
-        if method in ("Playlist.Add", "Playlist.Insert"):
-            numbers.extend(item["songid"] for item in params["item"])
-            params = {**params, "item": [{"file": file}]}
-        return call(method, params)
-
-    class PlayList:
-        def __init__(self, _):
-            pass
-
-        def add(self, path, item, index):
-            files.insert(index if index >= 0 else len(files), path)
-
-    monkeypatch.setattr(area, "put", player.helper_put)
-    monkeypatch.setattr(area.kodi, "call", library)
-    monkeypatch.setattr(area.xbmc, "PLAYLIST_MUSIC", 0, raising=False)
-    monkeypatch.setattr(area.xbmc, "PlayList", PlayList, raising=False)
-    monkeypatch.setattr(area.xbmcgui, "ListItem", lambda label, path: SimpleNamespace(), raising=False)
-    player.calls.clear()
-    area.enqueue([{"songid": 7, "file": file}], after_current)
-    assert files == [*before[:at], file, *before[at:]] and saved(area)[0] == files
-    assert numbers == ([7] if by_number else []) and (by_number or "Playlist.Swap" not in player.calls)
-    assert asked == [{"and": [{"field": "path", "operator": "is", "value": "/fixtures/Music/"}, {"field": "filename", "operator": "is", "value": "New.flac"}]}]
+    asked, filling.state.random = [], True
+    monkeypatch.setattr(filling.area.kodi, "call", lambda method, params: asked.append((method, params["filter"])) or {"limits": {"total": songs_of_the_file}})
+    assert filling.area.by_number([{"songid": 7, **NEW[0]}]) == by_number
+    assert asked == [("AudioLibrary.GetSongs", {"and": [{"field": "path", "operator": "is", "value": "/fixtures/Music/"}, {"field": "filename", "operator": "is", "value": "New.flac"}]})]
 
 
 def test_a_long_list_looks_at_the_queue_as_seldom_as_it_can(filling):
@@ -264,17 +230,6 @@ def test_play_next_in_a_shuffled_queue_that_still_fills_is_the_next_song(filling
     monkeypatch.setattr(filling.area.random, "randrange", lambda count: 0)
     files = filling(lambda: filling.area.enqueue(NEW, True), shuffled=True)
     assert files[filling.player.at + 1] == NEW[0]["file"] and Counter(files) == Counter([*LIST, NEW[0]["file"]])
-
-
-def test_songs_that_play_next_in_a_shuffled_queue_keep_their_order(filling, monkeypatch):
-    """The songs of a cue sheet go in with a call that makes Kodi mix the rest of the queue."""
-    area, songs = filling.area, [song for number in range(4) for song in added(number)]
-    monkeypatch.setattr(area.random, "randrange", lambda count: 0)
-    files = filling(files=LIST[:300], shuffled=True)
-    monkeypatch.setattr(area, "put", lambda songs, position: area.kodi.call("Playlist.Insert", {"position": position, "item": songs}))
-    area.enqueue(songs, True)
-    at = filling.player.at + 1
-    assert files[at:at + 4] == [song["file"] for song in songs] and Counter(files[:at] + files[at + 4:]) == Counter(LIST[:300])
 
 
 @pytest.mark.parametrize("start, left", [

@@ -7,7 +7,7 @@ from types import ModuleType, SimpleNamespace
 import pytest
 
 from test_kodi_skin_music_resume import playing  # noqa: F401
-from test_kodi_skin_queue_edits import music_area, saved  # noqa: F401
+from test_kodi_skin_queue_edits import Song, music_area, saved  # noqa: F401
 
 TITLES = {"/fixtures/Music/Jazz/012.flac": "Night Train", "/fixtures/Music/Jazz/013.flac": "Late Bus"}
 
@@ -482,26 +482,24 @@ def test_the_songs_of_a_cue_sheet_come_back_by_their_numbers(heard, monkeypatch)
 def test_shuffle_tells_the_songs_of_a_cue_sheet_apart(heard, monkeypatch):
     area, player = heard
     stop(area, player)
-    numbers, call = list(range(500, 620)), area.kodi.call
-    player.files = ["/fixtures/Music/Jazz/live.flac"] * 120
+    call = area.kodi.call
+    player.files = [Song("/fixtures/Music/Jazz/live.flac") for _ in range(120)]
+    numbers = {id(song): number for number, song in enumerate(player.files, 500)}
 
     def answer(method, params):
         if method == "Playlist.GetItems":
             limits = params.get("limits", {"start": 0, "end": 120})
-            return {"items": [{"file": player.files[0], "id": number} for number in numbers[limits["start"]:limits["end"]]]}
+            return {"items": [{"file": song, "id": numbers[id(song)]} for song in player.files[limits["start"]:limits["end"]]]}
         if method == "Player.SetShuffle":
-            numbers.sort(reverse=params["shuffle"])
-        if method == "Playlist.Swap":
-            a, b = params["position1"], params["position2"]
-            numbers[a], numbers[b] = numbers[b], numbers[a]
+            player.files.sort(key=lambda song: numbers[id(song)], reverse=params["shuffle"])
         return call(method, params)
 
     monkeypatch.setattr(area.kodi, "call", answer)
-    song = numbers[12]
+    song = player.files[12]
     area.shuffle()
-    assert numbers[0] == song and player.getProperty("lm.queue.at") == "0"
+    assert player.files[0] is song and player.getProperty("lm.queue.at") == "0"
     area.shuffle()
-    assert numbers[12] == song and player.getProperty("lm.queue.at") == "12"
+    assert player.files[12] is song and player.getProperty("lm.queue.at") == "12"
 
 
 def test_shuffle_changes_nothing_under_a_station(heard):

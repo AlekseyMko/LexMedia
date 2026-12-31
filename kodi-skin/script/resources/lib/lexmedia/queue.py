@@ -14,10 +14,6 @@ def begun(add, size, items, first, batch):
     return place, given
 
 
-def inserted(files, position, new):
-    return [*files[:position], *new, *files[position:]]
-
-
 def behind(files, late):
     """How many files at the end are among `late`, each as often as it is there."""
     left = Counter(late)
@@ -46,15 +42,14 @@ def taken_back(songs, items):
     return places if len(places) == len(items) else []
 
 
-def swaps(files, wanted):
-    """Pairs (i, j) that turn `files` into `wanted` from the left, by selection."""
-    work, pairs = list(files), []
-    for i, target in enumerate(wanted):
-        if work[i] == target:
-            continue
-        j = next(place for place in range(i + 1, len(work)) if work[place] == target)
-        work[i], work[j] = work[j], work[i]
-        pairs.append((i, j))
+def swaps(wanted):
+    """Pairs of places to swap in turn, so that each place in `wanted` gets the song from the place it names. The songs that stood there go where those came from."""
+    pairs, songs, places = [], {}, {}
+    for target, song in wanted.items():
+        place, other = places.get(song, song), songs.get(target, target)
+        if place != target:
+            songs[place], places[other] = other, place
+            pairs.append((target, place))
     return pairs
 
 
