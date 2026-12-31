@@ -90,8 +90,6 @@ class Beside(Walk):
     def read(self, built, file, rows):
         return window(built, file, loads=lambda condition: condition != USUAL)
 
-    def takes_focus(self, one):
-        return super().takes_focus(one) and (one.get("id") != LIST or SONGS in self.facts)  # Kodi gives no focus to a list without rows
 
 
 SAME_SONG, SAME_LENGTH = "String.IsEqual(Playlist.Position(music),Window(home).Property(lm.queue.followed))", "String.IsEqual(Playlist.Length(music),Window(home).Property(lm.queue.counted))"
@@ -453,3 +451,23 @@ def test_no_row_is_lit_behind_a_menu(screen, skin_built):
     usual = Walk(skin_built, FILE, facts=("System.HasActiveModalDialog",))
     usual.at = LIST
     assert usual.holds(usual.variables["LM_SongInk_50"].find("value").get("condition")), "the usual layout and the lists of Music stay as they are"
+
+
+def test_a_queue_that_was_played_and_now_waits_is_gone_to_again(skin_built):
+    """Kodi lays its list out anew when the player goes, with the song in the last row."""
+    timer = next(one for one in ET.parse(skin_built / "xml/Timers.xml").findall("timer") if one.findtext("name") == "lm_radio_on")
+    assert "ClearProperty(lm.queue.followed,home)" in [one.text for one in timer.findall("onstart")]
+
+
+def test_the_last_line_of_the_lyrics_is_whole(screen):
+    from builder.assemble import LINE
+    from builder.areas.music import FONTS
+    line = FONTS["lm_music_lyrics"][2]["size"] / SCALE * LINE
+    lines = number_of(control(screen("lyrics").root, "7060"), "height") / line
+    assert lines % 1 < 0.1 and lines > 10
+
+
+def test_a_key_that_came_first_keeps_its_row(menu, listing):
+    _, kodi = menu
+    kodi["facts"].add("ControlGroup(7100).HasFocus")
+    assert listing(4, 12, "13", "13")[0] == 4

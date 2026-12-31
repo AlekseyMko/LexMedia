@@ -1070,6 +1070,9 @@
 			<orientation>vertical</orientation>
 			<viewtype label="535">list</viewtype>
 			<animation effect="fade" start="100" end="0" time="0" condition="Integer.IsEqual(Container(50).NumItems,0)">Conditional</animation>
+			<repeat e="rows.enabled">
+			<enable>[[e]]</enable>
+			</repeat>
 			<onup>[[rows.up]]</onup>
 			<ondown>noop</ondown>
 			<repeat when,to="rows.left">

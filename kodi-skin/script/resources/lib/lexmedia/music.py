@@ -217,7 +217,7 @@ def sheet(kind, say, sort="", station="", asleep=0, libraries=(), place=0, overr
         layout = row(beside[0], "QueueMusic", "beside", beside[1])
         if idle:
             return "", [layout]
-        visual =[row(visuals["title"], "GraphicEq", "open:visual", detail=dict(visuals["held"]).get(visuals["current"], say["off"]))] if visuals and (visuals["held"] or visuals["to_get"]) else []
+        visual = [row(visuals["title"], "GraphicEq", "open:visual", detail=dict(visuals["held"]).get(visuals["current"], say["off"]))] if visuals and (visuals["held"] or visuals["to_get"]) else []
         return station, [*([row(say["about"], "Info", "page")] if station else
                            [row(say["album"], "Album", "folder"), row(say["file"], "Info", "info")]), *visual, row(say["timer"], "Timer", "open:sleep"), layout]
     if kind == "track":

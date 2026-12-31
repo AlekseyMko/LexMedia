@@ -2037,7 +2037,7 @@ def follow_song(value=""):
             return
     selected, row, length = (int(label(f"Container({QUEUE_LIST}).{name}") or 0) for name in ("CurrentItem", "Position", "NumItems"))
     seen = range(selected - 1 - row, selected - 1 - row + QUEUE_ROWS)
-    if song < 0 or before >= 0 and before not in seen and song not in seen:
+    if song < 0 or before >= 0 and before not in seen and song not in seen or xbmc.getCondVisibility("ControlGroup(7100).HasFocus"):
         return
     for step in queue.to_second_row(song, selected - 1, seen.start, length, QUEUE_ROWS):
         xbmc.executebuiltin(f"Control.Move({QUEUE_LIST},{step})")
