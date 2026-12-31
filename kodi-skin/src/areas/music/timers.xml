@@ -126,6 +126,13 @@
 		<onstart condition="!Integer.IsGreater(Container(50).NumItems,0)">SetFocus(911)</onstart>
 	</timer>
 	<timer>
+		<name>lm_queue_follow</name>
+		<description>Another song plays or waits, or Play has let go of the list: the queue beside the cover goes there</description>
+		<start>$EXP[lm_queue_strays]</start>
+		<stop>!$EXP[lm_queue_strays] | Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(lm_queue_follow),1)</stop>
+		<onstart>LexMedia(queue_follow)</onstart>
+	</timer>
+	<timer>
 		<name>lm_idle_focus</name>
 		<description>The player went away under the lyrics or the seek bar, which need one: the cover comes back and Play takes the focus. Not between two tracks</description>
 		<start>$EXP[lm_needs_player]</start>

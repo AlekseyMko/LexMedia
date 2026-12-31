@@ -5,7 +5,7 @@ import pytest
 from builder.assemble import without_expressions
 from builder.template import SCALE
 from kodi_walk import Walk
-from lexmedia import music
+from lexmedia import music, queue
 from test_kodi_skin_next_episode import window
 from test_kodi_skin_queue_edits import music_area  # noqa: F401
 from test_page_header import control, number_of, stands_at
@@ -93,6 +93,7 @@ class Beside(Walk):
         return super().takes_focus(one) and (one.get("id") != LIST or SONGS in self.facts)  # Kodi gives no focus to a list without rows
 
 
+BESIDE_IS_ON = ("Skin.HasSetting(queue_beside)", "Window.IsActive(musicplaylist)")
 RADIO = ("Player.HasMedia", "Player.HasAudio", "PVR.IsPlayingRadio")
 PLACE, LAST_SONG = "Integer.IsGreater(Playlist.Position(music),0)", "String.IsEqual(Playlist.Position(music),Playlist.Length(music))"
 SONGS, MORE = "Integer.IsGreater(Container(50).NumItems,0)", "Integer.IsGreater(Container(50).NumItems,1)"
@@ -295,3 +296,117 @@ def test_nothing_of_this_layout_brings_the_queue_up(screen):
     text = ET.tostring(screen("playing").root.find("controls"), encoding="unicode")
     assert "SetProperty(lm.queue.open" not in text
     assert "ClearProperty(lm.queue.edits,home)" in [way.text for way in screen("playing").root.findall("onunload")]
+
+
+# the list goes along with the song
+
+class Listing:
+    """The list of Kodi (CGUIListContainer): it scrolls only when the selected row would leave what is seen."""
+    def __init__(self, count, offset, cursor, rows=9):
+        self.count, self.offset, self.cursor, self.rows = count, offset, cursor, rows
+
+    def move(self, step):
+        for _ in range(abs(step)):
+            if step > 0:
+                assert self.offset + self.cursor + 1 < self.count, "it would begin anew at the top"
+                self.offset, self.cursor = (self.offset, self.cursor + 1) if self.cursor + 1 < self.rows else (self.offset + 1, self.cursor)
+            else:
+                assert self.offset + self.cursor > 0, "it would go on at the end"
+                self.offset, self.cursor = (self.offset, self.cursor - 1) if self.cursor else (self.offset - 1, 0)
+
+
+@pytest.mark.parametrize("count", [1, 2, 8, 9, 10, 11, 25])
+def test_the_song_comes_to_the_second_row_from_wherever_the_list_was(count):
+    last = max(0, count - 9)
+    for offset in range(last + 1):
+        for cursor in range(min(9, count)):
+            for song in range(count):
+                rows = Listing(count, offset, cursor)
+                for step in queue.to_second_row(song, offset + cursor, offset, count, 9):
+                    rows.move(step)
+                assert rows.offset + rows.cursor == song and rows.offset == min(max(0, song - 1), last), (offset, cursor, song)
+
+
+@pytest.fixture
+def listing(menu, monkeypatch):
+    """What the list shows: 30 songs, the first row and the selected one from 0, the song before and now from 1."""
+    area, kodi = menu
+
+    def follow(first, selected, before, now, waits="", count=30):
+        monkeypatch.setattr(area, "queue_waits", lambda: bool(waits))
+        kodi["done"].clear()
+        kodi["told"].clear()
+        kodi["labels"] = {"Container(50).CurrentItem": str(selected + 1), "Container(50).Position": str(selected - first), "Container(50).NumItems": str(count), "Playlist.Position(music)": now,
+                          "Window(home).Property(lm.queue.followed)": before, "Window(home).Property(lm.queue.place)": waits}
+        area.follow_song()
+        rows = Listing(count, first, selected - first)
+        for command in kodi["done"]:
+            rows.move(int(command.removeprefix("Control.Move(50,").removesuffix(")")))
+        return rows.offset, kodi["told"]
+    return follow
+
+
+@pytest.mark.parametrize("first, selected, before, now, top", [
+    (0, 8, "", "9", 7), (7, 8, "9", "10", 8), (8, 9, "10", "9", 7), (10, 12, "", "2", 0), (12, 13, "14", "1", 0), (3, 7, "1", "8", 6)],
+    ids=["as the screen opens", "the next", "the one before", "the list was let go", "from the last to the first", "Kodi has gone along with a shuffled song"])
+def test_the_list_follows_the_song(listing, first, selected, before, now, top):
+    assert listing(first, selected, before, now) == (top, {"queue_followed": now})
+
+
+def test_it_stays_where_the_pointer_has_taken_it(listing):
+    assert listing(15, 15, "3", "4") == (15, {"queue_followed": "4"})
+
+
+def test_it_goes_to_the_song_that_waits(listing):
+    assert listing(0, 0, "", "", waits="12") == (10, {"queue_followed": "12"})
+
+
+def test_a_song_that_has_no_row_yet_is_looked_for_again(listing):
+    assert listing(0, 0, "", "40") == (0, {})
+    assert listing(0, 0, "3", "") == (0, {"queue_followed": ""}), "nothing plays from the queue"
+
+
+@pytest.mark.parametrize("name, followed, facts, strays", [
+    ("playing", "", (), True), ("playing", "4", (), False), ("playing", "3", (), True), ("playing", "3", ("ControlGroup(7100).HasFocus",), False), ("playing", "3", ("System.HasActiveModalDialog",), False),
+    ("nothing plays", "3", (), False), ("nothing plays", "2", (), True), ("nothing at all", "", (), False)])
+def test_the_helper_is_asked_once_for_each_song_and_not_while_the_list_has_the_focus(screen, name, followed, facts, strays):
+    own = {"lm_queue_followed": followed} if followed else {}
+    playing = "4" if name == "playing" else ""
+    here = (*BESIDE_IS_ON, *facts, *([f"String.IsEqual(Playlist.Position(music),Window(home).Property(lm.queue.followed))"] if followed == playing else []))
+    assert screen(name, *here, **own).holds("$EXP[lm_queue_strays]") == strays
+
+
+def test_a_timer_asks_and_nothing_of_it_runs_in_the_usual_layout(skin_built, screen):
+    timer = next(one for one in ET.parse(skin_built / "xml/Timers.xml").findall("timer") if one.findtext("name") == "lm_queue_follow")
+    assert [one.text for one in timer.findall("onstart")] == ["NotifyAll(script.lexmedia,queue_follow)"]
+    assert screen("playing", *BESIDE_IS_ON).holds(timer.findtext("start")) and not screen("playing", "Window.IsActive(musicplaylist)").holds(timer.findtext("start"))
+
+
+@pytest.mark.parametrize("start, follows", [(PLAY, True), (SHUFFLE, True), (NEXT, False)])
+def test_the_list_is_let_go_by_play_and_by_shuffle(screen, start, follows):
+    walk = screen("playing", lm_queue_followed="4")
+    walk.focus(start)
+    if start == SHUFFLE:
+        assert walk.properties.get("lm.queue.followed") == "4"
+        walk.click()
+    assert ("lm.queue.followed" not in walk.properties) == follows
+
+
+def test_the_pointer_over_play_leaves_the_list_where_it_took_it(screen):
+    walk = screen("playing", "Window.IsVisible(99)", lm_queue_followed="4")
+    walk.focus(PLAY)
+    assert walk.properties["lm.queue.followed"] == "4"
+
+
+def test_a_queue_that_empties_under_the_cross_leaves_the_focus_to_play(menu, monkeypatch):
+    """The button that has it in the usual layout is not there."""
+    area, kodi = menu
+    kodi["labels"] = {"Playlist.Length(music)": "1", "Container(50).CurrentItem": "1"}
+    monkeypatch.setattr(area, "remove_row", lambda row: kodi["labels"].update({"Playlist.Length(music)": "0"}))
+    monkeypatch.setattr(area, "give_focus", lambda control: kodi["done"].append(control))
+    for beside, control in ((False, "911"), (True, "704")):
+        kodi["done"].clear()
+        kodi["labels"]["Playlist.Length(music)"] = "1"
+        monkeypatch.setattr(area.xbmc, "getCondVisibility", lambda condition: condition == "PVR.IsPlayingRadio | !String.IsEmpty(Window(home).Property(lm.last))" or beside and condition == "Skin.HasSetting(queue_beside)")
+        area.queue_remove("813")
+        assert kodi["done"] == [control]

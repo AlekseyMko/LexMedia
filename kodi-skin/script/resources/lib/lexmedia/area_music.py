@@ -28,6 +28,7 @@ NEWEST_SONGS = 1000
 FEW_FOLDERS, FEW_ALBUMS = 20, 100
 SORT_CHIPS = {"name": 513, "date": 510}
 GRID, ROWS, SHEET, SHEET_LIST, QUEUE_LIST = 50, 51, 1152, 50, 50
+QUEUE_ROWS = 9  # that show beside the cover
 ROWS_AT_ONCE = 20
 DOTS = range(5311, 5321)
 WAIT_STEPS, WAIT_STEP_MS = 60, 50
@@ -2012,7 +2013,7 @@ def queue_remove(button="50"):
         return
     if not left:
         stays = xbmc.getCondVisibility("PVR.IsPlayingRadio | !String.IsEmpty(Window(home).Property(lm.last))")
-        give_focus("911" if stays else "704")
+        give_focus("911" if stays and not xbmc.getCondVisibility("Skin.HasSetting(queue_beside)") else "704")
         return
     if not wait_for(lambda: int(label(f"Container({QUEUE_LIST}).NumItems") or 0) == left):
         return
@@ -2021,6 +2022,21 @@ def queue_remove(button="50"):
         xbmc.executebuiltin(f"Control.Move({QUEUE_LIST},{step})")
     if button != str(QUEUE_LIST):
         give_focus(button)
+
+
+def follow_song(value=""):
+    """The queue beside the cover goes to the song that plays or waits. Not when the pointer has taken it away from the song before: Play lets go of that one."""
+    place = label("Window(home).Property(lm.queue.place)" if queue_waits() else "Playlist.Position(music)")
+    song, before = int(place or 0) - 1, int(label("Window(home).Property(lm.queue.followed)") or 0) - 1
+    selected, row, length = (int(label(f"Container({QUEUE_LIST}).{name}") or 0) for name in ("CurrentItem", "Position", "NumItems"))
+    if song >= length:
+        return
+    tell(queue_followed=place)
+    seen = range(selected - 1 - row, selected - 1 - row + QUEUE_ROWS)
+    if song < 0 or before >= 0 and before not in seen and song not in seen:
+        return
+    for step in queue.to_second_row(song, selected - 1, seen.start, length, QUEUE_ROWS):
+        xbmc.executebuiltin(f"Control.Move({QUEUE_LIST},{step})")
 
 
 def move_row(delta, button="50"):
@@ -2967,6 +2983,6 @@ COMMANDS = {"music_restore": restore, "folder_covers": cover_folders, "radio": r
             "radio_view": radio_view, "radio_back": radio_back, "radio_preview": radio_preview,
             "music_refresh": refresh, "music_load_anew": load_anew, "music_tab_sync": music_tab_sync, "music_wait": music_wait, "sleep_end": sleep_end,
             "music_close": close, "music_resume": resume, "music_repeat": repeat, "music_station": keep_station,
-            "queue_clear": queue_clear, "queue_move": move_row, "queue_remove": queue_remove, "music_park": park_last, "music_ok": ok, "music_back": music_back,
+            "queue_clear": queue_clear, "queue_move": move_row, "queue_remove": queue_remove, "queue_follow": follow_song, "music_park": park_last, "music_ok": ok, "music_back": music_back,
             "queue_select": queue_select, "queue_told": queue_told, "music_resume_waiting": resume_waiting, "music_folder_play": play_folder,
             "music_view": music_view, "music_tree": music_tree, "music_tree_ok": music_tree_ok, "music_tree_play": music_tree_play}

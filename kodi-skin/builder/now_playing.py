@@ -105,14 +105,14 @@ LYRICS_COME = "SetProperty(lm.lyrics,1,home)", "String.IsEmpty(Window(home).Prop
 LYRICS_GO = "ClearProperty(lm.lyrics,home)", LYRICS_SHOWN
 
 
-def transport(spots, down, right):
-    """Shuffle, Previous, Next and Repeat. spots and down: in this order; right: of Repeat."""
+def transport(spots, down, right, with_shuffle=()):
+    """Shuffle, Previous, Next and Repeat. spots and down: in this order; right: of Repeat; with_shuffle: what else that one does."""
     def step(end):
         return f"PVR.IsPlayingRadio | ![$EXP[{end}] | $EXP[lm_idle_radio]]"
 
     def plays(action, idle):
         return (action, "Player.HasAudio"), (f"LexMedia({idle})", "$EXP[lm_idle]")
-    return (Press(702, spots[0], "lexmedia/icons/Shuffle.png", (("LexMedia(music_shuffle)", "true"),), down[0], right=ways("703"), shown=f"!{RADIO}", lit="Playlist.IsRandom(music)"),
+    return (Press(702, spots[0], "lexmedia/icons/Shuffle.png", (("LexMedia(music_shuffle)", "true"), *with_shuffle), down[0], right=ways("703"), shown=f"!{RADIO}", lit="Playlist.IsRandom(music)"),
             Press(703, spots[1], "lexmedia/icons/SkipPrevious.png", plays("PlayerControl(Previous)", "music_resume,-1"), down[1], ways("702"), ways("704"), enabled=step("lm_queue_first")),
             Press(705, spots[2], "lexmedia/icons/SkipNext.png", plays("PlayerControl(Next)", "music_resume,1"), down[2], ways("704"), ways("706"), enabled=step("lm_queue_last")),
             Press(706, spots[3], "$VAR[LM_RepeatIcon]", plays("PlayerControl(Repeat)", "music_repeat"), down[3], ways("705"), right, shown=f"!{RADIO}", lit="Playlist.IsRepeat(music) | Playlist.IsRepeatOne(music)"))
@@ -132,6 +132,7 @@ BELOW = NowPlaying(
     rows=Rows(Spot(106.6667, 84, 1066.6667), 660, ((878, 700, ""),), 890, edits="", boxed=True, opens=True, up="911", left=ways("noop"), right=ways((SONGS, "813"), "noop"), back=ways(*QUEUE_BACK)))
 
 LISTED, EDITS = "$EXP[lm_queue_listed]", "$EXP[lm_queue_edits]"
+LET_GO = "ClearProperty(lm.queue.followed,home)"  # the list goes to the song again, see area_music.follow_song
 KNOWN = "Integer.IsGreater(Playlist.Position(music),0)"
 PLAYS = f"{LISTED} + !$EXP[lm_queue_waits] + {KNOWN}"
 # Kodi counts the playing song from 1 and the rows from 0.
@@ -155,8 +156,8 @@ def above_the_queue(number, middle, icon, clicks, **more):
 BESIDE = NowPlaying(
     name="beside", cover=Spot(88, 64, 400), bars=(), source=Spot(88, 471, 400), title=Spot(88, 492, 400), title_font="lm_header", artist=Spot(88, 528, 400), seek=Spot(88, 557.3, 400), times_in=0,
     times_top=19.7, play=Spot(252, 614, 72), play_down=TO_SONG,
-    play_focus=ways(("!$EXP[lm_pointer]", "ClearProperty(lm.queue.followed,home)"), ("!$EXP[lm_queue_behind]", "ClearProperty(lm.queue.edits,home)")),
-    presses=transport((Spot(88, 627, 46), Spot(172, 622, 56), Spot(348, 622, 56), Spot(442, 627, 46)), (TO_SONG,) * 4, TO_SONG),
+    play_focus=ways(("!$EXP[lm_pointer]", LET_GO), ("!$EXP[lm_queue_behind]", "ClearProperty(lm.queue.edits,home)")),
+    presses=transport((Spot(88, 627, 46), Spot(172, 622, 56), Spot(348, 622, 56), Spot(442, 627, 46)), (TO_SONG,) * 4, TO_SONG, ((LET_GO, "true"),)),
     lyrics=Lyrics(Spot(0, 0, 648), 570, "left", 668, "707"),
     rows=Rows(Spot(552, 126, 688), 720, ((688, 604, f"!{EDITS}"), (504, 424, EDITS)), 512, edits=EDITS, boxed=False, opens=False, up="914", left=ways("704"), right=ways((EDITS, "813"), "914"),
               back=ways("9990")),

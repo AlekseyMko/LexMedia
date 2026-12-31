@@ -43,6 +43,7 @@
 	<expression name="lm_queue_listed">$EXP[lm_queue_behind] + ![$EXP[lm_lyrics_beside]]</expression>
 	<expression name="lm_queue_edits">$EXP[lm_queue_behind] + !String.IsEmpty(Window(home).Property(lm.queue.edits))</expression>
 	<expression name="lm_nothing_beside">$EXP[lm_bar_radio] + !$EXP[lm_queue_behind]</expression>
+	<expression name="lm_queue_strays">$EXP[lm_queue_beside] + !System.HasActiveModalDialog + !ControlGroup(7100).HasFocus + Integer.IsGreater(Container(50).NumItems,0) + ![$EXP[lm_queue_waits] + String.IsEqual(Window(home).Property(lm.queue.place),Window(home).Property(lm.queue.followed))] + ![!$EXP[lm_queue_waits] + String.IsEqual(Playlist.Position(music),Window(home).Property(lm.queue.followed))]</expression>
 	<include name="LM_NowLayout">
 		<description>Kodi reads what stands in this include only if its condition holds while the window loads.</description>
 		<definition>
