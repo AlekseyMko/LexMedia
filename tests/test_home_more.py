@@ -1,4 +1,4 @@
-"""More at the end of a row of Home: a row of several libraries asks which of them to open, or its titles would be missing behind it."""
+"""See all at the end of a row of Home: a row of several libraries asks which of them to open, or its titles would be missing behind it."""
 import sys
 from pathlib import Path
 from unittest.mock import Mock
@@ -10,7 +10,7 @@ LIB = Path(__file__).resolve().parents[1] / "kodi-skin/script/resources/lib"
 
 @pytest.fixture
 def more(monkeypatch):
-    """`more(row, own, hidden)`: what the helper does for More of this row. own: the kinds of the own libraries, which stand with the built-in one of their kind."""
+    """`more(row, own, hidden)`: what the helper does for See all of this row. own: the kinds of the own libraries, which stand with the built-in one of their kind."""
     monkeypatch.syspath_prepend(str(LIB))
     for name in [name for name in sys.modules if name.partition(".")[0] == "lexmedia"]:
         monkeypatch.delitem(sys.modules, name)

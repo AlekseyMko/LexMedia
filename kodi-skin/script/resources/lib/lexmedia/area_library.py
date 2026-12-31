@@ -755,7 +755,7 @@ def open_library(name):
 
 
 def home_more(row):
-    """More at the end of a row of Home. A row of several libraries asks which one, because the page of one lacks the titles of the others."""
+    """See all at the end of a row of Home. A row of several libraries asks which one, because the page of one lacks the titles of the others."""
     from . import area_music
     state, _ = library_list.now()
     inside = dict(home_places.sections(kodi.skin_strings(home_places.SAID).get, state))[int(row)]
