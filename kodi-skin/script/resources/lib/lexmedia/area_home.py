@@ -92,7 +92,7 @@ def videos_of_rows():
     for _, inside in home_places.sections(kodi.skin_strings(home_places.SAID).get, state):
         if inside and libraries.kind(inside[0], state) in libraries.WITH_RULES:
             _, key = library.METHODS[libraries.kind(inside[0], state)]
-            found.update({f"{key[:-1]}-{item[key[:-1] + 'id']}": item["art"].get("fanart") for item in library.together(kodi.call, inside, asked, state, folders).get(key, [])})
+            found.update({f"{key[:-1]}-{item[key[:-1] + 'id']}": item.get("art", {}).get("fanart") for item in library.together(kodi.call, inside, asked, state, folders).get(key, [])})
     return [(name, picture) for name, picture in found.items() if picture]
 
 
