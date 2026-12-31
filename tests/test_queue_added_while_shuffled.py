@@ -430,6 +430,32 @@ def test_the_cross_takes_the_song_of_its_row_though_a_part_of_a_list_mixes_the_q
     assert sorted(kodi.files()) == sorted({*ALBUM, PHONE} - {gone})
 
 
+def test_shuffle_tells_kodi_before_it_looks_through_the_queue(kodi):
+    kodi.begin()
+    for _ in range(2):
+        looks = []
+        kodi.look = lambda: looks.append(1)
+        kodi.then = lambda: seen.append(len(looks)) if kodi.asked == "Player.SetShuffle" else None
+        seen = []
+        kodi.area.shuffle()
+        assert seen[0] <= 3
+
+
+def test_a_song_added_right_after_shuffle_still_plays_next_when_it_goes_off(kodi):
+    """Shuffle looks for songs that a phone has left, and may meet that one."""
+    def look():
+        if kodi.random:
+            kodi.look = lambda: None
+            kodi.area.enqueue(songs(NEW[:1]), True)
+
+    kodi.begin()
+    kodi.shuffle_off()
+    kodi.look = look
+    kodi.area.shuffle()
+    kodi.shuffle_off()
+    assert kodi.files() == [*ALBUM[:SONG + 1], NEW[0], *ALBUM[SONG + 1:]]
+
+
 def test_the_cross_takes_no_other_song_when_a_phone_has_taken_that_one(kodi, monkeypatch):
     class Lock(Turn):
         def __enter__(self):
