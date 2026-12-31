@@ -1357,6 +1357,74 @@
 			</control>
 		</definition>
 	</include>
+	<include name="LM_RowDotsDrawn">
+		<description>The three dots as a row of channels draws them.</description>
+		<definition>
+			<control type="image">
+				<left>{{544 - 48}}</left>
+				<top>{{27}}</top>
+				<width>{{24}}</width>
+				<height>{{24}}</height>
+				<texture colordiffuse="$PARAM[ink]">lexmedia/icons/MoreVert.png</texture>
+				<visible>!ListItem.IsParentFolder</visible>
+			</control>
+		</definition>
+	</include>
+	<repeat list="(50, 51, TV_LIST)">
+	<include name="LM_BackTo_[[list]]">
+		<definition>
+			<onback>[[list]]</onback>
+		</definition>
+	</include>
+	</repeat>
+	<repeat list,dots,above="((51, 5440, 520), (TV_LIST, 5450, 549))">
+	<include name="LM_RowDots_[[list]]">
+		<description>What takes the focus and the press on the dots of a list of channels, as in the lists of songs. The menu is the one of Kodi, which it opens for the row that has the focus.</description>
+		<control type="group">
+			<left>{{88}}</left>
+			<top>{{58}}</top>
+			<visible>Control.IsVisible([[list]])</visible>
+			<repeat k="range(8)">
+			<control type="group">
+				<left>{{544 - 60}}</left>
+				<top>{{82 * k + 15}}</top>
+				<width>{{48}}</width>
+				<height>{{48}}</height>
+				<control type="button" id="[[dots + k]]">
+					<width>{{48}}</width>
+					<height>{{48}}</height>
+					<texturefocus colordiffuse="$VAR[LM_FocusFill]">lexmedia/circle.png</texturefocus>
+					<texturenofocus/>
+					<label/>
+					<visible>!String.IsEmpty(Container([[list]]).ListItemPosition([[k]]).Label) + !String.IsEqual(Container([[list]]).ListItemPosition([[k]]).Label,..)</visible>
+					<onfocus>ClearProperty(lm.menu,home)</onfocus>
+					<onleft>[[list]]</onleft>
+					<onright>noop</onright>
+					<include>LM_BackTo_[[list]]</include>
+					<set name="first" value="f'Integer.IsEqual(Container({list}).CurrentItem,1)'"/><set name="last" value="f'String.IsEqual(Container({list}).CurrentItem,Container({list}).NumItems)'"/>
+					<onup condition="[[first]]">[[above]]</onup>
+					<onup condition="![[first]]">SetFocus([[list]])</onup>
+					<onup condition="![[first]]">Control.Move([[list]],-1)</onup>
+					<ondown condition="[[last]]">SetProperty(lm.before.bar,[[list]],home)</ondown>
+					<ondown condition="[[last]]">8000</ondown>
+					<ondown condition="![[last]]">SetFocus([[list]])</ondown>
+					<ondown condition="![[last]]">Control.Move([[list]],1)</ondown>
+					<onclick>SetFocus([[list]],[[k]])</onclick>
+					<onclick>Action(ContextMenu)</onclick>
+				</control>
+				<control type="image">
+					<left>{{12}}</left>
+					<top>{{12}}</top>
+					<width>{{24}}</width>
+					<height>{{24}}</height>
+					<texture colordiffuse="$VAR[LM_FocusInk]">lexmedia/icons/MoreVert.png</texture>
+					<visible>Control.HasFocus([[dots + k]])</visible>
+				</control>
+			</control>
+			</repeat>
+		</control>
+	</include>
+	</repeat>
 	<repeat name,half="('RoundButton',False),('SwitchHalf',True)">
 	<include name="LM_[[name]]">
 		<description>A round button with an icon, for both ends of a header and for the actions of a page. The caller may nest more actions. enabled: without it the button is dimmed, unless it shows its spinner. back: the include that says where Back leads.

@@ -4,6 +4,9 @@
 	<backgroundcolor>lm_background</backgroundcolor>
 	<views>50,51,[[TV_LIST]]</views>
 	<onload condition="!$EXP[lm_tv]">LexMedia(radio_sort_apply)</onload>
+	<onload condition="!$EXP[lm_tv]">SetProperty(lm.stations,shown,radiochannels)</onload>
+	<onload condition="!$EXP[lm_tv] + !String.IsEmpty(Skin.String(station_songs))">SetProperty(lm.stations,recorded,radiochannels)</onload>
+	<onunload>ClearProperty(lm.stations,radiochannels)</onunload>
 	<onunload>ClearProperty(lm.menu,home)</onunload>
 	<animation effect="fade" start="0" end="100" time="220" condition="![$EXP[lm_reduced]]">WindowOpen</animation>
 	<controls>
@@ -24,6 +27,7 @@
 				<visible>!$EXP[lm_tv]</visible>
 				<repeat d="1..5">
 				<include condition="$EXP[lm_density_[[d]]]">LM_StationsView_[[d]]</include>
+				<include condition="$EXP[lm_density_[[d]]]">LM_StationTileDots_[[d]]</include>
 				</repeat>
 				<include>LM_StationsList</include>
 				<include content="LM_HeaderStrip"><param name="visible">Control.IsVisible(50)</param></include>

@@ -4356,6 +4356,10 @@
     "back": "返回",
     "load_more": "載入更多"
    }
+  },
+  "STATION_PAGE": {
+   "en": "Station page",
+   "ru": "Страница станции"
   }
  },
  "menu": {

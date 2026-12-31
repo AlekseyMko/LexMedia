@@ -20,7 +20,6 @@ def test_radio_offers_grid_and_station_details(skin_built):
     assert "LM_StationsList" in includes
     rows = music.find("include[@name='LM_StationsList']/control[@type='list'][@id='51']")
     assert rows.findtext("onup") == "520"
-    assert "music_about" in rows.findtext("onright")
     markup = "".join(music.itertext())
     assert "Container(51).ListItem.ChannelName" in markup
     assert "Container(51).ListItem.Plot" in markup

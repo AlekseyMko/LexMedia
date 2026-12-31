@@ -1563,7 +1563,7 @@ def listen(name=""):
 
 
 def station_overrides():
-    return read_json("stations.json")
+    return library_folders.of_stations()
 
 
 def native_music_files(folder, properties=None):
@@ -1620,6 +1620,7 @@ def forget_station_folder(name):
 
 
 def reopen_station(name):
+    library_folders.publish(kodi.home().setProperty)
     folder = station_page(name)
     mark_station(name, folder)
     xbmc.executebuiltin(f"ReplaceWindow(Music,{quoted(folder)},return)")
@@ -1677,6 +1678,15 @@ def radio_view(value):
             return
         xbmc.executebuiltin("Skin.SetBool(radio_list)" if target == ROWS else "Skin.Reset(radio_list)")
     xbmc.executebuiltin(f"SetFocus({target},{index},absolute)")
+
+
+def station_menu(slot):
+    """The menu of a tile whose dots were pressed, by its place on the screen. Kodi opens its menu only for the tile with the focus."""
+    if not xbmc.getCondVisibility(f"Window.IsActive(radiochannels) + Control.IsVisible({GRID})"):
+        return
+    index = int(label(f"Container({GRID}).CurrentItem") or 1) - 1 - int(label(f"Container({GRID}).Position") or 0) + int(slot)
+    xbmc.executebuiltin(f"SetFocus({GRID},{index},absolute)")
+    xbmc.executebuiltin("Action(ContextMenu)")
 
 
 def about(value=""):
@@ -3128,7 +3138,7 @@ def switch(name):
 
 COMMANDS = {"music_restore": restore, "folder_covers": cover_folders, "radio": radio, "switch": switch, "radio_sort_apply": radio_sort_apply,"music_page": page, "music_play": play, "music_all": play_all, "music_shuffle": shuffle, "music_listen": listen, "music_about": about,
             "music_sheet": open_sheet, "music_menu": open_menu, "music_pick": pick, "music_now": now, "music_keep": keep,
-            "radio_view": radio_view, "radio_back": radio_back, "radio_preview": radio_preview,
+            "radio_view": radio_view, "radio_back": radio_back, "radio_preview": radio_preview, "station_menu": station_menu,
             "music_refresh": refresh, "music_load_anew": load_anew, "music_tab_sync": music_tab_sync, "music_wait": music_wait, "sleep_end": sleep_end,
             "music_close": close, "music_resume": resume, "music_repeat": repeat, "music_station": keep_station,
             "queue_clear": queue_clear, "queue_move": move_row, "queue_remove": queue_remove, "queue_follow": follow_song, "now_layout": now_layout, "music_park": park_last, "music_ok": ok, "music_back": music_back,

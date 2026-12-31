@@ -607,6 +607,7 @@
 		<description>The grid of albums and of stations: the cards of the shelves, two lines of title at density 1 and 2. Its last row stands below the edge of the screen until the focus is there, as in the libraries of films.</description>
 		<param name="line">$INFO[ListItem.Property(subtitle)]</param>
 		<param name="marked">false</param>
+		<param name="dots">false</param>
 		<param name="id">50</param>
 		<definition>
 			<left>{{72}}</left>
@@ -641,6 +642,23 @@
 							<left>{{w/2-18}}</left>
 							<top>{{h/2-18}}</top>
 							<include content="LM_BarsBig"><param name="ink">FFFFFFFF</param></include>
+						</control>
+					</control>
+					<control type="group">
+						<left>{{16 + DOT_MARGIN}}</left>
+						<top>{{16 + DOT_MARGIN}}</top>
+						<visible>$PARAM[dots] + !ListItem.IsParentFolder</visible>
+						<control type="image">
+							<width>{{DOT_SIZE}}</width>
+							<height>{{DOT_SIZE}}</height>
+							<texture colordiffuse="CC1F1F1F">lexmedia/circle.png</texture>
+						</control>
+						<control type="image">
+							<left>{{(DOT_SIZE - DOT_ICON) / 2}}</left>
+							<top>{{(DOT_SIZE - DOT_ICON) / 2}}</top>
+							<width>{{DOT_ICON}}</width>
+							<height>{{DOT_ICON}}</height>
+							<texture colordiffuse="FFEDEDED">lexmedia/icons/MoreVert.png</texture>
 						</control>
 					</control>
 					<repeat f="(1,) if look == 'focused' else ()">
@@ -1583,7 +1601,41 @@
 			<include content="LM_MusicGrid_[[d]]">
 				<param name="line">$VAR[LM_StationLine]</param>
 				<param name="marked">true</param>
+				<param name="dots">true</param>
 			</include>
+		</control>
+	</include>
+	<set name="w" value="size('square',d)[0]"/><set name="h" value="size('square',d)[1]"/>
+	<set name="step" value="h+10+56+16"/><set name="rows" value="rows_seen(52, step)"/><set name="columns" value="int((1280 - 72) // (w + 16))"/>
+	<include name="LM_StationTileDots_[[d]]">
+		<description>What takes the press on the dots that the tiles of stations draw. Only for the pointer and a finger: the remote holds OK on the tile.</description>
+		<control type="group">
+			<visible>Control.IsVisible(50)</visible>
+			<animation effect="slide" end="0,{{last_row_lift(52, step)}}" time="200" tween="cubic" easing="out" condition="Container(50).Row([[rows-1]])">Conditional</animation>
+			<include content="LM_PlayerScroll"><param name="when">Container(50).Row([[rows-1]])</param></include>
+			<repeat row,column="[(row, column) for row in range(rows) for column in range(columns)]">
+			<set name="slot" value="row * columns + column"/>
+			<include content="LM_RoundButton">
+				<param name="id">[[5460 + slot]]</param>
+				<param name="left">{{72 + 16 + column * (w + 16) + DOT_MARGIN}}</param>
+				<param name="top">{{52 + 16 + row * step + DOT_MARGIN}}</param>
+				<param name="size">{{DOT_SIZE}}</param>
+				<param name="icon_size">{{DOT_ICON}}</param>
+				<param name="inset">{{(DOT_SIZE - DOT_ICON) / 2}}</param>
+				<param name="rest">00FFFFFF</param>
+				<param name="rest_ink">00FFFFFF</param>
+				<param name="place">stations</param>
+				<param name="where">lm.row</param>
+				<param name="icon">lexmedia/icons/MoreVert.png</param>
+				<param name="visible">!Container(50).Scrolling + !String.IsEmpty(Container(50).ListItemPosition([[slot]]).Label) + !String.IsEqual(Container(50).ListItemPosition([[slot]]).Label,..)</param>
+				<param name="prev">50</param>
+				<param name="next">50</param>
+				<param name="up">50</param>
+				<param name="down">50</param>
+				<param name="back">LM_BackTo_50</param>
+				<param name="click">LexMedia(station_menu,[[slot]])</param>
+			</include>
+			</repeat>
 		</control>
 	</include>
 	</repeat>
@@ -1601,7 +1653,10 @@
 			<ondown>8000</ondown>
 			<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
 			<onleft>9000</onleft>
-			<onright>LexMedia(music_about)</onright>
+			<repeat k="range(8)">
+			<onright condition="Container(51).Position([[k]])">[[5440 + k]]</onright>
+			</repeat>
+			<onright>noop</onright>
 			<onfocus>ClearProperty(lm.menu,home)</onfocus>
 			<scrolltime tween="cubic" easing="out">200</scrolltime>
 			<preloaditems>3</preloaditems>
@@ -1639,12 +1694,12 @@
 						<texture background="true" diffuse="lexmedia/xml/mask_mini.png">$VAR[LM_StationArt]</texture>
 					</control>
 				</control>
-				<repeat when,colour="('!ListItem.IsPlaying','lm_text'),('ListItem.IsPlaying','lm_accent')">
+				<repeat when,colour,wide="('!ListItem.IsPlaying','lm_text',394),('ListItem.IsPlaying','lm_accent',358)">
 				<set name="ink" value="colour if layout == 'item' else '$VAR[LM_StationFocus_' + colour + ']'"/>
 				<control type="label">
 					<visible>[[when]]</visible>
 					<left>{{82}}</left>
-					<width>{{418}}</width>
+					<width>{{wide}}</width>
 					<height>{{78}}</height>
 					<aligny>center</aligny>
 					<font>lm_music_bar</font>
@@ -1654,19 +1709,21 @@
 				</control>
 				</repeat>
 				<control type="group">
-					<left>{{514}}</left>
+					<left>{{454}}</left>
 					<top>{{30}}</top>
 					<visible>ListItem.IsPlaying</visible>
 					<include content="LM_Bars"><param name="ink">[['lm_accent' if layout == 'item' else '$VAR[LM_StationFocus_lm_accent]']]</param></include>
 				</control>
+				<include content="LM_RowDotsDrawn"><param name="ink">[['lm_text' if layout == 'item' else '$VAR[LM_StationFocus_lm_text]']]</param></include>
 			</[[layout]]layout>
 			</repeat>
 			</repeat>
 		</control>
+		<include>LM_RowDots_51</include>
 		<control type="group">
 			<left>{{672}}</left>
 			<top>{{64}}</top>
-			<visible>Control.IsVisible(51) + Integer.IsGreater(Container(51).NumItems,0)</visible>
+			<visible>Control.IsVisible(51)+ Integer.IsGreater(Container(51).NumItems,0)</visible>
 			<control type="image">
 				<left>{{140}}</left>
 				<width>{{280}}</width>

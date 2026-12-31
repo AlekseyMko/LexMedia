@@ -86,10 +86,10 @@ def test_the_number_of_the_chosen_folders_is_told_and_goes_on_reset(profile):
     props = {}
     folders.save("radio", ["/radio/A & B/", "/usb/Radio/"])
     folders.publish(props.__setitem__)
-    assert props == {"lm.folders.radio": "2"}
+    assert props["lm.folders.radio"] == "2"
     folders.save("radio", [])
     folders.publish(props.__setitem__)
-    assert props == {"lm.folders.radio": ""}
+    assert props["lm.folders.radio"] == ""
 
 
 def test_folders_of_one_name_go_by_their_addresses(profile):

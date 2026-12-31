@@ -130,7 +130,7 @@ def test_start_waits_for_pvr_and_only_replaces_an_empty_tv_window(pvr, monkeypat
 def test_the_tv_channels_share_the_radio_window_and_show_only_while_tv_is_open(skin_built):
     window = ET.parse(skin_built / "xml" / "MyPVRChannels.xml").getroot()
     loads = {node.text: node.get("condition") for node in window.findall("onload")}
-    assert loads == {"NotifyAll(script.lexmedia,radio_sort_apply)": "!$EXP[lm_tv]"}
+    assert loads["NotifyAll(script.lexmedia,radio_sort_apply)"] == "!$EXP[lm_tv]" and all(when.startswith("!$EXP[lm_tv]") for when in loads.values())
     timers = (skin_built / "xml/Timers.xml").read_text()
     view = timers.split("<name>lm_tv_view</name>")[1].split("</timer>")[0]
     assert f"Container.SetViewMode({livetv.LIST})" in view and "Integer.IsGreater(Container.NumItems,0)" in view
