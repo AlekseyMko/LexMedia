@@ -162,22 +162,18 @@ def test_down_leads_to_the_song_in_the_list(screen, name, start):
         assert walk.point(start).key("ondown").at == LIST
 
 
-def to_the_song(name, *facts, screen):
-    ways = [text for text in screen(name, *facts).due([(way.get("condition"), way.text) for way in control(screen(name).root, PLAY).findall("ondown")])]
-    return ways
-
-
 @pytest.mark.parametrize("name, facts, ways", [
     ("playing", (), ["SetFocus(50,$INFO[Playlist.Position(music)],absolute)", "Control.Move(50,-1)"]), ("playing", (LAST_SONG,), ["SetFocus(50,$INFO[Playlist.Position(music)],absolute)"]),
     ("nothing plays", (), ["SetFocus(50,$INFO[Window(home).Property(lm.queue.at)],absolute)"]), ("lyrics", (), [LYRICS]), ("nothing at all", (), [LYRICS])])
 def test_kodi_counts_the_song_from_one_and_the_row_from_nought(screen, name, facts, ways):
-    assert to_the_song(name, *facts, screen=screen) == ways
+    walk = screen(name, *facts)
+    assert walk.due([(way.get("condition"), way.text) for way in control(walk.root, PLAY).findall("ondown")]) == ways
 
 
 def test_right_after_repeat_is_the_list_too(screen):
     assert screen("playing").point(REPEAT).key("onright").at == LIST
     assert screen("radio, a queue waits").point(NEXT).key("onright").at == LIST
-    assert screen("radio").point(NEXT).key("onright").at == screen("radio").point(PLAY).key("ondown").at.replace(PLAY, NEXT) == NEXT, "there is nothing beside it"
+    assert screen("radio").point(NEXT).key("onright").at == NEXT and screen("radio").point(PLAY).key("ondown").at == PLAY, "nothing stands beside a station"
 
 
 @pytest.mark.parametrize("name", NO_LIST)
