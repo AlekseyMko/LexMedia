@@ -150,7 +150,7 @@
 						</control>
 					</control>
 					</repeat>
-					<repeat c,ink,muted="('!','lm_text','lm_textMuted'),('','$VAR[LM_FocusInk]','$VAR[LM_RowMuted]')">
+					<repeat c,ink,muted="('!','lm_text','lm_textMuted'),('','$VAR[LM_FocusInk]','$VAR[LM_SetMuted]')">
 					<control type="group">
 						<left>{{88}}</left>
 						<visible>[[c]]Control.HasFocus([[1000 + n]])</visible>

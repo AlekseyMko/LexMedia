@@ -1,0 +1,1 @@
+- In the light themes the facts, the plot and the library of the chosen search result, and the values in the menu of the clock, are readable again. They were black on black.
