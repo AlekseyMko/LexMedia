@@ -12,6 +12,8 @@
 	<onload>ClearProperty(lm.now.dots,home)</onload>
 	<onunload>ClearProperty(lm.np.queue,home)</onunload>
 	<onunload>ClearProperty(lm.queue.open,home)</onunload>
+	<onunload>ClearProperty(lm.queue.edits,home)</onunload>
+	<onunload>ClearProperty(lm.queue.followed,home)</onunload>
 	<onunload>ClearProperty(lm.now.path,home)</onunload>
 	<controls>
 		<control type="visualisation" id="7000">
@@ -38,6 +40,7 @@
 		<control type="group">
 			<include>LM_HideWhenCovered</include>
 			<include>LM_NowFades</include>
+			<include content="LM_NowLayout" condition="![$EXP[lm_queue_beside]]">
 			<control type="group" id="7001">
 				<animation effect="slide" end="0,{{-660}}" time="200" tween="cubic" easing="out" condition="!String.IsEmpty(Window(home).Property(lm.queue.open)) + ![$EXP[lm_reduced]]">Conditional</animation>
 				<animation effect="slide" end="0,{{-660}}" time="0" condition="!String.IsEmpty(Window(home).Property(lm.queue.open)) + $EXP[lm_reduced]">Conditional</animation>
@@ -158,7 +161,7 @@
 					</control>
 					</repeat>
 					<include>LM_QueueRows_below</include>
-					<include>LM_QueueTaps_below</include>
+					<include content="LM_QueueTaps"><param name="with">LM_QueueTap_below</param></include>
 					<control type="label">
 						<top>{{310}}</top>
 						<width>{{1280}}</width>
@@ -172,6 +175,103 @@
 					</control>
 				</control>
 			</control>
+			</include>
+			<include content="LM_NowLayout" condition="$EXP[lm_queue_beside]">
+			<control type="group" id="7001">
+				<animation effect="slide" end="{{640 - 288}},0" time="0" condition="$EXP[lm_nothing_beside]">Conditional</animation>
+				<include>LM_NowCover_beside</include>
+				<include>LM_NowSong_beside</include>
+			</control>
+			<include>LM_Header_playing</include>
+			<control type="group">
+				<control type="image">
+					<left>{{536}}</left>
+					<top>{{HEADER.under}}</top>
+					<width>{{720}}</width>
+					<height>{{SCREEN[1] - HEADER.under + 16}}</height>
+					<texture border="{{16}}" colordiffuse="lm_background">lexmedia/xml/box16.png</texture>
+					<animation effect="fade" start="55" end="55" time="0" condition="true">Conditional</animation>
+					<visible>$EXP[lm_visualisation] + ![$EXP[lm_nothing_beside]]</visible>
+				</control>
+				<control type="grouplist">
+					<visible>![$EXP[lm_nothing_beside]]</visible>
+					<left>{{560}}</left>
+					<top>{{72}}</top>
+					<width>{{516}}</width>
+					<height>{{28}}</height>
+					<orientation>horizontal</orientation>
+					<itemgap>{{12}}</itemgap>
+					<repeat title,when="(31405,'![$EXP[lm_lyrics_beside]]'),(24013,'$EXP[lm_lyrics_beside]')">
+					<control type="label">
+						<width>auto</width>
+						<height>{{28}}</height>
+						<aligny>center</aligny>
+						<font>lm_section</font>
+						<textcolor>lm_text</textcolor>
+						<label>$LOCALIZE[[[title]]]</label>
+						<visible>[[when]]</visible>
+					</control>
+					</repeat>
+					<control type="label">
+						<width>{{300}}</width>
+						<height>{{28}}</height>
+						<aligny>center</aligny>
+						<font>lm_title</font>
+						<textcolor>lm_textMuted</textcolor>
+						<label>$VAR[LM_QueueCount]$VAR[LM_QueueOrder]</label>
+						<visible>![$EXP[lm_lyrics_beside]]</visible>
+					</control>
+				</control>
+				<include>LM_NowPresses_beside_head</include>
+				<repeat step,actions="STEPS_BACK">
+				<control type="button" id="[[step]]">
+					<description>Kodi closes the window after a Back that leads to no other control, so Back leads here and goes on from here</description>
+					<left>{{-1300}}</left>
+					<width>1</width>
+					<height>1</height>
+					<texturefocus/>
+					<texturenofocus/>
+					<label/>
+					<onup>noop</onup>
+					<ondown>noop</ondown>
+					<onleft>noop</onleft>
+					<onright>noop</onright>
+					<repeat when,action="actions">
+					<onfocus[[when]]>[[action]]</onfocus>
+					</repeat>
+				</control>
+				</repeat>
+				<control type="group" id="7100">
+					<visible>![$EXP[lm_lyrics_beside]]</visible>
+					<include>LM_QueueRows_beside</include>
+					<control type="group">
+						<left>{{BESIDE.rows.spot.left + BESIDE.rows.buttons - BELOW.rows.spot.left - BELOW.rows.buttons}}</left>
+						<top>{{BESIDE.rows.spot.top - BELOW.rows.spot.top}}</top>
+						<visible>$EXP[lm_queue_edits]</visible>
+						<include content="LM_QueueTaps"><param name="with">LM_QueueTap_beside</param></include>
+					</control>
+					<control type="label">
+						<left>{{560}}</left>
+						<top>{{370}}</top>
+						<width>{{672}}</width>
+						<height>{{40}}</height>
+						<align>center</align>
+						<aligny>center</aligny>
+						<font>lm_body</font>
+						<textcolor>lm_textMuted</textcolor>
+						<label>$LOCALIZE[31413]</label>
+						<visible>Integer.IsEqual(Container(50).NumItems,0) + ![$EXP[lm_nothing_beside]]</visible>
+					</control>
+				</control>
+				<control type="group">
+					<left>{{560}}</left>
+					<top>{{126}}</top>
+					<visible>$EXP[lm_lyrics_beside]</visible>
+					<animation effect="fade" time="200">VisibleChange</animation>
+					<include>LM_NowLyrics_beside</include>
+				</control>
+			</control>
+			</include>
 			<include>LM_HeaderPill_playing</include>
 		</control>
 	</controls>

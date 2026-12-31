@@ -1710,9 +1710,10 @@ def includes_of(built):
     return {node.get("name"): node for file in (built / "xml").glob("Includes*.xml") for node in ET.parse(file).getroot().findall("include") if node.get("name")}
 
 
-def window(built, name, loads=lambda condition: True):
+def window(built, name, loads=lambda condition: condition != "$EXP[lm_queue_beside]"):
     """The window with its includes in place, as Kodi has it once it has read the skin. Kodi fills <nested/> among the controls of an include and right
-    inside one of them, and leaves a deeper one alone. loads: whether an include with this condition is read, all of them when nothing is said."""
+    inside one of them, and leaves a deeper one alone. loads: whether an include with this condition is read, when nothing is said all but the second layout of
+    Now playing."""
     includes = includes_of(built)
 
     def filled(text, given):

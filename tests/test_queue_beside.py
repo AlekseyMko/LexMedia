@@ -1,13 +1,16 @@
 """The second layout of Now playing: the queue stands beside the cover."""
-import re
+import xml.etree.ElementTree as ET
 
 import pytest
+from builder.assemble import without_expressions
+from builder.template import SCALE
 from kodi_walk import Walk
 from lexmedia import music
+from test_kodi_skin_next_episode import window
 from test_kodi_skin_queue_edits import music_area  # noqa: F401
-from test_page_header import control
+from test_page_header import control, number_of, stands_at
 
-FILE = "MyPlaylist.xml"
+FILE, USUAL = "MyPlaylist.xml", "![$EXP[lm_queue_beside]]"
 SAY = music.texts("en")
 SONG = ("Player.HasMedia", "Player.HasAudio", "Integer.IsGreater(Player.Duration(secs),0)")
 QUEUED = ("Integer.IsGreater(Playlist.Length(music),0)",)
@@ -78,3 +81,217 @@ def test_the_screen_comes_back_on_the_dots_once(skin_built):
     marked = "!String.IsEmpty(Window(home).Property(lm.now.dots))"
     ways = [(way.get("condition"), way.text) for way in root.findall("onload")]
     assert ways.index((marked, "SetFocus(709)")) < ways.index((None, "ClearProperty(lm.now.dots,home)"))
+
+
+# the layout
+
+class Beside(Walk):
+    def read(self, built, file, rows):
+        return window(built, file, loads=lambda condition: condition != USUAL)
+
+    def takes_focus(self, one):
+        return super().takes_focus(one) and (one.get("id") != LIST or SONGS in self.facts)  # Kodi gives no focus to a list without rows
+
+
+RADIO = ("Player.HasMedia", "Player.HasAudio", "PVR.IsPlayingRadio")
+PLACE, LAST_SONG = "Integer.IsGreater(Playlist.Position(music),0)", "String.IsEqual(Playlist.Position(music),Playlist.Length(music))"
+SONGS, MORE = "Integer.IsGreater(Container(50).NumItems,0)", "Integer.IsGreater(Container(50).NumItems,1)"
+WAITS = {"lm.queue.place": "3", "lm.queue.at": "2"}
+STATES = {"playing": ((*SONG, *QUEUED, PLACE, SONGS, MORE), {}), "editing": ((*SONG, *QUEUED, PLACE, SONGS, MORE), {"lm.queue.edits": "1"}), "lyrics": ((*SONG, *QUEUED, PLACE, SONGS), {"lm.lyrics": "1"}),
+          "a song without a queue": (SONG, {}), "radio": (RADIO, {}), "radio, a queue waits": ((*RADIO, *QUEUED, SONGS, MORE), WAITS),
+          "nothing plays": ((*QUEUED, SONGS, MORE), {"lm.last": "music", **WAITS}), "nothing at all": ((), {"lm.last": "music"})}
+SHUFFLE, PREVIOUS, PLAY, NEXT, REPEAT, LYRICS, EDIT, CLEAR, SAVE, LIST, TEXT, DOTS, SEEK = "702", "703", "704", "705", "706", "707", "914", "913", "21", "50", "7061", "709", "701"
+ALONE = ("radio",)
+NO_LIST = ("lyrics", "a song without a queue", "nothing at all")
+
+
+@pytest.fixture
+def screen(skin_built):
+    def opened(name, *facts, **properties):
+        held, own = STATES[name]
+        return Beside(skin_built, FILE, own | {key.replace("_", "."): value for key, value in properties.items()}, (*held, *facts))
+    return opened
+
+
+def centre(root, number):
+    left, top = stands_at(root, number)
+    one = control(root, number)
+    return round(left + number_of(one, "width") / 2), round(top + number_of(one, "height") / 2)
+
+
+def test_the_setting_chooses_one_of_the_two_as_the_screen_loads(skin_built):
+    chosen = [one.get("condition") for one in ET.parse(skin_built / "xml" / FILE).getroot().iter("include") if one.get("condition")]
+    assert chosen == [USUAL, "$EXP[lm_queue_beside]"]
+    assert without_expressions("$EXP[lm_queue_beside]") == "[Skin.HasSetting(queue_beside) + Window.IsActive(musicplaylist)]", "Kodi draws its video playlist from the same file"
+
+
+def test_no_number_is_there_twice(screen):
+    numbers = [one.get("id") for one in screen("playing").root.iter("control") if one.get("id") not in (None, "0", "5292", "5295")]
+    assert sorted(numbers) == sorted(set(numbers))
+
+
+def test_everything_stands_where_it_was_drawn(screen):
+    root = screen("playing").root
+    assert {number: centre(root, number) for number in (SHUFFLE, PREVIOUS, PLAY, NEXT, REPEAT)} == {SHUFFLE: (111, 650), PREVIOUS: (200, 650), PLAY: (288, 650), NEXT: (376, 650), REPEAT: (465, 650)}
+    assert {number: centre(root, number) for number in (LYRICS, EDIT, CLEAR, SAVE)} == {LYRICS: (1158, 86), EDIT: (1210, 86), CLEAR: (1158, 86), SAVE: (1106, 86)}
+    assert stands_at(root, SEEK)[0] == 88 and number_of(control(root, SEEK), "width") == 400
+    rows = control(root, LIST)
+    assert stands_at(root, LIST) == (552, 126) and 126 + number_of(rows, "height") == 720 and number_of(rows, "width") == 688
+    assert not {"708", "911", "912", "26"} & {one.get("id") for one in root.iter("control")}
+
+
+@pytest.mark.parametrize("place", range(9))
+def test_the_pointer_finds_the_round_buttons_where_a_row_draws_them(screen, place):
+    root = screen("editing").root
+    row = control(root, LIST).find("focusedlayout")
+    drawn = sorted({round(552 + number_of(one, "left") + 24) for one in row.iter("control") if one.findtext("texture") == "lexmedia/circle.png"})
+    assert drawn == [1088, 1148, 1208]
+    assert [centre(root, first + place) for first in (5430, 5410, 5420)] == [(x, 126 + 66 * place + 32) for x in drawn]
+
+
+@pytest.mark.parametrize("editing", [False, True])
+def test_a_row_ends_before_its_round_buttons(screen, editing):
+    walk = screen("editing" if editing else "playing", "Control.HasFocus(50)")
+    walk.at = LIST
+    row = control(walk.root, LIST).find("focusedlayout")
+    seen = [one for one in row if walk.holds(one.findtext("visible"))]
+    box, = (one for one in seen if one.findtext("texture") == "lexmedia/xml/box4.png")
+    texts = [number_of(one, "left") + number_of(one, "width") for one in seen if one.get("type") == "label"]
+    assert 552 + number_of(box, "width") == (1056 if editing else 1240) and len(texts) == 2 and max(texts) < number_of(box, "width")
+    assert len([one for one in seen if one.findtext("texture") == "lexmedia/circle.png"]) == (3 if editing else 0)
+    calm = control(walk.root, LIST).find("itemlayout")
+    assert not [one for one in calm if one.findtext("texture") == "lexmedia/xml/box4.png" and walk.holds(one.findtext("visible"))], "no box without the focus"
+
+
+def taps(walk):
+    walk.facts |= {"Integer.IsEqual(Container(50).Position,0)"}
+    return [one for one in (5410, 5420, 5430) if walk.can_focus(walk.one(one))]
+
+
+@pytest.mark.parametrize("name", STATES)
+def test_what_is_seen(screen, name):
+    walk = screen(name)
+    seen = {number for number in (LYRICS, EDIT, CLEAR, SAVE) if walk.shown(walk.one(number))}
+    assert seen == {"editing": {SAVE, CLEAR, EDIT}, "radio": set(), "radio, a queue waits": {EDIT}}.get(name, {LYRICS, EDIT})
+    drawn = [one for one in walk.root.iter("control") if one.findtext("texture") == "lexmedia/circle.png" and stands_at(walk.root, EDIT)[1] == round(float(walk.parents[one].findtext("top") or 0) / SCALE) and walk.shown(one)]
+    assert len(drawn) == len(seen) + (name == "lyrics"), "a circle for each, and the one that is lit"
+    assert walk.can_focus(walk.one(LIST)) == (name not in (*ALONE, *NO_LIST))
+    assert walk.can_focus(walk.one(EDIT)) == (name not in (*ALONE, *NO_LIST))
+    assert walk.shown(walk.one("7060")) == (name == "lyrics")
+    titles = [one.findtext("label") for one in walk.root.iter("control") if one.findtext("font") == "lm_section" and walk.shown(one)]
+    assert titles == ([] if name in ALONE else ["$LOCALIZE[24013]"] if name == "lyrics" else ["$LOCALIZE[31405]"])
+    middle, = control(walk.root, 7001).findall("animation")
+    assert walk.holds(middle.get("condition")) == (name in ALONE) and middle.get("time") == "0"
+    assert float(middle.get("end").split(",")[0]) / SCALE + 88 + 200 == 640, "the cover in the middle of the screen"
+
+
+def test_the_pencil_becomes_a_tick_at_its_place(screen):
+    def icons(walk):
+        return {one.findtext("texture") for one in walk.parents[control(walk.root, EDIT)] if "/icons/" in (one.findtext("texture") or "") and walk.holds(one.findtext("visible"))}
+    walk = screen("playing").point(EDIT)
+    assert icons(walk) == {"lexmedia/icons/Edit.png"}
+    walk.click()
+    assert walk.at == EDIT and icons(walk) == {"lexmedia/icons/Check.png"} and taps(walk) == [5410, 5420, 5430]
+    walk.click()
+    assert walk.at == EDIT and icons(walk) == {"lexmedia/icons/Edit.png"} and taps(walk) == []
+
+
+def test_the_lyrics_come_and_go_with_one_button(screen):
+    walk = screen("playing").point(LYRICS).click()
+    assert walk.properties["lm.lyrics"] == "1" and walk.at == LYRICS and not walk.shown(walk.one(LIST))
+    walk.click()
+    assert "lm.lyrics" not in walk.properties and walk.at == LYRICS and walk.shown(walk.one(LIST))
+    assert screen("playing", "String.IsEmpty(MusicPlayer.Lyrics)").point(LYRICS).click().properties.get("lm.lyrics") is None, "a song without them"
+
+
+# keys
+
+@pytest.mark.parametrize("name", ["playing", "editing", "nothing plays", "radio, a queue waits"])
+@pytest.mark.parametrize("start", [SHUFFLE, PREVIOUS, PLAY, NEXT, REPEAT])
+def test_down_leads_to_the_song_in_the_list(screen, name, start):
+    walk = screen(name)
+    if walk.can_focus(walk.one(start)):
+        assert walk.point(start).key("ondown").at == LIST
+
+
+def to_the_song(name, *facts, screen):
+    ways = [text for text in screen(name, *facts).due([(way.get("condition"), way.text) for way in control(screen(name).root, PLAY).findall("ondown")])]
+    return ways
+
+
+@pytest.mark.parametrize("name, facts, ways", [
+    ("playing", (), ["SetFocus(50,$INFO[Playlist.Position(music)],absolute)", "Control.Move(50,-1)"]), ("playing", (LAST_SONG,), ["SetFocus(50,$INFO[Playlist.Position(music)],absolute)"]),
+    ("nothing plays", (), ["SetFocus(50,$INFO[Window(home).Property(lm.queue.at)],absolute)"]), ("lyrics", (), [LYRICS]), ("nothing at all", (), [LYRICS])])
+def test_kodi_counts_the_song_from_one_and_the_row_from_nought(screen, name, facts, ways):
+    assert to_the_song(name, *facts, screen=screen) == ways
+
+
+def test_right_after_repeat_is_the_list_too(screen):
+    assert screen("playing").point(REPEAT).key("onright").at == LIST
+    assert screen("radio, a queue waits").point(NEXT).key("onright").at == LIST
+    assert screen("radio").point(NEXT).key("onright").at == screen("radio").point(PLAY).key("ondown").at.replace(PLAY, NEXT) == NEXT, "there is nothing beside it"
+
+
+@pytest.mark.parametrize("name", NO_LIST)
+def test_without_a_list_the_way_leads_to_the_lyrics(screen, name):
+    assert screen(name).point(PLAY).key("ondown").at == screen(name).point(REPEAT).key("onright").at == LYRICS
+
+
+@pytest.mark.parametrize("name, start, key, to", [
+    ("playing", LIST, "onleft", PLAY), ("playing", LIST, "onright", EDIT), ("playing", LIST, "onup", EDIT), ("playing", LIST, "ondown", LIST),
+    ("editing", LIST, "onright", "813"), ("editing", "813", "onleft", LIST), ("editing", LIST, "onup", EDIT), ("editing", LIST, "onleft", PLAY),
+    ("playing", EDIT, "onleft", LYRICS), ("playing", LYRICS, "onleft", PLAY), ("playing", LYRICS, "onright", EDIT), ("playing", EDIT, "onright", EDIT),
+    ("editing", EDIT, "onleft", CLEAR), ("editing", CLEAR, "onleft", SAVE), ("editing", SAVE, "onleft", PLAY), ("editing", SAVE, "onright", CLEAR), ("editing", CLEAR, "onright", EDIT),
+    ("radio, a queue waits", EDIT, "onleft", PLAY), ("lyrics", LYRICS, "onright", LYRICS), ("lyrics", LYRICS, "ondown", TEXT), ("lyrics", TEXT, "onleft", PLAY), ("lyrics", TEXT, "onright", LYRICS)])
+def test_the_ways_of_the_right_column(screen, name, start, key, to):
+    assert screen(name).point(start).key(key).at == to
+
+
+@pytest.mark.parametrize("name, buttons", [("playing", (LYRICS, EDIT)), ("editing", (SAVE, CLEAR, EDIT)), ("lyrics", (LYRICS,))])
+def test_the_heading_lies_between_the_dots_and_the_list(screen, name, buttons):
+    for number in buttons:
+        assert screen(name).point(number).key("onup").at == DOTS
+        assert screen(name).point(number).key("ondown").at == (TEXT if name == "lyrics" else LIST)
+
+
+@pytest.mark.parametrize("name", STATES)
+def test_every_button_at_the_left_reaches_the_dots(screen, name):
+    for start in (SHUFFLE, PREVIOUS, PLAY, NEXT, REPEAT):
+        walk = screen(name)
+        if walk.can_focus(walk.one(start)):
+            walk.point(start)
+            for _ in range(3):
+                walk.key("onup") if walk.at != DOTS else None
+            assert walk.at == DOTS and walk.key("ondown").at in (SEEK, PLAY)
+
+
+# Back
+
+@pytest.mark.parametrize("start, to", [(LIST, LIST), ("813", LIST), ("811", LIST), ("5410", LIST), (SAVE, EDIT), (CLEAR, EDIT), (EDIT, EDIT)])
+@pytest.mark.parametrize("from_bar", [False, True])
+def test_back_ends_the_editing_first(screen, start, to, from_bar):
+    walk = screen("editing", **({"lm_np_queue": "1"} if from_bar else {}))
+    taps(walk)
+    walk.point(start).key("onback")
+    assert "lm.queue.edits" not in walk.properties and walk.at == to and not walk.done
+
+
+@pytest.mark.parametrize("start", [LIST, LYRICS, EDIT])
+def test_then_back_leads_to_play_or_out_to_the_bar(screen, start):
+    walk = screen("playing").point(start).key("onback")
+    assert walk.at == PLAY and not walk.done
+    assert screen("playing", lm_np_queue="1").point(start).key("onback").done == ["Action(PreviousMenu)"]
+    assert screen("playing").point(PLAY).key("onback").done == ["closed"]
+
+
+@pytest.mark.parametrize("name, start", [("editing", CLEAR), ("editing", SAVE), ("editing", EDIT), ("playing", EDIT)])
+def test_a_queue_that_empties_gives_the_focus_to_play_and_ends_the_editing(screen, name, start):
+    walk = screen(name).point(start)
+    walk.facts -= {*QUEUED, SONGS, MORE}
+    assert walk.look().at == PLAY and "lm.queue.edits" not in walk.properties
+
+
+def test_nothing_of_this_layout_brings_the_queue_up(screen):
+    text = ET.tostring(screen("playing").root.find("controls"), encoding="unicode")
+    assert "SetProperty(lm.queue.open" not in text
+    assert "ClearProperty(lm.queue.edits,home)" in [way.text for way in screen("playing").root.findall("onunload")]
