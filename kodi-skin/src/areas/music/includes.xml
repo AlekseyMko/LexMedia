@@ -230,13 +230,6 @@
 		<value condition="Integer.IsGreater(ListItem.Duration(secs_total),0)">$INFO[ListItem.Duration(m),[[dot]]]$INFO[ListItem.Duration(ss),:]</value>
 	</variable>
 	</repeat>
-	<variable name="LM_QueueInk">
-		<value condition="Integer.IsLess(ListItem.CurrentItem,Playlist.Position(music))">lm_textMuted</value>
-		<value>lm_text</value>
-	</variable>
-	<variable name="LM_QueueSoft">
-		<value>lm_textMuted</value>
-	</variable>
 	<repeat id,when="(50,' + ![$EXP[lm_queue_beside] + System.HasActiveModalDialog]'),(51,' + $EXP[lm_page_ready]')">
 	<variable name="LM_SongInk_[[id]]">
 		<value condition="Control.HasFocus([[id]]) + String.IsEmpty(Window(home).Property(lm.starting))[[when]]">$VAR[LM_FocusInk]</value>
@@ -1098,9 +1091,9 @@
 			<preloaditems>3</preloaditems>
 			<repeat look,focus="('item','false'),('focused',rows.lit)">
 			<[[look]]layout width="{{rows.spot.wide}}" height="{{66}}">
-				<set name="ink" value="'$VAR[LM_SongInk_50]' if look == 'focused' else '$VAR[LM_QueueInk]' if rows.opens else 'lm_text'"/>
-				<set name="soft" value="'$VAR[LM_RowSoft_50]' if look == 'focused' else '$VAR[LM_QueueSoft]'"/>
-				<set name="heard" value="() if rows.opens else ('Integer.IsLess(ListItem.CurrentItem,Playlist.Position(music))' + ('' if look == 'item' else ' + ![' + rows.lit + ']'),)"/>
+				<set name="ink" value="'$VAR[LM_SongInk_50]' if look == 'focused' else 'lm_text'"/>
+				<set name="soft" value="'$VAR[LM_RowSoft_50]' if look == 'focused' else 'lm_textMuted'"/>
+				<set name="heard" value="'Integer.IsLess(ListItem.CurrentItem,Playlist.Position(music))' + ('' if look == 'item' else ' + ![' + rows.lit + ']')"/>
 				<set name="round" value="4 if rows.boxed else 10"/>
 				<repeat box,texts,when="rows.widths">
 				<repeat b="(1,) if rows.boxed else ()">
@@ -1124,9 +1117,7 @@
 					<height>{{44}}</height>
 					<aspectratio scalediffuse="false">scale</aspectratio>
 					<texture background="true" diffuse="lexmedia/xml/mask_mini.png">$VAR[LM_RowCover]</texture>
-					<repeat h="heard">
-					<animation effect="fade" start="50" end="50" time="0" condition="[[h]]">Conditional</animation>
-					</repeat>
+					<animation effect="fade" start="50" end="50" time="0" condition="[[heard]]">Conditional</animation>
 				</control>
 				<control type="group">
 					<left>{{12}}</left>
@@ -1159,9 +1150,7 @@
 					<selectedcolor>[[ink]]</selectedcolor>
 					<label>$VAR[LM_RowTitle]</label>
 					<visible>[[not_here]][ListItem.IsPlaying | $EXP[lm_row_waits]][[' + ' + when if when else '']]</visible>
-					<repeat h="heard">
-					<animation effect="fade" start="50" end="50" time="0" condition="[[h]]">Conditional</animation>
-					</repeat>
+					<animation effect="fade" start="50" end="50" time="0" condition="[[heard]]">Conditional</animation>
 				</control>
 				</repeat>
 				<control type="label">
@@ -1177,9 +1166,7 @@
 					<repeat w="(when,) if when else ()">
 					<visible>[[w]]</visible>
 					</repeat>
-					<repeat h="heard">
-					<animation effect="fade" start="50" end="50" time="0" condition="[[h]]">Conditional</animation>
-					</repeat>
+					<animation effect="fade" start="50" end="50" time="0" condition="[[heard]]">Conditional</animation>
 				</control>
 				</repeat>
 				<repeat id,at,icon,end="(813,0,'Close','false'),(811,60,'ArrowUp','Integer.IsEqual(ListItem.CurrentItem,1)'),(812,120,'ArrowDown','String.IsEqual(ListItem.CurrentItem,Playlist.Length(music))')">
