@@ -69,10 +69,8 @@ def test_a_waiting_station_has_play_alone(bar, playing_screen):
         assert holds(control(playing_screen, ident).findtext("enable"), *STATION)
 
 
-def test_the_menu_needs_a_player(skin_built):
-    from test_kodi_skin_next_episode import window
-    menu = control(window(skin_built, "MyPlaylist.xml"), 709).findtext("enable")
-    assert not holds(menu, "true") and holds(menu, *SONG)
+def test_the_menu_opens_without_a_player_too(playing_screen):
+    assert control(playing_screen, 709).findtext("enable") == "true"
 
 
 def ink(built, name, *true):

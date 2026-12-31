@@ -1648,8 +1648,9 @@ def draw_visual(addon):
 def open_sheet(kind):
     """The sheet stays the same window when a row opens another kind."""
     name = current_station() if kind == "now" else kodi.home().getProperty("lm.sheet.station")
+    idle = kind == "now" and not xbmc.getCondVisibility("Player.HasMedia")
     if kind == "now" and not name:
-        tell(sheet_title=label("MusicPlayer.Title"))
+        tell(sheet_title=label("Window(home).Property(lm.last.title)" if idle else "MusicPlayer.Title"))
     tracks = kind == "more" and label("Container.FolderPath") == ALL_TRACKS
     if tracks:
         tell(menu_kind="page")
@@ -1668,11 +1669,12 @@ def open_sheet(kind):
     title, rows = music.sheet(kind, say(), wanted, name,
                               int(label("Window(home).Property(lm.sleep.minutes)") or 0) if xbmc.getCondVisibility(f"System.HasAlarm({music.SLEEP_ALARM})") else 0,
                               held, tab=tab, groups=groups,
-                              manage=label("$LOCALIZE[31280]") if kind == "more" else "", tracks=tracks, visuals=visualisations(kind == "now") if kind in ("now", "visual", "visual_more") else None,
+                              manage=label("$LOCALIZE[31280]") if kind == "more" else "", tracks=tracks, visuals=visualisations(kind == "now") if kind in ("now", "visual", "visual_more") and not idle else None,
+                              beside=(xbmc.getLocalizedString(31939), xbmc.getCondVisibility("Skin.HasSetting(queue_beside)")) if kind == "now" else ("", False), idle=idle,
                               current="radio" if xbmc.getCondVisibility("Window.IsActive(radiochannels) | !String.IsEmpty(Window(home).Property(lm.station.open))") else "music")
     if kind != "now" or name:
         tell(sheet_title=title)
-    kodi.show_sheet(SHEET, "sheet", rows, last=kind != "radio_sort")
+    kodi.show_sheet(SHEET, "sheet", rows, place=0 if kind == "now" else None, last=kind != "radio_sort")
 
 
 def open_menu(kind="row"):
@@ -2474,7 +2476,15 @@ def pick(value=""):
      "sleep": lambda: sleep_timer(value), "page": lambda: open_station(name),
      "folder": lambda: open_folder(music.slash(playing_folder())),
      "info": song_info, "queue": lambda: queue_choice(value), "visual": lambda: show_visual(value), "visual_get": lambda: get_visual(value), "visual_settings": visual_settings,
-     "station": lambda: choose_station_folder(name) if value == "folder" else forget_station_folder(name)}[what]()
+     "beside": change_layout, "station": lambda: choose_station_folder(name) if value == "folder" else forget_station_folder(name)}[what]()
+
+
+def change_layout():
+    """Kodi chooses the includes of a window as it loads. The playing screen cannot take its own place, but window 1150 does and gives it back."""
+    kodi.sheet_gone()
+    xbmc.executebuiltin("Skin.ToggleSetting(queue_beside)")
+    tell(now_dots="1")
+    xbmc.executebuiltin("ReplaceWindow(1150)")
 
 
 def visual_settings():

@@ -77,8 +77,8 @@ def test_sheets_mark_what_is_chosen():
         ("Kids", "Movie", False), ("Музыка", "MusicNote", True), ("Радио", "Radio", False), ("Сериалы", "Tv", False)]
     assert [row["choice"].partition("script.lexmedia,")[2] for row in rows] == ["switch_library|own1)", "switch|music)", "switch|radio)", "switch_library|shows)"]
     assert [row["label"] for row in music.sheet("library", EN, libraries=held, current="radio")[1] if row["chosen"]] == ["Radio"]
-    assert [row["choice"] for row in music.sheet("now", EN, station="X")[1]] == ["page", "open:sleep"]
-    assert [row["choice"] for row in music.sheet("now", EN)[1]] == ["folder", "info", "open:sleep"]
+    assert [row["choice"] for row in music.sheet("now", EN, station="X")[1]] == ["page", "open:sleep", "beside"]
+    assert [row["choice"] for row in music.sheet("now", EN)[1]] == ["folder", "info", "open:sleep", "beside"]
     assert [music.sheet("now", music.texts(code))[1][1]["label"] for code in ("en", "de")] == ["Track information", "Track-Informationen"]
 
 

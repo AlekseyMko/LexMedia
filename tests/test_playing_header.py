@@ -18,7 +18,6 @@ QUEUE = ("50", "911", "26", "913", "21", "912", "813", "811", "812", "5410", "54
 STATES = {"playing": (SONG, {}), "radio": (STATION, {}), "a stream without a length": (STREAM, {}), "lyrics": (SONG, {"lm.lyrics": "1"}), "visualisation": (VISUALS, {}),
           "idle": ((), {"lm.last": "music"}), "idle radio": ((), {"lm.last": "radio"}), "a film": (("Player.HasMedia", "Player.HasVideo"), {})}
 BELOW = dict.fromkeys(STATES, PLAY) | dict.fromkeys(("playing", "lyrics", "visualisation"), SEEK)
-IDLE = ("idle", "idle radio")
 
 
 @pytest.fixture
@@ -57,13 +56,13 @@ def test_the_old_arrow_down_is_gone_and_nothing_asks_for_it(skin_built, screen):
 
 @pytest.mark.parametrize("name", STATES)
 def test_down_from_the_header_goes_to_the_first_thing_there(screen, name):
-    for start in (ARROW, CATCHER, *(() if name in IDLE else (DOTS,))):
+    for start in (ARROW, CATCHER, DOTS):
         assert screen(name).point(start).key("ondown").at == BELOW[name], start
 
 
 @pytest.mark.parametrize("name", STATES)
-def test_up_from_the_first_thing_goes_to_the_dots_or_with_nothing_playing_to_the_arrow(screen, name):
-    assert screen(name).point(BELOW[name]).key("onup").at == (ARROW if name in IDLE else DOTS)
+def test_up_from_the_first_thing_goes_to_the_dots(screen, name):
+    assert screen(name).point(BELOW[name]).key("onup").at == DOTS
 
 
 @pytest.mark.parametrize("name", ["playing", "lyrics", "visualisation"])
@@ -92,9 +91,6 @@ def test_the_ways_to_the_sides(screen, name):
     assert "9000" not in [way.text for one in screen(name).root.iter("control") for way in one.findall("onleft")]
     assert screen(name).point(ARROW).key("onleft").at == ARROW and screen(name).point(ARROW).key("onup").at == ARROW
     assert screen(name).point(CATCHER).key("onleft").at == ARROW
-    if name in IDLE:
-        assert screen(name).point(ARROW).key("onright").at == PILL and not screen(name).can_focus(screen(name).one(DOTS))
-        return
     assert screen(name).point(ARROW).key("onright").at == screen(name).point(CATCHER).key("onright").at == DOTS
     assert screen(name).point(DOTS).key("onleft").at == ARROW and screen(name).point(DOTS).key("onright").at == PILL
 
@@ -178,6 +174,6 @@ def test_no_key_leads_from_the_open_queue_into_the_header(screen, name, start):
             assert walk.point(start).key(key).at not in (ARROW, DOTS, CATCHER), key
 
 
-def test_a_menu_that_loses_its_player_gives_the_focus_to_play(skin_built):
+def test_the_dots_keep_the_focus_when_the_player_goes(skin_built):
     text = next(node.text for node in ET.parse(skin_built / "xml/Includes_LexMedia_Music.xml").getroot().findall("expression") if node.get("name") == "lm_needs_player")
-    assert "Control.HasFocus(709)" in text
+    assert "Control.HasFocus(701)" in text and "Control.HasFocus(709)" not in text

@@ -22,7 +22,7 @@ OF_NO_PROFILE = (
     "prompt", "prompt.*", "queue.at", "queue.last", "queue.open", "queue.place", "queue.tail", "sleep.minutes", "sleep.token", "sleep.until",
     # where the focus is or was, what is open, and which way leads back
     "albums.seen", "at", "bar.in", "before.bar", "from", "hold", "home.anew", "home.kinds", "home.moved", "home.opened", "home.pick", "home.row", "home.way", "library.menu", "lettered", "library.anew", "lyrics", "lyrics.open",
-    "manager.list", "menu", "menu.at", "menu.button", "menu.from", "menu.last", "menu.last.in", "menu.late", "menu.left", "menu.stays", "music.files", "music.focus", "music.leaves", "music.tab.chosen", "music.turned", "np.queue", "panel", "panel.back", "panel.row",
+    "manager.list", "menu", "menu.at", "menu.button", "menu.from", "menu.last", "menu.last.in", "menu.late", "menu.left", "menu.stays", "music.files", "music.focus", "music.leaves", "music.tab.chosen", "music.turned", "now.dots", "np.queue", "panel", "panel.back", "panel.row",
     "result.at", "return", "row", "search.focus", "settings.*", "kodi.at.*", "kodi.category", "sheet", "sheet.settling",
     # what the service or a call is doing now
     "asking", "baking", "fixing", "folder.browse", "folder.picker", "kodi.started", "listening", "music.scan.next", "q.building", "q.renamed", "q.stale", "q.typed", "ready", "scan", "sign", "signals", "turning",

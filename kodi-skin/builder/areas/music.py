@@ -17,7 +17,7 @@ HEADS = {"music_page": Head(name="$VAR[LM_MusicPageName]", below="SetFocus($VAR[
          "playing": Head(name="$LOCALIZE[31944]", below="SetFocus($VAR[LM_NowBelow])", back=Back(click="Action(Back)", left="noop"), pill=False,
                          before_pill="SetFocus($VAR[LM_NowBeforePill])", pill_rests="SetFocus($VAR[LM_NowPillRests])", 
                          on_back=tuple((f"$EXP[lm_queue_open] + {when}", way) for when, way in QUEUE_BACK),
-                         buttons=(Button(709, "MoreVert", "LexMedia(music_sheet,now)", enabled="!$EXP[lm_idle]"),))}
+                         buttons=(Button(709, "MoreVert", "LexMedia(music_sheet,now)"),))}
 BAR, BAR_GAP, BARS = 5.13, 1.3, 18
 COVER = CoverPlace()
 HEAD = COVER.list_top

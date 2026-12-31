@@ -25,7 +25,6 @@
 	<expression name="lm_queue_open">!String.IsEmpty(Window(home).Property(lm.queue.open))</expression>
 	<variable name="LM_NowBeforePill">
 		<value condition="$EXP[lm_queue_open]">$INFO[Window(home).Property(lm.queue.last)]</value>
-		<value condition="$EXP[lm_idle]">9980</value>
 		<value>709</value>
 	</variable>
 	<variable name="LM_NowPillRests">
@@ -40,7 +39,7 @@
 	<expression name="lm_queue_behind">Integer.IsGreater(Playlist.Length(music),0)</expression>
 	<expression name="lm_queue_waits">[PVR.IsPlayingRadio | $EXP[lm_idle]] + !String.IsEmpty(Window(home).Property(lm.queue.place))</expression>
 	<expression name="lm_no_lyrics">String.IsEmpty(MusicPlayer.Lyrics) + String.IsEmpty(Window(home).Property(lm.lyrics))</expression>
-	<expression name="lm_needs_player">Window.IsActive(musicplaylist) + $EXP[lm_idle] + String.IsEmpty(Window(home).Property(lm.parking)) + [!String.IsEmpty(Window(home).Property(lm.lyrics)) | Control.HasFocus(701) |Control.HasFocus(709) | Control.HasFocus(710) | Control.HasFocus(7061) | [$EXP[lm_idle_radio] + [Control.HasFocus(703) | Control.HasFocus(705)]]]</expression>
+	<expression name="lm_needs_player">Window.IsActive(musicplaylist) + $EXP[lm_idle] + String.IsEmpty(Window(home).Property(lm.parking)) + [!String.IsEmpty(Window(home).Property(lm.lyrics)) | Control.HasFocus(701) | Control.HasFocus(710) | Control.HasFocus(7061) | [$EXP[lm_idle_radio] + [Control.HasFocus(703) | Control.HasFocus(705)]]]</expression>
 	<expression name="lm_row_waits">$EXP[lm_queue_waits] + String.IsEqual(ListItem.CurrentItem,Window(home).Property(lm.queue.place))</expression>
 	<variable name="LM_MiniTitle">
 		<value condition="$EXP[lm_idle]">$INFO[Window(home).Property(lm.last.title)]</value>
@@ -854,7 +853,6 @@
 				<texturefocus/>
 				<texturenofocus/>
 				<label/>
-				<onup condition="$EXP[lm_idle]">9980</onup>
 				<onup>709</onup>
 				<ondown>704</ondown>
 				<onleft>Seek(-10)</onleft>
