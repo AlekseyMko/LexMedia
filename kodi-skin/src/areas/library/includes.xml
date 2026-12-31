@@ -269,7 +269,7 @@
 		<value>lm_surfaceHigh</value>
 	</variable>
 	</repeat>
-	<repeat name,on="('FolderTint_311','$EXP[lm_folder_tiles]'),('FolderTint_312','$EXP[lm_folder_tree]'),('MusicTint_516','!$EXP[lm_music_tree]'),('MusicTint_517','$EXP[lm_music_tree]')">
+	<repeat name,on="('FolderTint_311','$EXP[lm_folder_tiles]'),('FolderTint_312','$EXP[lm_folder_tree]'),('MusicTint_516','!$EXP[lm_music_tree]'),('MusicTint_517','$EXP[lm_music_tree]'),('NowTint_717','![$EXP[lm_queue_beside]]'),('NowTint_718','$EXP[lm_queue_beside]')">
 	<variable name="LM_[[name]]">
 		<value condition="[[on]]">lm_accentRest</value>
 		<value>lm_surfaceHigh</value>

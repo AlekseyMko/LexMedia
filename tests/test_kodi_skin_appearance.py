@@ -163,7 +163,7 @@ def test_the_fill_of_a_focused_row_keeps_up_with_its_text(skin_built):
             if follows_the_pointer(row):
                 assert row.get("infoupdate") == "50", file.name
                 checked.add(file.name)
-    assert {"EventLog.xml", "AddonBrowser.xml", "Includes_LexMedia_Dialogs.xml", "Includes_LexMedia_Library.xml", "MyPlaylist.xml", "MyMusicNav.xml"} <= checked
+    assert {"EventLog.xml", "AddonBrowser.xml", "Includes_LexMedia_Dialogs.xml", "Includes_LexMedia_Library.xml", "Includes_LexMedia_Music.xml", "MyMusicNav.xml"} <= checked
 
 
 def test_a_row_under_the_pointer_is_white_only_over_a_video(skin_built):
