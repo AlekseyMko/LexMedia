@@ -749,6 +749,7 @@ def info(kind, ident, name=""):
 
 
 def open_library(name):
+    kodi.sheet_gone()
     xbmc.executebuiltin(f"Skin.SetString(library,{name})")
     kodi.open_window("ActivateWindow(1140)")
 
@@ -759,7 +760,8 @@ def home_more(row):
     state, _ = library_list.now()
     inside = dict(home_places.sections(kodi.skin_strings(home_places.SAID).get, state))[int(row)]
     if len(inside) < 2:
-        open_library(*inside)
+        for name in inside:
+            open_library(name)
         return
     put("sheet", "home_more")
     put("sheet.title", area_music.say()["library"])

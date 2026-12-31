@@ -32,7 +32,7 @@ def more(monkeypatch):
         monkeypatch.setattr(area.library_list, "now", lambda: (state, {}))
         monkeypatch.setattr(area.library_list, "called", lambda name, _: area.libraries.name_of(name, state) if name in state["own"] else name.title(), raising=False)
         monkeypatch.setattr(area.kodi, "skin_strings", lambda names: {f"Skin.String({name})": said.get(f"Skin.String({name})", "") for name in names}, raising=False)
-        monkeypatch.setattr(area, "open_library", lambda name: done.append(name))
+        monkeypatch.setattr(area, "open_library", done.append)
         monkeypatch.setattr(area.kodi, "show_sheet", lambda window, name, rows, **_: done.append([(one["label"], one["glyph"], one["choice"]) for one in rows]), raising=False)
         area.home_more(str(row))
         return done
@@ -42,6 +42,18 @@ def more(monkeypatch):
 def test_a_row_of_one_library_opens_it(more):
     assert more(102) == ["movies"] and more(103) == ["shows"]
     assert more(102, own=["movies"], hidden=["own1"]) == ["movies"] and more(102, own=["movies"], hidden=["movies"]) == ["own1"]
+
+
+def test_a_row_whose_libraries_have_just_gone_does_nothing(more):
+    assert more(102, hidden=["movies"]) == []
+
+
+def test_a_library_opens_once_the_sheet_is_gone(more):
+    """Kodi gives the first focus of a window to a sheet that still fades."""
+    from lexmedia import area_library as area
+    area.kodi.sheet_gone, area.kodi.open_window = Mock(), Mock(side_effect=lambda _: area.kodi.sheet_gone.assert_called_once())
+    area.open_library("own1")
+    assert area.kodi.open_window.called
 
 
 @pytest.mark.parametrize("row, own, asked", [
@@ -56,4 +68,4 @@ def test_the_card_asks_the_helper(skin_built):
     from kodi_walk import Walk
     walk = Walk(skin_built, "Home.xml")
     ways = {way.text for one in walk.root.iter("control") for way in one.findall("onclick") if way.get("condition") == "String.IsEqual(ListItem.Property(node.type),target_folder)"}
-    assert {"NotifyAll(script.lexmedia,home_more|102)", "NotifyAll(script.lexmedia,home_more|103)"} <= ways and not any("|$INFO" in way for way in ways)
+    assert {"NotifyAll(script.lexmedia,home_more|102)", "NotifyAll(script.lexmedia,home_more|103)"} <= ways

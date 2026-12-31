@@ -183,5 +183,14 @@ def test_the_marks_are_drawn_on_the_posters_and_can_be_hidden():
 def test_with_very_many_hits_every_kind_still_has_its_rows(area):
     search = area.module.search
     rows = search.grouped({kind: list(range(100)) for kind in search.KINDS})
-    assert len(rows) == search.ROWS and Counter(kind for kind, *_ in rows) == search.LIMIT and min(search.LIMIT.values()) >= 4
+    assert len(rows) == search.ROWS and Counter(kind for kind, *_ in rows) == dict.fromkeys(search.KINDS, 6)
     assert len(search.grouped({"people": list(range(100))}, "people")) == search.ROWS
+
+
+@pytest.mark.parametrize("hits, rows", [
+    ({"movies": 100}, {"movies": 15}), ({"movies": 100, "shows": 100, "episodes": 100, "people": 100}, {"movies": 15, "shows": 10, "episodes": 8, "people": 6}),
+    ({"movies": 3, "shows": 100, "episodes": 100, "artists": 100, "albums": 100, "songs": 100, "people": 100, "stations": 1}, {"movies": 3, "shows": 10, "episodes": 8, "artists": 6, "albums": 6, "songs": 8, "people": 6, "stations": 1})])
+def test_what_one_kind_leaves_goes_to_the_others(area, hits, rows):
+    search = area.module.search
+    found = search.grouped({kind: list(range(count)) for kind, count in hits.items()})
+    assert Counter(kind for kind, *_ in found) == rows and [first for _, first, _ in found].count(True) == len(rows)

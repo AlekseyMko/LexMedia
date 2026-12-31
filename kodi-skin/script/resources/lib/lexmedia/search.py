@@ -9,7 +9,7 @@ from .translations import HELPER
 KINDS = ("movies", "shows", "episodes", "artists", "albums", "songs", "people", "stations")
 TEXT = HELPER["search"]["TEXT"]
 ROWS = 48
-LIMIT = {"movies": 10, "shows": 8, "episodes": 6, "artists": 5, "albums": 5, "songs": 6, "people": 4, "stations": 4}  # ROWS in all, or the last ones would never be seen
+LIMIT = {"movies": 15, "shows": 10, "episodes": 8, "artists": 6, "albums": 6, "songs": 8, "people": 6, "stations": 6}
 MUSIC_ROWS = 1000
 APOSTROPHES = "'`\u2018\u2019\u201b\u02bb\u02bc\u05f3"
 VOWEL_SIGNS, NUKTA, KANA_VOICING, VIRAMA = 0, 7, 8, 9
@@ -148,14 +148,11 @@ def people(typed, films):
 
 
 def grouped(found, only=""):
-    """(kind, first of its kind, item) of every row. `only` is the chosen chip."""
-    out = []
-    for kind in KINDS:
-        if only and kind != only:
-            continue
-        limit = ROWS if only else LIMIT[kind]
-        out += [(kind, number == 0, item) for number, item in enumerate(found.get(kind, [])[:limit])]
-    return out[:ROWS]
+    """(kind, first of its kind, item) of every row. `only` is the chosen chip. Where they are too many, the kinds with the most give theirs up."""
+    counts = {kind: min(len(found.get(kind, [])), ROWS if only else LIMIT[kind]) for kind in KINDS if only in ("", kind)}
+    while sum(counts.values()) > ROWS:
+        counts[max(counts, key=counts.get)] -= 1
+    return [(kind, number == 0, item) for kind, count in counts.items() for number, item in enumerate(found.get(kind, [])[:count])]
 
 
 def present(found):
