@@ -133,7 +133,7 @@ class FakeKodi:
         sort =params.get("sort")
         if sort:
             field = {"artist": "label", "album": "label"}.get(sort["method"], sort["method"])
-            number = {"artists": "artistid", "albums": "albumid", "songs": "songid"}[kind]
+            number = f"{kind[:-1]}id"
             found.sort(key=lambda item: (natural(item.get(field, "")), item[number]), reverse=sort["order"] == "descending")
         limits = params.get("limits", {})
         start, end = limits.get("start", 0), min(limits.get("end", len(found)), len(found))

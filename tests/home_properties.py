@@ -3,7 +3,7 @@ fails, so that none goes unseen."""
 import ast
 import re
 
-GIVEN = {("kodi", "write_rows"), ("kodi", "show_sheet"), ("kodi", "run"), ("area_home", "show_row"), ("area_home", "bake"), ("area_library", "put"), ("area_library", "put_rows"),
+GIVEN = {("kodi", "write_rows"), ("kodi", "show_sheet"), ("kodi", "run"), ("area_home", "show_row"), ("area_home", "bake"), ("area_home", "appeared"), ("area_library", "put"), ("area_library", "put_rows"),
          ("area_library", "clear_page"), ("area_library", "write_page"),("area_edit", "put"), ("prompt", "put"), ("next_episode", "put"), ("clock_menu", "tell"), ("area_music", "tell"),
          ("odd_names", "setProperty")}  # they write the names they are given, and `run` a mark that goes at once; those who call them are looked at
 PUTS = {"area_library": "", "own_libraries": "","area_edit": "ed.", "prompt": "prompt", "next_episode": "next."}  # what the `put` of a module writes before the name

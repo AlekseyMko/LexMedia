@@ -26,7 +26,7 @@ def played(item):
 
 
 def row(item):
-    return {"label": item["label"], "subtitle": item["subtitle"], "thumb": art(item)["thumb"], "dbtype": item["dbtype"], "dbid": item["dbid"],
+    return {"label": item["label"], "subtitle": item["subtitle"], "thumb": art(item)["thumb"], "fanart": art(item)["fanart"], "dbtype": item["dbtype"], "dbid": item["dbid"],
             "played": item["played"]}
 
 
