@@ -1,0 +1,2 @@
+- **More** at the end of a row on Home asks which library to open when the row has the titles of several. It opened Movies or TV shows, where the titles of your own libraries are missing.
+- Search, **All**: with very many results actors and radio stations have their rows too. They were left out.

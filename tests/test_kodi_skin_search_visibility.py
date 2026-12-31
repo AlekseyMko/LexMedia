@@ -389,7 +389,7 @@ def test_a_removed_film_leaves_the_results_and_the_next_one_takes_its_place(area
     module.find()
     assert area.props["q.done"] == "cat "
     names = [area.props[f"r.{row}.name"] for row in range(module.search.LIMIT["movies"])]
-    assert names == [f"Cat {number:02}" for number in range(16) if number != 3]
+    assert names == [f"Cat {number:02}" for number in range(module.search.LIMIT["movies"] + 1) if number != 3]
     assert 3 not in [film["movieid"] for film in module.SEARCH_INDEX["movies"][1]]
 
 

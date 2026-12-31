@@ -8,8 +8,8 @@ from .translations import HELPER
 
 KINDS = ("movies", "shows", "episodes", "artists", "albums", "songs", "people", "stations")
 TEXT = HELPER["search"]["TEXT"]
-LIMIT = {"movies": 15, "shows": 10, "episodes": 8, "artists": 6, "albums": 6, "songs": 8, "people": 6, "stations": 6}
 ROWS = 48
+LIMIT = {"movies": 10, "shows": 8, "episodes": 6, "artists": 5, "albums": 5, "songs": 6, "people": 4, "stations": 4}  # ROWS in all, or the last ones would never be seen
 MUSIC_ROWS = 1000
 APOSTROPHES = "'`\u2018\u2019\u201b\u02bb\u02bc\u05f3"
 VOWEL_SIGNS, NUKTA, KANA_VOICING, VIRAMA = 0, 7, 8, 9
