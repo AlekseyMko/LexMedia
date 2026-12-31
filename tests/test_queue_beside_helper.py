@@ -149,3 +149,16 @@ def test_a_key_that_came_first_keeps_its_row(menu, listing):
     _, kodi = menu
     kodi["facts"].add("ControlGroup(7100).HasFocus")
     assert listing(4, 12, "13", "13")[0] == 4
+
+
+@pytest.mark.parametrize("pause, told", [(True, {}), (False, {"queue_followed": ""})], ids=["between two songs", "the player has gone"])
+def test_a_queue_that_waits_from_now_on_is_gone_to_again(menu, monkeypatch, pause, told):
+    """Kodi lays its list out anew when the player goes, with the song in the last row."""
+    area, kodi = menu
+    waits = iter([True, pause])
+    monkeypatch.setattr(area.kodi, "wait_for", lambda *_: next(waits))
+    monkeypatch.setattr(area, "music_plays", lambda: False)
+    monkeypatch.setattr(area, "queue_waits", lambda: True)
+    monkeypatch.setattr(area, "waiting_now", lambda length: 6)
+    area.music_wait()
+    assert kodi["told"] == {"queue_at": "6", "queue_place": "7", **told}

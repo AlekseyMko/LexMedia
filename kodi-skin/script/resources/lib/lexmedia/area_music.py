@@ -2308,6 +2308,7 @@ def music_wait(value=""):
         mark_waiting(waiting_now(int(label("Playlist.Length(music)") or 0)) if queue_waits() else -1)
     if kodi.wait_for(music_plays, STATION_STEPS):  # only the pause between two songs
         return
+    tell(queue_followed="")
     with SESSION_LOCK:
         WAITING["due"] = not music_plays()
 

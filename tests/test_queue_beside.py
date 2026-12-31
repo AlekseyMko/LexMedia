@@ -307,12 +307,6 @@ def test_no_row_is_lit_behind_a_menu(screen, skin_built):
     assert usual.holds(usual.variables["LM_SongInk_50"].find("value").get("condition")), "the usual layout and the lists of Music stay as they are"
 
 
-def test_a_queue_that_was_played_and_now_waits_is_gone_to_again(skin_built):
-    """Kodi lays its list out anew when the player goes, with the song in the last row."""
-    timer = next(one for one in ET.parse(skin_built / "xml/Timers.xml").findall("timer") if one.findtext("name") == "lm_radio_on")
-    assert "ClearProperty(lm.queue.followed,home)" in [one.text for one in timer.findall("onstart")]
-
-
 def test_the_last_line_of_the_lyrics_is_whole(screen):
     from builder.assemble import LINE
     from builder.areas.music import FONTS

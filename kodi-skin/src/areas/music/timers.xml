@@ -98,7 +98,6 @@
 		<start>PVR.IsPlayingRadio | [!Player.HasAudio + Integer.IsGreater(Playlist.Length(music),0)]</start>
 		<stop>![PVR.IsPlayingRadio | [!Player.HasAudio + Integer.IsGreater(Playlist.Length(music),0)]]</stop>
 		<onstart>LexMedia(music_wait)</onstart>
-		<onstart>ClearProperty(lm.queue.followed,home)</onstart>
 		<onstop>ClearProperty(lm.queue.at,home)</onstop>
 		<onstop>ClearProperty(lm.queue.place,home)</onstop>
 	</timer>
