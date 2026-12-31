@@ -1361,11 +1361,6 @@
 	<include name="LM_[[name]]">
 		<description>A round button with an icon, for both ends of a header and for the actions of a page. The caller may nest more actions. enabled: without it the button is dimmed, unless it shows its spinner. back: the include that says where Back leads.
 		LM_SwitchHalf is one of the two that lie in one track and choose between two views. chosen: when its view is on; press: where it begins to take the pointer, up to the middle between both; track: the left one draws it.</description>
-		<repeat h="(1,) if half else ()">
-		<param name="chosen">false</param>
-		<param name="press">0</param>
-		<param name="track">false</param>
-		</repeat>
 		<param name="size">{{40}}</param>
 		<param name="icon_size">{{18}}</param>
 		<param name="inset">{{11}}</param>

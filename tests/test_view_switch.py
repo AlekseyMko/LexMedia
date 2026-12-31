@@ -47,6 +47,8 @@ def test_the_circle_lies_on_the_side_of_the_view_that_is_on(page, right):
     opened, halves = page
     walk, on, off = opened(right), halves[right], halves[not right]
     assert (circles(walk, on), circles(walk, off)) == (["lm_primaryRest"], []) and (ink(walk, on), ink(walk, off)) == ("lm_text", "lm_textMuted")
+    from_below = [picture.rpartition("/")[2] for (picture, _), *_ in pictures(walk, halves[0])]
+    assert from_below[:-1] == ["pill40.png", *["circle.png"] * (not right)], "what comes first lies below"
 
 
 @pytest.mark.parametrize("right", [False, True])
