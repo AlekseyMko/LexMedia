@@ -47,7 +47,7 @@ PAGES = {
     "search": ("Custom_1107_SearchDialog.xml", {}, (), "3", "2"),
     "empty search": ("Custom_1107_SearchDialog.xml", {}, (NO_TEXT,), "2", "2"),
     "playing": ("MyPlaylist.xml", {}, SONG, "709", "701"),
-    "nothing playing": ("MyPlaylist.xml", {"lm.last": "music"}, (), "709", "704"),
+    "nothing playing": ("MyPlaylist.xml", {"lm.last": "music"}, (), ARROW, "704"),
     "settings page": ("Settings.xml", SETTINGS, (), ARROW, "5101"),
     "kodi settings": ("SettingsCategory.xml", {}, (), ARROW, "-200"),
     "profiles": ("SettingsProfile.xml", {}, (), ARROW, "9500"),

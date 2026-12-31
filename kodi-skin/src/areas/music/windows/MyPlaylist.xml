@@ -8,8 +8,9 @@
 	<onload>ClearProperty(lm.lyrics.open,home)</onload>
 	<onload condition="!String.IsEmpty(Window(home).Property(lm.np.queue))">SetFocus(50)</onload>
 	<onload condition="!String.IsEmpty(Window(home).Property(lm.np.queue)) + $EXP[lm_queue_waits]">SetFocus(50,$INFO[Window(home).Property(lm.queue.at)],absolute)</onload>
-	<onload condition="!String.IsEmpty(Window(home).Property(lm.now.dots))">SetFocus(709)</onload>
-	<onload>ClearProperty(lm.now.dots,home)</onload>
+	<onload condition="String.IsEqual(Window(home).Property(lm.now.layout),usual)">SetFocus(717)</onload>
+	<onload condition="String.IsEqual(Window(home).Property(lm.now.layout),beside)">SetFocus(718)</onload>
+	<onload>ClearProperty(lm.now.layout,home)</onload>
 	<onunload>ClearProperty(lm.np.queue,home)</onunload>
 	<onunload>ClearProperty(lm.queue.open,home)</onunload>
 	<onunload>ClearProperty(lm.queue.edits,home)</onunload>

@@ -182,9 +182,9 @@ def sort_of(value):
     return (field if field in SORTS else "name"), way == "desc"
 
 
-def sheet(kind, say, sort="", station="", asleep=0, libraries=(), place=0, override=False, tab="", current="music", groups=(), manage="", tracks=False, visuals=None, beside=("", False), idle=False):
+def sheet(kind, say, sort="", station="", asleep=0, libraries=(), place=0, override=False, tab="", current="music", groups=(), manage="", tracks=False, visuals=None):
     """(title, rows) of a side sheet. libraries: (which, its name when it is an own one, icon) of each. tracks: the page is that of all tracks, which can go into the
-    queue. visuals: what area_music.visualisations tells. beside: the name of the other layout of the playing screen, and whether it is on; idle: nothing plays there."""
+    queue. visuals: what area_music.visualisations tells."""
     queue = [row(say["next"], "QueuePlayNext", "queue:next"), row(say["add"], "PlaylistAdd", "queue:end")]
     if kind == "tab":
         return say["browse"], [row(name, choice=f"tab:{group}", chosen=group == tab) for group, name in (*groups, ("playlists", say["playlists"]))]
@@ -214,12 +214,9 @@ def sheet(kind, say, sort="", station="", asleep=0, libraries=(), place=0, overr
     if kind == "visual_more":
         return visuals["title"], [row(name, "", f"visual_get:{addon}") for addon, name in visuals["to_get"]]
     if kind == "now":
-        layout = row(beside[0], "QueueMusic", "beside", beside[1])
-        if idle:
-            return "", [layout]
         visual = [row(visuals["title"], "GraphicEq", "open:visual", detail=dict(visuals["held"]).get(visuals["current"], say["off"]))] if visuals and (visuals["held"] or visuals["to_get"]) else []
         return station, [*([row(say["about"], "Info", "page")] if station else
-                           [row(say["album"], "Album", "folder"), row(say["file"], "Info", "info")]), *visual, row(say["timer"], "Timer", "open:sleep"), layout]
+                           [row(say["album"], "Album", "folder"), row(say["file"], "Info", "info")]), *visual, row(say["timer"], "Timer", "open:sleep")]
     if kind == "track":
         return "", [row(say["play"], "PlayArrow", "queue:play"), *queue]
     return "", [*(queue if tracks else []), row(manage, "Edit", "run:NotifyAll(script.lexmedia,manage_libraries)")]

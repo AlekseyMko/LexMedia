@@ -1649,9 +1649,8 @@ def draw_visual(addon):
 def open_sheet(kind):
     """The sheet stays the same window when a row opens another kind."""
     name = current_station() if kind == "now" else kodi.home().getProperty("lm.sheet.station")
-    idle = kind == "now" and not xbmc.getCondVisibility("Player.HasMedia")
     if kind == "now" and not name:
-        tell(sheet_title=label("Window(home).Property(lm.last.title)" if idle else "MusicPlayer.Title"))
+        tell(sheet_title=label("MusicPlayer.Title"))
     tracks = kind == "more" and label("Container.FolderPath") == ALL_TRACKS
     if tracks:
         tell(menu_kind="page")
@@ -1671,11 +1670,10 @@ def open_sheet(kind):
                               int(label("Window(home).Property(lm.sleep.minutes)") or 0) if xbmc.getCondVisibility(f"System.HasAlarm({music.SLEEP_ALARM})") else 0,
                               held, tab=tab, groups=groups,
                               manage=label("$LOCALIZE[31280]") if kind == "more" else "", tracks=tracks, visuals=visualisations(kind == "now") if kind in ("now", "visual", "visual_more") else None,
-                              beside=(xbmc.getLocalizedString(31939), xbmc.getCondVisibility("Skin.HasSetting(queue_beside)")) if kind == "now" else ("", False), idle=idle,
                               current="radio" if xbmc.getCondVisibility("Window.IsActive(radiochannels) | !String.IsEmpty(Window(home).Property(lm.station.open))") else "music")
     if kind != "now" or name:
         tell(sheet_title=title)
-    kodi.show_sheet(SHEET, "sheet", rows, place=0 if kind == "now" else None, last=kind != "radio_sort")
+    kodi.show_sheet(SHEET, "sheet", rows, last=kind != "radio_sort")
 
 
 def open_menu(kind="row"):
@@ -2499,14 +2497,15 @@ def pick(value=""):
      "sleep": lambda: sleep_timer(value), "page": lambda: open_station(name),
      "folder": lambda: open_folder(music.slash(playing_folder())),
      "info": song_info, "queue": lambda: queue_choice(value), "visual": lambda: show_visual(value), "visual_get": lambda: get_visual(value), "visual_settings": visual_settings,
-     "beside": change_layout, "station": lambda: choose_station_folder(name) if value == "folder" else forget_station_folder(name)}[what]()
+     "station": lambda: choose_station_folder(name) if value == "folder" else forget_station_folder(name)}[what]()
 
 
-def change_layout():
+def now_layout(name):
     """Kodi chooses the includes of a window as it loads. The playing screen cannot take its own place, but window 1150 does and gives it back."""
-    kodi.sheet_gone()
-    xbmc.executebuiltin("Skin.ToggleSetting(queue_beside)")
-    tell(now_dots="1")
+    if xbmc.getCondVisibility("Skin.HasSetting(queue_beside)") == (name == "beside"):
+        return
+    xbmc.executebuiltin("Skin.SetBool(queue_beside)" if name == "beside" else "Skin.Reset(queue_beside)")
+    tell(now_layout=name)
     xbmc.executebuiltin("ReplaceWindow(1150)")
 
 
@@ -2990,6 +2989,6 @@ COMMANDS = {"music_restore": restore, "folder_covers": cover_folders, "radio": r
             "radio_view": radio_view, "radio_back": radio_back, "radio_preview": radio_preview,
             "music_refresh": refresh, "music_load_anew": load_anew, "music_tab_sync": music_tab_sync, "music_wait": music_wait, "sleep_end": sleep_end,
             "music_close": close, "music_resume": resume, "music_repeat": repeat, "music_station": keep_station,
-            "queue_clear": queue_clear, "queue_move": move_row, "queue_remove": queue_remove, "queue_follow": follow_song, "music_park": park_last, "music_ok": ok, "music_back": music_back,
+            "queue_clear": queue_clear, "queue_move": move_row, "queue_remove": queue_remove, "queue_follow": follow_song, "now_layout": now_layout, "music_park": park_last, "music_ok": ok, "music_back": music_back,
             "queue_select": queue_select, "queue_told": queue_told, "music_resume_waiting": resume_waiting, "music_folder_play": play_folder,
             "music_view": music_view, "music_tree": music_tree, "music_tree_ok": music_tree_ok, "music_tree_play": music_tree_play}

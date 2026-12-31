@@ -134,7 +134,7 @@
 	</timer>
 	<timer>
 		<name>lm_idle_focus</name>
-		<description>The player went away under the lyrics or the seek bar, which need one: the cover comes back and Play takes the focus. Not between two tracks</description>
+		<description>The player went away under the lyrics, the seek bar or the menu, which need one: the cover comes back and Play takes the focus. Not between two tracks</description>
 		<start>$EXP[lm_needs_player]</start>
 		<pending>start</pending>
 		<stop>![$EXP[lm_needs_player]] | Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(lm_idle_focus),1)</stop>

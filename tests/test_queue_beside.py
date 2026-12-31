@@ -24,11 +24,36 @@ def test_the_queue_says_whether_it_is_shuffled(skin_built, facts, said):
     assert counts and set(counts) == {"$VAR[LM_QueueCount]$VAR[LM_QueueOrder]"}
 
 
-def test_the_screen_comes_back_on_the_dots_once(skin_built):
-    root = Walk(skin_built, FILE).root
-    marked = "!String.IsEmpty(Window(home).Property(lm.now.dots))"
-    ways = [(way.get("condition"), way.text) for way in root.findall("onload")]
-    assert ways.index((marked, "SetFocus(709)")) < ways.index((None, "ClearProperty(lm.now.dots,home)"))
+USUAL_ONE, BESIDE_ONE = "717", "718"
+
+
+def test_the_screen_comes_back_on_the_button_that_was_pressed_once(skin_built):
+    for name, number in (("usual", USUAL_ONE), ("beside", BESIDE_ONE)):
+        walk = Walk(skin_built, FILE, {"lm.now.layout": name}, ("Window.IsActive(musicplaylist)", *SONG))
+        ways = [(way.get("condition"), way.text) for way in walk.root.findall("onload")]
+        assert [text for when, text in ways if "lm.now.layout)," in (when or "") and walk.holds(when)] == [f"SetFocus({number})"]
+        assert max(at for at, (when, _) in enumerate(ways) if "lm.now.layout" in (when or "")) < ways.index((None, "ClearProperty(lm.now.layout,home)"))
+
+
+@pytest.mark.parametrize("beside", [False, True])
+@pytest.mark.parametrize("facts, properties, around", [(SONG, {}, ("9980", "709")), ((), {"lm.last": "music"}, ("9980", "5290")), (("Player.HasMedia", "Player.HasAudio", "PVR.IsPlayingRadio"), {}, ("9980", "709"))],
+                         ids=["playing", "nothing plays", "radio"])
+def test_two_buttons_in_the_header_change_the_layout(skin_built, beside, facts, properties, around):
+    """As tiles and tree do in Music: the one in use is lit."""
+    def screen():
+        return Walk(skin_built, FILE, dict(properties), ("Window.IsActive(musicplaylist)", *facts, *(["Skin.HasSetting(queue_beside)"] if beside else [])))
+    assert screen().point(USUAL_ONE).click().done == ["NotifyAll(script.lexmedia,now_layout|usual)"] and screen().point(BESIDE_ONE).click().done == ["NotifyAll(script.lexmedia,now_layout|beside)"]
+    lit = [screen().variable(f"LM_NowTint_{number}") for number in (USUAL_ONE, BESIDE_ONE)]
+    assert ["accentRest" in one for one in lit] == [not beside, beside]
+    assert screen().point(USUAL_ONE).key("onright").at == BESIDE_ONE and screen().point(BESIDE_ONE).key("onleft").at == USUAL_ONE
+    assert (screen().point(USUAL_ONE).key("onleft").at, screen().point(BESIDE_ONE).key("onright").at) == around
+    first = "704" if "Integer.IsGreater(Player.Duration(secs),0)" not in facts else "701"
+    assert screen().point(first).key("onup").at == ("709" if facts else BESIDE_ONE) and screen().point(BESIDE_ONE).key("ondown").at == first
+
+
+def test_the_video_queue_of_kodi_has_no_layouts(skin_built):
+    walk = Walk(skin_built, FILE, facts=("Player.HasMedia", "Player.HasVideo"))
+    assert not walk.can_focus(walk.one(USUAL_ONE)) and not walk.can_focus(walk.one(BESIDE_ONE))
 
 
 # the layout
@@ -199,14 +224,16 @@ def test_the_heading_lies_between_the_dots_and_the_list(screen, name, buttons):
 
 
 @pytest.mark.parametrize("name", STATES)
-def test_every_button_at_the_left_reaches_the_dots(screen, name):
+def test_every_button_at_the_left_reaches_the_header(screen, name):
+    """With nothing playing the dots are off, and the button before them takes their part."""
+    top = BESIDE_ONE if name.startswith("nothing") else DOTS
     for start in (SHUFFLE, PREVIOUS, PLAY, NEXT, REPEAT):
-        walk = screen(name)
+        walk = screen(name, "Window.IsActive(musicplaylist)")
         if walk.can_focus(walk.one(start)):
             walk.point(start)
             for _ in range(3):
-                walk.key("onup") if walk.at != DOTS else None
-            assert walk.at == DOTS and walk.key("ondown").at in (SEEK, PLAY)
+                walk.key("onup") if walk.at != top else None
+            assert walk.at == top and walk.key("ondown").at in (SEEK, PLAY)
 
 
 # Back

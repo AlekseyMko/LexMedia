@@ -1,3 +1,2 @@
-- Now playing has a second layout: the queue stands beside the cover and goes along with the song. Turn on **Queue beside the cover** in the menu of the three dots; it is off until you do. The pencil above the queue shows the buttons that move and remove songs, save the queue and clear it, and the button beside it puts the lyrics in place of the queue.
+- Now playing has a second layout: the queue stands beside the cover and goes along with the song. Two buttons at the top right change between the layouts; yours stays as it is until you do. The pencil above the queue shows the buttons that move and remove songs, save the queue and clear it, and the button beside it puts the lyrics in place of the queue.
 - The queue says beside its number of tracks whether it is in order or shuffled.
-- The three dots of Now playing also open while nothing plays.

@@ -25,7 +25,7 @@ class Press:
     down: tuple
     left: tuple = ways("noop")
     right: tuple = ways("noop")
-    up: str = "701"
+    up: tuple = ways("701")
     shown: str = "true"
     enabled: str = "true"
     lit: str = "false"
@@ -126,9 +126,9 @@ BELOW = NowPlaying(
     name="below", cover=Spot(106.6667, 162, 396.6667), bars=(Spot(602, 202.3, 18),), source=Spot(628, 199.3, 534), title=Spot(602, 243.3, 622), title_font="lm_music_title",
     artist=Spot(602, 283.3, 622), seek=Spot(604, 339.3, 618), times_in=6, times_top=27.7, play=Spot(877.3, 407.3, 72), play_down=ways("708"),
     presses=(*transport((Spot(759.3, 420.7, 46), Spot(813.3, 415.3, 56), Spot(957.3, 415.3, 56), Spot(1021.3, 420.7, 46)), (ways("707"), ways(ALONE, "707"), ways(ALONE, "708"), ways("708")), ways("noop")),
-             Press(707, Spot(859.3, 487.3, 46), "lexmedia/icons/Lyrics.png", (LYRICS_COME, ("SetFocus(7061)", LYRICS_COME[1]), LYRICS_GO), TO_QUEUE, right=ways("708"), up="704", shown=f"!{RADIO}",
+             Press(707, Spot(859.3, 487.3, 46), "lexmedia/icons/Lyrics.png", (LYRICS_COME, ("SetFocus(7061)", LYRICS_COME[1]), LYRICS_GO), TO_QUEUE, right=ways("708"), up=ways("704"), shown=f"!{RADIO}",
                    lit=LYRICS_SHOWN, back=ways((LYRICS_SHOWN, "704"))),
-             Press(708, Spot(921.3, 487.3, 46), "lexmedia/icons/QueueMusic.png", (("SetFocus(50)", HERE), (WAITING_SONG, WAITS), ("SetFocus(911)", f"!{SONGS}")), TO_QUEUE, ways("707"), up="704",
+             Press(708, Spot(921.3, 487.3, 46), "lexmedia/icons/QueueMusic.png", (("SetFocus(50)", HERE), (WAITING_SONG, WAITS), ("SetFocus(911)", f"!{SONGS}")), TO_QUEUE, ways("707"), up=ways("704"),
                    focus=("ClearProperty(lm.np.queue,home)", "ClearProperty(lm.queue.open,home)"), radio_shift=-31)),
     lyrics=Lyrics(Spot(16, 32, 466), 580, "center", 486, "704"),
     rows=Rows(Spot(106.6667, 84, 1066.6667), 660, ((878, 700, ""),), 890, edits="", boxed=True, opens=True, up="911", left=ways("noop"), right=ways((SONGS, "813"), "noop"), back=ways(*QUEUE_BACK)))
@@ -153,7 +153,7 @@ STEPS_BACK = (9990, step_back(50)), (9992, step_back(914))  # from the rows and 
 
 
 def above_the_queue(number, middle, icon, clicks, **more):
-    return Press(number, Spot(middle - 22, 64, 44), icon, clicks, **{"down": ways("50"), **more}, up="709", back=ways("9992"), filled=True)
+    return Press(number, Spot(middle - 22, 64, 44), icon, clicks, **{"down": ways("50"), **more}, up=ways(("$EXP[lm_idle]", "718"), "709"), back=ways("9992"), filled=True)
 
 
 BESIDE = NowPlaying(

@@ -23,7 +23,7 @@ def visuals(current="", held=HELD, settings=True, more=()):
 def test_the_menu_tells_which_visualisation_runs(station, current, detail):
     rows = music.sheet("now", SAY, station=station, visuals=visuals(current))[1]
     (row,) = [row for row in rows if row["choice"] == "open:visual"]
-    assert (row["label"], row["detail"]) == ("Visualisation", detail) and rows[-2]["choice"] == "open:sleep"
+    assert (row["label"], row["detail"]) == ("Visualisation", detail) and rows[-1]["choice"] == "open:sleep"
 
 
 @pytest.mark.parametrize("more, there", [((), False), (MORE, True)])
@@ -100,7 +100,7 @@ def screen(music_area, monkeypatch):
     monkeypatch.setattr(area.xbmc, "getCondVisibility", visible)
     monkeypatch.setattr(area.xbmc, "executebuiltin", builtin)
     monkeypatch.setattr(area.xbmcvfs, "exists", lambda path: path == f"/addons/{SPECTRUM}/resources/settings.xml")
-    monkeypatch.setattr(area.xbmc, "getLocalizedString", lambda number: {250: "Visualisation", 24020: "Configure", 21452: "Get more...", 31939: "Queue beside the cover"}[number], raising=False)
+    monkeypatch.setattr(area.xbmc, "getLocalizedString", lambda number: {250: "Visualisation", 24020: "Configure", 21452: "Get more..."}[number], raising=False)
     return area, kodi
 
 
@@ -154,12 +154,12 @@ def test_without_a_yes_or_when_it_fails_or_kodi_ends_nothing_changes(screen, mon
 
 
 @pytest.mark.parametrize("held, kind, asked, choices", [
-    (HELD, "now", [True], ["folder", "info", "open:visual", "open:sleep", "beside"]), ([], "now", [True, False], ["folder", "info", "open:visual", "open:sleep", "beside"]),
+    (HELD, "now", [True], ["folder", "info", "open:visual", "open:sleep"]), ([], "now", [True, False], ["folder", "info", "open:visual", "open:sleep"]),
     (HELD, "visual", [True, False], ["visual:", f"visual:{SPECTRUM}", f"visual:{WAVEFORM}", "visual_settings", "open:visual_more"]),
     (HELD, "visual_more", [True, False], [f"visual_get:{one}" for one, _ in MORE])])
 def test_the_pages_open_and_the_menu_asks_what_can_be_had_only_without_an_installed_one(screen, monkeypatch, held, kind, asked, choices):
     area, kodi = screen
-    kodi["held"], kodi["time"] = held, [{"Player.HasMedia"}]
+    kodi["held"] = held
     picked(area, monkeypatch, f"open:{kind}")
     assert kodi["done"] == [choices] and kodi["asked"] == asked
 

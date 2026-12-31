@@ -6,6 +6,7 @@ from ..now_playing import BELOW, BESIDE, QUEUE_BACK, STEPS_BACK
 from .shared import Back, Button, CoverPlace, Head
 
 FONTS = {"lm_music_bar": ("bodyLarge", 1.06, {"drawn": "Bold"}), "lm_music_title": ("headlineMedium", 1), "lm_music_row": ("labelLarge", 1.013, {"drawn": "Bold"}), "lm_music_lyrics": ("titleLarge", 1, {"drawn": "Regular", "size": 54})}
+MUSIC_QUEUE = "Window.IsActive(musicplaylist)"  # Kodi draws its video playlist from the same file
 HEADS = {"music_page": Head(name="$VAR[LM_MusicPageName]", below="SetFocus($VAR[LM_MusicPageBelow])", back=Back(click="LexMedia(music_back)"),
                            buttons=(Button(618, "PlayArrow", "LexMedia(music_play,ordered)", shown="$EXP[lm_page_of_tiles]"),
                                     Button(619, "Shuffle", "LexMedia(music_play,shuffled)", shown="$EXP[lm_page_of_tiles]"),
@@ -13,7 +14,9 @@ HEADS = {"music_page": Head(name="$VAR[LM_MusicPageName]", below="SetFocus($VAR[
          "playing": Head(name="$LOCALIZE[31944]", below="SetFocus($VAR[LM_NowBelow])", back=Back(click="Action(Back)", left="noop"), pill=False,
                          before_pill="SetFocus($VAR[LM_NowBeforePill])", pill_rests="SetFocus($VAR[LM_NowPillRests])",
                          on_back=tuple((f"$EXP[lm_queue_open] + {when}", way) for when, way in QUEUE_BACK),
-                         buttons=(Button(709, "MoreVert", "LexMedia(music_sheet,now)"),))}
+                         buttons=(Button(717, "Album", "LexMedia(now_layout,usual)", rest="$VAR[LM_NowTint_717]", shown=MUSIC_QUEUE),
+                                  Button(718, "QueueMusic", "LexMedia(now_layout,beside)", rest="$VAR[LM_NowTint_718]", shown=MUSIC_QUEUE),
+                                  Button(709, "MoreVert", "LexMedia(music_sheet,now)", enabled="!$EXP[lm_idle]")))}
 BAR, BAR_GAP, BARS = 5.13, 1.3, 18
 COVER = CoverPlace()
 HEAD = COVER.list_top
