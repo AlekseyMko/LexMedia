@@ -492,6 +492,23 @@ def test_a_list_that_loads_looks_through_the_queue_only_for_songs_that_play_next
     assert len(looks) <= 6 and len(kodi.songs) == len(LONG)
 
 
+def test_an_unshuffled_list_that_loads_looks_through_no_queue(kodi, monkeypatch):
+    kodi.begin()
+    monkeypatch.setattr(kodi.area, "next_ones", lambda *_: pytest.fail("nothing is to be moved in it"))
+    kodi.area.queue_up([f"/long/{number}.mp3" for number in range(700)], shuffled=False)
+    assert len(kodi.files()) == 700
+
+
+def test_a_part_that_kodi_refuses_leaves_shuffle_to_its_turn_again(kodi, monkeypatch):
+    def refused(*_):
+        assert kodi.area.WAITING["adding"]
+        raise RuntimeError("Kodi")
+    monkeypatch.setattr(kodi.area, "add_part", refused)
+    with pytest.raises(RuntimeError):
+        kodi.area.queue_up([f"/long/{number}.mp3" for number in range(700)], shuffled=False)
+    assert not kodi.area.WAITING["adding"]
+
+
 def test_a_list_loads_to_its_end_though_a_phone_takes_a_song_out_while_the_helper_looks(kodi, monkeypatch):
     add_part, looks = kodi.area.add_part, []
 

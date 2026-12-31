@@ -897,10 +897,12 @@ def queue_up(files, shuffled=False, source="", first=0, song_ids=None, folder=""
                 heard_all()
             if WAITING["clears"] != clears:
                 return
-            to_move = next_ones(place_now(), 2)
+            to_move = mixed() and next_ones(place_now(), 2)
             WAITING["adding"] = not (to_move or late)
-            length = add_part(items[start:start + BATCH], clears, size, late)
-            WAITING["adding"] = False
+            try:
+                length = add_part(items[start:start + BATCH], clears, size, late)
+            finally:
+                WAITING["adding"] = False
             if to_move:
                 stand_next()
     if WAITING["filling"] == clears:
@@ -1493,7 +1495,7 @@ def unmix(at):
     kodi.call("Player.SetShuffle", {"playerid": PLAYER, "shuffle": False})
     if not wait_for(lambda: not mixed()):
         return at
-    for turn in range(1, 4):  # Kodi may go on to the next of them meanwhile
+    for turn in (1, 2):  # Kodi may go on to the next of them meanwhile
         here, after = goes_on_from(), next_ones()
         places = {number: place for place, number in after.items()}
         behind = places.get(0, -1) + 1
