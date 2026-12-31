@@ -1690,8 +1690,9 @@ def station_menu(slot):
 
 
 def about(value=""):
-    """The page of the station that was focused in the list."""
-    if name := label(f"Container({station_view()}).ListItem.ChannelName"):
+    """The page of the station whose menu was open, as station_page.py left it: the focus may be on another one by now."""
+    if name := label("Window(home).Property(lm.station.asked)"):
+        kodi.home().clearProperty("lm.station.asked")
         open_station(name)
 
 

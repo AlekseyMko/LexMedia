@@ -724,5 +724,6 @@ def test_the_service_prints_at_its_start_and_when_the_skin_comes_back(helper, mo
         monkeypatch.setattr(area_settings, name, does)
     listener.attend(Mock(), lambda: False)
     assert "libraries" not in done and done.count("asks for libraries") == calls and main.found("COMMANDS", "libraries") is kodi.list.publish
+    assert listener.library_folders.publish.called, "the menu of a station asks what it tells"
     first = [step for step in done if step in ("hears", "sections_first", "asks for libraries")]
     assert first[:first.index("asks for libraries")] == ["hears", *(["sections_first"] if skins[0] == ESTUARY else [])]

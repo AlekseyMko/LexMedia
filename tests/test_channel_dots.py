@@ -1,14 +1,16 @@
 """The three dots at the end of the rows of stations and TV channels, and in the corner of the tiles of stations. They open the menu that Kodi has for the row."""
 import json
+import sys
 import xml.etree.ElementTree as ET
 from types import SimpleNamespace
 
 import pytest
 from kodi_walk import Walk, decided
+from test_helper_python_3_8 import Properties
 from test_kodi_skin_queue_edits import music_area  # noqa: F401 - a fixture
 from test_page_header import number_of
 
-FILE,SLOTS = "MyPVRChannels.xml", 8
+FILE, SLOTS = "MyPVRChannels.xml", 8
 RADIO, TV = "Window.IsActive(radiochannels)", "Window.IsActive(tvchannels)"
 LISTS = {"radio": (RADIO, "51", 5440, "520"), "tv": (TV, "56", 5450, "541")}
 TILES = 5460
@@ -42,6 +44,15 @@ def test_right_leads_to_the_dots_of_the_row_and_left_back(rows, place):
     assert walk.at == str(dots + place)
     walk.key("onleft")
     assert (walk.at, walk.done) == (number, [])
+
+
+def test_the_dots_with_the_focus_keep_their_icon(rows):
+    opened, _, dots, _ = rows
+    walk = opened(2)
+    lit = [one for one in walk.parents[walk.one(dots + 2)].iter("control") if one.findtext("texture") == "lexmedia/icons/MoreVert.png"]
+    assert [walk.shown(one) for one in lit] == [False]
+    walk.point(dots + 2)
+    assert [walk.shown(one) for one in lit] == [True] and lit[0].find("texture").get("colordiffuse") == "$VAR[LM_FocusInk]"
 
 
 def test_up_and_down_on_the_dots_go_to_the_row_before_and_after(rows):
@@ -162,6 +173,16 @@ def test_every_tile_of_the_screen_has_dots_over_the_drawn_ones(skin_built, tiles
         assert f"ListItemPosition({slot}).Label" in said["visible"] and "!Container(50).Scrolling" in said["visible"]
 
 
+def test_a_click_on_the_dots_of_a_tile_reaches_them_and_not_the_tile(tiles):
+    walk, *_ = tiles
+    for slot in (0, 2):
+        assert walk.click(TILES + slot).done == [f"NotifyAll(script.lexmedia,station_menu|{slot})"]
+        walk.done.clear()
+        assert walk.key("onback").at == "50"
+    walk.facts.add("String.IsEqual(Container(50).ListItemPosition(0).Label,..)")
+    assert not walk.can_focus(walk.one(TILES)) and walk.can_focus(walk.one(TILES + 1)), "the way up has no menu"
+
+
 def test_the_dots_of_the_tiles_go_with_the_last_row(skin_built, tiles):
     _, dots, density, _ = tiles
     grid = ET.parse(skin_built / "xml/Includes_LexMedia_Music.xml").getroot().find(f"include[@name='LM_MusicGrid_{density}']/definition")
@@ -253,12 +274,23 @@ def test_the_page_takes_its_mark_along(skin_built):
     assert "ClearProperty(lm.stations,radiochannels)" in [way.text for way in walk.root.findall("onunload")]
 
 
-def test_the_row_asks_the_helper_for_the_page(item, monkeypatch, skin_built):
-    done = []
+@pytest.mark.parametrize("name", ["Jazz", 'Rock & Pop 100%, "live" | (1)'])
+def test_the_row_opens_the_page_of_the_station_whose_menu_it_was(item, music_area, monkeypatch, skin_built, name):  # noqa: F811
+    """The pointer may be over another station by the time the helper gets to it."""
+    area, _ = music_area
+    home, done, opened = Properties(), [], []
     script = skin_built.parent / "script.lexmedia" / item.get("library")
-    monkeypatch.setitem(__import__("sys").modules, "xbmc", SimpleNamespace(executebuiltin=done.append))
+    monkeypatch.setitem(sys.modules, "xbmc", SimpleNamespace(executebuiltin=done.append))
+    monkeypatch.setitem(sys.modules, "xbmcgui", SimpleNamespace(Window=lambda number: home if number == 10000 else None))
+    monkeypatch.setattr(sys, "listitem", SimpleNamespace(getLabel=lambda: name), raising=False)
     exec(compile(script.read_text(), str(script), "exec"), {})  # noqa: S102 - our own file, as Kodi runs it
     assert done == ["NotifyAll(script.lexmedia,music_about)"]
+    monkeypatch.setattr(area.kodi, "home", lambda: home)
+    monkeypatch.setattr(area, "label", lambda asked: "Another station" if "ListItem" in asked else home.getProperty(asked[len("Window(home).Property("):-1]))
+    monkeypatch.setattr(area, "open_station", opened.append)
+    area.COMMANDS["music_about"]()
+    area.COMMANDS["music_about"]()
+    assert opened == [name], "once for each press"
 
 
 def test_kodi_finds_the_word_of_the_row(item, skin_built):
