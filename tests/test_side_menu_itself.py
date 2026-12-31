@@ -262,9 +262,12 @@ ALBUMS = (*MUSIC, "String.StartsWith(Container.FolderPath,plugin://script.lexmed
 
 
 @OTHER_LOOKS
-@pytest.mark.parametrize("facts, stood, left_at", [(ALBUMS, "512", "512"), (ALBUMS, "511", "512"), (ALBUMS, "50", "512"), (MUSIC, "601", "601"), (MUSIC, "51", "51")])
+@pytest.mark.parametrize("facts, stood, left_at", [
+    *(((*ALBUMS, f"Window.Next({section})"), stood, "512") for section in ("home", "videos", "radiochannels") for stood in ("512", "511", "50")),
+    *(((*ALBUMS, "Window.Next(settings)"), stood, stood) for stood in ("512", "511", "50")), (MUSIC, "601", "601"), ((*MUSIC, "Window.Next(home)"), "51", "51")])
 def test_music_is_never_left_in_its_menu(skin_built, look, facts, stood, left_at):
-    """Kodi gives it what had the focus then a second time once its list has been read, whether or not the timer lm_albums has gone to the chip of the tab in between."""
+    """Kodi gives it what had the focus then a second time once its list has been read, whether or not the timer lm_albums has gone to the chip of the tab in between.
+    That timer goes there after another section only, so after Settings the place on the page is kept."""
     music = walk(skin_built, "MyMusicNav.xml", "music", look=look, facts=facts)
     music.focus(stood)
     assert act(music, "onunload").at == stood
