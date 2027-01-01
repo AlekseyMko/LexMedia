@@ -35,8 +35,8 @@ def view_ids(window_xml):
     return {int(part) for part in found.group(1).split(",") if part.strip().isdigit()}
 
 
-def select_action(content, focused_control, views):
-    if content == "episodes" and focused_control in views:
+def select_action(content, is_folder, focused_control, views):
+    if content == "episodes" and not is_folder and focused_control in views:
         return "Play"
     return "Select"
 
@@ -91,7 +91,7 @@ def show_now_playing():
 
 
 def select(views):
-    action = select_action(xbmc.getInfoLabel("Container.Content"), focused_control(), views)
+    action = select_action(xbmc.getInfoLabel("Container.Content"), xbmc.getCondVisibility("ListItem.IsFolder"), focused_control(), views)
     if stop_before(action, xbmc.getCondVisibility("Player.HasMedia")):
         xbmc.executebuiltin("PlayerControl(Stop)")
         for _ in range(STOP_WAIT_STEPS):
