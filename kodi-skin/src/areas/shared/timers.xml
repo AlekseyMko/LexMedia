@@ -25,8 +25,8 @@
 		<onstart>ClearProperty(lm.player.anchor)</onstart>
 		<onstart>ClearProperty(lm.player.item)</onstart>
 	</timer>
-	<set name="grids" value="'[Window.IsActive(1140) | Window.IsActive(music) | Window.IsActive(radiochannels) | Window.IsActive(favouritesbrowser)]'"/>
-	<repeat id="(50,70,76)">
+	<repeat id="(50,51,70,76)">
+	<set name="grids" value="'Window.IsActive(videos)' if id == 51 else '[Window.IsActive(1140) | Window.IsActive(music) | Window.IsActive(radiochannels) | Window.IsActive(favouritesbrowser)]'"/>
 	<timer>
 		<name>lm_grid_top_[[id]]</name>
 		<description>A finger has pulled a grid down to its top. It takes the focus along to the last row of the page, for which the grid stays up with its first row under the header. For Kodi a finger does not end the idle time as a key and the mouse do, so the focus of those stays</description>
@@ -61,11 +61,20 @@
 	</timer>
 	<timer>
 		<name>lm_files_focus</name>
-		<description>The arrow of Files led to the first page, which has none: its focus goes to the list</description>
-		<start>[$EXP[lm_files_here]] + [$EXP[lm_files_root]] + ControlGroup(5220).HasFocus</start>
+		<description>The arrow of Files led to the first page, which has none, or the folder has no pictures and so no switch: the focus goes to the list</description>
+		<start>$EXP[lm_files_lost]</start>
 		<pending>start</pending>
-		<stop>![$EXP[lm_files_here]] | ![$EXP[lm_files_root]] | !ControlGroup(5220).HasFocus</stop>
+		<stop>!$EXP[lm_files_lost]</stop>
 		<onstart>SetFocus($VAR[LM_FilesBelow])</onstart>
+	</timer>
+	<timer>
+		<name>lm_addon_view</name>
+		<description>Kodi chooses between the two views of Files when rows come. The first rows since its start lie in neither then, and pictures can come after them: the rows are left in a view that hides, and Kodi is told to choose again. Not before they are there: it writes their order down for the path</description>
+		<start>$EXP[lm_files_unseen]</start>
+		<pending>start</pending>
+		<stop>!$EXP[lm_files_unseen] | Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(lm_addon_view),1)</stop>
+		<onstart>Container.SetViewMode(50)</onstart>
+		<onstart condition="String.IsEmpty(System.CurrentControlID) | Control.HasFocus(50) | Control.HasFocus(51)">SetFocus($VAR[LM_FilesBelow])</onstart>
 	</timer>
 	<timer>
 		<name>lm_empty_here</name>

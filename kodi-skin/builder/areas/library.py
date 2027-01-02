@@ -79,6 +79,32 @@ def grid_slid(kind, grid):
             f" | [![$EXP[lm_page_list]] + Container({grid}).Row(1)] | [[$EXP[lm_page_list]] + [{rows}]]]]")
 
 
+def clip_card(density):
+    """(density of the wide card of an add-on, width, height): at most four stand in a row."""
+    density = max(density, 2)
+    return density, *size("wide", density)
+
+
+def clip_step(density):
+    """The title of a clip has two lines, and a line of its own below them."""
+    return 16 + clip_card(density)[2] + 10 + 40 + 20 + 16
+
+
+CLIP_ROWS = 3  # that show above the edge of the screen, the one it cuts too
+ASKED_ROWS = (*range(10), 12, 15, 19, 24, 30, 40, 55)  # of a folder of an add-on, for their pictures: folders without one may stand before the films
+OWN_ART = ("poster", "thumb", "landscape")
+
+
+def has_art(item, *keys):
+    """Whether an add-on has given a row one of these pictures, and not the name of an icon of Kodi."""
+    return " | ".join(f"[!String.IsEmpty({item}.Art({key})) + !String.StartsWith({item}.Art({key}),Default)]" for key in keys)
+
+
+def any_art(*keys):
+    """Whether one of the rows has such a picture. Kodi puts the rows of a folder into the view that is on before it asks which view it shall be, and empties the other one."""
+    return " | ".join(has_art(f"Container({view}).ListItemAbsolute({row})", *keys) for view in (50, 51) for row in ASKED_ROWS)
+
+
 def face(density):
     """The circle of a portrait: 80 % of the poster of the density."""
     return card(density, False)[0] * 0.8
@@ -365,7 +391,8 @@ CLOCK_MENU = (
                  ClockRow(878, "$LOCALIZE[31197]", f"{NO_WEATHER} + {NO_WEATHER_ADDONS}", "LexMedia(weather_add)", close=CLOSE_SHEET, then=WEATHER_ON, asks=LEAVE_ASKS))))
 
 
-NAMES = {"TREES": TREES, "tree_list": tree_list,"HERO_TOP": HERO_TOP,"CLOCK_MENU": CLOCK_MENU, "UNDER_HEADER": UNDER_HEADER, "hero_slides": hero_slides, "GRID_SLID": f"[{grid_slid('person', 910)} | {grid_slid('set', 920)}]", "ROWS_OUT": ROWS_OUT, "LIBRARY_ROWS": LIBRARY_ROWS,"any_library": any_library, "PAGE_WAYS": page_ways(), "BY_TITLE": any_library("[String.IsEmpty(Skin.String(sort_%s)) | String.IsEqual(Skin.String(sort_%s),sorttitle)]"),
+NAMES = {"clip_card": clip_card, "clip_step": clip_step, "CLIP_ROWS": CLIP_ROWS, "OWN_ART": OWN_ART, "has_art": has_art, "any_art": any_art,
+         "TREES": TREES, "tree_list": tree_list,"HERO_TOP": HERO_TOP,"CLOCK_MENU": CLOCK_MENU, "UNDER_HEADER": UNDER_HEADER, "hero_slides": hero_slides, "GRID_SLID": f"[{grid_slid('person', 910)} | {grid_slid('set', 920)}]", "ROWS_OUT": ROWS_OUT, "LIBRARY_ROWS": LIBRARY_ROWS,"any_library": any_library, "PAGE_WAYS": page_ways(), "BY_TITLE": any_library("[String.IsEmpty(Skin.String(sort_%s)) | String.IsEqual(Skin.String(sort_%s),sorttitle)]"),
          "LIBRARY_LIST": any_library("[String.IsEqual(Skin.String(view_%s),list) | [String.IsEmpty(Skin.String(view_%s)) + Skin.HasSetting(library_list)]]"),
          "FILLED_LISTS": FILLED_LISTS,
          "OWN_SHOWS": any_library("String.IsEqual(Skin.String(kind_%s),shows)", libraries.SLOTS),

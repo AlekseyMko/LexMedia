@@ -67,7 +67,7 @@ def test_what_slides_up_goes_under_the_header(skin_built, scale, file, number):
     assert [decided(band.findtext("visible"), facts.__contains__) for band in bands] == [True], "one strip, and it shows with this list"
 
 
-WINDOWS = {"music": (50, 76), "radiochannels": (50,), "favouritesbrowser": (50,), "1140": (50, 70)}
+WINDOWS = {"music": (50, 76), "radiochannels": (50,), "favouritesbrowser": (50,), "1140": (50, 70), "videos": (51,)}
 
 
 @pytest.mark.parametrize("window, number", [(window, number) for window, numbers in WINDOWS.items() for number in numbers])

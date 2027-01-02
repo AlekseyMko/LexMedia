@@ -1048,17 +1048,21 @@
 	<expression name="lm_files_root">String.IsEmpty(Container.FolderPath) | String.IsEqual(Container.FolderPath,sources://video/) | String.IsEqual(Container.FolderPath,sources://music/)</expression>
 	<expression name="lm_files_way_read">String.IsEqual(Container.FolderPath,Window(home).Property(lm.files.path)) + [ [Window.IsActive(videos) + String.IsEqual(Window(home).Property(lm.files.media),video)] | [Window.IsActive(music) + String.IsEqual(Window(home).Property(lm.files.media),music)] ]</expression>
 	<variable name="LM_FilesHeading">
-		<description>The way to the folder comes from the helper together with the folder it belongs to. Until it is there, and for a folder outside every source, the name of the folder alone.</description>
+		<description>The way to the folder comes from the helper together with the folder it belongs to. Until it is there, and for a folder outside every source, the name of the folder alone. An add-on has its own name and that of its folder.</description>
+		<value condition="Window.IsActive(videos) + String.StartsWith(Container.FolderPath,plugin://) + !String.IsEmpty(System.AddonTitle(Container.PluginName))">$INFO[System.AddonTitle(Container.PluginName)]$INFO[Container.PluginCategory, / ,]</value>
 		<value condition="String.IsEqual(Container.FolderPath,sources://video/)">$LOCALIZE[744] / $LOCALIZE[3]</value>
 		<value condition="String.IsEqual(Container.FolderPath,sources://music/)">$LOCALIZE[744] / $LOCALIZE[2]</value>
 		<value condition="[$EXP[lm_files_way_read]] + !String.IsEmpty(Window(home).Property(lm.files.way))">$INFO[Window(home).Property(lm.files.way)]</value>
 		<value>$LOCALIZE[744]$INFO[Container.FolderName, / ,]</value>
 	</variable>
 	<expression name="lm_empty_here">[Window.IsActive(addonbrowser) + [[nothing_in(50)]]] | [Window.IsActive(videos) + ![$EXP[lm_files_root]] + [[nothing_in(50)]]] | [Window.IsActive(music) + $EXP[lm_music_files] + ![$EXP[lm_files_root]] + [[nothing_in(52)]]] | [Window.IsActive(music) + ![$EXP[lm_music_files]] + [[[nothing_in(50)]] | [[nothing_in(51)]]]]</expression>
-	<expression name="lm_filled_here">[Integer.IsGreater(Container(50).NumItems,0) + [Window.IsActive(addonbrowser) | Window.IsActive(videos)]] | [Window.IsActive(music) + $EXP[lm_music_files] + Integer.IsGreater(Container(52).NumItems,0)] | [Window.IsActive(music) + ![$EXP[lm_music_files]] + [Integer.IsGreater(Container(50).NumItems,0) | Integer.IsGreater(Container(51).NumItems,0)]]</expression>
+	<expression name="lm_filled_here">[Integer.IsGreater(Container(50).NumItems,0) + [Window.IsActive(addonbrowser) | Window.IsActive(videos)]] | [Integer.IsGreater(Container(51).NumItems,0) + Window.IsActive(videos)] | [Window.IsActive(music) + $EXP[lm_music_files] + Integer.IsGreater(Container(52).NumItems,0)] | [Window.IsActive(music) + ![$EXP[lm_music_files]] + [Integer.IsGreater(Container(50).NumItems,0) | Integer.IsGreater(Container(51).NumItems,0)]]</expression>
+	<expression name="lm_switch_gone">Window.IsActive(videos) + [Control.HasFocus(5221) | Control.HasFocus(5222)] + !Control.IsVisible([[HAS_PICTURES]])</expression>
+	<expression name="lm_files_lost">[ [$EXP[lm_files_here]] + [$EXP[lm_files_root]] + ControlGroup(5220).HasFocus] | [$EXP[lm_switch_gone] + Integer.IsGreater(Container(50).NumItems,0)]</expression>
+	<expression name="lm_files_unseen">Window.IsActive(videos) + !System.HasActiveModalDialog + !Control.IsVisible(50) + !Control.IsVisible(51) + [Integer.IsGreater(Container(50).NumItems,0) | Integer.IsGreater(Container(51).NumItems,0)]</expression>
 	<!-- A control that hides together with the group around it keeps its focus. On an empty page of the music only the arrow and the pill are seen, so any other control of the page with the focus is such a one. -->
 	<expression name="lm_empty_hidden">Window.IsActive(music) + ControlGroup(5000).HasFocus + !Control.HasFocus(9980) + ![$EXP[lm_header_lit]] + ![$EXP[lm_albums_root]] + ![$EXP[lm_station_page]]</expression>
-	<expression name="lm_empty_lost">[$EXP[lm_empty_here]] + [String.IsEmpty(System.CurrentControlID) | Control.HasFocus(5291) | [$EXP[lm_empty_hidden]]] + !$EXP[lm_pointer] + !System.HasActiveModalDialog</expression>
+	<expression name="lm_empty_lost">[$EXP[lm_empty_here]] + [String.IsEmpty(System.CurrentControlID) | Control.HasFocus(5291) | [$EXP[lm_switch_gone]] | [$EXP[lm_empty_hidden]]] + !$EXP[lm_pointer] + !System.HasActiveModalDialog</expression>
 	<variable name="LM_EmptyAt">
 		<description>Where the focus waits on a page whose list is empty: on the arrow, in a tab of the music on its chip.</description>
 		<value condition="Window.IsActive(music) + $EXP[lm_albums_root]">512</value>
@@ -1109,6 +1113,7 @@
 	</variable>
 	<include name="LM_FilesList">
 		<param name="visible">true</param>
+		<param name="listed">true</param>
 		<param name="icon">Movie</param>
 		<definition>
 			<control type="list" id="$PARAM[id]">
@@ -1119,7 +1124,7 @@
 				<height>{{640}}</height>
 				<orientation>vertical</orientation>
 				<viewtype label="535">list</viewtype>
-				<visible>$PARAM[visible]</visible>
+				<visible>[$PARAM[visible]] + [$PARAM[listed]]</visible>
 				<animation effect="fade" start="100" end="0" time="0" condition="[[nothing_in('$PARAM[id]')]]">Conditional</animation>
 				<enable>![[nothing_in('$PARAM[id]')]] | [$EXP[lm_files_root]]</enable>
 				<onup condition="![$EXP[lm_files_root]]">9980</onup>
@@ -1181,7 +1186,7 @@
 				</repeat>
 			</control>
 			<control type="group">
-				<visible>$PARAM[visible]</visible>
+				<visible>[$PARAM[visible]] + [$PARAM[listed]]</visible>
 				<left>{{72}}</left>
 				<width>{{1208}}</width>
 				<height>{{68}}</height>
@@ -1794,16 +1799,20 @@
 			<param name="back">[[way_back]]</param>
 		</include>
 		</repeat>
-		<repeat name_left="(HEADER.name_left if head.back else HEADER.left,) if head.name else ()">
+		<set name="name_left" value="HEADER.name_left if head.back else HEADER.left"/>
+		<repeat beside,when="head.rooms_of_name if head.name else ()">
 		<control type="label">
 			<left>{{name_left}}</left>
 			<top>{{HEADER.top}}</top>
-			<width>{{end - name_left}}</width>
+			<width>{{HEADER.left_end(beside, text) - name_left}}</width>
 			<height>{{HEADER.height}}</height>
 			<aligny>center</aligny>
 			<font>lm_page_name</font>
 			<textcolor>lm_text</textcolor>
 			<label>[[head.name]]</label>
+			<repeat c="(1,) if when != 'true' else ()">
+			<visible>[[when]]</visible>
+			</repeat>
 		</control>
 		</repeat>
 		<repeat c="(1,) if head.sets else ()">

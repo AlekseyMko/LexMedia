@@ -194,6 +194,34 @@
 		<value condition="String.IsEqual(ListItem.DBTYPE,episode)">$VAR[LM_EpisodeArt]</value>
 		<value>$INFO[ListItem.Art(poster)]</value>
 	</variable>
+	<expression name="lm_films_here">Container.Content(movies) | Container.Content(tvshows)</expression>
+	<expression name="lm_addon_pictures">String.StartsWith(Container.FolderPath,plugin://) + [ [$EXP[lm_films_here]] | Container.Content(videos) | Container.Content(episodes) | Container.Content(musicvideos)] + [ [[any_art(*OWN_ART)]] ]</expression>
+	<expression name="lm_addon_posters">[$EXP[lm_films_here]] + [ [[any_art('poster')]] ]</expression>
+	<variable name="LM_AddonPoster">
+		<repeat key="OWN_ART">
+		<value condition="[[has_art('ListItem', key)]]">$INFO[ListItem.Art([[key]])]</value>
+		</repeat>
+	</variable>
+	<variable name="LM_AddonWide">
+		<description>The thumb of a film may be its poster, that of an episode is its own picture.</description>
+		<value condition="[$EXP[lm_films_here]] + [[has_art('ListItem', 'landscape')]]">$INFO[ListItem.Art(landscape)]</value>
+		<repeat key="('thumb', 'landscape', 'poster')">
+		<value condition="[[has_art('ListItem', key)]]">$INFO[ListItem.Art([[key]])]</value>
+		</repeat>
+	</variable>
+	<variable name="LM_AddonIcon">
+		<value condition="[[has_art('ListItem', *OWN_ART)]]"></value>
+		<value condition="ListItem.IsFolder">lexmedia/icons/Folder.png</value>
+		<value>$VAR[LM_PlaceholderVideo]</value>
+	</variable>
+	<variable name="LM_ClipLine">
+		<value condition="$EXP[lm_list_code] + !String.IsEmpty(ListItem.Episode)">$VAR[LM_EpisodeCode]$INFO[ListItem.Duration(mins), • , $LOCALIZE[31293]]</value>
+		<value condition="[String.IsEqual(ListItem.DBTYPE,movie) | String.IsEqual(ListItem.DBTYPE,tvshow)] + !String.IsEmpty(ListItem.Year)">$INFO[ListItem.Year]</value>
+		<value condition="Integer.IsGreater(ListItem.Duration(mins),0)">$INFO[ListItem.Duration(mins),, $LOCALIZE[31293]]</value>
+		<value condition="!String.IsEmpty(ListItem.Duration)">$INFO[ListItem.Duration]</value>
+		<value condition="!String.IsEmpty(ListItem.Year)">$INFO[ListItem.Year]</value>
+		<value condition="!ListItem.IsFolder">$INFO[ListItem.Label2]</value>
+	</variable>
 	<variable name="LM_LibraryTitle">
 		<value condition="String.IsEqual(ListItem.DBTYPE,episode) + !String.IsEmpty(ListItem.Title)">$INFO[ListItem.Title]</value>
 		<value>$INFO[ListItem.Label]</value>
@@ -641,6 +669,11 @@
 		<height>{{height}}</height>
 	</include>
 	</repeat>
+	<include name="LM_AddonSize_[[d]]">
+		<description>Two rows of posters or CLIP_ROWS of wide cards, and no room for one more of either.</description>
+		<width>{{1144 + 16 + 8}}</width>
+		<height>{{max(2*grid_step(d,0), CLIP_ROWS*clip_step(d))}}</height>
+	</include>
 	</repeat>
 
 	<repeat d="1..5">
@@ -662,7 +695,8 @@
 		</control>
 	</include>
 	</repeat>
-	<include name="LM_GridLayout_[[d]]_[[rail]][[suffix]]">
+	<repeat of,poster,icon,fit="(('', 'LM_LibraryPoster', 'LM_PlaceholderCard', 'scale'), ('_addon', 'LM_AddonPoster', 'LM_AddonIcon', 'keep'))[:1 if rail else 2]">
+	<include name="LM_GridLayout_[[d]]_[[rail]][[suffix]][[of]]">
 		<repeat look="'item','focused'">
 		<[[look]]layout width="{{slot+16}}" height="{{grid_step(d,rail,lettered)}}" condition="$PARAM[when]">
 			<control type="group">
@@ -686,15 +720,17 @@
 						<top>{{(h-min(w,h)/3)/2}}</top>
 						<width>{{min(w,h)/3}}</width>
 						<height>{{min(w,h)/3}}</height>
-						<texture colordiffuse="lm_textMuted">$VAR[LM_PlaceholderCard]</texture>
+						<texture colordiffuse="lm_textMuted">$VAR[[[icon]]]</texture>
 					</control>
 					<control type="image">
 						<width>{{w}}</width>
 						<height>{{h}}</height>
-						<aspectratio scalediffuse="false">scale</aspectratio>
-						<texture background="true" diffuse="lexmedia/fine/mask_card_[[c]].png">$VAR[LM_LibraryPoster]</texture>
+						<aspectratio scalediffuse="false">[[fit]]</aspectratio>
+						<texture background="true" diffuse="lexmedia/fine/mask_card_[[c]].png">$VAR[[[poster]]]</texture>
 					</control>
+					<repeat own="() if of else (1,)">
 					<include>LM_FolderTile_[[c]]</include>
+					</repeat>
 					<include content="LM_Marks">
 						<param name="width">{{w}}</param>
 						<param name="height">{{h}}</param>
@@ -785,6 +821,7 @@
 		</[[look]]layout>
 		</repeat>
 	</include>
+	</repeat>
 	</repeat>
 	<set name="rw" value="1104 if rail else 1144"/><set name="n" value="PLOT_LINES[d]"/>
 	<repeat suffix,aw,ah,mask,art="('',64,96,'mask_row','LM_LibraryPoster'),('_wide',176,99,'mask_episode_3','LM_EpisodeArt')">
@@ -1061,11 +1098,13 @@
 	</variable>
 	</repeat>
 
-	<repeat d="1..5">
+	<repeat at="1..5">
+	<repeat name,clip,picture,fit="('LM_EpisodeGrid', False, 'LM_EpisodeArt', 'scale'), ('LM_ClipGrid', True, 'LM_AddonWide', 'keep')">
+	<set name="d" value="clip_card(at)[0] if clip else at"/>
 	<set name="w" value="size('wide',d)[0]"/><set name="h" value="size('wide',d)[1]"/>
-	<include name="LM_EpisodeGrid_[[d]]">
+	<include name="[[name]]_[[at]]">
 		<repeat look="'item','focused'">
-		<[[look]]layout width="{{w+16}}" height="{{h+16+10+20+16+16}}" condition="$PARAM[when]">
+		<[[look]]layout width="{{w+16}}" height="{{clip_step(at) if clip else h+16+10+20+16+16}}" condition="$PARAM[when]">
 			<control type="group">
 				<repeat f="(1,) if look == 'focused' else ()">
 				<animation effect="zoom" start="100" end="[[growth_of(w,h)]]" time="120" tween="cubic" easing="out" center="{{16+w/2}},{{16+h/2}}">Focus</animation>
@@ -1085,14 +1124,16 @@
 						<top>{{(h-48)/2}}</top>
 						<width>{{48}}</width>
 						<height>{{48}}</height>
-						<texture colordiffuse="lm_textMuted">lexmedia/icons/Tv.png</texture>
+						<texture colordiffuse="lm_textMuted">[['$VAR[LM_AddonIcon]' if clip else 'lexmedia/icons/Tv.png']]</texture>
+						<repeat e="() if clip else (1,)">
 						<visible>String.IsEmpty(ListItem.Art(thumb))</visible>
+						</repeat>
 					</control>
 					<control type="image">
 						<width>{{w}}</width>
 						<height>{{h}}</height>
-						<aspectratio scalediffuse="false">scale</aspectratio>
-						<texture background="true" diffuse="lexmedia/fine/mask_episode_[[d]].png">$VAR[LM_EpisodeArt]</texture>
+						<aspectratio scalediffuse="false">[[fit]]</aspectratio>
+						<texture background="true" diffuse="lexmedia/fine/mask_episode_[[d]].png">$VAR[[[picture]]]</texture>
 					</control>
 					<include content="LM_Marks">
 						<param name="width">{{w}}</param>
@@ -1119,6 +1160,7 @@
 					</repeat>
 				</control>
 			</control>
+			<repeat own="() if clip else (1,)">
 			<control type="label">
 				<left>{{16}}</left>
 				<top>{{16+h+10}}</top>
@@ -1140,9 +1182,22 @@
 				<textcolor>lm_textMuted</textcolor>
 				<label>$VAR[LM_EpisodeCode]</label>
 			</control>
+			</repeat>
+			<repeat lines,ink,text="((2,'lm_text','$VAR[LM_LibraryTitle]'),(3,'lm_textMuted','[COLOR 00FFFFFF]$VAR[LM_LibraryTitle][/COLOR][CR]$VAR[LM_ClipLine]')) if clip else ()">
+			<control type="textbox">
+				<left>{{16}}</left>
+				<top>{{16+h+10}}</top>
+				<width>{{w}}</width>
+				<height>{{20*lines+1}}</height>
+				<font>lm_card</font>
+				<textcolor>[[ink]]</textcolor>
+				<label>[[text]]</label>
+			</control>
+			</repeat>
 		</[[look]]layout>
 		</repeat>
 	</include>
+	</repeat>
 	</repeat>
 
 	<include name="LM_MoreButton">
