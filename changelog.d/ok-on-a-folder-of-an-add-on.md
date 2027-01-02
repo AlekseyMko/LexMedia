@@ -1,1 +1,0 @@
-- OK opens a folder in every list of a video add-on. In a list that the add-on calls episodes it did nothing on folders such as Next page, and some add-ons call all their menus so. In Files OK on the folder of a season opens it now instead of playing all of it.

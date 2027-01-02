@@ -1,3 +1,0 @@
-- Every library of movies or TV shows has a **Refresh** button in the header, on the page of a folder too. It looks for new files of that library alone: in the folders chosen in Manage libraries, else in the sources that hold films or shows. It turns until it is done, and a second library waits for its turn.
-- Refresh has left the menu of the three dots there, where it went through all video libraries and a second press ended it. Refresh on Home still looks through everything.
-- The progress of a scan stands below the header and no longer covers its buttons.

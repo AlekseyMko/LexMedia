@@ -1,1 +1,0 @@
-- On the page of a station the three dots open their menu in every language. The button beside them took the click in many.

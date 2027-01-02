@@ -1,1 +1,0 @@
-- Continue Watching is no longer short when what you played last is in a hidden library. Those titles took the places of others.

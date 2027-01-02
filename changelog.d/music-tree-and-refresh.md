@@ -1,3 +1,0 @@
-- In the folder tree of Music a song that stands in several folders, or twice in one, plays from the row you pressed, with the songs around it as the queue.
-- The Refresh button on Home turns until music is scanned too, not only films and shows.
-- When Kodi cleans the music library between two chosen folders, or does not start a scan at all, Refresh no longer turns forever, and no folder is skipped after a clean.

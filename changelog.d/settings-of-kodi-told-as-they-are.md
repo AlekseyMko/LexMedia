@@ -1,1 +1,0 @@
-- Settings shows a value that was chosen in Kodi and is not in the list of LexMedia by Kodi's own name, such as 2.1 speakers, Music as the start window or Finnish as the language. The first value of the list no longer has the check mark then.

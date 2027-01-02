@@ -1,2 +1,0 @@
-- The lists of LexMedia no longer begin with "..": the arrow in the header leads back. If you want the entry, turn on Show parent folder items in Settings > Advanced; other skins keep their own choice.
-- An empty folder, artist, genre or add-on list says that nothing is here yet instead of showing "..", and a page without songs has no Play button.

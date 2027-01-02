@@ -1,3 +1,0 @@
-- "Add to queue" with an empty music queue no longer ends the TV channel in the small window: the song waits in the queue.
-- When you add songs to a waiting music queue while a TV channel plays in the small window, the music later goes on with the song that waited, from about where it stopped, and not with the first song.
-- When a phone adds songs to a waiting music queue or removes some, the next change in LexMedia keeps the song that waits.

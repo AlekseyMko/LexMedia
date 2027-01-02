@@ -1,1 +1,0 @@
-- **Enter hex colour** now starts with the opacity of a colour that is not solid. Confirming the code without a change no longer makes Border or Secondary text solid, and no longer switches to the custom theme.

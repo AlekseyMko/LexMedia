@@ -1,1 +1,0 @@
-- Switching the profile while a radio station or a TV channel plays no longer crashes Kodi.

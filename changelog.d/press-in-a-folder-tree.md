@@ -1,3 +1,0 @@
-- In the folder trees of films, series and music, OK, Play, Shuffle and the menu act on the row you see, also right after a folder has opened. Before, a quick press could act on a neighbouring row for up to a second. Only a press in the very moment the list changes can still meet the new row.
-- Two quick presses on Load more or Back in these trees turn one page.
-- When you leave a library while its folders are still being read, they no longer take the place of the ones on screen.

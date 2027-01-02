@@ -1,2 +1,0 @@
-- Shuffle plays every song: the song it starts with now stands first, so none is left out.
-- **Play now** in the menu of a song in a folder starts that song, and **Play next** and **Add to queue** in the menu of a page of songs add them. They did nothing while animations were on.

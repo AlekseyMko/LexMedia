@@ -1,1 +1,0 @@
-- The two buttons that change the view, tiles or tree in the folders of movies, TV shows and music, tiles or list in Radio, and the two layouts of Now playing, are one switch now: a circle lies on the side of the view that is on.
