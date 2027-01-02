@@ -1,3 +1,0 @@
-- Folders of video add-ons in Files show their pictures: films and shows as posters, clips and episodes as wide cards with their title in two lines and their length. Menus and folders without pictures stay a list.
-- A switch in the header of such a folder changes between pictures and list, for all add-ons at once.
-- Inside an add-on the header says the name of the add-on and of its folder.

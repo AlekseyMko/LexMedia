@@ -1,1 +1,0 @@
-- Kodi's information about a video that is not in the library has the header of the other pages, with the arrow back and the clock, so the mouse and a finger can leave it too. Trailer and Refresh show only when they can do something.

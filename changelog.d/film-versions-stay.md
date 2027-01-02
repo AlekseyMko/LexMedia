@@ -1,1 +1,0 @@
-- **Delete** on a film with more than one version says what happens before you confirm: which file is deleted, and that the other versions leave the library with it, together with your rating, while their files stay on the disk. Until now it took them all out without a word.

@@ -1,4 +1,0 @@
-- For you shows what to resume and what is new in the library you have just picked at the top. The rows of the library before stayed until you opened the page again.
-- Another library of movies opens while Movies are hidden. TV shows opened in its place.
-- When the library you were in has been hidden, the page opens on the first one of the same kind, or on the first one of your order when there is none.
-- The list of libraries at the top of the page has the icons that the one in Music has.

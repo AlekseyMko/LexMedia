@@ -1,2 +1,0 @@
-- The menu of Home has **Sections**: put the rows of new titles in another order with two arrows, take one away or add one, and show several libraries of movies or of TV shows in one row. A hidden library keeps its place.
-- On a new installation Home shows new movies, new shows and new albums. An update keeps the rows you have.

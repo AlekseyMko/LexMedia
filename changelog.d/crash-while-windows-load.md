@@ -1,1 +1,0 @@
-- Kodi could crash, though rarely: we saw it just as a film began, and after a change of the skin. LexMedia asked Kodi for something new at the moment when Kodi loaded a window. It now does so between two pictures, which leaves far less room for this crash.

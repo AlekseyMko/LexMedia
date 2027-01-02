@@ -1,1 +1,0 @@
-- Every song of the music queue has a round cross that removes it, so no long press is needed. One click or tap on a button of any row acts on that row at once.

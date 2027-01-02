@@ -6,7 +6,7 @@
 
 ![LexMedia Home in Kodi with film posters and albums](docs/images/showcase/home.png)
 
-> **Beta for Kodi 21.** Tested with Kodi 21.3 on Linux and Windows 10, and on a CoreELEC box with a TV remote. [Download the repository ZIP](https://alekseymko.github.io/LexMedia/kodi/repository.lexmedia.zip) for automatic updates.
+> **Beta for Kodi 21.** Tested with Kodi 21.3 on Linux, earlier versions also on Windows 10 and on a CoreELEC box with a TV remote. [Download the repository ZIP](https://alekseymko.github.io/LexMedia/kodi/repository.lexmedia.zip) for automatic updates.
 
 ## Why LexMedia
 
@@ -18,19 +18,19 @@ The layout takes inspiration from Plezy. The library, the player and the add-ons
 
 ## What you can do
 
-- **Home.** Open your libraries straight from Home or the side menu. The mini player lets you pause or skip music without leaving Home.
-- **Movies and TV.** Choose Grid or List separately for movies and TV shows. Continue Watching shows each series once, with the next episode you haven't seen. Open an episode's menu to mark just that episode as watched.
+- **Home.** Open your libraries straight from Home or the side menu, in the order you choose, and arrange the rows of new titles. The mini player lets you pause or skip music without leaving Home.
+- **Movies and TV.** Choose Grid or List separately for movies and TV shows, make libraries of your own, or browse your folders as tiles or a tree. Continue Watching shows each series once, with the next episode you haven't seen. Open an episode's menu to mark just that episode as watched.
 - **Playback.** Skipping shows a small label at the edge of the screen instead of a panel over the film. LexMedia comes with its own keys for the remote, and you choose what OK, Up and Down do. An episode plays to its last picture, then the next one starts or a page offers it.
-- **Music.** Browse by artist, album, genre, track or folder. Large libraries open page by page. Play or shuffle a local folder, including its subfolders. The player bar keeps what you heard last, also after a restart.
+- **Music.** Browse by artist, album, genre, track or folder. Large libraries open page by page. Play or shuffle a local folder, including its subfolders. The queue can stand beside the cover while you listen. The player bar keeps what you heard last, also after a restart.
 - **Search.** Find films, shows, people, music and radio stations. Accents and the order of the words don't matter.
 - **Radio and Live TV (beta).** Listen to stations and watch channels from a Kodi PVR add-on. Live TV has a channel list and a guide. Station and programme details depend on your provider.
-- **Files.** Play from a connected drive or add a source to your library.
-- **Appearance.** Pick a theme and card size, reorder or hide libraries, choose their folders, and add Kodi's favourites to the side menu. The time stands in the corner of every page and opens a menu for the clock and the weather. The interface comes in 24 languages.
+- **Files.** Play from a connected drive or add a source to your library. Folders of video add-ons show their pictures.
+- **Appearance.** Pick a theme and card size, reorder or hide libraries, choose their folders, and add Kodi's favourites to the side menu. The time stands in the corner of almost every page and opens a menu for the clock and the weather. The interface comes in 24 languages.
 
 ## Before you install
 
 - **Do I need a media server?** No. LexMedia uses Kodi's own library and player. It isn't a Plex or Jellyfin client. Movies and shows that an add-on such as Jellyfin for Kodi puts into the Kodi library appear like any others. Music synced to Kodi's library appears in Music and Search. Jellyfin for Kodi tags every title with the name of its server library, so you can keep those libraries apart by making your own from the tags.
-- **Will it run on my device?** It's tested with Kodi 21.3 on Linux and Windows 10, and on a CoreELEC box with a TV remote. Reports from Android, Google TV and LibreELEC are welcome. Portrait mode on phones isn't supported yet.
+- **Will it run on my device?** It's tested with Kodi 21.3 on Linux. Earlier versions were also tested on Windows 10 and on a CoreELEC box with a TV remote. Reports from Android, Google TV and LibreELEC are welcome. Portrait mode on phones isn't supported yet.
 - **Is it in the official Kodi repository?** Not yet. The LexMedia Repository gives you automatic updates in the meantime.
 
 ## Try it in Kodi
@@ -83,12 +83,14 @@ Add your video and music sources in Kodi and scan them. Under **Settings > Manag
 | Movies | Radio |
 | --- | --- |
 | ![Blender films in the movie grid](docs/images/showcase/movies.png) | ![Radio stations in a list with artwork for the selected one](docs/images/showcase/radio.png) |
+| **Libraries of your own** | **Side menu** |
+| ![Two libraries made from folders in the list of libraries](docs/images/libraries.png) | ![The entries of the side menu with arrows to move them](docs/images/sidemenu.png) |
+| **Folders as tiles** | **Now playing with the queue** |
+| ![Folders of films as tiles with the posters inside](docs/images/showcase/folders.png) | ![The queue beside the cover of the song](docs/images/showcase/queue.png) |
 | **Albums** | **Mini player on Home** |
 | ![Albums in the Kodi music library](docs/images/showcase/records.png) | ![Music controls on the Home screen](docs/images/showcase/playing.png) |
-| **Player with chapters** | **Libraries** |
-| ![The player menu over Big Buck Bunny with the name of the chapter](docs/images/showcase/player.png) | ![Libraries, their order and the side menu in the settings](docs/images/libraries.png) |
-| **Tracks** | **Appearance** |
-| ![Tracks in the music library](docs/images/showcase/songs.png) | ![Appearance settings in the LexMedia profile](docs/images/appearance.png) |
+| **Player with chapters** | **Appearance** |
+| ![The player menu over Big Buck Bunny with the name of the chapter](docs/images/showcase/player.png) | ![Appearance settings in the LexMedia profile](docs/images/appearance.png) |
 
 The demo library uses silent tracks and [freely licensed artwork](NOTICE.md#gallery).
 

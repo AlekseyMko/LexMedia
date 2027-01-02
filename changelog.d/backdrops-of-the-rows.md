@@ -1,1 +1,0 @@
-- The backdrops of Home are made only for the titles that its rows show, no longer for every film and show. A large library opens sooner the first time, far fewer pictures are read from the share, and they take less room.

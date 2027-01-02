@@ -1,1 +1,0 @@
-- A click or tap on a row that the edge of the screen cuts opens what is there, not the last item of the row above. This covers albums, stations, playlists and favourites in the music grid, genres, the entries of a playlist, the queue and the filters. When the focus comes to such a row, the page slides up to show it whole.

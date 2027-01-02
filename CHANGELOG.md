@@ -2,6 +2,157 @@
 
 ## Unreleased
 
+## 0.4.0
+
+[@Xitee1](https://github.com/Xitee1) asked for the side menu of this release ([#25](https://github.com/AlekseyMko/LexMedia/issues/25)) and reported faults, many of which are fixed here ([#13](https://github.com/AlekseyMko/LexMedia/issues/13), [#34](https://github.com/AlekseyMko/LexMedia/issues/34), [#73](https://github.com/AlekseyMko/LexMedia/issues/73)). [@george1955](https://github.com/george1955) asked for the pictures in the folders of video add-ons ([#100](https://github.com/AlekseyMko/LexMedia/issues/100)). Thank you!
+
+### New
+
+- **Libraries of your own.** With **Add library** in Settings > Manage libraries you make up to eight libraries of movies or TV shows from genres, Kodi tags or folders, and give each a name. They stand on Home and in the side menu like the others, and their titles leave Movies and TV shows. New titles of them join the row New movies or New TV shows on Home until you give them a row of their own in **Sections**. A title can be in several of them, but while one of these is hidden it shows in none. ([#129](https://github.com/AlekseyMko/LexMedia/pull/129))
+- **Arrange the side menu.** **Side menu**, in the menu of Home and in Settings > Manage libraries, lists the entries. OK puts one into the menu or takes it out, and two arrows move it. The libraries on Home follow the same order. Home and Settings are always in the menu, and a hidden library is not in the list. The entry **Libraries** can stand beside single libraries. ([#130](https://github.com/AlekseyMko/LexMedia/pull/130))
+- **A side menu of icons.** **Look**, in the same list, keeps the side menu folded. With **Icons only** the name of the entry shows beside its icon. With **Icons, open at once** a section opens as soon as you rest on its icon, and Right or OK goes into it. Now playing, Search, Files, Settings and Power still wait for OK. ([#130](https://github.com/AlekseyMko/LexMedia/pull/130), [#134](https://github.com/AlekseyMko/LexMedia/pull/134))
+- **Sections of Home.** **Sections**, in the menu of Home, puts the rows of new titles in your order, adds a row or takes one away. One row can show several libraries of movies or of TV shows, and **See all** then asks which one to open. ([#128](https://github.com/AlekseyMko/LexMedia/pull/128), [#129](https://github.com/AlekseyMko/LexMedia/pull/129), [#138](https://github.com/AlekseyMko/LexMedia/pull/138))
+- **Folders as tiles.** **Folders** is a tab of every library of movies or TV shows. A folder is a tile with up to four of its posters and opens as a page with Play and Shuffle. A folder with a single film or show appears as that title. A switch in the header changes between the tiles and the tree of folders. ([#106](https://github.com/AlekseyMko/LexMedia/pull/106), [#129](https://github.com/AlekseyMko/LexMedia/pull/129), [#141](https://github.com/AlekseyMko/LexMedia/pull/141))
+- **Music folders as a tree.** The same switch in **Music** > **Folders** shows a tree that opens in place, down to the songs, with Play and Shuffle on every folder. ([#112](https://github.com/AlekseyMko/LexMedia/pull/112), [#141](https://github.com/AlekseyMko/LexMedia/pull/141))
+- **Time and weather.** Almost every page has the same header, with the time and, if Kodi has a weather add-on, the weather at the right. They open a menu for the clock, the time zone, the temperature unit and the city. **Clock** and **Weather** in Settings > Appearance switch them off, and **Clock and weather** in the menu of Home brings them back. ([#102](https://github.com/AlekseyMko/LexMedia/pull/102), [#104](https://github.com/AlekseyMko/LexMedia/pull/104))
+- **Queue beside the cover.** Now playing has a second layout, where the queue stands beside the cover and follows the song. A switch at the top right changes the layout. The pencil above the queue shows the buttons that move and remove songs, save the queue and clear it. The button beside it shows the lyrics in place of the queue. ([#136](https://github.com/AlekseyMko/LexMedia/pull/136), [#141](https://github.com/AlekseyMko/LexMedia/pull/141))
+- **Pictures in the folders of video add-ons.** In Files films and shows of an add-on are posters, and clips and episodes are wide cards with title and length. Menus and folders without pictures stay a list. A switch in the header changes to the list, for all add-ons at once. ([#144](https://github.com/AlekseyMko/LexMedia/pull/144))
+- **Refresh for one library.** Every library of movies or TV shows and Music have a **Refresh** button in the header. It looks for new files in the folders you chose for that library. Without chosen folders it looks in the sources that hold films or shows or nothing yet, and sometimes in all of them. It turns until it is done. Refresh on Home still looks through everything, and now turns until the music is done too. ([#114](https://github.com/AlekseyMko/LexMedia/pull/114), [#115](https://github.com/AlekseyMko/LexMedia/pull/115), [#129](https://github.com/AlekseyMko/LexMedia/pull/129), [#132](https://github.com/AlekseyMko/LexMedia/pull/132))
+- **Visualisation in the menu of Now playing.** Choose one, switch it off or open its settings there. **Get more...** installs others where Kodi's repositories have some for your device. ([#110](https://github.com/AlekseyMko/LexMedia/pull/110), [#113](https://github.com/AlekseyMko/LexMedia/pull/113))
+
+### Improved
+
+**Home and libraries**
+
+- **Settings > Manage libraries** is one list. Two arrows beside every library change the order, and a page beside the list hides a library or chooses its folders. A new order shows at once, without loading the skin again. ([#105](https://github.com/AlekseyMko/LexMedia/pull/105), [#129](https://github.com/AlekseyMko/LexMedia/pull/129))
+- On a new installation Home shows new movies, new TV shows and new albums. ([#128](https://github.com/AlekseyMko/LexMedia/pull/128), [#129](https://github.com/AlekseyMko/LexMedia/pull/129))
+- Behind the new albums on Home is a soft picture of the artist, or of the cover, that fills the screen. Radio stations have no picture behind them. ([#98](https://github.com/AlekseyMko/LexMedia/pull/98))
+- A large library opens sooner the first time, because the pictures behind Home are made only for the titles in its rows. With 5,000 films Movies opened in 9.6 seconds instead of 13 to 14, measured in a container on a Mac held to half a processor core, not on a real TV box. ([#140](https://github.com/AlekseyMko/LexMedia/pull/140))
+- A collection has the buttons of a film: Play, Shuffle and a menu that marks all its films as watched. ([#105](https://github.com/AlekseyMko/LexMedia/pull/105))
+- The pages of films, shows, episodes, people and collections show their name in the header at once, in place of the logo of a film. ([#102](https://github.com/AlekseyMko/LexMedia/pull/102))
+- On Home the libraries stay at the top while the rows scroll. Now playing, the pages of titles and artists and every page below the first one in Settings and Files have an arrow back, for the mouse and a finger too. The search field stands in the header, which leaves more room for the results. ([#102](https://github.com/AlekseyMko/LexMedia/pull/102))
+- The list of libraries at the top of a page has icons, as in Music, and in the tree a folder has the icon of a folder. ([#106](https://github.com/AlekseyMko/LexMedia/pull/106), [#129](https://github.com/AlekseyMko/LexMedia/pull/129))
+- Files show the whole way to a folder, such as Files / Video / Films / 2019, or the name of the add-on and of its folder. ([#102](https://github.com/AlekseyMko/LexMedia/pull/102), [#144](https://github.com/AlekseyMko/LexMedia/pull/144))
+- Lists no longer begin with "..", because the arrow in the header leads back. An empty list says that nothing is here yet. ([#102](https://github.com/AlekseyMko/LexMedia/pull/102))
+- **Delete file** on a film with several versions says before you confirm that all versions leave the library, with your rating, and that the other files stay on the disk. It used to take them out without a word. ([#122](https://github.com/AlekseyMko/LexMedia/pull/122))
+
+**Music and radio**
+
+- Music folders without a picture of their own show the covers of up to four of their albums. Folders inside a folder keep the folder icon. ([#111](https://github.com/AlekseyMko/LexMedia/pull/111))
+- Albums and playlists share one page with a smaller cover, so more tracks fit on the screen. ([#102](https://github.com/AlekseyMko/LexMedia/pull/102))
+- An artist has Play, Shuffle and a menu in the header. A music folder that holds folders has the menu too. ([#105](https://github.com/AlekseyMko/LexMedia/pull/105))
+- The menu of Tracks has **Play next** and **Add to queue** for all tracks. ([#102](https://github.com/AlekseyMko/LexMedia/pull/102))
+- Every song of the queue has a cross that removes it, so you need not hold OK. In the new layout the pencil brings the crosses. The queue also says whether it is in order or shuffled. ([#105](https://github.com/AlekseyMko/LexMedia/pull/105), [#136](https://github.com/AlekseyMko/LexMedia/pull/136))
+- Radio as a list and the TV channels have three dots at the end of every row, as songs do. Right leads to them, and OK or a click opens the menu of that row. The tiles of stations have them in the corner, for the mouse and a finger. ([#142](https://github.com/AlekseyMko/LexMedia/pull/142))
+
+**Texts and settings**
+
+- A long description or **File information** turns its pages with the wheel of the mouse, and the bar beside it is easier to take. ([#124](https://github.com/AlekseyMko/LexMedia/pull/124))
+- Kodi's information about a video that is not in the library has the arrow back, so the mouse and a finger can leave it. Trailer and Refresh show only when they can do something. ([#124](https://github.com/AlekseyMko/LexMedia/pull/124))
+- Settings show a value chosen in Kodi that LexMedia does not offer, such as 2.1 speakers, by Kodi's own name. Before, the first value of the list had the check mark. ([#120](https://github.com/AlekseyMko/LexMedia/pull/120))
+- Settings that your device does not have, or that Kodi hides, are no longer shown. The power menu no longer offers to minimise Kodi on LibreELEC and CoreELEC. ([#96](https://github.com/AlekseyMko/LexMedia/pull/96))
+- Escape on a keyboard goes back one level in the menus at the side, also with Kodi's own keys. ([#128](https://github.com/AlekseyMko/LexMedia/pull/128))
+
+### Fixed
+
+**Crashes and a busy processor**
+
+- Kodi no longer crashes when you switch the profile while a radio station or a TV channel plays. ([#93](https://github.com/AlekseyMko/LexMedia/pull/93))
+- Back while a list of Music is still loading no longer crashes Kodi. ([#133](https://github.com/AlekseyMko/LexMedia/pull/133))
+- Kodi no longer crashes at the end of a music scan while a list of Music is open, and the list no longer turns empty. ([#115](https://github.com/AlekseyMko/LexMedia/pull/115))
+- Kodi no longer closes when a folder, a file or a playlist has a name that is not UTF-8, as old disks and shares can have. Its songs play and stay in the queue. ([#116](https://github.com/AlekseyMko/LexMedia/pull/116))
+- Starting a song of a music add-on from its page, its menu or the queue no longer hangs Kodi. ([#117](https://github.com/AlekseyMko/LexMedia/pull/117))
+- Kodi no longer hangs when you switch the profile or quit just as a film ends, or right after you changed a shortcut. ([#117](https://github.com/AlekseyMko/LexMedia/pull/117))
+- Kodi could crash, though rarely, when LexMedia asked it for something new while a window loaded. This is now far less likely. ([#131](https://github.com/AlekseyMko/LexMedia/pull/131))
+- **Install** on LexMedia itself, in the list of another repository, asks to switch to Estuary first. It could crash Kodi. ([#95](https://github.com/AlekseyMko/LexMedia/pull/95))
+- LexMedia no longer keeps the processor busy after a library scan, a search or a visit to a library. ([#95](https://github.com/AlekseyMko/LexMedia/pull/95))
+
+**Profiles**
+
+- After you switch the profile, LexMedia no longer shows filters, albums, folders or pages of the profile before, and the filters of one no longer overwrite those of the other. ([#121](https://github.com/AlekseyMko/LexMedia/pull/121))
+- **Ask for a profile** no longer interrupts what plays, or a channel that Kodi opens at its start. With TV or radio channels the question waits up to 20 seconds until they are ready. ([#121](https://github.com/AlekseyMko/LexMedia/pull/121))
+- The folders chosen in Manage libraries count as soon as you change the skin to LexMedia. Before, they did only after a restart of Kodi or a visit to the settings. ([#121](https://github.com/AlekseyMko/LexMedia/pull/121))
+
+**Home and libraries**
+
+- Continue Watching is no longer short when what you played last is in a hidden library. ([#129](https://github.com/AlekseyMko/LexMedia/pull/129))
+- Titles of a hidden library no longer stand in Similar titles, in collections and on the pages of people. ([#132](https://github.com/AlekseyMko/LexMedia/pull/132))
+- The page of a library follows the library you pick: **For you** shows its titles at once. A library of movies opens also while Movies are hidden; TV shows opened in its place. When the library you were in has been hidden, the page opens on another one of the same kind. ([#129](https://github.com/AlekseyMko/LexMedia/pull/129))
+- When a row or a library goes from Home while another page is open, something has the focus when you come back. ([#126](https://github.com/AlekseyMko/LexMedia/pull/126))
+- A side menu with many entries scrolls and no longer lies over the power button. Left on the page of Live TV works also when Live TV is not in the side menu. ([#129](https://github.com/AlekseyMko/LexMedia/pull/129))
+- While music plays, the titles of the row with the focus on Home no longer hide under the player bar. ([#102](https://github.com/AlekseyMko/LexMedia/pull/102))
+- Dark pictures behind Home no longer show stripes. ([#98](https://github.com/AlekseyMko/LexMedia/pull/98))
+- In the tree of folders OK, Play, Shuffle and the menu act on the row you see, also right after a folder has opened. Only a press in the moment the list changes can still meet the new row. Two quick presses on **Load more** or **Back** turn one page. ([#127](https://github.com/AlekseyMko/LexMedia/pull/127))
+- Play and Shuffle on a folder whose films have just left the library no longer start the films of other folders. ([#108](https://github.com/AlekseyMko/LexMedia/pull/108))
+- OK opens a folder in every list of a video add-on. In lists that the add-on calls episodes it did nothing, for example on Next page or Load more. ([#143](https://github.com/AlekseyMko/LexMedia/pull/143))
+- The progress of a scan stands below the header and no longer covers its buttons. ([#114](https://github.com/AlekseyMko/LexMedia/pull/114))
+
+**Search, editing and deleting**
+
+- **All** in Search shows actors and radio stations also when there are very many results. ([#138](https://github.com/AlekseyMko/LexMedia/pull/138))
+- Search finds a title by its new name when Kodi tells of the change while Search is open. ([#132](https://github.com/AlekseyMko/LexMedia/pull/132))
+- In **Edit details** and **Edit tags** the suggested names keep their places, and a check marks the chosen ones. Before, they moved up after each press, so a quick second press could add another name. Up and Down reach them too. While **Edit tags** saves, the list takes no more changes. ([#125](https://github.com/AlekseyMko/LexMedia/pull/125))
+- **Edit details** shows the poster; its row was empty. It also asks about unsaved changes when you leave it through the player bar. ([#97](https://github.com/AlekseyMko/LexMedia/pull/97), [#98](https://github.com/AlekseyMko/LexMedia/pull/98))
+- Deleting an episode from a file that holds two asks about both and removes both. The page of the show no longer offers a deleted episode. ([#109](https://github.com/AlekseyMko/LexMedia/pull/109))
+- A film in a DVD or Blu-ray folder has no **Delete file** any more, because only a small index file went and the film stayed on the disk. ([#109](https://github.com/AlekseyMko/LexMedia/pull/109))
+- When a file is deleted but its entry stays in Kodi's library, LexMedia says that the file is deleted. Before, it said the opposite. ([#132](https://github.com/AlekseyMko/LexMedia/pull/132))
+- A playlist with a single entry shows and plays it, and playlists with relative paths can be edited. ([#109](https://github.com/AlekseyMko/LexMedia/pull/109), [#132](https://github.com/AlekseyMko/LexMedia/pull/132))
+- **View details** in the menu of a Continue Watching card opens the page. ([#109](https://github.com/AlekseyMko/LexMedia/pull/109))
+
+**Episodes**
+
+- A file that holds two episodes plays once, and its second episode is no longer offered as the next one. A watched special no longer puts the other specials before the next episode. ([#109](https://github.com/AlekseyMko/LexMedia/pull/109))
+- When folders are chosen for TV shows, an episode outside them is no longer offered as the next one. A show that you started from outside them goes on as before. ([#132](https://github.com/AlekseyMko/LexMedia/pull/132))
+- Videos that another app adds to the queue are kept when the next episode starts, and the next episode still plays when the app has changed the queue. ([#132](https://github.com/AlekseyMko/LexMedia/pull/132))
+
+**Music**
+
+- Shuffle plays every song. Songs that landed before the first one were left out. ([#109](https://github.com/AlekseyMko/LexMedia/pull/109))
+- A song added with **Play next** while Shuffle is on still plays next after you turn Shuffle off. ([#137](https://github.com/AlekseyMko/LexMedia/pull/137))
+- **Play now** in the menu of a song in a folder starts that song, and **Play next** and **Add to queue** in the menu of a page of songs add them. They did nothing while animations were on. ([#109](https://github.com/AlekseyMko/LexMedia/pull/109))
+- A song added while a long list still loads stands at the end of the queue, after the whole list. Music started meanwhile, or from a phone right after the start of Kodi, is no longer mixed with the old queue. ([#99](https://github.com/AlekseyMko/LexMedia/pull/99), [#101](https://github.com/AlekseyMko/LexMedia/pull/101))
+- **Add to queue** no longer ends the TV channel in the small window, and the waiting song keeps its place when you add others. ([#119](https://github.com/AlekseyMko/LexMedia/pull/119))
+- When a remote app on a phone changes the waiting queue, the player bar names the song that waits now, and Play starts that queue. Before, the old queue came back. ([#119](https://github.com/AlekseyMko/LexMedia/pull/119), [#123](https://github.com/AlekseyMko/LexMedia/pull/123))
+- When Kodi cleans its music library between two of the chosen folders, a scan no longer leaves out the folders after it. ([#132](https://github.com/AlekseyMko/LexMedia/pull/132))
+- The only song of the queue, removed while it plays, no longer stays in the player bar on slower devices. ([#107](https://github.com/AlekseyMko/LexMedia/pull/107))
+- The queue mutes the songs already heard, and only those. ([#139](https://github.com/AlekseyMko/LexMedia/pull/139))
+- An album has the same picture everywhere. A folder on a network share with `#`, `?` or `|` in its name shows its whole name. Track information shows the date once. ([#99](https://github.com/AlekseyMko/LexMedia/pull/99))
+- The arrow beside the sort order of Music shows the order of Music, and the menus of Music, Radio, Live TV and Now playing show their own icons. ([#109](https://github.com/AlekseyMko/LexMedia/pull/109))
+- Back to Music from a section that you opened from its side menu leads to the page, not into the side menu. ([#139](https://github.com/AlekseyMko/LexMedia/pull/139))
+
+**Mouse, touch and remotes**
+
+- Back on a phone remote, a gamepad or a TV remote over HDMI takes the same steps as on other remotes, for example to the top of a long list first. Before, it closed the page at once. It also turns down the next episode when its button shows. ([#97](https://github.com/AlekseyMko/LexMedia/pull/97))
+- A click or tap on a row that the edge of the screen cuts opens that item, not one of the row above. ([#118](https://github.com/AlekseyMko/LexMedia/pull/118))
+- The mouse no longer filters a library when it rests on the letters, or changes the season when it crosses the seasons. A click does. On Android a season still changes under the mouse. ([#118](https://github.com/AlekseyMko/LexMedia/pull/118))
+- A long press on a touch screen no longer ends the film. ([#118](https://github.com/AlekseyMko/LexMedia/pull/118))
+- The stars of **Set your rating** take a tap, and the three dots on the page of a station open their menu in every language. ([#109](https://github.com/AlekseyMko/LexMedia/pull/109), [#118](https://github.com/AlekseyMko/LexMedia/pull/118))
+- Right in the side menu of the file manager leads back to the files. ([#97](https://github.com/AlekseyMko/LexMedia/pull/97))
+
+**Settings and looks**
+
+- **Continue to next episode**, **Background opacity** and **Use screen margins** change only their own part of Kodi's setting. What else you chose in Kodi stays. Confirming a number without a change keeps Kodi's value too. ([#96](https://github.com/AlekseyMko/LexMedia/pull/96), [#132](https://github.com/AlekseyMko/LexMedia/pull/132))
+- Your own colours can be chosen again on the theme page after you picked another theme. ([#96](https://github.com/AlekseyMko/LexMedia/pull/96))
+- **Enter hex colour** keeps the opacity of a colour that is not solid. ([#120](https://github.com/AlekseyMko/LexMedia/pull/120))
+- Light themes: the details of the chosen search result are readable again. They were black on black. ([#139](https://github.com/AlekseyMko/LexMedia/pull/139))
+- The icon of the side menu that has the focus no longer vanishes while a menu lies above. ([#139](https://github.com/AlekseyMko/LexMedia/pull/139))
+- Long names in the side menu and **Use a URL** are no longer cut off. The buttons on empty pages look the same everywhere. ([#98](https://github.com/AlekseyMko/LexMedia/pull/98))
+
+### When you update from 0.3.0
+
+- If you use Cartoons, they become a library of your own in the same place, with the same view, sorting and filters. You can rename or delete it. Without such films or folders Cartoons go. They also go when they were hidden and made from the tag while folders are chosen for Movies. The films stay as they were.
+- Your side menu and the rows of Home stay as they were. The row New cartoons now has the name of its library, Cartoons. Right after the update the side menu can show only Home and Settings, and Home no libraries, for a few seconds, once.
+- The button **Manage libraries** on Home is now in the menu of the three dots, and **Refresh** is an icon.
+- The time shows on its own, and the weather too if Kodi has a weather add-on. Settings > Appearance switches them off.
+- The switches **Side menu shortcuts**, **Favourites** and **Live TV (beta)** are gone. Use the list **Side menu**.
+- The pages **Change order** and **Choose folders** are gone. The arrows and the page of each library in Manage libraries take their place. The folder of the radio recordings is still in Settings > General.
+- **Folders** has moved from the grouping to the tabs. If you had chosen it there, you find the tab with the tree.
+- **Refresh** has moved from the menu of the three dots to the header.
+- Right in the list of stations leads to the three dots. The page of a station is the last row of that menu, **Station page**, if you have chosen a folder for recordings.
+- OK on the folder of a season in Files opens it instead of playing all of it.
+- To have ".." back in the lists, turn on **Show parent folder items** in Settings > Advanced. Other skins keep their own choice.
+- The pictures behind Home are made again once.
+
 ## 0.3.0
 
 [@Xitee1](https://github.com/Xitee1) wrote seven of the pull requests in this release, the new design of the settings among them, and reported many of the faults that are fixed here. Thank you!

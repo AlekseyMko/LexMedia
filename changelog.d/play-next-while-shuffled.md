@@ -1,1 +1,0 @@
-- A song added with **Play next** while Shuffle is on still plays next after you turn Shuffle off in LexMedia. It could move to the start of the queue and never play, and the music could go on from the wrong place.

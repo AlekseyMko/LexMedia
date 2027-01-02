@@ -1,1 +1,0 @@
-- The menu of the playing screen has **Visualisation**: off, one of those installed, the settings of the one that runs, and **Get more...**, which installs others where Kodi's repositories have some for your device. Until now it was only in Kodi's settings, under Player > Music.
