@@ -154,6 +154,15 @@ def test_pictures_that_come_after_the_rows_change_the_view(skin_built, content, 
     assert walk.seen() == [LIST] and walk.at == ARROW, "it stays where the viewer has it"
 
 
+def test_pictures_that_come_late_again_are_not_missed(skin_built):
+    """Kodi looks at a timer twice a second, and one that runs is only asked whether it ends: the next folder may be in the same state by then."""
+    walk = Opened(skin_built, "movies", [{}] * 3).point(LIST)
+    walk.pictures[1] = POSTER
+    assert walk.starts() and not walk.holds(walk.timer.findtext("stop"))
+    walk.facts.add("Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(lm_addon_view),1)")
+    assert walk.holds(walk.timer.findtext("stop"))
+
+
 def test_kodi_is_told_nothing_before_the_rows_are_there(skin_built):
     """Whatever changes the view has Kodi write down the order of the rows for the path, and before they are there that is the order of no folder."""
     assert not [one.text for one in drawn(skin_built, WINDOW).findall("onload") if "Container." in one.text]

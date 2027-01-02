@@ -72,7 +72,7 @@
 		<description>Kodi chooses between the two views of Files when rows come. The first rows since its start lie in neither then, and pictures can come after them: the rows are left in a view that hides, and Kodi is told to choose again. Not before they are there: it writes their order down for the path</description>
 		<start>$EXP[lm_files_unseen]</start>
 		<pending>start</pending>
-		<stop>!$EXP[lm_files_unseen]</stop>
+		<stop>!$EXP[lm_files_unseen] | Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(lm_addon_view),1)</stop>
 		<onstart>Container.SetViewMode(50)</onstart>
 		<onstart condition="String.IsEmpty(System.CurrentControlID) | Control.HasFocus(50) | Control.HasFocus(51)">SetFocus($VAR[LM_FilesBelow])</onstart>
 	</timer>
