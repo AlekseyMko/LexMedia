@@ -1,39 +1,41 @@
-LexMedia 0.3.0 brings its own keys for the remote and redesigned settings, opens large libraries quickly and lets an episode play to its last picture.
-
-## Thank you, @Xitee1
-
-[@Xitee1](https://github.com/Xitee1) again tested on a real TV box and wrote part of this release: the new design of the settings with two levels side by side, as on Android TV, search in Kodi's music library, the visualization and track information in the music view, and many fixes to focus, labels and dialogs. Many of the other fixes began with their reports. Thank you!
+LexMedia 0.4.0 lets you arrange it your way: libraries of your own, your own side menu and your own rows on Home. It also fixes many of the faults that could crash Kodi.
 
 ## What's new
 
-- **Keys for your remote.** LexMedia comes with its own keys and asks once whether you want them or Kodi's. With them OK pauses a video, and Up and Down open the player menu. You can switch at any time under Settings > Controls > Player buttons.
-- **Settings.** Two levels side by side, as on Android TV: Right goes deeper, Left goes back to the row you came from. Kodi's own settings pages work the same way. Values and numbers are chosen from lists, and themes show a sample.
-- **Back stops a video.** It goes on from the same place next time. Before, the video kept playing unseen. Live TV still plays on while you are in its channels or guide.
-- **Next episode.** An episode plays to its last picture. Then the next one starts, or a page offers it, depending on **Continue to next episode**.
-- **Chapters.** The player shows the name of the chapter, and intros and credits are recognised in 15 languages.
-- **Music.** The full-screen view shows the visualization you have chosen in Kodi. Music folders show their own picture. The player bar keeps what you heard last, also after a film and after a restart.
-- **Search.** Finds artists too, ignores accents, case and punctuation, and takes title and artist in any order. Results show what you have watched.
-- **Large libraries.** Artists, Albums, Tracks and Genres open in one to three seconds instead of about 15. This was measured with 28,000 songs in Docker with a limited processor, not on a real TV box. Long playlists play whole and start much sooner.
-- **New libraries.** The first films and shows appear as soon as the scan ends. Before, you had to start Kodi again. An empty home screen leads to Files, where you add your folders.
-- **LibreELEC.** Its own settings, with Bluetooth and the network, open from Settings > Advanced.
+- **Libraries of your own.** Under Settings > Manage libraries you make up to eight libraries of movies or TV shows from genres, Kodi tags or folders, for example one for cartoons or one for each library of your Jellyfin server.
+- **Side menu.** Choose its entries and their order. It can stay folded as icons, and a section can open as soon as you rest on its icon.
+- **Home.** **Sections**, in the menu of Home, puts the rows of new titles in your order. One row can show several libraries.
+- **Folders.** Folders of films and shows are tiles now, and the tree is still there. Music folders can be a tree too.
+- **Time and weather.** They stand at the top of almost every page, if you want them. Most pages have an arrow back there, for the mouse and a finger.
+- **Now playing.** A second layout shows the queue beside the cover. You can choose and install visualisations from its menu.
+- **Video add-ons.** Their folders show posters and pictures instead of a plain list.
+- **Refresh.** Every video library and Music have a button that looks for new files there alone.
+- **Radio and Live TV.** Every station and channel in a list has three dots that open its menu.
 
 Also fixed:
 
-- With the interface in 4K, the buttons of the player menu no longer lie over each other.
-- With **Ask for a profile** on, Kodi asks once after its start, not after every choice.
-- Leaving **Edit details** with unsaved changes asks first.
-- When you come back to Home or a library after the side menu, the focus is on its content again.
-- In light themes, texts and icons that were hard to see can be read.
+- Kodi no longer crashes when you switch the profile during radio or TV, when you press Back while Music loads, or at the end of a music scan with a list of Music open.
+- Shuffle plays every song, and a song added with **Play next** keeps its turn after you switch Shuffle off.
+- The queue no longer mixes old and new music while a long list loads, or when you start music from your phone.
+- A click or tap on a row that is cut by the edge of the screen opens the right item.
+- Back on a phone remote, a gamepad or a TV remote over HDMI works as on other remotes.
+- Settings that you changed in Kodi itself keep more of their own values.
 
-See the [full list of changes](https://github.com/AlekseyMko/LexMedia/blob/main/CHANGELOG.md).
+See the [full list of changes](https://github.com/AlekseyMko/LexMedia/blob/main/CHANGELOG.md#040).
 
-## Updating from 0.2.0
+## Thank you
 
-- Kodi installs the new version by itself if you use the LexMedia Repository.
-- If Kodi does not close after this update, end it and start it again. The old helper can cause this one last time.
-- There is no `lexmedia.xml` to copy any more. If you had copied it, LexMedia keeps its keys on without asking and removes the file. A file you have changed yourself stays and wins over the new keys. To get them, move the file out of `keymaps/` and restart Kodi, so your own keys are not lost.
-- Music now also shows library tracks from outside your music sources, for example from a media server, and scanned radio recordings. To leave a source out, use Settings > Manage libraries > Choose folders.
-- The setting "Scan local music folders" is gone. Search finds only music that is in Kodi's library.
+[@Xitee1](https://github.com/Xitee1) asked for the new side menu and reported several of the faults that are fixed here. [@george1955](https://github.com/george1955) asked for the pictures in the folders of video add-ons.
+
+## Updating from 0.3.0
+
+- Kodi installs the new version by itself if you use the LexMedia Repository. There is nothing to set up.
+- Cartoons become a library of your own. You can rename or delete it. If you have none, the library goes.
+- The switches for the side menu are now one list, **Side menu**, in the menu of Home and under Settings > Manage libraries.
+- Folders of a library is now a tab beside the others, and Refresh has moved to the header.
+- Lists no longer begin with "..". To have it back, turn on **Show parent folder items** under Settings > Advanced.
+- Right in the list of stations leads to the three dots. It used to open the page of the station.
+- At the first start the side menu can show only Home and Settings for a few seconds, once.
 
 LexMedia is a beta for Kodi 21, tested with Kodi 21.3 on Linux and on a Windows 10 PC, and in part on a CoreELEC box with a TV remote. Live TV, radio, network shares and remotes haven't been tested on Windows yet, so reports are welcome. If you're new, try it in a separate profile with your own media.
 
