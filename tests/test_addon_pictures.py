@@ -90,11 +90,89 @@ def test_the_choice_of_the_viewer_is_the_list_in_every_folder(folder, held):
         assert folder(content, [row] * 3, AS_LIST, held=held).views() == [LIST]
 
 
-def test_the_first_folder_that_is_opened_finds_a_view_to_lie_in(skin_built):
-    """Until Kodi has shown a folder in this window no view is on, and no condition could ask for its rows."""
+class Opened(Folder):
+    """A folder in the view that Kodi has on. Kodi hides the other one whatever its condition says, and chooses between them only when rows come or when it is told to."""
+
+    def __init__(self, built, content="movies", rows=(), *facts, held="", **more):
+        super().__init__(built, content, rows, *facts, held=held, **more)
+        self.timer = timer(built, "lm_addon_view")
+        self.look_again()
+
+    def look_again(self):
+        """The conditions are asked while the rows are still where they were."""
+        self.held, = self.views()
+
+    def fact(self, fact):
+        if found := re.fullmatch(r"Control\.IsVisible\((50|51)\)", fact):
+            return found[1] == self.held and super().fact(fact)
+        if found := re.fullmatch(r"Integer\.IsGreater\(Container\((\d+)\)\.NumItems,0\)", fact):
+            return found[1] == self.held and bool(self.pictures)
+        return super().fact(fact)
+
+    def focus(self, number):
+        """Kodi gives the focus of either view to the one that it chooses."""
+        super().focus(self.views()[0] if number in (LIST, PICTURES) else number)
+
+    def seen(self):
+        return [view for view in (LIST, PICTURES) if self.holds(f"Control.IsVisible({view})")]
+
+    def starts(self):
+        return self.holds(self.timer.findtext("start"))
+
+    def tick(self):
+        """What the timer does, once."""
+        assert self.starts() and not self.holds(self.timer.findtext("stop"))
+        self.run([(one.get("condition"), one.text) for one in self.timer.findall("onstart")])
+        assert self.done.pop() == "Container.SetViewMode(50)" and not self.done
+        self.look_again()
+        assert not self.starts() and self.holds(self.timer.findtext("stop"))
+
+
+@pytest.mark.parametrize("content, row", [("movies", POSTER), ("videos", THUMB)])
+def test_the_first_folder_since_the_start_shows_its_pictures(skin_built, content, row):
+    """Its rows lie in no view while Kodi chooses one, so it takes the list, and the pictures in there hide that."""
+    walk = Opened(skin_built, content, [row] * 3)
+    assert walk.seen() == []
+    walk.tick()
+    assert walk.seen() == [PICTURES]
+
+
+@pytest.mark.parametrize("content, row", [("movies", POSTER), ("videos", THUMB)])
+@pytest.mark.parametrize("lost", [True, False])
+def test_pictures_that_come_after_the_rows_change_the_view(skin_built, content, row, lost):
+    """Kodi takes the focus from a view that hides a picture later, which is before or after the timer looks."""
+    walk = Opened(skin_built, content, [{}] * 3).point(LIST)
+    assert walk.seen() == [LIST] and not walk.starts()
+    walk.pictures[1] = row
+    assert walk.seen() == []
+    walk.at = "" if lost else LIST
+    walk.tick()
+    assert walk.seen() == [PICTURES] and walk.at == PICTURES
+    walk.point(ARROW)
+    walk.pictures[1] = {}
+    walk.tick()
+    assert walk.seen() == [LIST] and walk.at == ARROW, "it stays where the viewer has it"
+
+
+def test_kodi_is_told_nothing_before_the_rows_are_there(skin_built):
+    """Whatever changes the view has Kodi write down the order of the rows for the path, and before they are there that is the order of no folder."""
+    assert not [one.text for one in drawn(skin_built, WINDOW).findall("onload") if "Container." in one.text]
+    walk = Opened(skin_built, "movies", [POSTER] * 3)
+    walk.tick()
+    walk.pictures = []
+    assert walk.seen() == [] and not walk.starts(), "the view of the folder before hides as its rows go"
+    walk = Opened(skin_built, "movies")
+    assert not walk.starts()
+    walk.pictures = [POSTER] * 3
+    walk.facts.add("System.HasActiveModalDialog")
+    assert not walk.starts(), "the numbers of the views are those of controls in the dialog then"
+    elsewhere = Opened(skin_built, "movies", [POSTER] * 3)
+    elsewhere.facts.remove(VIDEOS)
+    assert not elsewhere.starts() and elsewhere.holds(elsewhere.timer.findtext("stop"))
+
+
+def test_kodi_can_tell_the_two_views_apart(skin_built):
     root = drawn(skin_built, WINDOW)
-    once, = [one for one in root.findall("onload") if one.text == "Container.SetViewMode(50)"]
-    assert once.get("condition") == "String.IsEmpty(Container.Viewmode)"
     assert sorted(root.findtext("views").split(",")) == [LIST, PICTURES]
     labels = [one.find("viewtype").get("label") for one in root.iter("control") if one.get("id") in (LIST, PICTURES)]
     assert all(labels) and len(set(labels)) == 2
@@ -129,6 +207,23 @@ def test_an_add_on_says_its_own_name_and_the_folder(folder):
     music = folder()
     music.facts -= {VIDEOS}
     assert music.variable("LM_FilesHeading") != own
+
+
+@pytest.mark.parametrize("half, facts", [("5221", ()), ("5222", (AS_LIST,))])
+@pytest.mark.parametrize("rows, name, where", [([{}] * 3, "lm_files_focus", LIST), ([], "lm_empty_focus", ARROW)])
+def test_the_focus_does_not_stay_on_a_switch_that_has_gone(skin_built, half, facts, rows, name, where):
+    """Kodi leaves it there, no row is lit then, and OK changes the setting for all add-ons. An empty list cannot take it, so there the arrow does."""
+    walk, one = Opened(skin_built, "movies", [POSTER] * 3, *facts, held=PICTURES), timer(skin_built, name)
+    walk.point(half)
+    assert not walk.holds(one.findtext("start")), "it stays while the switch is there"
+    walk.pictures[:] = rows
+    walk.look_again()
+    if not rows:
+        walk.facts |= {"Container(50).HasParent", "Integer.IsEqual(Container(50).NumItems,0)"}
+        assert not walk.holds(timer(skin_built, "lm_files_focus").findtext("start")), "it would ask once, and run on with nothing done"
+    assert walk.at == half and walk.holds(one.findtext("start")) and not walk.holds(one.findtext("stop"))
+    walk.run([(action.get("condition"), action.text) for action in one.findall("onstart")])
+    assert walk.at == where and not walk.holds(one.findtext("start")) and walk.holds(one.findtext("stop"))
 
 
 def test_only_the_switch_takes_room_from_the_name(folder):

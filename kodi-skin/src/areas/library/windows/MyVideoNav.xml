@@ -3,7 +3,6 @@
 	<defaultcontrol>50</defaultcontrol>
 	<backgroundcolor>lm_background</backgroundcolor>
 	<views>50,51</views>
-	<onload condition="String.IsEmpty(Container.Viewmode)">Container.SetViewMode(50)</onload>
 	<onload condition="!ControlGroup(8100).HasFocus">SetFocus(50)</onload>
 	<onunload>ClearProperty(lm.menu,home)</onunload>
 	<animation effect="fade" start="0" end="100" time="220">WindowOpen</animation>

@@ -61,11 +61,20 @@
 	</timer>
 	<timer>
 		<name>lm_files_focus</name>
-		<description>The arrow of Files led to the first page, which has none: its focus goes to the list</description>
-		<start>[$EXP[lm_files_here]] + [$EXP[lm_files_root]] + ControlGroup(5220).HasFocus</start>
+		<description>The arrow of Files led to the first page, which has none, or the folder has no pictures and so no switch: the focus goes to the list</description>
+		<start>$EXP[lm_files_lost]</start>
 		<pending>start</pending>
-		<stop>![$EXP[lm_files_here]] | ![$EXP[lm_files_root]] | !ControlGroup(5220).HasFocus</stop>
+		<stop>!$EXP[lm_files_lost]</stop>
 		<onstart>SetFocus($VAR[LM_FilesBelow])</onstart>
+	</timer>
+	<timer>
+		<name>lm_addon_view</name>
+		<description>Kodi chooses between the two views of Files when rows come. The first rows since its start lie in neither then, and pictures can come after them: the rows are left in a view that hides, and Kodi is told to choose again. Not before they are there: it writes their order down for the path</description>
+		<start>$EXP[lm_files_unseen]</start>
+		<pending>start</pending>
+		<stop>!$EXP[lm_files_unseen]</stop>
+		<onstart>Container.SetViewMode(50)</onstart>
+		<onstart condition="String.IsEmpty(System.CurrentControlID) | Control.HasFocus(50) | Control.HasFocus(51)">SetFocus($VAR[LM_FilesBelow])</onstart>
 	</timer>
 	<timer>
 		<name>lm_empty_here</name>
