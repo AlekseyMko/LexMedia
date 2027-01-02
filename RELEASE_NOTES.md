@@ -6,17 +6,17 @@ LexMedia 0.4.0 lets you arrange it your way: libraries of your own, your own sid
 - **Side menu.** Choose its entries and their order. It can stay folded as icons, and a section can open as soon as you rest on its icon.
 - **Home.** **Sections**, in the menu of Home, puts the rows of new titles in your order. One row can show several libraries.
 - **Folders.** Folders of films and shows are tiles now, and the tree is still there. Music folders can be a tree too.
-- **Time and weather.** They stand at the top of almost every page, if you want them. Most pages have an arrow back there, for the mouse and a finger.
+- **Time and weather.** They stand at the top of almost every page, the weather if Kodi has a weather add-on. You can switch both off in Settings > Appearance. Most pages have an arrow back there, for the mouse and a finger.
 - **Now playing.** A second layout shows the queue beside the cover. You can choose and install visualisations from its menu.
-- **Video add-ons.** Their folders show posters and pictures instead of a plain list.
-- **Refresh.** Every video library and Music have a button that looks for new files there alone.
+- **Video add-ons.** Folders with pictures show them instead of a plain list.
+- **Refresh.** Every video library and Music have their own Refresh button. If you chose folders for a library, it looks only there.
 - **Radio and Live TV.** Every station and channel in a list has three dots that open its menu.
 
 Also fixed:
 
 - Kodi no longer crashes when you switch the profile during radio or TV, when you press Back while Music loads, or at the end of a music scan with a list of Music open.
 - Shuffle plays every song, and a song added with **Play next** keeps its turn after you switch Shuffle off.
-- The queue no longer mixes old and new music while a long list loads, or when you start music from your phone.
+- The queue no longer mixes old and new music while a long list loads, or when you start music from your phone right after Kodi starts.
 - A click or tap on a row that is cut by the edge of the screen opens the right item.
 - Back on a phone remote, a gamepad or a TV remote over HDMI works as on other remotes.
 - Settings that you changed in Kodi itself keep more of their own values.
@@ -30,12 +30,13 @@ See the [full list of changes](https://github.com/AlekseyMko/LexMedia/blob/main/
 ## Updating from 0.3.0
 
 - Kodi installs the new version by itself if you use the LexMedia Repository. There is nothing to set up.
-- Cartoons become a library of your own. You can rename or delete it. If you have none, the library goes.
-- The switches for the side menu are now one list, **Side menu**, in the menu of Home and under Settings > Manage libraries.
+- Cartoons become a library of your own. You can rename or delete it. If you have none, the library goes. The [list of changes](https://github.com/AlekseyMko/LexMedia/blob/main/CHANGELOG.md#when-you-update-from-030) names the one other case.
+- **Manage libraries** on Home is now in the menu of the three dots at the top right.
+- The switches for the side menu are now one list, **Side menu**, in the menu of Home and under Settings > Manage libraries. The libraries on Home follow its order.
 - Folders of a library is now a tab beside the others, and Refresh has moved to the header.
 - Lists no longer begin with "..". To have it back, turn on **Show parent folder items** under Settings > Advanced.
-- Right in the list of stations leads to the three dots. It used to open the page of the station.
-- At the first start the side menu can show only Home and Settings for a few seconds, once.
+- Right in the list of stations leads to the three dots. It used to open the page of the station. That page is now the last row of the menu, if you have chosen a folder for recordings.
+- Right after the update the side menu can show only Home and Settings, and Home no libraries, for a few seconds, once.
 
 LexMedia is a beta for Kodi 21, tested with Kodi 21.3 on Linux and on a Windows 10 PC, and in part on a CoreELEC box with a TV remote. Live TV, radio, network shares and remotes haven't been tested on Windows yet, so reports are welcome. If you're new, try it in a separate profile with your own media.
 
