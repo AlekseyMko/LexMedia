@@ -2,14 +2,57 @@
 <window>
 	<defaultcontrol>50</defaultcontrol>
 	<backgroundcolor>lm_background</backgroundcolor>
-	<views>50</views>
+	<views>50,51</views>
+	<onload condition="String.IsEmpty(Container.Viewmode)">Container.SetViewMode(50)</onload>
 	<onload condition="!ControlGroup(8100).HasFocus">SetFocus(50)</onload>
 	<onunload>ClearProperty(lm.menu,home)</onunload>
 	<animation effect="fade" start="0" end="100" time="220">WindowOpen</animation>
 	<controls>
 		<control type="group" id="5000">
+			<control type="group" id="[[HAS_PICTURES]]">
+				<visible>$EXP[lm_addon_pictures]</visible>
+			</control>
+			<control type="group" id="[[HAS_POSTERS]]">
+				<visible>$EXP[lm_addon_posters]</visible>
+			</control>
+			<control type="panel" id="51">
+				<description>The pictures of a folder of an add-on.</description>
+				<set name="posters" value="'Control.IsVisible(%d) + Container(51).Row(1)' % HAS_POSTERS"/><set name="last" value="'Container(51).Row(%d)' % (CLIP_ROWS - 1)"/>
+				<include content="LM_PlayerScroll"><param name="when">Integer.IsGreater(Container(51).Row,0)</param></include>
+				<repeat d="1..5">
+				<animation effect="slide" end="0,{{grid_slide(d,0)}}" time="450" tween="cubic" easing="out" condition="$EXP[lm_density_[[d]]] + [[posters]]">Conditional</animation>
+				<animation effect="slide" end="0,{{last_row_lift(52, clip_step(d))}}" time="450" tween="cubic" easing="out" condition="$EXP[lm_density_[[d]]] + [[last]]">Conditional</animation>
+				</repeat>
+				<left>{{72}}</left>
+				<top>{{52}}</top>
+				<repeat d="1..5">
+				<include content="LM_AddonSize_[[d]]" condition="$EXP[lm_density_[[d]]]"/>
+				</repeat>
+				<orientation>vertical</orientation>
+				<viewtype label="536">icon</viewtype>
+				<visible>$EXP[lm_addon_pictures] + !Skin.HasSetting(addon_list)</visible>
+				<onup>[[ARROW]]</onup>
+				<include content="LM_DownToMiniPlayer"/>
+				<ondown>noop</ondown>
+				<onleft>SetProperty(lm.menu.from,$INFO[System.CurrentControlID],home)</onleft>
+				<onleft>9000</onleft>
+				<onright>noop</onright>
+				<onfocus>ClearProperty(lm.menu,home)</onfocus>
+				<scrolltime tween="cubic" easing="out">450</scrolltime>
+				<preloaditems>1</preloaditems>
+				<repeat d="1..5">
+				<repeat layout,no="('LM_GridLayout_%d_0_addon' % d,''),('LM_ClipGrid_%d' % d,'!')">
+				<include content="[[layout]]" condition="$EXP[lm_density_[[d]]]">
+					<param name="id">51</param>
+					<param name="when">[[no]][$EXP[lm_addon_posters]]</param>
+				</include>
+				</repeat>
+				</repeat>
+			</control>
+			<include content="LM_HeaderStrip"><param name="visible">Control.IsVisible(51)</param></include>
 			<include content="LM_FilesList">
 				<param name="id">50</param>
+				<param name="listed">![$EXP[lm_addon_pictures]] | Skin.HasSetting(addon_list)</param>
 			</include>
 		</control>
 		<include>LM_SideMenu</include>

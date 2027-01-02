@@ -215,7 +215,7 @@ def test_the_helper_knows_the_room_of_the_header(skin_out, files):
     from test_page_header import number_of
     for file in ("MyVideoNav.xml", "MyMusicNav.xml"):
         walk = Walk(skin_out / "skin.lexmedia", file)
-        rooms = {number_of(one, "width") for one in walk.root.iter("control") if one.findtext("font") == "lm_page_name" and one.findtext("label") == "$VAR[LM_FilesHeading]" and number_of(one, "left") > 88}
+        rooms = {number_of(one, "width") for one in walk.root.iter("control") if one.findtext("font") == "lm_page_name" and one.findtext("label") == "$VAR[LM_FilesHeading]" and number_of(one, "left") > 88 and walk.holds(one.findtext("visible"))}
         assert len(rooms) == 1
         assert 0 <= rooms.pop() - files.area.WAY_WIDTH <= 16, "Kodi rounds the letters up to whole pixels, so a little room is left"
     from builder.areas.shared import FONTS

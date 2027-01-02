@@ -213,9 +213,9 @@ class Button:
     chosen: str = "false"  # when the view of this half is on
 
 
-def view_switch(left, right, shown="true"):
+def view_switch(left, right, shown="true", then="noop"):
     """The two halves of one switch, each (id, icon, click, when its view is on)."""
-    return tuple(Button(ident, icon, click, shown=shown, half=half, chosen=chosen) for half, (ident, icon, click, chosen) in (("left", left), ("right", right)))
+    return tuple(Button(ident, icon, click, then, shown=shown, half=half, chosen=chosen) for half, (ident, icon, click, chosen) in (("left", left), ("right", right)))
 
 
 MUSIC_REFRESHING = "Library.IsScanningMusic | !String.IsEmpty(Window(home).Property(lm.music.scan.next))"  # the second: a chosen folder waits for its turn
@@ -252,6 +252,7 @@ class Head:
     default: int = 0
     sets: tuple = ()
     name: str = ""
+    name_grows: bool = False  # into the room of the buttons, which come and go together, while they are not there
     back: Back | None = None
     on_back: str | tuple = ""
     left: str = ""
@@ -312,6 +313,14 @@ class Head:
         return tuple(zip(self.buttons, ids, ids[2:]))
 
     @property
+    def rooms_of_name(self):
+        """((how many buttons stand beside the name, when), ...)"""
+        if not self.name_grows:
+            return ((len(self.buttons), "true"),)
+        when, = {button.shown for button in self.buttons}
+        return (len(self.buttons), when), (0, f"![{when}]")
+
+    @property
     def first_at_right(self):
         """Kodi goes on from a control that is hidden, so without the pill nothing is there."""
         return self.buttons[0].id if self.buttons else PILL
@@ -329,7 +338,11 @@ def first_page(name, content):
 
 
 FILES_NAME, FILES_LIST = "$VAR[LM_FilesHeading]", "$VAR[LM_FilesBelow]"
-HEADS = {"files": first_page(FILES_NAME, FILES_LIST), "files_folder": Head(name=FILES_NAME, back=Back(click="Action(Back)"), below=f"SetFocus({FILES_LIST})"),
+HAS_PICTURES, HAS_POSTERS = 5230, 5231  # the groups of Files that are there while the folder of an add-on has pictures, and while they are posters: others ask for these, because the conditions are long
+HEADS = {"files": first_page(FILES_NAME, FILES_LIST),
+         "files_folder": Head(name=FILES_NAME, name_grows=True, back=Back(click="Action(Back)"), below=f"SetFocus({FILES_LIST})", right=f"{ARROW}",
+                              buttons=view_switch((5221, "Dashboard", "Skin.Reset(addon_list)", "!Skin.HasSetting(addon_list)"),
+                                                  (5222, "SetListAll", "Skin.SetBool(addon_list)", "Skin.HasSetting(addon_list)"), f"Control.IsVisible({HAS_PICTURES})", "Container.SetViewMode(50)")),
          "favourites": first_page("$LOCALIZE[1036]", 50)}  # {page: Head}, as every area has them
 
 
@@ -394,7 +407,7 @@ def nothing_in(container):
 NAMES = layout.names() | {"cut_in_four": cut_in_four, "music_quarters": music_quarters, "nothing_in": nothing_in, "ends_in_bar": ends_in_bar,"sheet_rows": sheet_rows,
                           "MENU_PLACES": MENU_PLACES, "MENU_WINDOWS": MENU_WINDOWS, "PLACE_NAMES": PLACE_NAMES, "USUAL_LIST": usual_list(), "here_is": here_is, "names": names,
                           "ENTRY": ENTRY, "FOLDER_LEFT": FOLDER_LEFT, "WITH_CHIPS": WITH_CHIPS,
-                          "HEADER": HeaderPlace(), "COVER": CoverPlace(), "ARROW": ARROW, "PILL": PILL, "PILL_ICON": PILL_ICON}
+                          "HAS_PICTURES": HAS_PICTURES, "HAS_POSTERS": HAS_POSTERS, "HEADER": HeaderPlace(), "COVER": CoverPlace(), "ARROW": ARROW, "PILL": PILL, "PILL_ICON": PILL_ICON}
 PLAYED = 50  # steps of the bar on a card whose list is filled by the script: such an item has a property, no number for a progress bar
 
 
