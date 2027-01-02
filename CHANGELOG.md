@@ -8,7 +8,7 @@
 
 ### New
 
-- **Libraries of your own.** With **Add library** in Settings > Manage libraries you make up to eight libraries of movies or TV shows from genres, Kodi tags or folders, and give each a name. They stand on Home and in the side menu like the others, and their titles leave Movies and TV shows. ([#129](https://github.com/AlekseyMko/LexMedia/pull/129))
+- **Libraries of your own.** With **Add library** in Settings > Manage libraries you make up to eight libraries of movies or TV shows from genres, Kodi tags or folders, and give each a name. They stand on Home and in the side menu like the others, and their titles leave Movies and TV shows. New titles of them join the row New movies or New TV shows on Home until you give them a row of their own in **Sections**. A title can be in several of them, but while one of these is hidden it shows in none. ([#129](https://github.com/AlekseyMko/LexMedia/pull/129))
 - **Arrange the side menu.** **Side menu**, in the menu of Home and in Settings > Manage libraries, lists the entries. OK puts one into the menu or takes it out, and two arrows move it. The libraries on Home follow the same order. Home and Settings are always in the menu, and a hidden library is not in the list. The entry **Libraries** can stand beside single libraries. ([#130](https://github.com/AlekseyMko/LexMedia/pull/130))
 - **A side menu of icons.** **Look**, in the same list, keeps the side menu folded. With **Icons only** the name of the entry shows beside its icon. With **Icons, open at once** a section opens as soon as you rest on its icon, and Right or OK goes into it. Now playing, Search, Files, Settings and Power still wait for OK. ([#130](https://github.com/AlekseyMko/LexMedia/pull/130), [#134](https://github.com/AlekseyMko/LexMedia/pull/134))
 - **Sections of Home.** **Sections**, in the menu of Home, puts the rows of new titles in your order, adds a row or takes one away. One row can show several libraries of movies or of TV shows, and **See all** then asks which one to open. ([#128](https://github.com/AlekseyMko/LexMedia/pull/128), [#129](https://github.com/AlekseyMko/LexMedia/pull/129), [#138](https://github.com/AlekseyMko/LexMedia/pull/138))
@@ -141,7 +141,7 @@
 ### When you update from 0.3.0
 
 - If you use Cartoons, they become a library of your own in the same place, with the same view, sorting and filters. You can rename or delete it. Without such films or folders Cartoons go. They also go when they were hidden and made from the tag while folders are chosen for Movies. The films stay as they were.
-- Your side menu and the rows of Home stay as they were. Right after the update the side menu can show only Home and Settings, and Home no libraries, for a few seconds, once.
+- Your side menu and the rows of Home stay as they were. The row New cartoons now has the name of its library, Cartoons. Right after the update the side menu can show only Home and Settings, and Home no libraries, for a few seconds, once.
 - The button **Manage libraries** on Home is now in the menu of the three dots, and **Refresh** is an icon.
 - The time shows on its own, and the weather too if Kodi has a weather add-on. Settings > Appearance switches them off.
 - The switches **Side menu shortcuts**, **Favourites** and **Live TV (beta)** are gone. Use the list **Side menu**.
