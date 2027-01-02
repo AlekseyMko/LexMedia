@@ -38,7 +38,7 @@ See the [full list of changes](https://github.com/AlekseyMko/LexMedia/blob/main/
 - Right in the list of stations leads to the three dots. It used to open the page of the station. That page is now the last row of the menu, if you have chosen a folder for recordings.
 - Right after the update the side menu can show only Home and Settings, and Home no libraries, for a few seconds, once.
 
-LexMedia is a beta for Kodi 21, tested with Kodi 21.3 on Linux and on a Windows 10 PC, and in part on a CoreELEC box with a TV remote. Live TV, radio, network shares and remotes haven't been tested on Windows yet, so reports are welcome. If you're new, try it in a separate profile with your own media.
+LexMedia is a beta for Kodi 21. This version was tested with Kodi 21.3 on Linux. Earlier versions were also tested on a Windows 10 PC and in part on a CoreELEC box with a TV remote. This one hasn't been tried on Windows, on a TV box or on a touch screen yet, so reports are welcome. If you're new, try it in a separate profile with your own media.
 
 ## Install with automatic updates
 
